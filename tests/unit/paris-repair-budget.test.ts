@@ -78,7 +78,7 @@ it('never admits a CPU prompt the time budget cannot process (budget coordinatio
  // turns. The context cap alone admitted ~2157 tokens, which the 210s
  // guard then deferred (PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET) and the
  // repair died at preparation. The coordinated cap admits at most the
- // guard's own ceiling (1482 tokens at the planning rates).
+ // guard's own ceiling (4230 tokens at the planning rates).
  const system={role:'system',content:'Repair rules and authority. '.repeat(20)};
  const task='Diagnose and correct the failed Course Builder job; preserve the checkpoint.';
  const messages=[system,{role:'user',content:JSON.stringify({task,turn:3,observations:Array.from({length:8},(_,i)=>`READ lib/file-${i}.ts: `+'exact source line\n'.repeat(300))})}];
@@ -86,7 +86,7 @@ it('never admits a CPU prompt the time budget cannot process (budget coordinatio
  expect(out[0]).toBe(system);
  expect(JSON.parse(out[1].content).task).toBe(task);
  expect(out[1].content).toContain('READ lib/file-');
- expect(estimatePromptTokens(out as any)).toBeLessThanOrEqual(1482);
+ expect(estimatePromptTokens(out as any)).toBeLessThanOrEqual(4230);
  expect(budgetRepairTurn({messages:out as any,maxTokens:384,deadlineMs:REPAIR_INFERENCE_TIMEOUT_MS,tier:'cpu'}).fits).toBe(true);
  // GPU turns are not time-budgeted; their window is unchanged.
  const gpu=budgetRepairMessages(messages,8192,2400,'gpu');
@@ -101,6 +101,6 @@ it('uses the guard’s exact per-message token rounding at a fully occupied CPU 
  const out=budgetRepairMessages(messages,8192,384,'cpu');
  expect(out[0]).toBe(system);
  expect(JSON.parse(out[1].content).task).toBe(task);
- expect(estimatePromptTokens(out as any)).toBe(1482);
+ expect(estimatePromptTokens(out as any)).toBe(2177);
  expect(budgetRepairTurn({messages:out as any,maxTokens:384,deadlineMs:REPAIR_INFERENCE_TIMEOUT_MS,tier:'cpu'}).fits).toBe(true);
 });

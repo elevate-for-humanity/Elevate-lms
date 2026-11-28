@@ -33,3 +33,31 @@ test('delete and verification can share an exact alert scope without touching ot
   assert.throws(() => scopeQaHolderAssignmentAlert(query, '%', apprenticeId), /exact enrollment and apprentice IDs/);
   assert.throws(() => scopeQaHolderAssignmentAlert(query, enrollmentId, undefined), /exact enrollment and apprentice IDs/);
 });
+
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { initializeCrossShopJournal, markCrossShopStarted, readCrossShopCleanupOrder, crossShopCleanupOrder } from './qa-cross-shop-provision-journal.mjs';
+
+test('cross-shop teardown targets only attempted children, in reverse order', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cross-shop-journal-'));
+  try {
+    const path = join(dir, 'journal.json');
+    let journal = await initializeCrossShopJournal(path, 'run-1');
+    assert.deepEqual(await readCrossShopCleanupOrder(path, 'run-1'), []);
+    journal = await markCrossShopStarted(path, journal, 'run-1', 0);
+    // First child can fail before second is even started.
+    assert.deepEqual(await readCrossShopCleanupOrder(path, 'run-1'), [0]);
+    assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).started, [0]);
+    await assert.rejects(initializeCrossShopJournal(path, 'run-1'), /requires reconciliation/);
+    journal = await markCrossShopStarted(path, journal, 'run-1', 1);
+    assert.deepEqual(await readCrossShopCleanupOrder(path, 'run-1'), [1, 0]);
+    await assert.rejects(readCrossShopCleanupOrder(path, 'another-run'), /Invalid exact-run/);
+    await assert.rejects(readCrossShopCleanupOrder(join(dir, 'missing.json'), 'run-1'), /ENOENT/);
+    for (const started of [[1], [0, 0], [0, 1, 2], ['0']]) {
+      assert.throws(() => crossShopCleanupOrder({runId:'run-1', started}, 'run-1'), /Invalid exact-run/);
+    }
+  } finally {
+    await rm(dir, {recursive:true, force:true});
+  }
+});

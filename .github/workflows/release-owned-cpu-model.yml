@@ -33,30 +33,96 @@ jobs:
           workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
-        with: {skip_install: true}
+        with:
+          install_components: cloud-run-proxy
       - name: Verify existing identity, scoped secret and fresh regional capacity
         run: node scripts/gcp/deploy-owned-cpu-model.mjs
       - name: Make room for the approved weights on the ephemeral runner
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
       - name: Build checksum-verified CPU model
         run: docker build -f services/llm-cpu-worker/Dockerfile.google -t elevate-owned-cpu-candidate .
+      # Model acceptance no longer runs in a local Docker container: no
+      # available runner can host the 8 CPU / 16 GiB candidate (Docker
+      # rejects --cpus=8 on the four-CPU hosted runner, and the only
+      # self-hosted runner is a four-vCPU VM whose runner group allows
+      # only the marketing deploy workflow). Acceptance runs against a
+      # temporary Cloud Run service at the release candidate spec
+      # (8 CPU / 16 GiB / concurrency 2), following the verify-cloud-run
+      # pattern in verify-owned-cpu-model.yml; the temporary service is
+      # deleted in the same run and the production service is never
+      # touched by the acceptance steps.
+      - name: Push candidate image to Artifact Registry
+        id: image
+        run: |
+          set -euo pipefail
+          IMAGE=us-central1-docker.pkg.dev/elegant-racer-299721/elevate/owned-cpu-llm
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker tag elevate-owned-cpu-candidate "$IMAGE:accept-$GITHUB_SHA"
+          docker push "$IMAGE:accept-$GITHUB_SHA"
+          echo "digest=$(gcloud artifacts docker images describe "$IMAGE:accept-$GITHUB_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')" >> "$GITHUB_OUTPUT"
+      - name: Deploy temporary Cloud Run verify service at eight CPU and sixteen GiB
+        id: verifydeploy
+        run: |
+          set -euo pipefail
+          gcloud run deploy elevate-owned-cpu-verify \
+            --project=elegant-racer-299721 --region=us-east1 \
+            --image=us-central1-docker.pkg.dev/elegant-racer-299721/elevate/owned-cpu-llm@${{ steps.image.outputs.digest }} \
+            --service-account=elevate-llm-runtime@elegant-racer-299721.iam.gserviceaccount.com \
+            --port=8080 --cpu=8 --memory=16Gi \
+            --min-instances=0 --max-instances=1 --concurrency=2 --timeout=300s --cpu-boost \
+            --update-env-vars=LLAMA_ARG_CACHE_RAM=0,LLAMA_ARG_CTX_CHECKPOINTS=0 \
+            --startup-probe='httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24' \
+            --set-secrets=LLM_WORKER_SECRET=elevate-owned-llm-token:latest \
+            --labels=purpose=owned-cpu-model-verify \
+            --no-allow-unauthenticated --quiet
+          echo "url=$(gcloud run services describe elevate-owned-cpu-verify --project=elegant-racer-299721 --region=us-east1 --format='value(status.url)')" >> "$GITHUB_OUTPUT"
+      - name: Allow the workflow identity to invoke the temporary verify service
+        run: |
+          gcloud run services add-iam-policy-binding elevate-owned-cpu-verify \
+            --project=elegant-racer-299721 --region=us-east1 \
+            --member='serviceAccount:elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com' \
+            --role='roles/run.invoker' --quiet
+      - name: Wait for the verify service to become healthy
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          gcloud run services proxy elevate-owned-cpu-verify --project=elegant-racer-299721 --region=us-east1 --port=18080 >/tmp/run-proxy.log 2>&1 &
+          echo $! > /tmp/run-proxy.pid
+          ready=false
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then ready=true; break; fi
+            if ! kill -0 "$(cat /tmp/run-proxy.pid)" 2>/dev/null; then break; fi
+            sleep 5
+          done
+          if test "$ready" != true; then
+            cat /tmp/run-proxy.log || true
+            gcloud run services logs read elevate-owned-cpu-verify --project=elegant-racer-299721 --region=us-east1 --limit=80 || true
+            echo 'CPU model startup failed on the Cloud Run verify service'; exit 1
+          fi
       - name: Accept real authentication, inference, tools and streaming within resource limits
         timeout-minutes: 15
         run: |
           set -euo pipefail
-          export LLM_WORKER_SECRET="$(openssl rand -hex 32)"
+          export LLM_WORKER_SECRET="$(gcloud secrets versions access latest --secret=elevate-owned-llm-token --project=elegant-racer-299721)"
           echo "::add-mask::$LLM_WORKER_SECRET"
-          docker run --detach --name elevate-cpu-acceptance --cpus=8 --memory=16g --memory-swap=8g --env LLM_WORKER_SECRET --publish 127.0.0.1:8080:8080 elevate-owned-cpu-candidate
-          trap 'docker rm --force elevate-cpu-acceptance >/dev/null 2>&1 || true' EXIT
-          ready=false
-          for attempt in $(seq 1 120); do
-            if curl --fail --silent http://127.0.0.1:8080/health >/dev/null; then ready=true; break; fi
-            if test "$(docker inspect --format='{{.State.Running}}' elevate-cpu-acceptance)" != true; then break; fi
-            sleep 5
-          done
-          test "$ready" = true
-          CPU_MODEL_LOCAL_TEST=true CPU_MODEL_URL=http://127.0.0.1:8080 node scripts/gcp/accept-owned-cpu-model.mjs
-          test "$(docker inspect --format='{{.State.OOMKilled}}' elevate-cpu-acceptance)" = false
+          CPU_MODEL_LOCAL_TEST=true CPU_MODEL_URL=http://127.0.0.1:18080 node scripts/gcp/accept-owned-cpu-model.mjs
+          kill "$(cat /tmp/run-proxy.pid)" 2>/dev/null || true
+          echo 'Real model auth, inference, forced tool call and streaming passed on a temporary Cloud Run service at 8 CPU / 16 GiB. The production service elevate-owned-cpu-llm was not changed.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Delete the temporary Cloud Run verify service
+        if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          set -uo pipefail
+          kill "$(cat /tmp/run-proxy.pid 2>/dev/null)" 2>/dev/null || true
+          if gcloud run services describe elevate-owned-cpu-verify --project=elegant-racer-299721 --region=us-east1 >/dev/null 2>&1; then
+            gcloud run services delete elevate-owned-cpu-verify --project=elegant-racer-299721 --region=us-east1 --quiet
+            if gcloud run services describe elevate-owned-cpu-verify --project=elegant-racer-299721 --region=us-east1 >/dev/null 2>&1; then
+              echo '::error::Temporary Cloud Run verify service still exists after delete'
+              exit 1
+            fi
+            echo 'Temporary Cloud Run verify service elevate-owned-cpu-verify deleted. Production service elevate-owned-cpu-llm was not touched.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Temporary Cloud Run verify service already absent; nothing to delete.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -106,3 +172,4 @@ jobs:
           CPU_MODEL_URL: ${{ needs.release.outputs.model_url }}
           MODEL_INVOKER_TOKEN: ${{ steps.invocation.outputs.id_token }}
         run: node scripts/gcp/activate-owned-cpu-model.mjs
+

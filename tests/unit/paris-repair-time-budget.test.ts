@@ -110,4 +110,3 @@ it('derives the admitted prompt ceiling from the same budget the guard enforces'
   expect(() => maxPromptTokensForDeadline({ deadlineMs: 0 })).toThrow('PARIS_TURN_DEADLINE_REQUIRED');
   expect(() => maxPromptTokensForDeadline({ completionTokens: 0 })).toThrow('PARIS_TURN_COMPLETION_TOKENS_REQUIRED');
 });
-

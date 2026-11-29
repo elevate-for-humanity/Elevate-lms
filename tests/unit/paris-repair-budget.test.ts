@@ -105,4 +105,3 @@ it('uses the guard’s exact per-message token rounding at a fully occupied CPU 
  expect(estimatePromptTokens(out as any)).toBe(2177);
  expect(budgetRepairTurn({messages:out as any,maxTokens:384,deadlineMs:REPAIR_INFERENCE_TIMEOUT_MS,tier:'cpu'}).fits).toBe(true);
 });
-

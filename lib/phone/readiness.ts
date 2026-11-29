@@ -15,16 +15,17 @@
  *     from code. It stays `unknown` until a human records a test call
  *     against the acceptance matrix in README.md.
  *   - voice: inbound PSTN voice (Twilio -> Asterisk -> PARIS/menu).
- *     There is no Twilio voice webhook route in this repo and
- *     verifyTwilioVoiceRequest has no caller, so the inbound voice path
- *     is PBX-side and not observable here. `voiceReady` is therefore
- *     reported separately and never folded into `ready` silently.
+ *     Inbound voice is SIP-trunk by design: there is no Twilio voice
+ *     webhook and none is expected, so the inbound voice path is
+ *     PBX-side and not observable here. The voice check is reported as
+ *     informational (`info`) — never as a failure — and `voiceReady`
+ *     stays a separate flag, never folded into `ready` silently.
  *
  * Evidence expires. A passing check observed more than
  * READINESS_FRESH_MS ago is stale and counts as `unknown`, never `pass`.
  */
 
-export type ReadinessStatus = 'pass' | 'fail' | 'unknown' | 'not_configured';
+export type ReadinessStatus = 'pass' | 'fail' | 'unknown' | 'not_configured' | 'info';
 
 export type ReadinessCheckId =
   | 'twilio_account'
@@ -71,7 +72,7 @@ export const READINESS_CHECK_LABELS: Record<ReadinessCheckId, string> = {
   call_history: 'Call history recorded',
   call_test: 'Real-call audio acceptance test',
   webrtc_meetings: 'Self-hosted WebRTC meetings service',
-  voice_webhook: 'Inbound PSTN voice route (Twilio voice webhook)',
+  voice_webhook: 'Inbound voice route: SIP trunk (not observable here)',
 };
 
 const REQUIRED_FOR_READY: ReadinessCheckId[] = [
@@ -150,8 +151,14 @@ export function summarizePhoneReadiness(
       ? 'Live carrier status: verified. Twilio, Asterisk registration, and a real-call audio test all passed.'
       : 'Live carrier status: verified for Twilio and Asterisk registration. A real-call audio acceptance test has not been recorded yet.';
   }
+  // voice_webhook is informational by design (SIP trunk, not a webhook):
+  // it is never listed as a failure, whatever status a probe reports.
   const failing = readiness.checks
-    .filter((c) => c.status === 'fail' || c.status === 'not_configured')
+    .filter(
+      (c) =>
+        c.id !== 'voice_webhook' &&
+        (c.status === 'fail' || c.status === 'not_configured'),
+    )
     .map((c) => c.label);
   return failing.length
     ? `Live carrier status: not verified — ${failing.join('; ')}.`

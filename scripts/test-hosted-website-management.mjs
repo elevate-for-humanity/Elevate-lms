@@ -40,15 +40,15 @@ function restoreFixture(options = {}) {
   const clone = value => JSON.parse(JSON.stringify(value));
   const db = {
     async rpc(name, args) {
-      assert.equal(name, 'commit_website_builder_paris_edit');
+      assert.equal(name, options.mode === 'save' ? 'save_website_builder_site' : 'commit_website_builder_paris_edit');
       state.rpcArgs.push(clone(args));
       if (state.committed) return { data: state.committed, error: null };
-      assert.equal(args.p_charge_trial, true);
+      if (options.mode !== 'save') assert.equal(args.p_charge_trial, true);
       if (options.concurrentEdit) Object.assign(current, { site_name: 'Newer edit', site_config: { pages: [{ id: 'newer' }] }, updated_at: '2026-11-02T00:00:00Z' });
       if (current.updated_at !== args.p_expected_updated_at) return { data: null, error: { code: 'P0409' } };
       if (options.backupError || options.missingBackup) return { data: null, error: { code: 'P0503' } };
       if (options.updateError) return { data: null, error: { code: 'P0500' } };
-      state.backups.push({ website_id: current.id, site_config: clone(current.site_config), reason: 'before_paris_edit', id: 'backup-a' });
+      state.backups.push({ website_id: current.id, site_config: clone(current.site_config), reason: options.mode === 'save' ? args.p_reason : 'before_paris_edit', id: 'backup-a' });
       state.updateAttempts++;
       Object.assign(current, { site_name: args.p_site_name, site_config: args.p_site_config });
       state.committed = { website: clone(current), backupRevisionId: 'backup-a', creditsCharged: 8, creditsRemaining: 8 };
@@ -206,13 +206,13 @@ for (const mode of ['save', 'paris']) {
     assert.equal((await request()).status, 409);
     assert.equal(state.current.site_name, 'Newer edit');
     assert.deepEqual(state.current.site_config, { pages: [{ id: 'newer' }] });
-    assert.equal(state.backups.length, mode === 'paris' ? 0 : 1);
+    assert.equal(state.backups.length, 0);
   });
-  test(mode === 'paris' ? 'PARIS failure leaves the original intact and rolls back the transaction' : 'save retains rollback history if the update fails', async () => {
+  test(mode === 'paris' ? 'PARIS failure leaves the original intact and rolls back the transaction' : 'save rolls back its backup if the update fails', async () => {
     const { state, request } = restoreFixture({ mode, updateError: true });
-    assert.equal((await request()).status, 500);
+    assert.equal((await request()).status, mode === 'paris' ? 500 : 503);
     assert.equal(state.current.site_name, 'Current');
-    assert.equal(state.backups.length, mode === 'paris' ? 0 : 1);
+    assert.equal(state.backups.length, 0);
   });
   test(`${mode} handles legacy null timestamps without dropping concurrency protection`, async () => {
     assert.equal((await restoreFixture({ mode, nullTimestamp: true }).request()).status, 200);

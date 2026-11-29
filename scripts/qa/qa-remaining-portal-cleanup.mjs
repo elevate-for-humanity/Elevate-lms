@@ -1,3 +1,5 @@
+import { validateQaAuthInventoryPage } from './qa-auth-inventory-pagination.mjs';
+
 export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}) {
   const roleByKind = { admin:'admin', employer:'employer', instructor:'instructor', staff:'staff', 'case-manager':'case_manager' };
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -24,6 +26,7 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
   if (missingEmails.size) {
     const perPage = 100;
     let exhausted = false;
+    const seenPages = new Set();
     for (let page = 1; page <= 250; page++) {
       const {data,error} = await db.auth.admin.listUsers({page,perPage});
       if (error || !Array.isArray(data?.users)) {
@@ -32,11 +35,7 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
       if (data.users.some(user => !user.deleted_at && missingEmails.has(String(user.email || '').toLowerCase()))) {
         throw new Error('QA cleanup incomplete: unjournaled remaining-portal Auth identity; exact-run reconciliation required');
       }
-      // The SDK may supply a next-page link even when a page is short.
-      if (data.nextPage != null && data.nextPage !== page + 1) {
-        throw new Error('QA cleanup Auth inventory returned invalid pagination');
-      }
-      if (data.nextPage == null && data.users.length < perPage) {
+      if (validateQaAuthInventoryPage(data, page, perPage, seenPages)) {
         exhausted = true;
         break;
       }

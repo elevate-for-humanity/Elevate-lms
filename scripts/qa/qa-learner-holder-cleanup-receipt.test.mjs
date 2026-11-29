@@ -30,3 +30,28 @@ export async function runReceiptRegressions() {
  return count;
 }
 test('all six learner and holder identities require exact-run ownership and complete inventory',async()=>{assert.equal(await runReceiptRegressions(),11)});
+
+test('cleanup scans explicit multi-digit pages despite auth-js 2.89.0 Link parsing', async () => {
+  const x = sample();
+  const fillers = Array.from({length:1200}, (_,i) => ({id:`other-${i}`,email:`other-${i}@qa.invalid`}));
+  const users = [...fillers,...x.users];
+  const pages = [];
+  const db = {auth:{admin:{async listUsers({page,perPage}) {
+    pages.push(page);
+    return {data:{users:users.slice((page-1)*perPage,page*perPage),nextPage:users.length>page*perPage?Number(String(page+1)[0]):null,total:users.length}};
+  }}}};
+  assert.equal((await verifyLearnerHolderReceipt({db,state:x.state,runId})).length,6);
+  assert.equal(pages.at(-1),13);
+  delete x.state.apprentice;
+  await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/unjournaled/);
+});
+test('cleanup rejects repeated pages and unrelated malformed pagination', async () => {
+  const x=sample();
+  const pageUsers=Array.from({length:100},(_,i)=>({id:`other-${i}`}));
+  const db={auth:{admin:{async listUsers({page}){return {data:{users:pageUsers,nextPage:page+1}}}}}};
+  await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/repeated Auth inventory/);
+  db.auth.admin.listUsers=async()=>({data:{users:pageUsers,nextPage:8}});
+  await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/invalid Auth pagination/);
+  db.auth.admin.listUsers=async()=>({data:{users:[],nextPage:null,total:1200}});
+  await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/incomplete Auth inventory/);
+});

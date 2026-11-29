@@ -41,3 +41,17 @@ async function runRegressions() {
  return count;
 }
 test('remaining portal teardown is run-bound, idempotent, and fails closed on write/readback errors', async()=>{assert.equal(await runRegressions(),13)});
+
+test('remaining-portal cleanup checks multi-digit pages for missing receipts before any delete', async () => {
+  const x=sample('admin');
+  const fillers=Object.fromEntries(Array.from({length:1200},(_,i)=>[`other-${i}`,{id:`other-${i}`,email:`other-${i}@qa.invalid`}]));
+  const db=mockDb({...x,auth:{...fillers,...x.auth}});
+  const original=db.auth.admin.listUsers;
+  db.auth.admin.listUsers=async params=>{
+    const result=await original(params);
+    if(result.data?.nextPage != null) result.data.nextPage=Number(String(result.data.nextPage)[0]);
+    return result;
+  };
+  await assert.rejects(()=>cleanupRemainingPortalFixtures({db,state:{runId,users:[]},runId,isolatedQa:true}),/unjournaled remaining-portal Auth/);
+  assert.equal(db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),false);
+});

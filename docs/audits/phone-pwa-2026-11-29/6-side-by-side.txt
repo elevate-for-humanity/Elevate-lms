@@ -1,54 +1,92 @@
 ADMIN: components/admin/AdminMobileDock.tsx
 PHONE: components/communications/PhoneAppShell.tsx
-All lines included; |, < and > mark differing lines.
-App-specific names, colors, routes, scopes and communication features are expected differences.
-Behavioral defects and corrections are listed in audit.md.
+Tab-separated numbered source columns; complete lines without truncation.
+Intentional differences: app names, routes, icons, colors, scope, phone functions.
+Defects and corrections: audit.md.
 
-   1 'use client';													   1 'use client';
-   2 															   2
-   3 import Link from 'next/link';											   3 import Link from 'next/link';
-   4 import { usePathname } from 'next/navigation';									   4 import { usePathname } from 'next/navigation';
-   5 import { Bot, GraduationCap, Home, KeyRound, Users } from 'lucide-react';					      |	   5 import type { ReactNode } from 'react';
-   6 														      |	   6 import { Phone, History, MessageSquare, Video, Settings } from 'lucide-react';
-   7 const ITEMS = [												      |	   7
-   8   { label: 'Home', href: '/dashboard', icon: Home },							      |	   8 const tabs = [
-   9   { label: 'Students', href: '/students', icon: Users },							      |	   9   { label: 'Dial pad', href: '/phone/dial-pad', icon: Phone },
-  10   { label: 'Courses', href: '/studio/courses', icon: GraduationCap },					      |	  10   { label: 'Calls', href: '/phone/inbox', icon: History },
-  11   { label: 'Studio', href: '/studio', icon: Bot },								      |	  11   { label: 'Texts', href: '/phone/texts', icon: MessageSquare },
-  12   { label: 'Grok', href: '/settings/grok', icon: KeyRound },						      |	  12   { label: 'Video', href: '/phone/meetings', icon: Video },
-  13 ] as const;												      |	  13   { label: 'Settings', href: '/phone', icon: Settings },
-  14 														      |	  14 ] as const;
-  15 function active(pathname: string, href: string) {								      |	  15
-  16   if (href === '/dashboard') return pathname === href;							      |	  16 export function PhoneAppShell({ children }: { children: ReactNode }) {
-  17   if (href === '/studio') return pathname === href;							      |	  17   const pathname = usePathname();
-  18   return pathname === href || pathname.startsWith(`${href}/`);						      |	  18   const install = pathname === '/phone/install';
-  19 }														      |	  19   return (
-  20 														      |	  20     <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
-  21 export function AdminMobileDock() {									      |	  21       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]
-  22   const pathname = usePathname();										      |	  22         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-  23 														      |	  23           <Link href="/phone/dial-pad" className="inline-flex min-h-11 items-center gap-3 font-extrabold text-bl
-  24   return (													      |	  24             <Phone className="h-6 w-6" aria-hidden="true" />
-  25     <nav													      |	  25             <span>Elevate Phone<span className="block text-xs font-medium text-slate-600">(463) 240-1404</span><
-  26       aria-label="Mobile admin navigation"									      |	  26           </Link>
-  27       className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-b |	  27           {!install && <nav aria-label="Phone tools" className="flex flex-wrap gap-3 text-sm font-bold text-blue
-  28     >													      |	  28             <Link className="inline-flex min-h-11 items-center" href="/phone/dial-pad#phone-voicemail">Voicemail
-  29       <div className="grid min-h-16 grid-cols-5">								      |	  29             <Link className="inline-flex min-h-11 items-center" href="/phone/dial-pad#incoming-call-alert-mode">
-  30         {ITEMS.map(({ label, href, icon: Icon }) => {							      |	  30             <Link className="inline-flex min-h-11 items-center" href="/dashboard">Admin</Link>
-  31           const selected = active(pathname, href);								      |	  31           </nav>}
-  32           return (												      |	  32         </div>
-  33             <Link												      |	  33       </header>
-  34               key={href}											      |	  34       <div className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}>{children}</d
-  35               href={href}											      |	  35       {!install && <nav aria-label="Phone app navigation" className="fixed inset-x-0 bottom-0 z-[70] border-t bo
-  36               aria-current={selected ? 'page' : undefined}							      |	  36         <div className="mx-auto grid min-h-16 max-w-3xl grid-cols-5">
-  37               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-bol |	  37           {tabs.map(({ label, href, icon: Icon }) => {
-  38             >												      |	  38             const selected = pathname === href || (href !== '/phone' && pathname.startsWith(`${href}/`));
-  39               <Icon className="h-5 w-5" aria-hidden="true" />						      |	  39             return <Link key={href} href={href} aria-current={selected ? 'page' : undefined}
-  40               <span className="truncate">{label}</span>							      |	  40               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-bold fo
-  41             </Link>											      |	  41               <Icon className="h-5 w-5" aria-hidden="true" /><span>{label}</span>
-  42           );												      |	  42             </Link>;
-  43         })}												      |	  43           })}
-  44       </div>												      |	  44         </div>
-  45     </nav>													      |	  45       </nav>}
-  46   );													      |	  46     </div>
-  47 }														      |	  47   );
-														      >	  48 }
+1: 'use client';	1: 'use client';
+2: 	2:
+3: import Link from 'next/link';	3: import Link from 'next/link';
+4: import { usePathname } from 'next/navigation';	4: import { usePathname } from 'next/navigation';
+5: import { Bot, GraduationCap, Home, KeyRound, Users } from 'lucide-react';	5: import type { ReactNode } from 'react';
+6: 	6: import { Phone, History, MessageSquare, Video, Settings } from 'lucide-react';
+7: const ITEMS = [	7:
+8:   { label: 'Home', href: '/dashboard', icon: Home },	8: const tabs = [
+9:   { label: 'Students', href: '/students', icon: Users },	9:   { label: 'Dial pad', href: '/phone/dial-pad', icon: Phone },
+10:   { label: 'Courses', href: '/studio/courses', icon: GraduationCap },	10:   { label: 'Calls', href: '/phone/inbox', icon: History },
+11:   { label: 'Studio', href: '/studio', icon: Bot },	11:   { label: 'Texts', href: '/phone/texts', icon: MessageSquare },
+12:   { label: 'Grok', href: '/settings/grok', icon: KeyRound },	12:   { label: 'Video', href: '/phone/meetings', icon: Video },
+13: ] as const;	13:   { label: 'Settings', href: '/phone', icon: Settings },
+14: 	14: ] as const;
+15: function active(pathname: string, href: string) {	15:
+16:   if (href === '/dashboard') return pathname === href;	16: export function PhoneAppShell({ children }: { children: ReactNode }) {
+17:   if (href === '/studio') return pathname === href;	17:   const pathname = usePathname();
+18:   return pathname === href || pathname.startsWith(`${href}/`);	18:   const install = pathname === '/phone/install';
+19: }	19:   return (
+20: 	20:     <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
+21: export function AdminMobileDock() {	21:       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+22:   const pathname = usePathname();	22:         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+23: 	23:           <Link
+24:   return (	24:             href="/phone/dial-pad"
+25:     <nav	25:             className="inline-flex min-h-11 items-center gap-3 font-extrabold text-blue-950"
+26:       aria-label="Mobile admin navigation"	26:           >
+27:       className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur lg:hidden"	27:             <Phone className="h-6 w-6" aria-hidden="true" />
+28:     >	28:             <span>
+29:       <div className="grid min-h-16 grid-cols-5">	29:               Elevate Phone
+30:         {ITEMS.map(({ label, href, icon: Icon }) => {	30:               <span className="block text-xs font-medium text-slate-600">(463) 240-1404</span>
+31:           const selected = active(pathname, href);	31:             </span>
+32:           return (	32:           </Link>
+33:             <Link	33:           {!install && (
+34:               key={href}	34:             <nav
+35:               href={href}	35:               aria-label="Phone tools"
+36:               aria-current={selected ? 'page' : undefined}	36:               className="flex flex-wrap gap-3 text-sm font-bold text-blue-900"
+37:               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-bold ${selected ? 'text-brand-red-700' : 'text-slate-600'}`}	37:             >
+38:             >	38:               <Link
+39:               <Icon className="h-5 w-5" aria-hidden="true" />	39:                 className="inline-flex min-h-11 items-center"
+40:               <span className="truncate">{label}</span>	40:                 href="/phone/dial-pad#phone-voicemail"
+41:             </Link>	41:               >
+42:           );	42:                 Voicemail
+43:         })}	43:               </Link>
+44:       </div>	44:               <Link
+45:     </nav>	45:                 className="inline-flex min-h-11 items-center"
+46:   );	46:                 href="/phone/dial-pad#incoming-call-alert-mode"
+47: }	47:               >
+	48:                 Ringer
+	49:               </Link>
+	50:               <Link className="inline-flex min-h-11 items-center" href="/dashboard">
+	51:                 Admin
+	52:               </Link>
+	53:             </nav>
+	54:           )}
+	55:         </div>
+	56:       </header>
+	57:       <div className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}>
+	58:         {children}
+	59:       </div>
+	60:       {!install && (
+	61:         <nav
+	62:           aria-label="Phone app navigation"
+	63:           className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-lg"
+	64:         >
+	65:           <div className="mx-auto grid min-h-16 max-w-3xl grid-cols-5">
+	66:             {tabs.map(({ label, href, icon: Icon }) => {
+	67:               const selected =
+	68:                 pathname === href || (href !== '/phone' && pathname.startsWith(`${href}/`));
+	69:               return (
+	70:                 <Link
+	71:                   key={href}
+	72:                   href={href}
+	73:                   aria-current={selected ? 'page' : undefined}
+	74:                   className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${selected ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`}
+	75:                 >
+	76:                   <Icon className="h-5 w-5" aria-hidden="true" />
+	77:                   <span>{label}</span>
+	78:                 </Link>
+	79:               );
+	80:             })}
+	81:           </div>
+	82:         </nav>
+	83:       )}
+	84:     </div>
+	85:   );
+	86: }

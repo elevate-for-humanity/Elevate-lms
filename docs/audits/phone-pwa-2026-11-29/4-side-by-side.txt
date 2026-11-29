@@ -1,113 +1,113 @@
 ADMIN: apps/admin/app/layout.tsx
 PHONE: apps/admin/app/phone/layout.tsx
-All lines included; |, < and > mark differing lines.
-App-specific names, colors, routes, scopes and communication features are expected differences.
-Behavioral defects and corrections are listed in audit.md.
+Tab-separated numbered source columns; complete lines without truncation.
+Intentional differences: app names, routes, icons, colors, scope, phone functions.
+Defects and corrections: audit.md.
 
-   1 import { CloudBudgetNotice } from '@/components/admin/CloudBudgetNotice';					      |	   1 import { headers } from 'next/headers';
-   2 import { AutomaticPhone } from '@/components/communications/AutomaticPhone';				      |	   2 import type { Metadata, Viewport } from 'next';
-   3 import { DashboardReadingSupport } from '@/components/accessibility/DashboardReadingSupport';		      |	   3 import type { ReactNode } from 'react';
-   4 /**													      |	   4 import { PhoneAppShell } from '@/components/communications/PhoneAppShell';
-   5  * Admin application root layout.										      |	   5 import { PushRegistration } from '@/components/notifications/PushRegistration';
-   6  *														      |	   6
-   7  * The authenticated Admin surface owns its navigation and operational UI through\n * the canonical AdminApplica |	   7 // The /phone subtree is the Elevate Phone app: its own manifest, its own
-   8  * Public/marketing support widgets and marketing-style footers must not be				      |	   8 // service worker (scope /phone/), and its own install identity, separate
-   9  * mounted here because they compete with the mobile admin navigation layer and				      |	   9 // from the Admin PWA. Opening the installed app lands on the dial pad with
-  10  * expose canned public actions inside a privileged workspace.						      |	  10 // calls, voicemail, texts and video one tap away.
-  11  */													      |	  11 export const metadata: Metadata = {
-  12 import type { Metadata } from 'next';									      |	  12   title: { default: 'Elevate Phone', template: '%s | Elevate Phone' },
-  13 import { headers } from 'next/headers';									      |	  13   applicationName: 'Elevate Phone',
-  14 import { Suspense } from 'react';										      |	  14   description: 'Elevate for Humanity calls, voicemail, texts and video meetings.',
-  15 import './globals.css';											      |	  15   manifest: '/manifest-phone.json',
-  16 import '../../../styles/contrast-guardrails.css';								      |	  16   icons: { icon: '/icon-phone-192.png', apple: '/icon-phone-192.png' },
-  17 import '../../../styles/responsive-guardrails.css';							      |	  17   appleWebApp: { capable: true, title: 'Elevate Phone', statusBarStyle: 'default' },
-  18 import { AdminApplicationChrome } from '@/components/admin/AdminApplicationChrome';			      |	  18 };
-  19 import { DEFAULT_NAV } from '@/lib/admin/nav-config';							      |	  19
-  20 import { I18nProvider } from '@/lib/i18n/context';								      |	  20 export const viewport: Viewport = { themeColor: '#153052' };
-  21 import { AdminHostedPwaRegistration } from '@/components/pwa/AdminHostedPwaRegistration';			      |	  21
-  22 import { SupabasePublicConfigScript } from '@/components/supabase/SupabasePublicConfigScript';		      |	  22 export default async function PhoneLayout({ children }: { children: ReactNode }) {
-  23 import { SupabaseConfigBootstrap } from '@/components/supabase/SupabaseConfigBootstrap';			      |	  23   if ((await headers()).get('x-elevate-staff-inbox') === '1') return children;
-  24 import { chunkRecoveryBootstrap } from '@/lib/browser/chunk-recovery-bootstrap';				      |	  24   return (
-  25 														      |	  25     <PhoneAppShell>
-  26 // Phone activation is tied to the current owner and must never be prerendered.				      |	  26       <PushRegistration />
-  27 export const dynamic = 'force-dynamic';									      |	  27       {children}
-  28 														      |	  28     </PhoneAppShell>
-  29 export const metadata: Metadata = {									      |	  29   );
-  30   title: {													      |	  30 }
-  31     default: 'Elevate Admin',										      <
-  32     template: '%s | Elevate Admin',									      <
-  33   },													      <
-  34   description:												      <
-  35     'Manage Elevate for Humanity programs, courses, students, website content, and operations.',		      <
-  36   manifest: '/manifest-admin.json',									      <
-  37   applicationName: 'Elevate Admin',									      <
-  38   robots: { index: false, follow: false },									      <
-  39   appleWebApp: {												      <
-  40     capable: true,												      <
-  41     title: 'Elevate Admin',										      <
-  42     statusBarStyle: 'black-translucent',									      <
-  43   },													      <
-  44   icons: {													      <
-  45     icon: [												      <
-  46       {													      <
-  47         url: '/favicon.png',										      <
-  48         sizes: '192x192',											      <
-  49         type: 'image/png',											      <
-  50       },													      <
-  51       {													      <
-  52         url: '/favicon.png',										      <
-  53         sizes: '512x512',											      <
-  54         type: 'image/png',											      <
-  55       },													      <
-  56     ],													      <
-  57     apple: [												      <
-  58       {													      <
-  59         url: '/apple-touch-icon.png',									      <
-  60         sizes: '192x192',											      <
-  61         type: 'image/png',											      <
-  62       },													      <
-  63     ],													      <
-  64   },													      <
-  65 };														      <
-  66 														      <
-  67 export const viewport = {											      <
-  68   width: 'device-width',											      <
-  69   initialScale: 1,												      <
-  70   viewportFit: 'cover',											      <
-  71   interactiveWidget: 'resizes-content',									      <
-  72   themeColor: '#f97316',											      <
-  73 };														      <
-  74 														      <
-  75 export default async function AdminGroupLayout({ children }: { children: React.ReactNode }) {		      <
-  76   const requestHeaders = await headers();									      <
-  77   const staffInbox = requestHeaders.get('x-elevate-staff-inbox') === '1';					      <
-  78   // Elevate Mail (/mail) is a separate installed app on this origin: it					      <
-  79   // registers its own service worker and never activates the phone receiver.				      <
-  80   // Middleware marks the app with a purpose header (same pattern as the					      <
-  81   // staff-inbox flag); the layout never branches on the raw pathname.					      <
-  82   const phoneApp = requestHeaders.get('x-elevate-phone-app') === '1';					      <
-  83   const phoneInstall = phoneApp && requestHeaders.get('x-pathname') === '/phone/install';			      <
-  84   const mailApp = requestHeaders.get('x-elevate-mail-app') === '1';					      <
-  85   return (													      <
-  86     <html lang="en" suppressHydrationWarning>								      <
-  87       <head>												      <
-  88         <script												      <
-  89           id="admin-chunk-recovery"									      <
-  90           dangerouslySetInnerHTML={{ __html: chunkRecoveryBootstrap() }}					      <
-  91         />													      <
-  92         <SupabasePublicConfigScript />									      <
-  93       </head>												      <
-  94       <body className="admin-portal efh-contrast">								      <
-  95         <SupabaseConfigBootstrap />									      <
-  96         <Suspense fallback={null}><AdminHostedPwaRegistration /></Suspense>				      <
-  97         <I18nProvider>											      <
-  98           <Suspense fallback={<main className="min-h-dvh min-w-0">{children}</main>}>			      <
-  99             <DashboardReadingSupport>									      <
- 100               <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox}>{phoneApp ? null : <Clou <
- 101             </DashboardReadingSupport>									      <
- 102           </Suspense>											      <
- 103         </I18nProvider>											      <
- 104       </body>												      <
- 105     </html>												      <
- 106   );													      <
- 107 }														      <
+1: import { CloudBudgetNotice } from '@/components/admin/CloudBudgetNotice';	1: import { headers } from 'next/headers';
+2: import { AutomaticPhone } from '@/components/communications/AutomaticPhone';	2: import type { Metadata, Viewport } from 'next';
+3: import { DashboardReadingSupport } from '@/components/accessibility/DashboardReadingSupport';	3: import type { ReactNode } from 'react';
+4: /**	4: import { PhoneAppShell } from '@/components/communications/PhoneAppShell';
+5:  * Admin application root layout.	5: import { PushRegistration } from '@/components/notifications/PushRegistration';
+6:  *	6:
+7:  * The authenticated Admin surface owns its navigation and operational UI through\n * the canonical AdminApplicationChrome shared by Dashboard and Studio.	7: // The /phone subtree is the Elevate Phone app: its own manifest, its own
+8:  * Public/marketing support widgets and marketing-style footers must not be	8: // service worker (scope /phone/), and its own install identity, separate
+9:  * mounted here because they compete with the mobile admin navigation layer and	9: // from the Admin PWA. Opening the installed app lands on the dial pad with
+10:  * expose canned public actions inside a privileged workspace.	10: // calls, voicemail, texts and video one tap away.
+11:  */	11: export const metadata: Metadata = {
+12: import type { Metadata } from 'next';	12:   title: { default: 'Elevate Phone', template: '%s | Elevate Phone' },
+13: import { headers } from 'next/headers';	13:   applicationName: 'Elevate Phone',
+14: import { Suspense } from 'react';	14:   description: 'Elevate for Humanity calls, voicemail, texts and video meetings.',
+15: import './globals.css';	15:   manifest: '/manifest-phone.json',
+16: import '../../../styles/contrast-guardrails.css';	16:   icons: { icon: '/icon-phone-192.png', apple: '/icon-phone-192.png' },
+17: import '../../../styles/responsive-guardrails.css';	17:   appleWebApp: { capable: true, title: 'Elevate Phone', statusBarStyle: 'default' },
+18: import { AdminApplicationChrome } from '@/components/admin/AdminApplicationChrome';	18: };
+19: import { DEFAULT_NAV } from '@/lib/admin/nav-config';	19:
+20: import { I18nProvider } from '@/lib/i18n/context';	20: export const viewport: Viewport = { themeColor: '#153052' };
+21: import { AdminHostedPwaRegistration } from '@/components/pwa/AdminHostedPwaRegistration';	21:
+22: import { SupabasePublicConfigScript } from '@/components/supabase/SupabasePublicConfigScript';	22: export default async function PhoneLayout({ children }: { children: ReactNode }) {
+23: import { SupabaseConfigBootstrap } from '@/components/supabase/SupabaseConfigBootstrap';	23:   if ((await headers()).get('x-elevate-staff-inbox') === '1') return children;
+24: import { chunkRecoveryBootstrap } from '@/lib/browser/chunk-recovery-bootstrap';	24:   return (
+25: 	25:     <PhoneAppShell>
+26: // Phone activation is tied to the current owner and must never be prerendered.	26:       <PushRegistration />
+27: export const dynamic = 'force-dynamic';	27:       {children}
+28: 	28:     </PhoneAppShell>
+29: export const metadata: Metadata = {	29:   );
+30:   title: {	30: }
+31:     default: 'Elevate Admin',
+32:     template: '%s | Elevate Admin',
+33:   },
+34:   description:
+35:     'Manage Elevate for Humanity programs, courses, students, website content, and operations.',
+36:   manifest: '/manifest-admin.json',
+37:   applicationName: 'Elevate Admin',
+38:   robots: { index: false, follow: false },
+39:   appleWebApp: {
+40:     capable: true,
+41:     title: 'Elevate Admin',
+42:     statusBarStyle: 'black-translucent',
+43:   },
+44:   icons: {
+45:     icon: [
+46:       {
+47:         url: '/favicon.png',
+48:         sizes: '192x192',
+49:         type: 'image/png',
+50:       },
+51:       {
+52:         url: '/favicon.png',
+53:         sizes: '512x512',
+54:         type: 'image/png',
+55:       },
+56:     ],
+57:     apple: [
+58:       {
+59:         url: '/apple-touch-icon.png',
+60:         sizes: '192x192',
+61:         type: 'image/png',
+62:       },
+63:     ],
+64:   },
+65: };
+66:
+67: export const viewport = {
+68:   width: 'device-width',
+69:   initialScale: 1,
+70:   viewportFit: 'cover',
+71:   interactiveWidget: 'resizes-content',
+72:   themeColor: '#f97316',
+73: };
+74:
+75: export default async function AdminGroupLayout({ children }: { children: React.ReactNode }) {
+76:   const requestHeaders = await headers();
+77:   const staffInbox = requestHeaders.get('x-elevate-staff-inbox') === '1';
+78:   // Elevate Mail (/mail) is a separate installed app on this origin: it
+79:   // registers its own service worker and never activates the phone receiver.
+80:   // Middleware marks the app with a purpose header (same pattern as the
+81:   // staff-inbox flag); the layout never branches on the raw pathname.
+82:   const phoneApp = requestHeaders.get('x-elevate-phone-app') === '1';
+83:   const phoneInstall = phoneApp && requestHeaders.get('x-pathname') === '/phone/install';
+84:   const mailApp = requestHeaders.get('x-elevate-mail-app') === '1';
+85:   return (
+86:     <html lang="en" suppressHydrationWarning>
+87:       <head>
+88:         <script
+89:           id="admin-chunk-recovery"
+90:           dangerouslySetInnerHTML={{ __html: chunkRecoveryBootstrap() }}
+91:         />
+92:         <SupabasePublicConfigScript />
+93:       </head>
+94:       <body className="admin-portal efh-contrast">
+95:         <SupabaseConfigBootstrap />
+96:         <Suspense fallback={null}><AdminHostedPwaRegistration /></Suspense>
+97:         <I18nProvider>
+98:           <Suspense fallback={<main className="min-h-dvh min-w-0">{children}</main>}>
+99:             <DashboardReadingSupport>
+100:               <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox}>{phoneApp ? null : <CloudBudgetNotice />}{children}{phoneInstall ? null : mailApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
+101:             </DashboardReadingSupport>
+102:           </Suspense>
+103:         </I18nProvider>
+104:       </body>
+105:     </html>
+106:   );
+107: }

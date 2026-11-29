@@ -1,190 +1,190 @@
 ADMIN: public/manifest-admin.json
 PHONE: public/manifest-phone.json
-All lines included; |, < and > mark differing lines.
-App-specific names, colors, routes, scopes and communication features are expected differences.
-Behavioral defects and corrections are listed in audit.md.
+Tab-separated numbered source columns; complete lines without truncation.
+Intentional differences: app names, routes, icons, colors, scope, phone functions.
+Defects and corrections: audit.md.
 
-   1 {														      |	   1 {"background_color":"#ffffff","categories":["business","productivity"],"description":"Calls, voicemail, texts an
-   2   "name": "Elevate Admin",											      <
-   3   "short_name": "Admin",											      <
-   4   "description": "Unified Admin AI Studio for managing programs, students, content, workflows, and operations",  <
-   5   "start_url": "/dashboard",										      <
-   6   "scope": "/",												      <
-   7   "display": "standalone",											      <
-   8   "orientation": "any",											      <
-   9   "background_color": "#f8fafc",										      <
-  10   "theme_color": "#f97316",										      <
-  11   "categories": [												      <
-  12     "business",												      <
-  13     "productivity"												      <
-  14   ],													      <
-  15   "icons": [												      <
-  16     {													      <
-  17       "src": "/icon-72.png",										      <
-  18       "sizes": "72x72",											      <
-  19       "type": "image/png",											      <
-  20       "purpose": "any"											      <
-  21     },													      <
-  22     {													      <
-  23       "src": "/icon-96.png",										      <
-  24       "sizes": "96x96",											      <
-  25       "type": "image/png",											      <
-  26       "purpose": "any"											      <
-  27     },													      <
-  28     {													      <
-  29       "src": "/icon-128.png",										      <
-  30       "sizes": "128x128",											      <
-  31       "type": "image/png",											      <
-  32       "purpose": "any"											      <
-  33     },													      <
-  34     {													      <
-  35       "src": "/icon-144.png",										      <
-  36       "sizes": "144x144",											      <
-  37       "type": "image/png",											      <
-  38       "purpose": "any"											      <
-  39     },													      <
-  40     {													      <
-  41       "src": "/icon-192.png",										      <
-  42       "sizes": "192x192",											      <
-  43       "type": "image/png",											      <
-  44       "purpose": "any"											      <
-  45     },													      <
-  46     {													      <
-  47       "src": "/icon-512.png",										      <
-  48       "sizes": "512x512",											      <
-  49       "type": "image/png",											      <
-  50       "purpose": "any"											      <
-  51     },													      <
-  52     {													      <
-  53       "src": "/icon-192-maskable.png",									      <
-  54       "sizes": "192x192",											      <
-  55       "type": "image/png",											      <
-  56       "purpose": "maskable"										      <
-  57     },													      <
-  58     {													      <
-  59       "src": "/icon-512-maskable.png",									      <
-  60       "sizes": "512x512",											      <
-  61       "type": "image/png",											      <
-  62       "purpose": "maskable"										      <
-  63     }													      <
-  64   ],													      <
-  65   "shortcuts": [												      <
-  66     {													      <
-  67       "name": "Phone & ringer",										      <
-  68       "short_name": "Phone & ringer",									      <
-  69       "description": "Open the dial pad and incoming call alert controls.",				      <
-  70       "url": "/phone/dial-pad#incoming-call-alert-mode",							      <
-  71       "icons": [												      <
-  72         {													      <
-  73           "src": "/icon-96.png",										      <
-  74           "sizes": "96x96",										      <
-  75           "type": "image/png"										      <
-  76         }													      <
-  77       ]													      <
-  78     },													      <
-  79     {													      <
-  80       "name": "Text messages",										      <
-  81       "short_name": "Texts",										      <
-  82       "url": "/phone/texts",										      <
-  83       "icons": [												      <
-  84         {													      <
-  85           "src": "/icon-96.png",										      <
-  86           "sizes": "96x96",										      <
-  87           "type": "image/png"										      <
-  88         }													      <
-  89       ]													      <
-  90     },													      <
-  91     {													      <
-  92       "name": "Interoffice email",										      <
-  93       "short_name": "Email",										      <
-  94       "url": "/phone/email",										      <
-  95       "icons": [												      <
-  96         {													      <
-  97           "src": "/icon-96.png",										      <
-  98           "sizes": "96x96",										      <
-  99           "type": "image/png"										      <
- 100         }													      <
- 101       ]													      <
- 102     },													      <
- 103     {													      <
- 104       "name": "Admin Dashboard",										      <
- 105       "short_name": "Dashboard",										      <
- 106       "url": "/dashboard",											      <
- 107       "icons": [												      <
- 108         {													      <
- 109           "src": "/icon-96.png",										      <
- 110           "sizes": "96x96",										      <
- 111           "type": "image/png"										      <
- 112         }													      <
- 113       ]													      <
- 114     },													      <
- 115     {													      <
- 116       "name": "Phone System",										      <
- 117       "short_name": "Phone",										      <
- 118       "url": "/phone",											      <
- 119       "icons": [												      <
- 120         {													      <
- 121           "src": "/icon-96.png",										      <
- 122           "sizes": "96x96",										      <
- 123           "type": "image/png"										      <
- 124         }													      <
- 125       ]													      <
- 126     },													      <
- 127     {													      <
- 128       "name": "Admin AI Studio",										      <
- 129       "short_name": "Studio",										      <
- 130       "url": "/studio",											      <
- 131       "icons": [												      <
- 132         {													      <
- 133           "src": "/icon-96.png",										      <
- 134           "sizes": "96x96",										      <
- 135           "type": "image/png"										      <
- 136         }													      <
- 137       ]													      <
- 138     },													      <
- 139     {													      <
- 140       "name": "Students",											      <
- 141       "short_name": "Students",										      <
- 142       "url": "/students",											      <
- 143       "icons": [												      <
- 144         {													      <
- 145           "src": "/icon-96.png",										      <
- 146           "sizes": "96x96",										      <
- 147           "type": "image/png"										      <
- 148         }													      <
- 149       ]													      <
- 150     },													      <
- 151     {													      <
- 152       "name": "Applications",										      <
- 153       "short_name": "Apps",										      <
- 154       "url": "/applications",										      <
- 155       "icons": [												      <
- 156         {													      <
- 157           "src": "/icon-96.png",										      <
- 158           "sizes": "96x96",										      <
- 159           "type": "image/png"										      <
- 160         }													      <
- 161       ]													      <
- 162     }													      <
- 163   ],													      <
- 164   "id": "org.elevateforhumanity.admin",									      <
- 165   "launch_handler": {											      <
- 166     "client_mode": "navigate-existing"									      <
- 167   },													      <
- 168   "screenshots": [												      <
- 169     {													      <
- 170       "src": "https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/images/screenshots/home-narrow.j <
- 171       "sizes": "1080x1920",										      <
- 172       "type": "image/jpeg",										      <
- 173       "form_factor": "narrow",										      <
- 174       "label": "Home screen"										      <
- 175     },													      <
- 176     {													      <
- 177       "src": "https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/images/screenshots/home-wide.jpg <
- 178       "sizes": "1920x1080",										      <
- 179       "type": "image/jpeg",										      <
- 180       "form_factor": "wide",										      <
- 181       "label": "Dashboard view"										      <
- 182     }													      <
- 183   ]													      <
- 184 }														      <
+1: {	1: {"background_color":"#ffffff","categories":["business","productivity"],"description":"Calls, voicemail, texts and video meetings on Elevate for Humanity's line (463) 240-1404.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/icon-phone-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icon-phone-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"/icon-phone-maskable-512.png","type":"image/png"}],"id":"/phone","name":"Elevate Phone","orientation":"any","scope":"/phone/","short_name":"Phone","shortcuts":[{"name":"Dial pad","url":"/phone/dial-pad"},{"name":"Calls & voicemail","url":"/phone/inbox"},{"name":"Texts","url":"/phone/texts"},{"name":"Video meetings","url":"/phone/meetings"}],"start_url":"/phone/dial-pad","theme_color":"#153052"}
+2:   "name": "Elevate Admin",
+3:   "short_name": "Admin",
+4:   "description": "Unified Admin AI Studio for managing programs, students, content, workflows, and operations",
+5:   "start_url": "/dashboard",
+6:   "scope": "/",
+7:   "display": "standalone",
+8:   "orientation": "any",
+9:   "background_color": "#f8fafc",
+10:   "theme_color": "#f97316",
+11:   "categories": [
+12:     "business",
+13:     "productivity"
+14:   ],
+15:   "icons": [
+16:     {
+17:       "src": "/icon-72.png",
+18:       "sizes": "72x72",
+19:       "type": "image/png",
+20:       "purpose": "any"
+21:     },
+22:     {
+23:       "src": "/icon-96.png",
+24:       "sizes": "96x96",
+25:       "type": "image/png",
+26:       "purpose": "any"
+27:     },
+28:     {
+29:       "src": "/icon-128.png",
+30:       "sizes": "128x128",
+31:       "type": "image/png",
+32:       "purpose": "any"
+33:     },
+34:     {
+35:       "src": "/icon-144.png",
+36:       "sizes": "144x144",
+37:       "type": "image/png",
+38:       "purpose": "any"
+39:     },
+40:     {
+41:       "src": "/icon-192.png",
+42:       "sizes": "192x192",
+43:       "type": "image/png",
+44:       "purpose": "any"
+45:     },
+46:     {
+47:       "src": "/icon-512.png",
+48:       "sizes": "512x512",
+49:       "type": "image/png",
+50:       "purpose": "any"
+51:     },
+52:     {
+53:       "src": "/icon-192-maskable.png",
+54:       "sizes": "192x192",
+55:       "type": "image/png",
+56:       "purpose": "maskable"
+57:     },
+58:     {
+59:       "src": "/icon-512-maskable.png",
+60:       "sizes": "512x512",
+61:       "type": "image/png",
+62:       "purpose": "maskable"
+63:     }
+64:   ],
+65:   "shortcuts": [
+66:     {
+67:       "name": "Phone & ringer",
+68:       "short_name": "Phone & ringer",
+69:       "description": "Open the dial pad and incoming call alert controls.",
+70:       "url": "/phone/dial-pad#incoming-call-alert-mode",
+71:       "icons": [
+72:         {
+73:           "src": "/icon-96.png",
+74:           "sizes": "96x96",
+75:           "type": "image/png"
+76:         }
+77:       ]
+78:     },
+79:     {
+80:       "name": "Text messages",
+81:       "short_name": "Texts",
+82:       "url": "/phone/texts",
+83:       "icons": [
+84:         {
+85:           "src": "/icon-96.png",
+86:           "sizes": "96x96",
+87:           "type": "image/png"
+88:         }
+89:       ]
+90:     },
+91:     {
+92:       "name": "Interoffice email",
+93:       "short_name": "Email",
+94:       "url": "/phone/email",
+95:       "icons": [
+96:         {
+97:           "src": "/icon-96.png",
+98:           "sizes": "96x96",
+99:           "type": "image/png"
+100:         }
+101:       ]
+102:     },
+103:     {
+104:       "name": "Admin Dashboard",
+105:       "short_name": "Dashboard",
+106:       "url": "/dashboard",
+107:       "icons": [
+108:         {
+109:           "src": "/icon-96.png",
+110:           "sizes": "96x96",
+111:           "type": "image/png"
+112:         }
+113:       ]
+114:     },
+115:     {
+116:       "name": "Phone System",
+117:       "short_name": "Phone",
+118:       "url": "/phone",
+119:       "icons": [
+120:         {
+121:           "src": "/icon-96.png",
+122:           "sizes": "96x96",
+123:           "type": "image/png"
+124:         }
+125:       ]
+126:     },
+127:     {
+128:       "name": "Admin AI Studio",
+129:       "short_name": "Studio",
+130:       "url": "/studio",
+131:       "icons": [
+132:         {
+133:           "src": "/icon-96.png",
+134:           "sizes": "96x96",
+135:           "type": "image/png"
+136:         }
+137:       ]
+138:     },
+139:     {
+140:       "name": "Students",
+141:       "short_name": "Students",
+142:       "url": "/students",
+143:       "icons": [
+144:         {
+145:           "src": "/icon-96.png",
+146:           "sizes": "96x96",
+147:           "type": "image/png"
+148:         }
+149:       ]
+150:     },
+151:     {
+152:       "name": "Applications",
+153:       "short_name": "Apps",
+154:       "url": "/applications",
+155:       "icons": [
+156:         {
+157:           "src": "/icon-96.png",
+158:           "sizes": "96x96",
+159:           "type": "image/png"
+160:         }
+161:       ]
+162:     }
+163:   ],
+164:   "id": "org.elevateforhumanity.admin",
+165:   "launch_handler": {
+166:     "client_mode": "navigate-existing"
+167:   },
+168:   "screenshots": [
+169:     {
+170:       "src": "https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/images/screenshots/home-narrow.jpg",
+171:       "sizes": "1080x1920",
+172:       "type": "image/jpeg",
+173:       "form_factor": "narrow",
+174:       "label": "Home screen"
+175:     },
+176:     {
+177:       "src": "https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/images/screenshots/home-wide.jpg",
+178:       "sizes": "1920x1080",
+179:       "type": "image/jpeg",
+180:       "form_factor": "wide",
+181:       "label": "Dashboard view"
+182:     }
+183:   ]
+184: }

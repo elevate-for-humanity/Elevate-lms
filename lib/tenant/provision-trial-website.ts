@@ -96,7 +96,7 @@ export async function provisionTrialWebsite(
     if (!target) {
       const { data, error } = await db.from('user_websites')
         .insert({ ...payload, created_at: new Date().toISOString() })
-        .select('id,user_id,updated_at').maybeSingle();
+        .select('id,user_id,is_published,updated_at').maybeSingle();
       if (error || !data?.id) return { ok: false, error: 'Could not prepare trial website draft.' };
       target = data;
     }

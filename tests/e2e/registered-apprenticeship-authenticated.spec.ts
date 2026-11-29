@@ -1,4 +1,5 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -69,6 +70,7 @@ async function login(page: Page, email: string, password: string, base = BASE) {
   await expect(emailInput).toBeEnabled({ timeout: 20_000 });
   await expect(passwordInput).toBeEnabled({ timeout: 20_000 });
   await expect(submit).toBeEnabled({ timeout: 20_000 });
+  await waitForHydratedForm(submit);
 
   await emailInput.fill(email);
   await passwordInput.fill(password);

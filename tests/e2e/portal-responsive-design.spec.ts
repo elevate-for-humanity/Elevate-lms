@@ -1,4 +1,5 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
 import { test, expect, type Page } from '@playwright/test';
 
 const BASE = appOrigin('lms');
@@ -43,10 +44,15 @@ async function login(page: Page, loginBase: string, email: string, password: str
     await expect(emailInput).toBeEnabled({ timeout: 20_000 });
     await expect(passwordInput).toBeEnabled({ timeout: 20_000 });
     await expect(submit).toBeEnabled({ timeout: 20_000 });
+    await waitForHydratedForm(submit);
     await emailInput.fill(email);
     await passwordInput.fill(password);
     await expect(emailInput).toHaveValue(email);
-    await expect(passwordInput).toHaveValue(password);
+    // Never pass the password to a matcher: failure reports would print it.
+    expect(
+      (await passwordInput.inputValue()) === password,
+      'Password field did not retain the filled value',
+    ).toBe(true);
     await submit.click();
     // A navigation handled by the installed PWA worker can reject waitForURL even
     // after the browser reaches the authenticated destination. Polling the actual

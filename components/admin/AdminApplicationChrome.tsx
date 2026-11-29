@@ -13,10 +13,12 @@ export function AdminApplicationChrome({
   children,
   navSections,
   staffInbox = false,
+  notices,
 }: {
   children: React.ReactNode;
   navSections: NavSection[];
   staffInbox?: boolean;
+  notices?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -34,6 +36,14 @@ export function AdminApplicationChrome({
   if (pathname === '/mail' || pathname.startsWith('/mail/')) {
     return (
       <div data-elevate-mail-shell className="min-h-dvh min-w-0 bg-white">
+        {children}
+      </div>
+    );
+  }
+  // Phone owns a dedicated shell, just as Mail does on this shared origin.
+  if (pathname === '/phone' || pathname.startsWith('/phone/')) {
+    return (
+      <div data-elevate-phone-shell className="min-h-dvh min-w-0 bg-slate-50 [--phone-dock-height:calc(4rem+env(safe-area-inset-bottom))]">
         {children}
       </div>
     );
@@ -69,6 +79,7 @@ export function AdminApplicationChrome({
           : 'min-h-dvh min-w-0 overflow-x-clip bg-slate-50'
       }
     >
+      {!studioOwnsViewport ? notices : null}
       {/* Studio keeps these live notices inside its own navigation so they do
           not subtract height from the full-viewport conversation workspace. */}
       {!studioOwnsViewport ? <CommunicationTodos inboxPath="/phone/email" /> : null}

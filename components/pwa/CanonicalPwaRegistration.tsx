@@ -170,6 +170,9 @@ export function CanonicalPwaRegistration({ application }: { application: PwaAppl
       navigator.serviceWorker.removeEventListener('controllerchange', announceControllerChange);
       window.removeEventListener('beforeinstallprompt', capturePwaInstallPrompt);
       window.removeEventListener('appinstalled', clearPwaInstallPrompt);
+      // A deferred browser prompt belongs to this app's manifest. Never let
+      // a sibling Phone/Mail install button consume the previous app's prompt.
+      clearPwaInstallPrompt();
     };
   }, [application]);
 

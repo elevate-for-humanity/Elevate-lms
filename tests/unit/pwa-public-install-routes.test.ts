@@ -26,15 +26,16 @@ describe('public PWA install routes (owner order 2026-11-28)', () => {
 
   it('marks the public mail install route as the mail app so the root layout registers the mail worker signed out', () => {
     expect(middleware).toContain("pathname === '/mail/install'");
-    expect(middleware).toContain("requestHeaders.set('x-elevate-mail-app', '1')");
+    expect(middleware).toContain("pathname === '/phone/install' ? 'x-elevate-phone-app' : 'x-elevate-mail-app'");
     // The layout side of the pairing: the mail register mounts only on the mark.
-    expect(rootLayout).toContain('mailApp ? <MailPwaRegister /> : <AdminPwaRegister />');
+    expect(rootLayout).toContain('<AdminHostedPwaRegistration />');
   });
 
   it('keeps each public install route paired with its own manifest and the prompt-capture button', () => {
     const phoneLayout = readFileSync('apps/admin/app/phone/layout.tsx', 'utf8');
     expect(phoneLayout).toContain("manifest: '/manifest-phone.json'");
-    expect(phoneLayout).toContain('PhonePwaRegistration');
+    expect(rootLayout).toContain('<AdminHostedPwaRegistration />');
+    expect(phoneLayout).not.toContain('<PhonePwaRegistration');
     expect(readFileSync('apps/admin/app/phone/install/page.tsx', 'utf8')).toContain('PwaInstallButton');
 
     const mailLayout = readFileSync('apps/admin/app/mail/layout.tsx', 'utf8');

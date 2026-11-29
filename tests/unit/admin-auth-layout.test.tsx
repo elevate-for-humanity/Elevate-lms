@@ -35,6 +35,17 @@ describe('Admin authentication layout', () => {
     },
   );
 
+  it.each(['/phone', '/phone/dial-pad', '/phone/install', '/phone/meetings/room-1'])('isolates %s from Admin chrome', (pathname) => {
+    route.pathname = pathname;
+    const html = renderToStaticMarkup(<AdminApplicationChrome navSections={[]} notices={<aside>Cloud budget</aside>}>Phone content</AdminApplicationChrome>);
+    expect(html).toContain('data-elevate-phone-shell');
+    expect(html).toContain('Phone content');
+    expect(html).not.toContain('Dashboard navigation');
+    expect(html).not.toContain('Dashboard dock');
+    expect(html).not.toContain('Communication to-dos');
+    expect(html).not.toContain('Cloud budget');
+  });
+
   it('retains dashboard navigation on ordinary authenticated documents', () => {
     route.pathname = '/dashboard';
     const html = renderToStaticMarkup(

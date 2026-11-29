@@ -8,6 +8,9 @@ on:
     paths:
       - '.github/workflows/host-shop-cross-shop-acceptance.yml'
       - 'scripts/gcp/production-acceptance.*'
+      - 'scripts/qa/host-shop-cross-shop-acceptance.mjs'
+      - 'scripts/qa/qa-cross-shop-*.mjs'
+      - 'scripts/qa/qa-host-shop-alert-cleanup*.mjs'
   workflow_dispatch:
     inputs:
       deployed_sha:

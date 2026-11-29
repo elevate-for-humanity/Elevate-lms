@@ -4,6 +4,7 @@
  * Does not read/write any existing student/shop/Program Holder record.
  */
 import { createClient } from '@supabase/supabase-js';
+import { assertCrossShopTarget, assertCrossShopChildState, cleanupCrossShopMatches } from './qa-cross-shop-match-cleanup.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { initializeCrossShopJournal, markCrossShopStarted, readCrossShopCleanupOrder } from './qa-cross-shop-provision-journal.mjs';
@@ -11,16 +12,18 @@ import { initializeCrossShopJournal, markCrossShopStarted, readCrossShopCleanupO
 const action = process.argv[2];
 const prefix = process.env.QA_CROSS_SHOP_PREFIX || '.qa-host-shop-cross';
 const statePaths = [prefix + '-a.json', prefix + '-b.json'];
-const registryPath = prefix + '-requests.json';
 const journalPath = prefix + '-provision-journal.json';
-const rootRun = process.env.GITHUB_RUN_ID || String(Date.now());
+const rootRun = process.env.GITHUB_RUN_ID;
+if (!rootRun || !/^[a-zA-Z0-9-]+$/.test(rootRun)) throw new Error('Exact GitHub run ID required for cross-shop fixtures');
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) throw new Error('Missing QA database configuration');
+assertCrossShopTarget(url, process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES);
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 async function fixture(index, operation) {
   const env = { ...process.env, GITHUB_RUN_ID: rootRun + '-shop-' + index,
+    QA_PORTAL_E2E_RUN_ID: rootRun + '-shop-' + index,
     QA_E2E_STATE_PATH: statePaths[index], GITHUB_ENV: '' };
   const child = spawnSync(process.execPath,
     ['scripts/qa/provision-apprenticeship-e2e.mjs', operation],
@@ -36,20 +39,16 @@ async function cleanup() {
   // Fail closed on missing/corrupt journal; never infer that an attempted
   // child was not started simply because its state checkpoint is missing.
   const cleanupOrder = await readCrossShopCleanupOrder(journalPath, rootRun);
-  // A match request must be deleted before its temporary student/shop.
-  let ids = [];
-  try { ids = JSON.parse(await readFile(registryPath, 'utf8')).requestIds || []; }
-  catch { /* No match fixture was persisted. */ }
   const failures = [];
-  for (const id of ids) {
-    const { error } = await db.from('host_shop_match_requests').delete().eq('id', id);
-    if (error) failures.push('QA match cleanup failed for ' + id + ': ' + error.message);
-  }
-  // Attempt cleanup of every started shop even if one fails. A shop that
-  // was never started has no child state and needs no child cleanup.
+  // Recover match rows from the exact disposable child's email and verified
+  // database ownership, not from an after-insert local registry of arbitrary IDs.
+  // Do not tear down a child if match ownership or deletion is unverified.
   for (const index of cleanupOrder) {
-    try { await fixture(index, 'cleanup'); }
-    catch (error) { failures.push(String(error)); }
+    try {
+      const state = JSON.parse(await readFile(statePaths[index], 'utf8'));
+      await cleanupCrossShopMatches(db, state, rootRun, index);
+      await fixture(index, 'cleanup');
+    } catch (error) { failures.push(String(error)); }
   }
   if (failures.length) throw new Error('Disposable QA cleanup incomplete: ' + failures.join(' | '));
   console.log('Disposable cross-shop fixture cleanup complete');
@@ -63,6 +62,8 @@ async function provision() {
     }
     const [a,b] = await Promise.all(statePaths.map(async path =>
       JSON.parse(await readFile(path, 'utf8'))));
+    assertCrossShopChildState(a, rootRun, 0);
+    assertCrossShopChildState(b, rootRun, 1);
     if (!a.host?.id || !b.host?.id || !a.shopId || !b.shopId ||
         a.shopId === b.shopId || a.host.id === b.host.id)
       throw new Error('Two distinct shop identities and memberships are required');
@@ -81,7 +82,6 @@ async function provision() {
       }).select('id').single();
       if (error || !data?.id) throw new Error('Could not create isolated match fixture: ' + error?.message);
       requestIds.push(data.id);
-      await writeFile(registryPath, JSON.stringify({requestIds}), {mode:0o600});
     }
     if (!process.env.GITHUB_ENV) throw new Error('GitHub environment output required for authenticated run');
     const vars = {

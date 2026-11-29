@@ -61,3 +61,67 @@ test('cross-shop teardown targets only attempted children, in reverse order', as
     await rm(dir, {recursive:true, force:true});
   }
 });
+
+import { assertCrossShopTarget, assertCrossShopChildState, cleanupCrossShopMatches } from './qa-cross-shop-match-cleanup.mjs';
+
+function mockCrossShop({mode='ok', mismatch={}, shopMismatch={}, rowsOverride}={}) {
+  const state={runId:'123-shop-0',marker:'qa-e2e-123-shop-0',shopId:'shop-id',host:{id:'host-id',email:'qa-e2e-123-shop-0-host@qa.invalid'},apprentice:{id:'apprentice-id',email:'qa-e2e-123-shop-0-apprentice@qa.invalid'}};
+  const row={id:'match-id',apprentice_id:state.apprentice.id,apprentice_email:state.apprentice.email,apprentice_name:'[QA E2E] Barber Apprentice',host_shop_id:state.shopId,program_slug:'barber-apprenticeship',...mismatch};
+  let rows=rowsOverride??[row]; const deletes=[];
+  const db={from(table){let operation='select', filters={};
+    const q={select(){return q},delete(){operation='delete';return q},eq(k,v){filters[k]=v;return q},limit(){return q},maybeSingle(){return q},
+      then(resolve){let result;
+        if(operation==='delete'){
+          deletes.push({...filters});
+          if(mode==='deleteError')result={error:{message:'delete failed'}};
+          else {if(mode!=='residual') rows=rows.filter(r=>!Object.entries(filters).every(([k,v])=>r[k]===v));result={data:null,error:null};}
+        }else if(table==='profiles')result={data:{id:state.apprentice.id,email:state.apprentice.email},error:null};
+        else if(table==='host_shops')result={data:{id:state.shopId,name:`[QA E2E] Host Shop ${state.runId}`,owner_id:state.host.id,...shopMismatch},error:null};
+        else if(mode==='readError')result={error:{message:'read failed'}};
+        else result={data:rows.filter(r=>r.apprentice_email===filters.apprentice_email),error:null};
+        resolve(result);
+      }};return q}};
+  return {state,db,deletes,row};
+}
+
+async function crossShopScenarios() {
+  const results=[];
+  const check=(condition,label)=>{if(!condition)throw new Error(label)};
+  const reject=async(fn,pattern)=>{let caught;try{await fn()}catch(e){caught=e}check(caught&&pattern.test(caught.message),'expected '+pattern+', received '+caught?.message)};
+  const scenario=async(name,fn)=>{await fn();results.push(name)};
+  await scenario('target guard rejects unapproved production and unrelated hosts',async()=>{
+    assertCrossShopTarget('https://isdgjcdabhxxozarmxta.supabase.co','');
+    assertCrossShopTarget('https://cuxzzpsyufcewtmicszk.supabase.co','1');
+    for(const [url,flag] of [['https://cuxzzpsyufcewtmicszk.supabase.co',''],['https://other.supabase.co','1'],['https://cuxzzpsyufcewtmicszk.supabase.co.evil.example','1']])await reject(()=>assertCrossShopTarget(url,flag),/explicit production opt-in/);
+  });
+  await scenario('recover match despite missing receipt and verify replay',async()=>{
+    const f=mockCrossShop();await cleanupCrossShopMatches(f.db,f.state,'123',0);
+    check(f.deletes.length===1&&Object.keys(f.deletes[0]).length===6,'delete exact scope');
+    await cleanupCrossShopMatches(f.db,f.state,'123',0);check(f.deletes.length===1,'idempotent');
+  });
+  await scenario('reject stale child checkpoint before delete',async()=>{
+    const f=mockCrossShop();await reject(()=>cleanupCrossShopMatches(f.db,f.state,'999',0),/does not belong/);check(!f.deletes.length,'no delete');
+  });
+  await scenario('reject unrelated student or shop or marker before delete',async()=>{
+    for(const mismatch of [{apprentice_id:'other'},{host_shop_id:'other'},{apprentice_name:'Real name'},{program_slug:'other'}]){
+      const f=mockCrossShop({mismatch});await reject(()=>cleanupCrossShopMatches(f.db,f.state,'123',0),/ownership mismatch/);check(!f.deletes.length,'no delete');
+    }
+  });
+  await scenario('reject shop owner mismatch before delete',async()=>{
+    const f=mockCrossShop({shopMismatch:{owner_id:'other'}});await reject(()=>cleanupCrossShopMatches(f.db,f.state,'123',0),/not an attested/);check(!f.deletes.length,'no delete');
+  });
+  await scenario('reject ambiguous matches before delete',async()=>{
+    const original=mockCrossShop();const f=mockCrossShop({rowsOverride:[original.row,{...original.row,id:'second'}]});await reject(()=>cleanupCrossShopMatches(f.db,f.state,'123',0),/ambiguous/);check(!f.deletes.length,'no delete');
+  });
+  await scenario('report query, deletion and residual verification failures',async()=>{
+    for(const [mode,pattern] of [['readError',/load run-owned/],['deleteError',/delete exact/],['residual',/cleanup incomplete/]]){
+      const f=mockCrossShop({mode});await reject(()=>cleanupCrossShopMatches(f.db,f.state,'123',0),pattern);
+      check(f.deletes.length===(mode==='readError'?0:1),'correct deletion count');
+    }
+  });
+  return results;
+}
+
+test('cross-shop match cleanup recovers exact fixtures without trusting a local match receipt', async () => {
+  assert.equal((await crossShopScenarios()).length, 7);
+});

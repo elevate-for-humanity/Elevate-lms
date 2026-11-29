@@ -65,8 +65,8 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
     const profile=await read('profiles','id',u.id,'id,email,role');
     if(profile) requireBinding(profile.email===u.email&&profile.role===u.role,'profile ownership');
     if(u.employerId) {
-      const employer=await read('employers','id',u.employerId,'id,owner_user_id,email,company_name');
-      if(employer) requireBinding(employer.owner_user_id===u.id&&employer.email===u.email&&employer.company_name===`[QA E2E] ${marker}`,'employer ownership');
+      const employer=await read('employers','id',u.employerId,'id,owner_user_id,email,notes');
+      if(employer) requireBinding(employer.owner_user_id===u.id&&employer.email===u.email&&employer.notes===`Disposable employer workflow fixture ${marker}`,'employer ownership');
       const doc=await read('documents','id',u.documentId,'id,user_id,owner_id,owner_type,storage_path,metadata');
       if(doc) requireBinding(doc.user_id===u.id&&doc.owner_id===u.employerId&&doc.owner_type==='employer'&&doc.storage_path===u.objectPath&&String(doc.metadata?.qa_run_id)===runId,'document ownership');
       const progress=await checked(db.from('employer_onboarding_progress').select('user_id,employer_id').eq('employer_id',u.employerId),'read employer progress');

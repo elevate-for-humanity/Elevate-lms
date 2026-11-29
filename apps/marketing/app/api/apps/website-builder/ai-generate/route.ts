@@ -1,3 +1,4 @@
+import { isUntouchedProvisionedWebsite } from '@/lib/website-builder/draft-authorship';
 import { validateFooterPresentationFields, suppliedFooterSocialLinks, suppliedFooterLogo } from '@/lib/tenant/footer-presentation';
 import { validateFooterContactFields, suppliedWebsiteContact } from '@/lib/tenant/footer-contact';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -33,11 +34,6 @@ function cleanJson(content: string): any {
   return JSON.parse(content.replace(/```json?/gi, '').replace(/```/g, '').trim());
 }
 
-function placeholder(config: unknown) {
-  const meta = config && typeof config === 'object' && (config as any).meta && typeof (config as any).meta === 'object' ? (config as any).meta : {};
-  return meta.parisInterviewCompleted === false;
-}
-
 async function _POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
@@ -49,7 +45,7 @@ async function _POST(request: NextRequest) {
 
   const [access, sitesResult] = await Promise.all([
     getWebsiteBuilderAccess(user.id, supabase),
-    supabase.from('user_websites').select('id, site_config, organization_id, subdomain, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false }),
+    supabase.from('user_websites').select('id, site_name, site_config, organization_id, subdomain, is_published, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false }),
   ]);
   if (sitesResult.error) return NextResponse.json({ error: 'Could not load your existing websites. No new website was created.' }, { status: 503 });
   const ownedSites = sitesResult.data;
@@ -65,8 +61,8 @@ async function _POST(request: NextRequest) {
     );
   }
 
-  const reusable = (ownedSites || []).find((site) => placeholder(site.site_config));
-  const completedCount = (ownedSites || []).filter((site) => !placeholder(site.site_config)).length;
+  const reusable = (ownedSites || []).find(isUntouchedProvisionedWebsite);
+  const completedCount = (ownedSites || []).filter((site) => !isUntouchedProvisionedWebsite(site)).length;
   const plan = access.plan || 'starter';
   const limit = Object.hasOwn(PLAN_SITE_LIMITS, plan) ? PLAN_SITE_LIMITS[plan] : 1;
   if (!reusable && limit !== null && completedCount >= limit) return NextResponse.json({ error: `${plan} plan allows ${limit} website${limit === 1 ? '' : 's'}`, upgradeUrl: '/store/apps/website-builder' }, { status: 409 });

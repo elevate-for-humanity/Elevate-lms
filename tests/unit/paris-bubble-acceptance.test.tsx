@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ParisFloatingButton } from '@/components/paris/ParisFloatingButton';
 
 // jsdom does not implement scrollIntoView (the repo setup file polyfills it).
@@ -22,10 +22,16 @@ function sseResponse(chunks: string[], hang = false) {
   };
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
+beforeEach(() => {
   window.sessionStorage.clear();
-  document.body.innerHTML = '';
+});
+
+afterEach(() => {
+  // Unmount React roots and abort requests before clearing persisted state.
+  // Removing DOM nodes alone leaves effects mounted and able to write it back.
+  cleanup();
+  window.sessionStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 it('public bubble: chip tap streams a text answer and there is no voice control', async () => {
@@ -48,6 +54,13 @@ it('public bubble: chip tap streams a text answer and there is no voice control'
     expect(screen.getByText(/Healthcare programs include CNA and phlebotomy\./)).toBeTruthy(),
   );
   expect(fetchMock).toHaveBeenCalledWith('/api/ai-chat', expect.objectContaining({ method: 'POST' }));
+
+  // Persistence remains a product feature within one browser session; only
+  // separate test fixtures must start without the previous conversation.
+  fireEvent.click(screen.getByRole('button', { name: 'Close PARIS' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }));
+  expect(await screen.findByText(/Healthcare programs include CNA and phlebotomy\./)).toBeTruthy();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 it('public bubble: Close works mid-request and aborts the in-flight request', async () => {

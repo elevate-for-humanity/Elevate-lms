@@ -1,9 +1,10 @@
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
+import { waitForMarketingReader } from './require-marketing-reader.mjs';
 import { completedServiceReleaseVerified } from './verified-service-release.mjs';
 const repository = 'elevate-for-humanity/Elevate-lms';
-const workflows = ['deploy-admin.yml', 'deploy-google-lms-trigger.yml', 'deploy-google-marketing-trigger.yml', 'deploy-google-store-runtime.yml'];
+const workflows = ['deploy-google-marketing-trigger.yml', 'deploy-admin.yml', 'deploy-google-lms-trigger.yml', 'deploy-google-store-runtime.yml'];
 
 // CI completion closes path-filter gaps without becoming a second deployer.
 // Never consume a PR artifact or clear a release hold from workflow_run.
@@ -56,7 +57,7 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
   return { status: 'requested', commit: run.head_sha, deploymentVerified: false };
 }
 
-export async function releaseApprovedWeb({ sha, token, releaseHold, request = fetch }) {
+export async function releaseApprovedWeb({ sha, token, releaseHold, request = fetch, verifyReader = waitForMarketingReader }) {
   if (!/^[a-f0-9]{40}$/.test(sha || '') || typeof token !== 'string' || !token.trim()) throw Error('RELEASE_IDENTITY_REQUIRED');
   if (releaseHold !== undefined && releaseHold !== 'false') throw Error('RELEASE_HOLD_NOT_CLEARED');
   async function api(path, method = 'GET', body) {
@@ -82,6 +83,15 @@ export async function releaseApprovedWeb({ sha, token, releaseHold, request = fe
   }
   const dispatched = [];
   for (const workflow of workflows) {
+    if (workflow === 'deploy-admin.yml') {
+      // No runtime concurrency lock is held by this controller job.
+      const assertCurrentMain = async () => {
+        const current = await api('git/ref/heads/main');
+        if (current.object?.sha !== sha) throw Error('RELEASE_MAIN_CHANGED');
+      };
+      await verifyReader({sha, assertCurrentMain});
+      await assertCurrentMain();
+    }
     const active = await api(`actions/workflows/${workflow}/runs?head_sha=${sha}&event=workflow_dispatch&per_page=30`);
     let alreadyActive = false;
     let alreadyVerified = false;
@@ -137,11 +147,11 @@ export async function resolveReleaseCredential(env, request = fetch) {
   throw Error('RELEASE_REPOSITORY_CREDENTIAL_UNAVAILABLE');
 }
 
-export async function releaseCurrentWorkflow(env = process.env, request = fetch) {
+export async function releaseCurrentWorkflow(env = process.env, request = fetch, {verifyReader = waitForMarketingReader} = {}) {
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch') throw Error('RELEASE_WORKFLOW_IDENTITY_REQUIRED');
   if (!env.GH_TOKEN?.trim()) throw Error('RELEASE_WORKFLOW_TOKEN_REQUIRED');
   if (env.GOOGLE_RELEASE_HOLD !== 'false') throw Error('RELEASE_HOLD_NOT_CLEARED');
-  return releaseApprovedWeb({ sha: env.GITHUB_SHA, token: env.GH_TOKEN, releaseHold: env.GOOGLE_RELEASE_HOLD, request });
+  return releaseApprovedWeb({ sha: env.GITHUB_SHA, token: env.GH_TOKEN, releaseHold: env.GOOGLE_RELEASE_HOLD, request, verifyReader });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

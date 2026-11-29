@@ -102,6 +102,28 @@ jobs:
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
       - name: Verify preinstalled Playwright browsers
         run: node scripts/verify-playwright-runtime.mjs chromium
+      - name: Verify release login, phone and resume regressions before broad cases
+        id: release_regressions
+        if: ${{ matrix.shard == 1 }}
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: release-regressions.json
+        run: >-
+          pnpm exec playwright test tests/e2e/student-login-flow.spec.ts
+          tests/e2e/student-career-resume.spec.ts tests/e2e/portal-responsive-design.spec.ts
+          --project=desktop-chrome --retries=0 --max-failures=0
+          --grep 'Marketing learner onboarding redirects unauthenticated users to /login|student can access Career Services, save, reopen, preview and download resume|critical Admin surfaces fit the active device viewport'
+          --output=test-results-release-regressions --reporter=line,json --trace=retain-on-failure
+      - name: Upload early release-regression evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-regressions-${{ matrix.shard }}
+          path: |
+            release-regressions.json
+            test-results-release-regressions/
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Verify published marketing artwork through Next image loader
         run: node --test scripts/marketing-image-config.test.mjs
       - name: Verify Course Builder chat controls in short and landscape panels
@@ -163,6 +185,11 @@ jobs:
         if: ${{ !cancelled() && matrix.shard == 1 && steps.portal_certification.outcome != 'success' }}
         run: |
           echo "Authenticated portal certification failed; broad E2E still ran for complete evidence."
+          exit 1
+      - name: Enforce release-regression evidence
+        if: ${{ !cancelled() && matrix.shard == 1 && steps.release_regressions.outcome != 'success' }}
+        run: |
+          echo "Release regression failed; its evidence and the full browser suite remain required."
           exit 1
       - name: Enforce focused exhaustive regression result
         if: ${{ !cancelled() && inputs.exhaustive && matrix.shard == 1 && steps.focused.outcome != 'success' }}

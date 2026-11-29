@@ -47,6 +47,30 @@ async function loginAsProgramHolder(page: Page) {
 
 const applicationUrl = `${peerOrigin('marketing')}/apply/program-holder`;
 
+async function submitApplicationAndWaitForConfirmation(page: Page) {
+  const receipt = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/program-holder/apply' &&
+    response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Submit Program Holder Application' }).click();
+  const response = await receipt;
+  expect(response.status()).toBe(201);
+  const body = await response.json();
+  expect(body).toMatchObject({ ok: true, applicationType: 'program_holder' });
+  expect(body.referenceNumber).toEqual(expect.any(String));
+  expect(body.referenceNumber.length).toBeGreaterThan(0);
+  // /apply/success performs server handoff/lookups before its canonical redirect.
+  // Wait for the actual committed receipt instead of the default 5s UI assertion.
+  await page.waitForURL(url =>
+    url.origin === new URL(peerOrigin('marketing')).origin &&
+    url.pathname === '/apply/confirmation' &&
+    url.searchParams.get('type') === 'program-holder' &&
+    url.searchParams.get('ref') === body.referenceNumber,
+    { timeout: 20_000, waitUntil: 'domcontentloaded' },
+  );
+  await expect(page.getByText(body.referenceNumber, { exact: true })).toBeVisible();
+}
+
 async function fillApplication(page: Page, email: string) {
   await page.getByLabel('Legal Organization Name').fill('QA Training Center');
   await page.getByLabel('Primary Contact').fill('QA Applicant');
@@ -110,15 +134,7 @@ test.describe('Program Holder Portal', () => {
       await page.goto(applicationUrl);
       await fillApplication(page, applicationEmail);
 
-      const receipt = page.waitForResponse((response) =>
-        new URL(response.url()).pathname === '/api/program-holder/apply' &&
-        response.request().method() === 'POST',
-      );
-      await page.getByRole('button', { name: 'Submit Program Holder Application' }).click();
-      const response = await receipt;
-      expect(response.status()).toBe(201);
-      expect(await response.json()).toMatchObject({ ok: true, applicationType: 'program_holder' });
-      await expect(page).toHaveURL(/\/apply\/confirmation\?(?=.*\bref=)(?=.*\btype=program-holder)/);
+      await submitApplicationAndWaitForConfirmation(page);
     });
 
     test('should validate required fields', async ({ page }) => {
@@ -131,8 +147,7 @@ test.describe('Program Holder Portal', () => {
 
       await page.goto(applicationUrl);
       await fillApplication(page, applicationEmail);
-      await page.getByRole('button', { name: 'Submit Program Holder Application' }).click();
-      await expect(page).toHaveURL(/\/apply\/confirmation\?/);
+      await submitApplicationAndWaitForConfirmation(page);
 
       await page.goto(applicationUrl);
       await fillApplication(page, applicationEmail);

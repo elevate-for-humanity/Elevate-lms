@@ -60,6 +60,8 @@ export function auditE2EServiceConfiguration(env = process.env, { infrastructure
 /** Read schema only; limit(0) never fetches applicant or document records. */
 export async function auditE2EApplicationDocumentSchema(db) {
   const contracts = {
+    applications: 'id,first_name,last_name,phone,email,normalized_email,normalized_phone,city,state,address,zip,program_id,program_interest,program_slug,support_notes,status,source,contact_preference,transfer_hours_claimed,funding_type,funding_eligibility_status,reference_number,type,intake_stage,metadata,payment_status,payment_provider,payment_amount_cents,payment_received_at,date_of_birth,county_of_residence,household_income,family_size,modality_preference',
+    lesson_progress: 'id,user_id,lesson_id,course_id,enrollment_id,completed,completed_at,time_spent_seconds,updated_at',
     documents: 'id,user_id,owner_type,owner_id,document_type,file_name,file_size,file_size_bytes,file_url,file_path,mime_type,status,verification_status,verified,rejection_reason,title,requirement_id,metadata,created_at,updated_at',
     document_requirements: 'id,role,document_type,name,description,instructions,is_required,required,accepted_formats,max_file_size,due_stage,program_id',
   };

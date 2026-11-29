@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { releaseApprovedWeb, releaseCurrentWorkflow, resolveReleaseCredential, dispatchCompletedMainCI } from './release-approved-web.mjs';
+import { releaseApprovedWeb as actualReleaseApprovedWeb, releaseCurrentWorkflow as actualReleaseCurrentWorkflow, resolveReleaseCredential, dispatchCompletedMainCI } from './release-approved-web.mjs';
 import { readFileSync } from 'node:fs';
 const sha = 'a'.repeat(40);
+const releaseCurrentWorkflow = (env, request) => actualReleaseCurrentWorkflow(env, request, {verifyReader:async()=>({verified:true})});
+const releaseApprovedWeb = options => actualReleaseApprovedWeb({verifyReader:async()=>({verified:true}),...options});
 const ciEnv = { GITHUB_REPOSITORY: 'elevate-for-humanity/Elevate-lms', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_run', GH_TOKEN: 'scoped-ci-token', GOOGLE_RELEASE_HOLD: 'false' };
 const completedCI = { name: 'CI', path: '.github/workflows/ci.yml', event: 'push', conclusion: 'success', head_branch: 'main', head_sha: sha, head_repository: { full_name: ciEnv.GITHUB_REPOSITORY } };
 test('every explicit course-image COPY input has an automatic source-change trigger', () => {
@@ -289,4 +291,28 @@ test('LMS release deduplication requires the named reusable rollout and acceptan
   assert.equal(await verify([{ ...jobs[0], name: 'deploy' }, jobs[1]]), false);
   assert.equal(await verify([jobs[0], { ...jobs[1], conclusion: 'skipped' }]), false);
   assert.equal(await verify(jobs, 3), false);
+});
+
+test('reader proof happens after Marketing dispatch and before any other service request',async()=>{
+ const s=setup();let checked=false;
+ await actualReleaseApprovedWeb({sha,token:'test',request:s.request,verifyReader:async({sha:expected})=>{
+  assert.equal(expected,sha);const dispatches=s.calls.filter(c=>c.path.endsWith('/dispatches'));
+  assert.equal(dispatches.length,1);assert.ok(dispatches[0].path.includes('deploy-google-marketing-trigger.yml'));checked=true;
+ }});assert.equal(checked,true);
+});
+test('failed reader proof dispatches no writers even when their independent workflows previously failed',async()=>{
+ const s=setup();await assert.rejects(actualReleaseApprovedWeb({sha,token:'test',request:s.request,verifyReader:async()=>{throw Error('MARKETING_READER_TIMEOUT')}}),/TIMEOUT/);
+ assert.deepEqual(s.calls.filter(c=>c.path.endsWith('/dispatches')).map(c=>c.path.split('/').at(-2)),['deploy-google-marketing-trigger.yml']);
+});
+
+test('main advancement during pending reader proof releases controller without dispatching writers',async()=>{
+ const {waitForMarketingReader}=await import('./require-marketing-reader.mjs');
+ const s=setup();let moved=false,pauses=0,nativeReads=0;
+ const request=async(url,init)=>new URL(url).pathname.endsWith('git/ref/heads/main')&&moved
+  ? Response.json({object:{sha:'b'.repeat(40)}}):s.request(url,init);
+ await assert.rejects(actualReleaseApprovedWeb({sha,token:'test',request,verifyReader:options=>waitForMarketingReader({...options,
+  read:()=>{nativeReads++;moved=true;return {status:{traffic:[]}}},
+ },{attempts:240,pause:async()=>{pauses++}})}),/RELEASE_MAIN_CHANGED/);
+ assert.equal(nativeReads,1);assert.equal(pauses,0);
+ assert.deepEqual(s.calls.filter(c=>c.path.endsWith('/dispatches')).map(c=>c.path.split('/').at(-2)),['deploy-google-marketing-trigger.yml']);
 });

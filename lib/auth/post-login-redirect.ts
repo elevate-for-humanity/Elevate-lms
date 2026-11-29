@@ -29,7 +29,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
       (url.origin === STORE_ORIGIN &&
         (url.pathname === '/store' || url.pathname.startsWith('/store/'))) ||
       (url.origin === new URL(siteUrls.site).origin &&
-        (url.pathname === '/apps/website-builder' ||
+        (url.pathname === '/apps/course-builder' || url.pathname === '/apps/website-builder' ||
           url.pathname.startsWith('/apps/website-builder/') ||
           INDIVIDUAL_APP_ACCOUNT_PATHS.has(url.pathname) ||
           CLEANING_ACCOUNT_PATHS.has(url.pathname)))

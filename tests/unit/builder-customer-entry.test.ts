@@ -11,6 +11,7 @@ describe('builder customer routing', () => {
     expect(signup.searchParams.get('redirect')).toBe('https://www.elevateforhumanity.org/apps/website-builder');
   });
   it('keeps Course Builder customers on its public product without granting Admin authoring access', () => {
+    expect(builderCustomerEntry('/apps/course-builder')?.destination).toBe('https://www.elevateforhumanity.org/apps/course-builder');
     expect(builderCustomerEntry('/store/course-builder')?.destination).toBe('https://store.elevateforhumanity.org/store/course-builder');
     expect(builderCustomerEntry('/studio/courses')).toBeNull();
     expect(builderCustomerEntry('https://admin.elevateforhumanity.org/studio/courses')).toBeNull();

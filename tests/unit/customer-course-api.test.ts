@@ -1,0 +1,15 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+const state=vi.hoisted(()=>({user:{id:'customer'} as any,accessError:null as any,save:vi.fn(),load:vi.fn()}));
+vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{getUser:async()=>({data:{user:state.user}})}})}));
+vi.mock('@/lib/api/withRateLimit',()=>({applyRateLimit:async()=>null}));
+vi.mock('@/lib/course-builder/customer-access',()=>({CustomerCourseAccessError:class extends Error{constructor(readonly status:number,message:string){super(message);}},customerCourseAccess:async()=>{if(state.accessError)throw state.accessError;return {userId:state.user.id};}}));
+vi.mock('@/lib/course-builder/customer-editor',()=>({saveCustomerCourse:(...args:any[])=>state.save(...args),loadCustomerCourses:(...args:any[])=>state.load(...args)}));
+import { GET,POST } from '@/apps/marketing/app/api/apps/course-builder/route';
+import { CustomerCourseAccessError } from '@/lib/course-builder/customer-access';
+const origin='https://www.elevateforhumanity.org';
+beforeEach(()=>{vi.clearAllMocks();state.user={id:'customer'};state.accessError=null;state.save.mockResolvedValue({courseId:'course'});state.load.mockResolvedValue({courses:[]});});
+it('requires verified authentication for both reads and writes',async()=>{state.user=null;expect((await GET(new NextRequest(origin+'/api/apps/course-builder'))).status).toBe(401);expect((await POST(new NextRequest(origin+'/api/apps/course-builder',{method:'POST',headers:{origin},body:'{}'}))).status).toBe(401);expect(state.load).not.toHaveBeenCalled();expect(state.save).not.toHaveBeenCalled();});
+it('denies cross-site writes and unpaid access before touching courses',async()=>{expect((await POST(new NextRequest(origin+'/api/apps/course-builder',{method:'POST',headers:{origin:'https://evil.test'},body:'{}'}))).status).toBe(403);state.accessError=new CustomerCourseAccessError(402,'Plan required');expect((await GET(new NextRequest(origin+'/api/apps/course-builder'))).status).toBe(402);expect(state.load).not.toHaveBeenCalled();expect(state.save).not.toHaveBeenCalled();});
+it('returns malformed requests as client errors and marks responses private',async()=>{const result=await POST(new NextRequest(origin+'/api/apps/course-builder',{method:'POST',headers:{origin},body:'not-json'}));expect(result.status).toBe(400);expect(result.headers.get('cache-control')).toBe('private, no-store');expect(state.save).not.toHaveBeenCalled();});
+it('uses the verified identity and does not turn access failures into a successful empty course list',async()=>{expect((await GET(new NextRequest(origin+'/api/apps/course-builder'))).status).toBe(200);expect(state.load).toHaveBeenCalledWith({userId:'customer'},undefined);state.accessError=new Error('db offline');expect((await GET(new NextRequest(origin+'/api/apps/course-builder'))).status).toBe(503);});

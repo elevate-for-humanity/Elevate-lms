@@ -24,34 +24,46 @@ const creds = {
 } as const;
 
 async function login(page: Page, loginBase: string, email: string, password: string) {
-  const response = await page.goto(`${loginBase}/login`, {
-    waitUntil: 'domcontentloaded',
-    timeout: 30_000,
-  });
-  expect(response?.status() ?? 200, `${loginBase}/login returned a server error`).toBeLessThan(500);
-
   const emailInput = page.locator('input[type="email"], input[name="email"]').first();
   const passwordInput = page.locator('input[type="password"]').first();
   const submit = page.locator('button[type="submit"]').first();
-  await expect(emailInput).toBeVisible({ timeout: 15_000 });
-  await expect(passwordInput).toBeVisible({ timeout: 15_000 });
-  await expect(submit).toBeVisible({ timeout: 15_000 });
-  await expect(emailInput).toBeEnabled({ timeout: 20_000 });
-  await expect(passwordInput).toBeEnabled({ timeout: 20_000 });
-  await expect(submit).toBeEnabled({ timeout: 20_000 });
-  await emailInput.fill(email);
-  await passwordInput.fill(password);
-  await submit.click();
-  // A navigation handled by the installed PWA worker can reject waitForURL even
-  // after the browser reaches the authenticated destination. Polling the actual
-  // location verifies the user-visible result without coupling auth to the
-  // navigation transport.
-  await expect
-    .poll(() => new URL(page.url()).pathname, {
-      message: `${loginBase} did not leave the login route`,
-      timeout: 60_000,
-    })
-    .not.toMatch(/\/login(?:\/|$)/);
+  // A dev-server Fast Refresh full reload can remount the form after it was
+  // filled, so the submit posts empty fields. Reload and retry the sign-in.
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await page.goto(`${loginBase}/login`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 30_000,
+    });
+    expect(response?.status() ?? 200, `${loginBase}/login returned a server error`).toBeLessThan(500);
+    // A slow earlier attempt may already have established the session.
+    if (attempt > 1 && !/\/login(?:\/|$)/.test(new URL(page.url()).pathname)) break;
+    await expect(emailInput).toBeVisible({ timeout: 15_000 });
+    await expect(passwordInput).toBeVisible({ timeout: 15_000 });
+    await expect(submit).toBeVisible({ timeout: 15_000 });
+    await expect(emailInput).toBeEnabled({ timeout: 20_000 });
+    await expect(passwordInput).toBeEnabled({ timeout: 20_000 });
+    await expect(submit).toBeEnabled({ timeout: 20_000 });
+    await emailInput.fill(email);
+    await passwordInput.fill(password);
+    await expect(emailInput).toHaveValue(email);
+    await expect(passwordInput).toHaveValue(password);
+    await submit.click();
+    // A navigation handled by the installed PWA worker can reject waitForURL even
+    // after the browser reaches the authenticated destination. Polling the actual
+    // location verifies the user-visible result without coupling auth to the
+    // navigation transport.
+    try {
+      await expect
+        .poll(() => new URL(page.url()).pathname, {
+          message: `${loginBase} did not leave the login route`,
+          timeout: attempt < 3 ? 30_000 : 60_000,
+        })
+        .not.toMatch(/\/login(?:\/|$)/);
+      break;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+    }
+  }
   await page.waitForLoadState('domcontentloaded').catch(() => undefined);
   // The login API starts a full-document navigation. Wait for the authorized
   // workspace before another goto can race that navigation on mobile WebKit.

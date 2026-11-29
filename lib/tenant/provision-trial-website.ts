@@ -1,3 +1,5 @@
+import { validateSiteConfig } from '@/lib/tenant/site-validation';
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import 'server-only';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -56,7 +58,7 @@ export async function provisionTrialWebsite(
     subdomain: slug,
     site_name: organizationName,
     template_id: config.template.id,
-    is_published: true,
+    is_published: false,
     site_config: config,
     trial_ends_at: trialEndsAt,
     updated_at: new Date().toISOString(),
@@ -64,7 +66,7 @@ export async function provisionTrialWebsite(
 
   const { data: existing, error: existingError } = await db
     .from('user_websites')
-    .select('id')
+    .select('id,user_id,is_published,updated_at')
     .eq('organization_id', organizationId)
     .maybeSingle();
 
@@ -77,30 +79,42 @@ export async function provisionTrialWebsite(
 
   try {
     if (existing?.id) {
-      const { error } = await db.from('user_websites').update(payload).eq('id', existing.id);
-      if (error) throw error;
-      return {
-        ok: true,
-        websiteId: existing.id,
-        publicUrl: tenantPublicSiteUrl(slug),
-      };
+      const published = await loadPublishedWebsiteSnapshot(db, { websiteId: existing.id });
+      if (published && existing.is_published === true) {
+        return { ok: true, websiteId: existing.id, publicUrl: tenantPublicSiteUrl(published.subdomain) };
+      }
+      // A later workspace retry is not an explicit request to revive an
+      // unpublished website or overwrite an owner's current private draft.
+      if (published || existing.user_id) {
+        return { ok: false, error: 'Website publication requires review in Website Builder.' };
+      }
     }
+    const validation = validateSiteConfig(config);
+    if (!validation.valid) return { ok: false, error: 'Trial website requires content review before publication.' };
 
-    const { data: inserted, error } = await db
-      .from('user_websites')
-      .insert({ ...payload, created_at: new Date().toISOString() })
-      .select('id')
-      .maybeSingle();
-
-    if (error || !inserted?.id) {
-      return { ok: false, error: error?.message ?? 'insert returned no row' };
+    let target = existing;
+    if (!target) {
+      const { data, error } = await db.from('user_websites')
+        .insert({ ...payload, created_at: new Date().toISOString() })
+        .select('id,user_id,updated_at').maybeSingle();
+      if (error || !data?.id) return { ok: false, error: 'Could not prepare trial website draft.' };
+      target = data;
     }
+    const { data: saved, error } = await db.rpc('save_website_builder_site', {
+      p_website_id: target.id,
+      p_actor_id: target.user_id || null,
+      p_expected_updated_at: target.updated_at,
+      p_site_name: organizationName,
+      p_subdomain: slug,
+      p_site_config: config,
+      p_publish: true,
+      p_reason: 'provision',
+    });
+    if (error || saved?.website?.is_published !== true) {
+      return { ok: false, error: 'Trial website publication did not complete. The draft remains available for retry.' };
+    }
+    return { ok: true, websiteId: target.id, publicUrl: tenantPublicSiteUrl(slug) };
 
-    return {
-      ok: true,
-      websiteId: inserted.id,
-      publicUrl: tenantPublicSiteUrl(slug),
-    };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.error('[provisionTrialWebsite] failed', err instanceof Error ? err : undefined, {

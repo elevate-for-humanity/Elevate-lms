@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -32,6 +33,9 @@ export async function cleaningContext(
   if (error || !site?.is_published) throw new CleaningError('Cleaning website unavailable.',503);
   if (!owner) {
     const tenant = await resolvePublishedTenantFromRequest(request);
+    const published = await loadPublishedWebsiteSnapshot(db, { websiteId: CLEANING_SITE });
+    if (!published) throw new CleaningError('Cleaning website unavailable.',503);
+    site.site_config = published.site_config;
     const commerceEnabled = site.site_config?.meta?.cleaningNetworkEnabled === true;
     const enabled = capability === 'provider-onboarding'
       ? commerceEnabled || site.site_config?.meta?.cleaningProviderOnboardingEnabled === true

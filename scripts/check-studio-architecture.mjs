@@ -169,7 +169,7 @@ if (!privilegedNavigationSurfaces.some((surface) => adminLayout.includes(surface
   );
 }
 for (const sharedSurface of [
-  'AdminPwaRegister',
+  'AdminHostedPwaRegistration',
   'SupabaseConfigBootstrap',
 ]) {
   if (!adminLayout.includes(sharedSurface))
@@ -177,10 +177,10 @@ for (const sharedSurface of [
 }
 // Updates are shared by Marketing, LMS and Admin through canonical registration.
 // Require the complete mounted path, while preventing duplicate update pollers/UI.
-const adminPwa = read('components/pwa/AdminPwaRegister.tsx');
+const adminPwa = read('components/pwa/AdminHostedPwaRegistration.tsx');
 const canonicalPwa = read('components/pwa/CanonicalPwaRegistration.tsx');
 const updateNotice = read('components/pwa/PwaUpdateNotice.tsx');
-if (!adminPwa.includes('<CanonicalPwaRegistration application="admin"') ||
+if ((!adminPwa.includes('<CanonicalPwaRegistration application={application}') || !adminPwa.includes("'admin'")) ||
     !canonicalPwa.includes('<PwaUpdateNotice') || !updateNotice.includes('useBuildVersion()')) {
   fail('Admin PWA is missing the shared update notice or loaded-build version check');
 }

@@ -4,7 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { provisionWorkspace } from '@/lib/workspace/provision-workspace';
 import { provisionTrialWebsite } from '@/lib/tenant/provision-trial-website';
-import { tenantAdminUrl, tenantPublicSiteUrl } from '@/lib/tenant/public-site-url';
+import { tenantAdminUrl } from '@/lib/tenant/public-site-url';
 import { slugifyWorkspaceName, ensureUniqueSlugCandidate } from '@/lib/workspace/slug';
 import { TRIAL_DURATION_DAYS } from '@/lib/workspace/tier-limits';
 
@@ -168,13 +168,6 @@ export async function startWorkspaceTrial(
     existingWorkspace.tenant_id &&
     existingWorkspace.organization_id
   ) {
-    const metadata = existingWorkspace.metadata && typeof existingWorkspace.metadata === 'object'
-      ? (existingWorkspace.metadata as Record<string, unknown>)
-      : {};
-    const publicPreviewUrl =
-      (typeof metadata.public_preview_url === 'string' && metadata.public_preview_url) ||
-      existingWorkspace.workspace_url ||
-      tenantPublicSiteUrl(existingWorkspace.slug);
     const trialStartedAt = existingWorkspace.created_at || new Date().toISOString();
     const trialEndsAt = existingWorkspace.trial_ends_at || trialEndFromStart(trialStartedAt);
     const license = await ensureManagedTrialLicense({
@@ -186,6 +179,18 @@ export async function startWorkspaceTrial(
     if ('error' in license) {
       return { ok: false, error: license.error, status: 500 };
     }
+
+    const website = await provisionTrialWebsite({
+      organizationId: existingWorkspace.organization_id,
+      organizationName,
+      subdomain: existingWorkspace.slug,
+      trialEndsAt,
+      contactEmail: email,
+      industry: input.industry?.trim() || 'Training Provider',
+      websiteMode: input.websiteMode ?? 'new_site',
+    });
+    if (!website.ok) return { ok:false,error:website.error,status:503 };
+    const publicPreviewUrl = website.publicUrl;
 
     return {
       ok: true,

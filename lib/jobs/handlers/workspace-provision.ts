@@ -1,10 +1,10 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import 'server-only';
 
 import type { ProvisioningJob } from '@/lib/jobs/queue';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { provisionTrialWebsite } from '@/lib/tenant/provision-trial-website';
-import { tenantPublicSiteUrl } from '@/lib/tenant/public-site-url';
 import { emitPlatformEvent, PlatformEventType } from '@/lib/platform/orchestration/events';
 
 /**
@@ -43,10 +43,12 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
     .maybeSingle();
   if (existingWebsiteError) throw existingWebsiteError;
 
+  const published = existingWebsite?.id ? await loadPublishedWebsiteSnapshot(db, { websiteId: existingWebsite.id }) : null;
   const alreadyReady =
     workspace.status === 'active' &&
     Boolean(existingWebsite?.id) &&
-    existingWebsite?.is_published !== false;
+    existingWebsite?.is_published === true &&
+    Boolean(published);
 
   if (!alreadyReady) {
     const { data: org, error: orgError } = await db
@@ -85,7 +87,7 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
       throw new Error(errResult.error);
     }
 
-    const publicUrl = website.publicUrl || tenantPublicSiteUrl(payload.slug);
+    const publicUrl = website.publicUrl;
     const metadata: Record<string, unknown> = {
       website_id: website.websiteId,
       template_slug: payload.template_slug ?? null,

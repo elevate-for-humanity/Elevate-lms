@@ -61,7 +61,7 @@ describe('Elevate Mail PWA contract', () => {
     expect(mailLayout).toContain("applicationName: 'Elevate Mail'");
     expect(chrome).toContain("pathname === '/mail' || pathname.startsWith('/mail/')");
     expect(chrome).toContain('data-elevate-mail-shell');
-    expect(rootLayout).toContain('mailApp ? <MailPwaRegister /> : <AdminPwaRegister />');
+    expect(rootLayout).toContain('<AdminHostedPwaRegistration />');
     expect(rootLayout).toContain('mailApp ? null :');
     expect(rootLayout).toContain('<AutomaticPhone admin />');
   });

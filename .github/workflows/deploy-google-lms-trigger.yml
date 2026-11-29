@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/registered-apprenticeship-e2e.yml'
+      - 'scripts/qa/require-portal-e2e-identities.mjs'
       - 'scripts/gcp/production-acceptance.*'
       - 'scripts/gcp/smoke-lms-container*'
       - 'scripts/build-memory-policy.*'

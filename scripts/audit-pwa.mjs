@@ -14,10 +14,10 @@ const exists = (rel) => { try { statSync(join(ROOT, rel)); return true; } catch 
 
 const APPS = [
   ['marketing', 'apps/marketing/app/layout.tsx', 'public/manifest-marketing.json', 'public/sw-marketing.js', 'MarketingPwaClient'],
-  ['admin', 'apps/admin/app/layout.tsx', 'public/manifest-admin.json', 'public/sw-admin.js', 'AdminPwaRegister'],
+  ['admin', 'apps/admin/app/layout.tsx', 'public/manifest-admin.json', 'public/sw-admin.js', 'AdminHostedPwaRegistration'],
   ['lms', 'apps/lms/app/layout.tsx', 'public/manifest-lms.json', 'public/sw-lms.js', 'LmsPwaRegistration'],
 ];
-const PWA_COMPONENTS = ['AdminPwaRegister', 'MarketingPwaClient', 'MarketingPwaRegistration', 'LmsPwaRegistration'];
+const PWA_COMPONENTS = ['AdminHostedPwaRegistration', 'AdminPwaRegister', 'MarketingPwaClient', 'MarketingPwaRegistration', 'LmsPwaRegistration'];
 const PERSONAS = [
   ['Learner', 'apps/lms/app/lms/layout.tsx', 'public/manifest-student.json', '/manifest-student.json', '/lms/dashboard', '/lms', 'lms'],
   ['Apprentice', 'apps/lms/app/apprentice/layout.tsx', 'public/manifest-apprentice.json', '/manifest-apprentice.json', '/apprentice', '/apprentice', 'lms'],
@@ -31,6 +31,10 @@ const CANONICAL_MANIFEST_ROUTES = [
   ['LMS apprentice shortcut', 'public/manifest-lms.json', 'shortcut:Apprentice Dashboard', '/apprentice', 'apps/lms/app/apprentice/page.tsx'],
   ['LMS host shop shortcut', 'public/manifest-lms.json', 'shortcut:Host Shop Dashboard', '/host-shop/dashboard', 'apps/lms/app/host-shop/dashboard/page.tsx'],
   ['LMS employer shortcut', 'public/manifest-lms.json', 'shortcut:Employer Dashboard', '/employer/dashboard', 'apps/lms/app/employer/dashboard/page.tsx'],
+  ['Learner email shortcut', 'public/manifest-student.json', 'shortcut:Interoffice Email', '/lms/email', 'apps/lms/app/lms/(app)/email/page.tsx'],
+  ['Apprentice email shortcut', 'public/manifest-apprentice.json', 'shortcut:Interoffice Email', '/apprentice/email', 'apps/lms/app/apprentice/email/page.tsx'],
+  ['Host Shop email shortcut', 'public/manifest-shop-owner.json', 'shortcut:Interoffice Email', '/host-shop/email', 'apps/lms/app/host-shop/email/page.tsx'],
+  ['Program Holder email shortcut', 'public/manifest-program-holder.json', 'shortcut:Interoffice Email', '/program-holder/email', 'apps/lms/app/program-holder/email/page.tsx'],
   ['Admin root start', 'public/manifest-admin.json', 'start_url', '/dashboard', 'apps/admin/app/dashboard/page.tsx'],
   ['Admin students shortcut', 'public/manifest-admin.json', 'shortcut:Students', '/students', 'apps/admin/app/students/page.tsx'],
   ['Admin applications shortcut', 'public/manifest-admin.json', 'shortcut:Applications', '/applications', 'apps/admin/app/applications/page.tsx'],
@@ -164,7 +168,12 @@ for (const staleConfig of ['next.config.mjs.current', 'next.config.mjs.green']) 
 const sitemapSource = readFile('apps/marketing/app/sitemap.ts') || '';
 const routeRegistrySource = readFile('lib/navigation/public-route-registry.ts') || '';
 const homepageEntries = routeRegistrySource.match(/path:\s*ROUTES\.home/g)?.length || 0;
-if (!sitemapSource.includes('PUBLIC_ROUTE_REGISTRY.map')) fail('Sitemap source does not include the public route registry');
+// The registry is filtered before mapping so redirected and Store-host routes
+// do not get indexed on Marketing. Whitespace and the filter chain are not a
+// loss of registry ownership; require the actual assigned map pipeline.
+if (!/const staticRoutes[^=]*=\s*PUBLIC_ROUTE_REGISTRY\s*(?:\.filter\([\s\S]*?\)\s*)?\.map\(/.test(sitemapSource)) {
+  fail('Sitemap source does not map the public route registry into static routes');
+} else pass('Sitemap maps the public route registry after canonical host exclusions');
 if (homepageEntries !== 1) fail(`Sitemap source must declare one homepage, found ${homepageEntries}`);
 else pass('Sitemap source declares exactly one canonical homepage');
 

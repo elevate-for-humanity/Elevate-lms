@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
 import { describe, expect, it, vi } from 'vitest';
+import { assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert } from '../../scripts/qa/qa-host-shop-alert-cleanup.mjs';
 import { createQaAuthUser } from '../../scripts/qa/supabase-auth-fixtures.mjs';
 import { hasApprovedPaidLearnerEnrollment, isApprovedPaidEnrollment } from '../../lib/learner/approved-paid-admission.mjs';
 import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
@@ -32,7 +33,6 @@ function fixtureHarness(runId = '12345-2-4') {
   const users: Row[] = [];
   const files = new Map<string, string>();
   const writes: string[] = [];
-  let sequence = 0;
   const db: any = {
     from(table: string) {
       tables[table] ??= [];
@@ -41,6 +41,10 @@ function fixtureHarness(runId = '12345-2-4') {
       const query: any = {
         select: () => query,
         eq: (key: string, value: unknown) => { predicates.push(row => row[key] === value); return query; },
+        like: (key: string, pattern: string) => {
+          const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
+          predicates.push(row => new RegExp(`^${escaped}$`).test(String(row[key] || ''))); return query;
+        },
         in: (key: string, values: unknown[]) => { predicates.push(row => values.includes(row[key])); return query; },
         is: (key: string, value: unknown) => { predicates.push(row => value === null ? row[key] == null : row[key] === value); return query; },
         or: (expression: string) => {
@@ -63,7 +67,7 @@ function fixtureHarness(runId = '12345-2-4') {
           try {
             let rows = tables[table].filter(row => predicates.every(matches => matches(row)));
             if (mode === 'insert' || mode === 'upsert') {
-              const row = JSON.parse(JSON.stringify({ id: `qa-row-${++sequence}`, ...payload }));
+              const row = JSON.parse(JSON.stringify({ id: randomUUID(), ...payload }));
               if (mode === 'upsert') tables[table] = tables[table].filter(existing => existing.id !== row.id);
               tables[table].push(row);
               rows = [row];
@@ -81,7 +85,7 @@ function fixtureHarness(runId = '12345-2-4') {
     },
     auth: { admin: {
       createUser: vi.fn(async (input: Row) => {
-        const user = { id: `qa-auth-${++sequence}`, ...input };
+        const user = { id: randomUUID(), ...input };
         users.push(user);
         writes.push('auth:create');
         return { data: { user }, error: null };
@@ -97,7 +101,7 @@ function fixtureHarness(runId = '12345-2-4') {
   };
   const run = (action = 'provision', overrides: Record<string, string> = {}) => runInNewContext(
     `(async () => { ${fixtureBody}\n })()`, {
-      createClient: () => db, createQaAuthUser, randomBytes, URL, setTimeout,
+      createClient: () => db, createQaAuthUser, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
       process: { argv: ['node', 'provision-apprenticeship-e2e.mjs', action], env: {
         NEXT_PUBLIC_SUPABASE_URL: 'https://isdgjcdabhxxozarmxta.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'offline-test-key',
         GITHUB_RUN_ID: '12345', QA_PORTAL_E2E_RUN_ID: runId, GITHUB_ENV: 'github-env', ...overrides,

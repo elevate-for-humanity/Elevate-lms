@@ -64,3 +64,39 @@ for(const active_pools of [{id:'pool'},undefined,[]])test('probe requires a null
   {build:{owner_paused:'false',active_pools}}
  ]})}),/ACTIVE_POOL_FILTER_FAILED/);
 });
+
+test('QA validates the existing isolated schema without reading rows or changing RLS',async()=>{
+ const calls=[];
+ const result=await probeCourseDispatchQueue({env:{CI_SUPABASE_PROJECTION_QA:'true',
+  CI_SUPABASE_PROJECTION_KEY:'sb_publishable_qa',SUPABASE_SERVICE_ROLE_KEY:'must-not-use'},
+  request:async(url,options)=>{
+   const parsed=new URL(url);calls.push(parsed);
+   assert.equal(parsed.origin,'https://isdgjcdabhxxozarmxta.supabase.co');
+   assert.equal(parsed.searchParams.get('limit'),'0');
+   assert.deepEqual(options.headers,{apikey:'sb_publishable_qa'});
+   assert.equal(options.redirect,'error');
+   assert.equal(options.method,undefined);
+   return {ok:true,json:async()=>[]};
+  }});
+ assert.equal(calls.length,2); // real queue projection and preserved pool diagnostic
+ assert.match(calls[0].searchParams.get('select'),/owner_paused:profile->>ownerPaused/);
+ assert.equal(calls[0].searchParams.get('build.profile->>ownerPaused'),'eq.false');
+ assert.equal(calls[0].searchParams.get('build.active_pools'),'is.null');
+ assert.equal(result.validationScope,'schema-only');
+ assert.equal(result.pausedFilterVerified,false);
+ assert.equal(result.sampledRows,0);
+});
+
+test('QA rejects any rows returned despite the structural limit-zero request',async()=>{
+ await assert.rejects(probeCourseDispatchQueue({env:{CI_SUPABASE_PROJECTION_QA:'true',
+  CI_SUPABASE_PROJECTION_KEY:'sb_publishable_qa'},request:async()=>({ok:true,json:async()=>[
+   {build:{owner_paused:'false',active_pools:null}}
+  ]})}),/SCHEMA_PROBE_MUST_NOT_READ_ROWS/);
+});
+
+test('QA never borrows a production key when its public key is missing',async()=>{
+ let requests=0;
+ await assert.rejects(probeCourseDispatchQueue({env:{CI_SUPABASE_PROJECTION_QA:'true',
+  SUPABASE_SERVICE_ROLE_KEY:'must-not-use'},request:async()=>{requests++;}}),/credentials are required/);
+ assert.equal(requests,0);
+});

@@ -1,12 +1,14 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import 'server-only';
 import { sendEmail } from '@/lib/email/sendgrid';
 import { CLEANING_SITE,CLEANING_URL } from './server';
 import { money } from './pricing';
 const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export async function processCleaningOutbox(db:any){
- const enabled=await db.from('user_websites').select('site_config').eq('id',CLEANING_SITE).maybeSingle();
+ const enabled=await db.from('user_websites').select('is_published').eq('id',CLEANING_SITE).maybeSingle();
  if(enabled.error)throw enabled.error;
- if(enabled.data?.site_config?.meta?.cleaningNetworkEnabled!==true)return {sent:0,held:0};
+ const published=await loadPublishedWebsiteSnapshot(db,{websiteId:CLEANING_SITE});
+ if(enabled.data?.is_published!==true||published?.site_config?.meta?.cleaningNetworkEnabled!==true)return {sent:0,held:0};
  const expired=await db.rpc('cleaning_expire_quotes',{p_website_id:CLEANING_SITE});if(expired.error)throw new Error('Cleaning quote expiry failed.');
  // An interrupted or uncertain send is held for human review, never blindly retried.
  const stale=await db.from('cleaning_outbox').update({status:'unknown',error:'Delivery interrupted; review transport logs before resending.'}).eq('website_id',CLEANING_SITE).eq('status','sending').lt('attempted_at',new Date(Date.now()-600000).toISOString());if(stale.error)throw stale.error;
@@ -16,8 +18,7 @@ export async function processCleaningOutbox(db:any){
   const claim=await db.from('cleaning_outbox').update({status:'sending',attempted_at:new Date().toISOString()}).eq('id',row.id).eq('status','pending').select('id').maybeSingle();if(claim.error)throw claim.error;if(!claim.data)continue;
   try{
    const {data:job,error:je}=await db.from('cleaning_jobs').select('*').eq('id',row.job_id).eq('website_id',CLEANING_SITE).single();if(je)throw je;
-   const {data:site,error:se}=await db.from('user_websites').select('site_config').eq('id',CLEANING_SITE).single();if(se)throw se;
-   const operator=site.site_config?.contact?.email;if(!operator)throw new Error('Operator email missing.');
+   const operator=published.site_config?.contact?.email;if(!operator)throw new Error('Operator email missing.');
    let recipient=operator,subject='2Exclusive cleaning request update';let text=`A cleaning request needs review. Status: ${job.status}. Service: ${job.service}. ZIP: ${job.zip}. Start: ${job.starts_at}. Open the cleaning network dashboard. Job reference: ${job.id}.`;
    if(row.kind==='offer'){
     const {data:offer,error:oe}=await db.from('cleaning_offers').select('*').eq('id',row.offer_id).eq('website_id',CLEANING_SITE).single();if(oe)throw oe;

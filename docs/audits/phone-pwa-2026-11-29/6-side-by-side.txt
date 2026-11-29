@@ -1,0 +1,93 @@
+ADMIN: components/admin/AdminMobileDock.tsx
+PHONE: components/communications/PhoneAppShell.tsx
+Tab-separated numbered source columns; complete lines without truncation.
+Intentional differences: app names, routes, icons, colors, scope, phone functions.
+Defects and corrections: audit.md.
+
+1: 'use client';	1: 'use client';
+2: 	2:
+3: import Link from 'next/link';	3: import Link from 'next/link';
+4: import { usePathname } from 'next/navigation';	4: import { usePathname } from 'next/navigation';
+5: import { Bot, GraduationCap, Home, KeyRound, Users } from 'lucide-react';	5: import type { ReactNode } from 'react';
+6: 	6: import { Phone, History, MessageSquare, Video, Settings } from 'lucide-react';
+7: const ITEMS = [	7:
+8:   { label: 'Home', href: '/dashboard', icon: Home },	8: const tabs = [
+9:   { label: 'Students', href: '/students', icon: Users },	9:   { label: 'Dial pad', href: '/phone/dial-pad', icon: Phone },
+10:   { label: 'Courses', href: '/studio/courses', icon: GraduationCap },	10:   { label: 'Calls', href: '/phone/inbox', icon: History },
+11:   { label: 'Studio', href: '/studio', icon: Bot },	11:   { label: 'Texts', href: '/phone/texts', icon: MessageSquare },
+12:   { label: 'Grok', href: '/settings/grok', icon: KeyRound },	12:   { label: 'Video', href: '/phone/meetings', icon: Video },
+13: ] as const;	13:   { label: 'Settings', href: '/phone', icon: Settings },
+14: 	14: ] as const;
+15: function active(pathname: string, href: string) {	15:
+16:   if (href === '/dashboard') return pathname === href;	16: export function PhoneAppShell({ children }: { children: ReactNode }) {
+17:   if (href === '/studio') return pathname === href;	17:   const pathname = usePathname();
+18:   return pathname === href || pathname.startsWith(`${href}/`);	18:   const HomeLink = pathname === '/phone/install' ? 'a' : Link;
+19: }	19:   const install = pathname === '/phone/install';
+20: 	20:   return (
+21: export function AdminMobileDock() {	21:     <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
+22:   const pathname = usePathname();	22:       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+23: 	23:         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+24:   return (	24:           <HomeLink
+25:     <nav	25:             href="/phone/dial-pad"
+26:       aria-label="Mobile admin navigation"	26:             className="inline-flex min-h-11 items-center gap-3 font-extrabold text-blue-950"
+27:       className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur lg:hidden"	27:           >
+28:     >	28:             <Phone className="h-6 w-6" aria-hidden="true" />
+29:       <div className="grid min-h-16 grid-cols-5">	29:             <span>
+30:         {ITEMS.map(({ label, href, icon: Icon }) => {	30:               Elevate Phone
+31:           const selected = active(pathname, href);	31:               <span className="block text-xs font-medium text-slate-600">(463) 240-1404</span>
+32:           return (	32:             </span>
+33:             <Link	33:           </HomeLink>
+34:               key={href}	34:           {!install && (
+35:               href={href}	35:             <nav
+36:               aria-current={selected ? 'page' : undefined}	36:               aria-label="Phone tools"
+37:               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-bold ${selected ? 'text-brand-red-700' : 'text-slate-600'}`}	37:               className="flex flex-wrap gap-3 text-sm font-bold text-blue-900"
+38:             >	38:             >
+39:               <Icon className="h-5 w-5" aria-hidden="true" />	39:               <Link
+40:               <span className="truncate">{label}</span>	40:                 className="inline-flex min-h-11 items-center"
+41:             </Link>	41:                 href="/phone/dial-pad#phone-voicemail"
+42:           );	42:               >
+43:         })}	43:                 Voicemail
+44:       </div>	44:               </Link>
+45:     </nav>	45:               <Link
+46:   );	46:                 className="inline-flex min-h-11 items-center"
+47: }	47:                 href="/phone/dial-pad#incoming-call-alert-mode"
+	48:               >
+	49:                 Ringer
+	50:               </Link>
+	51:               <a className="inline-flex min-h-11 items-center" href="/dashboard">
+	52:                 Admin
+	53:               </a>
+	54:             </nav>
+	55:           )}
+	56:         </div>
+	57:       </header>
+	58:       <div className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}>
+	59:         {children}
+	60:       </div>
+	61:       {!install && (
+	62:         <nav
+	63:           aria-label="Phone app navigation"
+	64:           className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-lg"
+	65:         >
+	66:           <div className="mx-auto grid min-h-16 max-w-3xl grid-cols-5">
+	67:             {tabs.map(({ label, href, icon: Icon }) => {
+	68:               const selected =
+	69:                 pathname === href || (href !== '/phone' && pathname.startsWith(`${href}/`));
+	70:               return (
+	71:                 <Link
+	72:                   key={href}
+	73:                   href={href}
+	74:                   aria-current={selected ? 'page' : undefined}
+	75:                   className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${selected ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`}
+	76:                 >
+	77:                   <Icon className="h-5 w-5" aria-hidden="true" />
+	78:                   <span>{label}</span>
+	79:                 </Link>
+	80:               );
+	81:             })}
+	82:           </div>
+	83:         </nav>
+	84:       )}
+	85:     </div>
+	86:   );
+	87: }

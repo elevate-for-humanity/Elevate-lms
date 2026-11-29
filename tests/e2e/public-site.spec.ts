@@ -1,5 +1,13 @@
 import path from 'node:path';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+  type Response,
+  type ConsoleMessage,
+  type Route,
+} from '@playwright/test';
 
 const CRITICAL_PUBLIC_ROUTES = [
   '/',
@@ -43,11 +51,11 @@ const FORBIDDEN_PLACEHOLDERS = [
 function isInternalHref(href: string | null): href is string {
   return Boolean(
     href &&
-      href.startsWith('/') &&
-      !href.startsWith('//') &&
-      !href.startsWith('/api/') &&
-      !href.startsWith('/_next/') &&
-      !href.includes('#'),
+    href.startsWith('/') &&
+    !href.startsWith('//') &&
+    !href.startsWith('/api/') &&
+    !href.startsWith('/_next/') &&
+    !href.includes('#'),
   );
 }
 
@@ -94,7 +102,9 @@ async function assertSuccessfulResponse(
 ) {
   const response = await request.get(href, { maxRedirects: 10, timeout: timeoutMs });
   try {
-    expect(response.status(), `${context}: ${href} returned ${response.status()}`).toBeLessThan(400);
+    expect(response.status(), `${context}: ${href} returned ${response.status()}`).toBeLessThan(
+      400,
+    );
   } finally {
     await response.dispose();
   }
@@ -141,11 +151,7 @@ async function waitForServerReady(request: APIRequestContext): Promise<boolean> 
   return false;
 }
 
-async function assertAllLinksResolve(
-  request: APIRequestContext,
-  hrefs: string[],
-  context: string,
-) {
+async function assertAllLinksResolve(request: APIRequestContext, hrefs: string[], context: string) {
   let failures = await checkLinks(request, hrefs, context, {
     timeoutMs: LINK_REQUEST_TIMEOUT_MS,
     concurrency: LINK_CHECK_CONCURRENCY,
@@ -173,9 +179,9 @@ async function assertAllLinksResolve(
 }
 
 async function collectInternalLinks(page: Page, selector: string): Promise<string[]> {
-  const hrefs = (await page.locator(selector).evaluateAll((links) =>
-    links.map((link) => link.getAttribute('href')),
-  )) as (string | null)[];
+  const hrefs = (await page
+    .locator(selector)
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')))) as (string | null)[];
   return [...new Set(hrefs.filter(isInternalHref))].sort();
 }
 
@@ -187,9 +193,9 @@ const NARRATION_FIXTURE = path.resolve(
   'public/audio/program-introductions/barber-apprenticeship.mp3',
 );
 
-async function assertNoRuntimeFailure(page: Page, route: string) {
+async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: string) {
   try {
-    await checkPageOnce(page, route);
+    await checkPageOnce(page, route, expectedPath);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
@@ -201,7 +207,7 @@ async function assertNoRuntimeFailure(page: Page, route: string) {
     // link check in this file already has (run 45254389225).
     const ready = await waitForServerReady(page.request);
     if (!ready) throw error;
-    await checkPageOnce(page, route);
+    await checkPageOnce(page, route, expectedPath);
   }
 }
 
@@ -211,67 +217,111 @@ async function assertNoRuntimeFailure(page: Page, route: string) {
 const RESTART_TRANSIENT_MESSAGE =
   /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ChunkLoadError|no healthy upstream|returned 5\d\d/i;
 
-async function checkPageOnce(page: Page, route: string) {
+async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
+  const failedResponses: string[] = [];
 
-  await page.route('**/api/voice/natural', (request) =>
-    request.fulfill({ path: NARRATION_FIXTURE, contentType: 'audio/mpeg' }),
-  );
+  const narrationRoute = (request: Route) =>
+    request.fulfill({ path: NARRATION_FIXTURE, contentType: 'audio/mpeg' });
+  await page.route('**/api/voice/natural', narrationRoute);
 
-  page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (message) => {
+  // Capture the failing resource URL instead of reporting an untraceable 503.
+  // Only store same-origin request paths; never log credential-bearing queries.
+  const onResponse = (response: Response) => {
+    if (response.status() < 500) return;
+    try {
+      const url = new URL(response.url());
+      if (url.origin === new URL(page.url()).origin) {
+        failedResponses.push(`${response.status()} ${url.pathname}`);
+      }
+    } catch {
+      /* Browser errors remain available below. */
+    }
+  };
+  const onPageError = (error: Error) => pageErrors.push(error.message);
+  const onConsole = (message: ConsoleMessage) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
-  });
+  };
+  page.on('response', onResponse);
+  page.on('pageerror', onPageError);
+  page.on('console', onConsole);
+  try {
+    // The legacy WorkKeys route redirects to a URL with a fragment. When the
+    // browser is already on that exact URL, Playwright's same-document goto can
+    // return null despite the page being loaded. Check the actual canonical HTTP
+    // response without dropping any visible content, console or runtime assertions.
+    // All other navigations still require a non-null browser response.
+    // A newly created Playwright page is about:blank, not an HTTP URL base.
+    // Resolve same-document fragment navigation only after a real page loads.
+    const currentUrl = page.url();
+    const target = /^https?:\/\//.test(currentUrl) ? new URL(route, currentUrl) : null;
+    const sameHashDocument = Boolean(target?.hash && target.href === currentUrl);
+    const response = sameHashDocument
+      ? await page.request.get(currentUrl, { maxRedirects: 10, timeout: 30_000 })
+      : await page.goto(route, { waitUntil: 'domcontentloaded' });
+    expect(response, `${route} did not return a response`).not.toBeNull();
+    expect(response!.status(), `${route} returned ${response!.status()}`).toBeLessThan(400);
 
-  const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
-  expect(response, `${route} did not return a response`).not.toBeNull();
-  expect(response!.status(), `${route} returned ${response!.status()}`).toBeLessThan(400);
+    if (expectedPath) {
+      await expect(page).toHaveURL((url) => url.pathname === expectedPath);
+    }
 
-  const documentBody = page.locator('body');
-  await expect
-    .poll(async () => (await documentBody.innerText()).trim().length, {
-      message: `${route} rendered an empty body`,
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(80);
+    const documentBody = page.locator('body');
+    await expect
+      .poll(async () => (await documentBody.innerText()).trim().length, {
+        message: `${route} rendered an empty body`,
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(80);
 
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
 
-  // Re-poll after networkidle: hydration can swap the server-rendered body
-  // for a transient client loading shell while it fetches data, so a single
-  // immediate read can catch the shell (observed: 34 chars) on an otherwise
-  // healthy page.
-  await expect
-    .poll(async () => (await documentBody.innerText()).trim().length, {
-      message: `${route} rendered an empty body`,
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(80);
+    // Re-poll after networkidle: hydration can swap the server-rendered body
+    // for a transient client loading shell while it fetches data, so a single
+    // immediate read can catch the shell (observed: 34 chars) on an otherwise
+    // healthy page.
+    await expect
+      .poll(async () => (await documentBody.innerText()).trim().length, {
+        message: `${route} rendered an empty body`,
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(80);
 
-  // innerText excludes embedded scripts. The application shell intentionally
-  // contains chunk-recovery source code whose text includes "ChunkLoadError";
-  // that source is not a rendered failure and must not trip the visible-page check.
-  const body = await documentBody.innerText();
-  for (const placeholder of FORBIDDEN_PLACEHOLDERS) {
-    expect(body, `${route} contains forbidden placeholder: ${placeholder}`).not.toContain(placeholder);
+    // innerText excludes embedded scripts. The application shell intentionally
+    // contains chunk-recovery source code whose text includes "ChunkLoadError";
+    // that source is not a rendered failure and must not trip the visible-page check.
+    const body = await documentBody.innerText();
+    for (const placeholder of FORBIDDEN_PLACEHOLDERS) {
+      expect(body, `${route} contains forbidden placeholder: ${placeholder}`).not.toContain(
+        placeholder,
+      );
+    }
+    expect(body, `${route} rendered an application exception`).not.toMatch(
+      /Application error|client-side exception|server-side exception|ChunkLoadError|no healthy upstream/i,
+    );
+
+    expect(
+      failedResponses,
+      `${route} had failed same-origin resources: ${failedResponses.join(' | ')}`,
+    ).toEqual([]);
+
+    expect(pageErrors, `${route} emitted page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+
+    const actionableConsoleErrors = consoleErrors.filter(
+      (error) => !/favicon|third-party cookie/i.test(error),
+    );
+    expect(
+      actionableConsoleErrors,
+      `${route} emitted console errors: ${actionableConsoleErrors.join(' | ')}`,
+    ).toEqual([]);
+  } finally {
+    page.off('pageerror', onPageError);
+    page.off('console', onConsole);
+    page.off('response', onResponse);
+    await page.unroute('**/api/voice/natural', narrationRoute);
   }
-  expect(body, `${route} rendered an application exception`).not.toMatch(
-    /Application error|client-side exception|server-side exception|ChunkLoadError|no healthy upstream/i,
-  );
-
-  expect(pageErrors, `${route} emitted page errors: ${pageErrors.join(' | ')}`).toEqual([]);
-
-  const actionableConsoleErrors = consoleErrors.filter(
-    (error) => !/favicon|third-party cookie/i.test(error),
-  );
-  expect(
-    actionableConsoleErrors,
-    `${route} emitted console errors: ${actionableConsoleErrors.join(' | ')}`,
-  ).toEqual([]);
 }
-
-test.describe.configure({ mode: 'serial' });
 
 test.describe('page-by-page public production audit', () => {
   // The link checks run FIRST, while the dev server's heap is still low (only
@@ -298,12 +348,16 @@ test.describe('page-by-page public production audit', () => {
     await assertAllLinksResolve(request, links, 'program route');
   });
 
+  const destinationByAlias = new Map([
+    ['/for-students', '/programs'],
+    ['/for-employers', '/employers'],
+  ]);
   for (const route of [...CRITICAL_PUBLIC_ROUTES, ...CRITICAL_PROGRAM_ROUTES]) {
     test(`${route} renders without runtime failure`, async ({ page }) => {
       // Headroom above the 60s global test timeout for a cold / under-load
       // dev server, plus a full restart cycle (see assertNoRuntimeFailure).
       test.setTimeout(300_000);
-      await assertNoRuntimeFailure(page, route);
+      await assertNoRuntimeFailure(page, route, destinationByAlias.get(route));
     });
   }
 });
@@ -324,14 +378,21 @@ test.describe('responsive navigation acceptance', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    const menuButton = page.getByRole('button', { name: /open menu|menu/i }).first();
+    const header = page.getByRole('banner');
+    await expect(
+      header.getByRole('navigation', { name: 'Main navigation', exact: true }),
+    ).toBeHidden();
+    const menuButton = header.getByRole('button', { name: 'Open menu', exact: true });
     await expect(menuButton).toBeVisible();
+    await expect(menuButton).toBeEnabled();
     await menuButton.click();
 
-    // Match the accessible name rendered by HeaderMobileMenu and asserted
-    // by the shared public navigation audit.
-    const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation', exact: true });
-    await expect(mobileNav).toBeVisible();
+    // Match the accessible name exposed by HeaderMobileMenu and the public navigation audit.
+    const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+    await expect(drawer).toBeVisible();
+    await expect(
+      drawer.getByRole('navigation', { name: 'Mobile navigation', exact: true }),
+    ).toBeVisible();
   });
 });
 
@@ -379,37 +440,70 @@ test.describe('application entry audit', () => {
       if (route === '/apply') {
         // /apply is the approved application chooser. Follow its real business
         // application path and require a working form at the destination.
-        await expect(page.getByRole('heading', { name: 'Choose your application', exact: true })).toBeVisible();
+        await expect(
+          page.getByRole('heading', { name: 'Choose your application', exact: true }),
+        ).toBeVisible();
         const holderApplication = page.getByRole('link', { name: /^Program Holder/ });
         await expect(holderApplication).toHaveAttribute('href', '/apply/program-holder');
-        await expect(page.getByRole('link', { name: /^Employer/ })).toHaveAttribute('href', '/apply/employer');
-        await expect(page.getByRole('link', { name: /^Intake Application/ })).toHaveAttribute('href', '/apply/student?intent=inquiry');
+        await expect(page.getByRole('link', { name: /^Employer/ })).toHaveAttribute(
+          'href',
+          '/apply/employer',
+        );
+        await expect(page.getByRole('link', { name: /^Intake Application/ })).toHaveAttribute(
+          'href',
+          '/apply/student?intent=inquiry',
+        );
         await holderApplication.click();
         await expect(page).toHaveURL(/\/apply\/program-holder$/);
         await expect(page.getByLabel('Email *', { exact: true })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Submit Program Holder Application', exact: true })).toBeEnabled();
+        await expect(
+          page.getByRole('button', { name: 'Submit Program Holder Application', exact: true }),
+        ).toBeEnabled();
       }
       if (route === '/programs/barber-apprenticeship/apply') {
-        await expect(page.getByRole('heading', { name: 'Choose the correct Barber application', exact: true })).toBeVisible();
-        const hostApplication = page.getByRole('link', { name: 'Start Host Site Application', exact: true });
-        await expect(hostApplication).toHaveAttribute('href', '/partners/host-shop/apply?program=barber');
-        await expect(page.getByRole('link', { name: 'Submit Free Inquiry', exact: true })).toHaveAttribute('href', '/programs/barber-apprenticeship/request-info');
-        await expect(page.getByRole('link', { name: 'Start Enrollment', exact: true })).toHaveAttribute('href', '/apply/student/interview?program=barber-apprenticeship&intent=enrollment');
+        await expect(
+          page.getByRole('heading', { name: 'Choose the correct Barber application', exact: true }),
+        ).toBeVisible();
+        const hostApplication = page.getByRole('link', {
+          name: 'Start Host Site Application',
+          exact: true,
+        });
+        await expect(hostApplication).toHaveAttribute(
+          'href',
+          '/partners/host-shop/apply?program=barber',
+        );
+        await expect(
+          page.getByRole('link', { name: 'Submit Free Inquiry', exact: true }),
+        ).toHaveAttribute('href', '/programs/barber-apprenticeship/request-info');
+        await expect(
+          page.getByRole('link', { name: 'Start Enrollment', exact: true }),
+        ).toHaveAttribute(
+          'href',
+          '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
+        );
         await hostApplication.click();
         await expect(page).toHaveURL(/\/partners\/host-shop\/apply\?program=barber$/);
-        await expect(page.getByRole('textbox', { name: 'Legal business name *', exact: true })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Submit Host Site Application', exact: true })).toBeEnabled();
+        await expect(
+          page.getByRole('textbox', { name: 'Legal business name *', exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: 'Submit Host Site Application', exact: true }),
+        ).toBeEnabled();
       }
       const control = page.locator('form, input, select, textarea, button[type="submit"]').first();
       await expect(control, `${route} has no actionable application control`).toBeVisible();
     });
   }
 
-  test('Barber enrollment retains the selected program and paid enrollment intent', async ({ page }) => {
+  test('Barber enrollment retains the selected program and paid enrollment intent', async ({
+    page,
+  }) => {
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
-    await expect(enrollment).toHaveAttribute('href',
-      '/apply/student/interview?program=barber-apprenticeship&intent=enrollment');
+    await expect(enrollment).toHaveAttribute(
+      'href',
+      '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
+    );
     await enrollment.click();
     await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/);
   });
@@ -430,9 +524,13 @@ test.describe('application entry audit', () => {
       await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Browser');
       await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('QA');
       await page.getByLabel('Date of Birth', { exact: true }).fill('1990-01-01');
-      await page.getByRole('textbox', { name: 'Email', exact: true }).fill('browser-control-check@qa.invalid');
+      await page
+        .getByRole('textbox', { name: 'Email', exact: true })
+        .fill('browser-control-check@qa.invalid');
       await page.getByRole('textbox', { name: 'Phone', exact: true }).fill('317-555-0100');
-      await page.getByRole('textbox', { name: 'Street Address', exact: true }).fill('100 QA Test Way');
+      await page
+        .getByRole('textbox', { name: 'Street Address', exact: true })
+        .fill('100 QA Test Way');
       await page.getByRole('textbox', { name: 'City', exact: true }).fill('Indianapolis');
       await page.getByRole('textbox', { name: 'State', exact: true }).fill('IN');
       await page.getByRole('textbox', { name: 'ZIP Code', exact: true }).fill('46201');
@@ -467,10 +565,27 @@ test.describe('pricing and testing integrity', () => {
     expect(body).not.toMatch(/0 programs available/i);
   });
 
-  test('WorkKeys page shows non-zero prices and purchase controls', async ({ page }) => {
+  test('legacy WorkKeys URL redirects to canonical priced provider and retains purchase controls', async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
-    await assertNoRuntimeFailure(page, '/testing/workkeys');
-    await expect(page.getByText(/\$104|\$168/).first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: /add to cart/i }).first()).toBeVisible();
+    // The legacy provider route is a permanent redirect, not its own content page.
+    const response = await page.goto('/testing/workkeys', { waitUntil: 'domcontentloaded' });
+    expect(response, 'WorkKeys legacy route did not respond').not.toBeNull();
+    await expect(page).toHaveURL(new RegExp('/testing#workkeys$'));
+    await assertNoRuntimeFailure(page, '/testing#workkeys');
+
+    const workkeys = page.locator('article#workkeys');
+    await expect(workkeys.getByRole('heading', { name: /ACT WorkKeys/i })).toBeVisible();
+    // Verify approved pricing and actions without hardcoding outdated amounts.
+    const bookLinks = workkeys.getByRole('link', { name: /Book —/ });
+    await expect(bookLinks.first()).toBeVisible();
+    const amountText = await bookLinks.first().innerText();
+    const amount = amountText.match(new RegExp('[$]([0-9]+(?:[.][0-9]{2})?)'))?.[1];
+    expect(Number(amount), 'WorkKeys must expose a positive approved exam price').toBeGreaterThan(
+      0,
+    );
+    await expect(workkeys.getByRole('button', { name: /add to cart/i }).first()).toBeVisible();
+    await expect(bookLinks.first()).toHaveAttribute('href', /provider=workkeys.*exam=/);
   });
 });

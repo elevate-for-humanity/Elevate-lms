@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
+import { verifyLearnerHolderReceipt } from './qa-learner-holder-cleanup-receipt.mjs';
 import { prepareQaHolderRosterProfile } from './holder-roster-fixture.mjs';
 
 const action = process.argv[2] || 'provision';
@@ -79,6 +80,7 @@ async function provision() {
     throw new Error('No authorized isolated-QA approval administrator is available');
   let state = { runId, marker, learner: null, programHolder: null, qaProgramId: null, holderId: null, holderProgramId: null, hvacEnrollmentId: null, holderStudent: null, holderEnrollmentId: null };
   try {
+    await writePrivateQaState(statePath, state);
     const learner = await createQaUser('learner', 'student', '[QA E2E] Learner', anchor.tenant_id); state.learner = learner;
     // A disposable learner has real enrolled-course access for the live HVAC
     // playback test. No real learner scores, hours or approvals are touched.
@@ -155,7 +157,7 @@ async function provision() {
     state.holderRoster = [];
     for (const { kind, name, status } of roster) {
       const student = await createQaUser(kind, 'student', name, anchor.tenant_id);
-      const record = { id: student.id, enrollmentId: null };
+      const record = { id: student.id, kind, email: student.email, enrollmentId: null };
       state.holderRoster.push(record);
       await writePrivateQaState(statePath, state);
       const enrollment = await must(db.from('program_enrollments').insert({
@@ -183,7 +185,13 @@ async function provision() {
       console.log(`::add-mask::${apprentice.password}`);
     }
     console.log(JSON.stringify({ ok: true, learnerUserId: learner.id, programHolderUserId: programHolder.id, holderId: holder.id, qaProgramId: qaProgram.id }));
-  } catch (error) { await writePrivateQaState(statePath, state).catch(() => {}); await cleanup().catch((cleanupError) => console.error('cleanup after provision failure:', cleanupError)); throw error; }
+  } catch (error) {
+    await writePrivateQaState(statePath, state).catch(() => {});
+    try { await cleanup(); } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'QA provisioning failed and cleanup could not be certified');
+    }
+    throw error;
+  }
 }
 
 async function cleanup() {
@@ -191,11 +199,9 @@ async function cleanup() {
   try { state = JSON.parse(await readFile(statePath, 'utf8')); }
   catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    console.log('No Learner/Program Holder QA state file found; nothing to clean up.');
-    return;
+    throw new Error('QA cleanup state missing: reconcile exact-run fixtures before certifying teardown');
   }
-  if (!state.runId || state.marker !== `qa-portal-e2e-${state.runId}`)
-    throw new Error('QA cleanup rejected an invalid run marker');
+  const receiptEntries = await verifyLearnerHolderReceipt({db,state,runId});
   const checked = async (promise, label) => {
     const { data, error } = await promise;
     if (error) throw new Error(`QA cleanup ${label}: ${error.message}`);
@@ -295,9 +301,7 @@ async function cleanup() {
     enrollment.source === 'qa-e2e', 'holder enrollment');
 
   const identities = [];
-  for (const [key, kind, role] of [['learner', 'learner', 'student'], ['programHolder', 'program-holder', 'program_holder'], ['holderStudent', 'holder-student', 'student']]) {
-    const fixture = state[key];
-    if (!fixture) continue;
+  for (const {key,kind,role,fixture} of receiptEntries) {
     const expectedEmail = `${state.marker}-${kind}@qa.invalid`;
     requireBinding(fixture.id && fixture.email === expectedEmail, `${kind} checkpoint`);
     const profile = await read('profiles', fixture.id, 'id,email,role,program_holder_id');
@@ -317,6 +321,22 @@ async function cleanup() {
     identities.push({ key, fixture, profile, active: Boolean(user && !user.deleted_at), ownedRecord });
   }
 
+  // Apply the existing ownership preflight to the extra apprentice and roster enrollments.
+  const extraEnrollments = [];
+  const extraReceipts = [
+    { key: 'apprentice', enrollmentId: state.apprenticeEnrollmentId },
+    ...(state.holderRoster ?? []).map(student => ({ key: student.kind, enrollmentId: student.enrollmentId })),
+  ];
+  for (const {key,enrollmentId} of extraReceipts) {
+    const identity = identities.find(item=>item.key===key);
+    if (!enrollmentId && !identity) continue;
+    requireBinding(identity, 'extra enrollment identity');
+    const row = await read('program_enrollments', enrollmentId, 'id,user_id,student_id,email,program_id,program_slug,program_holder_id,source');
+    if (row) requireBinding(row.user_id===identity.fixture.id && row.student_id===identity.fixture.id && row.email===identity.fixture.email && row.source==='qa-e2e' &&
+      (key==='apprentice' ? row.program_slug==='barber-apprenticeship' :
+        state.qaProgramId && state.holderId && row.program_id===state.qaProgramId && row.program_holder_id===state.holderId && row.program_slug===`${state.marker}-program`), 'extra enrollment ownership');
+    extraEnrollments.push({key,enrollmentId,identity,row});
+  }
   const learner = identities.find(identity => identity.key === 'learner');
   if (learner && (learner.active || learner.ownedRecord)) {
     // Remove only this run's disposable HVAC simulation evidence; real learner
@@ -370,15 +390,21 @@ async function cleanup() {
     await deleteEnrollmentDerived(state.holderEnrollmentId);
   }
 
-  if (state.apprenticeEnrollmentId && state.apprentice?.id) {
-    await must(db.from('program_enrollments').delete().eq('id', state.apprenticeEnrollmentId).eq('user_id', state.apprentice.id), 'remove isolated apprentice enrollment');
-    await must(db.from('course_enrollments').delete().eq('student_id', state.apprentice.id), 'remove isolated apprentice course enrollments');
-    await deleteEnrollmentDerived(state.apprenticeEnrollmentId);
-  }
-  for (const student of state.holderRoster ?? []) {
-    if (student.enrollmentId) {
-      await must(db.from('program_enrollments').delete().eq('id', student.enrollmentId).eq('user_id', student.id), 'remove isolated holder roster enrollment');
+  for (const {key,enrollmentId,identity,row} of extraEnrollments) {
+    if (row) {
+      await deleteDerived(db.from('program_holder_students').delete().eq('enrollment_id', enrollmentId), 'delete extra holder-student link');
+      let query=db.from('program_enrollments').delete().eq('id',enrollmentId)
+        .eq('user_id',identity.fixture.id).eq('student_id',identity.fixture.id).eq('email',identity.fixture.email).eq('source','qa-e2e');
+      query=key==='apprentice' ? query.eq('program_slug','barber-apprenticeship') :
+        query.eq('program_holder_id',state.holderId).eq('program_id',state.qaProgramId);
+      await deleteOne(query,'extra fixture enrollment');
+      await deleteEnrollmentDerived(enrollmentId);
     }
+    if (row || identity.active || identity.profile) await checked(db.from('course_enrollments').delete()
+      .eq('student_id',identity.fixture.id),'delete extra fixture course enrollments');
+    await assertDerivedGone(db.from('course_enrollments').select('id').eq('student_id',identity.fixture.id).limit(1),'extra fixture course enrollments');
+    if (await read('program_enrollments',enrollmentId,'id')) throw new Error('QA cleanup incomplete: extra enrollment');
+    if (enrollmentId) await assertEnrollmentDerivedGone(enrollmentId,'extra fixture enrollment');
   }
   if (link) await deleteOne(db.from('program_holder_programs').delete().eq('id', link.id)
     .eq('program_holder_id', state.holderId).eq('program_id', state.qaProgramId), 'holder program');
@@ -426,6 +452,7 @@ async function cleanup() {
   if (state.hvacEnrollmentId) await assertEnrollmentDerivedGone(state.hvacEnrollmentId, 'HVAC');
   if (state.holderEnrollmentId) await assertEnrollmentDerivedGone(state.holderEnrollmentId, 'holder-student');
   if (state.apprenticeEnrollmentId) await assertEnrollmentDerivedGone(state.apprenticeEnrollmentId, 'apprentice');
+  await verifyLearnerHolderReceipt({db,state,runId});
   console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId }));
 }
 

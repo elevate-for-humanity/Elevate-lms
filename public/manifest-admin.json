@@ -159,6 +159,18 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Reports",
+      "short_name": "Reports",
+      "url": "/reports",
+      "icons": [
+        {
+          "src": "/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "id": "org.elevateforhumanity.admin",

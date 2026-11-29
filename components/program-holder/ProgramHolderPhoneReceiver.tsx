@@ -317,7 +317,7 @@ export function ProgramHolderPhoneReceiver({ phoneHref = '/program-holder/phone'
       {online && state === 'idle' ? (
         <Link
           href={phoneHref}
-          className="fixed bottom-4 left-4 z-50 inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-300 bg-emerald-950 px-4 py-2 text-sm font-black text-white shadow-xl"
+          className="fixed bottom-[calc(1rem+var(--phone-dock-height,0px))] left-4 z-50 inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-300 bg-emerald-950 px-4 py-2 text-sm font-black text-white shadow-xl"
         >
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
           Work phone online

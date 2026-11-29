@@ -12,7 +12,21 @@ const shard=jobs['desktop-chrome-shard'];
 test('browser shards connect to the separately provisioned QA project',()=>{
   assert.equal(shard.env.NEXT_PUBLIC_SUPABASE_URL,'${{ secrets.E2E_SUPABASE_URL }}');
   assert.equal(shard.env.SUPABASE_SERVICE_ROLE_KEY,'${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}');
-  assert.ok(shard.steps.some(step=>step.run==='node scripts/qa/verify-e2e-service-config.mjs'));
+  const preflight=shard.steps.findIndex(step=>step.run==='node scripts/qa/verify-e2e-service-config.mjs');
+  const remaining=shard.steps.findIndex(step=>step.run==='node scripts/qa/provision-remaining-portal-e2e.mjs provision');
+  const learner=shard.steps.findIndex(step=>step.run==='node scripts/qa/provision-learner-program-holder-e2e.mjs provision');
+  const host=shard.steps.findIndex(step=>step.run==='node scripts/qa/provision-apprenticeship-e2e.mjs provision');
+  const cleanup=shard.steps.find(step=>step.run?.trim()==='node scripts/qa/provision-apprenticeship-e2e.mjs cleanup');
+  assert.ok(preflight>=0 && preflight<remaining && remaining<learner && learner<host);
+  assert.ok(cleanup);
+  assert.match(cleanup.if,/always\(\)/);
+  // The consolidated provisioner rejects every non-QA host by default;
+  // isolated PR shards must never supply its explicit production opt-in.
+  assert.notEqual(shard.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES,'1');
+  assert.notEqual(shard.steps[host].env?.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES,'1');
+  assert.notEqual(cleanup.env?.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES,'1');
+  const fixture=readFileSync(new URL('../../scripts/qa/provision-apprenticeship-e2e.mjs',import.meta.url),'utf8');
+  assert.match(fixture,/if \(!\(allowProductionDisposables && qaHostname === 'cuxzzpsyufcewtmicszk\.supabase\.co'\)\)/);
 });
 test('same dedicated QA identities are used for both legacy TEST and canonical E2E variables',()=>{
   for(const role of ['ADMIN','PROGRAM_HOLDER']){
@@ -36,10 +50,11 @@ test('broad gate stops bounded failures without marking the suite successful',()
 test('superseded workflows can cancel and the aggregate admits only a passing matrix',()=>{
   const aggregate=jobs['desktop-chrome'];
   assert.equal(aggregate.if,'${{ !cancelled() }}');
-  assert.deepEqual(aggregate.needs,['desktop-chrome-shard']);
+  assert.deepEqual(aggregate.needs,['desktop-chrome-shard','e2e-apprenticeship-authenticated']);
   const check=aggregate.steps.find(step=>step.env?.SHARD_RESULT==='${{ needs.desktop-chrome-shard.result }}');
   assert.ok(check,'The gate needs the matrix result');
-  for(const result of ['success','failure','skipped','cancelled','']){
-    assert.equal(spawnSync('bash',['-c',check.run],{env:{SHARD_RESULT:result}}).status,result==='success'?0:1);
+  assert.equal(check.env.APPRENTICESHIP_AUTHENTICATED_RESULT,'${{ needs.e2e-apprenticeship-authenticated.result }}');
+  for(const shardResult of ['success','failure','skipped','cancelled','']) for(const apprenticeshipResult of ['success','failure','skipped','cancelled','']){
+    assert.equal(spawnSync('bash',['-c',check.run],{env:{SHARD_RESULT:shardResult,APPRENTICESHIP_AUTHENTICATED_RESULT:apprenticeshipResult}}).status,shardResult==='success'&&apprenticeshipResult==='success'?0:1);
   }
 });

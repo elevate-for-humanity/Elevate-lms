@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { verifyLearnerHolderReceipt } from './qa-learner-holder-cleanup-receipt.mjs';
+const runId='46241296361-1-4',marker='qa-portal-e2e-'+runId;
+const kinds=[['learner','learner','student'],['programHolder','program-holder','program_holder'],['holderStudent','holder-student','student'],['apprentice','apprentice','apprentice'],['roster','holder-active-student','student'],['roster','holder-completed-student','student']];
+function sample() {
+ const state={runId,marker,holderRoster:[]}, users=[];
+ kinds.forEach(([key,kind,role],i)=>{
+   const fixture={id:'00000000-0000-4000-8000-00000000000'+(i+1),email:marker+'-'+kind+'@qa.invalid',kind};
+   if(key==='roster') state.holderRoster.push(fixture); else state[key]=fixture;
+   users.push({id:fixture.id,email:fixture.email,app_metadata:{qa_e2e:true,qa_run_id:runId,role}});
+ });
+ return {state,users};
+}
+const db=(users,fail=false)=>({auth:{admin:{async listUsers({page,perPage}){return fail?{error:{message:'unavailable'}}:{data:{users:users.slice((page-1)*perPage,page*perPage),nextPage:users.length>page*perPage?page+1:null}}}}}});
+export async function runReceiptRegressions() {
+ let count=0;
+ const invoke=(x,options={})=>verifyLearnerHolderReceipt({db:db(x.users,options.fail),state:x.state,runId:options.runId||runId});
+ {const x=sample();assert.equal((await invoke(x)).length,6);count++}
+ {const x=sample();await assert.rejects(()=>invoke(x,{runId:'123'}),/mismatched run/);count++}
+ {const x=sample();delete x.state.apprentice;await assert.rejects(()=>invoke(x),/unjournaled/);count++}
+ {const x=sample();delete x.state.holderRoster[0].kind;await assert.rejects(()=>invoke(x),/roster kind/);count++}
+ {const x=sample();x.state.holderRoster[1].id=x.state.holderRoster[0].id;await assert.rejects(()=>invoke(x),/duplicate/);count++}
+ {const x=sample();x.users[3].app_metadata.qa_run_id='123';await assert.rejects(()=>invoke(x),/mismatched Auth/);count++}
+ {const x=sample();x.users[4].app_metadata.role='admin';await assert.rejects(()=>invoke(x),/mismatched Auth/);count++}
+ {const x=sample();x.users.unshift(...Array.from({length:100},(_,i)=>({email:'other-'+i+'@qa.invalid'})));delete x.state.apprentice;await assert.rejects(()=>invoke(x),/unjournaled/);count++}
+ {const x=sample();x.users.push({email:marker+'-admin@qa.invalid'});assert.equal((await invoke(x)).length,6);count++}
+ {const x=sample();await assert.rejects(()=>invoke(x,{fail:true}),/verify Auth inventory/);count++}
+ {const x=sample();x.users=x.users.map(u=>({...u,deleted_at:'now'}));assert.equal((await invoke(x)).length,6);count++}
+ return count;
+}
+test('all six learner and holder identities require exact-run ownership and complete inventory',async()=>{assert.equal(await runReceiptRegressions(),11)});

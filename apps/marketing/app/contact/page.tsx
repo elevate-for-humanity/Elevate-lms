@@ -8,6 +8,7 @@ import { ContactRequestForm } from '@/components/forms/ContactRequestForm';
 import { COURSE_BUILDER_REQUESTS } from '@/lib/course-builder/offer';
 import { HOST_SHOP_REGIONS } from '@/lib/marketing/host-shop-regions';
 import { PROGRAM_LABELS } from '@/lib/programs/host-shop-programs';
+import { getStaticProgram } from '@/data/programs/index';
 
 export const metadata: Metadata = {
   title: 'Contact | Workforce Development & Apprenticeship Programs',
@@ -29,6 +30,11 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const submitted = params.submitted === '1';
   const submitError = typeof params.error === 'string' ? params.error : '';
   const requestedItem = product || course;
+  const program = !requestedItem && typeof params.program === 'string'
+    ? getStaticProgram(params.program)
+    : undefined;
+  const employerTraining = Boolean(program) && params.interest === 'employer-training';
+  const requestedTitle = requestedItem ? titleFromSlug(requestedItem) : program?.title;
   const courseBuilderMessage = Object.hasOwn(COURSE_BUILDER_REQUESTS, product)
     ? COURSE_BUILDER_REQUESTS[product as keyof typeof COURSE_BUILDER_REQUESTS]
     : null;
@@ -37,14 +43,19 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const region = HOST_SHOP_REGIONS.find((entry) => entry.slug === params.region);
   const community = typeof params.community === 'string' ? params.community.trim().slice(0, 80) : '';
   const location = [community, region?.city].filter(Boolean).join(', ');
-  const defaultSubject = courseBuilderMessage ? 'course-builder' : isApprenticeshipInquiry ? 'apprenticeship' : course ? 'enrollment' : requestedItem ? 'other' : '';
+  const defaultSubject = courseBuilderMessage ? 'course-builder'
+    : isApprenticeshipInquiry ? 'apprenticeship'
+    : course ? 'enrollment'
+    : requestedItem ? 'other'
+    : employerTraining ? 'employer-partnership'
+    : program ? 'enrollment' : '';
   const emtInquiry = isEmtInquiryOnly(params.program);
   const defaultMessage = emtInquiry
     ? 'I would like an update on future EMT training, the training provider and certification requirements.'
     : courseBuilderMessage ?? (isApprenticeshipInquiry
     ? `I would like information about ${PROGRAM_LABELS[apprenticeship] ?? 'apprenticeship opportunities'}${location ? ` near ${location}` : ' in Indiana'}.`
-    : requestedItem
-    ? `I would like current availability, delivery details, access terms, and final pricing for ${titleFromSlug(requestedItem)}.`
+    : requestedTitle
+    ? `${employerTraining ? 'I am interested in employer training. ' : ''}I would like current availability, delivery details, access terms, and final pricing for ${requestedTitle}.`
     : '');
 
   return (
@@ -86,6 +97,8 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 <ContactRequestForm>
                   {emtInquiry && <input type="hidden" name="program" value={EMT_PROGRAM_SLUG} />}
                   {!emtInquiry && courseBuilderMessage && <input type="hidden" name="interest" value={product} />}
+                  {!emtInquiry && program && <input type="hidden" name="program" value={program.slug} />}
+                  {!emtInquiry && employerTraining && <input type="hidden" name="interest" value="employer-training" />}
                   {/* Name */}
                   <div>
                     <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-2">

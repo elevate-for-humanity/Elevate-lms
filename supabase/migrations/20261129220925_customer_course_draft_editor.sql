@@ -23,8 +23,9 @@ BEGIN
     RAISE EXCEPTION 'Service identity required' USING ERRCODE = '42501';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.organizations WHERE id = p_organization_id AND tenant_id = p_tenant_id) OR
-     NOT (EXISTS (SELECT 1 FROM public.tenant_memberships WHERE tenant_id = p_tenant_id AND user_id = p_actor_id AND role IN ('owner','admin')) OR
-          EXISTS (SELECT 1 FROM public.tenant_members WHERE tenant_id = p_tenant_id AND user_id = p_actor_id AND status = 'active' AND tenant_role IN ('owner','admin'))) THEN
+     NOT (EXISTS (SELECT 1 FROM public.tenant_members WHERE tenant_id = p_tenant_id AND user_id = p_actor_id AND status = 'active' AND tenant_role IN ('owner','admin')) OR
+          (NOT EXISTS (SELECT 1 FROM public.tenant_members WHERE tenant_id = p_tenant_id AND user_id = p_actor_id) AND
+           EXISTS (SELECT 1 FROM public.tenant_memberships WHERE tenant_id = p_tenant_id AND user_id = p_actor_id AND role IN ('owner','admin')))) THEN
     RAISE EXCEPTION 'Workspace author required' USING ERRCODE = '42501';
   END IF;
   IF v_action NOT IN ('create-course','save-course','save-module','save-lesson','submit-review') OR v_action IS NULL THEN

@@ -118,8 +118,12 @@ for (const legacyEmpty of [false, true]) {
   test(`startup materializes and verifies operator routing with ${legacyEmpty ? 'legacy' : 'new'} empty state`, async t => {
     const f = await fixture(t, { legacyEmpty });
     const plan = await readFile(path.join(f.root, 'current', 'extensions.conf'), 'utf8');
-    assert.match(plan, /exten => 0,1,Set\(PWA_CONTACTS=\)/);
-    assert.match(plan, /Set\(DIALSTATUS=CHANUNAVAIL\)/);
+    // The fixture directory holds one enabled extension (101) with no device
+    // records: startup materializes its policy subroutine and routes the
+    // operator alias to it, instead of the empty-fleet unavailable stub.
+    assert.match(plan, /exten => 101,1,Set\(PWA_CONTACTS=\)/);
+    assert.match(plan, /exten => 0,1,Gosub\(elevate-pwa-extensions,101,1\)/);
+    assert.match(plan, /Ringing\(\)/);
     const generation = await readlink(path.join(f.root, 'current'));
     const reloads = f.reloads();
     await f.service.reconcile();
@@ -380,6 +384,44 @@ test('wake rendering never enters muted modes, a closed schedule, or the empty-f
   const empty = renderConfiguration([], { callAlertToken: wakeToken }).dialplan;
   assert.doesNotMatch(empty, /call-alert|WAKE_/);
   assert.ok(empty.includes('exten => 0,1,Set(PWA_CONTACTS=)'));
+});
+
+const policy = { profileId: identity.profileId, extensionId: identity.extensionId, extension: '102', ringSeconds: 20,
+  adminExtension: '101', timezone: record.timezone, ringMode: 'ring', availabilitySource: 'manual', availabilitySchedule: {} };
+
+test('a policy-only extension renders the wake subroutine with no endpoint and no contacts', () => {
+  const config = renderConfiguration([], { callAlertToken: wakeToken, extensionPolicies: [policy] });
+  assert.ok(config.dialplan.includes('exten => 102,1,Set(PWA_CONTACTS=)'));
+  assert.ok(config.dialplan.includes(' same => n,Ringing()'));
+  assert.ok(config.dialplan.includes('call-alert'));
+  assert.ok(config.dialplan.includes(' same => n(unavailable),Set(DIALSTATUS=CHANUNAVAIL)'));
+  assert.doesNotMatch(config.dialplan, /PJSIP_DIAL_CONTACTS/);
+  assert.doesNotMatch(config.pjsip, /\[pwa-/);
+});
+
+test('a device record supersedes the policy for the same extension exactly once', () => {
+  const own = { ...policy, extension: '101' };
+  const config = renderConfiguration([record], { callAlertToken: wakeToken, extensionPolicies: [own] });
+  assert.equal(config.dialplan.split('exten => 101,1,Set(PWA_CONTACTS=)').length - 1, 1);
+  assert.ok(config.dialplan.includes('PJSIP_DIAL_CONTACTS(' + endpoint + ')'));
+});
+
+test('a policy owned by a different extension row than a device record is a collision', () => {
+  const foreign = { ...policy, extension: '101', extensionId: '44444444-4444-4444-8444-444444444444',
+    profileId: '33333333-3333-4333-8333-333333333333' };
+  assert.throws(() => renderConfiguration([record], { extensionPolicies: [foreign] }), /duplicate_extension/);
+});
+
+test('a muted policy renders no wake window', () => {
+  const dnd = renderConfiguration([], { callAlertToken: wakeToken, extensionPolicies: [{ ...policy, ringMode: 'do_not_disturb' }] }).dialplan;
+  assert.ok(dnd.includes('exten => 102,1,Set(PWA_CONTACTS=)'));
+  assert.doesNotMatch(dnd, /call-alert|WAKE_|Ringing\(\)/);
+});
+
+test('a policy-only admin extension anchors the operator alias', () => {
+  const adminPolicy = { ...policy, extension: '101', adminExtension: '101' };
+  const config = renderConfiguration([], { extensionPolicies: [adminPolicy] });
+  assert.ok(config.dialplan.includes('exten => 0,1,Gosub(elevate-pwa-extensions,101,1)'));
 });
 
 test('a rollback whose first reload fails transiently recovers without quarantining', async t => {

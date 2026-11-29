@@ -88,24 +88,26 @@ it('rejects invalid budgets instead of guessing', () => {
 
 it('derives the admitted prompt ceiling from the same budget the guard enforces', () => {
   // Planning rates: prefill 27.53802784239552 tok/s, decode
-  // 6.809623359731973 tok/s, 210s deadline, reserving the 384-token
-  // minimum useful completion (~56s of decode) leaves ~154s of
-  // prefill -> 4230 prompt tokens.
+  // 6.809623359731973 tok/s. Turns are budgeted against the effective
+  // deadline — the 210s hard deadline minus the 30s safety reserve
+  // = 180s — so reserving the 384-token minimum useful completion
+  // (~56s of decode) leaves ~124s of prefill -> 3403 prompt tokens.
   delete process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC;
   delete process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC;
-  expect(maxPromptTokensForDeadline({})).toBe(4230);
+  expect(maxPromptTokensForDeadline({})).toBe(3403);
   // The ceiling is exactly the guard's admission boundary.
-  const atCeiling = [{ role: 'system', content: 'x'.repeat((4230 - 12) * 3) }];
-  expect(estimatePromptTokens(atCeiling)).toBe(4230);
+  const atCeiling = [{ role: 'system', content: 'x'.repeat((3403 - 12) * 3) }];
+  expect(estimatePromptTokens(atCeiling)).toBe(3403);
   expect(budgetRepairTurn({ messages: atCeiling, maxTokens: 1536 }).fits).toBe(true);
-  const overCeiling = [{ role: 'system', content: 'x'.repeat((4231 - 12) * 3) }];
+  const overCeiling = [{ role: 'system', content: 'x'.repeat((3404 - 12) * 3) }];
   expect(budgetRepairTurn({ messages: overCeiling, maxTokens: 1536 }).fits).toBe(false);
   // Recalibration moves the ceiling: measured rates are the env overrides.
   process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC = '40';
   process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC = '12';
-  expect(maxPromptTokensForDeadline({})).toBe(7120);
+  expect(maxPromptTokensForDeadline({})).toBe(5920);
   delete process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC;
   delete process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC;
   expect(() => maxPromptTokensForDeadline({ deadlineMs: 0 })).toThrow('PARIS_TURN_DEADLINE_REQUIRED');
   expect(() => maxPromptTokensForDeadline({ completionTokens: 0 })).toThrow('PARIS_TURN_COMPLETION_TOKENS_REQUIRED');
 });
+

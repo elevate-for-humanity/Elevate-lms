@@ -77,7 +77,7 @@ test.describe('Program Holder Portal', () => {
       const response = await receipt;
       expect(response.status()).toBe(201);
       expect(await response.json()).toMatchObject({ ok: true, applicationType: 'program_holder' });
-      await expect(page).toHaveURL(/\/apply\/success\?(?=.*\bref=)(?=.*\btype=program-holder)/);
+      await expect(page).toHaveURL(/\/apply\/confirmation\?(?=.*\bref=)(?=.*\btype=program-holder)/);
     });
 
     test('should validate required fields', async ({ page }) => {
@@ -92,7 +92,7 @@ test.describe('Program Holder Portal', () => {
       await page.goto(applicationUrl);
       await fillApplication(page, email);
       await page.getByRole('button', { name: 'Submit Program Holder Application' }).click();
-      await expect(page).toHaveURL(/\/apply\/success\?/);
+      await expect(page).toHaveURL(/\/apply\/confirmation\?/);
 
       await page.goto(applicationUrl);
       await fillApplication(page, email);

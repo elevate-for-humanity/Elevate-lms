@@ -26,7 +26,7 @@ export async function launchBrowser(options = {}) {
   }
 }
 
-class CdpBrowser extends EventEmitter {
+export class CdpBrowser extends EventEmitter {
   constructor(launched) {
     super();
     this.launched = launched;
@@ -211,7 +211,18 @@ class CdpBrowser extends EventEmitter {
     const page =
       [...this.targets.values()].find((page) => page.sessionId === sessionId) ||
       this.frameSessions.get(sessionId)?.page;
-    if (page) await page.dispatch(method, p, sessionId);
+    if (page) {
+      try { await page.dispatch(method, p, sessionId); }
+      catch (error) {
+        // Event handlers can be in flight while a tab/context or OOPIF is
+        // retired. Chromium then rejects that old session's pending command.
+        // Ignore only this proven lifecycle race; an active session's error
+        // and every other protocol failure must still reach runtimeerror.
+        const detachedFrame = sessionId !== page.sessionId && !this.frameSessions.has(sessionId);
+        if (error?.code === -32001 && (page.closed || page.context.closed || detachedFrame)) return;
+        throw error;
+      }
+    }
   }
   async close() {
     for (const context of [...this.contexts.values()]) await context.close().catch(() => undefined);

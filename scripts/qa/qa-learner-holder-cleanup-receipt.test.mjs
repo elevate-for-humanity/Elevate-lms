@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyLearnerHolderReceipt } from './qa-learner-holder-cleanup-receipt.mjs';
+import { validateQaAuthInventoryPage } from './qa-auth-inventory-pagination.mjs';
 const runId='46241296361-1-4',marker='qa-portal-e2e-'+runId;
 const kinds=[['learner','learner','student'],['programHolder','program-holder','program_holder'],['holderStudent','holder-student','student'],['apprentice','apprentice','apprentice'],['roster','holder-active-student','student'],['roster','holder-completed-student','student']];
 function sample() {
@@ -42,6 +43,7 @@ test('cleanup scans explicit multi-digit pages despite auth-js 2.89.0 Link parsi
   }}}};
   assert.equal((await verifyLearnerHolderReceipt({db,state:x.state,runId})).length,6);
   assert.equal(pages.at(-1),13);
+  assert.deepEqual(pages,Array.from({length:13},(_,i)=>i+1));
   delete x.state.apprentice;
   await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/unjournaled/);
 });
@@ -54,4 +56,15 @@ test('cleanup rejects repeated pages and unrelated malformed pagination', async 
   await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/invalid Auth pagination/);
   db.auth.admin.listUsers=async()=>({data:{users:[],nextPage:null,total:1200}});
   await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/incomplete Auth inventory/);
+});
+
+test('the shared upstream pagination guard retains complete scans and rejects malformed continuity',()=>{
+ const data=(length,nextPage)=>({users:Array.from({length},(_,i)=>({id:'row-'+i})),nextPage});
+ for(const [page,hint] of [[1,2],[9,10],[9,1],[19,2],[99,1],[10,null]])
+  assert.equal(validateQaAuthInventoryPage(data(100,hint),page,100,new Set()),false);
+ assert.equal(validateQaAuthInventoryPage(data(1,1),9,100,new Set()),false,'short page with a next hint still advances');
+ assert.equal(validateQaAuthInventoryPage(data(1,null),10,100,new Set()),true);
+ for(const [page,hint] of [[1,1],[9,3],[10,999],[9,'1'],[1,0]])
+  assert.throws(()=>validateQaAuthInventoryPage(data(100,hint),page,100,new Set()),/invalid Auth pagination/);
+ assert.throws(()=>validateQaAuthInventoryPage(data(101,null),1,100,new Set()),/inventory page size/);
 });

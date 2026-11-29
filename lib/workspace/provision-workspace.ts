@@ -41,7 +41,7 @@ export function workspacePublicUrl(slug: string): string {
 
 /**
  * Phase 1: customer tenant + organization + customer_workspaces row + trial license.
- * Phase 2 (async job): GitHub fork, Northflank service, custom domain, deploy.
+ * Phase 2 (async job): private website draft and verified editor/owner handoff.
  */
 export async function provisionWorkspace(
   params: ProvisionWorkspaceParams,
@@ -51,6 +51,16 @@ export async function provisionWorkspace(
   const slug = params.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
   if (!slug || slug.length < 2) {
     return { ok: false, error: 'Invalid workspace slug' };
+  }
+
+  // The staff API passes only its verified session actor. Recheck the server
+  // profile before binding that actor to a newly created organization.
+  if (params.provisionedByUserId) {
+    const { data: actor, error: actorError } = await db.from('profiles')
+      .select('role').eq('id', params.provisionedByUserId).maybeSingle();
+    if (actorError || !['admin', 'super_admin', 'staff'].includes(actor?.role ?? '')) {
+      return { ok: false, error: 'Verified platform staff access is required to provision this workspace.' };
+    }
   }
 
   const ownerTenantId = await fetchPlatformOwnerTenantId();
@@ -113,6 +123,21 @@ export async function provisionWorkspace(
     await db.from('tenants').delete().eq('id', tenant.id);
     logger.error('[provisionWorkspace] organization insert failed', orgError);
     return { ok: false, error: 'Failed to create organization' };
+  }
+
+  if (params.provisionedByUserId) {
+    // This organization was created above. Never upsert or reactivate an
+    // existing customer's membership, and never change the actor's global role.
+    const { data: membership, error: membershipError } = await db.from('organization_users')
+      .insert({ organization_id: org.id, user_id: params.provisionedByUserId, role: 'org_admin', status: 'active' })
+      .select('organization_id,user_id,role,status').maybeSingle();
+    if (membershipError || membership?.organization_id !== org.id ||
+        membership?.user_id !== params.provisionedByUserId ||
+        membership?.role !== 'org_admin' || membership?.status !== 'active') {
+      await db.from('organizations').delete().eq('id', org.id);
+      await db.from('tenants').delete().eq('id', tenant.id);
+      return { ok: false, error: 'Workspace administrator membership could not be confirmed.' };
+    }
   }
 
   const { data: workspace, error: workspaceError } = await db

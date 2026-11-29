@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {load} from 'js-yaml';
-
-const workflow=load(readFileSync(new URL('../../.github/workflows/supabase-migrations.yml',import.meta.url),'utf8'));
-const preflight=workflow.jobs['verify-trusted-source'];
-const gate=preflight.steps.find(step=>step.id==='source');
-const source=gate.run.split("node <<'NODE'\n")[1].split('\nNODE')[0];
+// This suite runs in the standalone migration job before any dependency
+// installation. Inspect checked-in workflow sections using built-in modules;
+// execute the actual inline verifier below rather than importing repo code.
+const workflow=readFileSync(new URL('../../.github/workflows/supabase-migrations.yml',import.meta.url),'utf8');
+const preflight=workflow.split('  verify-trusted-source:\n')[1]?.split('\n  supabase-migrations:')[0];
+const production=workflow.split('\n  supabase-migrations:\n')[1];
+assert.ok(preflight && production,'Both trusted-source and credential-bearing jobs must exist');
+const source=preflight.split("node <<'NODE'\n")[1]?.split('\n          NODE')[0]?.replace(/^          /gm,'');
+assert.ok(source,'The trusted-source preflight must remain inline');
 const sha='a'.repeat(40);
 async function check({patch={},main=sha,status=200}={}){
  const writes=[],calls=[],errors=[];
@@ -20,15 +23,15 @@ async function check({patch={},main=sha,status=200}={}){
  return {writes,calls,errors,exitCode:process.exitCode};
 }
 test('production credentials and executable source are unreachable until trusted source preflight succeeds',()=>{
- assert.equal(preflight.environment,undefined);
- assert.equal(preflight.env,undefined);
- assert.ok(preflight.steps.every(step=>!step.uses&&!JSON.stringify(step).includes('secrets.')));
- const production=workflow.jobs['supabase-migrations'];
- assert.equal(production.needs,'verify-trusted-source');
- assert.equal(production.environment,'production');
- assert.equal(production.env.EXPECTED_MIGRATION_SHA,'${{ needs.verify-trusted-source.outputs.sha }}');
- assert.equal(production.steps[0].with.ref,'${{ needs.verify-trusted-source.outputs.sha }}');
- assert.equal(production.steps[0].with['persist-credentials'],false);
+ assert.doesNotMatch(preflight,/^    (?:environment|env):/m);
+ assert.doesNotMatch(preflight,/\buses:|secrets\./);
+ assert.match(production,/^    needs: verify-trusted-source$/m);
+ assert.match(production,/^    environment: production$/m);
+ assert.match(production,/EXPECTED_MIGRATION_SHA: \$\{\{ needs\.verify-trusted-source\.outputs\.sha \}\}/);
+ const checkout=production.split('      - name: Checkout exact trusted source\n')[1]?.split('\n      - name:')[0];
+ assert.ok(checkout);
+ assert.match(checkout,/ref: \$\{\{ needs\.verify-trusted-source\.outputs\.sha \}\}/);
+ assert.match(checkout,/persist-credentials: false/);
 });
 test('the actual inline preflight accepts only exact dispatch SHA still serving as current main',async()=>{
  const result=await check();
@@ -45,4 +48,44 @@ test('main movement and denied policy read never admit the database credential j
   const result=await check(options);
   assert.equal(result.exitCode,1);assert.equal(result.calls.length,1);assert.equal(result.writes.length,0);
  }
+});
+
+
+const qaName='Verify exact reviewed publication migration on isolated QA before production';
+const productionName='Audit or apply only the checksum-pinned reviewed release';
+const block=name=>production.split('      - name: '+name+'\n')[1]?.split('\n      - name:')[0];
+const qaStep=block(qaName), productionStep=block(productionName);
+function admitted(step,inputs,{ok=true,outcome='skipped'}={}) {
+ assert.ok(step,'Reviewed release gate step must exist');
+ const raw=step.match(/^        if: (.+)$/m)?.[1];
+ assert.ok(raw,'Gate requires an explicit admission condition');
+ const expression=raw.replace(/^\$\{\{\s*/,'').replace(/\s*\}\}$/,'');
+ return Function('inputs','steps','success',`return (${expression});`)(inputs,{publication_qa:{outcome}},()=>ok);
+}
+test('only explicit reviewed production apply can execute the isolated QA write gate',()=>{
+ assert.equal(admitted(qaStep,{scope:'reviewed-2912',apply:true}),true);
+ for(const inputs of [{scope:'audit-all',apply:false},{scope:'audit-all',apply:true},{scope:'reviewed-2912',apply:false},{scope:'reviewed-2912'},{scope:'attacker-scope',apply:true}])
+  assert.equal(admitted(qaStep,inputs),false);
+ assert.equal(admitted(qaStep,{scope:'reviewed-2912',apply:true},{ok:false}),false);
+});
+test('production apply fails closed when isolated QA fails, is skipped, is cancelled or remains pending',()=>{
+ for(const outcome of ['failure','skipped','cancelled','pending','',undefined])
+  assert.equal(admitted(productionStep,{scope:'reviewed-2912',apply:true},{outcome}),false);
+ assert.equal(admitted(productionStep,{scope:'reviewed-2912',apply:true},{outcome:'success'}),true);
+ assert.equal(admitted(productionStep,{scope:'reviewed-2912',apply:true},{outcome:'success',ok:false}),false);
+ assert.equal(admitted(productionStep,{scope:'reviewed-2912',apply:false}),true,'Reviewed read-only audit needs no QA write');
+ assert.equal(admitted(productionStep,{scope:'audit-all',apply:false}),false,'Legacy audit stays on its separate read-only steps');
+});
+test('QA gate runs only trusted source after checks with existing scoped runtime inputs and built-in contracts',()=>{
+ const lintAt=production.indexOf('      - name: Lint reviewed source and migration history');
+ const qaAt=production.indexOf('      - name: '+qaName);
+ const applyAt=production.indexOf('      - name: '+productionName);
+ assert.ok(lintAt>=0&&lintAt<qaAt&&qaAt<applyAt);
+ assert.match(qaStep,/^        id: publication_qa$/m);
+ assert.match(qaStep,/^        run: node scripts\/supabase\/verify-reviewed-publication-qa\.mjs$/m);
+ assert.doesNotMatch(qaStep,/continue-on-error|secrets\.|\|\| true|workflow_dispatch/);
+ assert.match(production,/SUPABASE_ACCESS_TOKEN: \$\{\{ secrets\.SUPABASE_ACCESS_TOKEN \}\}/);
+ assert.match(production,/node --test [^\n]*scripts\/supabase\/verify-reviewed-publication-qa\.test\.mjs/);
+ const tests=production.split('      - name: Lint reviewed source and migration history\n')[1]?.split('\n      - name:')[0];
+ assert.doesNotMatch(tests,/pnpm|npm |yarn|install/,'Standalone production checks must not install repository dependencies');
 });

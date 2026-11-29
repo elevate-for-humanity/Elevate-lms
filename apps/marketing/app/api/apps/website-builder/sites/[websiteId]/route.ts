@@ -1,3 +1,4 @@
+import { markWebsiteDraftAuthored } from '@/lib/website-builder/draft-authorship';
 import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import { validateFooterPresentationFields } from '@/lib/tenant/footer-presentation';
 import { validateFooterContactFields } from '@/lib/tenant/footer-contact';
@@ -66,7 +67,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const configPatch = body.siteConfig && typeof body.siteConfig === 'object' ? body.siteConfig as Partial<TenantSiteConfig> : {};
   const backdropErrors = [...validateHeroBackdropFields(configPatch), ...validateFooterContactFields(configPatch), ...validateFooterPresentationFields(configPatch)];
   if (backdropErrors.length) return NextResponse.json({ error: 'Invalid website presentation configuration.', validation: { valid: false, errors: backdropErrors } }, { status: 422 });
-  const merged = bridgeLegacyPatchIntoComposition(mergeSiteConfig(existing, configPatch), configPatch, existing);
+  const merged = markWebsiteDraftAuthored(bridgeLegacyPatchIntoComposition(mergeSiteConfig(existing, configPatch), configPatch, existing), existing);
 
   // Verification state is server authority. Never trust claims embedded in a
   // browser-supplied site_config, even when the rest of the draft is editable.

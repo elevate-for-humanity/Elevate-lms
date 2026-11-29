@@ -1,4 +1,6 @@
 import sharp from 'sharp';
+import {statSync} from 'node:fs';
+import {REVIEWED_HOST_SHOP_MEDIA} from '@/lib/partners/reviewed-shop-program-media';
 import { describe, expect, it } from 'vitest';
 import { VERIFIED_IMAGE_ALIASES } from '@/lib/media/verified-image-aliases.mjs';
 
@@ -30,6 +32,18 @@ describe('public image delivery', () => {
     expect(data.byteLength).toBeGreaterThan(0);
     expect(info.width).toBeGreaterThan(640);
     expect(info.height).toBeGreaterThan(480);
+  });
+  it('keeps the reviewed B52 slide sharp at desktop density within the photo byte budget', async () => {
+    const slide = REVIEWED_HOST_SHOP_MEDIA.find(entry => entry.shops.includes('b-52s-barber-shop'))?.assets[0];
+    expect(slide).toBeTruthy();
+    const path = `public${slide}`;
+    const {data, info} = await sharp(path).raw().toBuffer({resolveWithObject:true});
+    expect(data.byteLength).toBeGreaterThan(0);
+    // The spacious carousel renders at 560px; retain native source detail for
+    // double-density desktop displays and the repository content-photo floor.
+    expect(info.width).toBeGreaterThanOrEqual(1200);
+    expect(info.height).toBeGreaterThanOrEqual(800);
+    expect(statSync(path).size).toBeLessThanOrEqual(100 * 1024);
   });
   it.each(damagedPublicImages)('provides real decodable pixels for %s', async (url) => {
     const destination = VERIFIED_IMAGE_ALIASES[url];

@@ -4,11 +4,14 @@ import type { ProvisioningJob } from '@/lib/jobs/queue';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { provisionTrialWebsite } from '@/lib/tenant/provision-trial-website';
+import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
+import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
 import { emitPlatformEvent, PlatformEventType } from '@/lib/platform/orchestration/events';
 
 /**
  * Async workspace provision: ensure an editable organization draft exists, mark the
- * canonical workspace active, and only then emit provisioning completion.
+ * canonical workspace active only after owner/editor authorization is verified.
+ * Unclaimed owners remain pending; completion is emitted only after handoff.
  */
 export async function processWorkspaceProvision(job: ProvisioningJob): Promise<void> {
   const payload = job.payload as {
@@ -25,7 +28,7 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
   const db = await requireAdminClient();
   const { data: workspace, error: workspaceLookupError } = await db
     .from('customer_workspaces')
-    .select('id, tenant_id, slug, display_name, owner_email, organization_id, trial_ends_at, status, subscription_tier, workspace_url, metadata')
+    .select('id, tenant_id, slug, display_name, owner_email, organization_id, trial_ends_at, status, subscription_tier, workspace_url, provisioned_by, metadata')
     .eq('id', payload.workspace_id)
     .maybeSingle();
 
@@ -50,25 +53,44 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
     throw new Error(website.error);
   }
   const priorMetadata = workspace.metadata && typeof workspace.metadata==='object' && !Array.isArray(workspace.metadata) ? workspace.metadata : {};
-  const alreadyReady = workspace.status==='active' && workspace.workspace_url===website.builderUrl &&
-    priorMetadata.website_id===website.websiteId && priorMetadata.public_preview_url===website.publicUrl;
+  const { data: site, error: siteError } = await db.from('user_websites')
+    .select('id,user_id,organization_id').eq('id', website.websiteId).maybeSingle();
+  if (siteError || !site || site.id !== website.websiteId || site.organization_id !== organizationId) {
+    throw new Error('Private website ownership receipt could not be verified.');
+  }
+  // A private draft URL is not proof that anyone can open its editor. Reuse
+  // the real editor authorization, scoped to the stored owner or staff actor.
+  const editorActorId = site.user_id || workspace.provisioned_by;
+  const editorAuthorized = Boolean(editorActorId && await canManageHostedWebsite(db, site.id, editorActorId));
+  const editorAccess = editorAuthorized ? await getWebsiteBuilderAccess(editorActorId, db) : null;
+  const editorReady = editorAuthorized && editorAccess?.allowed === true;
+  const ownerReady = Boolean(site.user_id && editorReady);
+  const nextStatus = ownerReady ? 'active' : 'pending';
+  const nextWorkspaceUrl = editorReady ? website.builderUrl : null;
+  const ownerOnboarding = site.user_id ? 'claimed' : 'unclaimed';
+  const alreadyReady = workspace.status===nextStatus && workspace.workspace_url===nextWorkspaceUrl &&
+    priorMetadata.website_id===website.websiteId && priorMetadata.public_preview_url===website.publicUrl &&
+    priorMetadata.editor_ready===editorReady && priorMetadata.owner_onboarding===ownerOnboarding;
   if (!alreadyReady) {
     const metadata:Record<string,unknown> = {
-      ...priorMetadata,website_id:website.websiteId,builder_url:website.builderUrl,public_preview_url:website.publicUrl,
+      ...priorMetadata,website_id:website.websiteId,builder_url:nextWorkspaceUrl,public_preview_url:website.publicUrl,
+      editor_ready:editorReady,owner_onboarding:ownerOnboarding,
+      ...(editorReady ? { editor_actor_id:editorActorId } : { editor_actor_id:null }),
       template_slug:payload.template_slug ?? priorMetadata.template_slug ?? null,job_id:job.id,paid_provisioning:isPaidProvision,
       ...(payload.source_platform_event_id ? {source_platform_event_id:payload.source_platform_event_id}:{}),
     };
     const {data:readyWorkspace,error:workspaceUpdateError}=await db.from('customer_workspaces').update({
-      status:'active',workspace_url:website.builderUrl,trial_ends_at:trialEndsAt,
+      status:nextStatus,workspace_url:nextWorkspaceUrl,trial_ends_at:trialEndsAt,
       subscription_tier:payload.subscription_tier ?? workspace.subscription_tier,provision_error:null,
-      provisioned_at:new Date().toISOString(),metadata,updated_at:new Date().toISOString(),
+      provisioned_at:ownerReady ? new Date().toISOString() : null,metadata,updated_at:new Date().toISOString(),
     }).eq('id',workspace.id).eq('organization_id',organizationId).select('id,status,workspace_url').maybeSingle();
     if (workspaceUpdateError) throw workspaceUpdateError;
-    if (!readyWorkspace || readyWorkspace.status!=='active' || readyWorkspace.workspace_url!==website.builderUrl) {
+    if (!readyWorkspace || readyWorkspace.status!==nextStatus || readyWorkspace.workspace_url!==nextWorkspaceUrl) {
       throw new Error('Workspace readiness could not be recorded. Retry to reconcile the private editor.');
     }
   }
-  logger.info('[workspace_provision] private editor ready',{workspaceId:workspace.id,websiteId:website.websiteId,publicSiteVerified:website.publicUrl!==null});
+  logger.info('[workspace_provision] private editor handoff checked',{workspaceId:workspace.id,websiteId:website.websiteId,editorReady,ownerOnboarding,publicSiteVerified:website.publicUrl!==null});
+  if (!ownerReady) return; // Owner onboarding has not completed; never emit false completion.
 
   if (!payload.source_platform_event_id) return;
 

@@ -1,3 +1,4 @@
+import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { absoluteRoleDestination } from '@/lib/auth/absolute-role-destination';
 import {
@@ -23,6 +24,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
   try {
     const url = new URL(destination);
     return (
+      learnerOnboardingReturn(destination, siteUrls.site, siteUrls.lms) !== null ||
       (url.origin === new URL(siteUrls.lms).origin &&
         url.pathname === '/programs/hvac-technician/course') ||
       (url.origin === new URL(siteUrls.app).origin && url.pathname === '/portal-guide') ||

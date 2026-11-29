@@ -1,4 +1,5 @@
 import { appOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
 import { test, expect } from '@playwright/test';
 
 const BASE = appOrigin('lms');
@@ -12,6 +13,7 @@ test('student can access Career Services, save, reopen, preview and download res
   const email = page.locator('input[type="email"], input[name="email"]').first();
   const password = page.locator('input[type="password"]').first();
   const submit = page.locator('button[type="submit"]').first();
+  await waitForHydratedForm(submit, 30_000);
   await expect(email).toBeEnabled();
   await expect(password).toBeEnabled();
   await email.fill(EMAIL);
@@ -27,7 +29,10 @@ test('student can access Career Services, save, reopen, preview and download res
   await expect(resumeLink).toBeVisible();
   await resumeLink.click();
   await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible();
+  const editor = page.getByRole('group', { name: 'Resume editor', exact: true });
+  await expect(editor).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
   const name = page.getByPlaceholder('Full Name');
+  await expect(name).toBeEnabled();
   await name.fill('QA Career Resume');
   await page.getByPlaceholder('Email').fill('qa-career@example.invalid');
   await page.getByPlaceholder('Write a brief summary of your professional background and career goals...').fill('Verified student resume persistence test.');
@@ -43,15 +48,19 @@ test('student can access Career Services, save, reopen, preview and download res
   await page.getByRole('button', { name: 'Add credential', exact: true }).click();
   await page.getByRole('group', { name: /^Credential \d+$/ }).last().getByLabel('Credential name', { exact: true }).fill('QA Earned Credential');
   await page.getByRole('group', { name: /^Credential \d+$/ }).last().getByLabel('Issued by', { exact: true }).fill('QA Credential Provider');
+  await expect(name).toHaveValue('QA Career Resume');
+  await expect(page.getByPlaceholder('Email')).toHaveValue('qa-career@example.invalid');
+  await expect(page.getByPlaceholder('Write a brief summary of your professional background and career goals...')).toHaveValue('Verified student resume persistence test.');
   await page.getByRole('button', { name: 'Save Resume' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Resume saved.' })).toBeVisible();
   await page.reload({waitUntil:'domcontentloaded'});
-  // Wait for the builder to render (and its client fetch to settle) before
-  // asserting saved values: a reload that lands while the dev server is
-  // restarting can render before the saved resume is loaded, and the
-  // default 5s assertion timeout is too short for that fetch.
+  // Confirm the real editor has hydrated and loaded, then verify the saved
+  // personal fields as well as training/credentials through a full page reload.
   await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible({ timeout: 30000 });
+  await expect(editor).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
   await expect(page.getByPlaceholder('Full Name')).toHaveValue('QA Career Resume', { timeout: 30000 });
+  await expect(page.getByPlaceholder('Email')).toHaveValue('qa-career@example.invalid');
+  await expect(page.getByPlaceholder('Write a brief summary of your professional background and career goals...')).toHaveValue('Verified student resume persistence test.');
   await expect(page.getByLabel('Program or qualification').first()).toHaveValue('QA Workforce Training', { timeout: 30000 });
   await expect(page.getByLabel('Credential name', { exact: true }).first()).toHaveValue('QA Earned Credential', { timeout: 30000 });
   await page.getByRole('button', { name: 'Preview' }).click();

@@ -2,17 +2,17 @@ import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { writeFile,mkdtemp,mkdir,rm } from 'node:fs/promises';
+import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
-const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
+const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false}={}){
+function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,strictOrder=false,injectFile=false}={}){
  const commands=[];let applied=false;let historyReads=0;let temporary;
  const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -34,6 +34,11 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   commands.push(args);temporary=args[args.indexOf('--workdir')+1];
   if(failCLI)throw Error('REVIEWED_MIGRATION_CLI_FAILED:link');
   if(args[0]==='migration')for(const item of initial)await writeFile(join(temporary,'supabase','migrations',filename(item)),'-- authoritative applied history fixture\n');
+  if(args[0]==='db'){
+   if(strictOrder&&reviewedPending(initial).some(item=>initial.some(row=>row.version>item.version))&&!args.includes('--include-all'))throw Error('Found local migration files to be inserted before the last migration on remote database.');
+   assert.deepEqual((await readdir(join(temporary,'supabase','migrations'))).sort(),[...initial,...reviewedPending(initial)].map(filename).sort());
+  }
+  if(injectFile&&args[0]==='migration')await writeFile(join(temporary,'supabase','migrations','20261129170000_unreviewed.sql'),'select 1;');
   if(args.includes('--dry-run'))return reviewedPending(initial).map(item=>' • '+filename(item)).join('\n')+(badDryRun?'\n • 20261129170000_unreviewed.sql':'');
   if(args[0]==='db'&&args[1]==='push')applied=true;
   return '';
@@ -60,7 +65,7 @@ test('dry run rejects any unreviewed SQL and missing selected files',()=>{
 });
 test('schema readback requires actual publication coverage, protected RPC and corrected catalog',()=>{
  validateReviewedSchema(goodState,0);
- for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_required:false},{publication_cutover_guard:false},{publication_functions_match:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
+ for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_required:false},{draft_generation_function_match:false},{publication_cutover_guard:false},{publication_functions_match:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
  assert.throws(()=>validateReviewedSchema(goodState,1),/READBACK_FAILED/);
 });
 test('official fetch retains history including legacy long versions and applies only two reviewed canonical files',async()=>{
@@ -112,4 +117,20 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(migration,/version: 2\.81\.3/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);
  assert.doesNotMatch(migration,/run: supabase db push\s*$/m);
+});
+
+test('CLI 2.81.3 out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
+ // FindPendingMigrations in CLI v2.81.3/pkg/migration/apply.go compares
+ // version strings; internal/migration/up/up.go requires includeAll for older gaps.
+ const initial=[{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
+ const s=setup({initial,strictOrder:true});
+ const result=await s.run();assert.equal(result.schemaVerified,true);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,2);
+ assert.ok(pushes.every(args=>args.includes('--include-all')));
+ assert.deepEqual(result.migrations,canonical.map(item=>item.version));
+ assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
+});
+test('unexpected fetched files prevent isolated push rather than widening include-all scope',async()=>{
+ const s=setup({injectFile:true});await assert.rejects(s.run(),/FETCH_HISTORY_MISMATCH/);
+ assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
 });

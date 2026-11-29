@@ -15,7 +15,7 @@ const runId="123-1-4", id="00000000-0000-4000-8000-000000000001", eid="00000000-
 function sample(kind='employer') {
  const role=kind==='case-manager'?'case_manager':kind,email=`qa-portal-e2e-${runId}-${kind}@qa.invalid`;
  const u={id,kind,role,email}, auth={[id]:{id,email,app_metadata:{qa_e2e:true,qa_run_id:runId,role}}}, rows={profiles:[{id,email,role}]};
- if(kind==='employer'){Object.assign(u,{employerId:eid,documentId:did,objectPath:`${id}/qa/${runId}.pdf`});rows.employers=[{id:eid,owner_user_id:id,email,company_name:`[QA E2E] qa-portal-e2e-${runId}`}];rows.documents=[{id:did,user_id:id,owner_id:eid,owner_type:'employer',storage_path:u.objectPath,metadata:{qa_run_id:runId}}];rows.employer_onboarding=[{employer_id:eid}];rows.employer_onboarding_progress=[{employer_id:eid,user_id:id}]}
+ if(kind==='employer'){Object.assign(u,{employerId:eid,documentId:did,objectPath:`${id}/qa/${runId}.pdf`});rows.employers=[{id:eid,owner_user_id:id,email,company_name:`[QA E2E] qa-portal-e2e-${runId}`,notes:`Disposable employer workflow fixture qa-portal-e2e-${runId}`}];rows.documents=[{id:did,user_id:id,owner_id:eid,owner_type:'employer',storage_path:u.objectPath,metadata:{qa_run_id:runId}}];rows.employer_onboarding=[{employer_id:eid}];rows.employer_onboarding_progress=[{employer_id:eid,user_id:id}]}
  if(kind==='case-manager'){u.applicationId=eid;rows.case_managers=[{id,email}];rows.applications=[{id:eid,email:`qa-portal-e2e-${runId}-participant@qa.invalid`}];rows.case_manager_assignments=[{application_id:eid,case_manager_id:id}];rows.platform_events=[{id:did,event_type:'application.submitted',subject_type:'application',subject_id:eid}]}
  return {state:{runId,users:[u]},rows,auth};
 }
@@ -54,4 +54,17 @@ test('remaining-portal cleanup checks multi-digit pages for missing receipts bef
   };
   await assert.rejects(()=>cleanupRemainingPortalFixtures({db,state:{runId,users:[]},runId,isolatedQa:true}),/unjournaled remaining-portal Auth/);
   assert.equal(db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),false);
+
+});
+test('legitimate employer onboarding name changes retain immutable run ownership for teardown',async()=>{
+ const x=sample();x.rows.employers[0].company_name='[QA E2E] Employer workflow';
+ const db=mockDb(x);await cleanupRemainingPortalFixtures({db,state:x.state,runId,isolatedQa:true});
+ assert.equal(x.rows.employers.length,0);assert.ok(x.auth[id].deleted_at);
+});
+test('a changed employer run marker or owner still prevents every cleanup delete',async()=>{
+ for(const patch of [{notes:'Disposable employer workflow fixture other-run'},{owner_user_id:did}]){
+  const x=sample();Object.assign(x.rows.employers[0],patch);const db=mockDb(x);
+  await assert.rejects(cleanupRemainingPortalFixtures({db,state:x.state,runId,isolatedQa:true}),/employer ownership/);
+  assert.equal(db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),false);
+ }
 });

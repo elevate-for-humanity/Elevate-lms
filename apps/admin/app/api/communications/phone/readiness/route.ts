@@ -17,8 +17,9 @@ export const revalidate = 0;
  *
  * Server-side, time-bounded phone readiness (issue #2166). Returns the
  * live evaluation — Twilio account + primary voice number, PBX
- * configuration + PBX-verified SIP registrations, call history, and the
- * explicitly-unverified call-test / meetings / voice-webhook checks.
+ * configuration + PBX-verified SIP registrations, call history, the
+ * explicitly-unverified call-test / meetings checks, and the inbound
+ * voice route reported as informational (SIP trunk by design).
  * `ready: true` requires all of Twilio, PBX config, and a SIP
  * registration verified by Asterisk within the last 120 seconds.
  * A failed or stale probe is reported as unverified, never as ready.

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { twilioAccountSid, twilioAuthorization } from './twilio';
+import { fetchTwilioWithAuthFallback, twilioAccountSid, twilioAuthorization } from './twilio';
 import { derivePhoneDevicePresence } from './availability';
 import { usesGooglePhoneBindings } from './runtime-authority';
 import {
@@ -44,10 +44,11 @@ async function probeTwilio(
   const now = deps.now ?? new Date();
   const observedAt = now.toISOString();
   let accountSid: string;
-  let authorization: string;
   try {
     accountSid = twilioAccountSid();
-    authorization = twilioAuthorization();
+    // Validates that at least one credential form is configured; the probe
+    // request itself is sent by fetchTwilioWithAuthFallback.
+    twilioAuthorization();
   } catch {
     return [
       readinessCheck(
@@ -67,17 +68,22 @@ async function probeTwilio(
   let accountOk = false;
   let accountDetail = 'Twilio did not confirm the account.';
   try {
-    const response = await (deps.fetchFn ?? fetch)(
+    // A 401 on the API-key pair retries once with the account auth token
+    // (see fetchTwilioWithAuthFallback): a stale shadow key must not read
+    // as a dead carrier when the token credential is valid.
+    const { response, usedAuthFallback } = await fetchTwilioWithAuthFallback(
       `https://api.twilio.com/2010-04-01/Accounts/${accountSid}.json`,
       {
-        headers: { Authorization: authorization },
         redirect: 'error',
         signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
       },
+      deps.fetchFn ?? fetch,
     );
     if (response.status === 200) {
       accountOk = true;
-      accountDetail = 'Twilio account authentication succeeded.';
+      accountDetail = usedAuthFallback
+        ? 'Twilio account authentication succeeded with the auth token after the API key was rejected.'
+        : 'Twilio account authentication succeeded.';
     } else if (response.status === 401) {
       accountDetail = 'Twilio rejected the account credentials (401).';
     } else {
@@ -297,8 +303,8 @@ export async function probePhoneReadiness(
     ),
     readinessCheck(
       'voice_webhook',
-      'not_configured',
-      'No Twilio voice webhook route exists in this repo (verifyTwilioVoiceRequest is unwired). Inbound PSTN voice is PBX-side and not observable here.',
+      'info',
+      'Inbound voice arrives by SIP trunk to the PBX by design; no Twilio voice webhook exists or is expected, so this route is not observable here.',
       observedAt,
     ),
   );

@@ -1,3 +1,4 @@
+import { isUntouchedProvisionedWebsite } from '@/lib/website-builder/draft-authorship';
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -17,13 +18,6 @@ export const metadata: Metadata = {
   description: 'Create, edit, preview, and publish AI-built websites.',
   robots: { index: false, follow: false },
 };
-
-function interviewPending(config: unknown) {
-  const meta = config && typeof config === 'object' && (config as any).meta && typeof (config as any).meta === 'object'
-    ? (config as any).meta
-    : {};
-  return meta.parisInterviewCompleted === false;
-}
 
 export default async function WebsiteBuilderPage() {
   const supabase = await createClient();
@@ -69,9 +63,10 @@ export default async function WebsiteBuilderPage() {
 
   // Workspace trials intentionally contain an internal placeholder row so the
   // organization and future site share one identity. It is not a customer site
-  // until PARIS completes the interview, so do not let it suppress onboarding.
+  // until it is authored or generated. Preserve saved drafts even when their
+  // interview is unfinished; only an exact untouched default is hidden.
   const ownedWebsites = (rawWebsites || [])
-    .filter((site) => !interviewPending(site.site_config))
+    .filter((site) => !isUntouchedProvisionedWebsite(site))
     .map(({ site_config: _siteConfig, ...site }) => site);
   const websites = await withWebsitePublicationLinks(await requireAdminClient(), ownedWebsites);
 

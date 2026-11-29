@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks=vi.hoisted(()=>({admin:vi.fn(),provision:vi.fn(),workspaceProvision:vi.fn(),snapshot:vi.fn(),emit:vi.fn(),workspace:null as any,site:null as any,license:null as any,writes:[] as any[],activeError:null as any,activeNoRow:false,authUser:null as any,authError:null as any,membership:null as any,membershipError:null as any,reads:[] as any[],filters:[] as any[]}));
+const mocks=vi.hoisted(()=>({admin:vi.fn(),provision:vi.fn(),workspaceProvision:vi.fn(),snapshot:vi.fn(),emit:vi.fn(),workspace:null as any,site:null as any,license:null as any,writes:[] as any[],activeError:null as any,activeNoRow:false,authUser:null as any,authError:null as any,membership:null as any,membershipError:null as any,tenantMembership:null as any,tenantMembershipError:null as any,reads:[] as any[],filters:[] as any[]}));
 vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{getUser:async()=>({data:{user:mocks.authUser},error:mocks.authError})}})}));
+vi.mock('@/lib/apps/website-builder-access',()=>({getWebsiteBuilderAccess:async()=>({allowed:true})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:mocks.admin}));
 vi.mock('@/lib/tenant/provision-trial-website',()=>({provisionTrialWebsite:mocks.provision}));
 vi.mock('@/lib/workspace/provision-workspace',()=>({provisionWorkspace:mocks.workspaceProvision}));
@@ -14,9 +15,9 @@ const builderUrl='https://www.elevateforhumanity.org/apps/website-builder/edit/s
 const job={id:'job',tenant_id:'tenant',payload:{workspace_id:'workspace',organization_id:'organization',slug:'business',source_platform_event_id:'event'}} as any;
 beforeEach(()=>{
  vi.clearAllMocks();mocks.writes=[];mocks.reads=[];mocks.filters=[];mocks.activeError=null;mocks.activeNoRow=false;
- mocks.authUser={id:'owner',email:input.ownerEmail,email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false};mocks.authError=null;mocks.membership=null;mocks.membershipError=null;
+ mocks.authUser={id:'owner',email:input.ownerEmail,email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false};mocks.authError=null;mocks.membership=null;mocks.membershipError=null;mocks.tenantMembership=null;mocks.tenantMembershipError=null;
  mocks.workspace={id:'workspace',slug:'business',tenant_id:'tenant',organization_id:'organization',status:'provisioning',metadata:{keep:'retained'},owner_email:input.ownerEmail,created_at:'2026-11-29T00:00:00Z',trial_ends_at:'2099-12-01T00:00:00Z'};
- mocks.site={id:'site',is_published:true,subdomain:'business'};
+ mocks.site={id:'site',user_id:'owner',organization_id:'organization',is_published:true,subdomain:'business'};
  mocks.license={id:'license',tier:'trial',status:'active',expires_at:'2099-12-01T00:00:00Z'};
  mocks.provision.mockResolvedValue({ok:true,websiteId:'site',builderUrl,publicUrl:null});
  mocks.workspaceProvision.mockImplementation(async()=>{mocks.workspace={id:'workspace',metadata:{keep:'retained'}};return {ok:true,workspaceId:'workspace',tenantId:'tenant',organizationId:'organization'};});
@@ -26,7 +27,7 @@ beforeEach(()=>{
   let operation='select',values:any;
   const result=()=>{
    if(operation!=='select'){mocks.writes.push({table,operation,values});return {data:table==='customer_workspaces'&&values?.status==='active'&&!mocks.activeNoRow?{id:'workspace',...values}:null,error:table==='customer_workspaces'&&values?.status==='active'?mocks.activeError:null};}
-   return {data:table==='organization_users'?mocks.membership:table==='customer_workspaces'?mocks.workspace:table==='managed_licenses'?mocks.license:table==='user_websites'?mocks.site:table==='organizations'?{name:'Business'}:null,error:table==='organization_users'?mocks.membershipError:null};
+   return {data:table==='organization_users'?mocks.membership:table==='tenant_memberships'?mocks.tenantMembership:table==='customer_workspaces'?mocks.workspace:table==='managed_licenses'?mocks.license:table==='user_websites'?mocks.site:table==='organizations'?{name:'Business'}:null,error:table==='organization_users'?mocks.membershipError:table==='tenant_memberships'?mocks.tenantMembershipError:null};
   };
   const q:any={select:()=>q,eq:(key:string,value:any)=>{mocks.filters.push({table,key,value});return q;},in:()=>q,order:()=>q,limit:()=>q,update:(value:any)=>{operation='update';values=value;return q;},insert:(value:any)=>{operation='insert';values=value;return q;},maybeSingle:async()=>result(),then:(resolve:any,reject:any)=>Promise.resolve(result()).then(resolve,reject)};return q;
  }});
@@ -80,7 +81,7 @@ describe('workspace readiness follows real website publication',()=>{
   await expect(processWorkspaceProvision(job)).rejects.toThrow('Workspace readiness could not be recorded');expect(mocks.emit).not.toHaveBeenCalled();
  });
  it('worker preserves a verified active private editor on idempotent retry',async()=>{
-  mocks.workspace.status='active';mocks.workspace.workspace_url=builderUrl;mocks.workspace.metadata={website_id:'site',public_preview_url:null};
+  mocks.workspace.status='active';mocks.workspace.workspace_url=builderUrl;mocks.workspace.metadata={website_id:'site',public_preview_url:null,editor_ready:true,owner_onboarding:'claimed'};
   await processWorkspaceProvision(job);expect(mocks.provision).toHaveBeenCalledOnce();expect(mocks.emit).toHaveBeenCalledOnce();
   expect(mocks.writes.filter(row=>row.table==='customer_workspaces'&&row.values?.status==='active')).toHaveLength(0);
  });
@@ -117,6 +118,24 @@ describe('existing trial recovery requires server-owned Auth proof',()=>{
   expect(await startWorkspaceTrial(input)).toMatchObject({ok:true,recovered:true});expect(mocks.provision).toHaveBeenCalledOnce();
   expect(mocks.filters).toContainEqual({table:'organization_users',key:'organization_id',value:'organization'});
   expect(mocks.filters).toContainEqual({table:'organization_users',key:'user_id',value:'owner'});
+ });
+ it.each(['student','learner','viewer','member'])('rejects an existing %s tenant role before claiming a draft or mutating a license',async role=>{
+  mocks.tenantMembership={role};mocks.site={id:'site',user_id:null,is_published:false};
+  expect(await startWorkspaceTrial(input)).toMatchObject({ok:false,status:403});
+  expect(mocks.writes).toHaveLength(0);expect(mocks.provision).not.toHaveBeenCalled();
+  expect(mocks.reads).not.toContain('managed_licenses');
+  expect(mocks.filters).toContainEqual({table:'tenant_memberships',key:'tenant_id',value:'tenant'});
+  expect(mocks.filters).toContainEqual({table:'tenant_memberships',key:'user_id',value:'owner'});
+ });
+ it('rejects unavailable tenant authority before every recovery side effect',async()=>{
+  mocks.tenantMembershipError={message:'Unavailable'};
+  expect(await startWorkspaceTrial(input)).toMatchObject({ok:false,status:403});
+  expect(mocks.writes).toHaveLength(0);expect(mocks.provision).not.toHaveBeenCalled();
+ });
+ it.each([null,{role:'owner'},{role:'admin'}])('allows only owner bootstrap or an existing tenant administrator (%j)',async tenantMembership=>{
+  mocks.tenantMembership=tenantMembership;
+  expect(await startWorkspaceTrial(input)).toMatchObject({ok:true,recovered:true});
+  expect(mocks.provision).toHaveBeenCalledWith(expect.objectContaining({ownerUserId:'owner'}));
  });
  it('preserves brand-new public trial signup without requiring an existing session or membership',async()=>{
   mocks.workspace=null;mocks.authUser=null;

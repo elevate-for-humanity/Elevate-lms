@@ -1,3 +1,4 @@
+import { isUntouchedProvisionedWebsite, markWebsiteDraftAuthored } from '@/lib/website-builder/draft-authorship';
 import { validateFooterPresentationFields } from '@/lib/tenant/footer-presentation';
 import { validateFooterContactFields } from '@/lib/tenant/footer-contact';
 import { validateHeroBackdropFields } from '@/lib/tenant/site-validation';
@@ -22,14 +23,9 @@ function stringValue(value: unknown, fallback = '', max = 1200) {
 function optionalString(value: unknown, max = 1200) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
 }
-function interviewPending(config: unknown) {
-  const meta = config && typeof config === 'object' && (config as any).meta && typeof (config as any).meta === 'object' ? (config as any).meta : {};
-  return meta.parisInterviewCompleted === false;
-}
-
 function normalizeProvidedConfig(provided: unknown, fallback: TenantSiteConfig): TenantSiteConfig {
   if (!provided || typeof provided !== 'object' || Array.isArray(provided)) {
-    return ensureComposableSiteConfig({ ...fallback, meta: { ...(fallback.meta || {}), parisInterviewCompleted: true, creationMode: 'blank' } });
+    return ensureComposableSiteConfig({ ...fallback, meta: { ...(fallback.meta || {}), parisInterviewCompleted: false, creationMode: 'blank' } });
   }
   const incoming = provided as Record<string, any>;
   const products = Array.isArray(incoming.products)
@@ -75,7 +71,7 @@ function normalizeProvidedConfig(provided: unknown, fallback: TenantSiteConfig):
     navigation: Array.isArray(incoming.navigation) ? incoming.navigation.slice(0, 16).map((item: any) => ({ label: stringValue(item?.label, 'Page', 60), href: stringValue(item?.href, '/', 1600) })) : fallback.navigation,
     footer: { ...fallback.footer, ...(incoming.footer && typeof incoming.footer === 'object' ? incoming.footer : {}), description: stringValue(incoming.footer?.description, fallback.footer.description, 700), contactEmail: stringValue(incoming.footer?.contactEmail, fallback.footer.contactEmail || '', 180) },
     seo: incoming.seo && typeof incoming.seo === 'object' ? { title: stringValue(incoming.seo.title, fallback.seo?.title || fallback.branding.logoText, 180), description: stringValue(incoming.seo.description, fallback.seo?.description || '', 500), keywords: Array.isArray(incoming.seo.keywords) ? incoming.seo.keywords.map((keyword: unknown) => stringValue(keyword, '', 80)).filter(Boolean).slice(0, 30) : fallback.seo?.keywords } : fallback.seo,
-    meta: { ...(fallback.meta || {}), ...(incoming.meta && typeof incoming.meta === 'object' && !Array.isArray(incoming.meta) ? incoming.meta : {}), parisInterviewCompleted: true },
+    meta: { ...(fallback.meta || {}), ...(incoming.meta && typeof incoming.meta === 'object' && !Array.isArray(incoming.meta) ? incoming.meta : {}), parisInterviewCompleted: false },
   };
   return ensureComposableSiteConfig(config);
 }
@@ -89,14 +85,14 @@ export async function POST(request: NextRequest) {
   if (!access.allowed) return NextResponse.json({ error: 'Website Builder subscription or active trial required', reason: access.reason }, { status: 403 });
 
   const admin = await requireAdminClient();
-  const { data: ownedSites, error: ownedSitesError } = await admin.from('user_websites').select('id, site_config, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false });
+  const { data: ownedSites, error: ownedSitesError } = await admin.from('user_websites').select('id, site_name, site_config, is_published, updated_at').eq('user_id', user.id).order('updated_at', { ascending: false });
   if (ownedSitesError) return NextResponse.json({ error: 'Could not load existing websites' }, { status: 503 });
   const body = await request.json().catch(() => ({}));
   const existingSiteId = typeof body.existingSiteId === 'string' && /^[0-9a-f-]{36}$/i.test(body.existingSiteId) ? body.existingSiteId : null;
   const existing = existingSiteId ? (ownedSites || []).find((site) => site.id === existingSiteId) : null;
   if (existingSiteId && !existing) return NextResponse.json({ error: 'Existing website not found or not owned by you' }, { status: 404 });
-  const reusable = existing || (ownedSites || []).find((site) => interviewPending(site.site_config));
-  const completedCount = (ownedSites || []).filter((site) => !interviewPending(site.site_config)).length;
+  const reusable = existing || (ownedSites || []).find(isUntouchedProvisionedWebsite);
+  const completedCount = (ownedSites || []).filter((site) => !isUntouchedProvisionedWebsite(site)).length;
   const plan = access.plan || 'starter';
   // null means unlimited; only an unknown plan falls back to Starter.
   const limit = Object.hasOwn(PLAN_SITE_LIMITS, plan) ? PLAN_SITE_LIMITS[plan] : 1;
@@ -107,13 +103,13 @@ export async function POST(request: NextRequest) {
   const backdropErrors = [...validateHeroBackdropFields(body.siteConfig), ...validateFooterContactFields(body.siteConfig), ...validateFooterPresentationFields(body.siteConfig)];
   if (backdropErrors.length) return NextResponse.json({ error: 'Invalid website presentation configuration.', validation: { valid: false, errors: backdropErrors } }, { status: 422 });
   const normalizedConfig = normalizeProvidedConfig(body.siteConfig, fallback);
-  const config = ensureComposableSiteConfig({
+  const config = markWebsiteDraftAuthored(ensureComposableSiteConfig({
     ...normalizedConfig,
     meta: {
       ...(normalizedConfig.meta || {}),
       licensedAssetPolicy: buildLicensedAssetProjectPolicy({ consumer: 'website_builder', plan }),
     },
-  });
+  }));
   const { data: committed, error, requestId } = await commitWebsiteDraft(admin, {
     p_actor_id: user.id, p_website_id: reusable?.id || null, p_expected_updated_at: reusable?.updated_at || null,
     p_site_name: siteName, p_template_id: config.template.id, p_site_config: config,

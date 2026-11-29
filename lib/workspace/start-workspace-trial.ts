@@ -195,6 +195,13 @@ export async function startWorkspaceTrial(
       !['org_owner','org_admin'].includes(membership.role)))) {
       return { ok:false,error:'Workspace owner access is not active. Contact the organization administrator.',status:403 };
     }
+    // Check tenant restrictions before repairing a license or claiming an
+    // unowned website. Rejecting later in onboarding cannot undo that claim.
+    const { data: tenantMembership, error: tenantMembershipError } = await db.from('tenant_memberships')
+      .select('role').eq('tenant_id',existingWorkspace.tenant_id).eq('user_id',owner.id).maybeSingle();
+    if (tenantMembershipError || (tenantMembership && !['owner','admin'].includes(tenantMembership.role))) {
+      return { ok:false,error:'Workspace tenant access is not active. Contact the organization administrator.',status:403 };
+    }
 
     const trialStartedAt = existingWorkspace.created_at || new Date().toISOString();
     const trialEndsAt = existingWorkspace.trial_ends_at || trialEndFromStart(trialStartedAt);

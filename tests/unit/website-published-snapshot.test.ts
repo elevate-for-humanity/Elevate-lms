@@ -17,10 +17,10 @@ async function save(config: unknown, publish: boolean | null, expected?: string,
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role;
-    create table public.user_websites(id uuid primary key,subdomain text unique,site_name text,site_config jsonb,is_published boolean,status text,updated_at timestamptz);
+    create table public.user_websites(id uuid primary key,user_id uuid,template_id text,subdomain text unique,site_name text,site_config jsonb,is_published boolean,status text,updated_at timestamptz);
     create table public.programs(id uuid,slug text,price numeric,tuition numeric,total_cost numeric,is_free boolean,published boolean,is_active boolean);
     create table public.website_revisions(id uuid primary key default gen_random_uuid(),website_id uuid,user_id uuid not null,site_name text,subdomain text,site_config jsonb,is_published boolean,reason text);`);
-  await db.query("insert into public.user_websites values($1,'live-domain','Live title',$2,true,'published','2026-11-29T00:00:00Z')", [siteId,JSON.stringify(published)]);
+  await db.query("insert into public.user_websites values($1,null,null,'live-domain','Live title',$2,true,'published','2026-11-29T00:00:00Z')", [siteId,JSON.stringify(published)]);
   await db.exec(readFileSync('supabase/migrations/20261116201202_website_builder_atomic_edits.sql', 'utf8'));
   await db.exec(migration);
 });
@@ -92,10 +92,10 @@ describe.sequential('database-owned published website snapshots', () => {
       expect(await row()).toEqual(before); expect(await snapshot()).toEqual(live);
     }
     const inserted='44444444-4444-4444-8444-444444444444';
-    await expect(db.query("insert into public.user_websites values($1,'legacy-insert','Legacy insert',$2,true,'published',now())",
+    await expect(db.query("insert into public.user_websites values($1,null,null,'legacy-insert','Legacy insert',$2,true,'published',now())",
       [inserted,JSON.stringify(published)])).rejects.toMatchObject({code:'55000'});
     expect((await db.query('select id from public.user_websites where id=$1',[inserted])).rows).toHaveLength(0);
-    await db.query("insert into public.user_websites values($1,'private-insert','Private draft',$2,false,'draft',now())",
+    await db.query("insert into public.user_websites values($1,null,null,'private-insert','Private draft',$2,false,'draft',now())",
       [inserted,JSON.stringify(published)]);
     expect((await db.query('select website_id from public.website_publications where website_id=$1',[inserted])).rows).toHaveLength(0);
   });

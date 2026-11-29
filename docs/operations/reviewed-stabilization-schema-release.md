@@ -8,7 +8,7 @@ and authored-publication migrations.
 | Canonical version | Migration | Exact source SHA-256 |
 | --- | --- | --- |
 | 20261129081500 | reconcile_barber_catalog_total_cost | dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac |
-| 20261129131432 | isolate_website_published_snapshots | dc59036ffa582948de2b6963407e176e6fb3463eda367d10277c4e01d24e12dd |
+| 20261129131432 | isolate_website_published_snapshots | d9d5d751f94497e7a8ea46b62eca7dc231cc487bf6fff78cd34a66038f6efcda |
 
 The runner requires production project `cuxzzpsyufcewtmicszk`, a checkout matching
 current main, and successful latest exact-source CI including `CI Required Gate`.
@@ -50,3 +50,43 @@ stalled and were stopped; ledger/activity readback found neither an applied forw
 migration nor an active operation. The unapplied, identity-guarded QA forward SQL
 contains the same final guard/RPC. Do not retry blindly or rewrite the original QA
 alias. No production migration or traffic switch was performed in this session.
+
+## Verified release follow-up
+
+PR #2912 merged as `3a0db61c819eccc6a776391c92f9e586b7892e0f` while
+the final follow-up was being prepared. The follow-up is based on that main commit
+and preserves its bounded Auth pagination repair. Production readback still found
+neither reviewed migration applied; no applied production migration is rewritten.
+
+The standalone migration test now uses only Node built-ins. Before production
+apply, the same protected main-only job runs
+`verify-reviewed-publication-qa.mjs`. It pins the exact QA forward SQL and isolated
+project, checks trusted current-main CI before any request, reconciles the official
+ledger, and applies at most one missing migration through Supabase's
+[migration API](https://supabase.com/docs/reference/api/v1-apply-a-migration).
+Read-only [query API](https://supabase.com/docs/reference/api/v1-run-a-query)
+receipts must verify exact function bodies, enabled guards, RLS/ACL, required actors
+and complete snapshot coverage. Uncertain responses stop without retry. Production
+apply requires that QA step's success; audit-only runs cannot invoke it.
+
+The new production migration also replaces the already-deployed atomic generation
+function: existing-site generation/import omits publication fields, new inserts
+remain private, and authored private imports retain their real interview state.
+Wallet debit, ledger and revision writes remain atomic. Customer Save/import/restore
+records authorship, so incomplete-interview drafts stay visible and cannot be
+implicitly reused. Recovery checks tenant restrictions before owner claims. Staff
+provisioning confirms exact organization access and real editor entitlement;
+unclaimed owners remain pending rather than being reported active.
+
+Isolated QA intake/completion parity was applied as official ledger version
+`20261129172827`, without changing student records or inventing progress. Schema
+preflight now checks the actual payload fields before browser provisioning. Desktop
+tests use the canonical saved-application receipt and hydrated/streamed dashboard.
+Other corrections retain exact-run cleanup ownership, original-resolution shop
+photos within 102,400 bytes each, and real CDP errors for active sessions.
+
+Local follow-up checkpoints passed Marketing/LMS/Admin typechecks (12/9/6 groups),
+116 focused application/image tests, 158 related feature tests, 19 database tests,
+43 hosted website contracts and 44 release/cleanup/CDP contracts. Suites overlap;
+counts are not additive. Fresh exact-head CI and the actual native QA/schema/release
+jobs remain required. No serving-SHA change is inferred from source checks.

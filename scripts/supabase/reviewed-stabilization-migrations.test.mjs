@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { writeFile,mkdtemp,mkdir,rm } from 'node:fs/promises';
+import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
@@ -12,7 +12,7 @@ const goodState={publication_table:true,save_function:true,publication_rls:true,
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false}={}){
+function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,strictOrder=false,injectFile=false}={}){
  const commands=[];let applied=false;let historyReads=0;let temporary;
  const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -34,6 +34,11 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   commands.push(args);temporary=args[args.indexOf('--workdir')+1];
   if(failCLI)throw Error('REVIEWED_MIGRATION_CLI_FAILED:link');
   if(args[0]==='migration')for(const item of initial)await writeFile(join(temporary,'supabase','migrations',filename(item)),'-- authoritative applied history fixture\n');
+  if(args[0]==='db'){
+   if(strictOrder&&reviewedPending(initial).some(item=>initial.some(row=>row.version>item.version))&&!args.includes('--include-all'))throw Error('Found local migration files to be inserted before the last migration on remote database.');
+   assert.deepEqual((await readdir(join(temporary,'supabase','migrations'))).sort(),[...initial,...reviewedPending(initial)].map(filename).sort());
+  }
+  if(injectFile&&args[0]==='migration')await writeFile(join(temporary,'supabase','migrations','20261129170000_unreviewed.sql'),'select 1;');
   if(args.includes('--dry-run'))return reviewedPending(initial).map(item=>' • '+filename(item)).join('\n')+(badDryRun?'\n • 20261129170000_unreviewed.sql':'');
   if(args[0]==='db'&&args[1]==='push')applied=true;
   return '';
@@ -112,4 +117,20 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(migration,/version: 2\.81\.3/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);
  assert.doesNotMatch(migration,/run: supabase db push\s*$/m);
+});
+
+test('CLI 2.81.3 out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
+ // FindPendingMigrations in CLI v2.81.3/pkg/migration/apply.go compares
+ // version strings; internal/migration/up/up.go requires includeAll for older gaps.
+ const initial=[{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
+ const s=setup({initial,strictOrder:true});
+ const result=await s.run();assert.equal(result.schemaVerified,true);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,2);
+ assert.ok(pushes.every(args=>args.includes('--include-all')));
+ assert.deepEqual(result.migrations,canonical.map(item=>item.version));
+ assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
+});
+test('unexpected fetched files prevent isolated push rather than widening include-all scope',async()=>{
+ const s=setup({injectFile:true});await assert.rejects(s.run(),/FETCH_HISTORY_MISMATCH/);
+ assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
 });

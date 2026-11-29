@@ -28,6 +28,6 @@ export default async function Page() {
   const initialData =
     saved?.resume_data && typeof saved.resume_data === 'object' && !Array.isArray(saved.resume_data)
       ? (saved.resume_data as ComponentProps<typeof ResumeBuilderPage>['initialData'])
-      : undefined;
+      : {}; // An empty server read is complete; do not start a second client draft load.
   return <ResumeBuilderPage initialData={initialData} />;
 }

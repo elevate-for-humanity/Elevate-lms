@@ -39,3 +39,16 @@ export function learnerOnboardingBridge({
   }
   return { returnPath: destination.pathname + destination.search, destination: destination.toString() };
 }
+
+/** Resolve only this Marketing-owned checklist, never a caller-selected host. */
+export function learnerOnboardingReturn(target: string, marketingHost: string, lmsHost: string): string | null {
+  try {
+    if (!target || /[\\\r\n]/.test(target) || target.startsWith('//')) return null;
+    const url = new URL(target, marketingHost);
+    if (url.origin !== new URL(marketingHost).origin || url.username || url.password || url.hash) return null;
+    const prefix = '/onboarding/learner';
+    if (url.pathname !== prefix && !url.pathname.startsWith(prefix + '/')) return null;
+    const path = url.pathname === prefix ? [] : url.pathname.slice(prefix.length + 1).split('/');
+    return learnerOnboardingBridge({ path, searchParams: Object.fromEntries(url.searchParams), marketingHost, lmsHost })?.destination ?? null;
+  } catch { return null; }
+}

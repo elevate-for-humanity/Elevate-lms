@@ -14,7 +14,10 @@ The runner requires production project `cuxzzpsyufcewtmicszk`, a checkout matchi
 current main, and successful latest exact-source CI including `CI Required Gate`.
 It uses pinned Supabase CLI 2.81.3 to fetch authoritative applied history into a
 private temporary workdir, adds only missing reviewed canonical files, and requires
-the dry run to contain exactly that set. No `--include-all`, history repair,
+the dry run to contain exactly that set. `--include-all` is used only when canonical pending versions precede applied history,
+in the disposable directory containing official fetched history plus exactly the
+two reviewed missing SQL files. The dry run must still list exactly that pending
+set, and the directory contents and checksums are rechecked before apply. No history repair,
 seed, role push, rollback, or unrelated SQL is allowed. Temporary history is deleted
 without logging or uploading SQL contents. Already-applied canonical versions are
 never replayed; same-name migrations recorded under other versions stop explicitly.
@@ -90,3 +93,12 @@ Local follow-up checkpoints passed Marketing/LMS/Admin typechecks (12/9/6 groups
 43 hosted website contracts and 44 release/cleanup/CDP contracts. Suites overlap;
 counts are not additive. Fresh exact-head CI and the actual native QA/schema/release
 jobs remain required. No serving-SHA change is inferred from source checks.
+
+CLI 2.81.3 enforces chronological insertion by default. Its official
+[`FindPendingMigrations`](https://github.com/supabase/cli/blob/v2.81.3/pkg/migration/apply.go)
+returns `ErrMissingRemote` for older pending files;
+[`GetPendingMigrations`](https://github.com/supabase/cli/blob/v2.81.3/internal/migration/up/up.go)
+allows those exact gaps with `--include-all`. Production already contains
+`20261129210222`, later than both reviewed canonical versions. The bounded flag
+permits those versions without renaming them or changing existing ledger rows.
+It is never run against the repository migration directory.

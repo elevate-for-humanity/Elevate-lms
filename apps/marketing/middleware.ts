@@ -1,3 +1,4 @@
+import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
@@ -14,6 +15,7 @@ import { resolvePublicEntryAlias, resolvePublicPageRedirect } from '@/lib/routin
 // marketing pages. Protect the complete family so child routes cannot inherit
 // a weaker boundary than their dashboard entry point.
 const PROTECTED_PORTAL_PREFIXES = [
+  '/onboarding/learner',
   '/case-manager',
   '/workforce-board',
   '/provider',
@@ -179,7 +181,8 @@ export async function middleware(req: NextRequest) {
     const target = new URL('/login', LMS_HOST);
     for (const key of ['next', 'redirect', 'reason']) {
       const value = req.nextUrl.searchParams.get(key);
-      if (value) target.searchParams.set(key, value);
+      if (value) target.searchParams.set(key, key === 'reason' ? value :
+        learnerOnboardingReturn(value, MARKETING_HOST, LMS_HOST) || value);
     }
     return NextResponse.redirect(target, 307);
   }

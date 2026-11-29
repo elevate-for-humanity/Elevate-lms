@@ -130,13 +130,31 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
     }
     for (const item of pending) await writeFile(join(migrationDir,filename(item)),sources.get(item.version));
-    const dryRun = await cli(['db','push','--dry-run']);
+    // CLI 2.81.3 rejects older unapplied versions unless --include-all is set.
+    // This flag is safe only in this disposable directory: authoritative applied
+    // history plus the exact checksum-pinned missing set, never repository SQL.
+    const outOfOrder = pending.some(item => history.some(row => row.version > item.version));
+    const pushArgs = ['db','push',...(outOfOrder ? ['--include-all'] : [])];
+    const expectedFiles = [...fetched,...pending.map(filename)].sort();
+    const verifyIsolatedFiles = async () => {
+      if (JSON.stringify((await readdir(migrationDir)).sort()) !== JSON.stringify(expectedFiles)) {
+        throw Error('REVIEWED_MIGRATION_ISOLATED_FILES_CHANGED');
+      }
+      for (const item of pending) {
+        if (digest(await readFile(join(migrationDir,filename(item)))) !== item.sha256) {
+          throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
+        }
+      }
+    };
+    await verifyIsolatedFiles();
+    const dryRun = await cli([...pushArgs,'--dry-run']);
     validateReviewedDryRun(dryRun,pending);
     const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
     if (apply && pending.length) {
       await verifyCI();
       if (JSON.stringify(await query(historyQuery)) !== JSON.stringify(history)) throw Error('REVIEWED_MIGRATION_REMOTE_HISTORY_CHANGED');
-      await cli(['db','push']);
+      await verifyIsolatedFiles();
+      await cli(pushArgs);
     }
     if (apply || !pending.length) {
       if (reviewedPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');

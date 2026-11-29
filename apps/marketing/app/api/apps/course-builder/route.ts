@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
-import { createClient } from '@/lib/supabase/server';
+import { requireUser } from '@/lib/server/require-user';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { customerCourseAccess, CustomerCourseAccessError } from '@/lib/course-builder/customer-access';
 import { loadCustomerCourses, saveCustomerCourse } from '@/lib/course-builder/customer-editor';
@@ -15,9 +15,7 @@ async function handle(req: NextRequest, write: boolean) {
   if (write && req.headers.get('origin') !== req.nextUrl.origin)
     return NextResponse.json({ error: 'Open Course Builder on this site before saving.' }, { status: 403, headers });
   try {
-    const client = await createClient();
-    const { data: { user } } = await client.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Sign in to use Course Builder.' }, { status: 401, headers });
+    const { user } = await requireUser();
     const access = await customerCourseAccess(user.id);
     if (write && Number(req.headers.get('content-length') || 0) > 150000)
       return NextResponse.json({ error: 'Lesson is too large.' }, { status: 413, headers });
@@ -26,6 +24,8 @@ async function handle(req: NextRequest, write: boolean) {
     const result = write ? await saveCustomerCourse(access, JSON.parse(raw)) : await loadCustomerCourses(access, req.nextUrl.searchParams.get('courseId') || undefined);
     return NextResponse.json(result, { headers });
   } catch (error) {
+    if (error instanceof Error && (error.message === 'UNAUTHENTICATED' || error.message.startsWith('AUTH_FAILED:')))
+      return NextResponse.json({ error: 'Sign in to use Course Builder.' }, { status: 401, headers });
     const status = error instanceof CustomerCourseAccessError ? error.status : error instanceof ZodError || error instanceof SyntaxError ? 400 : 503;
     return NextResponse.json({ error: status === 503 ? 'Course Builder is temporarily unavailable. Your saved work is preserved.' : error instanceof CustomerCourseAccessError ? error.message : 'Check the course fields and try again.' }, { status, headers });
   }

@@ -38,6 +38,13 @@ async function removeSyntheticDocument(documentId: string) {
   expect(owner.user?.email?.toLowerCase()).toBe(APPRENTICE_EMAIL.toLowerCase());
   const storagePath = doc.storage_path ?? doc.metadata?.storage_path;
   if (typeof storagePath === 'string' && storagePath) {
+    // Only remove a file stored under the verified QA owner's own folder.
+    expect(
+      storagePath.startsWith(`${doc.user_id}/apprentice-documents/`) &&
+        !storagePath.split('/').includes('..') &&
+        storagePath.endsWith(`_${SYNTHETIC_FILE_NAME}`),
+      'Synthetic document storage path is outside the QA owner folder',
+    ).toBe(true);
     const { error: storageError } = await db.storage.from('documents').remove([storagePath]);
     expect(storageError, 'Synthetic document file removal failed').toBeNull();
   }

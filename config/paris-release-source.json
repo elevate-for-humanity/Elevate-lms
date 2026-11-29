@@ -210,21 +210,21 @@
       "target": "public/images/tax/supersonic-tax-hero-2026.webp",
       "sha256": "ce4693789ebab9208883c7c5b389cd34a73fb8d652ffc2e8d030f8579e481cc2",
       "sourceSha256": "d5ab104a3b7c710cf89c14c325f7a6b183cb4af66e1fe4ec02c14798486d4265",
-      "localRevisionReason": "Reviewed WebP recompression for page weight (#2916); upstream image digest retained."
+      "localRevisionReason": "Reviewed PR #2916 source-image recompression (0d4cee45c9): visual side-by-side inspection confirms the same approved Supersonic artwork; preserve the immutable upstream source digest separately from the resized WebP bytes."
     },
     {
       "source": "public/images/tax/supersonic-tax-training-2026.webp",
       "target": "public/images/tax/supersonic-tax-training-2026.webp",
       "sha256": "7602a85f3e0317deded832145649151d91446dbbd794015dbdfb2551051edd6c",
       "sourceSha256": "c7003e19b900c3bf2102e166179f1f7acfff76fd194522e28c69bbd0e8fdc365",
-      "localRevisionReason": "Reviewed WebP recompression for page weight (#2916); upstream image digest retained."
+      "localRevisionReason": "Reviewed PR #2916 source-image recompression (0d4cee45c9): visual side-by-side inspection confirms the same approved Supersonic artwork; preserve the immutable upstream source digest separately from the resized WebP bytes."
     },
     {
       "source": "public/images/tax/supersonic-fast-cash-logo.webp",
       "target": "public/images/tax/supersonic-fast-cash-logo.webp",
       "sha256": "9b6382288c8448de3185e7374d96a6dc4a3ffcbcc57cb3922dba5fe14dbb857f",
       "sourceSha256": "51f961cf460976756216bd44a56b25a693a729e69c79cb94e37590481b9056ad",
-      "localRevisionReason": "Reviewed WebP recompression for page weight (#2916); upstream image digest retained."
+      "localRevisionReason": "Reviewed PR #2916 source-image recompression (0d4cee45c9): visual side-by-side inspection confirms the same approved Supersonic artwork; preserve the immutable upstream source digest separately from the resized WebP bytes."
     }
   ]
 }

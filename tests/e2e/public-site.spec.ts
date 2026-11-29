@@ -412,8 +412,12 @@ test.describe('application entry audit', () => {
     await expect(enrollment).toBeVisible();
     await expect(enrollment).toHaveAttribute('href', '/programs');
     await intake.click();
-    await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/);
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible();
+    // The redirect target compiles on first request in the dev server; the
+    // navigation is already committed, so allow it time to finish.
+    await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   // /programs/barber-apprenticeship/apply is intentionally a choice page

@@ -86,7 +86,7 @@ Defects and corrections: audit.md.
 80:   // Middleware marks the app with a purpose header (same pattern as the
 81:   // staff-inbox flag); the layout never branches on the raw pathname.
 82:   const phoneApp = requestHeaders.get('x-elevate-phone-app') === '1';
-83:   const phoneInstall = phoneApp && requestHeaders.get('x-pathname') === '/phone/install';
+83:   const phoneInstall = phoneApp && requestHeaders.get('x-elevate-phone-install') === '1';
 84:   const mailApp = requestHeaders.get('x-elevate-mail-app') === '1';
 85:   return (
 86:     <html lang="en" suppressHydrationWarning>

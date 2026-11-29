@@ -217,7 +217,8 @@ export async function middleware(req: NextRequest) {
       requestHeaders.delete('x-elevate-staff-inbox');
       requestHeaders.delete('x-elevate-mail-app');
       requestHeaders.delete('x-elevate-phone-app');
-      requestHeaders.set('x-pathname', pathname);
+      requestHeaders.delete('x-elevate-phone-install');
+      if (pathname === '/phone/install') requestHeaders.set('x-elevate-phone-install', '1');
       requestHeaders.set(pathname === '/phone/install' ? 'x-elevate-phone-app' : 'x-elevate-mail-app', '1');
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
@@ -253,6 +254,7 @@ export async function middleware(req: NextRequest) {
   requestHeaders.delete('x-elevate-staff-inbox');
   requestHeaders.delete('x-elevate-mail-app');
   requestHeaders.delete('x-elevate-phone-app');
+  requestHeaders.delete('x-elevate-phone-install');
   if (pathname === '/phone' || pathname.startsWith('/phone/')) {
     requestHeaders.set('x-elevate-phone-app', '1');
   }

@@ -18,15 +18,16 @@ Calls, inbox, texts, meetings and voicemail continue to use existing components 
 
 ## Validation
 
-- 36 phone-related test files: 217 tests passed before the final receiver-position adjustment.
-- Eight initial PWA and phone test files: 39 tests passed.
-- Service-worker ringtone and window ownership: 11 tests passed.
+- Final combined phone/PWA regression run: 51 files, 277 tests passed; worker lifecycle and notification window ownership: 11 tests passed.
+- Additional Admin/staff/Studio regression run: 41 tests passed. Final root/middleware contracts after the install-purpose header adjustment: 23 tests passed.
+- Changed application files: ESLint passed; worker syntax and diff whitespace checks passed.
 - Canonical asset packaging after running the existing per-service sync scripts: passed (18 assets).
-- Changed application files: ESLint passed before the final receiver-position adjustment; final receiver lint passed and six targeted regression files passed (23 tests).
-- PWA regression suite: 51 passed; sibling install-prompt ownership: 1 passed.
-- Live baseline inspection: authenticated dial pad and public installer visibly show Admin navigation, the old Phone toolbar, and Admin page title; repairs are not live yet.
-- Full Admin production build and workspace typecheck: pending; do not infer release readiness from targeted tests.
+- Admin production compilation, page generation, tracing and all 15 generated-route typecheck groups passed. Subsequent install-purpose header adjustment passed root contracts and lint; current-commit CI remains required.
+- Canonical PWA architecture and Studio architecture checks passed after updating their mounted-registrar checks to follow the new canonical owner.
+- Broad audit-pwa check: six failures, exactly reproduced against baseline source: missing Admin Reports shortcut; four LMS persona email shortcuts outside their scopes; sitemap registry check. These files were not changed in this repair.
+- Workspace typecheck and required GitHub release checks remain in progress. No bypass is authorized by this audit.
+- Live baseline inspection: authenticated dial pad and public installer visibly show duplicate Admin/Phone navigation and Admin page title. The existing live dial pad later displayed Online for calls and Phone registration and reachability verified. No call was placed.
 
 ## Unverified
 
-Authenticated live Phone rendering; installation on Android/iOS; microphone permission and real two-way audio; lock-screen push delivery; carrier/PBX readiness; new revision and live commit SHA. No live acceptance or deployment is claimed.
+The repaired authenticated layout in production; installation on Android/iOS; real two-way audio; lock-screen push delivery; new revision and live commit SHA. Local runtime preview could not start because required Supabase runtime credentials are absent. No deployment is claimed.

@@ -80,7 +80,7 @@ export default async function AdminGroupLayout({ children }: { children: React.R
   // Middleware marks the app with a purpose header (same pattern as the
   // staff-inbox flag); the layout never branches on the raw pathname.
   const phoneApp = requestHeaders.get('x-elevate-phone-app') === '1';
-  const phoneInstall = phoneApp && requestHeaders.get('x-pathname') === '/phone/install';
+  const phoneInstall = phoneApp && requestHeaders.get('x-elevate-phone-install') === '1';
   const mailApp = requestHeaders.get('x-elevate-mail-app') === '1';
   return (
     <html lang="en" suppressHydrationWarning>

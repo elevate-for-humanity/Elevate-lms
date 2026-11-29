@@ -1,0 +1,115 @@
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { writeFile,mkdtemp,mkdir,rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations } from './reviewed-stabilization-migrations.mjs';
+const sha='a'.repeat(40);
+const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
+  EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
+const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_nullable:true,barber_discrepancy:0};
+const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
+const filename=item=>`${item.version}_${item.name}.sql`;
+const root=new URL('../..',import.meta.url).pathname;
+function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false}={}){
+ const commands=[];let applied=false;let historyReads=0;let temporary;
+ const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
+ const request=async(url,options)=>{
+  if(url.startsWith('https://api.github.com/')){
+   assert.equal(options.headers.Authorization,'Bearer github-test-token');
+   if(url.includes('/git/ref/heads/main'))return Response.json({object:{sha}});
+   if(url.includes('/ci.yml/runs?'))return Response.json({workflow_runs:[{id:1,name:'CI',path:'.github/workflows/ci.yml',event:'push',status:'completed',conclusion:failCI?'failure':'success',head_sha:sha,head_branch:'main',head_repository:{full_name:env.GITHUB_REPOSITORY}}]});
+   if(url.includes('/actions/runs/1/jobs?'))return Response.json({jobs:[{name:'CI Required Gate',status:'completed',conclusion:'success'}]});
+  }
+  assert.equal(options.headers.Authorization,'Bearer management-test-token');
+  const query=JSON.parse(options.body).query;
+  assert.match(query,/^select /);
+  if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
+  if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
+  if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
+  throw Error('Unexpected metadata query');
+ };
+ const runCLI=async(args)=>{
+  commands.push(args);temporary=args[args.indexOf('--workdir')+1];
+  if(failCLI)throw Error('REVIEWED_MIGRATION_CLI_FAILED:link');
+  if(args[0]==='migration')for(const item of initial)await writeFile(join(temporary,'supabase','migrations',filename(item)),'-- authoritative applied history fixture\n');
+  if(args.includes('--dry-run'))return reviewedPending(initial).map(item=>' • '+filename(item)).join('\n')+(badDryRun?'\n • 20261129170000_unreviewed.sql':'');
+  if(args[0]==='db'&&args[1]==='push')applied=true;
+  return '';
+ };
+ return {commands,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha})};
+}
+test('identity requires exact current trusted main, reviewed confirmation and exact Elevate project',()=>{
+ validateReviewedIdentity(env,sha);
+ for(const patch of [{GITHUB_REF:'refs/heads/repair'},{GITHUB_EVENT_NAME:'pull_request'},{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},{SUPABASE_PROJECT_REF:'other-project'},{MIGRATION_CONFIRM:''},{GH_TOKEN:''}])assert.throws(()=>validateReviewedIdentity({...env,...patch},sha),/REQUIRED/);
+ assert.throws(()=>validateReviewedIdentity(env,'b'.repeat(40)),/IDENTITY/);
+});
+test('only canonical missing versions can be selected and applied history is retained',()=>{
+ assert.deepEqual(reviewedPending(canonical),[]);
+ assert.deepEqual(reviewedPending([]),reviewedMigrations);
+ assert.throws(()=>reviewedPending([{version:canonical[0].version,name:'different_sql'}]),/COLLISION/);
+ assert.throws(()=>reviewedPending([{version:'20261129151952',name:canonical[1].name}]),/NONCANONICAL/);
+ assert.throws(()=>reviewedPending([...canonical,canonical[0]]),/HISTORY_INVALID/);
+});
+test('dry run rejects any unreviewed SQL and missing selected files',()=>{
+ validateReviewedDryRun(canonical.map(filename).join('\n'),reviewedMigrations);
+ assert.throws(()=>validateReviewedDryRun(canonical.map(filename).join('\n')+'\n20261129180000_extra.sql',reviewedMigrations),/MISMATCH/);
+ assert.throws(()=>validateReviewedDryRun(filename(canonical[0]),reviewedMigrations),/MISMATCH/);
+ validateReviewedDryRun('Remote database is up to date.',[]);
+});
+test('schema readback requires actual publication coverage, protected RPC and corrected catalog',()=>{
+ validateReviewedSchema(goodState,0);
+ for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_nullable:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
+ assert.throws(()=>validateReviewedSchema(goodState,1),/READBACK_FAILED/);
+});
+test('official fetch retains history including legacy long versions and applies only two reviewed canonical files',async()=>{
+ const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
+ assert.deepEqual(result.migrations,canonical.map(item=>item.version));
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
+ assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
+ assert.ok(s.commands.every(args=>!args.includes('--include-all')&&!args.includes('repair')));
+ assert.throws(()=>readFileSync(join(s.temporary(),'supabase','config.toml')),/ENOENT/);
+});
+test('already-applied canonical history never replays SQL and still requires actual schema readback',async()=>{
+ const s=setup({initial:canonical});assert.equal((await s.run()).schemaVerified,true);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
+ const broken=setup({initial:canonical,state:{...goodState,publication_table:false}});
+ await assert.rejects(broken.run(),/SCHEMA_READBACK_FAILED/);
+});
+test('reviewed audit mode never applies pending SQL and does not claim schema verification',async()=>{
+ const s=setup();const result=await s.run({APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:''});assert.equal(result.schemaVerified,false);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
+});
+test('changed remote history, failed CI, unsafe dry run and missing snapshot coverage fail closed',async()=>{
+ for(const opts of [{drift:true},{failCI:true},{badDryRun:true}]){
+  const s=setup(opts);await assert.rejects(s.run(),/REVIEWED_MIGRATION|LMS_RELEASE/);
+  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
+ }
+ await assert.rejects(setup({coverage:1}).run(),/SCHEMA_READBACK_FAILED/);
+});
+test('source allowlist hashes are exact, immutable reviewed SQL inputs',async()=>{
+ const s=setup();await assert.rejects(runReviewedMigrations({env,root:'/missing-source',request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/ENOENT/);
+ assert.equal(s.commands.length,0);
+});
+test('a one-byte change to reviewed SQL prevents every CLI operation',async()=>{
+ const temporary=await mkdtemp(join(tmpdir(),'reviewed-source-test-'));
+ try{
+  await mkdir(join(temporary,'supabase','migrations'),{recursive:true});
+  await writeFile(join(temporary,'supabase','migrations',filename(reviewedMigrations[0])),readFileSync(join(root,'supabase','migrations',filename(reviewedMigrations[0]))).toString()+' ');
+  const s=setup();await assert.rejects(runReviewedMigrations({env,root:temporary,request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/SOURCE_HASH_MISMATCH/);
+  assert.equal(s.commands.length,0);
+ }finally{await rm(temporary,{recursive:true,force:true});}
+});
+test('same production workflow is a dependency before guarded web release, with no arbitrary SQL apply mode',()=>{
+ const release=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
+ const migration=readFileSync(new URL('../../.github/workflows/supabase-migrations.yml',import.meta.url),'utf8');
+ assert.match(release,/schema:\n\s+needs: \[schema-admission\]/);
+ assert.match(release,/uses: \.\/\.github\/workflows\/supabase-migrations.yml/);
+ assert.match(release,/release:\n\s+needs: \[schema\]/);
+ assert.match(release,/Require cleared release hold and exact-main CI before schema writes/);
+ assert.match(migration,/environment: production/);assert.match(migration,/actions: read/);
+ assert.match(migration,/version: 2\.81\.3/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
+ assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);
+ assert.doesNotMatch(migration,/run: supabase db push\s*$/m);
+});

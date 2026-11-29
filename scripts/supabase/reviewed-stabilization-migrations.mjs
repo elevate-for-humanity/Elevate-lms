@@ -1,0 +1,157 @@
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
+
+const repository = 'elevate-for-humanity/Elevate-lms';
+export const productionProject = 'cuxzzpsyufcewtmicszk';
+// This is one reviewed release, not an authorization to execute future SQL.
+export const reviewedMigrations = Object.freeze([
+  { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
+  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: 'eac02f8681153b765d033a20a5af2871e945d5857e28106432b4c6eafdca7f69' },
+]);
+const filename = item => `${item.version}_${item.name}.sql`;
+const digest = value => createHash('sha256').update(value).digest('hex');
+const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
+export const stateQuery = `select jsonb_build_object(
+  'publication_table',to_regclass('public.website_publications') is not null,
+  'save_function',to_regprocedure('public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)') is not null,
+  'publication_rls',(select relrowsecurity from pg_class where oid=to_regclass('public.website_publications')),
+  'publication_client_access',case when to_regclass('public.website_publications') is null then null else
+    has_table_privilege('anon','public.website_publications','SELECT,INSERT,UPDATE,DELETE') or
+    has_table_privilege('authenticated','public.website_publications','SELECT,INSERT,UPDATE,DELETE') end,
+  'rpc_client_access',case when to_regprocedure('public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)') is null then null else
+    has_function_privilege('anon','public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)','EXECUTE') or
+    has_function_privilege('authenticated','public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)','EXECUTE') end,
+  'rpc_security_invoker',(select not p.prosecdef from pg_proc p where oid=to_regprocedure('public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)')),
+  'revision_actor_nullable',(select is_nullable='YES' from information_schema.columns where table_schema='public' and table_name='website_revisions' and column_name='user_id'),
+  'barber_discrepancy',(select count(*) from public.programs where id='5ff21fcb-1968-41fd-99d3-37d69a31bd5c' and slug='barber-apprenticeship'
+    and price=4980 and tuition=4980 and total_cost=0 and is_free=false and published=true and is_active=true)
+) as reviewed_release_state`;
+const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
+  where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
+
+export function validateReviewedIdentity(env, head) {
+  if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
+    env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '') ||
+    env.EXPECTED_MIGRATION_SHA !== env.GITHUB_SHA || head !== env.GITHUB_SHA ||
+    env.SUPABASE_PROJECT_REF !== productionProject || !env.GH_TOKEN?.trim() ||
+    !env.SUPABASE_ACCESS_TOKEN?.trim() || !env.SUPABASE_DB_PASSWORD?.trim()) {
+    throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
+  }
+  if (env.APPLY_REVIEWED_MIGRATIONS === 'true' && env.MIGRATION_CONFIRM !== 'APPLY_PRODUCTION') {
+    throw Error('REVIEWED_MIGRATION_CONFIRM_REQUIRED');
+  }
+}
+export function reviewedPending(history) {
+  if (!Array.isArray(history) || history.some(item => !/^\d{14,17}$/.test(item.version || '') || typeof item.name !== 'string')) {
+    throw Error('REVIEWED_MIGRATION_HISTORY_INVALID');
+  }
+  const byVersion = new Map(history.map(item => [item.version,item]));
+  if (byVersion.size !== history.length) throw Error('REVIEWED_MIGRATION_HISTORY_INVALID');
+  for (const item of reviewedMigrations) {
+    const existing = byVersion.get(item.version);
+    if (existing && existing.name !== item.name) throw Error('REVIEWED_MIGRATION_VERSION_COLLISION');
+    if (history.some(row => row.name === item.name && row.version !== item.version)) {
+      throw Error('REVIEWED_MIGRATION_NONCANONICAL_VERSION');
+    }
+  }
+  return reviewedMigrations.filter(item => !byVersion.has(item.version));
+}
+export function validateReviewedDryRun(output, pending) {
+  const actual = [...new Set(String(output).match(/\b\d{14,17}_[a-zA-Z0-9_-]+\.sql\b/g) || [])].sort();
+  const expected = pending.map(filename).sort();
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('REVIEWED_MIGRATION_DRY_RUN_MISMATCH');
+}
+export function validateReviewedSchema(state, missingSnapshots) {
+  if (!state || state.publication_table !== true || state.save_function !== true || state.publication_rls !== true ||
+    state.publication_client_access !== false || state.rpc_client_access !== false || state.rpc_security_invoker !== true || state.revision_actor_nullable !== true ||
+    Number(state.barber_discrepancy) !== 0 || Number(missingSnapshots) !== 0) {
+    throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
+  }
+}
+
+export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
+  readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+  runCLI = (args, options) => {
+    try {
+      const result = spawnSync('supabase',args,{env:options.env,encoding:'utf8',timeout:180000,stdio:['ignore','pipe','pipe']});
+      if (result.error || result.status !== 0) throw Error('CLI failed');
+      return result.stdout + '\n' + result.stderr;
+    } catch {
+      // CLI connection errors may contain credentials or fetched historical SQL.
+      throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + args.slice(0,2).join('_'));
+    }
+  },
+} = {}) {
+  validateReviewedIdentity(env,readHead());
+  const verifyCI = async () => {
+    const result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    if (result.status !== 'verified') throw Error('REVIEWED_MIGRATION_EXACT_MAIN_CI_REQUIRED');
+  };
+  await verifyCI();
+  const sources = new Map();
+  for (const item of reviewedMigrations) {
+    const sql = await readFile(join(root,'supabase','migrations',filename(item)));
+    if (digest(sql) !== item.sha256) throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
+    sources.set(item.version,sql);
+  }
+  async function query(sql) {
+    const response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
+      method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
+      body:JSON.stringify({query:sql}),redirect:'error',signal:AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
+    return rows;
+  }
+  const history = await query(historyQuery);
+  const pending = reviewedPending(history);
+  const temporary = await mkdtemp(join(tmpdir(),'efh-reviewed-migrations-'));
+  const cli = args => runCLI([...args,'--workdir',temporary,'--yes'],{env});
+  try {
+    const migrationDir = join(temporary,'supabase','migrations');
+    await mkdir(migrationDir,{recursive:true});
+    await writeFile(join(temporary,'supabase','config.toml'),`project_id = "${productionProject}"\n`);
+    await cli(['link','--project-ref',productionProject]);
+    await cli(['migration','fetch','--linked']);
+    const fetched = await readdir(migrationDir);
+    const fetchedVersions = fetched.map(file => file.match(/^(\d{14,17})_[a-zA-Z0-9_-]+\.sql$/)?.[1]);
+    if (fetchedVersions.some(version => !version) ||
+      JSON.stringify([...fetchedVersions].sort()) !== JSON.stringify(history.map(row=>row.version).sort())) {
+      throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
+    }
+    for (const item of pending) await writeFile(join(migrationDir,filename(item)),sources.get(item.version));
+    const dryRun = await cli(['db','push','--dry-run']);
+    validateReviewedDryRun(dryRun,pending);
+    const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+    if (apply && pending.length) {
+      await verifyCI();
+      if (JSON.stringify(await query(historyQuery)) !== JSON.stringify(history)) throw Error('REVIEWED_MIGRATION_REMOTE_HISTORY_CHANGED');
+      await cli(['db','push']);
+    }
+    if (apply || !pending.length) {
+      if (reviewedPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
+      const rows = await query(stateQuery);
+      // Query the new table only after its existence has been independently read.
+      if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
+      const coverage = await query(coverageQuery);
+      validateReviewedSchema(rows[0].reviewed_release_state,coverage[0]?.missing_publication_snapshots);
+      await verifyCI();
+    }
+    return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',
+      migrations:pending.map(item=>item.version),schemaVerified:apply || !pending.length};
+  } finally {
+    // Fetched historical SQL can include sensitive literals. Never upload it.
+    await rm(temporary,{recursive:true,force:true});
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
+    console.error(/^REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?$/.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
+  });
+}

@@ -242,6 +242,7 @@ jobs:
             --liveness-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5' --quiet
       - name: Verify and activate the exact Store candidate
         env:
+          GH_TOKEN: ${{ github.token }}
           CANDIDATE_SERVICE: elevate-store-migration
           CANDIDATE_REVISION: ${{ steps.deploy.outputs.revision }}
           IMAGE_SHA: ${{ github.sha }}

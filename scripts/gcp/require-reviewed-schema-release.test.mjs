@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { requireReviewedSchemaRelease,waitForReviewedSchemaRelease } from './require-reviewed-schema-release.mjs';
+const sha='a'.repeat(40),token='test-token';
+const run={id:123,run_attempt:2,head_sha:sha,event:'workflow_dispatch',head_branch:'main',path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},status:'in_progress'};
+const schema={id:456,name:'schema / supabase-migrations',status:'completed',conclusion:'success'};
+function fixture({runs=[run],jobs=[schema],head=sha,denied=false,oldSource=false,sourceMismatch=false,source403=false}={}){
+ const calls=[];
+ const request=async(url,options)=>{
+  calls.push(url);assert.equal(options.method,'GET');assert.equal(options.headers.Authorization,'Bearer test-token');
+  if(denied)return new Response('{}',{status:403});
+  if(url.includes('/commits/'))return Response.json({sha});
+  if(url.includes('/contents/')){
+   if(source403)return new Response('{}',{status:403});
+   if(oldSource)return new Response('{}',{status:404});
+   if(url.includes('published-website-snapshot.ts'))return Response.json({type:'file'});
+   return Response.json({type:'file',encoding:'base64',content:(sourceMismatch?Buffer.from('unreviewed'):readFileSync(new URL('../../supabase/migrations/20261129131432_isolate_website_published_snapshots.sql',import.meta.url))).toString('base64')});
+  }
+  if(url.endsWith('git/ref/heads/main'))return Response.json({object:{sha:head}});
+  if(url.includes('/runs?'))return Response.json({workflow_runs:runs});
+  if(url.includes('/attempts/2/jobs?'))return Response.json({jobs});
+  throw Error('Unexpected path');
+ };return {calls,request};
+}
+test('successful schema job permits service activation while its controller is still running',async()=>{
+ const s=fixture();assert.deepEqual(await requireReviewedSchemaRelease({sha,token,request:s.request}),{verified:true,commit:sha,controllerRunId:123,schemaJobId:456});
+ assert.ok(s.calls.some(url=>url.includes('/attempts/2/jobs')));
+});
+test('missing, pending, skipped and failed schema jobs cannot permit activation',async()=>{
+ for(const jobs of [[],[{...schema,status:'in_progress',conclusion:null}]])await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs}).request}),/RECEIPT_PENDING/);
+});
+test('PR, fork, wrong SHA/path and older runs cannot substitute the current exact-source receipt',async()=>{
+ for(const patch of [{event:'pull_request'},{head_repository:{full_name:'attacker/fork'}},{head_sha:'b'.repeat(40)},{path:'.github/workflows/other.yml'}])await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({runs:[{...run,...patch}]}).request}),/RECEIPT_PENDING/);
+});
+test('identity denial and source movement fail without seeking another authority',async()=>{
+ await assert.rejects(requireReviewedSchemaRelease({sha,token:''}),/IDENTITY_REQUIRED/);
+ const s=fixture({denied:true});await assert.rejects(requireReviewedSchemaRelease({sha,token,request:s.request}),/HTTP_403/);assert.equal(s.calls.length,1);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({head:'b'.repeat(40)}).request}),/MAIN_CHANGED/);
+});
+test('normal activation CLI checks the schema receipt before executing any traffic activation',()=>{
+ const source=readFileSync(new URL('./activate-tested-public-revision.mjs',import.meta.url),'utf8');
+ const main=source.slice(source.indexOf("if (process.argv[1] && import.meta.url"));
+ assert.ok(main.indexOf('await waitForReviewedSchemaRelease(')<main.indexOf('await activateTestedRevision('));
+ for(const file of ['deploy-admin.yml','deploy-google-marketing-trigger.yml','deploy-google-store-runtime.yml','deploy-google-repaired.yml']){
+  const workflow=readFileSync(new URL('../../.github/workflows/'+file,import.meta.url),'utf8');
+  const step=workflow.split(/(?=^      - name:)/m).find(block=>block.includes('node scripts/gcp/activate-tested-public-revision.mjs'));
+  assert.ok(step,file+' activation step must exist');
+  assert.ok(step.includes('GH_TOKEN: ${{ github.token }}'),file+' activation uses only its scoped workflow token');
+ }
+});
+
+test('verified old-source rollback remains available without a new-schema receipt',async()=>{
+ const s=fixture({oldSource:true,head:'b'.repeat(40)});
+ assert.deepEqual(await requireReviewedSchemaRelease({sha,token,request:s.request}),{verified:true,commit:sha,schemaRequired:false,reason:'source_precedes_published_snapshots'});
+ assert.equal(s.calls.some(url=>url.includes('/runs?')),false);
+});
+test('unknown source, changed canonical migration, failed schema jobs and authorization errors cannot masquerade as old source',async()=>{
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({sourceMismatch:true}).request}),/SOURCE_VERSION_MISMATCH/);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({source403:true}).request}),/HTTP_403/);
+ for(const conclusion of ['skipped','failure','cancelled'])await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,conclusion}]}).request}),/REQUIRED_JOB_FAILED/);
+});
+test('independent service releases wait for pending schema rather than racing the controller dispatch dedupe',async()=>{
+ const pending=fixture({jobs:[{...schema,status:'in_progress',conclusion:null}]}),ready=fixture();let pauses=0;
+ const result=await waitForReviewedSchemaRelease({sha,token,request:(url,options)=>(pauses?ready:pending).request(url,options)},{attempts:2,pause:async()=>{pauses++;},intervalMs:1});
+ assert.equal(result.verified,true);assert.equal(pauses,1);
+ await assert.rejects(waitForReviewedSchemaRelease({sha,token,request:pending.request},{attempts:1}),/RECEIPT_TIMEOUT/);
+});

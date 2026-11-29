@@ -319,6 +319,7 @@ jobs:
         id: deploy
         timeout-minutes: 15
         env:
+          GH_TOKEN: ${{ github.token }}
           TAX_ENCRYPTION_BINDING: ${{ steps.tax_key.outputs.binding }}
         shell: bash
         run: |

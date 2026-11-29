@@ -3,8 +3,13 @@ name: Supabase Migrations
 on:
   workflow_dispatch:
     inputs:
+      scope:
+        description: 'Full history audit or the two checksum-pinned PR 2912 migrations'
+        type: choice
+        options: [audit-all, reviewed-2912]
+        default: audit-all
       apply:
-        description: 'Apply pending migrations after the official history check'
+        description: 'Apply only the two reviewed PR 2912 migrations'
         required: false
         type: boolean
         default: false
@@ -13,9 +18,29 @@ on:
         required: false
         default: ''
         type: string
+      expected_sha:
+        description: 'Exact current-main source SHA; empty uses this dispatch SHA'
+        required: false
+        default: ''
+        type: string
+  workflow_call:
+    inputs:
+      scope:
+        type: string
+        default: reviewed-2912
+      apply:
+        type: boolean
+        default: false
+      confirm:
+        type: string
+        default: ''
+      expected_sha:
+        type: string
+        required: true
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: supabase-production-migrations
@@ -23,6 +48,7 @@ concurrency:
 
 jobs:
   supabase-migrations:
+    if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -30,11 +56,18 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_MIGRATION_SHA: ${{ inputs.expected_sha || github.sha }}
+      APPLY_REVIEWED_MIGRATIONS: ${{ inputs.apply }}
+      MIGRATION_CONFIRM: ${{ inputs.confirm }}
+      MIGRATION_SCOPE: ${{ inputs.scope }}
 
     steps:
-      - name: Checkout repo
+      - name: Checkout exact trusted source
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.expected_sha || github.sha }}
+          persist-credentials: false
           fetch-depth: 0
           clean: true
 
@@ -43,61 +76,41 @@ jobs:
         with:
           node-version: 22
 
-      - name: Setup Supabase CLI
+      - name: Setup pinned Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.81.3
 
-      - name: Verify migration credentials
+      - name: Verify target and supported scope before linking
         shell: bash
         run: |
           set -euo pipefail
-          missing=0
-          for key in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD; do
-            if [ -z "${!key:-}" ]; then
-              echo "::error::$key is required for the official Supabase migration workflow"
-              missing=1
-            fi
+          test "$SUPABASE_PROJECT_REF" = 'cuxzzpsyufcewtmicszk'
+          for key in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
+            test -n "${!key:-}" || { echo "::error::$key is required"; exit 1; }
           done
-          test "$missing" -eq 0
+          case "$MIGRATION_SCOPE" in audit-all|reviewed-2912) ;; *) exit 1 ;; esac
+          if [ "$APPLY_REVIEWED_MIGRATIONS" = 'true' ]; then
+            test "$MIGRATION_SCOPE" = 'reviewed-2912'
+            test "$MIGRATION_CONFIRM" = 'APPLY_PRODUCTION'
+          fi
 
-      - name: Verify production apply authorization
-        if: ${{ inputs.apply == true }}
-        shell: bash
+      - name: Lint reviewed source and migration history
         run: |
-          set -Eeuo pipefail
-          test "${{ inputs.confirm }}" = "APPLY_PRODUCTION" || { echo '::error::confirm must equal APPLY_PRODUCTION when apply=true'; exit 1; }
-          REQUESTED_SHA="${{ github.sha }}"
-          git fetch origin main --depth=200
-          RESOLVED_SHA="$(git rev-parse "$REQUESTED_SHA^{commit}" 2>/dev/null || true)"
-          test -n "$RESOLVED_SHA" || { echo '::error::Migration SHA cannot be resolved'; exit 1; }
-          git merge-base --is-ancestor "$RESOLVED_SHA" origin/main || { echo "::error::Refusing production migration from SHA not contained in main: $RESOLVED_SHA"; exit 1; }
-          test "$RESOLVED_SHA" = "$(git rev-parse HEAD)" || { echo '::error::Checkout SHA mismatch'; exit 1; }
-          echo "Authorized supervised production migration SHA $RESOLVED_SHA"
+          node scripts/lint-migrations.cjs
+          node scripts/audit-migration-discipline.mjs
+          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs
 
-      - name: Lint migrations
-        run: node scripts/lint-migrations.cjs
+      - name: Audit or apply only the checksum-pinned reviewed release
+        if: inputs.scope == 'reviewed-2912'
+        run: node scripts/supabase/reviewed-stabilization-migrations.mjs
 
-      - name: Audit migration discipline
-        run: node scripts/audit-migration-discipline.mjs
-
-      - name: Link production project
+      - name: Link production for legacy read-only history audit
+        if: inputs.scope == 'audit-all'
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
-      - name: Compare local and official remote migration history
-        run: supabase migration list
-
-      - name: Dry-run pending migrations
-        run: supabase db push --dry-run
-
-      - name: Apply pending migrations
-        if: ${{ inputs.apply == true }}
-        run: supabase db push
-
-      - name: Migration mode summary
+      - name: Compare official remote history without applying pending SQL
+        if: inputs.scope == 'audit-all'
         run: |
-          if [ "${{ inputs.apply }}" = "true" ]; then
-            echo "Official supervised Supabase migration push completed."
-          else
-            echo "Audit-only run completed. Re-run with apply=true and confirm=APPLY_PRODUCTION only after history is reconciled."
-          fi
+          supabase migration list
+          supabase db push --dry-run

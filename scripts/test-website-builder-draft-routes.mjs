@@ -11,6 +11,9 @@ const validateFooterContactFields=compile(await read('lib/tenant/footer-contact.
 const validateHeroBackdropFields=compile(await read('lib/tenant/site-validation.ts'),{},'validateHeroBackdropFields');
 const resolveSiteLinkGroups=compile(await read('lib/tenant/site-navigation.ts'),{},'resolveSiteLinkGroups');
 const composition=compile(await read('lib/tenant/site-composition.ts'),{resolveSiteLinkGroups},'({ensureComposableSiteConfig,sanitizePages,normalizePageSlug})');
+const getRecommendedTemplate=compile(await read('lib/templates/designs.ts'),{},'getRecommendedTemplate');
+const buildDefaultSiteConfig=compile(await read('lib/tenant/default-site-config.ts'),{getRecommendedTemplate,...composition},'buildDefaultSiteConfig');
+const authorship=compile(await read('lib/website-builder/draft-authorship.ts'),{buildDefaultSiteConfig},'({isUntouchedProvisionedWebsite,markWebsiteDraftAuthored})');
 const realValidateSiteConfig=compile(await read('lib/tenant/site-validation.ts'),{...composition,validateFooterContactFields,validateFooterPresentationFields},'validateSiteConfig');
 const realDesign=compile(await read('lib/website-builder/design-choices.ts'),{},'({readWebsiteDesign,interviewWebsiteDesign,applyWebsiteDesign,websiteCatalog})');
 const diagnostics=[];
@@ -22,7 +25,7 @@ function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allo
  let modelCalls=0;
  const db={from(table){assert.equal(table,'user_websites');return {select(){return this},eq(){return this},order(){return Promise.resolve({data:sites,error:readError})}}},auth:{getUser:async()=>({data:{user}})}};
  const admin={...db,rpc:async(name,args)=>{calls.push({name,args});return {error:rpcError,data:rpcError?null:{website:{id:'saved'},creditsCharged:60,creditsRemaining:100}}}};
- const deps={createClient:async()=>db,requireAdminClient:async()=>admin,commitWebsiteDraft,
+ const deps={createClient:async()=>db,requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
   getWebsiteBuilderAccess:async()=>access,buildDefaultSiteConfig:()=>config,ensureComposableSiteConfig:realNormalization?composition.ensureComposableSiteConfig:x=>x,sanitizePages:realNormalization?composition.sanitizePages:x=>x,
   buildLicensedAssetProjectPolicy:()=>({}),NextResponse:{json:(body,options={})=>({body,status:options.status||200})},
   applyRateLimit:async()=>null,hydrateProcessEnv:async()=>{},runAITask:async()=>{modelCalls+=1;return {content:JSON.stringify(generated)}},
@@ -44,7 +47,7 @@ for(const mode of ['generate','import']){
  });
  test(`${mode} fails closed on owned-site read error`,async()=>{const f=fixture(mode,{readError:{message:'unavailable'}});assert.equal((await f.post(request())).status,503);assert.equal(f.calls.length,0)});
  test(`${mode} carries original placeholder token and server-owned billing`,async()=>{
-  const f=fixture(mode,{sites:[{id:'existing',updated_at:'precise-token',site_config:{meta:{parisInterviewCompleted:false}}}]});
+  const f=fixture(mode,{sites:[{id:'existing',updated_at:'precise-token',site_config:buildDefaultSiteConfig({organizationName:'Example',contactEmail:'owner@example.test'})}]});
   assert.equal((await f.post(request())).status,200);assert.equal(f.calls.length,1);
   const args=f.calls[0].args;assert.equal(args.p_expected_updated_at,'precise-token');assert.equal(args.p_website_id,'existing');assert.equal(args.p_actor_id,'owner');assert.equal(args.p_charge_trial,mode==='generate');
  });

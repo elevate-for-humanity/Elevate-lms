@@ -188,8 +188,8 @@ jobs:
           retention-days: 14
 
   # Runs ONLY tests/e2e/registered-apprenticeship-authenticated.spec.ts, using
-  # the same container, environment, setup and provisioning steps as the
-  # desktop-chrome shards. The shard pool excludes this spec with
+  # the same container and isolated QA environment as the
+  # desktop-chrome shards, provisioning only the required role groups. The shard pool excludes this spec with
   # --grep-invert, so it runs exactly once across this workflow.
   e2e-apprenticeship-authenticated:
     name: E2E apprenticeship authenticated
@@ -254,23 +254,26 @@ jobs:
         run: node scripts/qa/verify-e2e-service-config.mjs
       - name: Provision disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
         run: node scripts/qa/provision-remaining-portal-e2e.mjs provision
-      - name: Provision disposable Learner and Program Holder QA identities
-        run: node scripts/qa/provision-learner-program-holder-e2e.mjs provision
       - name: Provision disposable Apprentice and Host Shop QA identities
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
       - name: Verify preinstalled Playwright browsers
         run: node scripts/verify-playwright-runtime.mjs chromium
+      - name: Require dedicated authenticated role credentials
+        run: |
+          for key in E2E_ADMIN_EMAIL E2E_ADMIN_PASSWORD E2E_APPRENTICE_EMAIL E2E_APPRENTICE_PASSWORD E2E_HOST_SHOP_EMAIL E2E_HOST_SHOP_PASSWORD; do
+            if [[ -z "${!key:-}" ]]; then echo "Missing required QA credential: $key"; exit 1; fi
+          done
       - name: Run registered apprenticeship authenticated spec
         if: ${{ success() }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: browser-shard.json
         run: pnpm test:e2e tests/e2e/registered-apprenticeship-authenticated.spec.ts --reporter=line,html,json
+      - name: Require complete apprenticeship browser evidence
+        run: |
+          node -e 'const s = require("./browser-shard.json").stats; if (!s || !Number.isInteger(s.expected) || s.expected < 1 || s.skipped !== 0 || s.unexpected !== 0 || s.flaky !== 0) { console.error("Incomplete apprenticeship browser evidence"); process.exit(1); }'
       - name: Clean up disposable Apprentice and Host Shop QA identities
         if: always()
         run: node scripts/qa/provision-apprenticeship-e2e.mjs cleanup
-      - name: Clean up disposable Learner and Program Holder QA identities
-        if: always()
-        run: node scripts/qa/provision-learner-program-holder-e2e.mjs cleanup
       - name: Clean up disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
         if: always()
         run: node scripts/qa/provision-remaining-portal-e2e.mjs cleanup

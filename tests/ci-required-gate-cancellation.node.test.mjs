@@ -51,7 +51,7 @@ test('superseded browser aggregates can stop while every fixture cleanup and art
   assert.equal(browserWorkflow.concurrency.group, 'e2e-desktop-chrome-${{ github.head_ref || github.ref_name }}');
   assert.equal(browserWorkflow.concurrency['cancel-in-progress'], true);
   assert.equal(browserGate.name, 'E2E desktop-chrome');
-  assert.deepEqual(browserGate.needs, ['desktop-chrome-shard']);
+  assert.deepEqual(browserGate.needs, ['desktop-chrome-shard', 'e2e-apprenticeship-authenticated']);
   assert.equal(browserGate.if, '${{ !cancelled() }}');
   const shard = browserWorkflow.jobs['desktop-chrome-shard'];
   assert.equal(shard.strategy['fail-fast'], false);
@@ -75,16 +75,44 @@ test('the actual browser aggregate shell accepts only successful matrix results'
   const step = browserGate.steps[0];
   assert.equal(step.if, undefined, 'The matrix assertion must not be conditionally bypassed');
   assert.notEqual(step['continue-on-error'], true);
-  assert.deepEqual(step.env, { SHARD_RESULT: '${{ needs.desktop-chrome-shard.result }}' });
-  for (const result of ['success', 'failure', 'skipped', 'cancelled', 'pending', '']) {
-    const execution = spawnSync('bash', ['-e', '-c', step.run], {
-      env: { PATH: process.env.PATH || '', SHARD_RESULT: result },
-      stdio: 'ignore',
-    });
+  assert.deepEqual(step.env, {
+    SHARD_RESULT: '${{ needs.desktop-chrome-shard.result }}',
+    APPRENTICESHIP_AUTHENTICATED_RESULT: '${{ needs.e2e-apprenticeship-authenticated.result }}',
+  });
+  const results = ['success', 'failure', 'skipped', 'cancelled', 'pending', '', undefined];
+  for (const shard of results) for (const apprenticeship of results) {
+    const env = { PATH: process.env.PATH || '' };
+    if (shard !== undefined) env.SHARD_RESULT = shard;
+    if (apprenticeship !== undefined) env.APPRENTICESHIP_AUTHENTICATED_RESULT = apprenticeship;
+    const execution = spawnSync('bash', ['-e', '-c', step.run], { env, stdio: 'ignore' });
     assert.equal(execution.error, undefined);
-    if (result === 'success') assert.equal(execution.status, 0);
-    else assert.notEqual(execution.status, 0, `matrix=${result || '(empty)'} must block browser acceptance`);
+    assert.equal(execution.status, shard === 'success' && apprenticeship === 'success' ? 0 : 1,
+      `matrix=${shard} apprenticeship=${apprenticeship} must fail closed unless both succeeded`);
   }
+});
+
+test('dedicated apprenticeship job provisions only its required role groups and retains cleanup and evidence', () => {
+  const shard = browserWorkflow.jobs['desktop-chrome-shard'];
+  const job = browserWorkflow.jobs['e2e-apprenticeship-authenticated'];
+  assert.ok(job);
+  assert.equal(job.env.NEXT_PUBLIC_SUPABASE_URL, '${{ secrets.E2E_SUPABASE_URL }}');
+  assert.equal(job.env.SUPABASE_SERVICE_ROLE_KEY, '${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}');
+  assert.equal(job.env.QA_PORTAL_E2E_RUN_ID, '${{ github.run_id }}-${{ github.run_attempt }}-apprenticeship-authenticated');
+  assert.ok(job.steps.some(step => step.run === 'node scripts/qa/verify-e2e-service-config.mjs'));
+  assert.ok(shard.steps.some(step => step.run?.includes('--grep-invert registered-apprenticeship-authenticated')));
+  assert.ok(job.steps.some(step => step.run?.includes('pnpm test:e2e tests/e2e/registered-apprenticeship-authenticated.spec.ts')));
+  assert.ok(job.steps.some(step => step.name === 'Require dedicated authenticated role credentials'));
+  assert.ok(job.steps.some(step => step.name === 'Require complete apprenticeship browser evidence'));
+  assert.ok(!job.steps.some(step => step.run?.includes('provision-learner-program-holder-e2e.mjs')));
+  for (const script of ['provision-remaining-portal-e2e.mjs', 'provision-apprenticeship-e2e.mjs']) {
+    assert.equal(job.steps.filter(step => step.run === `node scripts/qa/${script} provision`).length, 1);
+    const cleanup = job.steps.filter(step => step.run === `node scripts/qa/${script} cleanup`);
+    assert.equal(cleanup.length, 1);
+    assert.equal(cleanup[0].if, 'always()');
+  }
+  const report = job.steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
+  assert.equal(report?.if, 'always()');
+  assert.equal(report?.with.name, 'e2e-apprenticeship-authenticated');
 });
 
 test('cancelled browser workflows or skipped aggregates cannot certify the current PR head', () => {

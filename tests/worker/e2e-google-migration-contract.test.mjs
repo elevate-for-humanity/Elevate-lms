@@ -36,10 +36,11 @@ test('broad gate stops bounded failures without marking the suite successful',()
 test('superseded workflows can cancel and the aggregate admits only a passing matrix',()=>{
   const aggregate=jobs['desktop-chrome'];
   assert.equal(aggregate.if,'${{ !cancelled() }}');
-  assert.deepEqual(aggregate.needs,['desktop-chrome-shard']);
+  assert.deepEqual(aggregate.needs,['desktop-chrome-shard','e2e-apprenticeship-authenticated']);
   const check=aggregate.steps.find(step=>step.env?.SHARD_RESULT==='${{ needs.desktop-chrome-shard.result }}');
   assert.ok(check,'The gate needs the matrix result');
-  for(const result of ['success','failure','skipped','cancelled','']){
-    assert.equal(spawnSync('bash',['-c',check.run],{env:{SHARD_RESULT:result}}).status,result==='success'?0:1);
+  assert.equal(check.env.APPRENTICESHIP_AUTHENTICATED_RESULT,'${{ needs.e2e-apprenticeship-authenticated.result }}');
+  for(const shardResult of ['success','failure','skipped','cancelled','']) for(const apprenticeshipResult of ['success','failure','skipped','cancelled','']){
+    assert.equal(spawnSync('bash',['-c',check.run],{env:{SHARD_RESULT:shardResult,APPRENTICESHIP_AUTHENTICATED_RESULT:apprenticeshipResult}}).status,shardResult==='success'&&apprenticeshipResult==='success'?0:1);
   }
 });

@@ -242,3 +242,30 @@ it('updates the bare-signup fallback when the selected interest changes back to 
   await waitFor(() => expect(state.oauth).toHaveBeenCalled());
   expectCallback(state.oauth.mock.calls[0][0].options.redirectTo, '/lms/dashboard');
 });
+
+it('keeps a first-time Website Builder customer out of student onboarding and preserves verification, resend and OAuth returns', async () => {
+  state.params = new URLSearchParams({ redirect: '/apps/website-builder' });
+  render(await SignupPage({ searchParams: Promise.resolve({ redirect: '/apps/website-builder' }) }));
+  expect(screen.getByRole('heading', { name: 'Create your Website Builder account' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('I am interested in')).not.toBeInTheDocument();
+  expect(screen.queryByText('Not ready to create an account? Apply first')).not.toBeInTheDocument();
+  const destination = 'https://www.elevateforhumanity.org/apps/website-builder';
+  expectEveryLoginLink(destination);
+  fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }));
+  await waitFor(() => expect(state.oauth).toHaveBeenCalled());
+  expectCallback(state.oauth.mock.calls[0][0].options.redirectTo, destination);
+  for (const [label, value] of [['First Name', 'Test'], ['Last Name', 'Customer'], ['Email Address', 'builder@fixture.test'], ['Password', 'lantern-river-meadow'], ['Confirm Password', 'lantern-river-meadow']]) {
+    fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.submit(screen.getByRole('button', { name: 'Create Account', exact: true }).closest('form')!);
+  await screen.findByText('Account Created!');
+  const request = state.signUp.mock.calls[0][0];
+  expect(request.options.data.requested_role).toBe('community');
+  expect(request.options.data).not.toHaveProperty('role');
+  expectCallback(request.options.emailRedirectTo, destination);
+  expectEveryLoginLink(destination);
+  fireEvent.click(screen.getByRole('button', { name: 'Resend verification email' }));
+  await screen.findByText('Email resent ✓');
+  expectCallback(state.resend.mock.calls[0][0].options.emailRedirectTo, destination);
+});

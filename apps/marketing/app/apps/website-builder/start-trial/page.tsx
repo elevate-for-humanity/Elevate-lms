@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { websiteBuilderSignupHref } from '@/lib/auth/builder-customer-entry';
 
 export const metadata: Metadata = {
   robots: {
@@ -10,6 +12,9 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default function WebsiteBuilderStartTrialPage() {
+export default async function WebsiteBuilderStartTrialPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(websiteBuilderSignupHref());
   redirect('/apps/website-builder');
 }

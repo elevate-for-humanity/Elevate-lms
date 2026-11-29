@@ -23,6 +23,8 @@ Calls, inbox, texts, meetings and voicemail continue to use existing components 
 - Service-worker ringtone and window ownership: 11 tests passed.
 - Canonical asset packaging after running the existing per-service sync scripts: passed (18 assets).
 - Changed application files: ESLint passed before the final receiver-position adjustment; final receiver lint passed and six targeted regression files passed (23 tests).
+- PWA regression suite: 51 passed; sibling install-prompt ownership: 1 passed.
+- Live baseline inspection: authenticated dial pad and public installer visibly show Admin navigation, the old Phone toolbar, and Admin page title; repairs are not live yet.
 - Full Admin production build and workspace typecheck: pending; do not infer release readiness from targeted tests.
 
 ## Unverified

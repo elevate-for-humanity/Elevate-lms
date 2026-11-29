@@ -142,7 +142,9 @@ export default function LoginPage() {
       }
 
       if (!profile) {
-        window.location.assign(`${siteUrls.app}/onboarding/learner`);
+        // A new customer may not yet have a learner profile. The builder owns
+        // subscription and object authorization; profile absence is not enrollment.
+        window.location.assign(builder?.destination || `${siteUrls.app}/onboarding/learner`);
         return;
       }
 

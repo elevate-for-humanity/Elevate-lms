@@ -38,6 +38,14 @@ export function AdminApplicationChrome({
       </div>
     );
   }
+  // Phone owns a dedicated shell, just as Mail does on this shared origin.
+  if (pathname === '/phone' || pathname.startsWith('/phone/')) {
+    return (
+      <div data-elevate-phone-shell className="min-h-dvh min-w-0 bg-slate-50 [--phone-dock-height:calc(4rem+env(safe-area-inset-bottom))]">
+        {children}
+      </div>
+    );
+  }
   // Embedded tools retain their server authentication; only duplicate chrome is omitted.
   if (searchParams.get('embedded') === 'studio') {
     return (

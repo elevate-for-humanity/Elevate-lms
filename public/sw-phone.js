@@ -117,10 +117,15 @@ self.addEventListener('notificationclick', (event) => {
       // Fastest path to the call: focus an app window that is already open
       // and navigate it straight to the target (for a call wake, the phone
       // page in wake mode) instead of cold-opening a new window.
-      const targetUrl = new URL(target, self.location.origin);
+      let targetUrl;
+      try { targetUrl = new URL(target, self.location.origin); } catch { targetUrl = new URL('/phone/dial-pad', self.location.origin); }
+      if (targetUrl.origin !== self.location.origin || !targetUrl.pathname.startsWith('/phone/')) {
+        targetUrl = new URL('/phone/dial-pad', self.location.origin);
+      }
       const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const client of windowClients) {
-        if (new URL(client.url).origin !== targetUrl.origin) continue;
+        const clientUrl = new URL(client.url);
+        if (clientUrl.origin !== targetUrl.origin || !clientUrl.pathname.startsWith('/phone/')) continue;
         try {
           await client.focus();
         } catch {

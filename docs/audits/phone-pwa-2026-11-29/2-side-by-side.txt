@@ -1,0 +1,252 @@
+ADMIN: public/sw-admin.js
+PHONE: public/sw-phone.js
+All lines included; |, < and > mark differing lines.
+App-specific names, colors, routes, scopes and communication features are expected differences.
+Behavioral defects and corrections are listed in audit.md.
+
+   1 // Service Worker — Admin Domain										      |	   1 // Service Worker — Elevate Phone (dedicated communications PWA)
+   2 // __CACHE_VERSION__ replaced at build time by scripts/stamp-sw.mjs.					      |	   2 // Scope: /phone/ (registered by components/pwa/PhonePwaRegistration.tsx).
+   3 const CACHE_VERSION = '__CACHE_VERSION__';									      |	   3 //
+   4 const STATIC_CACHE = `${CACHE_VERSION}-static`;								      |	   4 // This worker exists so the phone system no longer shares the Admin app's
+   5 														      |	   5 // service-worker lifecycle: Admin deploys restamp and replace sw-admin.js,
+   6 const PRECACHE_ASSETS = [											      |	   6 // which used to churn the worker that owned the phone's push subscription.
+   7   '/offline.html',												      |	   7 // The cache name is deliberately NOT build-stamped — this file changes only
+   8   '/manifest-admin.json',											      |	   8 // when the phone shell itself changes, so an Admin release cannot reset the
+   9   '/icon-192.png',												      |	   9 // phone's registration, caches, or push subscription.
+  10   '/icon-512.png',												      |	  10 //
+  11 ];														      |	  11 // Fetch policy: the worker never intercepts. Navigations, /api/ calls and
+  12 														      |	  12 // RSC payloads go straight to the network (a pass-through listener is
+  13 // Only these account-independent install files may serve a document offline.				      |	  13 // registered only so the app stays installable); the dialplan wake window
+  14 const WORKSPACE_FILES = new Map([										      |	  14 // and the SIP client do the real work.
+  15   ['/install/dev-studio.html', 'text/html'],								      |	  15 const CACHE_NAME = 'elevate-phone-v1';
+  16   ['/install/course-builder.html', 'text/html'],								      |	  16 const PRECACHE_ASSETS = [
+  17   ['/install/workspace.js', 'javascript'],									      |	  17   '/manifest-phone.json',
+  18   ['/install/workspace.css', 'text/css'],									      |	  18   '/icon-phone-192.png',
+  19 ]);													      |	  19   '/icon-phone-512.png',
+  20 														      |	  20 ];
+  21 async function workspaceFile(path) {									      |	  21
+  22   const cache = await caches.open(STATIC_CACHE);								      |	  22 self.addEventListener('install', (event) => {
+  23   const cached = await cache.match(path);									      |	  23   event.waitUntil(
+  24   if (cached) return cached;										      |	  24     (async () => {
+  25   const response = await fetch(path, { credentials: 'omit', redirect: 'error', cache: 'no-store' });	      |	  25       const cache = await caches.open(CACHE_NAME);
+  26   if (!isCacheableResponse(response) ||									      |	  26       await Promise.allSettled(
+  27       !response.headers.get('content-type')?.includes(WORKSPACE_FILES.get(path))) {			      |	  27         PRECACHE_ASSETS.map(async (asset) => {
+  28     throw new Error('Unexpected workspace asset: ' + path);						      |	  28           const response = await fetch(asset, { cache: 'reload', redirect: 'follow' });
+  29   }													      |	  29           if (response && response.ok && response.status === 200) {
+  30   await cache.put(path, response.clone());									      |	  30             await cache.put(asset, response.clone());
+  31   return response;												      |	  31           }
+  32 }														      |	  32         }),
+  33 														      |	  33       );
+  34 function isCacheableResponse(response) {									      |	  34       await self.skipWaiting();
+  35   return Boolean(												      |	  35     })(),
+  36     response &&												      |	  36   );
+  37       response.status === 200 &&										      |	  37 });
+  38       response.ok &&											      |	  38
+  39       !response.redirected &&										      |	  39 self.addEventListener('activate', (event) => {
+  40       response.type !== 'opaqueredirect',									      |	  40   event.waitUntil(
+  41   );													      |	  41     (async () => {
+  42 }														      |	  42       const names = await caches.keys();
+  43 														      |	  43       await Promise.all(
+  44 async function safeCachePut(cache, request, response) {							      |	  44         names
+  45   if (!isCacheableResponse(response)) return;								      |	  45           .filter((name) => name.startsWith('elevate-phone-') && name !== CACHE_NAME)
+  46   try {													      |	  46           .map((name) => caches.delete(name)),
+  47     await cache.put(request, response.clone());								      |	  47       );
+  48   } catch (error) {											      |	  48       await self.clients.claim();
+  49     console.warn('[SW-admin] Cache put skipped:', error?.message || String(error));			      |	  49     })(),
+  50   }													      |	  50   );
+  51 }														      |	  51 });
+  52 															  52
+  53 self.addEventListener('install', (event) => {								      |	  53 // Pass-through only: never respondWith. The phone must behave exactly like
+  54   event.waitUntil(												      |	  54 // the network for pages, APIs and media.
+  55     (async () => {												      |	  55 self.addEventListener('fetch', () => {});
+  56       const cache = await caches.open(STATIC_CACHE);							      |	  56
+  57       await Promise.allSettled([...WORKSPACE_FILES.keys()].map(workspaceFile));				      |	  57 self.addEventListener('push', (event) => {
+  58       const results = await Promise.allSettled(								      |	  58   if (!event.data) return;
+  59         PRECACHE_ASSETS.map(async (asset) => {								      |	  59
+  60           const req = new Request(asset, { cache: 'reload', redirect: 'follow' });				      |	  60   let data;
+  61           const res = await fetch(req);									      |	  61   try {
+  62           if (!isCacheableResponse(res)) return;								      |	  62     data = event.data.json();
+  63           await safeCachePut(cache, req, res);								      |	  63   } catch {
+  64         }),												      |	  64     data = { title: 'Elevate Phone', body: event.data.text() };
+  65       );													      |	  65   }
+  66       const failures = results.filter((result) => result.status === 'rejected');				      |	  66
+  67       if (failures.length) console.warn('[SW-admin] Optional precache failures:', failures.length);	      |	  67   // Call-wake pushes (lib/phone/call-wake.ts) carry data.type 'incoming_call'.
+  68       await self.skipWaiting();										      |	  68   // They are not ordinary notifications: the phone must buzz hard, the alert
+  69     })(),													      |	  69   // must stay on screen until tapped, and the click must land on the phone
+  70   );													      |	  70   // page in wake mode so the call can be answered.
+  71 });													      |	  71   const payload = data && typeof data.data === 'object' && data.data ? data.data : {};
+  72 														      |	  72   const isCallWake = payload.type === 'incoming_call' || data.type === 'incoming_call';
+  73 self.addEventListener('activate', (event) => {								      |	  73
+  74   event.waitUntil(												      |	  74   if (isCallWake) {
+  75     (async () => {												      |	  75     const callId = typeof payload.callId === 'string' ? payload.callId : '';
+  76       const names = await caches.keys();									      |	  76     const options = {
+  77       await Promise.all(											      |	  77       body: data.body || 'Tap to open your phone and answer.',
+  78         names												      |	  78       icon: '/icon-phone-192.png',
+  79           .filter((name) => name.startsWith('elevate-admin-') && !name.startsWith(CACHE_VERSION))		      |	  79       badge: '/icon-phone-192.png',
+  80           .map((name) => caches.delete(name)),								      |	  80       vibrate: data.vibrate || [400, 200, 400, 200, 400, 200, 400],
+  81       );													      |	  81       tag: data.tag || (callId ? `incoming-call-${callId}` : 'incoming-call'),
+  82       await self.clients.claim();										      |	  82       renotify: true,
+  83     })(),													      |	  83       requireInteraction: true,
+  84   );													      |	  84       data: {
+  85 });													      |	  85         url: data.url || '/phone/dial-pad?wake=1',
+  86 														      |	  86         type: 'incoming_call',
+  87 async function staleWhileRevalidate(request) {								      |	  87         callId,
+  88   const cache = await caches.open(STATIC_CACHE);								      |	  88         extension: typeof payload.extension === 'string' ? payload.extension : '',
+  89   const cached = await cache.match(request);								      |	  89         caller: typeof payload.caller === 'string' ? payload.caller : '',
+  90   const network = fetch(request)										      |	  90       },
+  91     .then(async (response) => {										      |	  91     };
+  92       await safeCachePut(cache, request, response);							      |	  92     event.waitUntil(self.registration.showNotification(data.title || 'Incoming call', options));
+  93       return response;											      |	  93     return;
+  94     })													      |	  94   }
+  95     .catch(() => null);											      |	  95
+  96   return cached || network;										      |	  96   const options = {
+  97 }														      |	  97     body: data.body || 'You have a new notification',
+  98 														      |	  98     silent: data.silent === true,
+  99 self.addEventListener('fetch', (event) => {								      |	  99     icon: '/icon-phone-192.png',
+ 100   const { request } = event;										      |	 100     badge: '/icon-phone-192.png',
+ 101   const url = new URL(request.url);									      |	 101     ...(data.silent === true ? {} : { vibrate: data.vibrate || [100, 50, 100] }),
+ 102 														      |	 102     tag: data.tag || 'elevate-phone',
+ 103   if (request.method !== 'GET' || url.origin !== self.location.origin) return;				      |	 103     renotify: true,
+ 104 														      |	 104     requireInteraction: data.requireInteraction === true || data.important === true,
+ 105   if (WORKSPACE_FILES.has(url.pathname)) {									      |	 105     data: { url: data.url || '/phone/dial-pad', type: data.type },
+ 106     event.respondWith(workspaceFile(url.pathname).catch(() => new Response(				      |	 106     actions: data.actions || [],
+ 107       'Open the app while connected to prepare it for offline use.',					      |	 107   };
+ 108       { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } },				      |	 108
+ 109     )));													      |	 109   event.waitUntil(self.registration.showNotification(data.title || 'Elevate Phone', options));
+ 110     return;												      |	 110 });
+ 111   }													      |	 111
+ 112 														      |	 112 self.addEventListener('notificationclick', (event) => {
+ 113   // Admin pages are authenticated and may contain sensitive records. Do not				      |	 113   event.notification.close();
+ 114   // intercept document navigation: if both the network request and optional				      |	 114   const target = event.notification.data?.url || '/phone/dial-pad';
+ 115   // offline cache fail, respondWith can resolve without a Response and Android				      |	 115   event.waitUntil(
+ 116   // Chromium displays ERR_FAILED. Let the browser own redirects, retry, and				      |	 116     (async () => {
+ 117   // its native offline handling instead.									      |	 117       // Fastest path to the call: focus an app window that is already open
+ 118   if (request.mode === 'navigate') return;									      |	 118       // and navigate it straight to the target (for a call wake, the phone
+ 119 														      |	 119       // page in wake mode) instead of cold-opening a new window.
+ 120   if (													      |	 120       let targetUrl;
+ 121     request.headers.has('range') ||									      |	 121       try { targetUrl = new URL(target, self.location.origin); } catch { targetUrl = new URL('/phone/dial-pad',
+ 122     request.headers.get('RSC') === '1' ||									      |	 122       if (targetUrl.origin !== self.location.origin || !targetUrl.pathname.startsWith('/phone/')) {
+ 123     url.searchParams.has('_rsc') ||									      |	 123         targetUrl = new URL('/phone/dial-pad', self.location.origin);
+ 124     url.pathname.startsWith('/api/') ||									      |	 124       }
+ 125     /\/(?:login|logout|unauthorized)(?:\/|$)/.test(url.pathname)						      |	 125       const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+ 126   ) {													      |	 126       for (const client of windowClients) {
+ 127     return;												      |	 127         const clientUrl = new URL(client.url);
+ 128   }													      |	 128         if (clientUrl.origin !== targetUrl.origin || !clientUrl.pathname.startsWith('/phone/')) continue;
+ 129 														      |	 129         try {
+ 130   if (/^\/_next\/(?:static|data)\//.test(url.pathname)) {							      |	 130           await client.focus();
+ 131     event.respondWith(fetch(request, { cache: 'no-store', redirect: 'follow' }));				      |	 131         } catch {
+ 132     return;												      |	 132           continue;
+ 133   }													      |	 133         }
+ 134 														      |	 134         if ('navigate' in client) {
+ 135   const isStaticAsset =											      |	 135           try {
+ 136     /\.(?:woff2?|ttf|eot|png|jpe?g|webp|avif|gif|svg|ico)$/i.test(url.pathname) ||				      |	 136             await client.navigate(targetUrl.href);
+ 137     url.pathname.startsWith('/images/') ||									      |	 137           } catch {
+ 138     url.pathname.startsWith('/icons/');									      |	 138             // The focused window is already usable; navigation is a shortcut.
+ 139 														      |	 139           }
+ 140   if (!isStaticAsset) return;										      |	 140         }
+ 141   event.respondWith(staleWhileRevalidate(request).then((response) => response || fetch(request)));		      |	 141         return;
+ 142 });													      |	 142       }
+ 143 														      |	 143       await clients.openWindow(targetUrl.href);
+ 144 self.addEventListener('push', (event) => {									      |	 144     })(),
+ 145   if (!event.data) return;											      |	 145   );
+ 146 														      |	 146 });
+ 147   let data;												      |	 147
+ 148   try {													      |	 148 self.addEventListener('message', (event) => {
+ 149     data = event.data.json();										      |	 149   const { type } = event.data || {};
+ 150   } catch {												      |	 150   if (type === 'SKIP_WAITING') self.skipWaiting();
+ 151     data = { title: 'Elevate Admin', body: event.data.text() };						      |	 151 });
+ 152   }													      <
+ 153 														      <
+ 154   // Call-wake pushes (lib/phone/call-wake.ts) carry data.type 'incoming_call'.				      <
+ 155   // They are not ordinary notifications: the phone must buzz hard, the alert				      <
+ 156   // must stay on screen until tapped, and the click must land on the phone				      <
+ 157   // page in wake mode so the call can be answered.							      <
+ 158   const payload = data && typeof data.data === 'object' && data.data ? data.data : {};			      <
+ 159   const isCallWake = payload.type === 'incoming_call' || data.type === 'incoming_call';			      <
+ 160 														      <
+ 161   if (isCallWake) {											      <
+ 162     const callId = typeof payload.callId === 'string' ? payload.callId : '';				      <
+ 163     const options = {											      <
+ 164       body: data.body || 'Tap to open your phone and answer.',						      <
+ 165       icon: '/icon-192.png',										      <
+ 166       badge: '/icon-96.png',										      <
+ 167       vibrate: data.vibrate || [400, 200, 400, 200, 400, 200, 400],					      <
+ 168       tag: data.tag || (callId ? `incoming-call-${callId}` : 'incoming-call'),				      <
+ 169       renotify: true,											      <
+ 170       requireInteraction: true,										      <
+ 171       data: {												      <
+ 172         url: data.url || '/phone/dial-pad?wake=1',								      <
+ 173         type: 'incoming_call',										      <
+ 174         callId,												      <
+ 175         extension: typeof payload.extension === 'string' ? payload.extension : '',				      <
+ 176         caller: typeof payload.caller === 'string' ? payload.caller : '',					      <
+ 177       },													      <
+ 178     };													      <
+ 179     event.waitUntil(self.registration.showNotification(data.title || 'Incoming call', options));		      <
+ 180     return;												      <
+ 181   }													      <
+ 182 														      <
+ 183   const options = {											      <
+ 184     body: data.body || 'You have a new notification',							      <
+ 185     silent: data.silent === true,										      <
+ 186     icon: '/icon-192.png',											      <
+ 187     badge: '/icon-96.png',											      <
+ 188     ...(data.silent === true ? {} : { vibrate: data.vibrate || [100, 50, 100] }),				      <
+ 189     tag: data.tag || 'elevate-admin',									      <
+ 190     renotify: true,											      <
+ 191     requireInteraction: data.requireInteraction === true || data.important === true,			      <
+ 192     data: { url: data.url || '/', type: data.type },							      <
+ 193     actions: data.actions || [],										      <
+ 194   };													      <
+ 195 														      <
+ 196   event.waitUntil(self.registration.showNotification(data.title || 'Elevate Admin', options));		      <
+ 197 });													      <
+ 198 														      <
+ 199 self.addEventListener('notificationclick', (event) => {							      <
+ 200   event.notification.close();										      <
+ 201   const target = event.notification.data?.url || '/';							      <
+ 202   event.waitUntil(												      <
+ 203     (async () => {												      <
+ 204       // Fastest path to the call: focus an app window that is already open				      <
+ 205       // and navigate it straight to the target (for a call wake, the phone				      <
+ 206       // page in wake mode) instead of cold-opening a new window.						      <
+ 207       const targetUrl = new URL(target, self.location.origin);						      <
+ 208       const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });		      <
+ 209       for (const client of windowClients) {								      <
+ 210         if (new URL(client.url).origin !== targetUrl.origin) continue;					      <
+ 211         try {												      <
+ 212           await client.focus();										      <
+ 213         } catch {												      <
+ 214           continue;											      <
+ 215         }													      <
+ 216         if ('navigate' in client) {									      <
+ 217           try {												      <
+ 218             await client.navigate(targetUrl.href);								      <
+ 219           } catch {											      <
+ 220             // The focused window is already usable; navigation is a shortcut.				      <
+ 221           }												      <
+ 222         }													      <
+ 223         return;												      <
+ 224       }													      <
+ 225       await clients.openWindow(targetUrl.href);								      <
+ 226     })(),													      <
+ 227   );													      <
+ 228 });													      <
+ 229 														      <
+ 230 self.addEventListener('message', (event) => {								      <
+ 231   const { type } = event.data || {};									      <
+ 232   if (type === 'PREPARE_WORKSPACE' && event.ports[0]) {							      <
+ 233     event.waitUntil(Promise.all([...WORKSPACE_FILES.keys()].map(workspaceFile))				      <
+ 234       .then(() => event.ports[0].postMessage({ ready: true }))						      <
+ 235       .catch(() => event.ports[0].postMessage({ ready: false })));						      <
+ 236   }													      <
+ 237   if (type === 'SKIP_WAITING') self.skipWaiting();								      <
+ 238   if (type === 'GET_CACHE_SIZE') {										      <
+ 239     caches													      <
+ 240       .open(STATIC_CACHE)											      <
+ 241       .then((cache) => cache.keys())									      <
+ 242       .then((keys) => {											      <
+ 243         event.source?.postMessage({ type: 'CACHE_SIZE', payload: { static: keys.length } });		      <
+ 244       });													      <
+ 245   }													      <
+ 246 });													      <

@@ -1,0 +1,11 @@
+ADMIN: components/pwa/AdminPwaRegister.tsx
+PHONE: components/pwa/PhonePwaRegistration.tsx
+All lines included; |, < and > mark differing lines.
+App-specific names, colors, routes, scopes and communication features are expected differences.
+Behavioral defects and corrections are listed in audit.md.
+
+   1 import { CanonicalPwaRegistration } from './CanonicalPwaRegistration';						   1 import { CanonicalPwaRegistration } from './CanonicalPwaRegistration';
+   2 															   2
+   3 export function AdminPwaRegister() {									      |	   3 export function PhonePwaRegistration() {
+   4   return <CanonicalPwaRegistration application="admin" />;							      |	   4   return <CanonicalPwaRegistration application="phone" />;
+   5 }															   5 }

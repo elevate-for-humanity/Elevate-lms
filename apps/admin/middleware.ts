@@ -212,11 +212,13 @@ export async function middleware(req: NextRequest) {
     // public mail install route must carry the mark too, or the signed-out
     // page registers the Admin worker and the mail worker never activates,
     // so beforeinstallprompt can never fire for Elevate Mail.
-    if (pathname === '/mail/install') {
+    if (pathname === '/mail/install' || pathname === '/phone/install') {
       const requestHeaders = new Headers(req.headers);
       requestHeaders.delete('x-elevate-staff-inbox');
       requestHeaders.delete('x-elevate-mail-app');
-      requestHeaders.set('x-elevate-mail-app', '1');
+      requestHeaders.delete('x-elevate-phone-app');
+      requestHeaders.set('x-pathname', pathname);
+      requestHeaders.set(pathname === '/phone/install' ? 'x-elevate-phone-app' : 'x-elevate-mail-app', '1');
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
     return NextResponse.next();
@@ -250,6 +252,10 @@ export async function middleware(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete('x-elevate-staff-inbox');
   requestHeaders.delete('x-elevate-mail-app');
+  requestHeaders.delete('x-elevate-phone-app');
+  if (pathname === '/phone' || pathname.startsWith('/phone/')) {
+    requestHeaders.set('x-elevate-phone-app', '1');
+  }
   requestHeaders.set('x-pathname', `${pathname}${search}`);
   if (pathname === '/mail' || pathname.startsWith('/mail/')) {
     requestHeaders.set('x-elevate-mail-app', '1');

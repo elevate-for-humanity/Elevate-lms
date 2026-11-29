@@ -8,7 +8,7 @@ and authored-publication migrations.
 | Canonical version | Migration | Exact source SHA-256 |
 | --- | --- | --- |
 | 20261129081500 | reconcile_barber_catalog_total_cost | dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac |
-| 20261129131432 | isolate_website_published_snapshots | 7eb95edd1665de53a997f4a25e16efce19151ce2a9c103aed991b5aecfd2b010 |
+| 20261129131432 | isolate_website_published_snapshots | dc59036ffa582948de2b6963407e176e6fb3463eda367d10277c4e01d24e12dd |
 
 The runner requires production project `cuxzzpsyufcewtmicszk`, a checkout matching
 current main, and successful latest exact-source CI including `CI Required Gate`.
@@ -34,3 +34,19 @@ snapshot coverage, and absence of the specific Barber price inconsistency. Workf
 success is schema evidence, not proof that application deployment or user acceptance
 has completed. Environment approvals, valid existing credentials, trusted-main CI,
 and downstream rollout/health/acceptance checks remain required.
+
+The old Publish and revision-restore handlers both write the publication flag; a
+trigger cannot safely infer which intent they represent. After the locked backfill,
+the guard rejects legacy publication-state writes until the updated server is live.
+Draft saves remain available. The service-only atomic RPC supplies an internal,
+transaction-local row marker only around explicit Publish/Unpublish, then restores
+it. The guard independently rejects untrusted database roles, even with a forged
+marker. Draft Restore omits the publication flag. Readback verifies the exact
+installed guard and RPC bodies as well as both enabled guard triggers. An older
+application rollback cannot publish until a snapshot-aware writer is restored.
+
+Hosted QA's forward reconciliation is not claimed applied: two provider calls
+stalled and were stopped; ledger/activity readback found neither an applied forward
+migration nor an active operation. The unapplied, identity-guarded QA forward SQL
+contains the same final guard/RPC. Do not retry blindly or rewrite the original QA
+alias. No production migration or traffic switch was performed in this session.

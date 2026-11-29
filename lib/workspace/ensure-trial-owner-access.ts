@@ -123,7 +123,7 @@ export async function ensureTrialOwnerAccess(
   }
 
   const { data: website, error: websiteLookupError } = await db.from('user_websites')
-    .select('id, user_id, site_config')
+    .select('id, user_id, organization_id, site_config, updated_at')
     .eq('organization_id', input.organizationId)
     .maybeSingle();
   if (websiteLookupError) return { ok: false, stage: 'builder_ready', error: 'Website Builder workspace could not be checked.' };
@@ -203,12 +203,28 @@ export async function ensureTrialOwnerAccess(
         onboardingSource: input.source,
       },
     };
-    const { error: websiteUpdateError } = await db.from('user_websites').update({
+    const updatedAt = new Date().toISOString();
+    let update = db.from('user_websites').update({
       user_id: authUser.id,
       site_config: updatedConfig,
-      updated_at: new Date().toISOString(),
-    }).eq('id', website.id);
+      updated_at: updatedAt,
+    }).eq('id', website.id).eq('organization_id', input.organizationId);
+    // Onboarding spans multiple calls. Never overwrite a draft edit, ownership
+    // change, or organization move that occurred after the verified read.
+    update = website.updated_at == null
+      ? update.is('updated_at', null)
+      : update.eq('updated_at', website.updated_at);
+    update = website.user_id == null
+      ? update.is('user_id', null)
+      : update.eq('user_id', website.user_id);
+    const { data: linkedWebsite, error: websiteUpdateError } = await update
+      .select('id,user_id,organization_id,updated_at').maybeSingle();
     if (websiteUpdateError) return fail('builder_ready', 'Website Builder ownership could not be linked.', websiteUpdateError);
+    if (!linkedWebsite || linkedWebsite.id !== website.id || linkedWebsite.user_id !== authUser.id ||
+        linkedWebsite.organization_id !== input.organizationId ||
+        !Number.isFinite(Date.parse(linkedWebsite.updated_at || ''))) {
+      return fail('builder_ready', 'The website changed during setup. Refresh and retry to preserve its latest draft and owner.');
+    }
   }
   await recordStage(db, input.workspaceId, 'builder_ready', input.source, input.reference).catch(() => {});
 

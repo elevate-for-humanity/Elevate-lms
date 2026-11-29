@@ -1,5 +1,6 @@
 -- QA-only forward reconciliation of the previously applied publication migration.
--- Never rewrite its ledger alias or fabricate missing audit actors.
+-- This file has not been applied; retain the original QA alias in its ledger.
+-- Never fabricate missing audit actors or copy student data.
 do $$ begin
   if to_regclass('private.qa_environment_identity') is null then
     raise exception 'QA identity required';
@@ -19,31 +20,34 @@ insert into public.website_publications(website_id,subdomain,site_name,site_conf
 select id,subdomain,coalesce(site_name,subdomain),site_config from public.user_websites
 where is_published is true and subdomain is not null and jsonb_typeof(site_config)='object'
 on conflict(website_id) do nothing;
-create or replace function public.capture_website_publication_intent()
+drop trigger if exists capture_website_publication_insert on public.user_websites;
+drop trigger if exists capture_website_publication_update on public.user_websites;
+drop function if exists public.capture_website_publication_intent();
+drop trigger if exists guard_website_publication_insert on public.user_websites;
+drop trigger if exists guard_website_publication_update on public.user_websites;
+-- Legacy restore and Publish both write is_published, so their intent cannot be
+-- distinguished safely. Reject legacy publication-state writes after backfill
+-- until the snapshot-aware server is deployed. Draft edits remain available.
+-- The transaction-local row marker routes only the service-only RPC below; it
+-- grants no authority: untrusted database roles are always rejected as well.
+create or replace function public.guard_website_publication_cutover()
 returns trigger language plpgsql security invoker set search_path = '' as $$
 begin
-  if new.is_published is not true then return new; end if;
   if current_user not in ('service_role', 'postgres', 'supabase_admin') then
     raise exception 'Publication requires the server publication service' using errcode = '42501';
   end if;
-  if new.subdomain is null or jsonb_typeof(new.site_config) is distinct from 'object' then
-    raise exception 'Invalid website publication' using errcode = '22023';
+  if pg_catalog.current_setting('elevate.website_publication_write',true) is distinct from new.id::text then
+    raise exception 'Website publication requires the updated server. Retry after deployment completes.' using errcode = '55000';
   end if;
-  insert into public.website_publications(website_id,subdomain,site_name,site_config,published_at)
-  values(new.id,new.subdomain,coalesce(new.site_name,new.subdomain),new.site_config,clock_timestamp())
-  on conflict(website_id) do update set subdomain=excluded.subdomain,
-    site_name=excluded.site_name,site_config=excluded.site_config,published_at=excluded.published_at;
   return new;
 end;
 $$;
-revoke all on function public.capture_website_publication_intent() from public,anon,authenticated;
-grant execute on function public.capture_website_publication_intent() to service_role;
-drop trigger if exists capture_website_publication_insert on public.user_websites;
-create trigger capture_website_publication_insert after insert on public.user_websites
-for each row when (new.is_published is true) execute function public.capture_website_publication_intent();
-drop trigger if exists capture_website_publication_update on public.user_websites;
-create trigger capture_website_publication_update after update of is_published on public.user_websites
-for each row when (new.is_published is true) execute function public.capture_website_publication_intent();
+revoke all on function public.guard_website_publication_cutover() from public,anon,authenticated;
+grant execute on function public.guard_website_publication_cutover() to service_role;
+create trigger guard_website_publication_insert before insert on public.user_websites
+for each row when (new.is_published is true) execute function public.guard_website_publication_cutover();
+create trigger guard_website_publication_update before update of is_published on public.user_websites
+for each row execute function public.guard_website_publication_cutover();
 
 -- Preserve the existing non-null revision actor audit requirement.
 
@@ -59,11 +63,15 @@ declare
   v_site public.user_websites%rowtype;
   v_backup uuid;
   v_saved jsonb;
+  v_previous_marker text;
 begin
   if p_actor_id is null
     or p_website_id is null or nullif(btrim(p_site_name), '') is null
     or jsonb_typeof(p_site_config) is distinct from 'object'
-    or p_reason is null or p_reason not in ('save', 'publish', 'unpublish', 'restore') then
+    or p_reason is null or p_reason not in ('save', 'publish', 'unpublish', 'restore')
+    or (p_publish is true and p_reason <> 'publish')
+    or (p_publish is false and p_reason <> 'unpublish')
+    or (p_publish is null and p_reason not in ('save','restore')) then
     raise exception 'Invalid website save' using errcode = '22023';
   end if;
   if p_publish is true and (p_subdomain is null
@@ -94,6 +102,8 @@ begin
     returning jsonb_build_object('id',id,'site_name',site_name,'subdomain',subdomain,
       'site_config',site_config,'is_published',is_published) into v_saved;
   else
+  v_previous_marker := pg_catalog.current_setting('elevate.website_publication_write',true);
+  perform pg_catalog.set_config('elevate.website_publication_write',p_website_id::text,true);
   update public.user_websites set site_name = p_site_name, subdomain = p_subdomain,
     site_config = p_site_config,
     is_published = case when p_publish is null then is_published else p_publish end,
@@ -102,6 +112,7 @@ begin
   where id = p_website_id
   returning jsonb_build_object('id',id,'site_name',site_name,'subdomain',subdomain,
     'site_config',site_config,'is_published',is_published) into v_saved;
+  perform pg_catalog.set_config('elevate.website_publication_write',coalesce(v_previous_marker,''),true);
   end if;
   return jsonb_build_object('website',v_saved,'backupRevisionId',v_backup);
 end;

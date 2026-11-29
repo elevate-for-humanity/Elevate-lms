@@ -127,6 +127,34 @@ def restart_owned_asterisk():
 def get(url,headers):
     with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=15) as response:
         return json.loads(response.read(1048576))
+def activation_receipt(admin_extension,cellular,verified_at):
+    # The dashboard's forwarding evidence: which administrator extension
+    # the live operator route was verified for, whether the cellular leg
+    # was present in it, and when the readback happened.
+    return {'forwarding_activation_state':'verified','forwarding_activation_admin_extension':admin_extension,'forwarding_activation_cellular':cellular,'forwarding_activation_verified_at':verified_at}
+def patch(url,headers,body):
+    request=urllib.request.Request(url,data=json.dumps(body).encode(),headers={**headers,'Content-Type':'application/json','Prefer':'return=minimal'},method='PATCH')
+    with urllib.request.urlopen(request,timeout=15) as response: response.read()
+def record_activation(url,headers,system,admin_extension,cellular):
+    # Best-effort evidence write, called only after the live dialplan
+    # readback above has verified the route. A failed receipt write never
+    # rolls back a verified route; the dashboard simply keeps reporting
+    # forwarding as unverified until a run records the receipt.
+    verified_at=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
+    recorded=False;activated=False
+    try:
+        patch(url+'/rest/v1/phone_systems?id=eq.'+system,headers,activation_receipt(admin_extension,cellular,verified_at))
+        recorded=True
+    except Exception: pass
+    if cellular:
+        # Evidence-based activation for the forwarding number itself: the
+        # verified live route dials it, so its recorded 'pending' state
+        # becomes 'active'. Any other state is left exactly as recorded.
+        try:
+            patch(url+'/rest/v1/phone_numbers?phone_system_id=eq.'+system+'&source=eq.external_forwarding&e164=eq.%2B'+FORWARD_NUMBER[1:]+'&status=eq.pending',headers,{'status':'active'})
+            activated=True
+        except Exception: pass
+    return {'forwardingActivationReceiptRecorded':recorded,'forwardingNumberActivated':activated}
 def config():
     values={}
     for line in Path('/etc/elevate-pbx/provisioner.conf').read_text().splitlines():
@@ -242,7 +270,7 @@ def configure():
         run(['docker','exec','pbx_asterisk_1','asterisk','-rx','module reload app_voicemail.so'])
         run(['docker','exec','pbx_asterisk_1','asterisk','-rx','dialplan reload'])
         raise
-    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'spokenAnnouncementConfigured':prompt is not None,'pressOneAcceptanceRequired':prompt is not None,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED'}
+    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'spokenAnnouncementConfigured':prompt is not None,'pressOneAcceptanceRequired':prompt is not None,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**record_activation(values['SUPABASE_URL'],headers,system,admin_extension,route!=base)}
 if __name__=='__main__':
     try: result=configure()
     except Exception as error:

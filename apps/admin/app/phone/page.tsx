@@ -411,6 +411,15 @@ export default async function PhonePage() {
           {!liveReadiness?.ready ? (
             <p className="mt-1">Open the dial pad to check your connection.</p>
           ) : null}
+          {liveReadiness ? (
+            <ul className="mt-2 space-y-1">
+              {liveReadiness.checks.map((check) => (
+                <li key={check.id}>
+                  <b>{check.label}:</b> {check.detail}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
         <div
           className={`rounded-xl border p-4 text-sm ${meetingReady ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : 'border-blue-200 bg-blue-50 text-blue-950'}`}
@@ -468,7 +477,11 @@ export default async function PhonePage() {
                     </span>
                   </span>
                   <span className="w-fit rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">
-                    {item.status}
+                    {item.source === 'external_forwarding'
+                      ? item.status === 'active'
+                        ? 'active — verified on PBX'
+                        : 'pending — awaiting PBX verification'
+                      : item.status}
                   </span>
                   <form
                     action={assignPhoneNumber}

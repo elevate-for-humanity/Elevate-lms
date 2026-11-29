@@ -66,7 +66,9 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
     if(profile) requireBinding(profile.email===u.email&&profile.role===u.role,'profile ownership');
     if(u.employerId) {
       const employer=await read('employers','id',u.employerId,'id,owner_user_id,email,company_name');
-      if(employer) requireBinding(employer.owner_user_id===u.id&&employer.email===u.email&&employer.company_name===`[QA E2E] ${marker}`,'employer ownership');
+      // The employer-onboarding acceptance test renames the provisioned company to '[QA E2E] Employer workflow'
+      // and saves it through the UI; teardown ownership stays pinned by owner_user_id + email.
+      if(employer) requireBinding(employer.owner_user_id===u.id&&employer.email===u.email&&(employer.company_name===`[QA E2E] ${marker}`||employer.company_name==='[QA E2E] Employer workflow'),'employer ownership');
       const doc=await read('documents','id',u.documentId,'id,user_id,owner_id,owner_type,storage_path,metadata');
       if(doc) requireBinding(doc.user_id===u.id&&doc.owner_id===u.employerId&&doc.owner_type==='employer'&&doc.storage_path===u.objectPath&&String(doc.metadata?.qa_run_id)===runId,'document ownership');
       const progress=await checked(db.from('employer_onboarding_progress').select('user_id,employer_id').eq('employer_id',u.employerId),'read employer progress');
@@ -125,3 +127,4 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
     if(auth&&!auth.deleted_at)throw new Error('QA cleanup incomplete: Auth identity remains active');
   }
 }
+

@@ -1,3 +1,7 @@
+-- Serialize the initial snapshot and publication-intent bridge with existing writers.
+-- The native migration runner executes this file in one transaction.
+set local lock_timeout = '10s';
+lock table public.user_websites in share row exclusive mode;
 -- Public rendering must never read an editable Website Builder draft.
 create table public.website_publications (
   website_id uuid primary key references public.user_websites(id) on delete cascade,
@@ -17,6 +21,33 @@ select id, subdomain, coalesce(site_name, subdomain), site_config
 from public.user_websites
 where is_published is true and subdomain is not null
   and jsonb_typeof(site_config) = 'object';
+
+-- Old deployed handlers explicitly include is_published only for Publish/Unpublish.
+-- Capture those trusted publication intents during the reader rollout. Draft saves
+-- and PARIS edits omit that column and must never replace the live snapshot.
+create or replace function public.capture_website_publication_intent()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if new.is_published is not true then return new; end if;
+  if current_user not in ('service_role', 'postgres', 'supabase_admin') then
+    raise exception 'Publication requires the server publication service' using errcode = '42501';
+  end if;
+  if new.subdomain is null or jsonb_typeof(new.site_config) is distinct from 'object' then
+    raise exception 'Invalid website publication' using errcode = '22023';
+  end if;
+  insert into public.website_publications(website_id,subdomain,site_name,site_config,published_at)
+  values(new.id,new.subdomain,coalesce(new.site_name,new.subdomain),new.site_config,clock_timestamp())
+  on conflict(website_id) do update set subdomain=excluded.subdomain,
+    site_name=excluded.site_name,site_config=excluded.site_config,published_at=excluded.published_at;
+  return new;
+end;
+$$;
+revoke all on function public.capture_website_publication_intent() from public,anon,authenticated;
+grant execute on function public.capture_website_publication_intent() to service_role;
+create trigger capture_website_publication_insert after insert on public.user_websites
+for each row when (new.is_published is true) execute function public.capture_website_publication_intent();
+create trigger capture_website_publication_update after update of is_published on public.user_websites
+for each row when (new.is_published is true) execute function public.capture_website_publication_intent();
 
 -- Preserve the existing non-null revision actor audit requirement.
 
@@ -59,6 +90,14 @@ begin
     on conflict(website_id) do update set subdomain = excluded.subdomain,
       site_name = excluded.site_name, site_config = excluded.site_config, published_at = excluded.published_at;
   end if;
+  if p_publish is null then
+    -- Deliberately omit is_published: Save is never a publication intent.
+    update public.user_websites set site_name=p_site_name,subdomain=p_subdomain,
+      site_config=p_site_config,updated_at=clock_timestamp()
+    where id=p_website_id
+    returning jsonb_build_object('id',id,'site_name',site_name,'subdomain',subdomain,
+      'site_config',site_config,'is_published',is_published) into v_saved;
+  else
   update public.user_websites set site_name = p_site_name, subdomain = p_subdomain,
     site_config = p_site_config,
     is_published = case when p_publish is null then is_published else p_publish end,
@@ -67,6 +106,7 @@ begin
   where id = p_website_id
   returning jsonb_build_object('id',id,'site_name',site_name,'subdomain',subdomain,
     'site_config',site_config,'is_published',is_published) into v_saved;
+  end if;
   return jsonb_build_object('website',v_saved,'backupRevisionId',v_backup);
 end;
 $$;

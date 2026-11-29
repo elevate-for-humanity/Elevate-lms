@@ -73,6 +73,21 @@ describe.sequential('database-owned published website snapshots', () => {
     const actorColumn=await db.query<any>("select is_nullable from information_schema.columns where table_schema='public' and table_name='website_revisions' and column_name='user_id'");
     expect(actorColumn.rows[0].is_nullable).toBe('NO');
   });
+  it('bridges old explicit publish and insert intents without publishing old draft writes', async () => {
+    await db.query("update public.user_websites set site_config=$1,is_published=true where id=$2", [JSON.stringify(published),siteId]);
+    expect((await snapshot()).site_config).toEqual(published);
+    const live=await snapshot();
+    await db.query("update public.user_websites set site_config=$1 where id=$2", [JSON.stringify({homepage:{heroTitle:'Old private save'}}),siteId]);
+    expect(await snapshot()).toEqual(live);
+    await save({...published,homepage:{heroTitle:'New private save'}},null);
+    expect(await snapshot()).toEqual(live);
+    await db.query("update public.user_websites set is_published=false where id=$1", [siteId]);
+    expect((await row()).is_published).toBe(false);
+    expect(await snapshot()).toEqual(live);
+    const inserted='44444444-4444-4444-8444-444444444444';
+    await db.query("insert into public.user_websites values($1,'legacy-insert','Legacy insert',$2,true,'published',now())",[inserted,JSON.stringify(published)]);
+    expect((await db.query<any>('select site_config from public.website_publications where website_id=$1',[inserted])).rows[0].site_config).toEqual(published);
+  });
   it('denies client reads/writes of published snapshots and direct RPC calls', async () => {
     await db.exec('set role authenticated');
     await expect(db.query('select * from public.website_publications')).rejects.toMatchObject({code:'42501'});

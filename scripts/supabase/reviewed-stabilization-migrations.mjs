@@ -11,7 +11,7 @@ export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is one reviewed release, not an authorization to execute future SQL.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
-  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '99ece11cd0c1a7a877a3c925fe580e685c62cc45a5b97f8cc02ae0c8b11a097b' },
+  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '7eb95edd1665de53a997f4a25e16efce19151ce2a9c103aed991b5aecfd2b010' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -27,6 +27,7 @@ export const stateQuery = `select jsonb_build_object(
     has_function_privilege('anon','public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)','EXECUTE') or
     has_function_privilege('authenticated','public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)','EXECUTE') end,
   'rpc_security_invoker',(select not p.prosecdef from pg_proc p where oid=to_regprocedure('public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)')),
+  'publication_intent_bridge',(select count(*)=2 from pg_trigger where tgrelid='public.user_websites'::regclass and not tgisinternal and tgenabled='O' and tgname in ('capture_website_publication_insert','capture_website_publication_update')),
   'revision_actor_required',(select is_nullable='NO' from information_schema.columns where table_schema='public' and table_name='website_revisions' and column_name='user_id'),
   'barber_discrepancy',(select count(*) from public.programs where id='5ff21fcb-1968-41fd-99d3-37d69a31bd5c' and slug='barber-apprenticeship'
     and price=4980 and tuition=4980 and total_cost=0 and is_free=false and published=true and is_active=true)
@@ -68,7 +69,7 @@ export function validateReviewedDryRun(output, pending) {
 }
 export function validateReviewedSchema(state, missingSnapshots) {
   if (!state || state.publication_table !== true || state.save_function !== true || state.publication_rls !== true ||
-    state.publication_client_access !== false || state.rpc_client_access !== false || state.rpc_security_invoker !== true || state.revision_actor_required !== true ||
+    state.publication_client_access !== false || state.rpc_client_access !== false || state.rpc_security_invoker !== true || state.revision_actor_required !== true || state.publication_intent_bridge !== true ||
     Number(state.barber_discrepancy) !== 0 || Number(missingSnapshots) !== 0) {
     throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
   }

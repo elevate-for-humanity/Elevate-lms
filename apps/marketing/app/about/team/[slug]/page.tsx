@@ -45,7 +45,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ slu
   return (
     <section className="mx-auto max-w-3xl px-4 py-16">
       <Link href="/about/team" className="mb-6 inline-flex min-h-11 items-center font-bold text-brand-red-700 hover:underline">← Back to team</Link>
-      {portrait ? <Image src={portrait} alt={teamPortraitAlt(member.name, portrait)} width={400} height={500} className="mb-6 w-full max-w-sm rounded-2xl object-cover object-top" /> : null}
+      {portrait ? <Image src={portrait} alt={teamPortraitAlt(member.name, portrait)} width={400} height={500} sizes="(max-width: 416px) calc(100vw - 32px), 384px" className="mb-6 w-full max-w-sm rounded-2xl object-cover object-top" /> : null}
       <h1 className="text-3xl font-bold">{member.name}</h1>
       <p className="mt-1 text-lg text-slate-600">{member.title}</p>
       {credentials.length > 0 && (

@@ -37,6 +37,7 @@ export default function ParisAvatar({
       alt="PARIS"
       width={size}
       height={size}
+      sizes={`${size}px`}
       className={`rounded-full ${className}`}
       onError={() => setFailed(true)}
     />

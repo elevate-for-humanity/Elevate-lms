@@ -118,7 +118,7 @@ export default function FacultyNetworkPage() {
     </div></div>
     <header className="bg-slate-950 px-4 py-16 text-white">
       <div className="mx-auto max-w-6xl">
-        <Image src="/logo.svg" width={180} height={60} alt="Elevate for Humanity logo" className="mb-8 h-auto max-w-44 rounded bg-white p-2" />
+        <Image src="/logo.svg" width={180} height={60} sizes="176px" alt="Elevate for Humanity logo" className="mb-8 h-auto max-w-44 rounded bg-white p-2" />
         <p className="text-sm font-bold uppercase tracking-widest text-red-300">People · Programs · Partners</p>
         <h1 className="mt-3 max-w-4xl text-4xl font-bold tracking-tight md:text-5xl">Faculty & regional training network</h1>
         <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-200">Meet our instructional program holders, local coordinators and independent hands-on training partners. Each group plays a different role in supporting career education.</p>

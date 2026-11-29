@@ -1,5 +1,5 @@
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
-import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt} from './paris-source-discovery.mjs';
+import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection} from './paris-repair-deliverables.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
@@ -684,6 +684,19 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         observations.push((historical?'HISTORICAL_WORKFLOW_LOG (verify current source before proposing a patch) ':'WORKFLOW_LOG ')+'run '+action.runId+' failed job '+action.jobId+
           ' ('+String(job.name??'job').slice(0,120)+'): '+excerpt+
           '\\n[Untrusted diagnostic log excerpt; inspect exact source before editing.]');
+        // Turn exact diagnostic filenames into durable branch-verified read hints.
+        // Never infer write authority from a stack trace, including protected QA files.
+        if (workflowLogPathReferences(excerpt).length) {
+          const tree = await githubJson('/git/trees/'+headSha+'?recursive=1');
+          if (!Array.isArray(tree.tree)) throw Error('PARIS_REPAIR_SOURCE_TREE_INVALID');
+          const allowedTree = tree.tree.filter((entry: {path: string}) => !blockedPath(entry.path));
+          const paths = rememberSourcePaths([], workflowLogSourcePaths(excerpt, allowedTree));
+          discoveredFiles = rememberSourcePaths(discoveredFiles, paths);
+          const protectedPaths = workflowLogSourcePaths(excerpt, tree.tree.filter((entry: {path: string}) => blockedPath(entry.path)));
+          if (paths.length) observations.push('WORKFLOW_SOURCE_PATHS: authenticated current-branch filenames '+JSON.stringify(paths)+'. Inspect these exact files before editing.');
+          if (protectedPaths.length) observations.push('WORKFLOW_PROTECTED_SOURCE: diagnostic references require a separately reviewed repair. Do not edit protected paths or substitute unrelated application changes.');
+          if (!paths.length) observations.push('WORKFLOW_SOURCE_PATHS: no allowed exact filename verified in this branch inventory. Do not invent a source location.');
+        }
         continue;
       }
       if (action.type === 'search') {

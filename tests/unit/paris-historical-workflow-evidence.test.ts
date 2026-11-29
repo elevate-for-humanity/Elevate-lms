@@ -1,16 +1,16 @@
 // @vitest-environment node
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-const h=vi.hoisted(()=>({actions:[] as any[],ancestry:'ahead',branch:'main',failed:true,logReads:0}));
+const h=vi.hoisted(()=>({actions:[] as any[],ancestry:'ahead',branch:'main',failed:true,logReads:0,logText:'',prompts:[] as any[]}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/logger',()=>({logger:{error:vi.fn(),warn:vi.fn(),info:vi.fn()}}));
 vi.mock('@/lib/secrets',()=>({hydrateProcessEnv:async()=>{}}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer fixture'}),getGitHubToken:async()=>'fixture-token',verifyGitHubBranchAuthority:async()=>{},githubApiErrorMessage:()=> 'fixture error'}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:()=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{role:'admin'},error:null})};return q;}})}));
 vi.mock('@/lib/ai/paid-inference-gateway',()=>({paidArtifactFingerprint:()=> 'fixture',reservePaidInference:vi.fn(),executePaidInference:async({dispatch}:any)=>({decision:'approved',value:await dispatch()})}));
-vi.mock('@/lib/ai/ai-service',()=>({aiChat:async()=>({provider:'openai',content:JSON.stringify(h.actions.shift())})}));
+vi.mock('@/lib/ai/ai-service',()=>({aiChat:async(options:any)=>{h.prompts.push(options);return {provider:'openai',content:JSON.stringify(h.actions.shift())};}}));
 import {stageParisCodeRepair} from '@/lib/devstudio/paris-code-engineer';
 beforeEach(()=>{
- h.ancestry='ahead';h.branch='main';h.failed=true;h.logReads=0;
+ h.ancestry='ahead';h.branch='main';h.failed=true;h.logReads=0;h.logText='##[error]missing module: fixture-module';h.prompts=[];
  h.actions=[{type:'workflow_log',runId:123,jobId:456},{type:'complete',summary:'Inspect current source next.'}];
  vi.stubEnv('AI_PROVIDER','openai');
  vi.stubGlobal('fetch',vi.fn(async(input:string,init:RequestInit={})=>{
@@ -20,7 +20,12 @@ beforeEach(()=>{
   if(p.endsWith('/actions/runs/123'))return Response.json({head_branch:h.branch,head_sha:'b'.repeat(40),status:'completed',conclusion:h.failed?'failure':'success'});
   if(p.includes('/compare/'))return Response.json({status:h.ancestry});
   if(p.endsWith('/actions/runs/123/jobs'))return Response.json({total_count:1,jobs:[{id:456,run_id:123,name:'Build',conclusion:'failure'}]});
-  if(p.endsWith('/actions/jobs/456/logs')){h.logReads++;return new Response('##[error]missing module: fixture-module');}
+  if(p.endsWith('/actions/jobs/456/logs')){h.logReads++;return new Response(h.logText);}
+  if(p.includes('/git/trees/'))return Response.json({tree:[
+    {type:'blob',path:'apps/lms/app/(learner)/courses/[courseId]/page.tsx'},
+    {type:'blob',path:'scripts/qa/portal-acceptance-concurrency.test.mjs'},
+    {type:'blob',path:'lib/notifications/email.ts'},
+  ]});
   throw Error('Unexpected test request '+p);
  }));
 });
@@ -35,4 +40,16 @@ it('reads a failed ancestor log as historical evidence without creating a patch 
 });
 it.each([{ancestry:'diverged'},{branch:'unrelated'},{failed:false}])('rejects unrelated or successful historical evidence: %j',async(change)=>{
  Object.assign(h,change);await stageParisCodeRepair('Inspect run 123','repair','owner');expect(h.logReads).toBe(0);
+});
+
+it('persists only allowed exact workflow source hints and flags protected diagnostics',async()=>{
+ h.logText="location: '/home/runner/work/Elevate-lms/Elevate-lms/scripts/qa/portal-acceptance-concurrency.test.mjs:146:1'\n##[error] apps/lms/app/(learner)/courses/[courseId]/page.tsx:42:7";
+ const response=await stageParisCodeRepair('Inspect run 123','repair','owner');
+ expect(response.status).toBe(422);
+ const inputs=h.prompts.map(prompt=>JSON.parse(prompt.messages[1].content));
+ const next=inputs.find(input=>input.discoveredFiles?.includes('apps/lms/app/(learner)/courses/[courseId]/page.tsx'));
+ expect(next).toBeDefined();
+ expect(next.discoveredFiles).not.toContain('scripts/qa/portal-acceptance-concurrency.test.mjs');
+ expect(next.discoveredFiles).not.toContain('lib/notifications/email.ts');
+ expect(JSON.stringify((await response.json()).observations)).toContain('WORKFLOW_PROTECTED_SOURCE');
 });

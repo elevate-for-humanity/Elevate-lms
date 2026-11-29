@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   limiter: vi.fn(), rate: vi.fn(), trial: vi.fn(), appTrial: vi.fn(), subscription: vi.fn(), welcome: vi.fn(),
   generateLink: vi.fn(), tables: {} as Record<string, any[]>, writes: [] as any[],
   beforeWebsiteUpdate: null as (() => void) | null,
-  websiteReadback: null as ((row: any) => any) | null,
+  websiteReadback: null as ((row: any) => any) | null, ai: vi.fn(),
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: {
   getUser: mocks.getUser, signInWithOtp: mocks.otp,
@@ -21,7 +21,7 @@ vi.mock('@/lib/resend', () => ({ resend: { emails: { send: mocks.welcome } } }))
 vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_path: string, fn: any) => fn }));
 vi.mock('@/lib/api/withRuntime', () => ({ withRuntime: (...args: any[]) => args.at(-1) }));
 vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: async () => {} }));
-vi.mock('@/lib/ai/ai-service', () => ({ aiChat: vi.fn() }));
+vi.mock('@/lib/ai/ai-service', () => ({ aiChat: mocks.ai }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 import { requireTrialOwnerMailbox, verifiedTrialOwner } from '@/lib/workspace/trial-owner-email';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
@@ -29,9 +29,20 @@ import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website
 import { ensureTrialOwnerAccess } from '@/lib/workspace/ensure-trial-owner-access';
 import { POST as managed } from '@/apps/marketing/app/api/trial/start-managed/route';
 import { POST as demo } from '@/apps/marketing/app/api/store/demo/convert/route';
+import { buildDefaultSiteConfig } from '@/lib/tenant/default-site-config';
 import { POST as launch } from '@/apps/lms/app/api/onboarding/launch/route';
 const email = 'owner@example.com';
 const input = { workspaceId: 'workspace', tenantId: 'tenant', organizationId: 'org', ownerEmail: email, ownerName: 'Owner Name', reference: 'test', source: 'managed_trial' as const };
+// Faithfully model advance_website_write_token: ignore the caller's clock and
+// use greatest(clock_timestamp(), OLD.updated_at + one microsecond).
+function advanceDatabaseWebsiteToken(previous: string | null | undefined): string {
+  const oldMillis = previous ? Date.parse(previous) : NaN;
+  const subMillis = previous?.match(/\.\d{3}(\d{1,3})/)?.[1] ?? '';
+  const previousMicros = Number.isFinite(oldMillis) ? BigInt(oldMillis) * 1000n + BigInt(subMillis.padEnd(3, '0')) : 0n;
+  const serverClockMicros = BigInt(Date.parse('2099-01-01T00:00:00Z')) * 1000n;
+  const next = previousMicros + 1n > serverClockMicros ? previousMicros + 1n : serverClockMicros;
+  return new Date(Number(next / 1000n)).toISOString().replace(/\.(\d{3})Z$/, (_match, millis: string) => `.${millis}${String(next % 1000n).padStart(3, '0')}+00:00`);
+}
 function database() {
   return { auth: { admin: { generateLink: mocks.generateLink } }, from(table: string) {
     const filters: Array<(row: any) => boolean> = []; let action = 'read', patch: any, one = false;
@@ -47,7 +58,11 @@ function database() {
         const rows = (mocks.tables[table] || []).filter(row => filters.every(filter => filter(row)));
         if (action !== 'read') {
           mocks.writes.push({ table, action, patch });
-          if (action === 'update') rows.forEach(row => Object.assign(row, patch));
+          if (action === 'update') rows.forEach(row => {
+            const databaseToken = table === 'user_websites' ? advanceDatabaseWebsiteToken(row.updated_at) : null;
+            Object.assign(row, patch);
+            if (databaseToken) row.updated_at = databaseToken;
+          });
           else (mocks.tables[table] ||= []).push(patch);
         }
         const result = one ? rows[0] ?? null : rows;
@@ -197,5 +212,128 @@ describe.each(routes)('%s public response boundary', (_name, handler, body) => {
     expect(response.status).toBe(200); const result = await response.json();
     expect(result).toMatchObject({ ok: true, requiresEmailVerification: false, dashboardUrl: '/apps/website-builder' });
     expect(JSON.stringify(result)).not.toMatch(/action_link|loginUrl|access_token|refresh_token/); expect(mocks.otp).not.toHaveBeenCalled(); expect(mocks.generateLink).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('verified owner business launch preserves authored and published websites', () => {
+  const body = { organizationName: 'Example Business', ownerName: 'Owner Name', ownerEmail: email, businessDescription: 'Our workforce training business.' };
+  const response = { content: JSON.stringify({ heroTitle: 'Custom business headline', heroSubtitle: 'Custom introduction', aboutParagraph: 'About this business', services: [{ title: 'Training', description: 'Planned training services' }] }) };
+  function placeholder() {
+    confirmedOwner();
+    mocks.trial.mockResolvedValue({ ok: true, recovered: true, workspaceId: 'workspace', tenantId: 'tenant', organizationId: 'org', slug: 'workspace', builderUrl: '/apps/website-builder/edit/website', publicPreviewUrl: null, trialEndsAt: '2026-12-15T00:00:00Z' });
+    mocks.tables.user_websites[0] = { id: 'website', user_id: 'verified-owner', organization_id: 'org', site_name: 'Example Business', is_published: false, status: 'draft',
+      site_config: buildDefaultSiteConfig({ organizationName: 'Example Business', industry: 'Training Provider', contactEmail: email }), updated_at: '2026-11-29T00:00:00Z' };
+    mocks.ai.mockResolvedValue(response);
+    return mocks.tables.user_websites[0];
+  }
+  const run = () => launch(request('/api/onboarding/launch', body));
+  it('keeps a recovered published site intact and returns its existing editor without generating a new template', async () => {
+    const site = placeholder(); site.is_published = true; site.status = 'published';
+    const content = structuredClone(site.site_config);
+    const result = await run();
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ aiSiteEnhanced: false, dashboardUrl: '/apps/website-builder/edit/website' });
+    expect(site.site_config.homepage).toEqual(content.homepage);
+    expect(site.site_config.pages).toEqual(content.pages);
+    expect(site.is_published).toBe(true);
+    expect(mocks.ai).not.toHaveBeenCalled();
+  });
+  it.each(['saved-private-default', 'hero', 'page-image', 'program'])('preserves a customer %s draft even while the PARIS interview is incomplete', async (change) => {
+    const site = placeholder();
+    if (change === 'saved-private-default') site.site_config.meta.customerAuthoredAt = '2026-11-28T00:00:00Z';
+    if (change === 'hero') site.site_config.homepage.heroTitle = 'Customer-authored headline';
+    if (change === 'page-image') site.site_config.pages[0].sections[0].content.image = '/customer-photo.webp';
+    if (change === 'program') site.site_config.programs.push({ name: 'Customer program', description: 'Reviewed description' });
+    const content = structuredClone(site.site_config);
+    const result = await run();
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ aiSiteEnhanced: false });
+    expect(site.site_config.homepage).toEqual(content.homepage);
+    expect(site.site_config.pages).toEqual(content.pages);
+    expect(site.site_config.programs).toEqual(content.programs);
+    expect(mocks.ai).not.toHaveBeenCalled();
+  });
+  it('customizes only an exact untouched placeholder, keeps its CTA and composition, and confirms the owner-scoped write receipt', async () => {
+    const site = placeholder(); const original = structuredClone(site.site_config);
+    const result = await run();
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ aiSiteEnhanced: true });
+    expect(site.site_config.homepage).toMatchObject({ heroTitle: 'Custom business headline', heroSubtitle: 'Custom introduction', heroCtaText: original.homepage.heroCtaText, heroCtaHref: original.homepage.heroCtaHref });
+    expect(site.site_config.pages.find((page: any) => page.slug === '/').sections.find((section: any) => section.type === 'hero').content.title).toBe('Custom business headline');
+    expect(site.site_config.branding).toEqual(original.branding);
+    expect(site.site_config.meta.customerAuthoredAt).toEqual(expect.any(String));
+    expect(site).toMatchObject({ user_id: 'verified-owner', organization_id: 'org', is_published: false, status: 'draft' });
+    expect(mocks.ai).toHaveBeenCalledOnce();
+    expect(mocks.ai).toHaveBeenCalledWith(expect.objectContaining({ providerPolicy: 'owned-only' }));
+    expect(mocks.ai.mock.calls[0][0]).not.toHaveProperty('model');
+    expect(mocks.ai.mock.calls[0][0]).not.toHaveProperty('provider');
+  });
+  it.each([null, { title: { unexpected: 'object' }, description: 'Description' }, { title: 'Service', description: 42 }])('rejects malformed AI service items without changing the website (%j)', async (service) => {
+    const site = placeholder(); const original = structuredClone(site.site_config);
+    mocks.ai.mockResolvedValue({ content: JSON.stringify({ ...JSON.parse(response.content), services: [service] }) });
+    const result = await run();
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ aiSiteEnhanced: false });
+    expect(site.site_config.homepage).toEqual(original.homepage);
+    expect(site.site_config.pages).toEqual(original.pages);
+    expect(site.site_config.meta.customerAuthoredAt).toBeUndefined();
+  });
+  it('keeps only string title and description from valid AI services and preserves an empty service list', async () => {
+    const site = placeholder();
+    mocks.ai.mockResolvedValue({ content: JSON.stringify({ ...JSON.parse(response.content), services: [{ title: 'Training', description: 'Workforce training', href: 'https://unexpected.example', html: '<script>unexpected()</script>', arbitrary: { injected: true } }] }) });
+    expect(await (await run()).json()).toMatchObject({ aiSiteEnhanced: true });
+    expect(site.site_config.services).toEqual([{ title: 'Training', description: 'Workforce training' }]);
+    const empty = placeholder();
+    mocks.ai.mockResolvedValue({ content: JSON.stringify({ ...JSON.parse(response.content), services: [] }) });
+    expect(await (await run()).json()).toMatchObject({ aiSiteEnhanced: true });
+    expect(empty.site_config.services).toEqual([]);
+  });
+  it.each(['draft', 'owner', 'organization', 'publication'])('preserves a concurrent %s change made while AI generation is in flight', async (change) => {
+    const site = placeholder();
+    mocks.ai.mockImplementation(async () => {
+      if (change === 'draft') { site.site_config.homepage.heroTitle = 'A newer customer edit'; site.updated_at = '2099-01-01T00:00:00Z'; }
+      if (change === 'owner') site.user_id = 'another-owner';
+      if (change === 'organization') site.organization_id = 'another-org';
+      if (change === 'publication') { site.is_published = true; site.status = 'published'; }
+      return response;
+    });
+    const result = await run();
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ aiSiteEnhanced: false });
+    expect(site.site_config.homepage.heroTitle).toBe(change === 'draft' ? 'A newer customer edit' : 'Example Business');
+    expect(site.site_config.meta.customerAuthoredAt).toBeUndefined();
+    if (change === 'owner') expect(site.user_id).toBe('another-owner');
+    if (change === 'organization') expect(site.organization_id).toBe('another-org');
+    if (change === 'publication') expect(site.is_published).toBe(true);
+  });
+  it('accepts the future, database-owned revision instead of requiring the application clock', async () => {
+    const site = placeholder();
+    expect(await (await run()).json()).toMatchObject({ aiSiteEnhanced: true });
+    expect(site.updated_at).toBe('2099-01-01T00:00:00.000001+00:00');
+  });
+  it('accepts an actual one-microsecond revision advance within the same JavaScript millisecond', async () => {
+    const site = placeholder(); site.updated_at = '2099-01-01T00:00:00.123456+00:00';
+    expect(await (await run()).json()).toMatchObject({ aiSiteEnhanced: true });
+    // Owner access first advances the token once; the enhancement advances it again.
+    expect(site.updated_at).toBe('2099-01-01T00:00:00.123458+00:00');
+    expect(Date.parse(site.updated_at)).toBe(Date.parse('2099-01-01T00:00:00.123457+00:00'));
+  });
+  it.each(['missing', 'invalid', 'stale', 'equivalent-stale', 'older'])('rejects a %s database revision receipt without claiming enhancement', async (kind) => {
+    const site = placeholder();
+    mocks.ai.mockImplementation(async () => {
+      const previousToken = site.updated_at;
+      mocks.websiteReadback = (row) => ({ ...row, updated_at: kind === 'missing' ? null : kind === 'invalid' ? 'not-a-timestamp'
+        : kind === 'older' ? '2000-01-01T00:00:00.000001+00:00'
+        : kind === 'equivalent-stale' ? previousToken.replace('+00:00', 'Z') : previousToken });
+      return response;
+    });
+    expect(await (await run()).json()).toMatchObject({ aiSiteEnhanced: false });
+  });
+  it('never reports an enhanced/saved website when its write receipt is missing', async () => {
+    placeholder(); mocks.ai.mockImplementation(async () => { mocks.websiteReadback = () => null; return response; });
+    const result = await run();
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ aiSiteEnhanced: false });
   });
 });

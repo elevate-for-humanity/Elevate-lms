@@ -4,6 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
+import { cleanupRemainingPortalFixtures } from './qa-remaining-portal-cleanup.mjs';
 
 const action = process.argv[2] || 'provision';
 const statePath =
@@ -58,6 +59,7 @@ async function provision() {
   const tenantId = anchorResult.data.tenant_id;
   const state = { runId, users: [] };
   try {
+    await writePrivateQaState(statePath, state);
     for (const [kind, role, label] of roles) {
       const email = `${marker}-${kind}@qa.invalid`;
       const pass = password();
@@ -70,6 +72,9 @@ async function provision() {
         runId,
         label: `create ${kind} auth user`,
       });
+      const fixture = { id: user.id, kind, role, email, password: pass };
+      state.users.push(fixture);
+      await writePrivateQaState(statePath, state);
       const profile = await db.from('profiles').upsert(
         {
           id: user.id,
@@ -83,12 +88,11 @@ async function provision() {
         { onConflict: 'id' },
       );
       if (profile.error) throw new Error(`profile ${kind}: ${profile.error.message}`);
-      const fixture = { id: user.id, kind, role, email, password: pass };
-      state.users.push(fixture);
       if (kind === 'employer') {
         fixture.employerId = randomUUID();
         fixture.documentId = randomUUID();
         fixture.objectPath = `${user.id}/qa/${runId}.pdf`;
+        await writePrivateQaState(statePath, state);
         const employer = await db
           .from('employers')
           .insert({
@@ -146,6 +150,7 @@ async function provision() {
       }
       if (kind === 'case-manager') {
         fixture.applicationId = randomUUID();
+        await writePrivateQaState(statePath, state);
         const program = await db
           .from('programs')
           .select('id,slug')
@@ -217,71 +222,9 @@ async function cleanup() {
   try {
     state = JSON.parse(await readFile(statePath, 'utf8'));
   } catch {
-    console.log('No remaining portal QA state file found; nothing to clean.');
-    return;
+    throw new Error('QA cleanup state missing or unreadable: reconcile exact-run fixtures before certifying teardown');
   }
-  // Derived tables may not exist in the isolated QA project (minimal
-  // schema). A missing table means no derived rows could have been
-  // created there, so "table does not exist" is ignored; every other
-  // error still fails cleanup.
-  const isMissingTableError = (error) => {
-    const code = String(error?.code || '');
-    const message = String(error?.message || '');
-    return code === 'PGRST205' || /could not find the table|relation .* does not exist|42P01/i.test(message);
-  };
-  const deleteDerived = async (promise, label) => {
-    const { error } = await promise;
-    if (error && !isMissingTableError(error)) throw new Error(`QA cleanup ${label}: ${error.message}`);
-  };
-  const assertDerivedGone = async (promise, label) => {
-    const { data, error } = await promise;
-    if (error) {
-      if (isMissingTableError(error)) return;
-      throw new Error(`QA cleanup verify ${label}: ${error.message}`);
-    }
-    if ((data || []).length) throw new Error(`QA cleanup incomplete: ${label}`);
-  };
-  for (const user of state.users || []) {
-    if (user.kind === 'employer') {
-      if (user.documentId)
-        await db.from('documents').delete().eq('id', user.documentId).eq('user_id', user.id);
-      if (user.objectPath) await db.storage.from('documents').remove([user.objectPath]);
-      if (user.employerId) {
-        await db
-          .from('employer_onboarding_progress')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('employer_id', user.employerId);
-        await db.from('employer_onboarding').delete().eq('employer_id', user.employerId);
-        await db.from('employers').delete().eq('id', user.employerId).eq('owner_user_id', user.id);
-      }
-    }
-    if (user.kind === 'case-manager') {
-      const assignments = await db.from('case_manager_assignments').delete().eq('case_manager_id', user.id);
-      if (assignments.error)
-        throw new Error(`case manager assignment cleanup: ${assignments.error.message}`);
-      if (user.applicationId) {
-        const application = await db.from('applications').delete().eq('id', user.applicationId);
-        if (application.error)
-          throw new Error(`case manager application cleanup: ${application.error.message}`);
-        // The submitted application enqueues a platform event; remove it
-        // so no downstream consumer acts on a disposable application.
-        await deleteDerived(db.from('platform_events').delete()
-          .eq('event_type', 'application.submitted').eq('subject_type', 'application')
-          .eq('subject_id', user.applicationId), 'delete application platform event');
-        await assertDerivedGone(db.from('platform_events').select('id')
-          .eq('event_type', 'application.submitted').eq('subject_type', 'application')
-          .eq('subject_id', user.applicationId).limit(1), 'application platform event');
-      }
-      const manager = await db.from('case_managers').delete().eq('id', user.id);
-      if (manager.error)
-        throw new Error(`case manager cleanup: ${manager.error.message}`);
-    }
-    await db.from('profiles').delete().eq('id', user.id);
-    const removed = await db.auth.admin.deleteUser(user.id, true);
-    if (removed.error && !/not found/i.test(removed.error.message))
-      console.error(`soft-delete ${user.kind}: ${removed.error.message}`);
-  }
+  await cleanupRemainingPortalFixtures({ db, state, runId, isolatedQa: qaHostname === 'isdgjcdabhxxozarmxta.supabase.co' });
   console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId }));
 }
 

@@ -1,6 +1,7 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import { siteUrls } from '@/lib/utils/site-urls';
 export function StoreSignIn({returnPath}:{returnPath:string}) {
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
@@ -26,6 +27,7 @@ export function StoreSignIn({returnPath}:{returnPath:string}) {
         {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-60">{busy?'Signing in…':'Sign in'}</button>
       </form>
+      <p className="mt-5 text-sm text-slate-700">New to Elevate? <Link href={`${siteUrls.app}/signup?redirect=${encodeURIComponent(`https://store.elevateforhumanity.org${returnPath}`)}`} className="font-semibold text-blue-700 underline">Create an account</Link></p>
       <Link href="/forgot-password" className="mt-5 inline-block text-sm font-semibold text-blue-700">Reset your password</Link>
     </section>
   </main>;

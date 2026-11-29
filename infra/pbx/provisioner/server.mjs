@@ -17,11 +17,11 @@ const LEASE_MS = 10 * 60 * 1000;
 const CALL_ALERT_URL = 'https://admin.elevateforhumanity.org/api/internal/phone/call-alert';
 // Ring window for a routed call whose extension has no registered device:
 // the subroutine fires the call-wake hook once, then re-scans for a contact
-// every WAKE_WAIT_SECONDS. 20 tries x 2s keeps the caller ringing for ~40s
+// every WAKE_WAIT_SECONDS. 6 tries x 2s keeps the caller ringing for ~12s
 // (inside the call-alert endpoint's 60s freshness window) before the call
 // falls through to the existing unavailable/voicemail path.
 const WAKE_WAIT_SECONDS = 2;
-const WAKE_MAX_TRIES = 20;
+const WAKE_MAX_TRIES = 6;
 // The wake hook embeds the provisioning token in a generated config file
 // (0640, alongside the SIP credentials it already holds). Only a token free
 // of shell- and dialplan-significant characters may be embedded; anything

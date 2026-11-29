@@ -2,6 +2,7 @@ import 'server-only';
 
 import { fetchTwilioWithAuthFallback, twilioAccountSid, twilioAuthorization } from './twilio';
 import { derivePhoneDevicePresence } from './availability';
+import { ADMIN_FORWARDING_NUMBER } from './forwarding-policy';
 import { usesGooglePhoneBindings } from './runtime-authority';
 import {
   READINESS_FRESH_MS,
@@ -240,6 +241,104 @@ async function probePbxRegistrations(
   );
 }
 
+/**
+ * Administrator cell forwarding, from evidence only. The saved flag on
+ * the administrator's extension row is configuration, not activation:
+ * activation is proven by the receipt the PBX configuration run writes
+ * to phone_systems after it renders the operator route from these same
+ * settings and reads the live dialplan back. The receipt must name the
+ * currently configured administrator extension, show the cellular leg
+ * present, and post-date the last change to the saved setting —
+ * otherwise the PBX state may predate the setting and the status stays
+ * `unknown`, never `pass`.
+ */
+async function probeForwarding(
+  db: any,
+  deps: ProbeDeps,
+): Promise<PhoneReadinessCheck> {
+  const now = deps.now ?? new Date();
+  const observedAt = now.toISOString();
+  const { data: system, error: systemError } = await db
+    .from('phone_systems')
+    .select(
+      'id, tenant_id, admin_extension, forwarding_activation_admin_extension, forwarding_activation_cellular, forwarding_activation_verified_at',
+    )
+    .eq('status', 'active')
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (systemError || !system) {
+    return readinessCheck(
+      'forwarding',
+      'unknown',
+      'Forwarding status could not be read.',
+      observedAt,
+    );
+  }
+  const admin = system.admin_extension;
+  if (system.tenant_id !== null || !admin) {
+    return readinessCheck(
+      'forwarding',
+      'not_configured',
+      'No administrator extension is configured on the phone system.',
+      observedAt,
+    );
+  }
+  const { data: row, error: rowError } = await db
+    .from('communication_extensions')
+    .select(
+      'enabled, admin_external_fallback, external_fallback_number, updated_at, communication_workspaces!inner(phone_system_id)',
+    )
+    .eq('extension', admin)
+    .eq('communication_workspaces.phone_system_id', system.id)
+    .maybeSingle();
+  if (rowError || !row || row.enabled !== true) {
+    return readinessCheck(
+      'forwarding',
+      'not_configured',
+      `Administrator extension ${admin} is not set up.`,
+      observedAt,
+    );
+  }
+  if (row.admin_external_fallback !== true) {
+    return readinessCheck(
+      'forwarding',
+      'not_configured',
+      `Cell forwarding is off for the administrator extension (${admin}).`,
+      observedAt,
+    );
+  }
+  if (row.external_fallback_number !== ADMIN_FORWARDING_NUMBER) {
+    return readinessCheck(
+      'forwarding',
+      'fail',
+      'Forwarding is switched on but the destination is not the approved administrator number.',
+      observedAt,
+    );
+  }
+  const receiptAt = Date.parse(system.forwarding_activation_verified_at ?? '');
+  const settingsChangedAt = Date.parse(row.updated_at ?? '');
+  const receiptMatches =
+    system.forwarding_activation_admin_extension === admin &&
+    system.forwarding_activation_cellular === true &&
+    Number.isFinite(receiptAt) &&
+    (!Number.isFinite(settingsChangedAt) || receiptAt >= settingsChangedAt);
+  if (receiptMatches) {
+    return readinessCheck(
+      'forwarding',
+      'pass',
+      `Forwarding to the approved administrator number was verified in the live PBX route readback at ${system.forwarding_activation_verified_at}.`,
+      observedAt,
+    );
+  }
+  return readinessCheck(
+    'forwarding',
+    'unknown',
+    'Forwarding is saved in settings, but PBX activation has not been verified since the last settings change. The phone configuration run applies it and records the verification.',
+    observedAt,
+  );
+}
+
 async function probeCallHistory(db: any, deps: ProbeDeps): Promise<PhoneReadinessCheck> {
   const now = deps.now ?? new Date();
   const observedAt = now.toISOString();
@@ -279,6 +378,7 @@ export async function probePhoneReadiness(
     Promise.resolve(probePbxConfig(deps)),
     probePbxRegistrations(db, deps),
     probeCallHistory(db, deps),
+    probeForwarding(db, deps),
   ]);
   const checks: PhoneReadinessCheck[] = [];
   for (const result of settled) {

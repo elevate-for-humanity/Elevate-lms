@@ -31,6 +31,11 @@ def preflight():
  active=cli('core show channels count')
  idle=all(re.search(r'^0 active '+kind+r's?\s*$',active,re.M) for kind in ['call','channel'])
  operator=cli('dialplan show 0@internal');fallback=cli('dialplan show s@elevate-operator');generated=cli('dialplan show 0@elevate-pwa-extensions')
+ # The administrator extension is whatever the live operator route dials —
+ # it follows phone_systems.admin_extension ('100' in production), so the
+ # route checks must derive it from the readback, never assume '0'.
+ admin_match=re.search(r'Gosub\(elevate-pwa-extensions,(\d+),1\)',fallback)
+ admin_extension=admin_match.group(1) if admin_match else None
  targets=set(re.findall(r'PJSIP_DIAL_CONTACTS\((pwa-[a-f0-9]{40})\)',generated))
  contacts=sum(len(re.findall(r'^\s*Contact:\s+\S+',cli('pjsip show aor '+endpoint),re.M)) for endpoint in targets)
  journal=run(['journalctl','-u','elevate-voicemail-worker.service','--since','30 minutes ago','--no-pager','-o','cat'])
@@ -41,8 +46,9 @@ def preflight():
  return {'phoneAcceptancePreflight':True,'callsPlaced':0,'messagesSent':0,'idle':idle,
   'gatewayARIApplicationRegistered':paris_application_registered(),
   'operatorEntryVerified':'Gosub(elevate-operator,s,1)' in operator,
-  'operatorDeviceRouteVerified':'Gosub(elevate-pwa-extensions,0,1)' in fallback,
-  'operatorVoicemailFallbackVerified':'VoiceMail(0@elevate,u)' in fallback,
+  'operatorAdminExtension':admin_extension,
+  'operatorDeviceRouteVerified':bool(admin_extension),
+  'operatorVoicemailFallbackVerified':bool(admin_extension) and ('VoiceMail('+admin_extension+'@elevate,u)' in fallback),
   'adminCellularFallbackConfigured':'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))' in fallback,
   'adminBrandCallerIdConfigured':'CALLERID(name)=Elevate for Humanity' in fallback,
   'operatorRegisteredContacts':contacts,'operatorLeasedEndpointCount':len(targets),

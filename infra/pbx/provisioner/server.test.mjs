@@ -69,6 +69,7 @@ async function fixture(t, options = {}) {
   const service = createProvisioner(config, {
     now: () => clock,
     writeFailure: line => failures.push(line),
+    markDevicesStale: options.markDevicesStale,
     wait: async () => { waits++; },
     fetch: async url => ({ ok: true, json: async () => {
       if (String(url).includes('phone_webrtc_devices')) return [{ id: 'fixture' }];
@@ -422,6 +423,21 @@ test('a policy-only admin extension anchors the operator alias', () => {
   const adminPolicy = { ...policy, extension: '101', adminExtension: '101' };
   const config = renderConfiguration([], { extensionPolicies: [adminPolicy] });
   assert.ok(config.dialplan.includes('exten => 0,1,Gosub(elevate-pwa-extensions,101,1)'));
+});
+
+test('expired device leases reconcile stored presence exactly once', async t => {
+  const marked = [];
+  const f = await fixture(t, { markDevicesStale: async endpoints => { marked.push(...endpoints); } });
+  assert.equal((await f.request()).status, 200);
+  // A live lease is never marked stale.
+  await f.service.reconcile();
+  assert.deepEqual(marked, []);
+  f.expire();
+  await f.service.pruneExpired();
+  assert.deepEqual(marked, [endpoint]);
+  // Repeated cycles do not re-mark the same endpoint for the same expiry.
+  await f.service.reconcile();
+  assert.deepEqual(marked, [endpoint]);
 });
 
 test('a rollback whose first reload fails transiently recovers without quarantining', async t => {

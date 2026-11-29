@@ -100,7 +100,7 @@ export default function AvatarGuide({
         className="fixed top-20 right-4 z-50 flex items-center gap-2 bg-brand-orange-600 hover:bg-brand-orange-700 text-white px-4 py-2 rounded-full shadow-lg transition-all hover:scale-105"
       >
         <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-white">
-          <Image sizes="100vw" src={avatarImage} alt={avatarName} width={32} height={32} className="object-cover" />
+          <Image sizes="32px" src={avatarImage} alt={avatarName} width={32} height={32} className="object-cover" />
         </div>
         <span className="text-sm font-medium">Need Help?</span>
       </button>
@@ -114,7 +114,7 @@ export default function AvatarGuide({
           <div className="flex-shrink-0">
             <div className="relative">
               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-4 border-brand-orange-500 shadow-lg">
-                <Image sizes="100vw" src={avatarImage} alt={avatarName} width={96} height={96} className="object-cover w-full h-full" />
+                <Image sizes="(max-width: 640px) 80px, 96px" src={avatarImage} alt={avatarName} width={96} height={96} className="object-cover w-full h-full" />
               </div>
               {isTyping && (
                 <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-brand-green-500 rounded-full border-2 border-white flex items-center justify-center">

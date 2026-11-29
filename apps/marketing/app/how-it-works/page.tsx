@@ -123,7 +123,7 @@ export default function HowItWorksPage() {
                     src={item.image}
                     alt={item.title}
                     fill
-                    sizes="100vw"
+                    sizes="(max-width: 640px) 100vw, 256px"
                     quality={90}
                     className="object-cover"
                   />

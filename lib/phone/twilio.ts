@@ -11,15 +11,64 @@ export function twilioAccountSid() {
   return account;
 }
 
-export function twilioAuthorization() {
-  const account = twilioAccountSid();
+function basicAuthorization(user: string, secret: string) {
+  return 'Basic ' + Buffer.from(`${user}:${secret}`).toString('base64');
+}
+
+function twilioApiKeyPair(): { key: string; secret: string } | null {
   const key = process.env.TWILIO_API_KEY_SID?.trim();
   const secret = process.env.TWILIO_API_KEY_SECRET?.trim();
+  return key && secret && /^SK[a-f0-9]{32}$/i.test(key) ? { key, secret } : null;
+}
+
+export function twilioAuthorization() {
+  const account = twilioAccountSid();
+  const pair = twilioApiKeyPair();
   const token = process.env.TWILIO_AUTH_TOKEN?.trim();
-  if (key && secret && /^SK[a-f0-9]{32}$/i.test(key))
-    return 'Basic ' + Buffer.from(`${key}:${secret}`).toString('base64');
+  if (pair) return basicAuthorization(pair.key, pair.secret);
   if (!token) throw Error('Twilio messaging credentials are unavailable.');
-  return 'Basic ' + Buffer.from(`${account}:${token}`).toString('base64');
+  return basicAuthorization(account, token);
+}
+
+/**
+ * The fallback credential: account SID + auth token. Non-null only when the
+ * primary authorization is the API-key pair and a distinct auth token is
+ * configured — when the token already is the primary credential there is
+ * nothing to fall back to. Credential values are never logged or returned.
+ */
+export function twilioFallbackAuthorization(): string | null {
+  if (!twilioApiKeyPair()) return null;
+  const token = process.env.TWILIO_AUTH_TOKEN?.trim();
+  if (!token) return null;
+  return basicAuthorization(twilioAccountSid(), token);
+}
+
+/**
+ * One Twilio API request with credential fallback. The API-key pair is a
+ * shadow credential: when Twilio rejects it with 401 (revoked, rotated, or
+ * wrong account) the request is retried exactly once with the account auth
+ * token, which is the credential that verifies inbound webhook signatures.
+ * Any other response — success or failure — is returned as-is, so ambiguous
+ * outcomes (e.g. an accepted-but-unparseable send) are never retried.
+ */
+export async function fetchTwilioWithAuthFallback(
+  url: string,
+  init: RequestInit,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ response: Response; usedAuthFallback: boolean }> {
+  const headers = (init.headers ?? {}) as Record<string, string>;
+  const response = await fetchFn(url, {
+    ...init,
+    headers: { ...headers, Authorization: twilioAuthorization() },
+  });
+  if (response.status !== 401) return { response, usedAuthFallback: false };
+  const fallback = twilioFallbackAuthorization();
+  if (!fallback) return { response, usedAuthFallback: false };
+  const retry = await fetchFn(url, {
+    ...init,
+    headers: { ...headers, Authorization: fallback },
+  });
+  return { response: retry, usedAuthFallback: true };
 }
 
 export function validTwilioSignature(token: string, url: string, params: URLSearchParams, signature: string) {
@@ -46,10 +95,13 @@ export async function sendTwilioMessage(input: { from: string; to: string; body:
   if (messagingServiceSid && /^MG[a-f0-9]{32}$/i.test(messagingServiceSid))
     params.set('MessagingServiceSid', messagingServiceSid);
   for (const url of input.mediaUrls || []) params.append('MediaUrl', url);
-  const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${twilioAccountSid()}/Messages.json`, {
-    method: 'POST', headers: { Authorization: twilioAuthorization(), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: params.toString(), redirect: 'error', signal: AbortSignal.timeout(15000),
-  });
+  const { response } = await fetchTwilioWithAuthFallback(
+    `https://api.twilio.com/2010-04-01/Accounts/${twilioAccountSid()}/Messages.json`,
+    {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(), redirect: 'error', signal: AbortSignal.timeout(15000),
+    },
+  );
   const result = await response.json().catch(() => null);
   if (!response.ok || !/^(?:SM|MM)[a-f0-9]{32}$/i.test(result?.sid || ''))
     throw Error('Twilio did not confirm message acceptance.');

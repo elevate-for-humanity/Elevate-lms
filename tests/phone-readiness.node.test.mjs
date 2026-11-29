@@ -79,6 +79,23 @@ test('call test is never inferred: ready without it says so in plain language', 
   );
 });
 
+test('voice route is informational: never listed as a failure in the banner', () => {
+  const checks = allPassChecks();
+  checks[0] = readinessCheck('twilio_account', 'fail', 'Twilio rejected the account credentials (401).', fresh);
+  // Even in its old hard-coded not_configured form the voice check must not
+  // appear in the failure list: inbound voice is SIP-trunk by design.
+  const summary = summarizePhoneReadiness(evaluatePhoneReadiness(checks, NOW), NOW);
+  assert.match(summary, /Twilio account authentication/);
+  assert.doesNotMatch(summary, /Inbound voice route/);
+  assert.doesNotMatch(summary, /voice webhook/i);
+  const infoChecks = allPassChecks();
+  infoChecks[0] = readinessCheck('twilio_account', 'fail', 'Twilio rejected the account credentials (401).', fresh);
+  infoChecks[7] = readinessCheck('voice_webhook', 'info', 'Inbound voice arrives by SIP trunk to the PBX by design.', fresh);
+  assert.equal(infoChecks[7].label, 'Inbound voice route: SIP trunk (not observable here)');
+  const infoSummary = summarizePhoneReadiness(evaluatePhoneReadiness(infoChecks, NOW), NOW);
+  assert.doesNotMatch(infoSummary, /Inbound voice route/);
+});
+
 test('no readiness at all reads as unverified, never as ready', () => {
   assert.match(summarizePhoneReadiness(null), /unverified/);
   assert.equal(evaluatePhoneReadiness([], NOW).ready, false);

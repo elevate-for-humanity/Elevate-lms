@@ -36,6 +36,7 @@ export default async function HealthcareProgramPage({
             alt="Healthcare training"
             width={1200}
             height={500}
+            sizes="(max-width: 1024px) calc(100vw - 32px), 992px"
             className="mt-8 h-64 w-full rounded-2xl object-cover"
           />
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { hero as heroTokens } from '@/lib/page-design-tokens';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -22,11 +23,12 @@ export default function CosmetologyApprenticeshipClient({ program: p, enrollment
     <div className="min-h-screen bg-slate-50">
       {/* Hero image — no text overlay per design standard */}
       <div className={`${heroTokens.imageWrap} w-full overflow-hidden`}>
-        {/* IMAGE-CONTRACT: allow raw img because legacy markup */}
-        <img
+        <Image
           src="/images/pages/cosmetology-apprenticeship-hero.webp"
           alt="Cosmetology apprenticeship students working in a licensed Indiana salon"
-          className="w-full h-full object-cover"
+          fill
+          sizes="100vw"
+          className="object-cover"
         />
       </div>
 

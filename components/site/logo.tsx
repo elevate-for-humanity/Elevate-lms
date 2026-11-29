@@ -15,7 +15,7 @@ export function SiteLogo({ className }: SiteLogoProps) {
         width={96}
         height={96}
         priority
-        className="h-10 w-auto" sizes="(max-width: 768px) 100vw, 50vw"
+        className="h-10 w-auto" sizes="40px"
       />
     </Link>
   );

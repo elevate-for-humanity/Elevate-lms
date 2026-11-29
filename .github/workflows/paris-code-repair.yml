@@ -47,6 +47,7 @@ env:
   PARIS_VALIDATION_HEAP_MB: ${{ vars.PARIS_VALIDATION_HEAP_MB }}
   PARIS_REPAIR_BUDGET_MINUTES: ${{ vars.PARIS_REPAIR_BUDGET_MINUTES }}
   PARIS_REPAIR_MAX_TURNS: ${{ vars.PARIS_REPAIR_MAX_TURNS }}
+  PARIS_REPAIR_MAX_GENERATIONS: ${{ vars.PARIS_REPAIR_MAX_GENERATIONS }}
 # Monitor observations are coalescible; explicit per-repair dispatches are not.
 # Keep the protected source-release transaction serialized by its durable
 # active-repair DB claim, while leaving a fresh monitor runnable during
@@ -286,9 +287,21 @@ jobs:
             return token
           # OpenHands is asynchronous. Poll its SAME durable task, with a
           # bounded wait; never start another conversation after ambiguity.
-          # Internal planner continuations are capped by PARIS_REPAIR_MAX_TURNS.
+          # Internal planner continuations are capped per generation by
+          # PARIS_REPAIR_MAX_TURNS. When the planner replans, the archived
+          # generation's turns must not spend the fresh generation's budget:
+          # the Admin response turn counter restarts with each generation, so
+          # a non-increasing turn marks a new generation and resets the count.
+          # A hard attempt-wide ceiling of PARIS_REPAIR_MAX_TURNS x
+          # PARIS_REPAIR_MAX_GENERATIONS still bounds the total continuations
+          # one prepare may consume, so a replan loop terminates.
           deadline=time.monotonic()+required_int('PARIS_REPAIR_BUDGET_MINUTES',1440)*60
-          internal_turns=0
+          max_turns=required_int('PARIS_REPAIR_MAX_TURNS',1000)
+          max_total_turns=max_turns*required_int('PARIS_REPAIR_MAX_GENERATIONS',10)
+          generation=1
+          generation_turns=0
+          total_turns=0
+          last_turn=None
           while time.monotonic()<deadline:
             # A planner continuation can outlive the initial five-minute JWT.
             # Renew authority before every mutation; never replay an ambiguous POST.
@@ -313,8 +326,16 @@ jobs:
                 print('Waiting for tracked OpenHands task',result.get('taskId'),flush=True)
                 time.sleep(min(required_int('PARIS_OPENHANDS_POLL_SECONDS',300),max(0,deadline-time.monotonic())))
               else:
-                internal_turns+=1
-                if internal_turns>=required_int('PARIS_REPAIR_MAX_TURNS',1000)+1: raise SystemExit('PARIS planner exceeded its bounded continuation limit')
+                turn=result.get('turn')
+                if isinstance(turn,int) and not isinstance(turn,bool) and last_turn is not None and turn<=last_turn:
+                  generation+=1
+                  generation_turns=0
+                  print('PARIS planner replanned: generation',generation,'begins; per-generation continuation budget reset (attempt continuations so far:',total_turns,'of',max_total_turns,')',flush=True)
+                if isinstance(turn,int) and not isinstance(turn,bool): last_turn=turn
+                generation_turns+=1
+                total_turns+=1
+                if generation_turns>=max_turns+1: raise SystemExit('PARIS planner exceeded its bounded per-generation continuation limit')
+                if total_turns>=max_total_turns+1: raise SystemExit('PARIS planner exceeded its bounded attempt continuation limit')
                 print('Saved PARIS planner turn',result.get('turn'),flush=True)
               continue
             break
@@ -459,7 +480,7 @@ jobs:
     needs: [monitor, prepare, validate, publish, report]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:
       - name: Classify this run honestly
         env:

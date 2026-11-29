@@ -13,7 +13,7 @@ export default function HostShopOnboardingProfile({ shop }: { shop: OnboardingSh
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-rose-200">
             {isDbo ? 'Indianapolis · Cosmetology' : 'Elevate for Humanity · Host Shop network'}
           </p>
-          {shop.logo && <Image src={shop.logo} alt={shop.name} width={112} height={112} className="mt-4 h-24 w-24 object-contain" />}
+          {shop.logo && <Image src={shop.logo} alt={shop.name} width={112} height={112} sizes="96px" className="mt-4 h-24 w-24 object-contain" />}
           <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-6xl">{shop.name}</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-200">
             {shop.businessDescription || (isDbo
@@ -35,7 +35,7 @@ export default function HostShopOnboardingProfile({ shop }: { shop: OnboardingSh
             <figure>
               <div className="relative aspect-[475/295] overflow-hidden rounded-xl">
                 {/* Show the interior panel of the archived 800 × 600 portfolio. */}
-                <Image src={shop.portfolio} width={800} height={600} alt={`Barber chairs and workstations inside ${shop.name}`} className="absolute bottom-0 right-0 h-auto w-[168.42%] max-w-none" />
+                <Image src={shop.portfolio} width={800} height={600} sizes="(max-width: 1024px) 168vw, 1120px" alt={`Barber chairs and workstations inside ${shop.name}`} className="absolute bottom-0 right-0 h-auto w-[168.42%] max-w-none" />
               </div>
               <figcaption className="mt-3 text-sm text-slate-600">
                 Shop interior from the published portfolio. <a href={shop.source} className="font-semibold underline" target="_blank" rel="noopener noreferrer">View the shop’s photo listing</a>

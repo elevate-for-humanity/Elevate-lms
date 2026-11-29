@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { loadProgramForPage } from '@/lib/programs/load-program-page';
 import ProgramDetailPage from '@/components/programs/ProgramDetailPage';
 import heroBanners from '@/content/heroBanners';
@@ -18,9 +19,13 @@ export default async function CdlTrainingPage() {
         banner={banner}
         heroOverride={
           <section key="cdl-hero" className="relative overflow-hidden bg-sky-100">
-            <img
+            <Image
               src="/images/cdl-partner/road.jpg"
               alt="Commercial tractor-trailer on the open road"
+              width={1900}
+              height={1267}
+              sizes="100vw"
+              loading="eager"
               className="h-64 w-full object-cover sm:h-96 lg:h-[520px]"
             />
             <div className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
@@ -44,9 +49,12 @@ export default async function CdlTrainingPage() {
         visualContent={
           <section key="cdl-visual-content" className="bg-white px-5 py-10">
             <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2 md:items-center">
-              <img
+              <Image
                 src="/images/cdl-partner/training.jpg"
                 alt="Commercial trucks representing the CDL training pathway"
+                width={600}
+                height={397}
+                sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1152px) 50vw, 540px"
                 className="aspect-[3/2] w-full rounded-3xl object-cover"
                 loading="lazy"
               />

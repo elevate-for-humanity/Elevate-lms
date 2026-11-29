@@ -168,8 +168,16 @@ export async function prepareParisRepair(id:string,runId:number){
    if(priorRef.object?.sha!==priorCheckpoint.headSha)throw Error('PARIS_REPAIR_CHECKPOINT_BRANCH_CHANGED');
    // Only a newly admitted attempt may replan. Keep the complete previous
    // checkpoint in history; never reset attempts or discard committed work.
+   // Record how far the archived generation's inspection drifted off its
+   // discovered-file set, so a wasted generation is visible in the ledger
+   // rather than only in workflow logs.
+   const priorInspections=Array.isArray(priorCheckpoint.inspectionHistory)?priorCheckpoint.inspectionHistory:[];
+   const discovered=new Set((Array.isArray(priorCheckpoint.discoveredFiles)?priorCheckpoint.discoveredFiles:[]).map(path=>String(path).toLowerCase()));
+   const offDiscovered=priorInspections.filter(key=>{const match=/^(?:read|list):(.+)$/.exec(String(key));return match&&!discovered.has(match[1]);}).length;
+   const redirected=(Array.isArray(priorCheckpoint.observations)?priorCheckpoint.observations:[]).filter(value=>typeof value==='string'&&value.startsWith('INSPECTION REDIRECTED')).length;
    const history=[...(claimed.attempt_history??[]),{event:'unmodified-planner-generation-rebased',
-    at:new Date().toISOString(),attempt:claimed.attempt_count,checkpoint:candidate.checkpoint}];
+    at:new Date().toISOString(),attempt:claimed.attempt_count,checkpoint:candidate.checkpoint,
+    inspectionDrift:{inspected:priorInspections.length,offDiscovered,redirected}}];
    const archived=await db.from('paris_code_repairs').update({candidate:null,attempt_history:history,
     updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching')
     .eq('attempt_count',claimed.attempt_count).select('id').maybeSingle();

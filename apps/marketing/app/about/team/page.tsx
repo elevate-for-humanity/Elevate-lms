@@ -74,7 +74,7 @@ export default async function TeamPage() {
                   width={400}
                   height={400}
                   className="aspect-[4/5] w-full object-cover object-top"
-                  sizes="(max-width: 768px) 100vw, 50vw"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 368px"
                 />
               )}
               <div className="p-5">

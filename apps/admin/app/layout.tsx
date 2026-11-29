@@ -97,7 +97,7 @@ export default async function AdminGroupLayout({ children }: { children: React.R
         <I18nProvider>
           <Suspense fallback={<main className="min-h-dvh min-w-0">{children}</main>}>
             <DashboardReadingSupport>
-              <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox}>{phoneApp ? null : <CloudBudgetNotice />}{children}{phoneInstall ? null : mailApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
+              <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox} notices={<CloudBudgetNotice />}>{children}{phoneInstall ? null : mailApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
             </DashboardReadingSupport>
           </Suspense>
         </I18nProvider>

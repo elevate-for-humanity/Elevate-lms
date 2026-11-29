@@ -103,7 +103,7 @@ Defects and corrections: audit.md.
 97:         <I18nProvider>
 98:           <Suspense fallback={<main className="min-h-dvh min-w-0">{children}</main>}>
 99:             <DashboardReadingSupport>
-100:               <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox}>{phoneApp ? null : <CloudBudgetNotice />}{children}{phoneInstall ? null : mailApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
+100:               <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox} notices={<CloudBudgetNotice />}>{children}{phoneInstall ? null : mailApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
 101:             </DashboardReadingSupport>
 102:           </Suspense>
 103:         </I18nProvider>

@@ -13,10 +13,12 @@ export function AdminApplicationChrome({
   children,
   navSections,
   staffInbox = false,
+  notices,
 }: {
   children: React.ReactNode;
   navSections: NavSection[];
   staffInbox?: boolean;
+  notices?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -77,6 +79,7 @@ export function AdminApplicationChrome({
           : 'min-h-dvh min-w-0 overflow-x-clip bg-slate-50'
       }
     >
+      {!studioOwnsViewport ? notices : null}
       {/* Studio keeps these live notices inside its own navigation so they do
           not subtract height from the full-viewport conversation workspace. */}
       {!studioOwnsViewport ? <CommunicationTodos inboxPath="/phone/email" /> : null}

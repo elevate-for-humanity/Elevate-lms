@@ -21,72 +21,73 @@ Defects and corrections: audit.md.
 15: function active(pathname: string, href: string) {	15:
 16:   if (href === '/dashboard') return pathname === href;	16: export function PhoneAppShell({ children }: { children: ReactNode }) {
 17:   if (href === '/studio') return pathname === href;	17:   const pathname = usePathname();
-18:   return pathname === href || pathname.startsWith(`${href}/`);	18:   const install = pathname === '/phone/install';
-19: }	19:   return (
-20: 	20:     <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
-21: export function AdminMobileDock() {	21:       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-22:   const pathname = usePathname();	22:         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-23: 	23:           <Link
-24:   return (	24:             href="/phone/dial-pad"
-25:     <nav	25:             className="inline-flex min-h-11 items-center gap-3 font-extrabold text-blue-950"
-26:       aria-label="Mobile admin navigation"	26:           >
-27:       className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur lg:hidden"	27:             <Phone className="h-6 w-6" aria-hidden="true" />
-28:     >	28:             <span>
-29:       <div className="grid min-h-16 grid-cols-5">	29:               Elevate Phone
-30:         {ITEMS.map(({ label, href, icon: Icon }) => {	30:               <span className="block text-xs font-medium text-slate-600">(463) 240-1404</span>
-31:           const selected = active(pathname, href);	31:             </span>
-32:           return (	32:           </Link>
-33:             <Link	33:           {!install && (
-34:               key={href}	34:             <nav
-35:               href={href}	35:               aria-label="Phone tools"
-36:               aria-current={selected ? 'page' : undefined}	36:               className="flex flex-wrap gap-3 text-sm font-bold text-blue-900"
-37:               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-bold ${selected ? 'text-brand-red-700' : 'text-slate-600'}`}	37:             >
-38:             >	38:               <Link
-39:               <Icon className="h-5 w-5" aria-hidden="true" />	39:                 className="inline-flex min-h-11 items-center"
-40:               <span className="truncate">{label}</span>	40:                 href="/phone/dial-pad#phone-voicemail"
-41:             </Link>	41:               >
-42:           );	42:                 Voicemail
-43:         })}	43:               </Link>
-44:       </div>	44:               <Link
-45:     </nav>	45:                 className="inline-flex min-h-11 items-center"
-46:   );	46:                 href="/phone/dial-pad#incoming-call-alert-mode"
-47: }	47:               >
-	48:                 Ringer
-	49:               </Link>
-	50:               <Link className="inline-flex min-h-11 items-center" href="/dashboard">
-	51:                 Admin
-	52:               </Link>
-	53:             </nav>
-	54:           )}
-	55:         </div>
-	56:       </header>
-	57:       <div className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}>
-	58:         {children}
-	59:       </div>
-	60:       {!install && (
-	61:         <nav
-	62:           aria-label="Phone app navigation"
-	63:           className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-lg"
-	64:         >
-	65:           <div className="mx-auto grid min-h-16 max-w-3xl grid-cols-5">
-	66:             {tabs.map(({ label, href, icon: Icon }) => {
-	67:               const selected =
-	68:                 pathname === href || (href !== '/phone' && pathname.startsWith(`${href}/`));
-	69:               return (
-	70:                 <Link
-	71:                   key={href}
-	72:                   href={href}
-	73:                   aria-current={selected ? 'page' : undefined}
-	74:                   className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${selected ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`}
-	75:                 >
-	76:                   <Icon className="h-5 w-5" aria-hidden="true" />
-	77:                   <span>{label}</span>
-	78:                 </Link>
-	79:               );
-	80:             })}
-	81:           </div>
-	82:         </nav>
-	83:       )}
-	84:     </div>
-	85:   );
-	86: }
+18:   return pathname === href || pathname.startsWith(`${href}/`);	18:   const HomeLink = pathname === '/phone/install' ? 'a' : Link;
+19: }	19:   const install = pathname === '/phone/install';
+20: 	20:   return (
+21: export function AdminMobileDock() {	21:     <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
+22:   const pathname = usePathname();	22:       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+23: 	23:         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+24:   return (	24:           <HomeLink
+25:     <nav	25:             href="/phone/dial-pad"
+26:       aria-label="Mobile admin navigation"	26:             className="inline-flex min-h-11 items-center gap-3 font-extrabold text-blue-950"
+27:       className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur lg:hidden"	27:           >
+28:     >	28:             <Phone className="h-6 w-6" aria-hidden="true" />
+29:       <div className="grid min-h-16 grid-cols-5">	29:             <span>
+30:         {ITEMS.map(({ label, href, icon: Icon }) => {	30:               Elevate Phone
+31:           const selected = active(pathname, href);	31:               <span className="block text-xs font-medium text-slate-600">(463) 240-1404</span>
+32:           return (	32:             </span>
+33:             <Link	33:           </HomeLink>
+34:               key={href}	34:           {!install && (
+35:               href={href}	35:             <nav
+36:               aria-current={selected ? 'page' : undefined}	36:               aria-label="Phone tools"
+37:               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-bold ${selected ? 'text-brand-red-700' : 'text-slate-600'}`}	37:               className="flex flex-wrap gap-3 text-sm font-bold text-blue-900"
+38:             >	38:             >
+39:               <Icon className="h-5 w-5" aria-hidden="true" />	39:               <Link
+40:               <span className="truncate">{label}</span>	40:                 className="inline-flex min-h-11 items-center"
+41:             </Link>	41:                 href="/phone/dial-pad#phone-voicemail"
+42:           );	42:               >
+43:         })}	43:                 Voicemail
+44:       </div>	44:               </Link>
+45:     </nav>	45:               <Link
+46:   );	46:                 className="inline-flex min-h-11 items-center"
+47: }	47:                 href="/phone/dial-pad#incoming-call-alert-mode"
+	48:               >
+	49:                 Ringer
+	50:               </Link>
+	51:               <a className="inline-flex min-h-11 items-center" href="/dashboard">
+	52:                 Admin
+	53:               </a>
+	54:             </nav>
+	55:           )}
+	56:         </div>
+	57:       </header>
+	58:       <div className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}>
+	59:         {children}
+	60:       </div>
+	61:       {!install && (
+	62:         <nav
+	63:           aria-label="Phone app navigation"
+	64:           className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-lg"
+	65:         >
+	66:           <div className="mx-auto grid min-h-16 max-w-3xl grid-cols-5">
+	67:             {tabs.map(({ label, href, icon: Icon }) => {
+	68:               const selected =
+	69:                 pathname === href || (href !== '/phone' && pathname.startsWith(`${href}/`));
+	70:               return (
+	71:                 <Link
+	72:                   key={href}
+	73:                   href={href}
+	74:                   aria-current={selected ? 'page' : undefined}
+	75:                   className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${selected ? 'bg-blue-50 text-blue-900' : 'text-slate-600'}`}
+	76:                 >
+	77:                   <Icon className="h-5 w-5" aria-hidden="true" />
+	78:                   <span>{label}</span>
+	79:                 </Link>
+	80:               );
+	81:             })}
+	82:           </div>
+	83:         </nav>
+	84:       )}
+	85:     </div>
+	86:   );
+	87: }

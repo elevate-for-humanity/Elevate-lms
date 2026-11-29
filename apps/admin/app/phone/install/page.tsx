@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Download, PhoneCall, ShieldCheck } from 'lucide-react';
 import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
 
@@ -51,12 +50,12 @@ export default function PhoneInstallPage() {
             </div>
           </div>
 
-          <Link
+          <a
             href="/phone/dial-pad"
             className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 font-extrabold text-slate-900 hover:bg-slate-100"
           >
             Open Elevate Phone instead
-          </Link>
+          </a>
         </section>
       </div>
     </main>

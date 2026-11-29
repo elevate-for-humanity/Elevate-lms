@@ -5,66 +5,65 @@ Intentional differences: app names, routes, icons, colors, scope, phone function
 Defects and corrections: audit.md.
 
 1: import type { Metadata } from 'next';	1: import type { Metadata } from 'next';
-2: import { Download, MonitorSmartphone, ShieldCheck } from 'lucide-react';	2: import Link from 'next/link';
-3: import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';	3: import { Download, PhoneCall, ShieldCheck } from 'lucide-react';
-4: 	4: import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
-5: export const metadata: Metadata = {	5:
-6:   title: 'Install Elevate Admin',	6: export const metadata: Metadata = {
-7:   description: 'Install the Elevate Admin progressive web app for faster access to administrative dashboards.',	7:   title: 'Install Elevate Phone',
-8:   robots: { index: false, follow: false },	8:   description: 'Install the Elevate Phone progressive web app: calls, voicemail, texts and video meetings on (463) 240-1404.',
-9: };	9:   robots: { index: false, follow: false },
-10: 	10: };
-11: export default function AdminInstallPage() {	11:
-12:   return (	12: // The install surface for Elevate Phone lives inside the /phone/ scope, under
-13:     <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-950">	13: // the phone layout, which links /manifest-phone.json and registers
-14:       <div className="mx-auto max-w-3xl">	14: // /sw-phone.js for this scope. That pairing is what lets Chrome fire
-15:         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">	15: // beforeinstallprompt here — the retired static page at /install/phone.html
-16:           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-orange-700">	16: // sat outside the scope, was controlled by no phone worker, and could never
-17:             <MonitorSmartphone className="h-7 w-7" aria-hidden />	17: // offer an install (PWA audit 2026-11-28, RC-1).
-18:           </div>	18: export default function PhoneInstallPage() {
-19:           <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Install Elevate Admin</h1>	19:   return (
-20:           <p className="mt-4 text-base font-medium leading-7 text-slate-700">	20:     <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-950">
-21:             Install the Admin dashboard as an app on a supported desktop, Android phone, or tablet. It opens directly into the Elevate administrative workspace while keeping the same authenticated account and permissions.	21:       <div className="mx-auto max-w-3xl">
-22:           </p>	22:         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-23: 	23:           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-800">
-24:           <PwaInstallButton	24:             <PhoneCall className="h-7 w-7" aria-hidden />
-25:             label="Install Admin App"	25:           </div>
-26:             installedLabel="Admin App Installed"	26:           <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Install Elevate Phone</h1>
-27:             className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-600 px-6 py-3 font-extrabold text-white hover:bg-orange-700"	27:           <p className="mt-4 text-base font-medium leading-7 text-slate-700">
-28:           />	28:             Install Elevate Phone as an app on a supported desktop, Android phone, or tablet. It opens straight to the dial pad with calls, voicemail, texts and video meetings on (463) 240-1404, under the same authenticated account.
-29: 	29:           </p>
-30:           <div className="mt-8 grid gap-4 sm:grid-cols-2">	30:
-31:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">	31:           <PwaInstallButton
-32:               <Download className="h-5 w-5 text-slate-800" aria-hidden />	32:             label="Install Phone App"
-33:               <h2 className="mt-3 text-lg font-extrabold">Chrome / Edge / Android</h2>	33:             installedLabel="Phone App Installed"
-34:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">	34:             className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-extrabold text-white hover:bg-blue-800"
-35:                 Use the Install Admin App button when available. The browser will open its native installation prompt.	35:           />
-36:               </p>	36:
-37:             </div>	37:           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-38:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">	38:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-39:               <ShieldCheck className="h-5 w-5 text-slate-800" aria-hidden />	39:               <Download className="h-5 w-5 text-slate-800" aria-hidden />
-40:               <h2 className="mt-3 text-lg font-extrabold">iPhone / iPad</h2>	40:               <h2 className="mt-3 text-lg font-extrabold">Chrome / Edge / Android</h2>
-41:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">	41:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">
-42:                 In Safari, use Share, then Add to Home Screen. iOS does not expose the same install-prompt API as Chrome or Edge.	42:                 Use the Install Phone App button when available. The browser will open its native installation prompt.
-43:               </p>	43:               </p>
-44:             </div>	44:             </div>
-45:           </div>	45:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-46:         </section>	46:               <ShieldCheck className="h-5 w-5 text-slate-800" aria-hidden />
-47:       </div>	47:               <h2 className="mt-3 text-lg font-extrabold">iPhone / iPad</h2>
-48:     </main>	48:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">
-49:   );	49:                 In Safari, use Share, then Add to Home Screen. iOS does not expose the same install-prompt API as Chrome or Edge.
-50: }	50:               </p>
-	51:             </div>
-	52:           </div>
-	53:
-	54:           <Link
-	55:             href="/phone/dial-pad"
-	56:             className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 font-extrabold text-slate-900 hover:bg-slate-100"
-	57:           >
-	58:             Open Elevate Phone instead
-	59:           </Link>
-	60:         </section>
-	61:       </div>
-	62:     </main>
-	63:   );
-	64: }
+2: import { Download, MonitorSmartphone, ShieldCheck } from 'lucide-react';	2: import { Download, PhoneCall, ShieldCheck } from 'lucide-react';
+3: import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';	3: import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
+4: 	4:
+5: export const metadata: Metadata = {	5: export const metadata: Metadata = {
+6:   title: 'Install Elevate Admin',	6:   title: 'Install Elevate Phone',
+7:   description: 'Install the Elevate Admin progressive web app for faster access to administrative dashboards.',	7:   description: 'Install the Elevate Phone progressive web app: calls, voicemail, texts and video meetings on (463) 240-1404.',
+8:   robots: { index: false, follow: false },	8:   robots: { index: false, follow: false },
+9: };	9: };
+10: 	10:
+11: export default function AdminInstallPage() {	11: // The install surface for Elevate Phone lives inside the /phone/ scope, under
+12:   return (	12: // the phone layout, which links /manifest-phone.json and registers
+13:     <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-950">	13: // /sw-phone.js for this scope. That pairing is what lets Chrome fire
+14:       <div className="mx-auto max-w-3xl">	14: // beforeinstallprompt here — the retired static page at /install/phone.html
+15:         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">	15: // sat outside the scope, was controlled by no phone worker, and could never
+16:           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-orange-700">	16: // offer an install (PWA audit 2026-11-28, RC-1).
+17:             <MonitorSmartphone className="h-7 w-7" aria-hidden />	17: export default function PhoneInstallPage() {
+18:           </div>	18:   return (
+19:           <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Install Elevate Admin</h1>	19:     <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-950">
+20:           <p className="mt-4 text-base font-medium leading-7 text-slate-700">	20:       <div className="mx-auto max-w-3xl">
+21:             Install the Admin dashboard as an app on a supported desktop, Android phone, or tablet. It opens directly into the Elevate administrative workspace while keeping the same authenticated account and permissions.	21:         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+22:           </p>	22:           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-800">
+23: 	23:             <PhoneCall className="h-7 w-7" aria-hidden />
+24:           <PwaInstallButton	24:           </div>
+25:             label="Install Admin App"	25:           <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Install Elevate Phone</h1>
+26:             installedLabel="Admin App Installed"	26:           <p className="mt-4 text-base font-medium leading-7 text-slate-700">
+27:             className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-600 px-6 py-3 font-extrabold text-white hover:bg-orange-700"	27:             Install Elevate Phone as an app on a supported desktop, Android phone, or tablet. It opens straight to the dial pad with calls, voicemail, texts and video meetings on (463) 240-1404, under the same authenticated account.
+28:           />	28:           </p>
+29: 	29:
+30:           <div className="mt-8 grid gap-4 sm:grid-cols-2">	30:           <PwaInstallButton
+31:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">	31:             label="Install Phone App"
+32:               <Download className="h-5 w-5 text-slate-800" aria-hidden />	32:             installedLabel="Phone App Installed"
+33:               <h2 className="mt-3 text-lg font-extrabold">Chrome / Edge / Android</h2>	33:             className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-extrabold text-white hover:bg-blue-800"
+34:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">	34:           />
+35:                 Use the Install Admin App button when available. The browser will open its native installation prompt.	35:
+36:               </p>	36:           <div className="mt-8 grid gap-4 sm:grid-cols-2">
+37:             </div>	37:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+38:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">	38:               <Download className="h-5 w-5 text-slate-800" aria-hidden />
+39:               <ShieldCheck className="h-5 w-5 text-slate-800" aria-hidden />	39:               <h2 className="mt-3 text-lg font-extrabold">Chrome / Edge / Android</h2>
+40:               <h2 className="mt-3 text-lg font-extrabold">iPhone / iPad</h2>	40:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">
+41:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">	41:                 Use the Install Phone App button when available. The browser will open its native installation prompt.
+42:                 In Safari, use Share, then Add to Home Screen. iOS does not expose the same install-prompt API as Chrome or Edge.	42:               </p>
+43:               </p>	43:             </div>
+44:             </div>	44:             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+45:           </div>	45:               <ShieldCheck className="h-5 w-5 text-slate-800" aria-hidden />
+46:         </section>	46:               <h2 className="mt-3 text-lg font-extrabold">iPhone / iPad</h2>
+47:       </div>	47:               <p className="mt-2 text-sm font-medium leading-6 text-slate-700">
+48:     </main>	48:                 In Safari, use Share, then Add to Home Screen. iOS does not expose the same install-prompt API as Chrome or Edge.
+49:   );	49:               </p>
+50: }	50:             </div>
+	51:           </div>
+	52:
+	53:           <a
+	54:             href="/phone/dial-pad"
+	55:             className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 font-extrabold text-slate-900 hover:bg-slate-100"
+	56:           >
+	57:             Open Elevate Phone instead
+	58:           </a>
+	59:         </section>
+	60:       </div>
+	61:     </main>
+	62:   );
+	63: }

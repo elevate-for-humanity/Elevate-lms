@@ -28,6 +28,8 @@ Calls, inbox, texts, meetings and voicemail continue to use existing components 
 - Workspace typecheck and required GitHub release checks remain in progress. No bypass is authorized by this audit.
 - Live baseline inspection: authenticated dial pad and public installer visibly show duplicate Admin/Phone navigation and Admin page title. The existing live dial pad later displayed Online for calls and Phone registration and reachability verified. No call was placed.
 
+The final transition adjustment keeps operational notices inside the pathname-aware Admin chrome so they cannot leak into Phone during client navigation. Leaving the public Phone installer or returning to Admin uses document navigation to re-evaluate server receiver policy. Final shell/install regression run: 25 tests passed; changed files passed lint.
+
 ## Unverified
 
 The repaired authenticated layout in production; installation on Android/iOS; real two-way audio; lock-screen push delivery; new revision and live commit SHA. Local runtime preview could not start because required Supabase runtime credentials are absent. No deployment is claimed.

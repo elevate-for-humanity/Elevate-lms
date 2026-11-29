@@ -15,12 +15,13 @@ const tabs = [
 
 export function PhoneAppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const HomeLink = pathname === '/phone/install' ? 'a' : Link;
   const install = pathname === '/phone/install';
   return (
     <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <Link
+          <HomeLink
             href="/phone/dial-pad"
             className="inline-flex min-h-11 items-center gap-3 font-extrabold text-blue-950"
           >
@@ -29,7 +30,7 @@ export function PhoneAppShell({ children }: { children: ReactNode }) {
               Elevate Phone
               <span className="block text-xs font-medium text-slate-600">(463) 240-1404</span>
             </span>
-          </Link>
+          </HomeLink>
           {!install && (
             <nav
               aria-label="Phone tools"
@@ -47,9 +48,9 @@ export function PhoneAppShell({ children }: { children: ReactNode }) {
               >
                 Ringer
               </Link>
-              <Link className="inline-flex min-h-11 items-center" href="/dashboard">
+              <a className="inline-flex min-h-11 items-center" href="/dashboard">
                 Admin
-              </Link>
+              </a>
             </nav>
           )}
         </div>

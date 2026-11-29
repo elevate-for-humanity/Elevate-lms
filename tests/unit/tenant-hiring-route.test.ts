@@ -26,7 +26,7 @@ function query(result: unknown) {
 function setup(row: Record<string, unknown> | null) {
   const website = query({ data: { site_name: 'Owner Test Cleaning', site_config: { meta: { hiringEnabled: true } } }, error: null });
   const lead = query({ data: row, error: null });
-  const from = vi.fn((name: string) => name === 'user_websites' ? website : lead);
+  const from = vi.fn((name: string) => name === 'website_publications' ? website : lead);
   mocks.admin.mockResolvedValue({ from });
   return { website, lead, from };
 }

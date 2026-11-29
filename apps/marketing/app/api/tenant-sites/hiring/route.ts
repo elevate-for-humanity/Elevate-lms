@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 // pre-auth-registry: exempt - Published tenant hiring intake with a scoped applicant capability.
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -28,8 +29,8 @@ export async function POST(request: NextRequest) {
     const origin = request.headers.get('origin');
     if (origin && new URL(origin).hostname !== tenant.host) throw new IntakeError('Use this website to send your application.', 403);
     const db = await requireAdminClient();
-    const { data: site, error: siteError } = await db.from('user_websites').select('site_config,site_name').eq('id', tenant.websiteId).single();
-    if (siteError || site?.site_config?.meta?.hiringEnabled !== true) throw new IntakeError('Hiring applications are not enabled for this website.', 404);
+    const site = await loadPublishedWebsiteSnapshot(db, { websiteId: tenant.websiteId });
+    if (site?.site_config?.meta?.hiringEnabled !== true) throw new IntakeError('Hiring applications are not enabled for this website.', 404);
     const multipart = request.headers.get('content-type')?.includes('multipart/form-data');
     if (Number(request.headers.get('content-length') || 0) > MAX_DOCUMENT_BYTES + 100_000) throw new IntakeError('The upload is too large.', 413);
     const form = multipart ? await request.formData() : null;

@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import type { NextRequest } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { tenantSlugFromAppHost } from '@/lib/tenant/middleware-tenant-routing';
@@ -96,15 +97,17 @@ export async function resolvePublishedTenantFromRequest(
 
   const slug = tenantSlugFromAppHost(host) || tenantSlugFromSiteReferrer(host, request.headers.get('referer'));
   if (slug) {
+    const snapshot = await loadPublishedWebsiteSnapshot(db, { subdomain: slug });
+    if (!snapshot) return null;
     const { data } = await db
       .from('user_websites')
-      .select('id, user_id, subdomain, site_config')
-      .eq('subdomain', slug)
+      .select('id, user_id')
+      .eq('id', snapshot.website_id)
       .eq('is_published', true)
       .maybeSingle();
     if (!data) return null;
     if (!(await ownerCanServeWebsite(db, data.user_id ?? null))) return null;
-    return { websiteId: data.id, ownerUserId: data.user_id ?? null, subdomain: data.subdomain, host, externalBackend: externalBackendFromConfig(data.site_config) };
+    return { websiteId: data.id, ownerUserId: data.user_id ?? null, subdomain: snapshot.subdomain, host, externalBackend: externalBackendFromConfig(snapshot.site_config) };
   }
 
   if (RESERVED_ELEVATE_HOSTS.has(host) || host.endsWith('.elevateforhumanity.org')) {
@@ -121,11 +124,13 @@ export async function resolvePublishedTenantFromRequest(
 
   const { data: website } = await db
     .from('user_websites')
-    .select('id, user_id, subdomain, site_config')
+    .select('id, user_id')
     .eq('id', domain.website_id)
     .eq('is_published', true)
     .maybeSingle();
   if (!website) return null;
+  const snapshot = await loadPublishedWebsiteSnapshot(db, { websiteId: website.id });
+  if (!snapshot) return null;
   if (!(await ownerCanServeWebsite(db, website.user_id ?? null))) return null;
-  return { websiteId: website.id, ownerUserId: website.user_id ?? null, subdomain: website.subdomain, host, externalBackend: externalBackendFromConfig(website.site_config) };
+  return { websiteId: website.id, ownerUserId: website.user_id ?? null, subdomain: snapshot.subdomain, host, externalBackend: externalBackendFromConfig(snapshot.site_config) };
 }

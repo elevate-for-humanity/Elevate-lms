@@ -43,7 +43,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/release-approved-google-web.yml/dispatches" -f ref=main
+  schema-admission:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Require cleared release hold and exact-main CI before schema writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+        run: |
+          test "$GOOGLE_RELEASE_HOLD" = 'false'
+          node --input-type=module -e '
+            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
+            await requireExactLmsCI(process.env, { attempts: 90, intervalMs: 10000 });
+          '
+  schema:
+    needs: [schema-admission]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/supabase-migrations.yml
+    with:
+      scope: reviewed-2912
+      apply: true
+      confirm: APPLY_PRODUCTION
+      expected_sha: ${{ github.sha }}
+    secrets: inherit
   release:
+    needs: [schema]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25

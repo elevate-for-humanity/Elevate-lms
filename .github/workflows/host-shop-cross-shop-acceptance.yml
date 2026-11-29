@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/gcp/production-acceptance.test.mjs
+      - run: node --test scripts/gcp/production-acceptance.test.mjs scripts/qa/qa-host-shop-alert-cleanup.test.mjs
   authenticated-cross-shop:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'workflow_dispatch') }}
     name: Authenticated cross-shop isolation (production)
@@ -59,7 +59,6 @@ jobs:
       TEST_MODE: 'true'
       QA_CROSS_SHOP_ACCEPTANCE: '1'
       QA_CROSS_SHOP_PREFIX: .qa-host-shop-cross
-      QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -123,6 +122,10 @@ jobs:
           pnpm exec playwright install chromium webkit --with-deps
       - name: Provision two disposable approved Host Shop identities and match requests
         id: provision
+        # This job is restricted to trusted main and the attested production LMS.
+        # The shared fixture refuses production unless explicitly opted in.
+        env:
+          QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs provision
       - name: Certify authenticated roster and cross-shop API isolation
         id: browser
@@ -150,6 +153,8 @@ jobs:
         # with an import failure when pnpm install never ran. Cancellation can leave
         # partial fixtures too, so clean up every started provisioning outcome.
         if: ${{ always() && (steps.provision.outcome == 'success' || steps.provision.outcome == 'failure' || steps.provision.outcome == 'cancelled') }}
+        env:
+          QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs cleanup
       # Playwright screenshots, videos, traces and error contexts can contain
       # authenticated browser state. Never upload the raw test-results directory.

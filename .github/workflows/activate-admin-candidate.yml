@@ -12,6 +12,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
   id-token: write
 jobs:
   activate:
@@ -46,7 +47,10 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
         with:
           skip_install: true
-      - run: node scripts/gcp/activate-tested-public-revision.mjs
+      - name: Activate exact reviewed Admin candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/gcp/activate-tested-public-revision.mjs
       - name: Verify exact live Admin commit and Supabase health
         shell: bash
         run: |

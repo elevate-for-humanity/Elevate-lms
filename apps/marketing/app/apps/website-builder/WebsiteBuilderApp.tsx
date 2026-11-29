@@ -14,6 +14,8 @@ type WebsiteRow = {
   site_name?: string | null;
   subdomain?: string | null;
   is_published?: boolean | null;
+  publicUrl?: string | null;
+  publishedSubdomain?: string | null;
   updated_at?: string | null;
 };
 
@@ -155,8 +157,8 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
         ) : (
           <section className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {websites.map((site) => {
-              const liveUrl = site.subdomain && site.is_published ? `/sites/${encodeURIComponent(site.subdomain)}` : null;
-              const tenantUrl = site.subdomain && site.is_published ? tenantPublicSiteUrl(site.subdomain) : null;
+              const liveUrl = site.is_published ? site.publicUrl : null;
+              const tenantUrl = site.is_published && site.publishedSubdomain ? tenantPublicSiteUrl(site.publishedSubdomain) : null;
               const isLegacy83 = site.site_name?.toLowerCase().includes('legacy 83');
               return (
                 <article key={site.id} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -168,8 +170,9 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
                     <Globe2 className="h-6 w-6 text-brand-red-700" />
                   </div>
                   <div className="mt-4 space-y-1 text-sm text-slate-600">
-                    <p>{site.subdomain ? tenantPublicHost(site.subdomain) : 'Subdomain not selected'}</p>
-                    <p>{site.is_published ? 'Public tenant site is enabled' : 'Private draft — not visible publicly'}</p>
+                    <p>Draft address: {site.subdomain ? tenantPublicHost(site.subdomain) : 'Subdomain not selected'}</p>
+                    {tenantUrl ? <p>Live address: {tenantPublicHost(site.publishedSubdomain!)}</p> : null}
+                    <p>{site.is_published ? liveUrl ? 'Public tenant site is enabled' : 'Published address unavailable' : 'Private draft — not visible publicly'}</p>
                     {site.updated_at ? <p className="text-xs text-slate-400">Updated {new Date(site.updated_at).toLocaleString()}</p> : null}
                   </div>
                   {isLegacy83 && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Integration checkpoint:</strong> The website project exists. GitHub repository linkage, dedicated Supabase access, application deployment and end-to-end tests must be verified separately before customer handoff. Published status alone is not proof of readiness.</div>}

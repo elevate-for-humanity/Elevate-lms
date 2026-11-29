@@ -8,6 +8,7 @@ import { withRuntime } from '@/lib/api/withRuntime';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { logger } from '@/lib/logger';
 import { startWorkspaceTrial } from '@/lib/workspace/start-workspace-trial';
+import { requireTrialOwnerMailbox } from '@/lib/workspace/trial-owner-email';
 import { ensureTrialOwnerAccess } from '@/lib/workspace/ensure-trial-owner-access';
 
 const fallbackLimiter = new Map<string, { count: number; reset: number }>();
@@ -51,7 +52,7 @@ async function allowed(email: string) {
   return true;
 }
 
-// Password link is generated after provisioning so the one-time token is fresh.
+// Auth sends mailbox verification separately; welcome messages contain only public sign-in URLs.
 
 async function sendWelcome(params: {
   email: string;
@@ -69,9 +70,9 @@ async function sendWelcome(params: {
       <div style="background:#ffffff;color:#0f172a;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:500;line-height:1.6;padding:24px">
         <h1 style="color:#0f172a;font-size:28px;font-weight:800;line-height:1.2">Your organization trial is ready.</h1>
         <p style="color:#0f172a"><strong>${params.orgName}</strong></p>
-        <p style="color:#0f172a">Create your password now. After setup, you will go directly to the Website Builder and PARIS will begin the interview for your first draft.</p>
-        <p><a href="${params.loginUrl}" style="display:inline-block;padding:14px 22px;background:#b91c1c;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:800">Create password and start PARIS interview</a></p>
-        <p style="color:#334155">This is a one-time security link. If it expires, request a new password link from the login page.</p>
+        <p style="color:#0f172a">Your verified account can now open Website Builder and begin the PARIS interview for your first draft.</p>
+        <p><a href="${params.loginUrl}" style="display:inline-block;padding:14px 22px;background:#b91c1c;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:800">Open Website Builder</a></p>
+        <p style="color:#334155">Sign in with the same verified email address to access your workspace.</p>
         <p style="color:#334155">Website Builder: ${params.builderUrl}</p>
         <p style="color:#334155">Trial ends: ${new Date(params.trialEndsAt).toLocaleDateString('en-US')}</p>
         <p style="color:#334155">Reference: ${params.reference}</p>
@@ -106,6 +107,9 @@ async function _POST(request: NextRequest) {
       return NextResponse.json({ error: 'Too many trial requests. Please try again later.', correlationId: reference }, { status: 429 });
     }
 
+    const verification = await requireTrialOwnerMailbox(request, ownerEmail);
+    if (verification) return verification;
+
     const trial = await startWorkspaceTrial({ organizationName, ownerEmail, ownerName, industry, plan: 'builder' });
     if ('error' in trial) {
       return NextResponse.json({ error: trial.error, correlationId: reference }, { status: typeof trial.status === 'number' ? trial.status : 500 });
@@ -114,7 +118,7 @@ async function _POST(request: NextRequest) {
     const db = await requireAdminClient();
     const builderUrl = websiteMode === 'existing' && existingUrl
       ? `/apps/website-builder/import?url=${encodeURIComponent(existingUrl)}`
-      : '/apps/website-builder';
+      : trial.builderUrl;
 
     const access = await ensureTrialOwnerAccess({
       organizationId: trial.organizationId,
@@ -172,7 +176,7 @@ async function _POST(request: NextRequest) {
     });
 
     try {
-      await sendWelcome({ email: ownerEmail, orgName: organizationName, loginUrl: access.loginUrl, builderUrl: access.builderUrl, trialEndsAt: trial.trialEndsAt, reference });
+      await sendWelcome({ email: ownerEmail, orgName: organizationName, loginUrl: `https://www.elevateforhumanity.org/login?redirect=${encodeURIComponent(access.builderUrl)}`, builderUrl: access.builderUrl, trialEndsAt: trial.trialEndsAt, reference });
     } catch (mailErr) {
       logger.warn('[trial] welcome email failed', { reference, error: mailErr instanceof Error ? mailErr.message : String(mailErr) });
     }
@@ -191,15 +195,14 @@ async function _POST(request: NextRequest) {
       correlationId: reference,
       connectionMode: websiteMode,
       existingUrl,
-      loginUrl: access.loginUrl,
-      requiresAuthentication: true,
-      requiresPasswordSetup: true,
+      requiresEmailVerification: false,
+      requiresAuthentication: false,
       requiresParisInterview: websiteMode === 'new',
       onboardingComplete: true,
       recommendedCapabilities,
       message: websiteMode === 'new'
-        ? 'Trial workspace and owner access are ready. Create your password, then PARIS will begin the website interview.'
-        : 'Trial workspace and owner access are ready. Create your password, then import and rebuild your existing website.',
+        ? 'Trial workspace and verified owner access are ready. Open Website Builder to begin the PARIS interview.'
+        : 'Trial workspace and verified owner access are ready. Open Website Builder to import your existing website.',
     });
   } catch (error) {
     logger.error('[trial] provisioning failed', error instanceof Error ? error : new Error(String(error)), { reference });

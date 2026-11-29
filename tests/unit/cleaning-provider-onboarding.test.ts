@@ -117,6 +117,7 @@ beforeEach(() => {
     tenant_site_leads: [{ id: leadId, website_id: CLEANING_SITE, email, name: 'Verified Contact', source_path: '/sites/2exclusive-platinum-cleaning/join-network', message: 'Company name, if applicable: Verified Cleaning Company\nServices: commercial' }],
     cleaning_providers: [], cleaning_jobs: [],
   };
+  tables.website_publications = [{ ...structuredClone(tables.user_websites[0]), website_id:CLEANING_SITE }];
   mocks.admin.mockResolvedValue(database());
   mocks.claims.mockImplementation(async () => ({ data: claims ? { claims } : null, error: null }));
   mocks.session.mockImplementation(async () => ({ auth: { getUser: async () => ({ data: { user } }), getClaims: mocks.claims } }));
@@ -145,7 +146,7 @@ describe('pending cleaning provider onboarding', () => {
     user = identity;
     expect((await GET(request())).status).toBe(401);
     expect((await POST(request(body()))).status).toBe(401);
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
   });
 
@@ -157,7 +158,7 @@ describe('pending cleaning provider onboarding', () => {
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({ error: 'Sign in with a verified account email to continue.' });
     }
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
     expect(tables.cleaning_providers[0].hourly_cents).toBe(3000);
   });
@@ -188,7 +189,7 @@ describe('pending cleaning provider onboarding', () => {
         code: 'provider_email_verification_required',
       });
     }
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
     expect(tables.cleaning_providers[0].hourly_cents).toBe(3000);
   });
@@ -199,7 +200,7 @@ describe('pending cleaning provider onboarding', () => {
     if (failure === 'throws') mocks.claims.mockRejectedValue(new Error('Auth unavailable'));
     expect((await GET(request())).status).toBe(403);
     expect((await POST(request(body()))).status).toBe(403);
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
   });
 
@@ -223,7 +224,7 @@ describe('pending cleaning provider onboarding', () => {
       expect((await response.json()).code).toBe('provider_email_verification_required');
     }
     expect(mocks.proofRpc).toHaveBeenCalledTimes(3);
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
     expect(tables.cleaning_providers[0].hourly_cents).toBe(3000);
   });
@@ -237,7 +238,7 @@ describe('pending cleaning provider onboarding', () => {
     mailboxProof = { ...mailboxProof, ...changes };
     expect((await GET(request())).status).toBe(403);
     expect((await POST(request(body()))).status).toBe(403);
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
   });
 
@@ -251,7 +252,7 @@ describe('pending cleaning provider onboarding', () => {
     expect((await GET(request())).status).toBe(403);
     expect((await POST(request(body()))).status).toBe(403);
     expect(mocks.proofRpc).toHaveBeenCalledWith('cleaning_provider_proof_valid', { ...mailboxProof, p_email: changedEmail });
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
   });
 
@@ -270,7 +271,7 @@ describe('pending cleaning provider onboarding', () => {
     failures['cleaning_provider_proof_valid:rpc'] = { message: 'Proof store unavailable' };
     expect((await GET(request())).status).toBe(403);
     expect((await POST(request(body()))).status).toBe(403);
-    expect(calls.every(call => call.table === 'user_websites')).toBe(true);
+    expect(calls.every(call => ['user_websites','website_publications'].includes(call.table))).toBe(true);
     expect(writes()).toHaveLength(0);
   });
 
@@ -282,7 +283,7 @@ describe('pending cleaning provider onboarding', () => {
   it.each(['tenant', 'unpublished', 'disabled'])('fails closed for %s provider enrollment', async reason => {
     if (reason === 'tenant') mocks.tenant.mockResolvedValue({ websiteId: 'other-site' });
     if (reason === 'unpublished') tables.user_websites[0].is_published = false;
-    if (reason === 'disabled') tables.user_websites[0].site_config.meta.cleaningProviderOnboardingEnabled = false;
+    if (reason === 'disabled') tables.website_publications[0].site_config.meta.cleaningProviderOnboardingEnabled = false;
     expect((await GET(request())).status).toBe(503);
     expect((await POST(request(body()))).status).toBe(503);
     expect(writes()).toHaveLength(0);
@@ -353,7 +354,7 @@ describe('pending cleaning provider onboarding', () => {
   });
 
   it('preserves provider access for an already enabled commerce site', async () => {
-    tables.user_websites[0].site_config.meta = { cleaningNetworkEnabled: true };
+    tables.website_publications[0].site_config.meta = { cleaningNetworkEnabled: true };
     expect((await GET(request())).status).toBe(200);
   });
 });
@@ -554,5 +555,18 @@ describe('owner review compares the displayed provider snapshot atomically', () 
     row.website_id = 'another-site';
     expect((await managePost(request(reviewBody(row), 'manage'))).status).toBe(404);
     expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('cleaning public settings use published snapshots', () => {
+  it('does not enable provider enrollment when only the private draft enables it', async () => {
+    tables.website_publications[0].site_config.meta = { cleaningProviderOnboardingEnabled:false,cleaningNetworkEnabled:false };
+    tables.user_websites[0].site_config.meta = { cleaningProviderOnboardingEnabled:true,cleaningNetworkEnabled:true };
+    expect((await GET(request())).status).toBe(503);
+    expect(writes()).toHaveLength(0);
+  });
+  it('keeps published provider enrollment available while the owner edits its draft settings', async () => {
+    tables.user_websites[0].site_config.meta = { cleaningProviderOnboardingEnabled:false,cleaningNetworkEnabled:false };
+    expect((await GET(request())).status).toBe(200);
   });
 });

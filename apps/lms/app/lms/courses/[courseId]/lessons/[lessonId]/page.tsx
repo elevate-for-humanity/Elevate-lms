@@ -31,6 +31,11 @@ import { lessonKeyTerms } from '@/lib/lms/lesson-key-terms';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
 import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
+import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
+import {
+  publicManufacturingSimulation,
+} from '@/lib/lms/manufacturing-simulation';
+import { loadManufacturingSimulationSpec } from '@/lib/lms/manufacturing-simulation-store';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -315,6 +320,9 @@ export default async function LessonPage({
   const keyTerms = lessonKeyTerms(lesson.key_terms);
   const lessonHtml = htmlFromContent(lesson.content, lesson.rendered_html);
   const experience = lessonExperience(lesson.content_json, lesson.content);
+  const previewManufacturingSimulation = preview.active && experience?.manufacturingSimulation
+    ? await loadManufacturingSimulationSpec(preview.db, course.id, lesson.id, experience.manufacturingSimulation)
+    : null;
   const interactiveVideo = experience?.interactiveVideo as Record<string, any> | undefined;
   const instructionalTimeline = experience?.instructionalTimeline as
     | Record<string, any>
@@ -529,6 +537,15 @@ export default async function LessonPage({
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
                 ) : null}
                 {lessonWorkbook && <LessonWorkbook {...lessonWorkbook} />}
+                {previewManufacturingSimulation ? (
+                  <ManufacturingSimulation
+                    simulation={publicManufacturingSimulation(previewManufacturingSimulation)}
+                    readOnlyPreviewSpec={previewManufacturingSimulation}
+                    courseId={course.id}
+                    lessonId={lesson.id}
+                    interactionId={`${lesson.slug}-manufacturing`}
+                  />
+                ) : null}
                 <WorkbookLessonInstruction resources={lesson.resources} />
                 {keyTerms.length ? (
                   <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

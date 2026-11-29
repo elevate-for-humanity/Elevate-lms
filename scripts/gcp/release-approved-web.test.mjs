@@ -276,3 +276,17 @@ test('completed green validation-only workflows do not count as deployed and acc
   const result=await releaseApprovedWeb({sha,token:'scoped-test',releaseHold:'false',request});
   assert.deepEqual(result.workflows.map(x=>x.status),Array(4).fill('dispatched'));
 });
+
+test('LMS release deduplication requires the named reusable rollout and acceptance handoff jobs', async () => {
+  const { completedServiceReleaseVerified } = await import('./verified-service-release.mjs');
+  const run = { id: 42, status: 'completed', conclusion: 'success' };
+  const jobs = ['deploy / deploy (lms)', 'acceptance'].map(name => ({ name, status: 'completed', conclusion: 'success' }));
+  const verify = (rows, total_count = rows.length) => completedServiceReleaseVerified(run, 'deploy-google-lms-trigger.yml', async path => {
+    assert.equal(path, 'actions/runs/42/jobs?per_page=100');
+    return { jobs: rows, total_count };
+  });
+  assert.equal(await verify(jobs), true);
+  assert.equal(await verify([{ ...jobs[0], name: 'deploy' }, jobs[1]]), false);
+  assert.equal(await verify([jobs[0], { ...jobs[1], conclusion: 'skipped' }]), false);
+  assert.equal(await verify(jobs, 3), false);
+});

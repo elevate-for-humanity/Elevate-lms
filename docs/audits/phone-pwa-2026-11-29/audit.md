@@ -33,3 +33,20 @@ The final transition adjustment keeps operational notices inside the pathname-aw
 ## Unverified
 
 The repaired authenticated layout in production; installation on Android/iOS; real two-way audio; lock-screen push delivery; new revision and live commit SHA. Local runtime preview could not start because required Supabase runtime credentials are absent. No deployment is claimed.
+
+## Consolidated stabilization follow-up
+
+The six baseline PWA audit failures are corrected in the consolidation candidate:
+Admin again advertises the existing Reports route; role email shortcuts stay
+inside their unchanged manifest scopes (existing Host Shop and Program Holder
+email pages; new Learner and Apprentice entry pages reuse the existing inbox
+under their authenticated layouts). The sitemap already maps the public route
+registry after excluding redirects and Store-host paths; its audit now recognizes
+that filtered pipeline and continues to require exactly one registry homepage.
+The audit additionally checks every email shortcut's exact canonical URL and
+owning source page. No app scope or authentication rule was broadened.
+
+Consolidated validation: 58 phone/PWA unit files and 310 tests passed; 14 ringtone,
+notification ownership and voicemail workflow Node tests passed. Changed Admin
+application files passed ESLint; Studio architecture and canonical PWA audits
+passed. Production deployment, installation and call delivery remain unverified.

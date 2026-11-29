@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import { validateFooterPresentationFields } from '@/lib/tenant/footer-presentation';
 import { validateFooterContactFields } from '@/lib/tenant/footer-contact';
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
@@ -44,19 +45,6 @@ async function loadOwnedSite(supabase: Awaited<ReturnType<typeof requireAdminCli
   return { site: site as SiteRow, error: null };
 }
 
-async function snapshotRevision(supabase: Awaited<ReturnType<typeof requireAdminClient>>, site: SiteRow, userId: string, reason: string) {
-  const { data, error } = await supabase.from('website_revisions').insert({
-    website_id: site.id,
-    user_id: userId,
-    site_name: site.site_name,
-    subdomain: site.subdomain,
-    site_config: site.site_config && typeof site.site_config === 'object' ? site.site_config : {},
-    is_published: Boolean(site.is_published),
-    reason,
-  }).select('id').single();
-  return !error && data?.id ? data.id : null;
-}
-
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ websiteId: string }> }) {
   const { websiteId } = await params;
   const supabase = await createClient();
@@ -88,7 +76,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'Claim verification service is unavailable; the website was not saved or published.' }, { status: 503 });
   }
 
-  const update: Record<string, unknown> = { site_name: siteName, site_config: merged, updated_at: new Date().toISOString() };
 
   let requestedSubdomain: string | null | undefined;
   if (body.subdomain !== undefined) {
@@ -102,7 +89,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const { data: taken } = await admin.from('user_websites').select('id').eq('subdomain', requestedSubdomain).neq('id', websiteId).maybeSingle();
       if (taken) return NextResponse.json({ error: 'That subdomain is already in use' }, { status: 409 });
     }
-    update.subdomain = requestedSubdomain;
   }
 
   let validation = validateSiteConfig(merged);
@@ -115,26 +101,30 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         validation,
       }, { status: 422 });
     }
-    update.subdomain = target;
-    update.is_published = true;
-    update.status = 'published';
-  } else if (body.publish === false) {
-    update.is_published = false;
-    update.status = 'draft';
   }
 
   const reason = body.publish === true ? 'publish' : body.publish === false ? 'unpublish' : 'save';
-  const backupRevisionId = await snapshotRevision(admin, site, user.id, reason);
-  if (!backupRevisionId) return NextResponse.json({ error: 'Could not preserve the current revision. No website changes were saved.' }, { status: 503 });
-
-  let saveQuery = admin.from('user_websites').update(update).eq('id', websiteId);
-  saveQuery = site.updated_at === null ? saveQuery.is('updated_at', null) : saveQuery.eq('updated_at', site.updated_at);
-  const { data: saved, error: saveError } = await saveQuery.select('id, site_name, subdomain, is_published, site_config').maybeSingle();
-  if (saveError) return NextResponse.json({ error: saveError.message || 'Could not save website' }, { status: 500 });
-  if (!saved) return NextResponse.json({ error: 'The website changed. Refresh before saving your changes.' }, { status: 409 });
+  const { data: result, error: saveError } = await admin.rpc('save_website_builder_site', {
+    p_website_id: websiteId,
+    p_actor_id: user.id,
+    p_expected_updated_at: site.updated_at,
+    p_site_name: siteName,
+    p_subdomain: requestedSubdomain !== undefined ? requestedSubdomain : site.subdomain,
+    p_site_config: merged,
+    p_publish: typeof body.publish === 'boolean' ? body.publish : null,
+    p_reason: reason,
+  });
+  if (saveError) {
+    const status = saveError.code === 'P0409' || saveError.code === '23505' ? 409 : 503;
+    return NextResponse.json({ error: status === 409 ? 'The website or public address changed. Refresh before saving.' : 'The website could not be saved. No changes were committed.' }, { status });
+  }
+  const saved = result?.website;
+  const backupRevisionId = result?.backupRevisionId;
+  if (!saved || !backupRevisionId) return NextResponse.json({ error: 'Website save receipt unavailable.' }, { status: 503 });
 
   validation = validateSiteConfig(saved.site_config as TenantSiteConfig);
-  const publicUrl = saved.subdomain && saved.is_published ? `/sites/${saved.subdomain}` : null;
+  const published = saved.is_published ? await loadPublishedWebsiteSnapshot(admin, { websiteId }) : null;
+  const publicUrl = published ? `/sites/${published.subdomain}` : null;
   return NextResponse.json({ website: saved, publicUrl, validation, backupRevisionId });
 }
 

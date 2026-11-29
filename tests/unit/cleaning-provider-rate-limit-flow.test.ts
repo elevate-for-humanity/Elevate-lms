@@ -70,7 +70,7 @@ beforeEach(() => {
       const result = (single = false) => {
         if (inserted) provider = { id: '33333333-3333-4333-8333-333333333333', eligibility: 'pending', ...inserted };
         if (updated && provider) Object.assign(provider, updated);
-        const rows = table === 'user_websites' ? [site] : table === 'cleaning_providers' ? (provider ? [provider] : []) :
+        const rows = ['user_websites','website_publications'].includes(table) ? [site] : table === 'cleaning_providers' ? (provider ? [provider] : []) :
           table === 'tenant_site_leads' ? [{ id: leadId, website_id: CLEANING_SITE, name: 'Provider Contact', email: user.email, message: 'Company: Confirmed Cleaning Company', source_path: '/join-network' }] : [];
         return { data: single ? rows[0] ?? null : rows, error: null };
       };

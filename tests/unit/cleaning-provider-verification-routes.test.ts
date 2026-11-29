@@ -87,7 +87,7 @@ describe('provider verification email request boundary', () => {
     expect(header).toContain('Path=/'); expect(header).toContain('Max-Age=600'); expect(header).not.toContain('Domain=');
     expect(header).not.toContain(begin.p_verifier);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(tablesRead).toEqual(['user_websites']);
+    expect(tablesRead).toEqual(['user_websites','website_publications']);
     expect(mocks.owner).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe('fixed provider verification callback boundary', () => {
     expect(mocks.complete).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ db, state, code, browserNonce: nonce }));
     expect(mocks.hosting).toHaveBeenCalledExactlyOnceWith('website-owner', db);
     expect(mocks.owner).not.toHaveBeenCalled();
-    expect(tablesRead).toEqual(['user_websites']);
+    expect(tablesRead).toEqual(['user_websites','website_publications']);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0');

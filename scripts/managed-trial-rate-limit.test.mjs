@@ -12,6 +12,7 @@ function load(limiter) {
  const module = { exports: {} };
  const mocks = {
   'next/server': { NextResponse: { json: (body, init={}) => ({status:init.status || 200,body}) } },
+  '@/lib/workspace/trial-owner-email': { requireTrialOwnerMailbox: async () => null },
   '@/lib/rate-limit': { strictRateLimit: { get: () => limiter } },
   '@/lib/audit/withApiAudit': { withApiAudit: (_name,handler) => handler },
   '@/lib/api/withRuntime': { withRuntime: (_options,handler) => handler },

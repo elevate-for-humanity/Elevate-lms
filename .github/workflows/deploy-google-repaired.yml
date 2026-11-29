@@ -30,6 +30,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
   id-token: write
 concurrency:
   group: google-runtime-us-central1
@@ -101,6 +102,7 @@ jobs:
           gcloud run services update "$SERVICE" --project="$PROJECT" --region=us-central1 --image="$IMAGE@$DIGEST" --no-cpu-boost --no-traffic "${resource_args[@]}" --quiet
       - name: Verify and activate the exact candidate before moving public traffic
         env:
+          GH_TOKEN: ${{ github.token }}
           COMPONENT: ${{ matrix.component }}
           IMAGE_SHA: ${{ inputs.image_sha }}
         run: |

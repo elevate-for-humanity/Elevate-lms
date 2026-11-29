@@ -673,6 +673,11 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         const response=await fetch(GH_API+'/repos/'+REPOSITORY+'/actions/jobs/'+action.jobId+'/logs',{
           headers:await githubHeaders(),cache:'no-store',signal:AbortSignal.timeout(25_000),
         });
+        if(response.status===404||response.status===410){
+          // Expired or deleted job logs are missing evidence, not a repair failure.
+          observations.push('WORKFLOW_LOG_UNAVAILABLE: logs for failed job '+action.jobId+' are no longer retrievable. Inspect exact current source and do not request this job log again.');
+          continue;
+        }
         if(!response.ok)throw Error('PARIS_WORKFLOW_LOG_READ_HTTP_'+response.status);
         const body=await response.text();
         const excerpt=failedWorkflowLogExcerpt(body);

@@ -80,3 +80,14 @@ Required external evidence remains: exact-head protected CI and review; all appl
 ## Migration ordering
 
 Apply `20261129131432_isolate_website_published_snapshots.sql` before the matching public readers are rolled out. Backfill captures the configuration live at migration time; it cannot reconstruct older drafts. Existing templates that fail the existing complete-site validation remain unpublished and report a real content-review prerequisite instead of a false active website.
+
+## Recorded local verification
+
+- Settled full unit sweep: **1,440 files passed; 9,605 tests passed, 5 skipped, no failures**. Follow-up email deduplication and workspace-readiness repairs are verified separately after that checkpoint; the PR's exact-head CI remains authoritative.
+- Affected integration sweep: 60 files / 615 tests passed. Core release/CI/PARIS Node contracts: 105 tests passed.
+- Full source typechecks passed for Marketing (5 groups), Admin (6 groups), and LMS (3 groups). The Admin production compilation/static-page generation passed; the generated-route groups that caught the trial receipt were rechecked after correction and passed.
+- Full repository ESLint, migration lint (1,500 files), PWA/Studio architecture and whitespace checks passed at recorded checkpoints.
+- The unchanged full-platform duplicate sweep passed with 2,961 routes and zero clone groups, collisions or malformed redirects after extracting the shared portal email page.
+- Local LMS and Marketing production-build attempts were terminated with SIGKILL during parallel validation. They are **not passing production builds**. Run production compilation in isolation and verify exact-head CI before release. No inference about production runtime health is made from these local terminations.
+
+The final follow-up corrects workspace readiness at the source: verify the organization-scoped updated row is actually active and has the published URL before returning success or emitting completion; persist pending recovery; preserve existing metadata; reject inactive-license reactivation. This remains distinct from a live deployment receipt.

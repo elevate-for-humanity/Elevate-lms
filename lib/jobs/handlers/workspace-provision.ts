@@ -26,7 +26,7 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
   const db = await requireAdminClient();
   const { data: workspace, error: workspaceLookupError } = await db
     .from('customer_workspaces')
-    .select('id, tenant_id, slug, display_name, owner_email, organization_id, trial_ends_at, status, subscription_tier, workspace_url')
+    .select('id, tenant_id, slug, display_name, owner_email, organization_id, trial_ends_at, status, subscription_tier, workspace_url, metadata')
     .eq('id', payload.workspace_id)
     .maybeSingle();
 
@@ -89,6 +89,7 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
 
     const publicUrl = website.publicUrl;
     const metadata: Record<string, unknown> = {
+      ...(workspace.metadata && typeof workspace.metadata === 'object' && !Array.isArray(workspace.metadata) ? workspace.metadata : {}),
       website_id: website.websiteId,
       template_slug: payload.template_slug ?? null,
       job_id: job.id,
@@ -98,7 +99,7 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
       metadata.source_platform_event_id = payload.source_platform_event_id;
     }
 
-    const { error: workspaceUpdateError } = await db
+    const { data: readyWorkspace, error: workspaceUpdateError } = await db
       .from('customer_workspaces')
       .update({
         status: 'active',
@@ -110,8 +111,12 @@ export async function processWorkspaceProvision(job: ProvisioningJob): Promise<v
         metadata,
         updated_at: new Date().toISOString(),
       } as Record<string, unknown>)
-      .eq('id', workspace.id);
+      .eq('id', workspace.id).eq('organization_id',organizationId)
+      .select('id,status,workspace_url').maybeSingle();
     if (workspaceUpdateError) throw workspaceUpdateError;
+    if (!readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== publicUrl) {
+      throw new Error('Workspace readiness could not be recorded. Retry to reconcile publication.');
+    }
 
     logger.info('[workspace_provision] complete', {
       workspaceId: workspace.id,

@@ -180,6 +180,10 @@ export async function startWorkspaceTrial(
       return { ok: false, error: license.error, status: 500 };
     }
 
+    if (license.status !== 'active') {
+      return { ok:false,error:'Workspace access is not active. Review the existing license before provisioning.',status:403 };
+    }
+
     const website = await provisionTrialWebsite({
       organizationId: existingWorkspace.organization_id,
       organizationName,
@@ -189,8 +193,14 @@ export async function startWorkspaceTrial(
       industry: input.industry?.trim() || 'Training Provider',
       websiteMode: input.websiteMode ?? 'new_site',
     });
-    if (!website.ok) return { ok:false,error:website.error,status:503 };
+    if (website.ok === false) return { ok:false,error:website.error,status:503 };
     const publicPreviewUrl = website.publicUrl;
+    const { data: readyWorkspace, error: readyError } = await db.from('customer_workspaces').update({
+      status:'active', workspace_url:publicPreviewUrl, provisioned_at:new Date().toISOString(),
+      provision_error:null, updated_at:new Date().toISOString(),
+    }).eq('id',existingWorkspace.id).eq('organization_id',existingWorkspace.organization_id)
+      .select('id,status,workspace_url').maybeSingle();
+    if (readyError || !readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== publicPreviewUrl) return { ok:false,error:'Website published, but workspace readiness could not be recorded. Retry to reconcile.',status:503 };
 
     return {
       ok: true,
@@ -202,7 +212,7 @@ export async function startWorkspaceTrial(
       publicPreviewUrl,
       dashboardUrl: tenantAdminUrl(existingWorkspace.slug, '/admin'),
       trialEndsAt,
-      status: license.status === 'expired' ? 'expired' : (existingWorkspace.status || 'active'),
+      status: 'active',
       recovered: true,
     };
   }
@@ -300,20 +310,29 @@ export async function startWorkspaceTrial(
     return { ok: false, error: 'Failed to provision trial website', status: 500 };
   }
 
-  await db
+  const { data: workspaceContext, error: contextError } = await db.from('customer_workspaces')
+    .select('id,metadata').eq('id',provisioned.workspaceId).eq('organization_id',provisioned.organizationId).maybeSingle();
+  if (contextError || !workspaceContext) return { ok:false,error:'Website published, but workspace readiness could not be checked. Retry to reconcile.',status:503 };
+  const priorMetadata = workspaceContext.metadata && typeof workspaceContext.metadata === 'object' && !Array.isArray(workspaceContext.metadata)
+    ? workspaceContext.metadata as Record<string,unknown> : {};
+  const { data: readyWorkspace, error: readyError } = await db
     .from('customer_workspaces')
     .update({
       status: 'active',
       provisioned_at: new Date().toISOString(),
       workspace_url: website.publicUrl,
       metadata: {
+        ...priorMetadata,
         website_id: website.websiteId,
         public_preview_url: website.publicUrl,
         industry: input.industry ?? null,
       },
       updated_at: new Date().toISOString(),
     } as Record<string, unknown>)
-    .eq('id', provisioned.workspaceId);
+    .eq('id', provisioned.workspaceId)
+    .eq('organization_id', provisioned.organizationId)
+    .select('id,status,workspace_url').maybeSingle();
+  if (readyError || !readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== website.publicUrl) return { ok:false,error:'Website published, but workspace readiness could not be recorded. Retry to reconcile.',status:503 };
 
   const dashboardUrl = tenantAdminUrl(slug, '/admin');
 

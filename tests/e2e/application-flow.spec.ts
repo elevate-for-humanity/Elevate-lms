@@ -62,10 +62,10 @@ test.describe('Application Flow', () => {
     expect(receipt.ok()).toBe(true);
     expect(await receipt.json()).toMatchObject({
       ok: true,
-      recordType: 'lead',
-      applicationStatus: 'inquiry',
+      applicationStatus: 'submitted',
+      nextStepUrl: expect.stringMatching(/^\/apply\/success\?ref=/),
     });
-    await expect(page).toHaveURL(/\/enroll\/hvac-technician(?:[?#].*)?$/);
+    await expect(page).toHaveURL(/\/apply\/success(?:[?#].*)?$/);
   });
 });
 

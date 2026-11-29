@@ -1,3 +1,4 @@
+import {applyExactRepairEdit} from './paris-exact-edit.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection} from './paris-repair-deliverables.mjs';
@@ -739,14 +740,12 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
       if (action.type === 'replace') {
         if (writes >= MAX_WRITES) throw new Error('Internal engineering write limit reached.');
         const file = await readFile(action.path, branch);
-        const occurrences = file.content.split(action.old).length - 1;
-        if (occurrences !== 1) {
-          observations.push(
-            `REPLACE BLOCKED ${file.path}: exact old text matched ${occurrences} times; inspect the file and choose a unique exact block.`,
-          );
+        const edit = applyExactRepairEdit(file.content, action.old, action.replacement);
+        if (!edit.ok) {
+          observations.push(`REPLACE BLOCKED ${file.path}: ${edit.reason}; inspect the file and choose a unique exact block.`);
           continue;
         }
-        const next = file.content.replace(action.old, action.replacement);
+        const next = edit.content;
         if(next===file.content) {
           observations.push('REPLACE NO_CHANGE '+file.path+': proposed replacement did not modify source; inspect evidence or provide a changed implementation.');
           continue;

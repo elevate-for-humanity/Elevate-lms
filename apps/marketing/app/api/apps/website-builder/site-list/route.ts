@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { withWebsitePublicationLinks } from '@/lib/website-builder/publication-links';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 export const dynamic = 'force-dynamic';
 export async function GET() {
@@ -9,7 +11,12 @@ export async function GET() {
   const access = await getWebsiteBuilderAccess(user.id, db);
   if (!access.allowed) return NextResponse.json({ error: 'Website Builder access required' }, { status: 403 });
   const { data, error } = await db.from('user_websites')
-    .select('id,site_name').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(50);
+    .select('id,site_name,subdomain,is_published,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(50);
   if (error) return NextResponse.json({ error: 'Could not load websites' }, { status: 503 });
-  return NextResponse.json({ websites: data || [] }, { headers: { 'Cache-Control': 'no-store' } });
+  try {
+    const websites = await withWebsitePublicationLinks(await requireAdminClient(), data || []);
+    return NextResponse.json({ websites }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return NextResponse.json({ error: 'Published website addresses could not be loaded' }, { status: 503 });
+  }
 }

@@ -139,7 +139,19 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     expect(cleanup[0]).toBeGreaterThan(steps.findIndex(step => step.name === 'Run all cases in this desktop-chrome shard'));
     expect(cleanup[1]).toBeGreaterThan(cleanup[0]);
     expect(cleanup[2]).toBeGreaterThan(cleanup[1]);
-    for (const index of cleanup) expect(steps[index].if).toBe('always()');
+    for (const index of cleanup) {
+      const script = steps[index].run.replace(' cleanup', ' provision');
+      const provisionStep = steps.find(step => step.run === script);
+      expect(provisionStep.id).toBeTruthy();
+      expect(steps[index].if).toContain('always()');
+      const expression = steps[index].if.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '');
+      for (const outcome of ['success', 'failure', 'cancelled', 'skipped', undefined]) {
+        const admitted = Function('steps', 'always', `return (${expression});`)(
+          { [provisionStep.id]: { outcome } }, () => true,
+        );
+        expect(admitted).toBe(['success', 'failure', 'cancelled'].includes(outcome as string));
+      }
+    }
   });
 
   it('exports run-scoped dedicated credentials to both specs without borrowing another portal role', async () => {

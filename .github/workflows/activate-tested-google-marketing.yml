@@ -51,6 +51,8 @@ jobs:
         with:
           skip_install: true
       - name: Warm exact tested revision and switch traffic after runtime proof
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/gcp/activate-tested-public-revision.mjs
       - name: Verify public website receives exact recovered revision
         run: |

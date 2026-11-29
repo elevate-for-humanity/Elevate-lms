@@ -71,6 +71,12 @@ describe('all role dashboard destinations', () => {
     expect(resolveRoleCompatiblePostLoginUrl(destination, 'student', ['student'])).toBe(getRoleDestinationUrl('student'));
   });
 
+  it.each(['/apps/sam-gov', '/apps/grants', '/apps/sam-gov/start-trial', '/apps/grants/start-trial', '/store/trial?resume=1'])('returns a default student to the shared account surface %s without changing role', path => {
+    expect(resolveRoleCompatiblePostLoginUrl(path, 'student', ['student'])).toBe(`${siteUrls.site}${path}`);
+  });
+  it.each(['/apps/sam-gov/admin', '/apps/grants/other-user', '/store/trial/admin'])('does not broaden shared destinations to %s', path => {
+    expect(resolveRoleCompatiblePostLoginUrl(path, 'student', ['student'])).toBe(getRoleDestinationUrl('student'));
+  });
   it('keeps community outside the learner portal without granting learner admission', () => {
     expect(resolveRoleCompatiblePostLoginUrl('/community', 'student', ['student'])).toBe(`${siteUrls.lms}/community`);
     expect(resolveRoleCompatiblePostLoginUrl('/employer/dashboard', 'student', ['student'])).toBe(getRoleDestinationUrl('student'));

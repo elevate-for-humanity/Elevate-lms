@@ -1,4 +1,5 @@
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
+import { withWebsitePublicationLinks } from '@/lib/website-builder/publication-links';
 import { redirect, notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -38,6 +39,7 @@ export default async function WebsiteEditorPage({ params }: Props) {
     .maybeSingle();
 
   if (!site || !(await canManageHostedWebsite(admin, websiteId, user.id))) notFound();
+  const [publication] = await withWebsitePublicationLinks(admin, [site]);
 
   const name = (site.site_name as string | null) ?? 'My Site';
   const base = buildDefaultSiteConfig({ organizationName: name });
@@ -54,6 +56,7 @@ export default async function WebsiteEditorPage({ params }: Props) {
         websiteId={site.id}
         initialSiteName={name}
         initialSubdomain={(site.subdomain as string | null) ?? null}
+        initialPublicUrl={publication.publicUrl}
         initiallyPublished={Boolean(site.is_published)}
         initialConfig={config}
       />

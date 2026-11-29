@@ -4,6 +4,7 @@ import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG, HVAC_RESPONSE_FIELDS } from './hvac
 import content from './hvac-workbook-content.json';
 import type { Workbook, WorkbookSection, WorkbookResponse } from './digital-workbooks';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { isGeneratedCourseAssessmentLesson } from '@/lib/ultimate-course-builder/release/course-assessment-lesson.mjs';
 import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from './bookkeeping-workbook-contract';
 import {
   MANUFACTURING_COURSE_ID,
@@ -21,6 +22,19 @@ export async function loadLessonWorkbook(
   const bookkeeping = courseId === BOOKKEEPING_COURSE_ID;
   const manufacturing = courseId === MANUFACTURING_COURSE_ID;
   if (courseId !== HVAC_COURSE_ID && !bookkeeping && !manufacturing) return null;
+  if (manufacturing) {
+    // The builder appends one cumulative exam after authored workbook lessons.
+    // Read only its canonical identity, never assessment questions or answers.
+    // Both rendering and completion use this loader so the same rule applies.
+    const lesson = await db
+      .from('course_lessons')
+      .select('slug,lesson_type,is_required')
+      .eq('id', lessonId)
+      .eq('course_id', courseId)
+      .maybeSingle();
+    if (lesson.error || !lesson.data) throw new Error('Workbook lesson requirement could not be verified.');
+    if (isGeneratedCourseAssessmentLesson(lesson.data)) return null;
+  }
   const chapter = content.chapters.find((chapter) => chapter.lesson_id === lessonId);
   if (!bookkeeping && !manufacturing && !chapter) return null; // Separate HVAC practice exams have no writing chapter.
   const book = await db
@@ -93,7 +107,8 @@ export async function hasRequiredLessonWorkbook(
 ) {
   if (courseId === MANUFACTURING_COURSE_ID) {
     const workbook = await loadLessonWorkbook(db, courseId, lessonId, userId);
-    const response = workbook?.response;
+    if (!workbook) return true; // Only the canonical generated cumulative exam is exempt.
+    const response = workbook.response;
     return (
       response?.reviewed === true &&
       MANUFACTURING_RESPONSE_FIELDS.every(

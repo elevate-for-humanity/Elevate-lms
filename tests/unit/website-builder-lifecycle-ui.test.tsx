@@ -23,11 +23,11 @@ function editor(published = false, confirmStatus = true) {
     }) };
     const body = JSON.parse(String(options?.body));
     mutations.push(body);
-    return { ok: true, json: async () => ({ website: { site_config: config, subdomain: 'test-site', ...(confirmStatus ? { is_published: body.publish ?? published } : {}) } }) };
+    return { ok: true, json: async () => ({ website: { site_config: config, subdomain: 'test-site', ...(confirmStatus ? { is_published: body.publish ?? published } : {}) }, publicUrl: (body.publish ?? published) ? '/sites/test-site' : null }) };
   }));
   render(<WebsiteConfigProvider initialConfig={config} initiallyPublished={published}>
     <WebsiteLifecyclePanel websiteId="test" isPublished={published} />
-    <AutonomousWebsiteBuilder websiteId="test" initialConfig={config} initialSiteName="Test website" initialSubdomain="test-site" initiallyPublished={published} />
+    <AutonomousWebsiteBuilder websiteId="test" initialConfig={config} initialSiteName="Test website" initialSubdomain="test-site" initialPublicUrl={published ? '/sites/test-site' : null} initiallyPublished={published} />
     <DomainPanel websiteId="test" isPublished={published} />
   </WebsiteConfigProvider>);
   return mutations;
@@ -68,5 +68,46 @@ describe('website publication and domain workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
     await screen.findByText('Website saved.');
     expect(mutations[0]).not.toHaveProperty('publish');
+  });
+
+  it('retains the published snapshot address after a saved draft rename and editor reload until explicit publishing', async () => {
+    const config = buildDefaultSiteConfig({ organizationName: 'Acme' });
+    let liveUrl: string | null = '/sites/acme';
+    let draftSubdomain = 'acme';
+    const mutations: Array<Record<string, unknown>> = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, options?: RequestInit) => {
+      const body = JSON.parse(String(options?.body));
+      mutations.push(body);
+      draftSubdomain = body.subdomain ?? draftSubdomain;
+      if (body.publish === true) liveUrl = `/sites/${draftSubdomain}`;
+      if (body.publish === false) liveUrl = null;
+      return { ok: true, json: async () => ({
+        website: { site_config: config, subdomain: draftSubdomain, is_published: liveUrl !== null },
+        publicUrl: liveUrl,
+      }) };
+    }));
+    const reloadEditor = () => render(<AutonomousWebsiteBuilder websiteId="acme" initialConfig={config}
+      initialSiteName="Acme" initialSubdomain={draftSubdomain} initialPublicUrl={liveUrl}
+      initiallyPublished={liveUrl !== null} />);
+    let view = reloadEditor();
+    fireEvent.change(screen.getByLabelText('Website address'), { target: { value: 'acme-training' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save', exact: true }));
+    await screen.findByText('Website saved.');
+    expect(mutations[0]).not.toHaveProperty('publish');
+    expect(screen.getByLabelText('Website address')).toHaveValue('acme-training');
+    expect(screen.getByRole('link', { name: 'Live', exact: true })).toHaveAttribute('href', '/sites/acme');
+
+    view.unmount();
+    view = reloadEditor();
+    expect(screen.getByLabelText('Website address')).toHaveValue('acme-training');
+    expect(screen.getByRole('link', { name: 'Live', exact: true })).toHaveAttribute('href', '/sites/acme');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish updates', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish to this address' }));
+    await screen.findByText('Website published.');
+    expect(screen.getByRole('link', { name: 'Live', exact: true })).toHaveAttribute('href', '/sites/acme-training');
+    fireEvent.change(screen.getByPlaceholderText(/Tell PARIS/i), { target: { value: 'Unpublish the website' } });
+    fireEvent.keyDown(screen.getByPlaceholderText(/Tell PARIS/i), { key: 'Enter' });
+    await screen.findByText('Website unpublished.');
+    expect(screen.queryByRole('link', { name: 'Live', exact: true })).toBeNull();
   });
 });

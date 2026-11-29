@@ -92,10 +92,13 @@ jobs:
         if: ${{ matrix.shard == 1 }}
         run: node scripts/qa/test-builder-authorization.mjs
       - name: Provision disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
+        id: provision_remaining
         run: node scripts/qa/provision-remaining-portal-e2e.mjs provision
       - name: Provision disposable Learner and Program Holder QA identities
+        id: provision_learner_holder
         run: node scripts/qa/provision-learner-program-holder-e2e.mjs provision
       - name: Provision disposable Apprentice and Host Shop QA identities
+        id: provision_apprenticeship
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
       - name: Verify preinstalled Playwright browsers
         run: node scripts/verify-playwright-runtime.mjs chromium
@@ -167,13 +170,13 @@ jobs:
           echo "Focused exhaustive browser regression failed; all shard evidence was retained."
           exit 1
       - name: Clean up disposable Apprentice and Host Shop QA identities
-        if: always()
+        if: ${{ always() && (steps.provision_apprenticeship.outcome == 'success' || steps.provision_apprenticeship.outcome == 'failure' || steps.provision_apprenticeship.outcome == 'cancelled') }}
         run: node scripts/qa/provision-apprenticeship-e2e.mjs cleanup
       - name: Clean up disposable Learner and Program Holder QA identities
-        if: always()
+        if: ${{ always() && (steps.provision_learner_holder.outcome == 'success' || steps.provision_learner_holder.outcome == 'failure' || steps.provision_learner_holder.outcome == 'cancelled') }}
         run: node scripts/qa/provision-learner-program-holder-e2e.mjs cleanup
       - name: Clean up disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
-        if: always()
+        if: ${{ always() && (steps.provision_remaining.outcome == 'success' || steps.provision_remaining.outcome == 'failure' || steps.provision_remaining.outcome == 'cancelled') }}
         run: node scripts/qa/provision-remaining-portal-e2e.mjs cleanup
       - name: Upload Playwright report
         if: always()
@@ -253,8 +256,10 @@ jobs:
       - name: Verify isolated QA database and three-service E2E configuration
         run: node scripts/qa/verify-e2e-service-config.mjs
       - name: Provision disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
+        id: provision_remaining
         run: node scripts/qa/provision-remaining-portal-e2e.mjs provision
       - name: Provision disposable Apprentice and Host Shop QA identities
+        id: provision_apprenticeship
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
       - name: Verify preinstalled Playwright browsers
         run: node scripts/verify-playwright-runtime.mjs chromium
@@ -272,10 +277,10 @@ jobs:
         run: |
           node -e 'const s = require("./browser-shard.json").stats; if (!s || !Number.isInteger(s.expected) || s.expected < 1 || s.skipped !== 0 || s.unexpected !== 0 || s.flaky !== 0) { console.error("Incomplete apprenticeship browser evidence"); process.exit(1); }'
       - name: Clean up disposable Apprentice and Host Shop QA identities
-        if: always()
+        if: ${{ always() && (steps.provision_apprenticeship.outcome == 'success' || steps.provision_apprenticeship.outcome == 'failure' || steps.provision_apprenticeship.outcome == 'cancelled') }}
         run: node scripts/qa/provision-apprenticeship-e2e.mjs cleanup
       - name: Clean up disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
-        if: always()
+        if: ${{ always() && (steps.provision_remaining.outcome == 'success' || steps.provision_remaining.outcome == 'failure' || steps.provision_remaining.outcome == 'cancelled') }}
         run: node scripts/qa/provision-remaining-portal-e2e.mjs cleanup
       - name: Upload Playwright report
         if: always()

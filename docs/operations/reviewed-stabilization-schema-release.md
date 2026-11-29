@@ -8,7 +8,7 @@ and authored-publication migrations.
 | Canonical version | Migration | Exact source SHA-256 |
 | --- | --- | --- |
 | 20261129081500 | reconcile_barber_catalog_total_cost | dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac |
-| 20261129131432 | isolate_website_published_snapshots | eac02f8681153b765d033a20a5af2871e945d5857e28106432b4c6eafdca7f69 |
+| 20261129131432 | isolate_website_published_snapshots | 99ece11cd0c1a7a877a3c925fe580e685c62cc45a5b97f8cc02ae0c8b11a097b |
 
 The runner requires production project `cuxzzpsyufcewtmicszk`, a checkout matching
 current main, and successful latest exact-source CI including `CI Required Gate`.

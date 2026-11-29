@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { saveTrialSetupDraft } from '@/lib/store/trial-setup-draft';
 import { Check, Shield, Clock, Calendar, AlertCircle } from 'lucide-react';
 
 const LICENSE = {
@@ -25,6 +26,7 @@ export default function StarterTrialPage() {
   const [company, setCompany] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkInbox, setCheckInbox] = useState(false);
 
   const trialEndDate = new Date();
   trialEndDate.setDate(trialEndDate.getDate() + LICENSE.trialDays);
@@ -35,6 +37,7 @@ export default function StarterTrialPage() {
     setError(null);
 
     try {
+      saveTrialSetupDraft(window.localStorage, { orgName: orgName.trim() || company.trim() || name.trim(), adminName: name.trim(), adminEmail: email.trim(), websiteMode: 'new', existingUrl: '', programs: '', query: '' });
       const res = await fetch('/api/trial/start-managed', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -55,6 +58,8 @@ export default function StarterTrialPage() {
         setError(message);
         return;
       }
+
+      if (data.requiresEmailVerification) { setCheckInbox(true); return; }
 
       if (data.tenantUrl) {
         window.location.href = data.tenantUrl;
@@ -170,6 +175,7 @@ export default function StarterTrialPage() {
               </div>
             </div>
 
+            {checkInbox && <div role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-slate-900">Check your email for the sign-in link, then <Link href="/store/trial?resume=1" className="font-bold underline">continue your trial setup</Link>.</div>}
             {error && (
               <div className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 <AlertCircle className="h-5 w-5 flex-shrink-0" />

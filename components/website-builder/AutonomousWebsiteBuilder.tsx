@@ -33,12 +33,14 @@ export function AutonomousWebsiteBuilder({
   websiteId,
   initialSiteName,
   initialSubdomain,
+  initialPublicUrl = null,
   initiallyPublished,
   initialConfig,
 }: {
   websiteId: string;
   initialSiteName: string;
   initialSubdomain: string | null;
+  initialPublicUrl?: string | null;
   initiallyPublished: boolean;
   initialConfig: TenantSiteConfig;
 }) {
@@ -46,7 +48,7 @@ export function AutonomousWebsiteBuilder({
   const [siteName, setSiteName] = useState(initialSiteName);
   const [subdomain, setSubdomain] = useState(initialSubdomain || '');
   const [published, setPublished] = useWebsitePublication(initiallyPublished);
-  const [savedSubdomain, setSavedSubdomain] = useState(initialSubdomain || '');
+  const [publishedUrl, setPublishedUrl] = useState(initialPublicUrl);
   const [publishReview, setPublishReview] = useState(false);
   const [selectedPage, setSelectedPage] = useState('/');
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function AutonomousWebsiteBuilder({
 
   const pages = config.pages || [];
   const page = pages.find((item) => item.slug === selectedPage) || pages[0];
-  const publicUrl = savedSubdomain && published ? `/sites/${savedSubdomain}` : '';
+  const publicUrl = published ? publishedUrl || '' : '';
   const site = useMemo(() => ({ id: websiteId, subdomain: subdomain || '', siteName, organizationId: null, config }), [websiteId, subdomain, siteName, config]);
 
   async function persist(publish?: boolean) {
@@ -80,9 +82,11 @@ export function AutonomousWebsiteBuilder({
     if (data.website?.site_config) setConfig(ensureComposableSiteConfig(data.website.site_config));
     if (data.website?.site_name) setSiteName(data.website.site_name);
     if (typeof data.website?.is_published === 'boolean') setPublished(data.website.is_published);
+    // The saved slug belongs to the private draft. Only the server's durable
+    // publication receipt determines the live address; null explicitly clears it.
+    setPublishedUrl(data.publicUrl ?? null);
     if (data.website?.subdomain !== undefined) {
       setSubdomain(data.website.subdomain || '');
-      setSavedSubdomain(data.website.subdomain || '');
     }
     return data;
   }

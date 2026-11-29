@@ -18,9 +18,7 @@ from public.user_websites
 where is_published is true and subdomain is not null
   and jsonb_typeof(site_config) = 'object';
 
--- System provisioning may precede Auth account creation; a null revision actor
--- represents that service-only operation without inventing a user identity.
-alter table public.website_revisions alter column user_id drop not null;
+-- Preserve the existing non-null revision actor audit requirement.
 
 -- The API authorizes exact-site management and validates the complete proposed
 -- configuration before calling this service-only function. The expected write
@@ -35,10 +33,10 @@ declare
   v_backup uuid;
   v_saved jsonb;
 begin
-  if (p_actor_id is null and p_reason is distinct from 'provision')
+  if p_actor_id is null
     or p_website_id is null or nullif(btrim(p_site_name), '') is null
     or jsonb_typeof(p_site_config) is distinct from 'object'
-    or p_reason is null or p_reason not in ('save', 'publish', 'unpublish', 'restore', 'provision') then
+    or p_reason is null or p_reason not in ('save', 'publish', 'unpublish', 'restore') then
     raise exception 'Invalid website save' using errcode = '22023';
   end if;
   if p_publish is true and (p_subdomain is null

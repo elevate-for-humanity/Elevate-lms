@@ -5,6 +5,8 @@ import { safeError, safeInternalError, safeOk } from '@/lib/api/safe-error';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { withRuntime } from '@/lib/api/withRuntime';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { requireTrialOwnerMailbox } from '@/lib/workspace/trial-owner-email';
+import { ensureTrialOwnerAccess } from '@/lib/workspace/ensure-trial-owner-access';
 import { startWorkspaceTrial } from '@/lib/workspace/start-workspace-trial';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { aiChat } from '@/lib/ai/ai-service';
@@ -33,6 +35,9 @@ async function _POST(request: NextRequest) {
     if (!organizationName || organizationName.length < 2) return safeError('organizationName is required', 400);
     if (!ownerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) return safeError('Valid ownerEmail is required', 400);
 
+    const verification = await requireTrialOwnerMailbox(request, ownerEmail);
+    if (verification) return verification;
+
     const trial = await startWorkspaceTrial({
       organizationName,
       ownerEmail,
@@ -42,6 +47,13 @@ async function _POST(request: NextRequest) {
     });
 
     if (trial.ok === false) return safeError(trial.error, trial.status ?? 500);
+
+    const access = await ensureTrialOwnerAccess({
+      workspaceId: trial.workspaceId, organizationId: trial.organizationId, tenantId: trial.tenantId,
+      ownerEmail, ownerName: body.ownerName?.trim() || organizationName,
+      builderUrl: trial.builderUrl, reference: `launch_${trial.workspaceId}`, source: 'guided_setup',
+    });
+    if (access.ok === false) return safeError(access.error, 403);
 
     let aiSiteEnhanced = false;
     if (body.businessDescription?.trim()) {
@@ -101,14 +113,15 @@ async function _POST(request: NextRequest) {
       organizationId: trial.organizationId,
       slug: trial.slug,
       publicPreviewUrl: trial.publicPreviewUrl,
-      dashboardUrl: trial.dashboardUrl,
+      dashboardUrl: access.builderUrl,
+      requiresEmailVerification: false,
       trialEndsAt: trial.trialEndsAt,
       aiSiteEnhanced,
       lmsSeeded,
       lmsSeedDeferred,
       nextSteps: [
         { label: 'View public site', href: trial.publicPreviewUrl },
-        { label: 'Open admin dashboard', href: trial.dashboardUrl },
+        { label: 'Open Website Builder', href: access.builderUrl },
         ...(lmsSeedDeferred
           ? [{ label: 'Build your first course', href: '/studio/courses' }]
           : []),

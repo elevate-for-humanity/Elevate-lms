@@ -47,7 +47,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-trusted-source:
+    if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      # No checkout, production environment or database secrets enter this job.
+      # Workflow inputs cannot select executable source independently of main.
+      - name: Verify immutable trusted main before admitting production credentials
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_MIGRATION_SHA: ${{ inputs.expected_sha || github.sha }}
+        run: |
+          node <<'NODE'
+          (async () => {
+            const env = process.env;
+            const sha = env.EXPECTED_MIGRATION_SHA;
+            const repository = 'elevate-for-humanity/Elevate-lms';
+            if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
+                !['workflow_dispatch', 'workflow_call'].includes(env.GITHUB_EVENT_NAME) ||
+                !/^[a-f0-9]{40}$/.test(sha || '') || sha !== env.GITHUB_SHA || !env.GH_TOKEN) {
+              throw Error('MIGRATION_TRUSTED_MAIN_SOURCE_REQUIRED');
+            }
+            const response = await fetch('https://api.github.com/repos/' + repository + '/git/ref/heads/main', {
+              headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+              redirect: 'error', signal: AbortSignal.timeout(15000),
+            });
+            if (!response.ok) throw Error('MIGRATION_TRUSTED_MAIN_HTTP_' + response.status);
+            if ((await response.json()).object?.sha !== sha) throw Error('MIGRATION_TRUSTED_MAIN_CHANGED');
+            require('node:fs').appendFileSync(env.GITHUB_OUTPUT, 'sha=' + sha + '\n');
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
+
   supabase-migrations:
+    needs: verify-trusted-source
     if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -57,7 +93,7 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       GH_TOKEN: ${{ github.token }}
-      EXPECTED_MIGRATION_SHA: ${{ inputs.expected_sha || github.sha }}
+      EXPECTED_MIGRATION_SHA: ${{ needs.verify-trusted-source.outputs.sha }}
       APPLY_REVIEWED_MIGRATIONS: ${{ inputs.apply }}
       MIGRATION_CONFIRM: ${{ inputs.confirm }}
       MIGRATION_SCOPE: ${{ inputs.scope }}
@@ -66,7 +102,7 @@ jobs:
       - name: Checkout exact trusted source
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.expected_sha || github.sha }}
+          ref: ${{ needs.verify-trusted-source.outputs.sha }}
           persist-credentials: false
           fetch-depth: 0
           clean: true
@@ -99,7 +135,7 @@ jobs:
         run: |
           node scripts/lint-migrations.cjs
           node scripts/audit-migration-discipline.mjs
-          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs
+          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs
 
       - name: Audit or apply only the checksum-pinned reviewed release
         if: inputs.scope == 'reviewed-2912'

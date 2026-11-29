@@ -19,13 +19,13 @@ function fixture({runs=[run],jobs=[schema],head=sha,denied=false,oldSource=false
   }
   if(url.endsWith('git/ref/heads/main'))return Response.json({object:{sha:head}});
   if(url.includes('/runs?'))return Response.json({workflow_runs:runs});
-  if(url.includes('/attempts/2/jobs?'))return Response.json({jobs});
+  if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({jobs,total_count:jobs.length});
   throw Error('Unexpected path');
  };return {calls,request};
 }
 test('successful schema job permits service activation while its controller is still running',async()=>{
  const s=fixture();assert.deepEqual(await requireReviewedSchemaRelease({sha,token,request:s.request}),{verified:true,commit:sha,controllerRunId:123,schemaJobId:456});
- assert.ok(s.calls.some(url=>url.includes('/attempts/2/jobs')));
+ assert.ok(s.calls.some(url=>url.includes('/runs/123/jobs?filter=all')));
 });
 test('missing, pending, skipped and failed schema jobs cannot permit activation',async()=>{
  for(const jobs of [[],[{...schema,status:'in_progress',conclusion:null}]])await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs}).request}),/RECEIPT_PENDING/);
@@ -42,7 +42,7 @@ test('normal activation CLI checks the schema receipt before executing any traff
  const source=readFileSync(new URL('./activate-tested-public-revision.mjs',import.meta.url),'utf8');
  const main=source.slice(source.indexOf("if (process.argv[1] && import.meta.url"));
  assert.ok(main.indexOf('await waitForReviewedSchemaRelease(')<main.indexOf('await activateTestedRevision('));
- for(const file of ['deploy-admin.yml','deploy-google-marketing-trigger.yml','deploy-google-store-runtime.yml','deploy-google-repaired.yml']){
+ for(const file of ['deploy-admin.yml','deploy-google-marketing-trigger.yml','deploy-google-store-runtime.yml','deploy-google-repaired.yml','activate-admin-candidate.yml','activate-tested-google-marketing.yml']){
   const workflow=readFileSync(new URL('../../.github/workflows/'+file,import.meta.url),'utf8');
   const step=workflow.split(/(?=^      - name:)/m).find(block=>block.includes('node scripts/gcp/activate-tested-public-revision.mjs'));
   assert.ok(step,file+' activation step must exist');
@@ -65,4 +65,33 @@ test('independent service releases wait for pending schema rather than racing th
  const result=await waitForReviewedSchemaRelease({sha,token,request:(url,options)=>(pauses?ready:pending).request(url,options)},{attempts:2,pause:async()=>{pauses++;},intervalMs:1});
  assert.equal(result.verified,true);assert.equal(pauses,1);
  await assert.rejects(waitForReviewedSchemaRelease({sha,token,request:pending.request},{attempts:1}),/RECEIPT_TIMEOUT/);
+});
+
+
+test('release-only rerun retains the successful schema prerequisite in the same exact run',async()=>{
+ const s=fixture({jobs:[{...schema,run_id:123,run_attempt:1},{id:700,name:'release',status:'in_progress',run_id:123,run_attempt:2}]});
+ const result=await requireReviewedSchemaRelease({sha,token,request:s.request});
+ assert.equal(result.schemaJobId,456);
+});
+test('a newer schema execution supersedes old success, independent of response ordering',async()=>{
+ for(const status of ['queued','in_progress']){
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:999,status,conclusion:null},schema]}).request}),/RECEIPT_PENDING/);
+ }
+ for(const conclusion of ['failure','cancelled','skipped']){
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:999,conclusion},schema]}).request}),/REQUIRED_JOB_FAILED/);
+ }
+});
+test('schema executions cannot be borrowed from another controller run or malformed identity',async()=>{
+ for(const patch of [{run_id:124},{id:0},{id:undefined}])
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,...patch}]}).request}),/JOB_IDENTITY_REQUIRED/);
+});
+
+test('latest attempt takes precedence over job response order and old job IDs',async()=>{
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:900,run_attempt:1},{...schema,id:800,run_attempt:2,conclusion:'failure'}]}).request}),/REQUIRED_JOB_FAILED/);
+});
+
+test('truncated all-attempt job evidence cannot be accepted',async()=>{
+ const s=fixture();
+ const request=async(url,options)=>url.includes('/runs/123/jobs?')?Response.json({jobs:[schema],total_count:2}):s.request(url,options);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request}),/JOB_INVENTORY_INCOMPLETE/);
 });

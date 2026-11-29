@@ -47,6 +47,24 @@ test('browser completion reconciliation is isolated by source repository, branch
 const browserWorkflow = load(readFileSync(new URL('../.github/workflows/e2e-desktop-chrome.yml', import.meta.url), 'utf8'));
 const browserGate = browserWorkflow.jobs['desktop-chrome'];
 
+function assertCleanupAdmission(job, script, cleanup) {
+  const provision = job.steps.find(step => step.run === `node scripts/qa/${script} provision`);
+  assert.ok(provision?.id, 'Provisioning needs its own outcome identity');
+  assert.ok(cleanup.if.includes('always()'), 'Started fixture cleanup must survive cancellation');
+  const expression = cleanup.if.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '');
+  const evaluate = Function('steps', 'always', `return (${expression});`);
+  const identities = job.steps.filter(step => step.id).map(step => step.id);
+  for (const own of ['success', 'failure', 'cancelled', 'skipped', undefined]) {
+    // A failure or cancellation in another role group cannot manufacture
+    // fixtures for this group or suppress its partial-provision teardown.
+    for (const other of ['success', 'failure', 'cancelled', 'skipped']) {
+      const steps = Object.fromEntries(identities.map(id => [id, {outcome: id === provision.id ? own : other}]));
+      assert.equal(evaluate(steps, () => true), ['success', 'failure', 'cancelled'].includes(own),
+        `${script}: own=${own} other=${other}`);
+    }
+  }
+}
+
 test('superseded browser aggregates can stop while every fixture cleanup and artifact upload still runs', () => {
   assert.equal(browserWorkflow.concurrency.group, 'e2e-desktop-chrome-${{ github.head_ref || github.ref_name }}');
   assert.equal(browserWorkflow.concurrency['cancel-in-progress'], true);
@@ -62,7 +80,7 @@ test('superseded browser aggregates can stop while every fixture cleanup and art
   ]) {
     const steps = shard.steps.filter(step => step.run === `node scripts/qa/${script} cleanup`);
     assert.equal(steps.length, 1, `${script} must retain its independent cleanup`);
-    assert.equal(steps[0].if, 'always()', `${script} cleanup must survive cancellation`);
+    assertCleanupAdmission(shard, script, steps[0]);
   }
   const uploads = shard.steps.filter(step => step.uses?.startsWith('actions/upload-artifact@'));
   assert.ok(uploads.length, 'Cancelled shards must retain their diagnostic artifact upload');
@@ -108,7 +126,7 @@ test('dedicated apprenticeship job provisions only its required role groups and 
     assert.equal(job.steps.filter(step => step.run === `node scripts/qa/${script} provision`).length, 1);
     const cleanup = job.steps.filter(step => step.run === `node scripts/qa/${script} cleanup`);
     assert.equal(cleanup.length, 1);
-    assert.equal(cleanup[0].if, 'always()');
+    assertCleanupAdmission(job, script, cleanup[0]);
   }
   const report = job.steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
   assert.equal(report?.if, 'always()');
@@ -136,5 +154,18 @@ test('cancelled browser workflows or skipped aggregates cannot certify the curre
     assert.throws(() => inspectExactPrBrowserEvidence({
       ...evidence, jobs: jobs.map((job, index) => index === 0 ? { ...job, conclusion } : job),
     }), /E2E_REQUIRED_JOB_NOT_SUCCESSFUL:E2E desktop-chrome/);
+  }
+});
+
+
+test('a schema preflight failure admits no fixture cleanup before provisioning starts', () => {
+  for (const jobName of ['desktop-chrome-shard', 'e2e-apprenticeship-authenticated']) {
+    const job = browserWorkflow.jobs[jobName];
+    const cleanups = job.steps.filter(step => /^node scripts\/qa\/provision-.* cleanup$/.test(step.run || ''));
+    const steps = Object.fromEntries(job.steps.filter(step => step.id).map(step => [step.id, {outcome: 'skipped'}]));
+    for (const cleanup of cleanups) {
+      const expression = cleanup.if.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '');
+      assert.equal(Function('steps', 'always', `return (${expression});`)(steps, () => true), false);
+    }
   }
 });

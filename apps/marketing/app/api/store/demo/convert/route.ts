@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { startWorkspaceTrial } from '@/lib/workspace/start-workspace-trial';
+import { requireTrialOwnerMailbox } from '@/lib/workspace/trial-owner-email';
 import { ensureTrialOwnerAccess } from '@/lib/workspace/ensure-trial-owner-access';
 import { resolveDemoProductEntitlement } from '@/lib/store/demo-product-entitlement.mjs';
 import { mergeSiteConfig, type TenantSiteConfigPatch } from '@/lib/tenant/default-site-config';
@@ -207,6 +208,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'This demo session expired. Start a new demo to keep building.' }, { status: 410 });
   }
 
+  const verification = await requireTrialOwnerMailbox(request, ownerEmail);
+  if (verification) return verification;
+
   const state = object(demo.state);
   const industry = text(state.industry, 100) || 'Business Services';
   const entitlement = resolveDemoProductEntitlement(demo.product_key);
@@ -222,7 +226,7 @@ export async function POST(request: NextRequest) {
     ownerEmail,
     ownerName,
     appSlug: entitlement.kind === 'individual_app' ? entitlement.appSlug : undefined,
-    builderUrl: '/apps/website-builder',
+    builderUrl: trial.builderUrl,
     websiteMode: 'new',
     reference,
     source: 'demo_conversion',
@@ -276,7 +280,8 @@ export async function POST(request: NextRequest) {
     organizationId: trial.organizationId,
     dashboardUrl: access.builderUrl,
     builderUrl: access.builderUrl,
-    loginUrl: access.loginUrl,
+    requiresEmailVerification: false,
+    appSlug: entitlement.kind === 'individual_app' ? entitlement.appSlug : 'website-builder',
     publicPreviewUrl: trial.publicPreviewUrl,
     trialEndsAt: trial.trialEndsAt,
     keptDemoBuild: true,

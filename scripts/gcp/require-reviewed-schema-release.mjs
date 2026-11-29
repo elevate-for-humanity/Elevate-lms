@@ -35,8 +35,19 @@ export async function requireReviewedSchemaRelease({sha,token,request=fetch}={})
     run.path==='.github/workflows/release-approved-google-web.yml'&&run.head_repository?.full_name===repository).sort((a,b)=>b.id-a.id);
   if(!runs.length)throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
   const run=runs[0];
-  const jobs=await api(`actions/runs/${run.id}/attempts/${run.run_attempt||1}/jobs?per_page=100`);
-  const schema=jobs.jobs?.find(job=>job.name==='schema / supabase-migrations');
+  // Failed-job reruns retain successful prerequisites from earlier attempts.
+  // Read all executions in this exact controller run, then judge the newest
+  // execution of the exact schema job; never fall back past a newer failure.
+  const jobs=await api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`);
+  if(!Array.isArray(jobs.jobs)||jobs.jobs.length>=100||
+    !Number.isSafeInteger(jobs.total_count)||jobs.total_count<0||jobs.total_count!==jobs.jobs.length) {
+    throw Error('SCHEMA_RELEASE_JOB_INVENTORY_INCOMPLETE');
+  }
+  const executions=jobs.jobs.filter(job=>job.name==='schema / supabase-migrations');
+  if(executions.some(job=>!Number.isSafeInteger(job.id)||job.id<1||
+    (job.run_id!==undefined&&job.run_id!==run.id)||
+    (job.run_attempt!==undefined&&(!Number.isSafeInteger(job.run_attempt)||job.run_attempt<1||job.run_attempt>(run.run_attempt||1)))))throw Error('SCHEMA_RELEASE_JOB_IDENTITY_REQUIRED');
+  const schema=executions.sort((a,b)=>(b.run_attempt||1)-(a.run_attempt||1)||b.id-a.id)[0];
   if(schema?.status==='completed'&&schema.conclusion!=='success')throw Error('SCHEMA_RELEASE_REQUIRED_JOB_FAILED');
   if(schema?.status!=='completed')throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
   const finalHead=await api('git/ref/heads/main');

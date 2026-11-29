@@ -17,7 +17,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role;
     create table public.user_websites(id uuid primary key,subdomain text unique,site_name text,site_config jsonb,is_published boolean,status text,updated_at timestamptz);
-    create table public.website_revisions(id uuid primary key default gen_random_uuid(),website_id uuid,user_id uuid,site_name text,subdomain text,site_config jsonb,is_published boolean,reason text);`);
+    create table public.website_revisions(id uuid primary key default gen_random_uuid(),website_id uuid,user_id uuid not null,site_name text,subdomain text,site_config jsonb,is_published boolean,reason text);`);
   await db.query("insert into public.user_websites values($1,'live-domain','Live title',$2,true,'published','2026-11-29T00:00:00Z')", [siteId,JSON.stringify(published)]);
   await db.exec(readFileSync('supabase/migrations/20261116201202_website_builder_atomic_edits.sql', 'utf8'));
   await db.exec(migration);
@@ -64,14 +64,14 @@ describe.sequential('database-owned published website snapshots', () => {
     expect(await snapshot()).toEqual(live);expect(await row()).toEqual(before);
     expect((await db.query('select * from public.website_revisions')).rows).toHaveLength(count);
   });
-  it('records a system provision without inventing an Auth actor, while ordinary saves require an actor', async () => {
+  it('preserves non-null audit actors and rejects the retired system publication operation', async () => {
     const site=await row();
-    for (const reason of ['save','publish','unpublish','restore']) {
+    for (const reason of ['save','publish','unpublish','restore','provision']) {
       await expect(db.query('select public.save_website_builder_site($1,null,$2,$3,$4,$5,null,$6)', [siteId,site.updated_at,'Business','draft-domain',JSON.stringify(published),reason])).rejects.toMatchObject({code:'22023'});
     }
-    await db.query('select public.save_website_builder_site($1,null,$2,$3,$4,$5,true,\'provision\')', [siteId,site.updated_at,'Business','draft-domain',JSON.stringify(published)]);
-    const revisions=await db.query<any>("select * from public.website_revisions where reason='provision'");
-    expect(revisions.rows).toHaveLength(1);expect(revisions.rows[0].user_id).toBeNull();
+    await expect(db.query("select public.save_website_builder_site($1,$2,$3,$4,$5,$6,true,'provision')", [siteId,actorId,site.updated_at,'Business','draft-domain',JSON.stringify(published)])).rejects.toMatchObject({code:'22023'});
+    const actorColumn=await db.query<any>("select is_nullable from information_schema.columns where table_schema='public' and table_name='website_revisions' and column_name='user_id'");
+    expect(actorColumn.rows[0].is_nullable).toBe('NO');
   });
   it('denies client reads/writes of published snapshots and direct RPC calls', async () => {
     await db.exec('set role authenticated');

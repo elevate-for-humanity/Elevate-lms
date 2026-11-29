@@ -1,10 +1,10 @@
 import 'server-only';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { provisionWorkspace } from '@/lib/workspace/provision-workspace';
 import { provisionTrialWebsite } from '@/lib/tenant/provision-trial-website';
-import { tenantAdminUrl } from '@/lib/tenant/public-site-url';
 import { slugifyWorkspaceName, ensureUniqueSlugCandidate } from '@/lib/workspace/slug';
 import { TRIAL_DURATION_DAYS } from '@/lib/workspace/tier-limits';
 
@@ -25,7 +25,8 @@ export type StartWorkspaceTrialResult =
       organizationId: string;
       slug: string;
       workspaceUrl: string;
-      publicPreviewUrl: string;
+      publicPreviewUrl: string | null;
+      builderUrl: string;
       dashboardUrl: string;
       trialEndsAt: string;
       status: string;
@@ -150,7 +151,7 @@ export async function startWorkspaceTrial(
   // from the workspace creation timestamp and persisted through the license.
   const { data: existingWorkspace, error: existingWorkspaceError } = await db
     .from('customer_workspaces')
-    .select('id, slug, workspace_url, tenant_id, organization_id, trial_ends_at, status, metadata, created_at')
+    .select('id, slug, owner_email, workspace_url, tenant_id, organization_id, trial_ends_at, status, metadata, created_at')
     .eq('owner_email', email)
     .in('status', ['pending', 'provisioning', 'active'])
     .order('created_at', { ascending: false })
@@ -168,6 +169,33 @@ export async function startWorkspaceTrial(
     existingWorkspace.tenant_id &&
     existingWorkspace.organization_id
   ) {
+    // These callers are public signup routes. Knowing an existing workspace's
+    // email/name is not permission to repair its license, publish its website,
+    // reset onboarding, or disclose tenant identifiers. Derive proof from the
+    // current server-verified Auth session, never from request actor metadata.
+    let owner;
+    try {
+      const session = await createClient();
+      const { data, error: authError } = await session.auth.getUser();
+      owner = !authError ? data?.user : null;
+    } catch {
+      owner = null;
+    }
+    const storedOwnerEmail = String(existingWorkspace.owner_email || '').trim().toLowerCase();
+    if (!owner?.id || owner.is_anonymous || !owner.email_confirmed_at || !storedOwnerEmail ||
+      String(owner.email || '').trim().toLowerCase() !== storedOwnerEmail) {
+      return { ok:false,error:'Sign in with the verified workspace owner email to continue this trial.',status:403 };
+    }
+    const { data: membership, error: membershipError } = await db.from('organization_users')
+      .select('role,status').eq('organization_id',existingWorkspace.organization_id).eq('user_id',owner.id).maybeSingle();
+    // Before account onboarding there may be no membership yet: the confirmed
+    // owner mailbox is bootstrap proof. An existing revoked/read-only membership
+    // is an explicit restriction and must not be revived by the trial endpoint.
+    if (membershipError || (membership && (membership.status !== 'active' ||
+      !['org_owner','org_admin'].includes(membership.role)))) {
+      return { ok:false,error:'Workspace owner access is not active. Contact the organization administrator.',status:403 };
+    }
+
     const trialStartedAt = existingWorkspace.created_at || new Date().toISOString();
     const trialEndsAt = existingWorkspace.trial_ends_at || trialEndFromStart(trialStartedAt);
     const license = await ensureManagedTrialLicense({
@@ -186,6 +214,7 @@ export async function startWorkspaceTrial(
 
     const website = await provisionTrialWebsite({
       organizationId: existingWorkspace.organization_id,
+      ownerUserId: owner.id,
       organizationName,
       subdomain: existingWorkspace.slug,
       trialEndsAt,
@@ -195,12 +224,15 @@ export async function startWorkspaceTrial(
     });
     if (website.ok === false) return { ok:false,error:website.error,status:503 };
     const publicPreviewUrl = website.publicUrl;
+    const existingMetadata = existingWorkspace.metadata && typeof existingWorkspace.metadata==='object' && !Array.isArray(existingWorkspace.metadata)
+      ? existingWorkspace.metadata as Record<string,unknown> : {};
     const { data: readyWorkspace, error: readyError } = await db.from('customer_workspaces').update({
-      status:'active', workspace_url:publicPreviewUrl, provisioned_at:new Date().toISOString(),
+      status:'active', workspace_url:website.builderUrl, provisioned_at:new Date().toISOString(),
       provision_error:null, updated_at:new Date().toISOString(),
+      metadata:{...existingMetadata,website_id:website.websiteId,builder_url:website.builderUrl,public_preview_url:publicPreviewUrl},
     }).eq('id',existingWorkspace.id).eq('organization_id',existingWorkspace.organization_id)
       .select('id,status,workspace_url').maybeSingle();
-    if (readyError || !readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== publicPreviewUrl) return { ok:false,error:'Website published, but workspace readiness could not be recorded. Retry to reconcile.',status:503 };
+    if (readyError || !readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== website.builderUrl) return { ok:false,error:'Private website draft exists, but workspace readiness could not be recorded. Retry to reconcile.',status:503 };
 
     return {
       ok: true,
@@ -208,9 +240,10 @@ export async function startWorkspaceTrial(
       tenantId: existingWorkspace.tenant_id,
       organizationId: existingWorkspace.organization_id,
       slug: existingWorkspace.slug,
-      workspaceUrl: publicPreviewUrl,
+      workspaceUrl: website.builderUrl,
+      builderUrl: website.builderUrl,
       publicPreviewUrl,
-      dashboardUrl: tenantAdminUrl(existingWorkspace.slug, '/admin'),
+      dashboardUrl: website.builderUrl,
       trialEndsAt,
       status: 'active',
       recovered: true,
@@ -285,8 +318,18 @@ export async function startWorkspaceTrial(
       .then(() => {}, () => {});
   }
 
+  let newOwnerUserId: string | undefined;
+  try {
+    const session = await createClient();
+    const { data,error: authError } = await session.auth.getUser();
+    const actor = data?.user;
+    if (!authError && actor?.id && !actor.is_anonymous && actor.email_confirmed_at &&
+      String(actor.email || '').trim().toLowerCase() === email) newOwnerUserId=actor.id;
+  } catch { /* The private organization draft can await its mailbox onboarding. */ }
+
   const website = await provisionTrialWebsite({
     organizationId: provisioned.organizationId,
+    ownerUserId: newOwnerUserId,
     organizationName,
     subdomain: slug,
     trialEndsAt,
@@ -312,7 +355,7 @@ export async function startWorkspaceTrial(
 
   const { data: workspaceContext, error: contextError } = await db.from('customer_workspaces')
     .select('id,metadata').eq('id',provisioned.workspaceId).eq('organization_id',provisioned.organizationId).maybeSingle();
-  if (contextError || !workspaceContext) return { ok:false,error:'Website published, but workspace readiness could not be checked. Retry to reconcile.',status:503 };
+  if (contextError || !workspaceContext) return { ok:false,error:'Private website draft exists, but workspace readiness could not be checked. Retry to reconcile.',status:503 };
   const priorMetadata = workspaceContext.metadata && typeof workspaceContext.metadata === 'object' && !Array.isArray(workspaceContext.metadata)
     ? workspaceContext.metadata as Record<string,unknown> : {};
   const { data: readyWorkspace, error: readyError } = await db
@@ -320,11 +363,12 @@ export async function startWorkspaceTrial(
     .update({
       status: 'active',
       provisioned_at: new Date().toISOString(),
-      workspace_url: website.publicUrl,
+      workspace_url: website.builderUrl,
       metadata: {
         ...priorMetadata,
         website_id: website.websiteId,
         public_preview_url: website.publicUrl,
+        builder_url: website.builderUrl,
         industry: input.industry ?? null,
       },
       updated_at: new Date().toISOString(),
@@ -332,9 +376,9 @@ export async function startWorkspaceTrial(
     .eq('id', provisioned.workspaceId)
     .eq('organization_id', provisioned.organizationId)
     .select('id,status,workspace_url').maybeSingle();
-  if (readyError || !readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== website.publicUrl) return { ok:false,error:'Website published, but workspace readiness could not be recorded. Retry to reconcile.',status:503 };
+  if (readyError || !readyWorkspace || readyWorkspace.status !== 'active' || readyWorkspace.workspace_url !== website.builderUrl) return { ok:false,error:'Private website draft exists, but workspace readiness could not be recorded. Retry to reconcile.',status:503 };
 
-  const dashboardUrl = tenantAdminUrl(slug, '/admin');
+  const dashboardUrl = website.builderUrl;
 
   return {
     ok: true,
@@ -342,7 +386,8 @@ export async function startWorkspaceTrial(
     tenantId: provisioned.tenantId,
     organizationId: provisioned.organizationId,
     slug,
-    workspaceUrl: website.publicUrl,
+    workspaceUrl: website.builderUrl,
+    builderUrl: website.builderUrl,
     publicPreviewUrl: website.publicUrl,
     dashboardUrl,
     trialEndsAt,

@@ -8,7 +8,7 @@ vi.mock('@/lib/websites/can-manage-hosted-website',()=>({canManageHostedWebsite:
 vi.mock('@/lib/tenant/website-claims',()=>({loadVerifiedWebsiteClaims:mocks.claims}));
 vi.mock('@/lib/tenant/site-validation',async original=>({...await original<any>(),validateSiteConfig:mocks.validate}));
 vi.mock('@/lib/tenant/published-website-snapshot',()=>({loadPublishedWebsiteSnapshot:mocks.snapshot}));
-vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:mocks.rpc,from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:mocks.site})};return q;}})}));
+vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:mocks.rpc,from:()=>{let excluding=false;const q={select:()=>q,eq:()=>q,neq:()=>{excluding=true;return q;},maybeSingle:async()=>({data:excluding?null:mocks.site})};return q;}})}));
 import { PATCH } from '@/apps/marketing/app/api/apps/website-builder/sites/[websiteId]/route';
 const context={params:Promise.resolve({websiteId:'site'})};
 const request=(body:unknown)=>new NextRequest('https://www.elevateforhumanity.org/api/apps/website-builder/sites/site',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -16,7 +16,7 @@ beforeEach(()=>{
  vi.clearAllMocks();
  mocks.site={id:'site',user_id:'owner',site_name:'Business',subdomain:'business',is_published:true,updated_at:'2026-11-29T00:00:00Z',site_config:buildDefaultSiteConfig({organizationName:'Business'})};
  mocks.claims.mockResolvedValue([]);mocks.validate.mockReturnValue({valid:true,errors:[],warnings:[]});mocks.snapshot.mockResolvedValue({subdomain:'live-address'});
- mocks.rpc.mockImplementation(async(_name,args)=>({data:{website:{...mocks.site,site_name:args.p_site_name,site_config:args.p_site_config,is_published:args.p_publish??mocks.site.is_published},backupRevisionId:'backup'},error:null}));
+ mocks.rpc.mockImplementation(async(_name,args)=>({data:{website:{...mocks.site,site_name:args.p_site_name,subdomain:args.p_subdomain,site_config:args.p_site_config,is_published:args.p_publish??mocks.site.is_published},backupRevisionId:'backup'},error:null}));
 });
 describe('Website Builder atomic draft and publication API',()=>{
  it('sends draft edits through a single atomic save without publication permission',async()=>{
@@ -24,6 +24,13 @@ describe('Website Builder atomic draft and publication API',()=>{
   expect(response.status).toBe(200);expect(mocks.rpc).toHaveBeenCalledOnce();
   expect(mocks.rpc).toHaveBeenCalledWith('save_website_builder_site',expect.objectContaining({p_publish:null,p_expected_updated_at:mocks.site.updated_at,p_site_name:'Private rename',p_site_config:expect.objectContaining({claims:[]})}));
   expect((await response.json()).publicUrl).toBe('/sites/live-address');
+ });
+ it('returns the original public snapshot URL after saving a renamed private address',async()=>{
+  mocks.site.subdomain='acme';mocks.snapshot.mockResolvedValue({subdomain:'acme'});
+  const response=await PATCH(request({subdomain:'acme-training'}),context);
+  expect(response.status).toBe(200);
+  expect(mocks.rpc).toHaveBeenCalledWith('save_website_builder_site',expect.objectContaining({p_subdomain:'acme-training',p_publish:null}));
+  expect(await response.json()).toMatchObject({website:{subdomain:'acme-training',is_published:true},publicUrl:'/sites/acme'});
  });
  it('does not call the publication function when complete configuration QA fails',async()=>{
   mocks.validate.mockReturnValue({valid:false,errors:[{code:'broken_internal_link'}],warnings:[]});

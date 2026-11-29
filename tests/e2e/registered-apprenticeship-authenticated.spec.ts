@@ -1,5 +1,7 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 
 const BASE = appOrigin('lms');
 const APPRENTICE_EMAIL = process.env.E2E_APPRENTICE_EMAIL || process.env.TEST_STUDENT_EMAIL || '';
@@ -10,6 +12,50 @@ const HOST_PASSWORD = process.env.E2E_HOST_SHOP_PASSWORD || '';
 const ADMIN_BASE = peerOrigin('admin');
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || '';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || '';
+const SYNTHETIC_FILE_NAME = 'qa-synthetic-government-id.png';
+
+// Uploads are approved on arrival, and the apprentice API correctly refuses to
+// delete approved evidence. Remove only this spec's synthetic record, owned by
+// the disposable QA apprentice, with the service role.
+async function removeSyntheticDocument(documentId: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  expect(url && key, 'Service role is required to remove approved synthetic evidence').toBeTruthy();
+  expect(APPRENTICE_EMAIL.toLowerCase(), 'Cleanup is limited to disposable QA apprentices').toMatch(
+    /@qa\.invalid$/,
+  );
+  const db = createClient(url!, key!, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: doc, error } = await db
+    .from('documents')
+    .select('id,user_id,file_name,storage_path,metadata')
+    .eq('id', documentId)
+    .eq('file_name', SYNTHETIC_FILE_NAME)
+    .maybeSingle();
+  expect(error, 'Synthetic document lookup failed').toBeNull();
+  if (!doc) return;
+  const { data: owner, error: ownerError } = await db.auth.admin.getUserById(doc.user_id);
+  expect(ownerError, 'Synthetic document owner lookup failed').toBeNull();
+  expect(owner.user?.email?.toLowerCase()).toBe(APPRENTICE_EMAIL.toLowerCase());
+  const storagePath = doc.storage_path ?? doc.metadata?.storage_path;
+  if (typeof storagePath === 'string' && storagePath) {
+    // Only remove a file stored under the verified QA owner's own folder.
+    expect(
+      storagePath.startsWith(`${doc.user_id}/apprentice-documents/`) &&
+        !storagePath.split('/').includes('..') &&
+        storagePath.endsWith(`_${SYNTHETIC_FILE_NAME}`),
+      'Synthetic document storage path is outside the QA owner folder',
+    ).toBe(true);
+    const { error: storageError } = await db.storage.from('documents').remove([storagePath]);
+    expect(storageError, 'Synthetic document file removal failed').toBeNull();
+  }
+  const { error: deleteError } = await db
+    .from('documents')
+    .delete()
+    .eq('id', doc.id)
+    .eq('user_id', doc.user_id)
+    .eq('file_name', SYNTHETIC_FILE_NAME);
+  expect(deleteError, 'Synthetic document removal failed').toBeNull();
+}
 
 async function login(page: Page, email: string, password: string, base = BASE) {
   const response = await page.goto(`${base}/login`, {
@@ -31,6 +77,7 @@ async function login(page: Page, email: string, password: string, base = BASE) {
   await expect(emailInput).toBeEnabled({ timeout: 20_000 });
   await expect(passwordInput).toBeEnabled({ timeout: 20_000 });
   await expect(submit).toBeEnabled({ timeout: 20_000 });
+  await waitForHydratedForm(submit);
 
   await emailInput.fill(email);
   await passwordInput.fill(password);
@@ -142,6 +189,10 @@ test.describe('Registered apprenticeship authorization', () => {
       (item: any) => item.document_type === 'government_id',
     );
     expect(governmentId?.id, 'Government-issued ID requirement is missing').toBeTruthy();
+    // A retry must not inherit an approved synthetic record from a failed attempt.
+    for (const document of requirements.uploadedDocuments ?? []) {
+      if (document.file_name === SYNTHETIC_FILE_NAME) await removeSyntheticDocument(document.id);
+    }
 
     const syntheticPng = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -150,7 +201,7 @@ test.describe('Registered apprenticeship authorization', () => {
     const uploadResponse = await page.request.post(`${BASE}/api/apprentice/documents`, {
       multipart: {
         file: {
-          name: 'qa-synthetic-government-id.png',
+          name: SYNTHETIC_FILE_NAME,
           mimeType: 'image/png',
           buffer: syntheticPng,
         },
@@ -174,9 +225,10 @@ test.describe('Registered apprenticeship authorization', () => {
         verifiedDocuments.uploadedDocuments?.some(
           (document: any) =>
             document.id === uploaded.document.id &&
-            document.file_name === 'qa-synthetic-government-id.png' &&
+            document.file_name === SYNTHETIC_FILE_NAME &&
             document.document_type === 'government_id' &&
-            document.status === 'pending',
+            document.status === 'approved' &&
+            document.verification_status === 'approved',
         ),
         'Synthetic government ID upload did not persist',
       ).toBe(true);
@@ -200,10 +252,10 @@ test.describe('Registered apprenticeship authorization', () => {
         expect(adminPage.url()).not.toMatch(/\/(?:login|unauthorized)(?:\?|$)/);
         // This assertion certifies that the deployed Admin review queue reads
         // the same canonical documents table written by the apprentice API.
-        await expect(adminPage.locator('body')).toContainText('qa-synthetic-government-id.png');
+        await expect(adminPage.locator('body')).toContainText(SYNTHETIC_FILE_NAME);
         await expect(adminPage.locator('body')).toContainText('[QA E2E] Barber Apprentice');
         await expect(adminPage.locator('body')).toContainText(/Government Id/i);
-        await expect(adminPage.locator('body')).toContainText(/Pending/i);
+        await expect(adminPage.locator('body')).toContainText(/Approved/i);
       } finally {
         await adminContext.close();
       }
@@ -212,7 +264,20 @@ test.describe('Registered apprenticeship authorization', () => {
         `${BASE}/api/apprentice/documents?id=${encodeURIComponent(uploaded.document.id)}`,
         { failOnStatusCode: false },
       );
-      expect(cleanupResponse.status()).toBe(200);
+      // Approved evidence is immutable for the apprentice.
+      expect(cleanupResponse.status()).toBe(409);
+      await removeSyntheticDocument(uploaded.document.id);
+      const afterCleanup = await page.request.get(
+        `${BASE}/api/apprentice/documents?program=barber-apprenticeship`,
+        { failOnStatusCode: false },
+      );
+      expect(afterCleanup.status()).toBe(200);
+      expect(
+        ((await afterCleanup.json()).uploadedDocuments ?? []).some(
+          (document: any) => document.id === uploaded.document.id,
+        ),
+        'Synthetic government ID was not removed',
+      ).toBe(false);
     }
 
     // Keep a direct API assertion for server-side authorization.

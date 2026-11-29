@@ -159,7 +159,8 @@ export async function prepareParisRepair(id:string,runId:number){
   if(owner.error||!claimed.actor_id||!['admin','super_admin'].includes(owner.data?.role??''))
    throw Error('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
   let candidate=claimed.candidate;
-  if(untouchedPlannerNeedsFreshGeneration(claimed)) {
+  // Continuations already own this run; only the initial dispatched-to-patching claim can replan.
+  if(untouchedPlannerNeedsFreshGeneration(claimed,Date.now(),Boolean(row))) {
    const priorCheckpoint=candidate.checkpoint;
    if(typeof priorCheckpoint.branch!=='string'||!/^studio\/[a-z0-9-]+$/.test(priorCheckpoint.branch))
     throw Error('PARIS_REPAIR_CHECKPOINT_INVALID');

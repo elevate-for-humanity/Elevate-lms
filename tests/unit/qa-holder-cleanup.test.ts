@@ -98,7 +98,57 @@ function harness() {
   return { run, state, tables, users, writes, errors, keepRows, db, setAuthError: (error: Row) => { authError = error; } };
 }
 
+function addExtraFixtures(f: ReturnType<typeof harness>) {
+  f.state.holderRoster = [];
+  for (const [kind, role] of [['apprentice', 'apprentice'], ['holder-active-student', 'student'], ['holder-completed-student', 'student']]) {
+    const email = `${marker}-${kind}@qa.invalid`;
+    const enrollmentId = `${kind}-enrollment`;
+    if (kind === 'apprentice') {
+      f.state.apprentice = { id: kind, email };
+      f.state.apprenticeEnrollmentId = enrollmentId;
+    } else {
+      // Exercise legacy receipts without kind/email.
+      f.state.holderRoster.push({ id: kind, enrollmentId });
+    }
+    f.users.push({ id: kind, email, app_metadata: { qa_e2e: true, qa_run_id: runId, role } });
+    f.tables.profiles.push({ id: kind, email, role });
+    f.tables.program_enrollments.push({ id: enrollmentId, user_id: kind, student_id: kind, email,
+      source: 'qa-e2e', program_slug: kind === 'apprentice' ? 'barber-apprenticeship' : `${marker}-program`,
+      program_id: kind === 'apprentice' ? 'barber' : 'program', program_holder_id: kind === 'apprentice' ? null : 'holder' });
+    f.tables.course_enrollments.push({ id: `${kind}-course`, student_id: kind });
+  }
+}
 describe('run-owned Program Holder fixture cleanup', () => {
+  it('cleans all six fixture identities and replays without further writes', async () => {
+    const f = harness(); addExtraFixtures(f); await f.run();
+    expect(f.users).toHaveLength(6);
+    expect(f.users.every(user => user.deleted_at)).toBe(true);
+    expect(f.tables.profiles).toEqual([]);
+    expect(f.tables.program_enrollments).toEqual([]);
+    expect(f.tables.course_enrollments.map(row => row.id)).toEqual(['other-course-enrollment']);
+    const before = f.writes.length; await f.run(); expect(f.writes).toHaveLength(before);
+  });
+
+  it.each(['apprentice-auth', 'roster-auth', 'apprentice-enrollment', 'roster-enrollment', 'duplicate-id'])('rejects %s before any writes', async kind => {
+    const f = harness(); addExtraFixtures(f);
+    if (kind === 'apprentice-auth') f.users.find(user => user.id === 'apprentice')!.app_metadata.qa_run_id = 'other-run';
+    if (kind === 'roster-auth') f.users.find(user => user.id === 'holder-active-student')!.app_metadata.qa_e2e = false;
+    if (kind === 'apprentice-enrollment') f.tables.program_enrollments.find(row => row.id === 'apprentice-enrollment')!.source = 'real';
+    if (kind === 'roster-enrollment') f.tables.program_enrollments.find(row => row.id === 'holder-active-student-enrollment')!.program_holder_id = 'other-holder';
+    if (kind === 'duplicate-id') f.state.holderRoster[1].id = 'holder-active-student';
+    await expect(f.run()).rejects.toThrow('rejected mismatched');
+    expect(f.writes).toEqual([]);
+  });
+
+  it('cleans a partially provisioned roster identity without an enrollment', async () => {
+    const f = harness(); addExtraFixtures(f);
+    f.state.holderRoster[1].enrollmentId = null;
+    f.tables.program_enrollments = f.tables.program_enrollments.filter(row => row.id !== 'holder-completed-student-enrollment');
+    await f.run();
+    expect(f.users.every(user => user.deleted_at)).toBe(true);
+    expect(f.tables.profiles).toEqual([]);
+  });
+
   it('removes the actual report before its enrollment and preserves unrelated records', async () => {
     const f = harness(); await f.run();
     expect(f.tables.program_holder_reports.map(row => row.id)).toEqual(['other-report']);

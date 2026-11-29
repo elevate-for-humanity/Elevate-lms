@@ -155,7 +155,7 @@ async function provision() {
     state.holderRoster = [];
     for (const { kind, name, status } of roster) {
       const student = await createQaUser(kind, 'student', name, anchor.tenant_id);
-      const record = { id: student.id, enrollmentId: null };
+      const record = { id: student.id, kind, email: student.email, enrollmentId: null };
       state.holderRoster.push(record);
       await writePrivateQaState(statePath, state);
       const enrollment = await must(db.from('program_enrollments').insert({
@@ -294,9 +294,31 @@ async function cleanup() {
     enrollment.program_id === state.qaProgramId && enrollment.program_holder_id === state.holderId &&
     enrollment.source === 'qa-e2e', 'holder enrollment');
 
+  // Older receipts stored only roster IDs in fixed provisioning order.
+  // Validate the full receipt and the actual Auth/profile/enrollment bindings
+  // before any mutation, including for partially provisioned runs.
+  const rosterKinds = ['holder-active-student', 'holder-completed-student'];
+  const roster = state.holderRoster ?? [];
+  requireBinding(Array.isArray(roster) && roster.length <= rosterKinds.length, 'roster checkpoint');
+  const extra = [
+    { key: 'apprentice', kind: 'apprentice', role: 'apprentice', fixture: state.apprentice, enrollmentId: state.apprenticeEnrollmentId },
+    ...roster.map((record, index) => {
+      const kind = rosterKinds[index];
+      const expectedEmail = `${state.marker}-${kind}@qa.invalid`;
+      requireBinding(record?.id && (record.kind == null || record.kind === kind) &&
+        (record.email == null || record.email === expectedEmail), 'roster checkpoint');
+      return { key: kind, kind, role: 'student', fixture: { id: record.id, email: expectedEmail }, enrollmentId: record.enrollmentId };
+    }),
+  ];
   const identities = [];
-  for (const [key, kind, role] of [['learner', 'learner', 'student'], ['programHolder', 'program-holder', 'program_holder'], ['holderStudent', 'holder-student', 'student']]) {
-    const fixture = state[key];
+  const specs = [
+    ...[['learner', 'learner', 'student'], ['programHolder', 'program-holder', 'program_holder'], ['holderStudent', 'holder-student', 'student']]
+      .map(([key, kind, role]) => ({ key, kind, role, fixture: state[key] })),
+    ...extra,
+  ];
+  const fixtureIds = specs.filter(spec => spec.fixture).map(spec => spec.fixture.id);
+  requireBinding(new Set(fixtureIds).size === fixtureIds.length, 'duplicate identity checkpoint');
+  for (const { key, kind, role, fixture } of specs) {
     if (!fixture) continue;
     const expectedEmail = `${state.marker}-${kind}@qa.invalid`;
     requireBinding(fixture.id && fixture.email === expectedEmail, `${kind} checkpoint`);
@@ -315,6 +337,22 @@ async function cleanup() {
     // bindings above remain verifiable; a fully removed identity needs no DML.
     const ownedRecord = profile || (key === 'learner' ? hvac : key === 'programHolder' ? holder : enrollment);
     identities.push({ key, fixture, profile, active: Boolean(user && !user.deleted_at), ownedRecord });
+  }
+
+  const extraEnrollments = [];
+  for (const spec of extra) {
+    const { key, fixture, enrollmentId } = spec;
+    const identity = identities.find(item => item.key === key);
+    requireBinding(!enrollmentId || Boolean(identity), `${key} enrollment checkpoint`);
+    const row = await read('program_enrollments', enrollmentId,
+      'id,user_id,student_id,email,program_slug,program_id,program_holder_id,source');
+    if (row) requireBinding(fixture?.id && row.user_id === fixture.id &&
+      row.student_id === fixture.id && row.email === fixture.email && row.source === 'qa-e2e' &&
+      (key === 'apprentice' ? row.program_slug === 'barber-apprenticeship' :
+        state.qaProgramId && state.holderId && row.program_id === state.qaProgramId &&
+        row.program_holder_id === state.holderId && row.program_slug === `${state.marker}-program`),
+      `${key} enrollment`);
+    extraEnrollments.push({ ...spec, identity, row });
   }
 
   const learner = identities.find(identity => identity.key === 'learner');
@@ -370,14 +408,20 @@ async function cleanup() {
     await deleteEnrollmentDerived(state.holderEnrollmentId);
   }
 
-  if (state.apprenticeEnrollmentId && state.apprentice?.id) {
-    await must(db.from('program_enrollments').delete().eq('id', state.apprenticeEnrollmentId).eq('user_id', state.apprentice.id), 'remove isolated apprentice enrollment');
-    await must(db.from('course_enrollments').delete().eq('student_id', state.apprentice.id), 'remove isolated apprentice course enrollments');
-    await deleteEnrollmentDerived(state.apprenticeEnrollmentId);
-  }
-  for (const student of state.holderRoster ?? []) {
-    if (student.enrollmentId) {
-      await must(db.from('program_enrollments').delete().eq('id', student.enrollmentId).eq('user_id', student.id), 'remove isolated holder roster enrollment');
+  for (const { key, identity, row, enrollmentId } of extraEnrollments) {
+    if (row) {
+      await deleteDerived(db.from('program_holder_students').delete()
+        .eq('enrollment_id', row.id), `delete ${key} holder-student link`);
+      let query = db.from('program_enrollments').delete().eq('id', row.id)
+        .eq('user_id', identity.fixture.id).eq('student_id', identity.fixture.id)
+        .eq('email', identity.fixture.email).eq('source', 'qa-e2e').eq('program_slug', row.program_slug);
+      if (key !== 'apprentice') query = query.eq('program_id', state.qaProgramId).eq('program_holder_id', state.holderId);
+      await deleteOne(query, `${key} enrollment`);
+    }
+    if (identity && (identity.active || identity.profile || row)) {
+      await checked(db.from('course_enrollments').delete().eq('student_id', identity.fixture.id),
+        `delete ${key} course enrollments`);
+      if (enrollmentId) await deleteEnrollmentDerived(enrollmentId);
     }
   }
   if (link) await deleteOne(db.from('program_holder_programs').delete().eq('id', link.id)
@@ -402,6 +446,7 @@ async function cleanup() {
   for (const [table, id] of [
     ['program_enrollments', state.hvacEnrollmentId], ['program_enrollments', state.holderEnrollmentId],
     ['program_holder_programs', state.holderProgramId], ['program_holders', state.holderId], ['programs', state.qaProgramId],
+    ...extraEnrollments.map(item => ['program_enrollments', item.enrollmentId]),
     ...identities.map(identity => ['profiles', identity.fixture.id]),
   ]) if (await read(table, id, 'id')) throw new Error(`QA cleanup incomplete: ${table}`);
   if (reportScope && (await checked(reportQuery(false), 'verify holder reports')).length)
@@ -425,7 +470,11 @@ async function cleanup() {
     .select('id').eq('student_id', state.holderStudent.id).limit(1), 'holder-student course enrollments');
   if (state.hvacEnrollmentId) await assertEnrollmentDerivedGone(state.hvacEnrollmentId, 'HVAC');
   if (state.holderEnrollmentId) await assertEnrollmentDerivedGone(state.holderEnrollmentId, 'holder-student');
-  if (state.apprenticeEnrollmentId) await assertEnrollmentDerivedGone(state.apprenticeEnrollmentId, 'apprentice');
+  for (const { key, identity, enrollmentId } of extraEnrollments) {
+    if (identity) await assertDerivedGone(db.from('course_enrollments')
+      .select('id').eq('student_id', identity.fixture.id).limit(1), `${key} course enrollments`);
+    if (enrollmentId) await assertEnrollmentDerivedGone(enrollmentId, key);
+  }
   console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId }));
 }
 

@@ -38,9 +38,10 @@ async function runRegressions() {
  {const x=sample('admin');x.auth[id].email='qa-portal-e2e-999-1-4-admin@qa.invalid';x.auth[id].app_metadata.qa_run_id='999-1-4';const db=mockDb(x);await invoke(db,{runId,users:[]});assert(!db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),'other run untouched');count++}
  {const db=mockDb({fail:'auth-list'});await rejects(()=>invoke(db,{runId,users:[]}),/could not verify incomplete Auth receipt/);assert(!db.calls.some(c=>c[0]==='delete'),'inventory read failure blocks cleanup');count++}
  {const x=sample('admin');const fillers=Object.fromEntries(Array.from({length:100},(_,i)=>['other-'+i,{email:'other-'+i+'@qa.invalid'}]));const db=mockDb({...x,auth:{...fillers,...x.auth}});await rejects(()=>invoke(db,{runId,users:[]}),/unjournaled remaining-portal Auth/);assert(!db.calls.some(c=>c[0]==='delete'),'second-page identity detected');count++}
+ {const x=sample();x.rows.employers[0].company_name='[QA E2E] Employer workflow';const db=mockDb({...x,objects:[`${runId}.pdf`]});await invoke(db,x.state);assert(x.rows.employers.length===0,'workflow-renamed employer teardown');count++}
  return count;
 }
-test('remaining portal teardown is run-bound, idempotent, and fails closed on write/readback errors', async()=>{assert.equal(await runRegressions(),13)});
+test('remaining portal teardown is run-bound, idempotent, and fails closed on write/readback errors', async()=>{assert.equal(await runRegressions(),14)});
 
 test('remaining-portal cleanup checks multi-digit pages for missing receipts before any delete', async () => {
   const x=sample('admin');
@@ -68,3 +69,4 @@ test('a changed employer run marker or owner still prevents every cleanup delete
   assert.equal(db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),false);
  }
 });
+

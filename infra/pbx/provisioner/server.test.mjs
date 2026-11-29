@@ -352,7 +352,7 @@ test('wake rendering hooks only the empty-contact path and waits bounded for a r
   assert.ok(plan.includes('-m 2'), 'hook transport is capped at 2s');
   assert.ok(plan.includes(' same => n,Ringing()'));
   assert.ok(plan.includes(' same => n(wakewait),Wait(2)'));
-  assert.ok(plan.includes(' same => n,GotoIf($[${WAKE_TRIES}<20]?scan)'), 'window is bounded at 20 tries x 2s');
+  assert.ok(plan.includes(' same => n,GotoIf($[${WAKE_TRIES}<6]?scan)'), 'window is bounded at 6 tries x 2s');
   assert.ok(plan.includes(' same => n(dial),Dial(${PWA_CONTACTS},20)'));
   const dialBranch = plan.indexOf('GotoIf($[${LEN(${PWA_CONTACTS})}>0]?dial)');
   const hook = plan.indexOf('call-alert');

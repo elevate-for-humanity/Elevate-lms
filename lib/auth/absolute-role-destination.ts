@@ -23,6 +23,7 @@ const ADMIN_PATH_PREFIXES = [
 // by this compatibility helper.
 const MARKETING_PATH_PREFIXES = [
   '/apps/website-builder',
+  '/apps/course-builder',
   '/apps/sam-gov',
   '/apps/grants',
   '/store/trial',

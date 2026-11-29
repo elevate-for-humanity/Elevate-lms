@@ -7,7 +7,7 @@ function mockDb({rows={},auth={},objects=[],fail=null,sticky=false}={}) {
     let op='select',filters=[],single=false,limit=null;
     const builder={select(){return builder},delete(){op='delete';return builder},eq(k,v){filters.push([k,v]);return builder},maybeSingle(){single=true;return builder},limit(n){limit=n;return builder},
       then(resolve,reject){try{calls.push([op,table,filters]);if(fail===`${op}:${table}`)return resolve({error:{message:'injected failure'}});const data=rows[table]||[];const match=r=>filters.every(([k,v])=>r[k]===v);let selected=data.filter(match);if(op==='delete'&&!sticky)rows[table]=data.filter(r=>!match(r));if(limit!==null)selected=selected.slice(0,limit);return resolve({data:single?(selected[0]||null):selected,error:null})}catch(e){reject(e)}}};return builder},
-    auth:{admin:{async getUserById(id){return {data:{user:auth[id]||null},error:null}},async deleteUser(id,soft){calls.push(['auth-delete',id,soft]);if(fail==='auth-delete')return {error:{message:'injected failure'}};if(!sticky&&auth[id])auth[id]={...auth[id],deleted_at:'now'};return {error:null}}}},
+    auth:{admin:{async listUsers({page,perPage}){if(fail==='auth-list')return {error:{message:'injected failure'}};const all=Object.values(auth);return {data:{users:all.slice((page-1)*perPage,page*perPage),nextPage:all.length>page*perPage?page+1:null},error:null}},async getUserById(id){return {data:{user:auth[id]||null},error:null}},async deleteUser(id,soft){calls.push(['auth-delete',id,soft]);if(fail==='auth-delete')return {error:{message:'injected failure'}};if(!sticky&&auth[id])auth[id]={...auth[id],deleted_at:'now'};return {error:null}}}},
     storage:{from(){return {async list(){return {data:objects.map(name=>({name})),error:null}},async remove(paths){calls.push(['storage-delete',paths]);if(fail==='storage-delete')return {error:{message:'injected failure'}};if(!sticky)objects=[];return {error:null}}}}}
   };return db;
 }
@@ -33,6 +33,11 @@ async function runRegressions() {
  {const x=sample('admin'),db=mockDb({...x,sticky:true});await rejects(()=>invoke(db,x.state),/cleanup incomplete/);count++}
  {const x=sample('case-manager'),db=mockDb(x);await invoke(db,x.state);assert(x.rows.applications.length===0&&x.rows.platform_events.length===0,'case manager dependent cleanup');count++}
  {const x=sample('case-manager');x.rows.case_manager_assignments.push({case_manager_id:id,application_id:did});const db=mockDb(x);await rejects(()=>invoke(db,x.state),/case manager assignment ownership/);assert(!db.calls.some(c=>c[0]==='delete'),'no write on unexpected assignment');count++}
+
+ {const x=sample('admin');const db=mockDb(x);await rejects(()=>invoke(db,{runId,users:[]}),/unjournaled remaining-portal Auth/);assert(!db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),'no writes on incomplete journal');count++}
+ {const x=sample('admin');x.auth[id].email='qa-portal-e2e-999-1-4-admin@qa.invalid';x.auth[id].app_metadata.qa_run_id='999-1-4';const db=mockDb(x);await invoke(db,{runId,users:[]});assert(!db.calls.some(c=>c[0]==='delete'||c[0]==='auth-delete'),'other run untouched');count++}
+ {const db=mockDb({fail:'auth-list'});await rejects(()=>invoke(db,{runId,users:[]}),/could not verify incomplete Auth receipt/);assert(!db.calls.some(c=>c[0]==='delete'),'inventory read failure blocks cleanup');count++}
+ {const x=sample('admin');const fillers=Object.fromEntries(Array.from({length:100},(_,i)=>['other-'+i,{email:'other-'+i+'@qa.invalid'}]));const db=mockDb({...x,auth:{...fillers,...x.auth}});await rejects(()=>invoke(db,{runId,users:[]}),/unjournaled remaining-portal Auth/);assert(!db.calls.some(c=>c[0]==='delete'),'second-page identity detected');count++}
  return count;
 }
-test('remaining portal teardown is run-bound, idempotent, and fails closed on write/readback errors', async()=>{assert.equal(await runRegressions(),9)});
+test('remaining portal teardown is run-bound, idempotent, and fails closed on write/readback errors', async()=>{assert.equal(await runRegressions(),13)});

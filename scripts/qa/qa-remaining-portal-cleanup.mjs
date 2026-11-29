@@ -14,6 +14,36 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
     if (u.kind === 'case-manager') requireBinding(!u.applicationId || uuid(u.applicationId), 'case manager application receipt');
     else requireBinding(!u.applicationId, 'unexpected case manager fields');
   }
+
+  // Auth creation can succeed remotely before its local receipt is written.
+  // A partial journal must never certify cleanup without checking for those
+  // deterministic identities. Complete journals already cover every role.
+  const missingEmails = new Set(Object.keys(roleByKind)
+    .filter(kind => !seenKinds.has(kind))
+    .map(kind => `${marker}-${kind}@qa.invalid`));
+  if (missingEmails.size) {
+    const perPage = 100;
+    let exhausted = false;
+    for (let page = 1; page <= 250; page++) {
+      const {data,error} = await db.auth.admin.listUsers({page,perPage});
+      if (error || !Array.isArray(data?.users)) {
+        throw new Error('QA cleanup could not verify incomplete Auth receipt inventory');
+      }
+      if (data.users.some(user => !user.deleted_at && missingEmails.has(String(user.email || '').toLowerCase()))) {
+        throw new Error('QA cleanup incomplete: unjournaled remaining-portal Auth identity; exact-run reconciliation required');
+      }
+      // The SDK may supply a next-page link even when a page is short.
+      if (data.nextPage != null && data.nextPage !== page + 1) {
+        throw new Error('QA cleanup Auth inventory returned invalid pagination');
+      }
+      if (data.nextPage == null && data.users.length < perPage) {
+        exhausted = true;
+        break;
+      }
+    }
+    if (!exhausted) throw new Error('QA cleanup Auth inventory exceeded its bounded verification limit');
+  }
+
   const checked = async (promise,label,optional=false) => {
     const result=await promise;
     if (result?.error) {

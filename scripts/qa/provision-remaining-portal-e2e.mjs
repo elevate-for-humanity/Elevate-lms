@@ -212,7 +212,11 @@ async function provision() {
     console.log(JSON.stringify({ ok: true, roles: state.users.map(({ role }) => role) }));
   } catch (error) {
     await writePrivateQaState(statePath, state).catch(() => {});
-    await cleanup().catch(() => {});
+    try {
+      await cleanup();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'QA provisioning failed and fixture cleanup could not be certified');
+    }
     throw error;
   }
 }

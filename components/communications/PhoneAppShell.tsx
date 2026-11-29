@@ -18,7 +18,10 @@ export function PhoneAppShell({ children }: { children: ReactNode }) {
   const HomeLink = pathname === '/phone/install' ? 'a' : Link;
   const install = pathname === '/phone/install';
   return (
-    <div className="min-h-dvh min-w-0 bg-slate-50 text-slate-950">
+    <div
+      data-elevate-dashboard-shell={install ? undefined : 'phone'}
+      className="min-h-dvh min-w-0 bg-slate-50 text-slate-950"
+    >
       <header className="border-b border-slate-200 bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <HomeLink
@@ -55,7 +58,12 @@ export function PhoneAppShell({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
-      <div className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}>
+      {/* Phone owns the shared workspace-frame contract without inheriting
+          Admin navigation. Route pages retain their existing main landmark. */}
+      <div
+        data-elevate-dashboard-content={install ? undefined : true}
+        className={install ? 'min-w-0' : 'min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))]'}
+      >
         {children}
       </div>
       {!install && (

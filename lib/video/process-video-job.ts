@@ -12,6 +12,18 @@ import {
   type VideoJob,
 } from './job-queue';
 import { enforceMediaQuality } from './media-quality-gate';
+
+if (job.video_url && !job.quality_evidence) {
+  const result = await enforceMediaQuality(job.video_url, job.captionUrl, job.transcriptUrl);
+  if (result.passed) {
+    job.quality_evidence = result.evidence;
+    await saveJob(job);
+  } else {
+    job.failure_class = result.failure_class;
+    job.failure_evidence = result.evidence;
+    await saveJob(job);
+  }
+}
 import { enforceInstructionalQuality } from './instructional-quality-gate';
 import { repairInstructionalScript } from './instructional-script-repair';
 import {

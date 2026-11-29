@@ -103,7 +103,7 @@ test('focused employer acceptance shares the lock for the dedicated live employe
   }
   for (const name of ['Verify public hydration', 'Certify Studio sign-in', 'Run authenticated production functional', 'Run authenticated cross-device']) {
     const step = job.slice(job.indexOf('- name: '+name)).split('\n      - name:')[0];
-    assert.match(step, /success\(\) && !inputs.employer_only/);
+    assert.match(step, /!cancelled\(\) && steps\.portal-identities\.outcome == 'success' && !inputs.employer_only/);
   }
 });
 
@@ -149,7 +149,7 @@ test('LMS course playback is not skipped by the Marketing-film admission gate', 
   assert.ok(section, 'Missing independent LMS playback step');
   const condition = section.match(/^        if: \$\{\{ (.+) \}\}$/m)?.[1];
   assert.ok(condition, 'Missing signed-release admission condition');
-  const check = (inputs, passed = true) => Function('inputs', 'success', 'return (' + condition + ');')(inputs, () => passed);
+  const check = (inputs, passed = true) => Function('inputs', 'github', 'steps', 'cancelled', 'return (' + condition.replaceAll('steps.portal-identities', "steps['portal-identities']") + ');')({deployment_run_id:'123', deployed_sha:'a'.repeat(40), ...inputs}, {event_name:'workflow_dispatch'}, {'portal-identities': {outcome: passed ? 'success' : 'failure'}}, () => false);
   assert.equal(check({component: 'lms'}), true);
   assert.equal(check({component: 'lms', employer_only: true}), false);
   assert.equal(check({component: 'marketing'}), false);
@@ -198,39 +198,24 @@ test('production authenticated acceptance never uploads request-body traces with
 });
 
 
-test('main auto-merge handles retarget edits and fails closed on stale PR details', () => {
-  const source = readFileSync(new URL('../../.github/workflows/auto-merge-main.yml', import.meta.url), 'utf8');
-  const trigger = source.slice(0, source.indexOf('\npermissions:'));
-  assert.match(trigger, /pull_request_target:/);
-  assert.match(trigger, /types: \[[^\]]*edited[^\]]*converted_to_draft/);
-  assert.doesNotMatch(trigger, /branches:\s*\[main\]/, 'Retargeting away from main must emit a disabling event');
-  const disable = source.split('- name: Disable only after transition out of automatic main eligibility')[1]
-    ?.split('\n      - name: Request squash auto-merge')[0];
-  const enable = source.split('- name: Request squash auto-merge through the existing branch rules')[1];
-  assert.ok(disable && enable, 'Both disable and enable paths must be present');
-  const decision = section => {
-    const expression = section.match(/\$\{\{([\s\S]+?)\}\}/)?.[1];
-    assert.ok(expression, 'Each auto-merge path needs an eligibility condition');
-    return expression.trim().replace(/\n\s*/g, ' ');
-  };
-  const context = (action, base, previousBase, draft, head) => ({
-    github: {event: {action, changes: {base: {ref: {from: previousBase}}}, pull_request: {base:{ref:base}, draft, head:{ref:head}}}}, inputs:{},
-  });
-  for (const [action, base, previousBase, draft, head, shouldEnable, shouldDisable] of [
-    ['synchronize', 'main', '', false, 'feature', true, false],
-    ['edited', 'staging', 'main', false, 'feature', false, true],
-    ['edited', 'staging', '', false, 'feature', false, false],
-    ['converted_to_draft', 'main', '', true, 'feature', false, true],
-    ['edited', 'main', '', false, 'staging', false, false],
-  ]) {
-    const pr = context(action, base, previousBase, draft, head);
-    assert.equal(evaluate(decision(enable), pr), shouldEnable);
-    assert.equal(evaluate(decision(disable), pr), shouldDisable);
+test('portal acceptance is separate from the signed exact-head protected merge authority', () => {
+  // The old event-driven generic auto-merge workflow no longer exists. Do not
+  // restore it or silently drop protection: verify the live architecture.
+  const source = readFileSync(new URL('../../.github/workflows/paris-protected-merge.yml', import.meta.url), 'utf8');
+  const driver = readFileSync(new URL('../paris-protected-merge.mjs', import.meta.url), 'utf8');
+  assert.match(source, /^  workflow_dispatch:/m);
+  assert.doesNotMatch(source, /^  pull_request(?:_target)?:/m);
+  assert.match(source, /EXPECTED_HEAD_SHA: \$\{\{ inputs\.expected_head_sha \}\}/);
+  assert.match(source, /PARIS_MERGE_CHECK_ONLY: \$\{\{ inputs\.check_only \}\}/);
+  assert.match(driver, /PARIS_MERGE_EXACT_HEAD_E2E_REQUIRED/);
+  const merge = driver.indexOf('const merged = await gh(');
+  assert.ok(merge > 0);
+  for (const guard of ['PARIS_MERGE_HEAD_MOVED','PARIS_MERGE_POLICY_CHANGED','PARIS_MERGE_CHECKS_REGRESSED']) {
+    assert.ok(driver.indexOf(guard) > 0 && driver.indexOf(guard) < merge, guard);
   }
-  assert.match(disable, /--json baseRefName,headRefName,isDraft,autoMergeRequest/);
-  assert.match(disable, /--disable-auto/);
-  assert.match(enable, /--json baseRefName,headRefOid,isDraft/);
-  assert.match(enable, /--match-head-commit "\$PR_HEAD"/);
+  assert.ok(driver.lastIndexOf('await verifyExactHeadE2E(mergeToken);') < merge);
+  assert.match(driver.slice(merge), /body: \{ sha: EXPECTED_HEAD_SHA, merge_method: 'squash'/);
+  assert.doesNotMatch(driver, /--admin|--force|--bypass/);
 });
 
 test('isolated QA cleanup deletes and verifies disposable career resumes before profiles', () => {
@@ -239,9 +224,27 @@ test('isolated QA cleanup deletes and verifies disposable career resumes before 
   const cleanup = source.slice(source.indexOf('async function cleanup()'));
   const remove = cleanup.indexOf("db.from('resumes').delete().eq('user_id', state.learner.id)");
   const verify = cleanup.indexOf("db.from('resumes').select('id').eq('user_id', state.learner.id)");
-  const removeProfile = cleanup.indexOf("db.from('profiles').delete().eq('id', userId)");
+  const removeProfile = cleanup.indexOf("db.from('profiles').delete().eq('id', identity.fixture.id)");
   assert.ok(remove > 0 && verify > remove && removeProfile > verify,
     'QA resumes must be deleted and read back before disposable profile cleanup');
   assert.ok(cleanup.includes('if (remainingResumes?.length) {'));
   assert.ok(cleanup.includes("throw new Error('QA learner resume cleanup left disposable learner rows')"));
+});
+
+
+test('production browsers require successful identity preflight and never run after missing setup', () => {
+  const sections = job.split(/(?=^      - name: )/m).filter(section => /^        run: pnpm exec playwright test /m.test(section));
+  assert.equal(sections.length, 6);
+  assert.match(job, /- name: Require all nine roles so authenticated tests cannot silently skip\n        id: portal-identities/);
+  for (const section of sections) {
+    const expression = section.match(/^        if: \$\{\{ (.+) \}\}$/m)?.[1];
+    assert.ok(expression);
+    const evaluate = Function('inputs', 'github', 'steps', 'cancelled', 'return (' + expression.replaceAll('steps.portal-identities', "steps['portal-identities']") + ');');
+    const inputs = {component:'lms', deployed_sha:'a'.repeat(40), deployment_run_id:'123', employer_only:false};
+    const github = {event_name:'workflow_dispatch', event:{workflow_run:{}}};
+    for (const outcome of ['skipped', 'failure', 'cancelled', 'success']) {
+      assert.equal(Boolean(evaluate(inputs, github, {'portal-identities':{outcome}}, () => false)), outcome === 'success');
+    }
+    assert.equal(Boolean(evaluate(inputs, github, {'portal-identities':{outcome:'success'}}, () => true)), false);
+  }
 });

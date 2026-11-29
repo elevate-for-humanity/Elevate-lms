@@ -480,7 +480,7 @@ jobs:
     needs: [monitor, prepare, validate, publish, report]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:
       - name: Classify this run honestly
         env:

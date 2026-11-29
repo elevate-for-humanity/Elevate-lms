@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import 'server-only';
 import { createClient as createSupabaseClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { NextRequest } from 'next/server';
@@ -66,8 +67,9 @@ export async function providerVerificationCallbackDatabase(request: NextRequest)
   const db = await requireAdminClient();
   const { data: site, error } = await db.from('user_websites')
     .select('id,user_id,is_published,site_config').eq('id', CLEANING_SITE).maybeSingle();
-  if (error || !site?.is_published ||
-      (site.site_config?.meta?.cleaningProviderOnboardingEnabled !== true && site.site_config?.meta?.cleaningNetworkEnabled !== true)) {
+  const published = await loadPublishedWebsiteSnapshot(db, { websiteId: CLEANING_SITE });
+  if (error || !site?.is_published || !published ||
+      (published.site_config?.meta?.cleaningProviderOnboardingEnabled !== true && published.site_config?.meta?.cleaningNetworkEnabled !== true)) {
     throw new CleaningError('Cleaning provider enrollment is not enabled.', 503);
   }
   // This is the public hosting subscription check, never applicant ownership.

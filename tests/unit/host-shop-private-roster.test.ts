@@ -164,7 +164,8 @@ describe('Host Shop E2E identity isolation', () => {
     const desktop = workflow.match(/^ {2}desktop-chrome-shard:\n([\s\S]*?)(?=^ {2}[\w-]+:\s*$|(?![\s\S]))/m)?.[1] || '';
     const aggregate = workflow.match(/^ {2}desktop-chrome:\n([\s\S]*?)(?=^ {2}[\w-]+:\s*$|(?![\s\S]))/m)?.[1] || '';
     expect(desktop).not.toBe('');
-    expect(aggregate).toContain('needs: [desktop-chrome-shard]');
+    expect(aggregate).toContain('needs: [desktop-chrome-shard, e2e-apprenticeship-authenticated]');
+    expect(aggregate).toContain('APPRENTICESHIP_AUTHENTICATED_RESULT: ${{ needs.e2e-apprenticeship-authenticated.result }}');
     expect(desktop).toContain('E2E_HOST_SHOP_EMAIL: ${{ secrets.E2E_HOST_SHOP_EMAIL }}');
     expect(desktop).toContain('E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}');
     expect(desktop).not.toContain('secrets.TEST_HOST_SHOP_');

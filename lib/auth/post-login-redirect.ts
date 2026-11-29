@@ -12,6 +12,7 @@ function firstPathSegment(path: string): string {
 }
 
 const STORE_ORIGIN = 'https://store.elevateforhumanity.org';
+const INDIVIDUAL_APP_ACCOUNT_PATHS = new Set(['/apps/sam-gov', '/apps/sam-gov/start-trial', '/apps/grants', '/apps/grants/start-trial', '/store/trial']);
 const CLEANING_ACCOUNT_PATHS = new Set([
   '/sites/2exclusive-platinum-cleaning/provider',
   '/sites/2exclusive-platinum-cleaning/book-cleaning',
@@ -30,6 +31,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
       (url.origin === new URL(siteUrls.site).origin &&
         (url.pathname === '/apps/website-builder' ||
           url.pathname.startsWith('/apps/website-builder/') ||
+          INDIVIDUAL_APP_ACCOUNT_PATHS.has(url.pathname) ||
           CLEANING_ACCOUNT_PATHS.has(url.pathname)))
     );
   } catch {

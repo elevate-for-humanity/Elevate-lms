@@ -6,11 +6,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
+import { initializeCrossShopJournal, markCrossShopStarted, readCrossShopCleanupOrder } from './qa-cross-shop-provision-journal.mjs';
 
 const action = process.argv[2];
 const prefix = process.env.QA_CROSS_SHOP_PREFIX || '.qa-host-shop-cross';
 const statePaths = [prefix + '-a.json', prefix + '-b.json'];
 const registryPath = prefix + '-requests.json';
+const journalPath = prefix + '-provision-journal.json';
 const rootRun = process.env.GITHUB_RUN_ID || String(Date.now());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,6 +33,9 @@ async function fixture(index, operation) {
 }
 
 async function cleanup() {
+  // Fail closed on missing/corrupt journal; never infer that an attempted
+  // child was not started simply because its state checkpoint is missing.
+  const cleanupOrder = await readCrossShopCleanupOrder(journalPath, rootRun);
   // A match request must be deleted before its temporary student/shop.
   let ids = [];
   try { ids = JSON.parse(await readFile(registryPath, 'utf8')).requestIds || []; }
@@ -40,9 +45,9 @@ async function cleanup() {
     const { error } = await db.from('host_shop_match_requests').delete().eq('id', id);
     if (error) failures.push('QA match cleanup failed for ' + id + ': ' + error.message);
   }
-  // Attempt cleanup of both shops even if the first fails. Keep the explicit
-  // failure visible and never imply teardown succeeded without verification.
-  for (const index of [1, 0]) {
+  // Attempt cleanup of every started shop even if one fails. A shop that
+  // was never started has no child state and needs no child cleanup.
+  for (const index of cleanupOrder) {
     try { await fixture(index, 'cleanup'); }
     catch (error) { failures.push(String(error)); }
   }
@@ -50,8 +55,12 @@ async function cleanup() {
   console.log('Disposable cross-shop fixture cleanup complete');
 }
 async function provision() {
+  let journal = await initializeCrossShopJournal(journalPath, rootRun);
   try {
-    for (const index of [0, 1]) await fixture(index, 'provision');
+    for (const index of [0, 1]) {
+      journal = await markCrossShopStarted(journalPath, journal, rootRun, index);
+      await fixture(index, 'provision');
+    }
     const [a,b] = await Promise.all(statePaths.map(async path =>
       JSON.parse(await readFile(path, 'utf8'))));
     if (!a.host?.id || !b.host?.id || !a.shopId || !b.shopId ||

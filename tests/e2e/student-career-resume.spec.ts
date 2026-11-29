@@ -36,13 +36,13 @@ test('student can access Career Services, save, reopen, preview and download res
   // shows the training saved by the previous attempt, so an unscoped
   // getByLabel resolves to 2 elements and Playwright strict mode fails.
   // Run 45623494305 failed the retry on exactly this.
-  await page.getByLabel('Program or qualification').last().fill('QA Workforce Training');
-  await page.getByLabel('School or training provider').last().fill('QA Training Provider');
+  await page.getByRole('group', { name: /^Training \d+$/ }).last().getByLabel('Program or qualification').fill('QA Workforce Training');
+  await page.getByRole('group', { name: /^Training \d+$/ }).last().getByLabel('School or training provider').fill('QA Training Provider');
   await page.getByLabel('Skill to add').fill('Customer service');
   await page.getByRole('button', { name: 'Add skill', exact: true }).click();
   await page.getByRole('button', { name: 'Add credential', exact: true }).click();
-  await page.getByLabel('Credential name', { exact: true }).last().fill('QA Earned Credential');
-  await page.getByLabel('Issued by', { exact: true }).last().fill('QA Credential Provider');
+  await page.getByRole('group', { name: /^Credential \d+$/ }).last().getByLabel('Credential name', { exact: true }).fill('QA Earned Credential');
+  await page.getByRole('group', { name: /^Credential \d+$/ }).last().getByLabel('Issued by', { exact: true }).fill('QA Credential Provider');
   await page.getByRole('button', { name: 'Save Resume' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Resume saved.' })).toBeVisible();
   await page.reload({waitUntil:'domcontentloaded'});

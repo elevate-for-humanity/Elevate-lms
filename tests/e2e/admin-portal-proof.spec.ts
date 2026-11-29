@@ -407,7 +407,7 @@ test.describe('Admin Portal — Production Proof', () => {
     // students/loading.tsx commits the URL before the server render streams in;
     // the include_test view renders every QA fixture row (9.2s in run 45982254686).
     await expect(page.getByRole('link', { name: 'Operational records', exact: true })).toBeVisible({
-      timeout: 60_000,
+      timeout: 20_000,
     });
   });
 

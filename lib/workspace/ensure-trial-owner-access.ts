@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { verifiedTrialOwner } from '@/lib/workspace/trial-owner-email';
 import { logger } from '@/lib/logger';
 import { startAppTrial } from '@/lib/trial/start-app-trial';
 import { hasIndividualAppAccess, syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
@@ -32,7 +33,7 @@ export type EnsureTrialOwnerAccessInput = {
 };
 
 export type EnsureTrialOwnerAccessResult =
-  | { ok: true; userId: string; loginUrl: string; builderUrl: string }
+  | { ok: true; userId: string; builderUrl: string; requiresEmailVerification: false }
   | { ok: false; error: string; stage: AccessStage };
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -84,10 +85,53 @@ async function recordStage(
 export async function ensureTrialOwnerAccess(
   input: EnsureTrialOwnerAccessInput,
 ): Promise<EnsureTrialOwnerAccessResult> {
-  const db = input.db ?? (await requireAdminClient());
   const ownerEmail = input.ownerEmail.trim().toLowerCase();
   const ownerName = input.ownerName.trim();
-  const builderUrl = input.builderUrl || '/apps/website-builder';
+  const authUser = await verifiedTrialOwner(ownerEmail);
+  if (!authUser) return { ok: false, stage: 'identity_ready', error: 'Sign in with the verified workspace owner email before completing setup.' };
+  const db = input.db ?? (await requireAdminClient());
+  // Only internal Website Builder destinations are accepted, never an authentication URL.
+  const appSlug = input.appSlug ?? 'website-builder';
+  const appPath = appSlug === 'sam-gov' ? '/apps/sam-gov' : appSlug === 'grants' ? '/apps/grants' : '/apps/website-builder';
+  const requestedBuilder = appSlug === 'website-builder'
+    ? input.builderUrl || appPath
+    : `https://www.elevateforhumanity.org${appPath}`;
+  const target = new URL(requestedBuilder, 'https://www.elevateforhumanity.org');
+  if (target.origin !== 'https://www.elevateforhumanity.org' ||
+      !(appSlug === 'website-builder'
+        ? ['/apps/website-builder', '/apps/website-builder/import'].includes(target.pathname) || target.pathname.startsWith('/apps/website-builder/edit/')
+        : target.pathname === appPath)) {
+    return { ok: false, stage: 'identity_ready', error: 'Invalid workspace destination.' };
+  }
+  const builderUrl = requestedBuilder.startsWith('https://www.elevateforhumanity.org/') ? target.toString() : `${target.pathname}${target.search}`;
+  const { data: workspace, error: workspaceError } = await db.from('customer_workspaces')
+    .select('id,owner_email,organization_id,tenant_id').eq('id', input.workspaceId).maybeSingle();
+  if (workspaceError || !workspace || workspace.owner_email?.trim().toLowerCase() !== ownerEmail ||
+      workspace.organization_id !== input.organizationId || workspace.tenant_id !== input.tenantId) {
+    return { ok: false, stage: 'identity_ready', error: 'Workspace ownership could not be verified.' };
+  }
+  const { data: existingOrgMembership, error: orgLookupError } = await db.from('organization_users')
+    .select('role,status').eq('organization_id', input.organizationId).eq('user_id', authUser.id).maybeSingle();
+  if (orgLookupError || (existingOrgMembership && (existingOrgMembership.status !== 'active' ||
+      !['org_owner', 'org_admin'].includes(existingOrgMembership.role)))) {
+    return { ok: false, stage: 'organization_access_ready', error: 'Existing organization access cannot be changed by trial setup.' };
+  }
+  const { data: existingTenantMembership, error: tenantLookupError } = await db.from('tenant_memberships')
+    .select('role').eq('tenant_id', input.tenantId).eq('user_id', authUser.id).maybeSingle();
+  if (tenantLookupError || (existingTenantMembership && !['owner', 'admin'].includes(existingTenantMembership.role))) {
+    return { ok: false, stage: 'tenant_access_ready', error: 'Existing tenant access cannot be changed by trial setup.' };
+  }
+
+  const { data: website, error: websiteLookupError } = await db.from('user_websites')
+    .select('id, user_id, organization_id, site_config, updated_at')
+    .eq('organization_id', input.organizationId)
+    .maybeSingle();
+  if (websiteLookupError) return { ok: false, stage: 'builder_ready', error: 'Website Builder workspace could not be checked.' };
+
+  if (target.pathname.startsWith('/apps/website-builder/edit/') && (!website?.id || target.pathname !== `/apps/website-builder/edit/${encodeURIComponent(website.id)}`)) {
+    return { ok: false, stage: 'builder_ready', error: 'The builder destination does not match this workspace.' };
+  }
+  if (website?.user_id && website.user_id !== authUser.id) return { ok: false, stage: 'builder_ready', error: 'Website already belongs to another owner.' };
 
   const fail = async (stage: AccessStage, error: string, cause?: unknown): Promise<EnsureTrialOwnerAccessResult> => {
     logger.error('[trial-owner-access] provisioning stage failed', cause instanceof Error ? cause : undefined, {
@@ -103,18 +147,6 @@ export async function ensureTrialOwnerAccess(
     return { ok: false, stage, error };
   };
 
-  const generated = await db.auth.admin.generateLink({
-    type: 'magiclink',
-    email: ownerEmail,
-    options: {
-      redirectTo: builderUrl,
-      data: { full_name: ownerName, role: 'org_admin', organization_id: input.organizationId, tenant_id: input.tenantId },
-    },
-  });
-  if (generated.error || !generated.data?.user?.id) {
-    return fail('identity_ready', 'Administrator sign-in could not be provisioned.', generated.error ?? undefined);
-  }
-  const authUser = generated.data.user;
   await recordStage(db, input.workspaceId, 'identity_ready', input.source, input.reference).catch(() => {});
 
   const { data: existingProfile, error: profileLookupError } = await db.from('profiles')
@@ -124,29 +156,26 @@ export async function ensureTrialOwnerAccess(
   if (profileLookupError) return fail('profile_ready', 'Administrator profile could not be checked.', profileLookupError);
 
   const profilePayload = existingProfile
-    ? { id: authUser.id, email: ownerEmail, full_name: ownerName, role: existingProfile.role ?? 'org_admin', organization_id: existingProfile.organization_id ?? input.organizationId, tenant_id: existingProfile.tenant_id ?? input.tenantId }
-    : { id: authUser.id, email: ownerEmail, full_name: ownerName, role: 'org_admin', organization_id: input.organizationId, tenant_id: input.tenantId };
+    ? { id: authUser.id, email: ownerEmail, full_name: ownerName, role: existingProfile.role ?? 'student', organization_id: existingProfile.organization_id ?? input.organizationId, tenant_id: existingProfile.tenant_id ?? input.tenantId }
+    : { id: authUser.id, email: ownerEmail, full_name: ownerName, role: 'student', organization_id: input.organizationId, tenant_id: input.tenantId };
   const { error: profileError } = await db.from('profiles').upsert(profilePayload, { onConflict: 'id' });
   if (profileError) return fail('profile_ready', 'Administrator profile could not be linked.', profileError);
   await recordStage(db, input.workspaceId, 'profile_ready', input.source, input.reference).catch(() => {});
 
-  const { error: orgMembershipError } = await db.from('organization_users').upsert(
+  const { error: orgMembershipError } = existingOrgMembership ? { error: null } : await db.from('organization_users').insert(
     { organization_id: input.organizationId, user_id: authUser.id, role: 'org_owner', status: 'active' },
-    { onConflict: 'organization_id,user_id' },
   );
   if (orgMembershipError) return fail('organization_access_ready', 'Organization access could not be provisioned.', orgMembershipError);
   await recordStage(db, input.workspaceId, 'organization_access_ready', input.source, input.reference).catch(() => {});
 
-  const { error: tenantMembershipError } = await db.from('tenant_memberships').upsert(
+  const { error: tenantMembershipError } = existingTenantMembership ? { error: null } : await db.from('tenant_memberships').insert(
     { tenant_id: input.tenantId, user_id: authUser.id, role: 'owner' },
-    { onConflict: 'tenant_id,user_id' },
   );
   if (tenantMembershipError) return fail('tenant_access_ready', 'Tenant access could not be provisioned.', tenantMembershipError);
   await recordStage(db, input.workspaceId, 'tenant_access_ready', input.source, input.reference).catch(() => {});
 
   // Grant the app the customer actually demoed. Website Builder is the default
   // entry point, but a SAM.gov or Grants demo must receive that app's access.
-  const appSlug = input.appSlug ?? 'website-builder';
   const appTrial = await startAppTrial(authUser.id, appSlug, db);
   if (appTrial.status === 'error') return fail('entitlements_ready', `${appSlug} access could not be provisioned.`);
 
@@ -158,12 +187,6 @@ export async function ensureTrialOwnerAccess(
     return fail('entitlements_ready', reason);
   }
   await recordStage(db, input.workspaceId, 'entitlements_ready', input.source, input.reference).catch(() => {});
-
-  const { data: website, error: websiteLookupError } = await db.from('user_websites')
-    .select('id, site_config')
-    .eq('organization_id', input.organizationId)
-    .maybeSingle();
-  if (websiteLookupError) return fail('builder_ready', 'Website Builder workspace could not be checked.', websiteLookupError);
 
   if (website?.id) {
     const currentConfig = asObject(website.site_config);
@@ -180,34 +203,30 @@ export async function ensureTrialOwnerAccess(
         onboardingSource: input.source,
       },
     };
-    const { error: websiteUpdateError } = await db.from('user_websites').update({
+    const updatedAt = new Date().toISOString();
+    let update = db.from('user_websites').update({
       user_id: authUser.id,
       site_config: updatedConfig,
-      is_published: false,
-      status: 'draft',
-      updated_at: new Date().toISOString(),
-    }).eq('id', website.id);
+      updated_at: updatedAt,
+    }).eq('id', website.id).eq('organization_id', input.organizationId);
+    // Onboarding spans multiple calls. Never overwrite a draft edit, ownership
+    // change, or organization move that occurred after the verified read.
+    update = website.updated_at == null
+      ? update.is('updated_at', null)
+      : update.eq('updated_at', website.updated_at);
+    update = website.user_id == null
+      ? update.is('user_id', null)
+      : update.eq('user_id', website.user_id);
+    const { data: linkedWebsite, error: websiteUpdateError } = await update
+      .select('id,user_id,organization_id,updated_at').maybeSingle();
     if (websiteUpdateError) return fail('builder_ready', 'Website Builder ownership could not be linked.', websiteUpdateError);
+    if (!linkedWebsite || linkedWebsite.id !== website.id || linkedWebsite.user_id !== authUser.id ||
+        linkedWebsite.organization_id !== input.organizationId ||
+        !Number.isFinite(Date.parse(linkedWebsite.updated_at || ''))) {
+      return fail('builder_ready', 'The website changed during setup. Refresh and retry to preserve its latest draft and owner.');
+    }
   }
   await recordStage(db, input.workspaceId, 'builder_ready', input.source, input.reference).catch(() => {});
 
-  // Generate the customer-facing credential link only after all workspace provisioning is
-  // complete. This preserves the one-time token lifetime instead of consuming it during
-  // workspace setup and sends every new owner through password creation before the builder opens.
-  const passwordRedirect = `https://www.elevateforhumanity.org/auth/set-password?redirect=${encodeURIComponent(builderUrl)}`;
-  const passwordLink = await db.auth.admin.generateLink({
-    type: 'recovery',
-    email: ownerEmail,
-    options: { redirectTo: passwordRedirect },
-  });
-  if (passwordLink.error || !passwordLink.data?.properties?.action_link) {
-    return fail('builder_ready', 'Password setup link could not be created.', passwordLink.error ?? undefined);
-  }
-
-  return {
-    ok: true,
-    userId: authUser.id,
-    loginUrl: passwordLink.data.properties.action_link,
-    builderUrl,
-  };
+  return { ok: true, userId: authUser.id, builderUrl, requiresEmailVerification: false };
 }

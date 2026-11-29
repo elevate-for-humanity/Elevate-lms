@@ -42,14 +42,15 @@ jobs:
       matrix:
         include:
           - service: marketing
-            dockerfile: Dockerfile.marketing
           - service: lms
-            dockerfile: Dockerfile.google-lms
           - service: admin
-            dockerfile: Dockerfile.admin
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SUPABASE_URL: >-
+        ${{ (github.event.pull_request.user.login == 'dependabot[bot]' && secrets.E2E_SUPABASE_URL)
+            || (github.event.pull_request.user.login != 'dependabot[bot]' && (secrets.NEXT_PUBLIC_SUPABASE_URL)) || '' }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: >-
+        ${{ (github.event.pull_request.user.login == 'dependabot[bot]' && secrets.E2E_SUPABASE_ANON_KEY)
+            || (github.event.pull_request.user.login != 'dependabot[bot]' && (secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY)) || '' }}
       RUNTIME_PORT: '3000'
     steps:
       - name: Checkout
@@ -72,8 +73,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          DOCKERFILE="$(node --input-type=module -e "import { containerBuild } from './scripts/container-build-policy.mjs'; process.stdout.write(containerBuild('${{ matrix.service }}').dockerfile)")"
           docker build \
-            -f "${{ matrix.dockerfile }}" \
+            -f "$DOCKERFILE" \
             --build-arg NEXT_PUBLIC_SITE_URL=https://www.elevateforhumanity.org \
             --build-arg NEXT_PUBLIC_APP_URL=https://app.elevateforhumanity.org \
             --build-arg NEXT_PUBLIC_ADMIN_URL=https://admin.elevateforhumanity.org \

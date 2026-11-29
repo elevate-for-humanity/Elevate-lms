@@ -84,9 +84,9 @@
     {
       "source": "app/tax-software/professional/page.tsx",
       "target": "apps/marketing/app/tax-software/professional/page.tsx",
-      "sha256": "1dcbf5837f8e3aeda679c57fe8b7d4c26f1505001d2dacfeac422f007e5cf01f",
+      "sha256": "ea825a41f9f6eea28c6a4ce90a6088f67e75605e96bea4b40a5d3ba5d2cee4c9",
       "sourceSha256": "882dca6f8f981f5d77a9b0d5636181526abeff05eb0adeb009991d0fb158c9d5",
-      "localRevisionReason": "Owner-authorized withdrawal of the defective Bookkeeping offering: remove its tax-training promotion and enrollment links; retain Business Administration and the immutable upstream source digest."
+      "localRevisionReason": "Owner-authorized withdrawal of the defective Bookkeeping offering: remove its tax-training promotion and enrollment links; retain Business Administration and the immutable upstream source digest. Use the shared editorial page layout."
     },
     {
       "source": "app/tax-software/self-file/layout.tsx",
@@ -208,17 +208,23 @@
     {
       "source": "public/images/tax/supersonic-tax-hero-2026.webp",
       "target": "public/images/tax/supersonic-tax-hero-2026.webp",
-      "sha256": "d5ab104a3b7c710cf89c14c325f7a6b183cb4af66e1fe4ec02c14798486d4265"
+      "sha256": "ce4693789ebab9208883c7c5b389cd34a73fb8d652ffc2e8d030f8579e481cc2",
+      "sourceSha256": "d5ab104a3b7c710cf89c14c325f7a6b183cb4af66e1fe4ec02c14798486d4265",
+      "localRevisionReason": "Reviewed PR #2916 source-image recompression (0d4cee45c9): visual side-by-side inspection confirms the same approved Supersonic artwork; preserve the immutable upstream source digest separately from the resized WebP bytes."
     },
     {
       "source": "public/images/tax/supersonic-tax-training-2026.webp",
       "target": "public/images/tax/supersonic-tax-training-2026.webp",
-      "sha256": "c7003e19b900c3bf2102e166179f1f7acfff76fd194522e28c69bbd0e8fdc365"
+      "sha256": "7602a85f3e0317deded832145649151d91446dbbd794015dbdfb2551051edd6c",
+      "sourceSha256": "c7003e19b900c3bf2102e166179f1f7acfff76fd194522e28c69bbd0e8fdc365",
+      "localRevisionReason": "Reviewed PR #2916 source-image recompression (0d4cee45c9): visual side-by-side inspection confirms the same approved Supersonic artwork; preserve the immutable upstream source digest separately from the resized WebP bytes."
     },
     {
       "source": "public/images/tax/supersonic-fast-cash-logo.webp",
       "target": "public/images/tax/supersonic-fast-cash-logo.webp",
-      "sha256": "51f961cf460976756216bd44a56b25a693a729e69c79cb94e37590481b9056ad"
+      "sha256": "9b6382288c8448de3185e7374d96a6dc4a3ffcbcc57cb3922dba5fe14dbb857f",
+      "sourceSha256": "51f961cf460976756216bd44a56b25a693a729e69c79cb94e37590481b9056ad",
+      "localRevisionReason": "Reviewed PR #2916 source-image recompression (0d4cee45c9): visual side-by-side inspection confirms the same approved Supersonic artwork; preserve the immutable upstream source digest separately from the resized WebP bytes."
     }
   ]
 }

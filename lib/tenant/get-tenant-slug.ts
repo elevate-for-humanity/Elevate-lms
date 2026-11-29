@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import { headers } from 'next/headers';
 import { getAdminClient } from '@/lib/supabase/admin';
 
@@ -30,11 +31,12 @@ export async function getTenantSlugFromHeaders(): Promise<string | null> {
 
   const { data: website, error: websiteError } = await db
     .from('user_websites')
-    .select('subdomain, is_published')
+    .select('id, is_published')
     .eq('id', domain.website_id)
     .eq('is_published', true)
     .maybeSingle();
 
-  if (websiteError || !website?.subdomain) return null;
-  return String(website.subdomain).trim().toLowerCase() || null;
+  if (websiteError || !website) return null;
+  const snapshot = await loadPublishedWebsiteSnapshot(db, { websiteId: domain.website_id });
+  return snapshot?.subdomain || null;
 }

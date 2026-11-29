@@ -1,3 +1,4 @@
+import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -101,8 +102,6 @@ export async function POST(
       site_name: revision.site_name,
       subdomain: revision.subdomain,
       site_config: revision.site_config,
-      is_published: revision.is_published,
-      status: revision.is_published ? 'published' : 'draft',
       updated_at: new Date().toISOString(),
     })
     .eq('id', websiteId);
@@ -119,8 +118,7 @@ export async function POST(
     return NextResponse.json({ error: 'The website changed. Refresh before restoring a version.' }, { status: 409 });
   }
 
-  const publicUrl = restored.subdomain && restored.is_published
-    ? `/sites/${restored.subdomain}`
-    : null;
+  const published = restored.is_published ? await loadPublishedWebsiteSnapshot(auth.supabase, { websiteId }) : null;
+  const publicUrl = published ? `/sites/${published.subdomain}` : null;
   return NextResponse.json({ website: restored, publicUrl, backupRevisionId: backup.id });
 }

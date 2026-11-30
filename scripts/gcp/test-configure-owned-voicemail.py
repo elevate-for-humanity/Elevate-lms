@@ -26,9 +26,39 @@ class Registration(unittest.TestCase):
   self.assertLess(offline.index('Dial(PJSIP/'),offline.index('VoiceMail(100@elevate,u)'))
   self.assertEqual(v.operator_route(system,{**owner,'admin_external_fallback':False}),v.operator_template('100'))
  def test_activation_receipt_records_the_verified_route(self):
-  receipt=v.activation_receipt('100',True,'2026-11-29T17:30:00Z')
-  self.assertEqual(receipt,{'forwarding_activation_state':'verified','forwarding_activation_admin_extension':'100','forwarding_activation_cellular':True,'forwarding_activation_verified_at':'2026-11-29T17:30:00Z'})
-  self.assertFalse(v.activation_receipt('100',False,'2026-11-29T17:30:00Z')['forwarding_activation_cellular'])
+  receipt=v.activation_receipt('100',True,'2026-11-29T17:30:00Z','2026-11-29T17:00:00Z')
+  self.assertEqual(receipt,{'forwarding_activation_state':'verified','forwarding_activation_admin_extension':'100','forwarding_activation_cellular':True,'forwarding_activation_verified_at':'2026-11-29T17:30:00Z','forwarding_activation_settings_changed_at':'2026-11-29T17:00:00Z'})
+  self.assertFalse(v.activation_receipt('100',False,'2026-11-29T17:30:00Z','2026-11-29T17:00:00Z')['forwarding_activation_cellular'])
+ def test_record_activation_binds_receipt_and_reverses_number_without_cellular_leg(self):
+  calls=[]
+  original=v.patch
+  v.patch=lambda url,headers,body:calls.append((url,body))
+  try:
+   result=v.record_activation('https://example.invalid',{},'341f59a3-b1d6-4360-8463-0ce0402f86fe','100',False,'2026-11-29T17:00:00Z')
+  finally:
+   v.patch=original
+  self.assertTrue(result['forwardingActivationReceiptRecorded'])
+  self.assertFalse(result['forwardingNumberActivated'])
+  self.assertTrue(result['forwardingNumberDeactivated'])
+  receipt_call=[body for url,body in calls if 'phone_systems' in url][0]
+  self.assertEqual(receipt_call['forwarding_activation_settings_changed_at'],'2026-11-29T17:00:00Z')
+  self.assertFalse(receipt_call['forwarding_activation_cellular'])
+  number_call=[(url,body) for url,body in calls if 'phone_numbers' in url][0]
+  self.assertIn('status=eq.active',number_call[0])
+  self.assertEqual(number_call[1],{'status':'pending'})
+ def test_record_activation_activates_number_with_cellular_leg(self):
+  calls=[]
+  original=v.patch
+  v.patch=lambda url,headers,body:calls.append((url,body))
+  try:
+   result=v.record_activation('https://example.invalid',{},'341f59a3-b1d6-4360-8463-0ce0402f86fe','100',True,'2026-11-29T17:00:00Z')
+  finally:
+   v.patch=original
+  self.assertTrue(result['forwardingNumberActivated'])
+  self.assertFalse(result['forwardingNumberDeactivated'])
+  number_call=[(url,body) for url,body in calls if 'phone_numbers' in url][0]
+  self.assertIn('status=eq.pending',number_call[0])
+  self.assertEqual(number_call[1],{'status':'active'})
  def test_operator_target_follows_admin_extension(self):
   system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'100'}
   owner={'profile_id':v.OWNER,'extension':'100','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}

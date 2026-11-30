@@ -261,9 +261,13 @@ async function probeForwarding(
   const { data: system, error: systemError } = await db
     .from('phone_systems')
     .select(
-      'id, tenant_id, admin_extension, forwarding_activation_admin_extension, forwarding_activation_cellular, forwarding_activation_verified_at',
+      'id, tenant_id, admin_extension, forwarding_activation_admin_extension, forwarding_activation_cellular, forwarding_activation_verified_at, forwarding_activation_settings_changed_at',
     )
     .eq('status', 'active')
+    // Forwarding status describes the platform system only. Without this
+    // filter an older tenant-scoped system shadows the platform row and
+    // the check reports "not configured" for the whole platform.
+    .is('tenant_id', null)
     .order('created_at', { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -287,7 +291,7 @@ async function probeForwarding(
   const { data: row, error: rowError } = await db
     .from('communication_extensions')
     .select(
-      'enabled, admin_external_fallback, external_fallback_number, updated_at, communication_workspaces!inner(phone_system_id)',
+      'enabled, admin_external_fallback, external_fallback_number, forwarding_settings_changed_at, communication_workspaces!inner(phone_system_id)',
     )
     .eq('extension', admin)
     .eq('communication_workspaces.phone_system_id', system.id)
@@ -300,7 +304,45 @@ async function probeForwarding(
       observedAt,
     );
   }
+  // A receipt verifies ONLY the settings revision it was recorded for.
+  // forwarding_settings_changed_at moves exclusively when the forwarding
+  // fields themselves change (database trigger), so presence heartbeats
+  // and other extension writes can neither invalidate a good receipt nor
+  // let a stale or late receipt certify settings it never read back.
+  const settingsRevision = Date.parse(row.forwarding_settings_changed_at ?? '');
+  const receiptRevision = Date.parse(
+    system.forwarding_activation_settings_changed_at ?? '',
+  );
+  const receiptAt = Date.parse(system.forwarding_activation_verified_at ?? '');
+  const receiptIsCurrent =
+    Number.isFinite(settingsRevision) &&
+    Number.isFinite(receiptRevision) &&
+    receiptRevision === settingsRevision &&
+    system.forwarding_activation_admin_extension === admin &&
+    Number.isFinite(receiptAt) &&
+    receiptAt >= settingsRevision;
+  const receiptCellular = system.forwarding_activation_cellular === true;
+  const receiptNoCellular = system.forwarding_activation_cellular === false;
   if (row.admin_external_fallback !== true) {
+    if (receiptIsCurrent && receiptNoCellular) {
+      return readinessCheck(
+        'forwarding',
+        'not_configured',
+        `Cell forwarding is off for the administrator extension (${admin}), and the live PBX route readback verified the removal at ${system.forwarding_activation_verified_at}.`,
+        observedAt,
+      );
+    }
+    if (receiptCellular) {
+      // A verified route WITH the cellular leg exists and no readback has
+      // verified its removal: reporting a plain "off" would claim the PBX
+      // change is complete when it has not been verified.
+      return readinessCheck(
+        'forwarding',
+        'unknown',
+        `Cell forwarding is off in settings for the administrator extension (${admin}), but the live PBX route has not yet been verified without the cellular leg. The phone configuration run removes it and records the verification.`,
+        observedAt,
+      );
+    }
     return readinessCheck(
       'forwarding',
       'not_configured',
@@ -316,14 +358,7 @@ async function probeForwarding(
       observedAt,
     );
   }
-  const receiptAt = Date.parse(system.forwarding_activation_verified_at ?? '');
-  const settingsChangedAt = Date.parse(row.updated_at ?? '');
-  const receiptMatches =
-    system.forwarding_activation_admin_extension === admin &&
-    system.forwarding_activation_cellular === true &&
-    Number.isFinite(receiptAt) &&
-    (!Number.isFinite(settingsChangedAt) || receiptAt >= settingsChangedAt);
-  if (receiptMatches) {
+  if (receiptIsCurrent && receiptCellular) {
     return readinessCheck(
       'forwarding',
       'pass',
@@ -331,10 +366,18 @@ async function probeForwarding(
       observedAt,
     );
   }
+  if (receiptIsCurrent && receiptNoCellular) {
+    return readinessCheck(
+      'forwarding',
+      'unknown',
+      `Forwarding is saved on for the administrator extension (${admin}), but the live PBX route readback for the current settings shows no cellular leg, so calls are not reaching the administrator cell phone. The phone configuration run records a new verification when the route carries the leg.`,
+      observedAt,
+    );
+  }
   return readinessCheck(
     'forwarding',
     'unknown',
-    'Forwarding is saved in settings, but PBX activation has not been verified since the last settings change. The phone configuration run applies it and records the verification.',
+    'Forwarding is saved in settings, but PBX activation has not been verified for the current settings. The phone configuration run applies it and records the verification.',
     observedAt,
   );
 }

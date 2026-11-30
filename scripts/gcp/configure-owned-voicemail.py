@@ -127,23 +127,26 @@ def restart_owned_asterisk():
 def get(url,headers):
     with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=15) as response:
         return json.loads(response.read(1048576))
-def activation_receipt(admin_extension,cellular,verified_at):
+def activation_receipt(admin_extension,cellular,verified_at,settings_changed_at):
     # The dashboard's forwarding evidence: which administrator extension
     # the live operator route was verified for, whether the cellular leg
-    # was present in it, and when the readback happened.
-    return {'forwarding_activation_state':'verified','forwarding_activation_admin_extension':admin_extension,'forwarding_activation_cellular':cellular,'forwarding_activation_verified_at':verified_at}
+    # was present in it, when the readback happened, and the exact
+    # forwarding-settings revision that was rendered and read back. The
+    # readiness probe accepts the receipt only for that revision, so a
+    # receipt can never certify settings saved after (or before) the run.
+    return {'forwarding_activation_state':'verified','forwarding_activation_admin_extension':admin_extension,'forwarding_activation_cellular':cellular,'forwarding_activation_verified_at':verified_at,'forwarding_activation_settings_changed_at':settings_changed_at}
 def patch(url,headers,body):
     request=urllib.request.Request(url,data=json.dumps(body).encode(),headers={**headers,'Content-Type':'application/json','Prefer':'return=minimal'},method='PATCH')
     with urllib.request.urlopen(request,timeout=15) as response: response.read()
-def record_activation(url,headers,system,admin_extension,cellular):
+def record_activation(url,headers,system,admin_extension,cellular,settings_changed_at):
     # Best-effort evidence write, called only after the live dialplan
     # readback above has verified the route. A failed receipt write never
     # rolls back a verified route; the dashboard simply keeps reporting
     # forwarding as unverified until a run records the receipt.
     verified_at=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
-    recorded=False;activated=False
+    recorded=False;activated=False;deactivated=False
     try:
-        patch(url+'/rest/v1/phone_systems?id=eq.'+system,headers,activation_receipt(admin_extension,cellular,verified_at))
+        patch(url+'/rest/v1/phone_systems?id=eq.'+system,headers,activation_receipt(admin_extension,cellular,verified_at,settings_changed_at))
         recorded=True
     except Exception: pass
     if cellular:
@@ -154,7 +157,16 @@ def record_activation(url,headers,system,admin_extension,cellular):
             patch(url+'/rest/v1/phone_numbers?phone_system_id=eq.'+system+'&source=eq.external_forwarding&e164=eq.%2B'+FORWARD_NUMBER[1:]+'&status=eq.pending',headers,{'status':'active'})
             activated=True
         except Exception: pass
-    return {'forwardingActivationReceiptRecorded':recorded,'forwardingNumberActivated':activated}
+    else:
+        # Mirror image: the verified live route no longer dials the
+        # number, so a number left 'active' by an earlier verified route
+        # returns to 'pending' instead of keeping a stale "verified on
+        # PBX" badge after forwarding was turned off or lost its leg.
+        try:
+            patch(url+'/rest/v1/phone_numbers?phone_system_id=eq.'+system+'&source=eq.external_forwarding&e164=eq.%2B'+FORWARD_NUMBER[1:]+'&status=eq.active',headers,{'status':'pending'})
+            deactivated=True
+        except Exception: pass
+    return {'forwardingActivationReceiptRecorded':recorded,'forwardingNumberActivated':activated,'forwardingNumberDeactivated':deactivated}
 def config():
     values={}
     for line in Path('/etc/elevate-pbx/provisioner.conf').read_text().splitlines():
@@ -183,8 +195,9 @@ def configure():
     workspaces=get(values['SUPABASE_URL']+'/rest/v1/communication_workspaces?select=id&phone_system_id=eq.'+system,headers)
     if len(workspaces)!=1: raise ValueError('voicemail_workspace_unverified')
     rows=get(values['SUPABASE_URL']+'/rest/v1/communication_extensions?select=extension,display_name,department&enabled=eq.true&workspace_id=eq.'+workspaces[0]['id'],headers)
-    owners=get(values['SUPABASE_URL']+'/rest/v1/communication_extensions?select=profile_id,extension,enabled,admin_external_fallback,external_fallback_number,ring_mode&extension=eq.'+admin_extension+'&workspace_id=eq.'+workspaces[0]['id'],headers)
+    owners=get(values['SUPABASE_URL']+'/rest/v1/communication_extensions?select=profile_id,extension,enabled,admin_external_fallback,external_fallback_number,ring_mode,forwarding_settings_changed_at&extension=eq.'+admin_extension+'&workspace_id=eq.'+workspaces[0]['id'],headers)
     if len(owners)!=1:raise ValueError('operator_owner_unverified')
+    settings_revision=owners[0].get('forwarding_settings_changed_at')
     route=operator_route(systems[0],owners[0])
     enhanced=operator_route(systems[0],{**owners[0],'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'})
     rows=[row for row in rows if row['extension']==admin_extension or 'prestige' not in (str(row.get('display_name',''))+' '+str(row.get('department',''))).lower()]
@@ -270,7 +283,21 @@ def configure():
         run(['docker','exec','pbx_asterisk_1','asterisk','-rx','module reload app_voicemail.so'])
         run(['docker','exec','pbx_asterisk_1','asterisk','-rx','dialplan reload'])
         raise
-    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'spokenAnnouncementConfigured':prompt is not None,'pressOneAcceptanceRequired':prompt is not None,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**record_activation(values['SUPABASE_URL'],headers,system,admin_extension,route!=base)}
+    # The receipt certifies the settings revision this run rendered. If
+    # the forwarding settings changed while the run was in flight, the
+    # readback above verified the older route: skip the receipt entirely
+    # rather than let a late receipt verify settings it never saw. The
+    # next configuration run records the receipt for the new revision.
+    try:
+        current_owners=get(values['SUPABASE_URL']+'/rest/v1/communication_extensions?select=forwarding_settings_changed_at&extension=eq.'+admin_extension+'&workspace_id=eq.'+workspaces[0]['id'],headers)
+        settings_unchanged=len(current_owners)==1 and current_owners[0].get('forwarding_settings_changed_at')==settings_revision
+    except Exception:
+        settings_unchanged=False
+    if settings_unchanged:
+        activation=record_activation(values['SUPABASE_URL'],headers,system,admin_extension,route!=base,settings_revision)
+    else:
+        activation={'forwardingActivationReceiptRecorded':False,'forwardingNumberActivated':False,'forwardingNumberDeactivated':False,'forwardingSettingsChangedDuringRun':True}
+    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'spokenAnnouncementConfigured':prompt is not None,'pressOneAcceptanceRequired':prompt is not None,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**activation}
 if __name__=='__main__':
     try: result=configure()
     except Exception as error:

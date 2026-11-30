@@ -14,6 +14,7 @@ import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-si
 import { ensureComposableSiteConfig } from '@/lib/tenant/site-composition';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
+import { startAppTrial } from '@/lib/trial/start-app-trial';
 import { WebsiteClaimsPanel } from '@/components/website-builder/WebsiteClaimsPanel';
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -28,7 +29,15 @@ export default async function WebsiteEditorPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?redirect=/apps/website-builder/edit/${websiteId}`);
 
-  const access = await getWebsiteBuilderAccess(user.id, supabase);
+  let access = await getWebsiteBuilderAccess(user.id, supabase);
+  if (!access.allowed && access.reason === 'subscription_required') {
+    // Mirror the builder landing page: a signed-in customer following a
+    // bookmarked or shared editor link starts the trial instead of being
+    // bounced to the store with no way forward.
+    const trial = await startAppTrial(user.id, 'website-builder', supabase);
+    if (trial.status === 'error') redirect('/store/apps/website-builder?reason=trial-start-failed');
+    access = await getWebsiteBuilderAccess(user.id, supabase);
+  }
   if (!access.allowed) redirect(access.upgradeUrl || `/store/apps/website-builder?reason=${encodeURIComponent(access.reason || 'inactive')}`);
 
   const admin = await requireAdminClient();

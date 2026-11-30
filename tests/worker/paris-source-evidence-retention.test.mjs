@@ -45,3 +45,35 @@ test('short excerpts, two-file limit and same-path replacement remain intact', (
   assert.equal(rememberVerifiedRepairSource(second, {...short, path: 'lib/third.ts'}).length, 2);
   assert.throws(() => rememberVerifiedRepairSource([], {...short, sha: 'bad'}), /PARIS_VERIFIED_SOURCE_EVIDENCE_INVALID/);
 });
+
+// Put a supplementary Unicode character across each of the two slice boundaries.
+const marker = '\n…[durable source excerpt omitted]…\n';
+const available = 2400 - marker.length;
+const headCut = Math.floor(available * 2 / 3);
+const tailLength = available - headCut;
+const unicodeExcerpt = 'h'.repeat(headCut - 1) + '😀' + 'x'.repeat(3000) + '🌐' + 't'.repeat(tailLength - 1);
+const unicodeEntry = {...entry, excerpt: unicodeExcerpt};
+
+test('checkpoint clipping never splits a surrogate pair at either boundary', () => {
+  const [saved] = rememberVerifiedRepairSource([], unicodeEntry);
+  assert.ok(saved.excerpt.isWellFormed());
+  assert.equal(saved.excerpt, 'h'.repeat(headCut - 1) + marker + 't'.repeat(tailLength - 1));
+  assert.ok(saved.excerpt.length <= 2400);
+  const restored = JSON.parse(JSON.stringify([saved]));
+  assert.deepEqual(restored, [saved]);
+  assert.ok(repairPlannerObservations([], restored)[0].isWellFormed());
+});
+
+test('legacy evidence rendering clips both Unicode boundaries without corrupting UTF-8', () => {
+  const [rendered] = repairPlannerObservations([], [unicodeEntry]);
+  assert.ok(rendered.isWellFormed());
+  assert.ok(rendered.endsWith('h'.repeat(headCut - 1) + marker + 't'.repeat(tailLength - 1)));
+  assert.equal(Buffer.from(rendered, 'utf8').toString('utf8'), rendered);
+});
+
+test('complete supplementary characters adjacent to the cut are preserved', () => {
+  const exact = 'h'.repeat(headCut - 2) + '😀' + 'x'.repeat(3000) + '🌐' + 't'.repeat(tailLength - 2);
+  const [saved] = rememberVerifiedRepairSource([], {...entry, excerpt: exact});
+  assert.equal(saved.excerpt, 'h'.repeat(headCut - 2) + '😀' + marker + '🌐' + 't'.repeat(tailLength - 2));
+  assert.equal(saved.excerpt.length, 2400);
+});

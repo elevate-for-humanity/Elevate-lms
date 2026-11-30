@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 const compile=(s,dep,returns)=>new Function('d',`const {${Object.keys(dep).join(',')}}=d;`+stripTypeScriptTypes(s).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+`;return ${returns};`)(dep);
+const generationResponse=compile(await read('lib/website-builder/generation-response.ts'),{},'generationResponse');
 const suppliedWebsiteContact=compile(await read('lib/tenant/footer-contact.ts'),{},'suppliedWebsiteContact');
 const {validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo}=compile(await read('lib/tenant/footer-presentation.ts'),{},'({validateFooterPresentationFields,suppliedFooterSocialLinks,suppliedFooterLogo})');
 const validateFooterContactFields=compile(await read('lib/tenant/footer-contact.ts'),{},'validateFooterContactFields');
@@ -25,7 +26,7 @@ function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allo
  let modelCalls=0;
  const db={from(table){assert.equal(table,'user_websites');return {select(){return this},eq(){return this},order(){return Promise.resolve({data:sites,error:readError})}}},auth:{getUser:async()=>({data:{user}})}};
  const admin={...db,rpc:async(name,args)=>{calls.push({name,args});return {error:rpcError,data:rpcError?null:{website:{id:'saved'},creditsCharged:60,creditsRemaining:100}}}};
- const deps={createClient:async()=>db,requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
+ const deps={generationResponse,createClient:async()=>db,requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
   getWebsiteBuilderAccess:async()=>access,buildDefaultSiteConfig:()=>config,ensureComposableSiteConfig:realNormalization?composition.ensureComposableSiteConfig:x=>x,sanitizePages:realNormalization?composition.sanitizePages:x=>x,
   buildLicensedAssetProjectPolicy:()=>({}),NextResponse:{json:(body,options={})=>({body,status:options.status||200})},
   applyRateLimit:async()=>null,hydrateProcessEnv:async()=>{},runAITask:async()=>{modelCalls+=1;return {content:JSON.stringify(generated)}},
@@ -33,7 +34,7 @@ function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allo
   missingRequiredWebsiteAnswers:()=>[],readWebsiteDesign:realNormalization?realDesign.readWebsiteDesign:x=>x,interviewWebsiteDesign:realNormalization?realDesign.interviewWebsiteDesign:x=>x,applyWebsiteDesign:realNormalization?realDesign.applyWebsiteDesign:x=>x,websiteCatalog:realNormalization?realDesign.websiteCatalog:()=>[],withApiAudit:(_path,fn)=>fn,logger:{error(){},warn(){}}};
  return {calls,get modelCalls(){return modelCalls},post:compile(sources[mode],deps,'POST')};
 }
-const request=(body={})=>({json:async()=>({businessName:'Example',brief:'A sufficiently detailed business description for generation.',...body})});
+const request=(body={})=>({headers:new Headers(),signal:new AbortController().signal,json:async()=>({businessName:'Example',brief:'A sufficiently detailed business description for generation.',...body})});
 test('insufficient draft credits stop model work and website writes', async () => {
  const fixtureWithEmptyWallet = fixture('generate', { creditAllowed: false });
  const response = await fixtureWithEmptyWallet.post(request());

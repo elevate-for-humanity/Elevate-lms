@@ -1,5 +1,7 @@
 'use client';
 
+import { readGenerationResponse } from '@/lib/website-builder/read-generation-response';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Loader2, Mic, MicOff, Sparkles, Volume2 } from 'lucide-react';
 import { WebsiteDesignPicker } from '@/components/website-builder/WebsiteDesignPicker';
@@ -83,10 +85,10 @@ export function ParisWebsiteInterview({ onCreated }: { onCreated?: (website: any
     try {
       const response = await fetch('/api/apps/website-builder/ai-generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
         body: JSON.stringify({ answers: values }),
       });
-      const data = await response.json();
+      const data = await readGenerationResponse(response);
       if (!response.ok) throw new Error(data.error || 'PARIS could not build the website');
       onCreated?.(data.website);
       window.location.href = data.editUrl || `/apps/website-builder/edit/${data.website.id}`;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations } from './reviewed-stabilization-migrations.mjs';
+import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -133,4 +133,30 @@ test('CLI 2.81.3 out-of-order guard is satisfied only inside exact isolated hist
 test('unexpected fetched files prevent isolated push rather than widening include-all scope',async()=>{
  const s=setup({injectFile:true});await assert.rejects(s.run(),/FETCH_HISTORY_MISMATCH/);
  assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
+});
+
+test('CLI diagnostic emits fixed categories, never secret or historical SQL content',()=>{
+ const sensitive='postgres://postgres:secret-password@host/db SELECT private_data';
+ for(const [failure,category] of [
+  [{error:{code:'ETIMEDOUT',message:sensitive}},'timeout'],
+  [{error:{code:'ENOBUFS',message:sensitive}},'output_limit'],
+  [{error:{code:'ENOENT',message:sensitive}},'executable_missing'],
+  [{error:{code:'EACCES',message:sensitive}},'executable_denied'],
+  [{error:{code:'UNKNOWN',message:sensitive}},'spawn_error'],
+  [{signal:'SIGTERM'},'terminated'],
+  [{stderr:'failed to write migration: '+sensitive},'migration_filesystem'],
+  [{stderr:'password authentication failed '+sensitive},'database_authentication'],
+  [{stderr:'failed to connect '+sensitive},'database_connection'],
+  [{stderr:'cannot scan '+sensitive},'history_read'],
+  [{stderr:'permission denied '+sensitive},'permission_denied'],
+  [{stderr:sensitive},'nonzero_exit'],
+ ]){
+  assert.throws(()=>runReviewedCLI(['migration','fetch','--linked'],{env},()=>({status:1,...failure})),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch_'+category});
+ }
+ assert.throws(()=>runReviewedCLI(['db','push'],{env},()=>{throw Error(sensitive)}),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:db_push_spawn_error'});
+ assert.throws(()=>runReviewedCLI([sensitive],{env},()=>({status:1,stderr:sensitive})),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:unknown_nonzero_exit'});
+ assert.equal(runReviewedCLI(['db','push','--dry-run'],{env},()=>({status:0,stdout:'dry-run receipt',stderr:''})),'dry-run receipt\n');
 });

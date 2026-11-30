@@ -78,18 +78,44 @@ export function validateReviewedSchema(state, missingSnapshots) {
   }
 }
 
+// Emit fixed categories only: raw CLI output may contain passwords, URLs or SQL.
+// A diagnostic category never changes admission, apply, or history checks.
+export function classifyReviewedCLIFailure(result) {
+  if (result?.error?.code === 'ETIMEDOUT') return 'timeout';
+  if (result?.error?.code === 'ENOBUFS') return 'output_limit';
+  if (result?.error?.code === 'ENOENT') return 'executable_missing';
+  if (result?.error?.code === 'EACCES') return 'executable_denied';
+  if (result?.error) return 'spawn_error';
+  if (result?.signal) return 'terminated';
+  const output = String(result?.stderr ?? '') + '\n' + String(result?.stdout ?? '');
+  if (/failed to write migration|failed to read migrations/i.test(output)) return 'migration_filesystem';
+  if (/password authentication failed|SQLSTATE 28P01/i.test(output)) return 'database_authentication';
+  if (/failed to connect|connection refused|no such host|network is unreachable|i\/o timeout/i.test(output)) return 'database_connection';
+  if (/failed to scan|failed to read migration history|failed to query migration|cannot scan/i.test(output)) return 'history_read';
+  if (/permission denied|SQLSTATE 42501/i.test(output)) return 'permission_denied';
+  return 'nonzero_exit';
+}
+
+export function runReviewedCLI(args, options, spawn = spawnSync) {
+  // Only these fixed operation names can be emitted; never echo argv.
+  const operation = args[0] === 'link' ? 'link' :
+    args[0] === 'migration' && args[1] === 'fetch' ? 'migration_fetch' :
+    args[0] === 'db' && args[1] === 'push' ? 'db_push' : 'unknown';
+  let result;
+  try {
+    result = spawn('supabase',args,{env:options.env,encoding:'utf8',timeout:180000,stdio:['ignore','pipe','pipe']});
+  } catch {
+    throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + operation + '_spawn_error');
+  }
+  if (!result || result.error || result.status !== 0 || result.signal) {
+    throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + operation + '_' + classifyReviewedCLIFailure(result));
+  }
+  return result.stdout + '\n' + result.stderr;
+}
+
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
   readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
-  runCLI = (args, options) => {
-    try {
-      const result = spawnSync('supabase',args,{env:options.env,encoding:'utf8',timeout:180000,stdio:['ignore','pipe','pipe']});
-      if (result.error || result.status !== 0) throw Error('CLI failed');
-      return result.stdout + '\n' + result.stderr;
-    } catch {
-      // CLI connection errors may contain credentials or fetched historical SQL.
-      throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + args.slice(0,2).join('_'));
-    }
-  },
+  runCLI = runReviewedCLI,
 } = {}) {
   validateReviewedIdentity(env,readHead());
   const verifyCI = async () => {

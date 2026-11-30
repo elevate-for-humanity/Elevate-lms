@@ -30,6 +30,7 @@ const INDIVIDUAL_APP_PROOF_FEATURE: Record<IndividualAppSlug, PlatformFeatureKey
   'website-builder': PlatformFeature.WEBSITE_BUILDER,
   'sam-gov': PlatformFeature.SAM_GOV_MANAGER,
   grants: PlatformFeature.GRANTS_DISCOVERY,
+  'course-builder': PlatformFeature.COURSE_BUILDER,
 };
 
 const individualApps: CommerceCatalogItem[] = Object.values(INDIVIDUAL_APP_CATALOG).map((app) => {
@@ -39,7 +40,7 @@ const individualApps: CommerceCatalogItem[] = Object.values(INDIVIDUAL_APP_CATAL
     name: app.displayName,
     description: app.tagline,
     category: 'app',
-    href: `/store/apps/${app.slug}`,
+    href: app.storeHref ?? `/store/apps/${app.slug}`,
     priceLabel: `From $${lowest}/mo`,
     billingType: 'subscription',
     status: 'sellable',

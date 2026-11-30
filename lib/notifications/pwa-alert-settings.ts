@@ -57,7 +57,22 @@ export const ALERT_PHRASES = {
   voicemail: 'Elevate, you have a new voicemail.',
 };
 
-/** Sender and subject previews are explicitly requested; never include message bodies. */
+/** Chars of message text stored on the notification at creation time. */
+export const EMAIL_ALERT_PREVIEW_MAX_CHARS = 2000;
+/**
+ * Chars of message text carried in the push body itself. With the subject
+ * (<=180), title (<=~116), alert URL and tag, the whole web-push payload
+ * stays around 2.5KB — safely under the ~4KB FCM/web-push limit — while
+ * typical interoffice messages (under ~1,300 chars) arrive in full.
+ */
+export const EMAIL_ALERT_BODY_MAX_CHARS = 1800;
+
+/**
+ * Email alerts carry the message text itself, at the mailbox owner's explicit
+ * request, so the email can be read in the notification. Only the
+ * already-authorized mailbox member's devices receive it, and the push still
+ * opens the exact secured conversation on tap.
+ */
 export function alertPresentation(notification: any, kind: keyof typeof ALERT_PHRASES) {
   const clean = (value: unknown, max: number) =>
     String(value ?? '')
@@ -68,15 +83,23 @@ export function alertPresentation(notification: any, kind: keyof typeof ALERT_PH
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, max);
+  // Cut at a word boundary so a long message never ends mid-word.
+  const truncateAtWord = (value: string, max: number) => {
+    if (value.length <= max) return value;
+    const cut = value.slice(0, max);
+    const lastSpace = cut.lastIndexOf(' ');
+    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+  };
   if (kind !== 'email') return { title: 'PARIS · Elevate', body: ALERT_PHRASES[kind] };
   const meta = notification?.metadata ?? {};
   const status = meta.email_status;
   const who = clean(status ? meta.recipient : meta.sender_name || meta.sender_email, 100);
   const subject = clean(meta.subject, 180);
   const mailbox = clean(meta.mailbox_address, 100);
-  // Only the already-authorized mailbox member receives this short preview.
-  // The push opens the exact secured conversation for the complete message.
-  const preview = clean(meta.preview, 180);
+  const preview = truncateAtWord(
+    clean(meta.preview, EMAIL_ALERT_PREVIEW_MAX_CHARS),
+    EMAIL_ALERT_BODY_MAX_CHARS,
+  );
   const title =
     status === 'sent'
       ? `PARIS replied${who ? ' to ' + who : ''}`

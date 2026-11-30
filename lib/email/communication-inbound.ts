@@ -7,6 +7,7 @@ import {
   applicantConversationSubject,
   programConversationRoute,
 } from './program-conversation-routing';
+import { EMAIL_ALERT_PREVIEW_MAX_CHARS } from '@/lib/notifications/pwa-alert-settings';
 
 const ATTACHMENT_BUCKET = 'communication-email-attachments';
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -194,7 +195,7 @@ export async function storeInboundCommunicationEmail(
             action_url: `https://app.elevateforhumanity.org/communications/email?mailboxId=${encodeURIComponent(mailbox.id)}&threadId=${encodeURIComponent(threadId)}`,
             action_label: 'Read and reply',
             idempotency_key: `email:${inboundEventId}:${member.user_id}`,
-            metadata: { alert_kind: 'email', sender_name: senderName(parsed.from), sender_email: senderEmail, subject, preview: textBody.replace(/\s+/g, ' ').slice(0, 180), mailbox_address: mailbox.address, mailbox_id: mailbox.id, thread_id: threadId },
+            metadata: { alert_kind: 'email', sender_name: senderName(parsed.from), sender_email: senderEmail, subject, preview: textBody.replace(/\s+/g, ' ').slice(0, EMAIL_ALERT_PREVIEW_MAX_CHARS), mailbox_address: mailbox.address, mailbox_id: mailbox.id, thread_id: threadId },
             read: false,
           })),
           { onConflict: 'idempotency_key', ignoreDuplicates: true },

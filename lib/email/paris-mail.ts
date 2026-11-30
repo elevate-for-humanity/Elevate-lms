@@ -67,7 +67,7 @@ export async function respondToParisMail(parsed: ParsedInboundEmail) {
   const responseEvent = `${parsed.eventId}:paris-mail`;
   const existing = await db
     .from('communication_email_messages')
-    .select('id,status')
+    .select('id,status,text_body')
     .eq('inbound_event_id', responseEvent)
     .maybeSingle();
   if (existing.error) throw new Error('PARIS event lookup unavailable');
@@ -82,6 +82,7 @@ export async function respondToParisMail(parsed: ParsedInboundEmail) {
         recipient: sender,
         subject: /^re:/i.test(parsed.subject) ? parsed.subject : `Re: ${parsed.subject}`,
         status: existing.data.status as 'sent' | 'failed',
+        preview: existing.data.text_body ?? undefined,
       });
     return { responded: existing.data.status === 'sent', reason: 'already_claimed' };
   }
@@ -221,6 +222,7 @@ export async function respondToParisMail(parsed: ParsedInboundEmail) {
     recipient: sender,
     subject,
     status: sent.success ? 'sent' : 'failed',
+    preview: reply,
   });
   // Use a count query so concurrent staff replies cannot overwrite the counter.
   const receipt = await db

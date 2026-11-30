@@ -142,7 +142,7 @@ function setup({ green = true, current = sha, active = false, succeeded = false,
     if (path.endsWith('/actions/runs/1/jobs')) return Response.json({ jobs: [{ name: 'CI Required Gate', status: 'completed', conclusion: green ? 'success' : 'failure' }] });
     if (path.endsWith('GOOGLE_RELEASE_HOLD')) {
       if (init.method === 'PATCH') return new Response(null, { status: 204 });
-      return Response.json({ value: ++holdReads === 1 ? 'true' : readback });
+      holdReads++; return Response.json({ value: readback });
     }
     if (path.endsWith('/runs')) {
       const workflow = path.split('/').at(-2);
@@ -158,10 +158,10 @@ function setup({ green = true, current = sha, active = false, succeeded = false,
   };
   return { calls, request };
 }
-test('changes the hold setting, verifies it and dispatches only the four web services', async () => {
+test('reads an explicitly cleared hold and dispatches only the four web services', async () => {
   const s = setup(); const result = await releaseApprovedWeb({ sha, token: 'private-test-token', request: s.request });
   assert.equal(result.releaseHold, false); assert.equal(result.deploymentVerified, false);
-  assert.equal(s.calls.filter(c => c.method === 'PATCH').length, 1);
+  assert.equal(s.calls.filter(c => c.method === 'PATCH').length, 0);
   assert.equal(s.calls.filter(c => c.path.endsWith('/dispatches')).length, 4);
   assert.ok(!JSON.stringify(result).includes('private-test-token'));
 });
@@ -171,8 +171,8 @@ test('failed CI and changed main prevent all mutations', async () => {
     assert.ok(s.calls.every(c => c.method === 'GET'));
   }
 });
-test('failed hold readback prevents deployment dispatch', async () => {
-  const s = setup({ readback: 'true' }); await assert.rejects(releaseApprovedWeb({ sha, token: 'test', request: s.request }), /READBACK/);
+test('owner release hold prevents deployment dispatch without mutation', async () => {
+  const s = setup({ readback: 'true' }); await assert.rejects(releaseApprovedWeb({ sha, token: 'test', request: s.request }), /RELEASE_HOLD_NOT_CLEARED/);
   assert.equal(s.calls.filter(c => c.path.endsWith('/dispatches')).length, 0);
 });
 test('an existing active release is not dispatched again', async () => {
@@ -315,4 +315,12 @@ test('main advancement during pending reader proof releases controller without d
  },{attempts:240,pause:async()=>{pauses++}})}),/RELEASE_MAIN_CHANGED/);
  assert.equal(nativeReads,1);assert.equal(pauses,0);
  assert.deepEqual(s.calls.filter(c=>c.path.endsWith('/dispatches')).map(c=>c.path.split('/').at(-2)),['deploy-google-marketing-trigger.yml']);
+});
+
+test('legacy release caller never clears a true or invalid owner hold', async () => {
+  for (const readback of ['true', '', 'unknown']) {
+    const s = setup({readback});
+    await assert.rejects(releaseApprovedWeb({sha, token:'test', request:s.request}), /RELEASE_HOLD_NOT_CLEARED/);
+    assert.ok(s.calls.every(c => c.method === 'GET'));
+  }
 });

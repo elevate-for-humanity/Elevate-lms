@@ -180,10 +180,12 @@ self.addEventListener('push', (event) => {
       (async () => {
         // The wake goes to every device of the owner; a device whose phone
         // window is already focused rings in-app and needs no second alert.
+        // The install page has no call receiver, so it never suppresses.
         const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
         const phoneFocused = windowClients.some((client) => {
           try {
-            return client.focused && client.visibilityState === 'visible' && new URL(client.url).pathname.startsWith('/phone/');
+            const pathname = new URL(client.url).pathname;
+            return client.focused && client.visibilityState === 'visible' && pathname.startsWith('/phone/') && pathname !== '/phone/install';
           } catch {
             return false;
           }

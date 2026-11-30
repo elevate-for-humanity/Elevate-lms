@@ -146,6 +146,12 @@ export function ProgramHolderPhone({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const forwardingDraftRef = useRef<{
+    extensionId: string;
+    enabled: boolean;
+    number: string;
+  } | null>(null);
+  const loadRequestRef = useRef(0);
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [incomingNumber, setIncomingNumber] = useState('');
@@ -249,12 +255,27 @@ export function ProgramHolderPhone({
   }, [callState]);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestRef.current;
     setLoading(true);
     const response = await fetch(apiBase, { cache: 'no-store' });
     const result = await response.json().catch(() => ({}));
+    if (requestId !== loadRequestRef.current) return;
     if (!response.ok) setError(result.error || 'The phone could not be loaded.');
     else {
-      setData(result);
+      const draft = forwardingDraftRef.current;
+      const keepDraft = draft && draft.extensionId === result.extension?.id &&
+        result.extension.externalFallbackAllowed && !result.readOnly;
+      setData(keepDraft
+        ? {
+            ...result,
+            extension: {
+              ...result.extension,
+              externalFallbackEnabled: draft.enabled,
+              externalFallbackNumber: draft.number,
+            },
+          }
+        : result);
+      if (!keepDraft) forwardingDraftRef.current = null;
       setError('');
     }
     setLoading(false);
@@ -270,6 +291,9 @@ export function ProgramHolderPhone({
         setNotificationsEnabled(state.isSubscribed && state.permission === 'granted');
       });
     }
+    return () => {
+      loadRequestRef.current += 1;
+    };
   }, [load]);
 
   // Mirror the background receiver's self-healing: when the SIP layer reports
@@ -641,6 +665,9 @@ export function ProgramHolderPhone({
 
   async function saveSettings() {
     if (!data || data.readOnly) return;
+    const draft = forwardingDraftRef.current;
+    const forwardingDraft = draft?.extensionId === data.extension.id &&
+      data.extension.externalFallbackAllowed ? draft : null;
     setSaving(true);
     setMessage('');
     const response = await fetch(apiBase, {
@@ -652,8 +679,13 @@ export function ProgramHolderPhone({
         schedule: data.extension.schedule,
         ringSeconds: data.extension.ringSeconds,
         voicemailGreeting: data.extension.voicemailGreeting,
-        externalFallbackEnabled: data.extension.externalFallbackEnabled,
-        externalFallbackNumber: data.extension.externalFallbackNumber,
+        ...(forwardingDraft
+          ? {
+              forwardingChanged: true,
+              externalFallbackEnabled: forwardingDraft.enabled,
+              externalFallbackNumber: forwardingDraft.number,
+            }
+          : {}),
         emailMissedCalls: data.notifications.emailMissedCalls,
         smsMissedCalls: data.notifications.smsMissedCalls,
       }),
@@ -664,6 +696,7 @@ export function ProgramHolderPhone({
       setError(result.error || 'Phone settings could not be saved.');
       return;
     }
+    if (forwardingDraftRef.current === forwardingDraft) forwardingDraftRef.current = null;
     setMessage('Phone settings saved.');
     setError('');
     if (['offline', 'do_not_disturb'].includes(data.extension.ringMode)) await disconnectByUser();
@@ -1330,10 +1363,15 @@ export function ProgramHolderPhone({
               <input
                 type="checkbox"
                 checked={data.extension.externalFallbackEnabled}
-                onChange={(event) =>
-                  updateExtension({ externalFallbackEnabled: event.target.checked })
-                }
-                disabled={data.readOnly}
+                onChange={(event) => {
+                  forwardingDraftRef.current = {
+                    extensionId: data.extension.id,
+                    enabled: event.target.checked,
+                    number: data.extension.externalFallbackNumber,
+                  };
+                  updateExtension({ externalFallbackEnabled: event.target.checked });
+                }}
+                disabled={data.readOnly || saving}
                 className="h-5 w-5 accent-blue-700"
               />
               Use the approved administrator forwarding destination

@@ -411,17 +411,48 @@ export async function PATCH(request: Request) {
     const schedule = safeSchedule(body.schedule);
     const ringSeconds = Number(body.ringSeconds);
     const voicemailGreeting = String(body.voicemailGreeting || '').trim();
-    const externalFallbackEnabled = body.externalFallbackEnabled === true;
-    if (externalFallbackEnabled && !adminForwardingAllowed(system, extension, ctx.roles)) {
-      return NextResponse.json({ error: 'Cell-phone forwarding is disabled. Use your Elevate phone or PBX connection.' }, { status: 403 });
+    if (
+      Object.prototype.hasOwnProperty.call(body, 'forwardingChanged') &&
+      typeof body.forwardingChanged !== 'boolean'
+    ) {
+      return NextResponse.json(
+        { error: 'Forwarding settings are invalid. Refresh the phone page and try again.' },
+        { status: 400 },
+      );
     }
-    const externalDigits = String(body.externalFallbackNumber || '').replace(/\D/g, '');
-    const externalFallbackNumber =
-      externalDigits.length === 10
-        ? `+1${externalDigits}`
-        : externalDigits.length === 11 && externalDigits.startsWith('1')
-          ? `+${externalDigits}`
-          : '';
+    const forwardingRequested = body.forwardingChanged === true;
+    // Require explicit edit intent: older forms always send the GET projection,
+    // including masked false/empty fields. Saving unrelated preferences from
+    // such a cached form must never clear the owner's existing forwarding route.
+    if (forwardingRequested) {
+      if (!adminForwardingAllowed(system, extension, ctx.roles)) {
+        return NextResponse.json(
+          { error: 'Only the configured administrator can change cell-phone forwarding.' },
+          { status: 403 },
+        );
+      }
+      if (typeof body.externalFallbackEnabled !== 'boolean') {
+        return NextResponse.json(
+          { error: 'Choose whether administrator forwarding is enabled.' },
+          { status: 400 },
+        );
+      }
+      const externalDigits = String(body.externalFallbackNumber || '').replace(/\D/g, '');
+      const externalFallbackNumber =
+        externalDigits.length === 10
+          ? `+1${externalDigits}`
+          : externalDigits.length === 11 && externalDigits.startsWith('1')
+            ? `+${externalDigits}`
+            : '';
+      if (body.externalFallbackEnabled && externalFallbackNumber !== ADMIN_FORWARDING_NUMBER) {
+        return NextResponse.json(
+          { error: 'Only the approved administrator forwarding destination is allowed.' },
+          { status: 400 },
+        );
+      }
+      patch.admin_external_fallback = body.externalFallbackEnabled;
+      patch.external_fallback_number = body.externalFallbackEnabled ? externalFallbackNumber : null;
+    }
     if (!RING_MODES.has(ringMode) || !AVAILABILITY_SOURCES.has(availabilitySource)) {
       return NextResponse.json(
         { error: 'Choose a valid phone and availability mode.' },
@@ -430,12 +461,6 @@ export async function PATCH(request: Request) {
     }
     if (!schedule || !Number.isInteger(ringSeconds) || ringSeconds < 5 || ringSeconds > 60) {
       return NextResponse.json({ error: 'Schedule or ring duration is invalid.' }, { status: 400 });
-    }
-    if (externalFallbackEnabled && externalFallbackNumber !== ADMIN_FORWARDING_NUMBER) {
-      return NextResponse.json(
-        { error: 'Only the approved administrator forwarding destination is allowed.' },
-        { status: 400 },
-      );
     }
     if (voicemailGreeting.length > 600) {
       return NextResponse.json(
@@ -449,8 +474,6 @@ export async function PATCH(request: Request) {
       availability_schedule: schedule,
       ring_seconds: ringSeconds,
       voicemail_greeting: voicemailGreeting || null,
-      admin_external_fallback: externalFallbackEnabled,
-      external_fallback_number: externalFallbackEnabled ? externalFallbackNumber : null,
       presence_status: ['do_not_disturb', 'offline'].includes(ringMode) ? ringMode : 'offline',
       last_presence_at: new Date().toISOString(),
     });

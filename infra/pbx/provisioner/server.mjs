@@ -350,6 +350,96 @@ export function createProvisioner(config, dependencies = {}) {
   let initialized = false;
   let quarantined = false;
 
+  // Stored device presence in Supabase is reconciled from the
+  // provisioner's own lease evidence: once a device's lease has expired,
+  // Asterisk no longer treats it as a live registration, so a database
+  // row still claiming registered/connected for that endpoint is stale.
+  // The write is guarded by last_seen_at — a device the app saw within
+  // its 120-second freshness window is never contradicted — and it is
+  // best-effort: a failed correction is reported, never fatal. An
+  // endpoint counts as reconciled only when the correction is confirmed
+  // (the guarded write matched, or no live row remains); an endpoint
+  // whose row was seen inside the freshness window is retried once the
+  // window lapses instead of being marked done and forgotten.
+  const staleMarked = new Set();
+  const stalePending = new Map();
+  const STALE_RETRY_MS = 125000;
+  const markDevicesStale = dependencies.markDevicesStale || (async endpoints => {
+    const cutoff = new Date(now() - 120000).toISOString();
+    const headers = { apikey: config.supabaseKey, authorization: `Bearer ${config.supabaseKey}`, 'content-type': 'application/json' };
+    const confirmed = [];
+    for (const endpointId of endpoints) {
+      const query = new URL('/rest/v1/phone_webrtc_devices', config.supabaseUrl);
+      query.searchParams.set('provider', 'eq.asterisk');
+      query.searchParams.set('provider_credential_id', `eq.${endpointId}`);
+      query.searchParams.set('status', 'eq.active');
+      query.searchParams.set('last_seen_at', `lt.${cutoff}`);
+      const response = await fetchImpl(query, {
+        method: 'PATCH',
+        headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({ registration_state: 'unregistered', connection_state: 'disconnected' }),
+        signal: AbortSignal.timeout(10000),
+        redirect: 'error',
+      });
+      if (!response.ok) throw new Error('device_presence_reconciliation_failed');
+      const updated = await response.json().catch(() => []);
+      if (Array.isArray(updated) && updated.length) { confirmed.push(endpointId); continue; }
+      // The guarded write matched nothing: either no live row remains
+      // (nothing stale to correct — confirmed) or the row was seen inside
+      // the freshness window and becomes correctable only once that
+      // window lapses (unconfirmed — the caller retries it later).
+      const check = new URL('/rest/v1/phone_webrtc_devices', config.supabaseUrl);
+      check.searchParams.set('provider', 'eq.asterisk');
+      check.searchParams.set('provider_credential_id', `eq.${endpointId}`);
+      check.searchParams.set('status', 'eq.active');
+      check.searchParams.set('select', 'last_seen_at');
+      const checkResponse = await fetchImpl(check, {
+        headers,
+        signal: AbortSignal.timeout(10000),
+        redirect: 'error',
+      });
+      if (!checkResponse.ok) throw new Error('device_presence_reconciliation_failed');
+      const rows = await checkResponse.json().catch(() => null);
+      if (!Array.isArray(rows)) throw new Error('device_presence_reconciliation_failed');
+      if (!rows.length) confirmed.push(endpointId);
+    }
+    return confirmed;
+  });
+  async function reconcileStaleDevicePresence(expiredRecords = []) {
+    for (const record of records) if (record.expiresAt > now()) {
+      staleMarked.delete(record.endpointId);
+      stalePending.delete(record.endpointId);
+    }
+    // The caller snapshots expired records BEFORE pruning replaces the
+    // record set: an expired endpoint dropped from the set because a
+    // sibling device keeps its extension covered must still have its
+    // stored presence reconciled.
+    const due = [];
+    for (const record of expiredRecords) {
+      if (record.expiresAt <= now() && !staleMarked.has(record.endpointId) && !stalePending.has(record.endpointId) && !due.includes(record.endpointId))
+        due.push(record.endpointId);
+    }
+    for (const [endpointId, retryAt] of stalePending) {
+      if (retryAt <= now() && !staleMarked.has(endpointId) && !due.includes(endpointId))
+        due.push(endpointId);
+    }
+    if (!due.length) return;
+    try {
+      const confirmed = await markDevicesStale(due);
+      // Injected doubles that return nothing keep the historical
+      // contract: every endpoint they were handed counts as confirmed.
+      const confirmedSet = confirmed === undefined ? new Set(due) : new Set(confirmed);
+      for (const endpointId of due) {
+        if (confirmedSet.has(endpointId)) {
+          staleMarked.add(endpointId);
+          stalePending.delete(endpointId);
+        } else {
+          stalePending.set(endpointId, now() + STALE_RETRY_MS);
+        }
+      }
+    } catch (error) { failure('presence-reconciliation', 'mark-stale', error); }
+  }
+
   function serialize(operation) {
     const result = queue.then(operation);
     queue = result.catch(() => {});
@@ -531,9 +621,11 @@ export function createProvisioner(config, dependencies = {}) {
     return serialize(async () => {
       if (quarantined) throw new ProvisioningError('provisioner_quarantined');
       if (!records.some(record => record.expiresAt <= now())) return;
+      const expired = records.filter(record => record.expiresAt <= now());
       const active = records.filter(record => record.expiresAt > now());
       const next = await withDormant(records, active, false);
       if (JSON.stringify(next) !== JSON.stringify(records)) await apply(next, 'expiry');
+      await reconcileStaleDevicePresence(expired);
     });
   }
 
@@ -546,6 +638,7 @@ export function createProvisioner(config, dependencies = {}) {
       const directory = await supabaseExtensionPolicies(config, fetchImpl);
       const policiesChanged = !!directory && JSON.stringify(directory) !== JSON.stringify(extensionPolicies);
       if (directory) extensionPolicies = directory;
+      const expiredAtEntry = records.filter(record => record.expiresAt <= now());
       const active = [];
       for (const record of records) {
         if (record.expiresAt <= now()) continue;
@@ -561,6 +654,7 @@ export function createProvisioner(config, dependencies = {}) {
         await inspectOperator(records);
         for (const record of records) await inspect(record);
       }
+      await reconcileStaleDevicePresence(expiredAtEntry);
     });
   }
 

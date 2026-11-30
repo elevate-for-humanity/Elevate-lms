@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import SignupForm from './SignupForm';
+import { builderCustomerEntry } from '@/lib/auth/builder-customer-entry';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 
 export const revalidate = 3600;
@@ -27,6 +28,8 @@ export default async function SignupPage({
   } catch {
     // Ignore malformed destinations while keeping signup available.
   }
+  const builder = builderCustomerEntry(destination);
+  if (builder) destination = builder.destination;
   const supabase = await createClient();
 
   // Check if signups are enabled (gracefully handle missing table)
@@ -46,14 +49,14 @@ export default async function SignupPage({
   return (
     <div className="min-h-screen bg-white">
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-bold text-black">Create Your Account</h1>
+        <h1 className="text-3xl font-bold text-black">{builder ? `Create your ${builder.name} account` : 'Create Your Account'}</h1>
         <p className="mt-2 text-black">
-          Create a secure account to access the Elevate platform. Students, staff, program partners,
-          and employers all use this page. Select your interest below; operating access is reviewed
-          separately from account creation.
+          {builder
+            ? `New to Elevate? Create your account here, then verify your email to continue to ${builder.name}. Already have an account? Use Sign in below. You do not need to enroll as a student.`
+            : 'Create a secure account to access the Elevate platform. Students, staff, program partners, and employers all use this page. Select your interest below; operating access is reviewed separately from account creation.'}
         </p>
 
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        {!builder && <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-black">Continue with your next step</h2>
           <ul className="mt-3 list-disc pl-5 text-black space-y-2">
             <li>
@@ -77,7 +80,7 @@ export default async function SignupPage({
               hire graduates, and use workforce tools
             </li>
           </ul>
-        </div>
+        </div>}
 
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           {signupsEnabled ? (
@@ -98,9 +101,9 @@ export default async function SignupPage({
               Already have an account? Log in
             </Link>
           )}
-          <Link href="/start" aria-label="Link" className="underline hover:text-brand-blue-600">
+          {!builder && <Link href="/start" aria-label="Link" className="underline hover:text-brand-blue-600">
             Not ready to create an account? Apply first
-          </Link>
+          </Link>}
           <Link
             href="/legal/privacy"
             aria-label="Link"

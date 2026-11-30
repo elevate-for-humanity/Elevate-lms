@@ -58,7 +58,7 @@ async function fixture(t, options = {}) {
     }
     await symlink(generation, path.join(root, 'current'));
   }
-  const failures = []; let injected = [];
+  const failures = []; let injected = []; const fetches = [];
   let authorized = true; let contact = false; let reachable = false;
   let rejectedReadbacks = 0; let staleRemovals = 0; let waits = 0;
   let reloads = 0; let operatorMissing = options.operatorMissing || false;
@@ -69,13 +69,14 @@ async function fixture(t, options = {}) {
   const service = createProvisioner(config, {
     now: () => clock,
     writeFailure: line => failures.push(line),
+    markDevicesStale: options.markDevicesStale,
     wait: async () => { waits++; },
-    fetch: async url => ({ ok: true, json: async () => {
+    fetch: async (url, init) => { fetches.push({ url: String(url), init }); return { ok: true, json: async () => {
       if (String(url).includes('phone_webrtc_devices')) return [{ id: 'fixture' }];
       return authorized ? [{ id: identity.extensionId, profile_id: identity.profileId, extension: '101',
         enabled: true, webrtc_provider: 'asterisk', ring_seconds: 20, ring_mode: 'ring', availability_source: 'manual',
         communication_workspaces: { phone_system_id: config.phoneSystemId, phone_systems: { admin_extension: '101', timezone: record.timezone, status: 'active' } } }] : [];
-    } }),
+    } }; },
     command: async cmd => {
       if (cmd === 'module reload res_pjsip.so' && injected.length) {
         const result = injected.shift();
@@ -89,15 +90,16 @@ async function fixture(t, options = {}) {
         return readFile(path.join(root, 'current','extensions.conf'), 'utf8');
       }
       const cfg = await readFile(path.join(root, 'current', 'pjsip.conf'), 'utf8').catch(() => '');
-      if (!cfg.includes(endpoint)) {
-        if (cmd.startsWith('pjsip show endpoint') && staleRemovals-- > 0) return `Endpoint: ${endpoint}/101`;
+      const requested = cmd.split(' ').pop();
+      if (!cfg.includes(requested)) {
+        if (cmd.startsWith('pjsip show endpoint') && staleRemovals-- > 0) return `Endpoint: ${requested}/101`;
         return 'Unable to find object';
       }
       if (cmd.startsWith('pjsip show endpoint')) {
         if (rejectedReadbacks-- > 0) return 'Unable to find object';
-        return `Endpoint: ${endpoint}/101\ncontext : elevate-pwa \nauth : ${endpoint}-auth \naors : ${endpoint} \nmedia_encryption : dtls \n`;
+        return `Endpoint: ${requested}/101\ncontext : elevate-pwa \nauth : ${requested}-auth \naors : ${requested} \nmedia_encryption : dtls \n`;
       }
-      return `Aor: ${endpoint} 1\n${contact ? `Contact: ${endpoint}/sip:fixture hash ${reachable ? 'Avail' : 'Unavail'} 1.0` : ''}`;
+      return `Aor: ${requested} 1\n${contact && requested === endpoint ? `Contact: ${endpoint}/sip:fixture hash ${reachable ? 'Avail' : 'Unavail'} 1.0` : ''}`;
     },
   });
   await service.initialize();
@@ -109,7 +111,7 @@ async function fixture(t, options = {}) {
     });
     return { status: response.status, body: await response.json() };
   };
-  return { request, service, root, failures, inject: (...values) => injected = values, deny: () => authorized = false, contacts: (a,b) => {contact=a;reachable=b;},
+  return { request, service, root, failures, fetches: () => fetches, inject: (...values) => injected = values, deny: () => authorized = false, contacts: (a,b) => {contact=a;reachable=b;},
     reloads: () => reloads, loseOperator: () => operatorMissing = true,
     reject: (count = 12) => rejectedReadbacks = count, delayRemoval: count => staleRemovals = count, waits: () => waits, advance: ms => clock += ms, expire: () => clock += 700000 };
 }
@@ -422,6 +424,71 @@ test('a policy-only admin extension anchors the operator alias', () => {
   const adminPolicy = { ...policy, extension: '101', adminExtension: '101' };
   const config = renderConfiguration([], { extensionPolicies: [adminPolicy] });
   assert.ok(config.dialplan.includes('exten => 0,1,Gosub(elevate-pwa-extensions,101,1)'));
+});
+
+test('expired device leases reconcile stored presence exactly once', async t => {
+  const marked = [];
+  const f = await fixture(t, { markDevicesStale: async endpoints => { marked.push(...endpoints); } });
+  assert.equal((await f.request()).status, 200);
+  // A live lease is never marked stale.
+  await f.service.reconcile();
+  assert.deepEqual(marked, []);
+  f.expire();
+  await f.service.pruneExpired();
+  assert.deepEqual(marked, [endpoint]);
+  // Repeated cycles do not re-mark the same endpoint for the same expiry.
+  await f.service.reconcile();
+  assert.deepEqual(marked, [endpoint]);
+});
+
+test('an expired device dropped from the pruned set still has its presence reconciled', async t => {
+  const marked = [];
+  const f = await fixture(t, { markDevicesStale: async endpoints => { marked.push(...endpoints); } });
+  const second = { ...identity, deviceId: 'asterisk_second_device' };
+  const secondEndpoint = endpointFor(second);
+  assert.equal((await f.request('', true, identity)).status, 200);
+  f.advance(400000);
+  assert.equal((await f.request('', true, second)).status, 200);
+  f.advance(300000);
+  // The first lease has expired; the second is live and keeps extension
+  // 101 covered, so pruning drops the first record from the set entirely.
+  // Its stored presence must still be reconciled — iterating only the
+  // surviving records would leave it marked online forever.
+  await f.service.pruneExpired();
+  assert.deepEqual(marked, [endpoint]);
+  assert.ok(!marked.includes(secondEndpoint));
+});
+
+test('a device seen inside the freshness window is retried, not marked reconciled', async t => {
+  const attempts = [];
+  let confirm = false;
+  const f = await fixture(t, { markDevicesStale: async endpoints => { attempts.push([...endpoints]); return confirm ? endpoints : []; } });
+  assert.equal((await f.request()).status, 200);
+  f.expire();
+  await f.service.pruneExpired();
+  assert.deepEqual(attempts, [[endpoint]]);
+  // Unconfirmed is not done: no immediate re-attempt, but the endpoint is
+  // not forgotten either.
+  await f.service.reconcile();
+  assert.deepEqual(attempts, [[endpoint]]);
+  confirm = true;
+  f.advance(130000);
+  await f.service.reconcile();
+  assert.deepEqual(attempts, [[endpoint], [endpoint]]);
+  // Once confirmed, later cycles leave it alone.
+  await f.service.reconcile();
+  assert.deepEqual(attempts, [[endpoint], [endpoint]]);
+});
+
+test('the default stale-presence write is bounded like the other Supabase calls', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.request()).status, 200);
+  f.expire();
+  await f.service.pruneExpired();
+  const patch = f.fetches().find(call => call.init?.method === 'PATCH' && call.url.includes('phone_webrtc_devices'));
+  assert.ok(patch, 'the default implementation PATCHes stored presence');
+  assert.equal(patch.init.redirect, 'error');
+  assert.ok(patch.init.signal instanceof AbortSignal);
 });
 
 test('a rollback whose first reload fails transiently recovers without quarantining', async t => {

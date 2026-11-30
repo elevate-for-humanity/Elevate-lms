@@ -91,6 +91,7 @@ function subscriptionSnapshot(key: string) {
 
 export default async function CapabilityDemoPage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
+  if (key === 'course_builder') redirect('/apps/course-builder/sample');
   const capability = CAPABILITY_CATALOG.find(
     (candidate) => String(candidate.key) === key && candidate.status !== 'internal',
   );

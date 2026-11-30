@@ -113,6 +113,21 @@ class RepairTests(unittest.TestCase):
                 m.require_idle('0 active calls', observed, lease,
                                inspect_aor=lambda _: aor, now_ms=1000)
 
+    def test_reviewed_deployed_baseline_current_source_may_upgrade(self):
+        # The staged provisioner still runs the source deployed at main
+        # fcf1fc0b; its digest is a reviewed current source, so the upgrade
+        # to NEW may proceed from it (backup holds the baseline bytes).
+        self.assertEqual(m.REVIEWED_DEPLOYED_BASELINE,
+                         'dc62b0f408d6ac366509dd669af2a73b59937b08d052f5f1573e10ec600a60a0')
+        baseline = b'// deployed baseline provisioner\n'
+        m.TARGET.write_bytes(baseline)
+        m.REVIEWED_DEPLOYED_BASELINE = hashlib.sha256(baseline).hexdigest()
+        report = m.repair(self.source, self.revision)
+        self.assertEqual(report['result'], 'PASS')
+        self.assertTrue(report['changed'])
+        self.assertEqual(m.TARGET.read_bytes(), self.new)
+        self.assertEqual((m.BACKUPS / ('provisioner-' + self.revision) / 'server.mjs').read_bytes(), baseline)
+
     def test_unreviewed_source_blocks_before_service_mutation(self):
         self.source.write_bytes(b'unreviewed')
         with self.assertRaisesRegex(ValueError, 'source_requires_review'):

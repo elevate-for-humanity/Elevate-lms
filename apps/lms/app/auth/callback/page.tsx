@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { builderCustomerEntry } from '@/lib/auth/builder-customer-entry';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 
 export default function AuthCallbackPage() {
@@ -28,6 +29,7 @@ export default function AuthCallbackPage() {
       } catch {
         // Malformed URL encoding must not interrupt session completion.
       }
+      destination = builderCustomerEntry(destination)?.destination || destination;
       setLoginHref(`/login?redirect=${encodeURIComponent(destination)}`);
 
       if (errorCode) {

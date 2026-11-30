@@ -41,3 +41,37 @@ test('workflow log execution requires failed job on exact main and retains only 
  assert.match(source,/item\.conclusion==='failure'/);
  assert.match(source,/failedWorkflowLogExcerpt\(body\)/);
 });
+
+import * as discovery from '../../lib/devstudio/paris-source-discovery.mjs';
+
+const route='apps/lms/app/(learner)/courses/[courseId]/page.tsx';
+const protectedTest='scripts/qa/portal-acceptance-concurrency.test.mjs';
+const unrelated='lib/notifications/email.ts';
+const tree=[route,protectedTest,unrelated].map(path=>({type:'blob',path}));
+const logs=[
+  "location: '/home/runner/work/Elevate-lms/Elevate-lms/scripts/qa/portal-acceptance-concurrency.test.mjs:146:1'",
+  'at file:///home/runner/work/Elevate-lms/Elevate-lms/'+route+':42:7',
+].join('\n');
+
+test('exact runner paths retain Next route groups and dynamic segments',()=>{
+  assert.equal(discovery.rankSourcePaths(route+':42:7',tree)[0],route);
+  assert.deepEqual(discovery.rememberSourcePaths([], [route]),[route]);
+});
+
+test('workflow logs select only exact authenticated filenames, not generic notification files',()=>{
+  assert.deepEqual(discovery.workflowLogSourcePaths(logs,tree),[protectedTest,route]);
+  // The caller must filter its tree through the unchanged authorization guard.
+  assert.deepEqual(discovery.workflowLogSourcePaths(logs,tree.filter(e=>e.path!==protectedTest)),[route]);
+  assert.deepEqual(discovery.workflowLogSourcePaths(logs,[]),[]);
+  assert.deepEqual(discovery.workflowLogSourcePaths(logs,tree.filter(e=>e.path===unrelated)),[]);
+});
+
+test('reject fabricated, traversal, unrelated absolute paths, and directories',()=>{
+  const text=['/tmp/'+route, '../'+route, 'other/'+route, 'lib/.env', 'apps/lms/app/missing.ts', 'apps/lms/app'].join('\n');
+  assert.deepEqual(discovery.workflowLogSourcePaths(text,[...tree,{type:'blob',path:'lib/.env'},{type:'tree',path:'apps/lms/app'}]),[]);
+});
+
+test('Windows runner paths and repeated references map to one exact blob',()=>{
+  const win='D:\\a\\Elevate-lms\\Elevate-lms\\'+route.replaceAll('/','\\')+':12:1';
+  assert.deepEqual(discovery.workflowLogSourcePaths(win+'\n'+route,tree),[route]);
+});

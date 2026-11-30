@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { builderCustomerEntry } from '@/lib/auth/builder-customer-entry';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { isSharedPostLoginDestination, resolveRoleCompatiblePostLoginUrl } from '@/lib/auth/post-login-redirect';
 import { siteUrls } from '@/lib/utils/site-urls';
@@ -77,6 +78,7 @@ export default function LoginPage() {
   const [searchParams, setSearchParams] = useState(() => new URLSearchParams());
   const requestedRedirect = searchParams.get('next') || searchParams.get('redirect') || '';
   const safeRedirect = validateRedirect(requestedRedirect, '');
+  const builder = builderCustomerEntry(safeRedirect);
   const isProgramHolderLogin = safeRedirect.startsWith('/program-holder');
   const reason = searchParams.get('reason');
   const callbackError = searchParams.get('error');
@@ -140,7 +142,9 @@ export default function LoginPage() {
       }
 
       if (!profile) {
-        window.location.assign(`${siteUrls.app}/onboarding/learner`);
+        // A new customer may not yet have a learner profile. The builder owns
+        // subscription and object authorization; profile absence is not enrollment.
+        window.location.assign(builder?.destination || `${siteUrls.app}/onboarding/learner`);
         return;
       }
 
@@ -217,10 +221,10 @@ export default function LoginPage() {
             Elevate for Humanity
           </p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">
-            {isProgramHolderLogin ? 'Program Holder Login' : 'Student and Partner Login'}
+            {builder ? `${builder.name} Sign In` : isProgramHolderLogin ? 'Program Holder Login' : 'Student and Partner Login'}
           </h1>
           <p className="mt-3 text-sm text-slate-600">
-            {isProgramHolderLogin
+            {builder ? `Sign in to continue to ${builder.name}. New customers can create an account below.` : isProgramHolderLogin
               ? 'Access onboarding, enrolled students, training records, documents, and payouts.'
               : 'Access courses, progress, credentials, apprenticeship records, and portal tools.'}
           </p>

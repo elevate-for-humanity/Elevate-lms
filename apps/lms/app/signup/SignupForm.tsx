@@ -7,6 +7,7 @@ import { createBrowserClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import { useSafeSearchParams } from '@/hooks/useSafeSearchParams';
 import Link from 'next/link';
+import { builderCustomerEntry } from '@/lib/auth/builder-customer-entry';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { validatePassword } from '@/lib/auth/password-validation';
 import { isSupabaseAuthConfigured } from '@/lib/supabase/public-config';
@@ -21,6 +22,8 @@ function SignupFormContent() {
   } catch {
     // Malformed percent-encoding must not prevent account creation.
   }
+  const builder = builderCustomerEntry(explicitNext);
+  if (builder) explicitNext = builder.destination;
   const router = useRouter();
   const [formData, setFormData] = useState({
     email: '',
@@ -28,7 +31,7 @@ function SignupFormContent() {
     confirmPassword: '',
     firstName: '',
     lastName: '',
-    role: explicitNext === '/community' ? 'community' : 'student',
+    role: builder || explicitNext === '/community' ? 'community' : 'student',
   });
   // Keep a trusted requested destination. Without one, follow the selected
   // signup interest through every verification, OAuth, login and session path.
@@ -128,8 +131,8 @@ function SignupFormContent() {
       // If email confirmation is disabled, redirect immediately
       if (data.session) {
         setTimeout(() => {
-          router.push(next);
-          router.refresh();
+          if (builder) window.location.assign(next);
+          else { router.push(next); router.refresh(); }
         }, 2000);
       }
     } catch (err: any) {
@@ -181,8 +184,9 @@ function SignupFormContent() {
               : 'Your account is ready. Continuing to your requested page…'}
           </p>
           <p className="text-sm text-slate-700 mb-6">
-            Employer, staff, and Program Holder operating access requires Elevate approval.
-            Creating an account does not enroll you in a course or approve a business application.
+            {builder
+              ? `Continue to ${builder.name} after verifying your email. Account creation does not activate a paid plan or grant course publishing access.`
+              : 'Employer, staff, and Program Holder operating access requires Elevate approval. Creating an account does not enroll you in a course or approve a business application.'}
           </p>
           {error && <p role="alert" className="mb-4 text-sm text-red-800">{error}</p>}
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -335,7 +339,7 @@ function SignupFormContent() {
           />
         </div>
 
-        <div>
+        {!builder && <div>
           <label htmlFor="role" className="block text-sm font-medium text-black mb-2">
             I am interested in
           </label>
@@ -356,7 +360,7 @@ function SignupFormContent() {
             Tell us why you are creating an account. Business, partner, and staff access is
             activated only after review and approval.
           </p>
-        </div>
+        </div>}
 
         <div className="flex items-start">
           <input

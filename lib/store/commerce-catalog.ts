@@ -159,18 +159,6 @@ const platformProducts: CommerceCatalogItem[] = [
     proofProductId: 'ai-studio',
   },
   {
-    id: 'course-builder',
-    name: 'Course Builder',
-    description:
-      'Create and manage courses, modules, lessons, quizzes, and AI-assisted curriculum content.',
-    category: 'education',
-    href: '/store/course-builder',
-    billingType: 'contact',
-    status: 'preview',
-    keywords: ['course builder', 'curriculum', 'quizzes', 'lessons'],
-    proofFeatureKeys: [PlatformFeature.COURSE_BUILDER],
-  },
-  {
     id: 'dev-studio',
     name: 'Dev Studio',
     description:

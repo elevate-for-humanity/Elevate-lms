@@ -24,7 +24,7 @@ export default async function LearnerDocumentsPage() {
     .map((authorization) => authorization.billing_schedule_id)
     .filter(Boolean) as string[];
   const { data: billingSchedules } = scheduleIds.length
-    ? await db
+    ? await admin
         .from('billing_schedules')
         .select('id,provider_status,provider_approval_url')
         .in('id', scheduleIds)

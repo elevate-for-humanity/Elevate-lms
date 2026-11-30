@@ -4,26 +4,61 @@ spec=importlib.util.spec_from_file_location('v',Path(__file__).with_name('config
 GOOD="-= Info about Application 'VoiceMail' =-\n[Synopsis]\nLeave a voicemail message"
 class Registration(unittest.TestCase):
  def test_cellular_fallback_is_only_for_verified_owner_and_number(self):
-  system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'0'}
-  owner={'profile_id':v.OWNER,'extension':'0','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}
+  # Production shape: the configured administrator extension is '100'.
+  system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'100'}
+  owner={'profile_id':v.OWNER,'extension':'100','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}
   plan=v.operator_route(system,owner)
-  self.assertLess(plan.index('Gosub(elevate-pwa-extensions,0,1)'),plan.index('Dial(PJSIP/'))
+  self.assertLess(plan.index('Gosub(elevate-pwa-extensions,100,1)'),plan.index('Dial(PJSIP/'))
   self.assertIn('Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))',plan)
   self.assertIn('CALLERID(name)=Elevate for Humanity',plan)
   self.assertIn('Read(ELEVATE_ACCEPT,custom/elevate-owner-call,1,,1,15)',plan)
   self.assertIn('Set(GOSUB_RESULT=CONTINUE)',plan)
   self.assertIn('GotoIf($["${ELEVATE_OWNER_ACCEPTED}"="1"]?done)',plan)
-  self.assertIn('VoiceMail(0@elevate,u)',plan)
+  self.assertIn('VoiceMail(100@elevate,u)',plan)
   self.assertNotIn('3177607908',plan)
-  for bad in [{**owner,'profile_id':'other'},{**owner,'extension':'104'},{**owner,'external_fallback_number':'+13177607908'}]:
+  for bad in [{**owner,'profile_id':'other'},{**owner,'extension':'0'},{**owner,'extension':'104'},{**owner,'external_fallback_number':'+13177607908'}]:
    with self.assertRaises(ValueError):v.operator_route(system,bad)
   for bad in [{**system,'tenant_id':'customer'},{**system,'admin_extension':'104'}]:
    with self.assertRaises(ValueError):v.operator_route(bad,owner)
-  self.assertEqual(v.operator_route(system,{**owner,'ring_mode':'do_not_disturb'}),v.OPERATOR)
+  self.assertEqual(v.operator_route(system,{**owner,'ring_mode':'do_not_disturb'}),v.operator_template('100'))
   offline=v.operator_route(system,{**owner,'ring_mode':'offline'})
   self.assertIn('Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))',offline)
-  self.assertLess(offline.index('Dial(PJSIP/'),offline.index('VoiceMail(0@elevate,u)'))
-  self.assertEqual(v.operator_route(system,{**owner,'admin_external_fallback':False}),v.OPERATOR)
+  self.assertLess(offline.index('Dial(PJSIP/'),offline.index('VoiceMail(100@elevate,u)'))
+  self.assertEqual(v.operator_route(system,{**owner,'admin_external_fallback':False}),v.operator_template('100'))
+ def test_activation_receipt_records_the_verified_route(self):
+  receipt=v.activation_receipt('100',True,'2026-11-29T17:30:00Z','2026-11-29T17:00:00Z')
+  self.assertEqual(receipt,{'forwarding_activation_state':'verified','forwarding_activation_admin_extension':'100','forwarding_activation_cellular':True,'forwarding_activation_verified_at':'2026-11-29T17:30:00Z','forwarding_activation_settings_changed_at':'2026-11-29T17:00:00Z'})
+  self.assertFalse(v.activation_receipt('100',False,'2026-11-29T17:30:00Z','2026-11-29T17:00:00Z')['forwarding_activation_cellular'])
+ def test_record_activation_binds_receipt_and_reverses_number_without_cellular_leg(self):
+  calls=[]
+  original=v.patch
+  v.patch=lambda url,headers,body:calls.append((url,body))
+  try:
+   result=v.record_activation('https://example.invalid',{},'341f59a3-b1d6-4360-8463-0ce0402f86fe','100',False,'2026-11-29T17:00:00Z')
+  finally:
+   v.patch=original
+  self.assertTrue(result['forwardingActivationReceiptRecorded'])
+  self.assertFalse(result['forwardingNumberActivated'])
+  self.assertTrue(result['forwardingNumberDeactivated'])
+  receipt_call=[body for url,body in calls if 'phone_systems' in url][0]
+  self.assertEqual(receipt_call['forwarding_activation_settings_changed_at'],'2026-11-29T17:00:00Z')
+  self.assertFalse(receipt_call['forwarding_activation_cellular'])
+  number_call=[(url,body) for url,body in calls if 'phone_numbers' in url][0]
+  self.assertIn('status=eq.active',number_call[0])
+  self.assertEqual(number_call[1],{'status':'pending'})
+ def test_record_activation_activates_number_with_cellular_leg(self):
+  calls=[]
+  original=v.patch
+  v.patch=lambda url,headers,body:calls.append((url,body))
+  try:
+   result=v.record_activation('https://example.invalid',{},'341f59a3-b1d6-4360-8463-0ce0402f86fe','100',True,'2026-11-29T17:00:00Z')
+  finally:
+   v.patch=original
+  self.assertTrue(result['forwardingNumberActivated'])
+  self.assertFalse(result['forwardingNumberDeactivated'])
+  number_call=[(url,body) for url,body in calls if 'phone_numbers' in url][0]
+  self.assertIn('status=eq.pending',number_call[0])
+  self.assertEqual(number_call[1],{'status':'active'})
  def test_operator_target_follows_admin_extension(self):
   system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'100'}
   owner={'profile_id':v.OWNER,'extension':'100','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}

@@ -79,10 +79,11 @@ export default function CourseBuilderPage() {
         belowHeroHeadline="Create courses at the size you need"
         belowHeroSubheadline={`See what ${monthlyPrice} and ${COURSE_BUILDER_MONTHLY_ALLOWANCE.toLocaleString()} monthly credits can cover. Request availability, a one-time credit pack, or a higher monthly allowance.`}
         ctas={[
+          { label: 'Open your Course Builder', href: '/apps/course-builder' },
           { label: 'View plans and credits', href: '#course-credits' },
           {
             label: 'Try the course creation demo',
-            href: '/store/demo/capability/course_builder',
+            href: '/apps/course-builder/sample',
             variant: 'secondary',
           },
         ]}

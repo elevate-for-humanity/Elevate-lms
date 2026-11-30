@@ -26,6 +26,13 @@ export default function HvacSystemLab() {
     <p className="text-sm font-bold uppercase tracking-wide text-amber-800">HVAC visual practice · refrigeration cycle</p>
     <h3 className="mt-2 text-2xl font-bold">Follow the refrigerant around the system</h3>
     <p className="my-3 leading-relaxed">Select each numbered component. Trace the arrows and explain where pressure changes and heat moves. This is an idealized steady-state cooling model; actual equipment and refrigerants vary.</p>
+    <ol className="my-4 list-decimal space-y-2 pl-6 leading-relaxed" aria-label="How to complete this practice">
+      <li>Select each component and answer its question. Read the feedback before moving on.</li>
+      <li>Change the measurement values and compare the calculated superheat and subcooling.</li>
+      <li>Rotate the condenser and identify its components.</li>
+      <li>Write what you observed in the workbook answer box, then use Next to save your writing.</li>
+    </ol>
+    <p className="mb-4 text-sm leading-relaxed">These practice controls reset when you leave. They do not submit an assessment or save a workbook answer. Your written responses save separately in your learner account.</p>
     <LearningPreview><svg viewBox="0 0 700 440" role="img" aria-labelledby="hvac-cycle-title hvac-cycle-description" className="w-full rounded-xl bg-stone-50">
       <title id="hvac-cycle-title">Four-stage vapor-compression refrigeration cycle</title>
       <desc id="hvac-cycle-description">Compressor to condenser to metering device to evaporator and back to compressor. High-pressure flow is at the top and right; low-pressure flow is at the bottom and left. Heat leaves the condenser and enters the evaporator.</desc>

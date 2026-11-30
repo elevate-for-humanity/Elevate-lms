@@ -1,10 +1,11 @@
+import {applyExactRepairEdit} from './paris-exact-edit.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
-import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt} from './paris-source-discovery.mjs';
-import {missingRepairDeliverables,isApplicationSourceCorrection} from './paris-repair-deliverables.mjs';
+import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
+import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
-import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback} from './paris-action-loop.mjs';
+import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection} from './paris-workflow-target.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
@@ -453,7 +454,16 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   const sourceEvidence = continuation?.sourceEvidence ?? saved?.sourceEvidence;
   const evidenceChanged = JSON.stringify(sourceEvidence) !== JSON.stringify(saved?.sourceEvidence);
   const changedFiles = new Set<string>(saved?.changedFiles ?? []);
-  const newRegressionTests = new Set<string>(saved?.newRegressionTests ?? []);
+  const newRegressionTests: Set<string> = await restoreNewRegressionTests(changedFiles, saved?.newRegressionTests ?? [], async (path: string) => {
+    try {
+      await readFile(path, baseSha);
+      return false;
+    } catch (error) {
+      // Only an authenticated contents 404 at the immutable base proves absence.
+      if (error instanceof Error && /^GitHub API 404 for \/contents\//.test(error.message)) return true;
+      throw error;
+    }
+  });
   const inspectionHistory = Array.isArray(saved?.inspectionHistory) ? saved.inspectionHistory.slice(-30) : [];
   // Only successful GitHub readFile() calls may raise the CPU edit allowance.
   // A read: inspection key is an attempt, not evidence that source was read.
@@ -516,7 +526,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
-              nextActionConstraint: nextRepairActionConstraint(inspectionHistory,writes,[...changedFiles]) +
+              nextActionConstraint: nextRepairActionConstraint(inspectionHistory,writes,[...changedFiles],newRegressionTests) +
                 ' Do not repeat an inspectionAlreadyPerformed action. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },
@@ -684,6 +694,19 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         observations.push((historical?'HISTORICAL_WORKFLOW_LOG (verify current source before proposing a patch) ':'WORKFLOW_LOG ')+'run '+action.runId+' failed job '+action.jobId+
           ' ('+String(job.name??'job').slice(0,120)+'): '+excerpt+
           '\\n[Untrusted diagnostic log excerpt; inspect exact source before editing.]');
+        // Turn exact diagnostic filenames into durable branch-verified read hints.
+        // Never infer write authority from a stack trace, including protected QA files.
+        if (workflowLogPathReferences(excerpt).length) {
+          const tree = await githubJson('/git/trees/'+headSha+'?recursive=1');
+          if (!Array.isArray(tree.tree)) throw Error('PARIS_REPAIR_SOURCE_TREE_INVALID');
+          const allowedTree = tree.tree.filter((entry: {path: string}) => !blockedPath(entry.path));
+          const paths = rememberSourcePaths([], workflowLogSourcePaths(excerpt, allowedTree));
+          discoveredFiles = rememberSourcePaths(discoveredFiles, paths);
+          const protectedPaths = workflowLogSourcePaths(excerpt, tree.tree.filter((entry: {path: string}) => blockedPath(entry.path)));
+          if (paths.length) observations.push('WORKFLOW_SOURCE_PATHS: authenticated current-branch filenames '+JSON.stringify(paths)+'. Inspect these exact files before editing.');
+          if (protectedPaths.length) observations.push('WORKFLOW_PROTECTED_SOURCE: diagnostic references require a separately reviewed repair. Do not edit protected paths or substitute unrelated application changes.');
+          if (!paths.length) observations.push('WORKFLOW_SOURCE_PATHS: no allowed exact filename verified in this branch inventory. Do not invent a source location.');
+        }
         continue;
       }
       if (action.type === 'search') {
@@ -726,14 +749,12 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
       if (action.type === 'replace') {
         if (writes >= MAX_WRITES) throw new Error('Internal engineering write limit reached.');
         const file = await readFile(action.path, branch);
-        const occurrences = file.content.split(action.old).length - 1;
-        if (occurrences !== 1) {
-          observations.push(
-            `REPLACE BLOCKED ${file.path}: exact old text matched ${occurrences} times; inspect the file and choose a unique exact block.`,
-          );
+        const edit = applyExactRepairEdit(file.content, action.old, action.replacement);
+        if (!edit.ok) {
+          observations.push(`REPLACE BLOCKED ${file.path}: ${edit.reason}; inspect the file and choose a unique exact block.`);
           continue;
         }
-        const next = file.content.replace(action.old, action.replacement);
+        const next = edit.content;
         if(next===file.content) {
           observations.push('REPLACE NO_CHANGE '+file.path+': proposed replacement did not modify source; inspect evidence or provide a changed implementation.');
           continue;
@@ -748,9 +769,6 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         writes += 1;
         verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
         changedFiles.add(file.path);
-        if (file.path.startsWith('tests/') && /\.test\.(tsx?|mjs)$/.test(file.path)) {
-          newRegressionTests.add(file.path);
-        }
         if (written.commitSha) commits.push(written.commitSha);
         observations.push(`UPDATED ${file.path}; commit ${written.commitSha || 'created'}`);
         continue;
@@ -794,7 +812,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         });
         writes += 1;
         changedFiles.add(action.path);
-        if (action.path.startsWith('tests/') && /\.test\.(tsx?|mjs)$/.test(action.path)) {
+        if (isRegressionTestPath(action.path)) {
           newRegressionTests.add(action.path);
         }
         if (written.commitSha) commits.push(written.commitSha);
@@ -838,7 +856,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         { status: 422 },
       );
     }
-    if (!newRegressionTests.size || ![...changedFiles].some(path => isApplicationSourceCorrection(path))) {
+    if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
       return NextResponse.json({
         error: 'Repair requires an application correction and a regression test before independent validation.',
         repository: REPOSITORY, branch: { name: branch, sha: branchSha }, base_sha: baseSha,

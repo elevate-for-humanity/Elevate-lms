@@ -34,7 +34,7 @@ async function phoneContext(
     ? await Promise.all([
         ctx.db
           .from('phone_systems')
-          .select('id,name,timezone,status,tenant_id')
+          .select('id,name,timezone,status,tenant_id,admin_extension')
           .eq('id', systemId)
           .maybeSingle(),
         ctx.db
@@ -148,7 +148,12 @@ export async function GET() {
     readOnly: ctx.previewing,
     warnings,
     phoneNumber,
-    system: { name: system.name, timezone: system.timezone, status: system.status },
+    system: {
+      name: system.name,
+      timezone: system.timezone,
+      status: system.status,
+      adminExtension: system.admin_extension ?? null,
+    },
     notifications: {
       emailMissedCalls: notificationPreferences?.email_missed_calls !== false,
       smsMissedCalls: notificationPreferences?.sms_missed_calls === true,
@@ -478,5 +483,13 @@ export async function PATCH(request: Request) {
     .eq('profile_id', ctx.user.id);
   if (error)
     return NextResponse.json({ error: 'Phone settings could not be saved.' }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    // A forwarding change is a database save only until the PBX
+    // configuration run applies it and reads the live route back; the
+    // readiness forwarding check reports that verified state.
+    ...('admin_external_fallback' in patch
+      ? { forwardingActivation: 'pending_pbx_verification' }
+      : {}),
+  });
 }

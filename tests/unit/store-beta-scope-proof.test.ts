@@ -11,12 +11,12 @@ describe('public Store repair/beta capability evidence', () => {
     });
   }
 
-  it('does not present the staff-only Course Builder as instant self-service', () => {
+  it('distinguishes customer draft editing from governed AI generation and publication', () => {
     expect(STORE_FEATURE_PROOFS.course_builder?.limitation).toMatch(
-      /restricted to authorized Admin Studio staff/i,
+      /workspace owners can create, edit, save and preview their own drafts/i,
     );
     expect(STORE_FEATURE_PROOFS.course_builder?.limitation).toMatch(
-      /does not yet grant self-service Course Builder access/i,
+      /submit them for review/i,
     );
     expect(STORE_FEATURE_PROOFS.course_factory?.limitation).toMatch(
       /generated drafts require configured AI providers/i,

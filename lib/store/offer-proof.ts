@@ -258,11 +258,11 @@ export const STORE_FEATURE_PROOFS: Partial<Record<PlatformFeatureKey, StoreFeatu
   [PlatformFeature.COURSE_BUILDER]: {
     title: 'Course Builder',
     claim: 'Creates and manages course structures, modules, lessons, assessments, and publishing state.',
-    evidenceHref: '/store/course-builder',
-    evidenceLabel: 'Review the Course Builder product',
-    access: 'public-product',
-    sourcePaths: ['apps/admin/app/studio/courses/page.tsx', 'lib/course-builder/orchestrator.ts'],
-    limitation: 'Beta: course editing remains restricted to authorized Admin Studio staff. A paid subscription does not yet grant self-service Course Builder access; generation, publishing and quality approval require configured workflows.',
+    evidenceHref: '/apps/course-builder',
+    evidenceLabel: 'Open your Course Builder',
+    access: 'authenticated-workflow',
+    sourcePaths: ['apps/marketing/app/apps/course-builder/page.tsx', 'lib/course-builder/customer-editor.ts', 'apps/admin/app/studio/courses/page.tsx', 'lib/course-builder/orchestrator.ts'],
+    limitation: 'Subscribed workspace owners can create, edit, save and preview their own drafts in /apps/course-builder and submit them for review. AI generation and final publication remain governed by the canonical production workflow.',
   },
   [PlatformFeature.COURSE_FACTORY]: {
     title: 'AI Course Factory',

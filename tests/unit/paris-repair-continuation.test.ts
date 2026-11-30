@@ -4,8 +4,10 @@ const h = vi.hoisted(() => ({
   actions: [] as Record<string, unknown>[],
   prompts: [] as any[],
   files: {} as Record<string, string>,
+  baseFiles: {} as Record<string, string>,
   writes: [] as string[],
   sha: 'a'.repeat(40),
+  baseSha: 'a'.repeat(40),
   denyReads: false,
 }));
 vi.mock('server-only', () => ({}));
@@ -27,7 +29,8 @@ import { stageParisCodeRepair } from '@/lib/devstudio/paris-code-engineer';
 
 beforeEach(() => {
   h.actions = []; h.prompts = []; h.writes = []; h.sha = 'a'.repeat(40); h.denyReads = false;
-  h.files = { 'lib/example.ts': 'export const retries = 0;\n' };
+  h.baseFiles = { 'lib/example.ts': 'export const retries = 0;\n' };
+  h.files = { ...h.baseFiles };
   vi.stubEnv('AI_PROVIDER', 'openai');
   vi.stubGlobal('fetch', vi.fn(async (input: string, init: RequestInit = {}) => {
     const url = new URL(input);
@@ -49,6 +52,14 @@ beforeEach(() => {
     if (path === 'lib') return Response.json([
       { path: 'lib/example.ts', type: 'file' }, { path: 'lib/secrets.ts', type: 'file' },
     ]);
+    // Reads at the immutable base ref see only what existed at the base:
+    // a file created on the task branch is absent there. The repair engine
+    // relies on this to prove a checkpoint's regression test is genuinely
+    // new, so the mock must model GitHub's ref semantics faithfully.
+    if (url.searchParams.get('ref') === h.baseSha) {
+      if (!(path in h.baseFiles)) return Response.json({ message: 'Not Found' }, { status: 404 });
+      return Response.json({ type: 'file', sha: 'e'.repeat(40), content: Buffer.from(h.baseFiles[path]).toString('base64') });
+    }
     if (!(path in h.files)) return Response.json({ message: 'Not Found' }, { status: 404 });
     return Response.json({ type: 'file', sha: 'e'.repeat(40), content: Buffer.from(h.files[path]).toString('base64') });
   }));

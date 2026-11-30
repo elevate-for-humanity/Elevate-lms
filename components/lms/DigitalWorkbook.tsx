@@ -74,6 +74,7 @@ export function SectionEditor({
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
   const slide = slides[step];
+  const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
   const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
@@ -161,6 +162,20 @@ export function SectionEditor({
                 />
                 <h3 className="text-xl font-bold leading-snug sm:text-2xl">{slide.title}</h3>
                 <PromptText text={activityText} id={`${section.id}-activity-instructions`} />
+                {hvac && (
+                  <p className="mt-4 text-base leading-relaxed" id={`${section.id}-next-step`}>
+                    <strong>Your next step: </strong>
+                    {readOnly
+                      ? 'Explore the instructions and practice tools. This is an administrator preview: answers and completion cannot be saved here.'
+                      : slide.review
+                        ? 'Check every response below, then check the chapter review box. Wait for “Saved to your account,” then return to the course for its assessment and lesson completion.'
+                        : slide.field === 'notes'
+                          ? 'Read the explanation below and explore any practice tools. Write your notes in the answer box, then choose Next.'
+                          : slide.field === 'nextGoal'
+                            ? 'Write your next practice goal, then choose Next to review all your chapter answers.'
+                            : 'Read this activity, use the practice tools when relevant, and write your explanation in the answer box. Choose Next to save and continue.'}
+                  </p>
+                )}
               </div>
               <div className="p-5 sm:p-8">
                 {!hidden && <WorkbookNarration text={slide.narration} />}
@@ -184,7 +199,7 @@ export function SectionEditor({
                     </label>
                     <textarea
                       id={`${section.id}-${slide.field}`}
-                      aria-describedby={`${section.id}-activity-instructions`}
+                      aria-describedby={`${section.id}-activity-instructions${hvac ? ` ${section.id}-next-step` : ''}`}
                       value={draft.answers[slide.field]}
                       disabled={readOnly}
                       onChange={(event) => {
@@ -356,7 +371,7 @@ export function SectionEditor({
                 aria-live="polite"
                 className={`mb-2 block font-semibold ${error ? 'text-red-700' : 'text-slate-700'}`}
               >
-                {status}
+                {readOnly ? 'Preview · saving is disabled' : status}
               </span>
               Wait for “Saved to your account” before closing. Saving does not add training hours or
               mark a course lesson complete.

@@ -118,6 +118,13 @@ describe('callback with the installed Supabase browser SDK', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('returns a verified legacy relative builder callback to the Marketing runtime', async () => {
+    currentUrl = callbackUrl('/apps/website-builder/edit/site-one');
+    render(<AuthCallbackPage />);
+    await waitFor(() => expect(state.replace).toHaveBeenCalledWith('https://www.elevateforhumanity.org/apps/website-builder/edit/site-one'));
+    expect(authFetch.mock.calls.filter(([url]) => String(url).includes('grant_type=pkce'))).toHaveLength(1);
+  });
+
   it('explicitly exchanges a new callback on an already initialized client', async () => {
     currentUrl = new URL('https://app.elevateforhumanity.org/community');
     const initializedClient = createSdkClient();

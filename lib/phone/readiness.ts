@@ -14,6 +14,12 @@
  *   - call test: a real call with two-way audio. This is NEVER inferred
  *     from code. It stays `unknown` until a human records a test call
  *     against the acceptance matrix in README.md.
+ *   - forwarding: administrator cell forwarding. A saved DB flag is not
+ *     activation: the check passes only when the PBX configuration run's
+ *     readback receipt (phone_systems.forwarding_activation_*) shows the
+ *     live operator route carried the cellular leg for the current saved
+ *     setting. Off is a legitimate owner choice (`not_configured`):
+ *     never a failure and never required for `ready`.
  *   - voice: inbound PSTN voice (Twilio -> Asterisk -> PARIS/menu).
  *     Inbound voice is SIP-trunk by design: there is no Twilio voice
  *     webhook and none is expected, so the inbound voice path is
@@ -35,6 +41,7 @@ export type ReadinessCheckId =
   | 'call_history'
   | 'call_test'
   | 'webrtc_meetings'
+  | 'forwarding'
   | 'voice_webhook';
 
 export type PhoneReadinessCheck = {
@@ -53,6 +60,12 @@ export type PhoneReadiness = {
   voiceReady: boolean;
   carrierReady: boolean;
   pbxReady: boolean;
+  /**
+   * Administrator cell forwarding verified against the live PBX route
+   * readback receipt. Independent of `ready`: forwarding is the owner's
+   * choice, so its absence never makes the phone "not ready".
+   */
+  forwardingVerified: boolean;
   checks: PhoneReadinessCheck[];
   observedAt: string;
   /** Evidence must be re-probed after this time. */
@@ -71,6 +84,7 @@ export const READINESS_CHECK_LABELS: Record<ReadinessCheckId, string> = {
   pbx_registrations: 'Live Asterisk SIP registrations',
   call_history: 'Call history recorded',
   call_test: 'Real-call audio acceptance test',
+  forwarding: 'Administrator cell forwarding',
   webrtc_meetings: 'Self-hosted WebRTC meetings service',
   voice_webhook: 'Inbound voice route: SIP trunk (not observable here)',
 };
@@ -112,10 +126,14 @@ export function evaluatePhoneReadiness(
     requiredPass &&
     voiceCheck?.status === 'pass' &&
     checkIsFresh(voiceCheck, nowMs);
+  const forwardingCheck = byId.get('forwarding');
+  const forwardingVerified =
+    forwardingCheck?.status === 'pass' && checkIsFresh(forwardingCheck, nowMs);
   const observedAt = now.toISOString();
   return {
     ready: requiredPass,
     voiceReady,
+    forwardingVerified,
     carrierReady:
       byId.get('twilio_account')?.status === 'pass' &&
       byId.get('twilio_number')?.status === 'pass',
@@ -147,17 +165,25 @@ export function summarizePhoneReadiness(
   }
   if (readiness.ready) {
     const callTest = readiness.checks.find((c) => c.id === 'call_test');
-    return callTest?.status === 'pass'
-      ? 'Live carrier status: verified. Twilio, Asterisk registration, and a real-call audio test all passed.'
-      : 'Live carrier status: verified for Twilio and Asterisk registration. A real-call audio acceptance test has not been recorded yet.';
+    const base =
+      callTest?.status === 'pass'
+        ? 'Live carrier status: verified. Twilio, Asterisk registration, and a real-call audio test all passed.'
+        : 'Live carrier status: verified for Twilio and Asterisk registration. A real-call audio acceptance test has not been recorded yet.';
+    return readiness.forwardingVerified
+      ? `${base} Administrator cell forwarding is verified on the PBX.`
+      : base;
   }
   // voice_webhook is informational by design (SIP trunk, not a webhook):
   // it is never listed as a failure, whatever status a probe reports.
+  // forwarding is the owner's choice: off or unverified is a state, not a
+  // failure — only an inconsistent forwarding configuration (status
+  // 'fail') is listed.
   const failing = readiness.checks
     .filter(
       (c) =>
         c.id !== 'voice_webhook' &&
-        (c.status === 'fail' || c.status === 'not_configured'),
+        (c.status === 'fail' ||
+          (c.status === 'not_configured' && c.id !== 'forwarding')),
     )
     .map((c) => c.label);
   return failing.length

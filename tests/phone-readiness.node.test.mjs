@@ -100,3 +100,45 @@ test('no readiness at all reads as unverified, never as ready', () => {
   assert.match(summarizePhoneReadiness(null), /unverified/);
   assert.equal(evaluatePhoneReadiness([], NOW).ready, false);
 });
+
+test('forwarding verified is reported separately and never required for ready', () => {
+  const checks = allPassChecks();
+  checks.push(
+    readinessCheck('forwarding', 'pass', 'Forwarding verified in the live PBX route readback.', fresh),
+  );
+  const readiness = evaluatePhoneReadiness(checks, NOW);
+  assert.equal(readiness.ready, true);
+  assert.equal(readiness.forwardingVerified, true);
+  assert.match(
+    summarizePhoneReadiness(readiness, NOW),
+    /Administrator cell forwarding is verified on the PBX/,
+  );
+  // No forwarding check at all: still ready, just not forwarding-verified.
+  const without = evaluatePhoneReadiness(allPassChecks(), NOW);
+  assert.equal(without.ready, true);
+  assert.equal(without.forwardingVerified, false);
+});
+
+test('forwarding off or unverified is a state, never listed as a failure', () => {
+  for (const status of ['not_configured', 'unknown']) {
+    const checks = allPassChecks();
+    checks[0] = readinessCheck('twilio_account', 'fail', 'Twilio rejected the account credentials (401).', fresh);
+    checks.push(readinessCheck('forwarding', status, 'Forwarding state detail.', fresh));
+    const readiness = evaluatePhoneReadiness(checks, NOW);
+    assert.equal(readiness.forwardingVerified, false);
+    const summary = summarizePhoneReadiness(readiness, NOW);
+    assert.match(summary, /Twilio account authentication/);
+    assert.doesNotMatch(summary, /Administrator cell forwarding/);
+  }
+});
+
+test('an inconsistent forwarding configuration is listed as a failure', () => {
+  const checks = allPassChecks();
+  checks[1] = readinessCheck('twilio_number', 'fail', 'Active primary Twilio number does not have voice capability enabled.', fresh);
+  checks.push(
+    readinessCheck('forwarding', 'fail', 'Forwarding destination is not the approved administrator number.', fresh),
+  );
+  const summary = summarizePhoneReadiness(evaluatePhoneReadiness(checks, NOW), NOW);
+  assert.match(summary, /Primary Twilio number/);
+  assert.match(summary, /Administrator cell forwarding/);
+});

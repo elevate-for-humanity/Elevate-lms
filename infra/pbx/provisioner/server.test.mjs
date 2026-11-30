@@ -27,6 +27,15 @@ test('generated endpoints require independent SIP auth, DTLS and internal-only c
   assert.match(config.dialplan, /exten => 0,1,Gosub\(elevate-pwa-extensions,101,1\)/);
   assert.match(config.dialplan, /PJSIP_DIAL_CONTACTS/);
 });
+test('signed-in devices reach only US numbers on the carrier trunk with the Elevate caller ID', () => {
+  const { dialplan } = renderConfiguration([record]);
+  const pwa = dialplan.slice(dialplan.indexOf('[elevate-pwa]'), dialplan.indexOf('[elevate-pwa-dispatch]'));
+  assert.match(pwa, /exten => _\+1NXXNXXXXXX,1,GotoIf\(\$\[\$\{ELEVATE_PWA_LEASE\}<=\$\{EPOCH\}\]\?unavailable\)/);
+  assert.match(pwa, /Set\(CALLERID\(all\)="Elevate for Humanity" <\+14632401404>\)/);
+  assert.match(pwa, /Goto\(pstn-out,\$\{EXTEN\},1\)/);
+  assert.equal(pwa.match(/pstn-out/g).length, 1);
+  assert.match(pwa, /exten => _\.,1,Congestion\(3\)/);
+});
 test('DND and a closed schedule do not ring devices', () => {
   const dnd = renderConfiguration([{ ...record, ringMode: 'do_not_disturb' }]).dialplan;
   assert.doesNotMatch(dnd, /PJSIP_DIAL_CONTACTS/);

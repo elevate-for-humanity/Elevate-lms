@@ -28,7 +28,8 @@ REVIEWED_WAKE_WINDOW = 'e3aba5c45a00a339a7d55ff0cf5d935da6892a7e29c928c83ca521cf
 REVIEWED_PHONE_SOURCE_SYNC = '3e4cbaf03737365518586533fa5c4e4a2d465de8ce47bb85ee04cb48a8953aaf'
 REVIEWED_DEPLOYED_BASELINE = 'dc62b0f408d6ac366509dd669af2a73b59937b08d052f5f1573e10ec600a60a0'
 REVIEWED_STALE_PRESENCE = 'b2e00064b451c2c929b05b7a055f1c2be64403ce5204f44a55b1370cfcb720e6'
-NEW = 'bc5351335421bc8eae9eaf011015f407ce7101e5e823775a53481a8b533f836b'
+REVIEWED_CALL_WAKE = 'bc5351335421bc8eae9eaf011015f407ce7101e5e823775a53481a8b533f836b'
+NEW = 'b9cdb2a58c0fa95cd44283b7e8ad428c9935170b42e363357f4933f05512a36a'
 TARGET = Path('/opt/elevate-pbx/provisioner/server.mjs')
 ROOT = Path('/opt/elevate-pbx/repo/infra/pbx/asterisk/elevate-webrtc')
 UNIT = 'elevate-pbx-provisioner.service'
@@ -92,7 +93,7 @@ def repair(source, revision):
     for path in [source, TARGET]:
         if path.is_symlink() or not path.is_file() or (path == TARGET and (path.stat().st_uid != EXPECTED_UID or path.stat().st_mode & 0o022)):
             raise ValueError('provisioner_file_ownership_unverified')
-    if digest(source) != NEW or digest(TARGET) not in [OLD, PREVIOUS, NATIVE, REVIEWED_PREVIOUS, EMPTY_BOOTSTRAP_PREVIOUS, REVIEWED_RUNTIME_LOGGING, REVIEWED_LIVE_BASELINE, REVIEWED_BEFORE_RELOAD_RETRY, REVIEWED_RELOAD_CANDIDATE, REVIEWED_DEPLOYED_RELOAD_RETRY, REVIEWED_WAKE_WINDOW, REVIEWED_PHONE_SOURCE_SYNC, REVIEWED_DEPLOYED_BASELINE, REVIEWED_STALE_PRESENCE, NEW]:
+    if digest(source) != NEW or digest(TARGET) not in [OLD, PREVIOUS, NATIVE, REVIEWED_PREVIOUS, EMPTY_BOOTSTRAP_PREVIOUS, REVIEWED_RUNTIME_LOGGING, REVIEWED_LIVE_BASELINE, REVIEWED_BEFORE_RELOAD_RETRY, REVIEWED_RELOAD_CANDIDATE, REVIEWED_DEPLOYED_RELOAD_RETRY, REVIEWED_WAKE_WINDOW, REVIEWED_PHONE_SOURCE_SYNC, REVIEWED_DEPLOYED_BASELINE, REVIEWED_STALE_PRESENCE, REVIEWED_CALL_WAKE, NEW]:
         print(json.dumps({'provisionerSourceReview': {'candidateSha256': digest(source),
               'currentSha256': digest(TARGET), 'expectedCandidateSha256': NEW}}), flush=True)
         raise ValueError('provisioner_source_requires_review')

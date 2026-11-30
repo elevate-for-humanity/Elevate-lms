@@ -58,7 +58,11 @@ export async function verifyReviewedPublicationQA({env=process.env,root=process.
   // an uncertain response: a later invocation reconciles authoritative history.
   await verifyCI();
   const result=await api('migrations',{name:migrationName,query:source.toString('utf8')},200);
-  if(!result||Array.isArray(result)||Object.keys(result).length!==0)throw Error('QA_PUBLICATION_APPLY_RESPONSE_INVALID');
+  // The native apply endpoint answers 200 with a JSON array of the applied
+  // statements' result rows (empty when the migration ends in DDL). That body
+  // is never authoritative: the ledger re-read below is. Any other shape is
+  // rejected closed.
+  if(!Array.isArray(result))throw Error('QA_PUBLICATION_APPLY_RESPONSE_INVALID');
  }
  ledger=validatePreflight((await query(preflightQuery))[0]?.qa_preflight);
  if(ledger.length!==1)throw Error('QA_PUBLICATION_LEDGER_RECEIPT_MISSING');

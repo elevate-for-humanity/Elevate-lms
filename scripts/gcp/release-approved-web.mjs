@@ -72,14 +72,10 @@ export async function releaseApprovedWeb({ sha, token, releaseHold, request = fe
   if (head.object?.sha !== sha) throw Error('RELEASE_MAIN_CHANGED');
   const ci = await inspectExactMainCI({ sha, token, request });
   if (ci.status !== 'verified') throw Error('RELEASE_REQUIRED_CI_NOT_GREEN');
-  // The main-only workflow supplies GitHub's trusted variable context. Its
-  // scoped Actions token must not need administrator-level variable access.
-  // Legacy explicit hold management retains its original write/readback gate.
+  // Legacy callers may read the hold, but must never clear an owner freeze.
   if (releaseHold === undefined) {
     const hold = await api('actions/variables/GOOGLE_RELEASE_HOLD');
-    if (hold.value === 'true') await api('actions/variables/GOOGLE_RELEASE_HOLD', 'PATCH', { name: 'GOOGLE_RELEASE_HOLD', value: 'false' });
-    const verified = await api('actions/variables/GOOGLE_RELEASE_HOLD');
-    if (verified.value !== 'false') throw Error('RELEASE_HOLD_READBACK_FAILED');
+    if (hold.value !== 'false') throw Error('RELEASE_HOLD_NOT_CLEARED');
   }
   const dispatched = [];
   for (const workflow of workflows) {

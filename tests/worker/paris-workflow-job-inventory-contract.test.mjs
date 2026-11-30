@@ -35,7 +35,22 @@ test('shared inventory contract rejects null, incomplete, invalid and over-limit
   }
   assert.equal(isCompleteWorkflowJobInventory({jobs:[job],total_count:1}),true);
   assert.equal(isCompleteWorkflowJobInventory({jobs:[],total_count:0}),true);
-  assert.equal(isCompleteWorkflowJobInventory({jobs:Array(100).fill(job),total_count:100}),true);
+  assert.equal(isCompleteWorkflowJobInventory({jobs:Array.from({length:100},(_,i)=>({...job,id:job.id+i})),total_count:100}),true);
+});
+
+test('duplicate jobs cannot conceal missing entries despite matching counts',async()=>{
+  const inventory={total_count:2,jobs:[job,{...job}]};
+  assert.equal(isCompleteWorkflowJobInventory(inventory),false);
+  assert.equal(await inspect(inventory),search);
+});
+
+test('malformed job identities cannot occupy a slot in a complete inventory',async()=>{
+  for(const invalid of [null,{}, {...job,id:0}, {...job,id:'123'}, {...job,id:NaN},
+    {...job,id:1.5}, {...job,id:Number.MAX_SAFE_INTEGER+1}]) {
+    const inventory={total_count:2,jobs:[job,invalid]};
+    assert.equal(isCompleteWorkflowJobInventory(inventory),false);
+    assert.equal(await inspect(inventory),search);
+  }
 });
 
 test('direct workflow log execution uses the same inventory contract before job selection',()=>{

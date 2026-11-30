@@ -84,11 +84,9 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
                   <Sparkles className="h-5 w-5" /> Build with PARIS
                 </button>
               )}
-              {websites.length > 0 ? (
-                <button type="button" onClick={createWebsite} disabled={creating} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
-                  <Plus className="h-5 w-5" /> {creating ? 'Creating…' : 'Blank Website'}
-                </button>
-              ) : null}
+              <button type="button" onClick={createWebsite} disabled={creating} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
+                <Plus className="h-5 w-5" /> {creating ? 'Creating…' : 'Blank Website'}
+              </button>
             </div>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100 md:aspect-[16/10]">
@@ -139,7 +137,7 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
         ) : null}
 
         {websites.length === 0 ? (
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
             <Link href="/apps/website-builder/import" className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-red-300 hover:shadow-md">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><Upload className="h-5 w-5" /></div>
               <h2 className="mt-4 text-xl font-black text-slate-950">Bring your existing website</h2>
@@ -152,6 +150,13 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
               <h2 className="mt-4 text-xl font-black text-slate-950">Build a new website</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">Describe your business and what you need. PARIS will guide the design and build without asking you to supply a repository, database, or hosting account.</p>
               <span className="mt-5 inline-flex font-black text-brand-red-700 group-hover:underline">Start with PARIS →</span>
+            </button>
+
+            <button type="button" onClick={createWebsite} disabled={creating} className="group rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-brand-red-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><Plus className="h-5 w-5" /></div>
+              <h2 className="mt-4 text-xl font-black text-slate-950">Start from a blank website</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Skip the AI draft and open the editor with an empty site you shape yourself. You can ask PARIS for help from inside the editor at any time.</p>
+              <span className="mt-5 inline-flex font-black text-brand-red-700 group-hover:underline">{creating ? 'Creating…' : 'Create a blank website →'}</span>
             </button>
           </div>
         ) : (

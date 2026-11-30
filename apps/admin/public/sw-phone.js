@@ -89,7 +89,22 @@ self.addEventListener('push', (event) => {
         caller: typeof payload.caller === 'string' ? payload.caller : '',
       },
     };
-    event.waitUntil(self.registration.showNotification(data.title || 'Incoming call', options));
+    event.waitUntil(
+      (async () => {
+        // The wake goes to every device of the owner; a device whose phone
+        // window is already focused rings in-app and needs no second alert.
+        const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const phoneFocused = windowClients.some((client) => {
+          try {
+            return client.focused && client.visibilityState === 'visible' && new URL(client.url).pathname.startsWith('/phone/');
+          } catch {
+            return false;
+          }
+        });
+        if (phoneFocused) return;
+        await self.registration.showNotification(data.title || 'Incoming call', options);
+      })(),
+    );
     return;
   }
 

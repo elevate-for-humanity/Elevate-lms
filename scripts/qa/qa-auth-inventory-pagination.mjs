@@ -30,3 +30,36 @@ export function validateQaAuthInventoryPage(data, page, perPage, seenPages) {
   }
   return false;
 }
+
+/**
+ * Page size and safety bound for a complete Auth inventory scan. A scan
+ * always runs until validateQaAuthInventoryPage certifies the inventory
+ * exhausted; the page bound exists only to stop a malfunctioning endpoint
+ * from paging forever. At the default page size it covers one million
+ * users — orders of magnitude beyond any real project inventory — so
+ * cleanup correctness never depends on the accumulated fixture/orphan
+ * population staying small.
+ */
+export const QA_AUTH_INVENTORY_PER_PAGE = 100;
+export const QA_AUTH_INVENTORY_MAX_PAGES = 10_000;
+
+/**
+ * Enumerate the complete Auth inventory, invoking onUsers(users) for each
+ * page in order. Resolves once the inventory is certified exhausted;
+ * rejects on a list error, on malformed/repeated pagination (via
+ * validateQaAuthInventoryPage), or when the safety bound is exceeded.
+ */
+export async function scanQaAuthInventory(db, onUsers, {
+  perPage = QA_AUTH_INVENTORY_PER_PAGE,
+  maxPages = QA_AUTH_INVENTORY_MAX_PAGES,
+} = {}) {
+  const seenPages = new Set();
+  for (let page = 1; page <= maxPages; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage });
+    if (error || !Array.isArray(data?.users)) throw new Error('QA cleanup could not verify Auth inventory');
+    if (onUsers) await onUsers(data.users);
+    if (validateQaAuthInventoryPage(data, page, perPage, seenPages)) return;
+  }
+  throw new Error('QA cleanup Auth inventory exceeded bounded verification limit');
+}
+

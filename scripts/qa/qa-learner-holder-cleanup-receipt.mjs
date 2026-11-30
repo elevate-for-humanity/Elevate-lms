@@ -1,4 +1,4 @@
-import { validateQaAuthInventoryPage } from './qa-auth-inventory-pagination.mjs';
+import { scanQaAuthInventory } from './qa-auth-inventory-pagination.mjs';
 
 const baseRoles = [['learner','learner','student'], ['programHolder','program-holder','program_holder'], ['holderStudent','holder-student','student'], ['apprentice','apprentice','apprentice']];
 const rosterKinds = ['holder-active-student','holder-completed-student'];
@@ -24,12 +24,8 @@ export async function verifyLearnerHolderReceipt({db,state,runId}) {
   const allowed = new Set([...baseRoles.map(([,kind])=>kind),...rosterKinds].map(kind=>`${state.marker}-${kind}@qa.invalid`));
   const byEmail = new Map(entries.map(entry=>[entry.fixture.email,entry]));
   const observed=new Set();
-  const perPage=100;
-  const seenPages = new Set();
-  for (let page=1;page<=250;page++) {
-    const {data,error}=await db.auth.admin.listUsers({page,perPage});
-    if (error || !Array.isArray(data?.users)) throw new Error('QA cleanup could not verify Auth inventory');
-    for (const user of data.users) {
+  await scanQaAuthInventory(db, (users) => {
+    for (const user of users) {
       const email=String(user.email||'').toLowerCase();
       if (user.deleted_at || !allowed.has(email)) continue;
       const entry=byEmail.get(email);
@@ -38,7 +34,7 @@ export async function verifyLearnerHolderReceipt({db,state,runId}) {
         throw new Error('QA cleanup unjournaled or mismatched Auth identity; exact-run reconciliation required');
       observed.add(email);
     }
-    if (validateQaAuthInventoryPage(data, page, perPage, seenPages)) return entries;
-  }
-  throw new Error('QA cleanup Auth inventory exceeded bounded verification limit');
+  });
+  return entries;
 }
+

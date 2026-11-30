@@ -169,7 +169,7 @@ export const CAPABILITY_CATALOG: PlatformCapability[] = [
     adminHref: '/studio/courses',
     marketingHref: '/store/course-builder',
     storeHref: '/store/course-builder',
-    demoHref: '/store/course-builder/sample',
+    demoHref: '/apps/course-builder/sample',
     keywords: ['course builder', 'curriculum', 'lessons', 'education'],
     upsells: [PlatformFeature.COURSE_FACTORY, PlatformFeature.AI_ELLIE, PlatformFeature.MEDIA_STUDIO],
   },

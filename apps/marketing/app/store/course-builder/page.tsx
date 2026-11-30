@@ -83,7 +83,7 @@ export default function CourseBuilderPage() {
           { label: 'View plans and credits', href: '#course-credits' },
           {
             label: 'Try the course creation demo',
-            href: '/store/course-builder/sample',
+            href: '/apps/course-builder/sample',
             variant: 'secondary',
           },
         ]}

@@ -5,7 +5,7 @@ vi.mock('@/components/store/CapabilitySubscriptionDemo',()=>({default:()=>null})
 import CapabilityDemoPage from '@/apps/marketing/app/store/demo/capability/[key]/page';
 import { CAPABILITY_CATALOG } from '@/lib/platform/capability-catalog';
 it('repairs the existing demo link so visitors reach the working editable sample',async()=>{
- await expect(CapabilityDemoPage({params:Promise.resolve({key:'course_builder'})})).rejects.toThrow('redirect:/store/course-builder/sample');
+ await expect(CapabilityDemoPage({params:Promise.resolve({key:'course_builder'})})).rejects.toThrow('redirect:/apps/course-builder/sample');
  const builder=CAPABILITY_CATALOG.find(capability=>capability.key==='course_builder');
- expect(builder).toMatchObject({appHref:'/apps/course-builder',demoHref:'/store/course-builder/sample'});
+ expect(builder).toMatchObject({appHref:'/apps/course-builder',demoHref:'/apps/course-builder/sample'});
 });

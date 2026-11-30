@@ -63,7 +63,7 @@ jobs:
         run: node --test tests/devstudio-jsonc.test.mjs tests/studio-model-health-budget.test.mjs scripts/gcp/verify-runtime-readiness.test.mjs scripts/gcp/verify-admin-revision.test.mjs
       - name: Public entry payment release regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test scripts/gcp/verify-public-entry.test.mjs
+        run: node --test scripts/gcp/verify-public-entry.test.mjs scripts/gcp/marketing-health-routing.test.cjs
       - name: Canonical dashboard PostgreSQL authorization regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |

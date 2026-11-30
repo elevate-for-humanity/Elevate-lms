@@ -40,6 +40,15 @@ test('shared inventory contract rejects null, incomplete, invalid and over-limit
 
 test('direct workflow log execution uses the same inventory contract before job selection',()=>{
   const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
-  assert.match(source,/import \\{[^}]*isCompleteWorkflowJobInventory[^}]*\\} from '\\.\\/paris-workflow-target\\.mjs';/);
-  assert.match(source,/const inventory=await githubJson\\('\/actions\/runs\/'\\+action\\.runId\\+'\/jobs\\?per_page=100'\\);\\s*if\\(!isCompleteWorkflowJobInventory\\(inventory\\)\\)\\s*throw Error\\('PARIS_WORKFLOW_JOB_INVENTORY_INCOMPLETE'\\);\\s*const job=inventory\\.jobs\\.find/);
+  const importLine="import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory} from './paris-workflow-target.mjs';";
+  const inventoryRead="const inventory=await githubJson('/actions/runs/'+action.runId+'/jobs?per_page=100');";
+  const guard="if(!isCompleteWorkflowJobInventory(inventory))";
+  const rejection="throw Error('PARIS_WORKFLOW_JOB_INVENTORY_INCOMPLETE');";
+  const selection="const job=inventory.jobs.find";
+  assert.ok(source.includes(importLine));
+  const start=source.indexOf(inventoryRead);
+  assert.ok(start>=0);
+  const end=source.indexOf(selection,start);
+  assert.ok(end>start);
+  assert.equal(source.slice(start,end).split(/\s+/).join(' '),[inventoryRead,guard,rejection,''].join(' '));
 });

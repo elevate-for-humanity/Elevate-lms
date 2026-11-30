@@ -45,3 +45,38 @@ test('short excerpts, two-file limit and same-path replacement remain intact', (
   assert.equal(rememberVerifiedRepairSource(second, {...short, path: 'lib/third.ts'}).length, 2);
   assert.throws(() => rememberVerifiedRepairSource([], {...short, sha: 'bad'}), /PARIS_VERIFIED_SOURCE_EVIDENCE_INVALID/);
 });
+
+const hasLoneSurrogate = (s) => {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF) {
+      if (!(s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF)) return true;
+      i++;
+    } else if (c >= 0xDC00 && c <= 0xDFFF) return true;
+  }
+  return false;
+};
+
+test('bounded excerpt never splits a surrogate pair at either cut', () => {
+  const total = 5000;
+  const probe = rememberVerifiedRepairSource([], {path, sha, excerpt: 'x'.repeat(total)})[0].excerpt;
+  const markerMatch = probe.match(/\n…\[durable source excerpt omitted\]…\n/);
+  assert.ok(markerMatch);
+  const headLen = markerMatch.index;
+  const tailLen = probe.length - (markerMatch.index + markerMatch[0].length);
+  const emoji = '\u{1F600}'; // one code point, two UTF-16 code units
+  // High surrogate is the last head unit; the pair straddles the head cut.
+  const headStraddle = 'x'.repeat(headLen - 1) + emoji + 'y'.repeat(total - headLen - 1);
+  const [headSaved] = rememberVerifiedRepairSource([], {path, sha, excerpt: headStraddle});
+  assert.equal(hasLoneSurrogate(headSaved.excerpt), false);
+  assert.ok(!headSaved.excerpt.includes(emoji));
+  assert.ok(headSaved.excerpt.length <= 2400);
+  // Low surrogate is the first tail unit; the pair straddles the tail cut.
+  const tailStart = total - tailLen;
+  const tailStraddle = 'x'.repeat(tailStart - 1) + emoji + 'y'.repeat(total - tailStart - 1);
+  const [tailSaved] = rememberVerifiedRepairSource([], {path, sha, excerpt: tailStraddle});
+  assert.equal(hasLoneSurrogate(tailSaved.excerpt), false);
+  assert.ok(!tailSaved.excerpt.includes(emoji));
+  assert.ok(tailSaved.excerpt.length <= 2400);
+  assert.equal(hasLoneSurrogate(JSON.stringify(tailSaved)), false);
+});

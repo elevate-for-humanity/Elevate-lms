@@ -25,7 +25,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid app or plan' }, { status: 400 });
 
   const db = await requireAdminClient();
-  const invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
+  let invoice: Awaited<ReturnType<ReturnType<typeof createQuickBooksBillingProvider>['createManualInvoice']>>;
+  try {
+    invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
     idempotencyKey: `individual-app:${user.id}:${catalog.slug}:${plan.id}:${new Date().toISOString().slice(0, 7)}`,
     customer: {
       externalKey: `user:${user.id}`,
@@ -52,7 +54,24 @@ export async function POST(request: NextRequest) {
         amount_cents: Math.round(plan.priceMonthly * 100),
       },
     },
-  });
+    });
+  } catch {
+    return NextResponse.json(
+      { error: 'Checkout could not be started because billing is unavailable. Please try again.' },
+      { status: 503 },
+    );
+  }
+
+  // Never persist an active billing schedule behind an invoice the customer
+  // cannot pay: confirm the Pay Now link exists before writing the schedule.
+  if (!invoice.paymentUrl)
+    return NextResponse.json(
+      {
+        error: 'QuickBooks created the invoice but no Pay Now link was returned.',
+        invoiceId: invoice.providerInvoiceId,
+      },
+      { status: 503 },
+    );
 
   const schedule = await db.from('billing_schedules').upsert(
     {
@@ -79,14 +98,6 @@ export async function POST(request: NextRequest) {
   );
   if (schedule.error) throw new Error(schedule.error.message);
 
-  if (!invoice.paymentUrl)
-    return NextResponse.json(
-      {
-        error: 'QuickBooks created the invoice but no Pay Now link was returned.',
-        invoiceId: invoice.providerInvoiceId,
-      },
-      { status: 503 },
-    );
   return NextResponse.json({
     checkoutUrl: invoice.paymentUrl,
     invoiceId: invoice.providerInvoiceId,

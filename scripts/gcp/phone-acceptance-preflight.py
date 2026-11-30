@@ -9,6 +9,15 @@ def run(args):
  if result.returncode:raise ValueError('PHONE_ACCEPTANCE_COMMAND_FAILED')
  return result.stdout
 
+def operator_admin_extension(fallback):
+ # These scripts run independently on the PBX. Match the provisioner's
+ # extension policy and reject ambiguous readback before probing any target.
+ marker='Gosub(elevate-pwa-extensions,'
+ targets=re.findall(r'Gosub\(elevate-pwa-extensions,([^)]*)\)',fallback)
+ if fallback.count(marker)!=1 or len(targets)!=1 or not re.fullmatch(r'(0|[1-9][0-9]{2}),1',targets[0]):
+  raise ValueError('PHONE_OPERATOR_TARGET_UNVERIFIED')
+ return targets[0].split(',')[0]
+
 def paris_application_registered():
  try:
   values={}
@@ -30,12 +39,13 @@ def preflight():
  cli=lambda value:run(['docker','exec','pbx_asterisk_1','asterisk','-rx',value])
  active=cli('core show channels count')
  idle=all(re.search(r'^0 active '+kind+r's?\s*$',active,re.M) for kind in ['call','channel'])
- operator=cli('dialplan show 0@internal');fallback=cli('dialplan show s@elevate-operator');generated=cli('dialplan show 0@elevate-pwa-extensions')
+ operator=cli('dialplan show 0@internal');fallback=cli('dialplan show s@elevate-operator')
  # The administrator extension is whatever the live operator route dials —
  # it follows phone_systems.admin_extension ('100' in production), so the
  # route checks must derive it from the readback, never assume '0'.
- admin_match=re.search(r'Gosub\(elevate-pwa-extensions,(\d+),1\)',fallback)
- admin_extension=admin_match.group(1) if admin_match else None
+ admin_extension=operator_admin_extension(fallback)
+ generated=cli('dialplan show '+admin_extension+'@elevate-pwa-extensions')
+ device_route_verified=bool(re.search(r"^\s*'"+re.escape(admin_extension)+r"'\s*=>\s*1[.]",generated,re.M)) and not re.search(r'no such|not exist',generated,re.I)
  targets=set(re.findall(r'PJSIP_DIAL_CONTACTS\((pwa-[a-f0-9]{40})\)',generated))
  contacts=sum(len(re.findall(r'^\s*Contact:\s+\S+',cli('pjsip show aor '+endpoint),re.M)) for endpoint in targets)
  journal=run(['journalctl','-u','elevate-voicemail-worker.service','--since','30 minutes ago','--no-pager','-o','cat'])
@@ -47,14 +57,14 @@ def preflight():
   'gatewayARIApplicationRegistered':paris_application_registered(),
   'operatorEntryVerified':'Gosub(elevate-operator,s,1)' in operator,
   'operatorAdminExtension':admin_extension,
-  'operatorDeviceRouteVerified':bool(admin_extension),
+  'operatorDeviceRouteVerified':device_route_verified,
   'operatorVoicemailFallbackVerified':bool(admin_extension) and ('VoiceMail('+admin_extension+'@elevate,u)' in fallback),
   'adminCellularFallbackConfigured':'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))' in fallback,
   'adminBrandCallerIdConfigured':'CALLERID(name)=Elevate for Humanity' in fallback,
   'operatorRegisteredContacts':contacts,'operatorLeasedEndpointCount':len(targets),
-  'operatorVoicemailPromptsReady':all(subprocess.run(['docker','exec','--user','asterisk','pbx_asterisk_1','test','-r','/var/lib/asterisk/sounds/en/'+name],capture_output=True,timeout=10).returncode==0 for name in ['beep.ulaw','vm-intro.ulaw','vm-theperson.ulaw','vm-isunavail.ulaw','digits/0.ulaw']),
+  'operatorVoicemailPromptsReady':all(subprocess.run(['docker','exec','--user','asterisk','pbx_asterisk_1','test','-r','/var/lib/asterisk/sounds/en/'+name],capture_output=True,timeout=10).returncode==0 for name in ['beep.ulaw','vm-intro.ulaw','vm-theperson.ulaw','vm-isunavail.ulaw']+['digits/'+digit+'.ulaw' for digit in sorted(set(admin_extension))]),
   'operatorVoicemailApplicationRegistered':"Info about Application 'VoiceMail'" in cli('core show application VoiceMail'),
-  'operatorMailboxConfigured':bool(re.search(r'^\s*elevate\s+0\s+',cli('voicemail show users'),re.M)),
+  'operatorMailboxConfigured':bool(re.search(r'^\s*elevate\s+'+re.escape(admin_extension)+r'\s+',cli('voicemail show users'),re.M)),
   'voicemailWorkerActive':run(['systemctl','is-active','elevate-voicemail-worker.service']).strip()=='active',
   'recentIngestRetryStatuses':sorted(set(re.findall(r'OWNED_VOICEMAIL_INGEST_REQUIRES_RETRY_(\d{3})',journal))),
   'recentMessageRetries':journal.count('OWNED_VOICEMAIL_MESSAGE_REQUIRES_RETRY'),'sourceSha256':files}

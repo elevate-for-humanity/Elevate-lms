@@ -47,6 +47,7 @@ jobs:
           node --test scripts/gcp/exercise-paris-self-call.test.mjs scripts/gcp/phone-live-acceptance.test.mjs
           python3 scripts/gcp/test-observe-voicemail-self-call.py
           python3 scripts/gcp/test-repair-pbx-voicemail-prompts.py
+          python3 scripts/gcp/test-phone-operator-diagnostics.py
       - name: Install pinned protocol-test dependencies in the disposable runner
         if: inputs.mode == 'operator'
         run: npm install --prefix /tmp/elevate-phone-protocol --ignore-scripts --no-audit --no-fund sip.js@0.21.2 playwright@1.57.0

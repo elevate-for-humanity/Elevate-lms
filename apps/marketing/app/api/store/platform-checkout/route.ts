@@ -181,6 +181,17 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  // Never persist an active billing schedule behind an invoice the customer
+  // cannot pay: confirm the Pay Now link exists before writing the schedule.
+  if (!invoice.paymentUrl)
+    return NextResponse.json(
+      {
+        error: 'QuickBooks created the invoice, but no Pay Now link was returned.',
+        invoiceId: invoice.providerInvoiceId,
+      },
+      { status: 503 },
+    );
+
   const schedule = await admin.from('billing_schedules').upsert(
     {
       customer_external_key: `organization:${billingOrganizationId}`,
@@ -210,14 +221,6 @@ export async function POST(request: NextRequest) {
   );
   if (schedule.error)
     throw new Error(`Invoice created but schedule could not be saved: ${schedule.error.message}`);
-  if (!invoice.paymentUrl)
-    return NextResponse.json(
-      {
-        error: 'QuickBooks created the invoice, but no Pay Now link was returned.',
-        invoiceId: invoice.providerInvoiceId,
-      },
-      { status: 503 },
-    );
   return NextResponse.json({
     checkoutUrl: invoice.paymentUrl,
     invoiceId: invoice.providerInvoiceId,

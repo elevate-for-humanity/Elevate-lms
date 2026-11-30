@@ -38,6 +38,53 @@ export const stateQuery = `select jsonb_build_object(
 const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
   where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
 
+// CLI failures are classified, never echoed raw: connection errors may embed
+// the database password (directly, or percent-encoded inside a connection
+// URL) or fetched historical SQL. The redaction below removes the exact secret
+// values first, then strips every URL and password-bearing token, so neither
+// the thrown tag nor the diagnostic line can carry a credential. Classification
+// runs on the already-redacted text.
+const cliSecretEnvKeys = ['SUPABASE_DB_PASSWORD','SUPABASE_ACCESS_TOKEN','GH_TOKEN'];
+export function redactCliDiagnosticText(text, env = {}) {
+  let out = String(text ?? '').replace(/[\u0000-\u001F\u007F]/g,' ');
+  for (const key of cliSecretEnvKeys) {
+    const value = env[key];
+    if (typeof value === 'string' && value.length) out = out.split(value).join('[REDACTED]');
+  }
+  return out
+    .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi,'[REDACTED_URL]')
+    .replace(/\bpassword\s*[:=]\s*\S+/gi,'password=[REDACTED]');
+}
+export function classifyCliFailure(text, result = {}) {
+  const hay = String(text ?? '');
+  if (result.error?.code === 'ETIMEDOUT' || result.signal) return 'TIMEOUT';
+  if (/password authentication failed|wrong password|failed sasl auth|scram|28P01/i.test(hay)) return 'AUTH_FAILED';
+  if (/ipv6 is not supported|network is unreachable|no route to host|connection refused|econnrefused|enetunreach|ehostunreach/i.test(hay)) return 'NETWORK_UNREACHABLE';
+  if (/no such host|temporary failure in name resolution|name or service not known|eai_noname|enotfound/i.test(hay)) return 'DNS_FAILURE';
+  if (/certificate|x509|tls handshake|ssl connection is required/i.test(hay)) return 'TLS_FAILURE';
+  if (/i\/o timeout|timed out|deadline exceeded|etimedout/i.test(hay)) return 'TIMEOUT';
+  return 'OTHER';
+}
+export function cliFailureDetail(text) {
+  const lines = String(text ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const errorLine = [...lines].reverse().find(line => /fail|error|unsupported/i.test(line));
+  return (errorLine ?? lines.at(-1) ?? '').replace(/\s+/g,' ').slice(0,240);
+}
+export function formatCliFailure(args, result = {}, env = {}) {
+  const command = args.slice(0,2).join('_');
+  const combined = [result.stdout,result.stderr,result.error?.message].filter(Boolean).join('\n');
+  const redacted = redactCliDiagnosticText(combined, env);
+  const failureClass = classifyCliFailure(redacted, result);
+  const detail = cliFailureDetail(redacted);
+  return {
+    tag: `REVIEWED_MIGRATION_CLI_FAILED:${command}:${failureClass}`,
+    diagnostic: `REVIEWED_MIGRATION_CLI_DIAGNOSTIC:${command}:${failureClass}${detail ? `:${detail}` : ''}`,
+  };
+}
+// Only these shapes may reach the log unmasked; anything else (including a
+// hypothetically poisoned tag) degrades to REVIEWED_MIGRATION_FAILED.
+export const reviewedErrorPattern = /^REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?(?::[A-Z_]+)?$/;
+
 export function validateReviewedIdentity(env, head) {
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
     env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '') ||
@@ -78,18 +125,48 @@ export function validateReviewedSchema(state, missingSnapshots) {
   }
 }
 
+// Emit fixed categories only: raw CLI output may contain passwords, URLs or SQL.
+// A diagnostic category never changes admission, apply, or history checks.
+export function classifyReviewedCLIFailure(result) {
+  if (result?.error?.code === 'ETIMEDOUT') return 'timeout';
+  if (result?.error?.code === 'ENOBUFS') return 'output_limit';
+  if (result?.error?.code === 'ENOENT') return 'executable_missing';
+  if (result?.error?.code === 'EACCES') return 'executable_denied';
+  if (result?.error) return 'spawn_error';
+  if (result?.signal) return 'terminated';
+  const output = String(result?.stderr ?? '') + '\n' + String(result?.stdout ?? '');
+  if (/failed to write migration|failed to read migrations/i.test(output)) return 'migration_filesystem';
+  if (/password authentication failed|SQLSTATE 28P01/i.test(output)) return 'database_authentication';
+  if (/failed to connect|connection refused|no such host|network is unreachable|i\/o timeout/i.test(output)) return 'database_connection';
+  if (/failed to scan|failed to read migration history|failed to query migration|cannot scan/i.test(output)) return 'history_read';
+  if (/permission denied|SQLSTATE 42501/i.test(output)) return 'permission_denied';
+  return 'nonzero_exit';
+}
+
+export function runReviewedCLI(args, options, spawn = spawnSync) {
+  // Only these fixed operation names can be emitted; never echo argv.
+  const operation = args[0] === 'link' ? 'link' :
+    args[0] === 'migration' && args[1] === 'fetch' ? 'migration_fetch' :
+    args[0] === 'db' && args[1] === 'push' ? 'db_push' : 'unknown';
+  let result;
+  try {
+    result = spawn('supabase',args,{env:options.env,encoding:'utf8',timeout:180000,stdio:['ignore','pipe','pipe']});
+  } catch {
+    throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + operation + '_spawn_error');
+  }
+  if (!result || result.error || result.status !== 0 || result.signal) {
+    // Also emit the classified, redacted diagnostic line (the only CLI-derived
+    // text allowed into the log); the thrown tag stays the fixed category.
+    // The diagnostic is built from the fixed operation name only, never argv.
+    if (operation !== 'unknown') console.error(formatCliFailure([operation],result ?? {},options.env ?? {}).diagnostic);
+    throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + operation + '_' + classifyReviewedCLIFailure(result));
+  }
+  return result.stdout + '\n' + result.stderr;
+}
+
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
   readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
-  runCLI = (args, options) => {
-    try {
-      const result = spawnSync('supabase',args,{env:options.env,encoding:'utf8',timeout:180000,stdio:['ignore','pipe','pipe']});
-      if (result.error || result.status !== 0) throw Error('CLI failed');
-      return result.stdout + '\n' + result.stderr;
-    } catch {
-      // CLI connection errors may contain credentials or fetched historical SQL.
-      throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + args.slice(0,2).join('_'));
-    }
-  },
+  runCLI = runReviewedCLI,
 } = {}) {
   validateReviewedIdentity(env,readHead());
   const verifyCI = async () => {
@@ -174,6 +251,6 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
-    console.error(/^REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?$/.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
+    console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations } from './reviewed-stabilization-migrations.mjs';
+import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -12,7 +12,7 @@ const goodState={publication_table:true,save_function:true,publication_rls:true,
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,strictOrder=false,injectFile=false}={}){
+function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];let applied=false;let historyReads=0;let temporary;
  const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -33,6 +33,7 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
  const runCLI=async(args)=>{
   commands.push(args);temporary=args[args.indexOf('--workdir')+1];
   if(failCLI)throw Error('REVIEWED_MIGRATION_CLI_FAILED:link');
+  if(failClassified&&args[0]==='migration')throw Error('REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
   if(args[0]==='migration')for(const item of initial)await writeFile(join(temporary,'supabase','migrations',filename(item)),'-- authoritative applied history fixture\n');
   if(args[0]==='db'){
    if(strictOrder&&reviewedPending(initial).some(item=>initial.some(row=>row.version>item.version))&&!args.includes('--include-all'))throw Error('Found local migration files to be inserted before the last migration on remote database.');
@@ -132,5 +133,71 @@ test('CLI 2.81.3 out-of-order guard is satisfied only inside exact isolated hist
 });
 test('unexpected fetched files prevent isolated push rather than widening include-all scope',async()=>{
  const s=setup({injectFile:true});await assert.rejects(s.run(),/FETCH_HISTORY_MISMATCH/);
+ assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
+});
+
+test('CLI diagnostic emits fixed categories, never secret or historical SQL content',()=>{
+ const sensitive='postgres://postgres:secret-password@host/db SELECT private_data';
+ for(const [failure,category] of [
+  [{error:{code:'ETIMEDOUT',message:sensitive}},'timeout'],
+  [{error:{code:'ENOBUFS',message:sensitive}},'output_limit'],
+  [{error:{code:'ENOENT',message:sensitive}},'executable_missing'],
+  [{error:{code:'EACCES',message:sensitive}},'executable_denied'],
+  [{error:{code:'UNKNOWN',message:sensitive}},'spawn_error'],
+  [{signal:'SIGTERM'},'terminated'],
+  [{stderr:'failed to write migration: '+sensitive},'migration_filesystem'],
+  [{stderr:'password authentication failed '+sensitive},'database_authentication'],
+  [{stderr:'failed to connect '+sensitive},'database_connection'],
+  [{stderr:'cannot scan '+sensitive},'history_read'],
+  [{stderr:'permission denied '+sensitive},'permission_denied'],
+  [{stderr:sensitive},'nonzero_exit'],
+ ]){
+  assert.throws(()=>runReviewedCLI(['migration','fetch','--linked'],{env},()=>({status:1,...failure})),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch_'+category});
+ }
+ assert.throws(()=>runReviewedCLI(['db','push'],{env},()=>{throw Error(sensitive)}),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:db_push_spawn_error'});
+ assert.throws(()=>runReviewedCLI([sensitive],{env},()=>({status:1,stderr:sensitive})),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:unknown_nonzero_exit'});
+ assert.equal(runReviewedCLI(['db','push','--dry-run'],{env},()=>({status:0,stdout:'dry-run receipt',stderr:''})),'dry-run receipt\n');
+});
+test('CLI failures classify into stable redacted classes from representative stderr',()=>{
+ const cases=[
+  ['failed to connect to postgres: failed to connect to `host=aws-1-us-east-2.pooler.supabase.com user=postgres.cuxzzpsyufcewtmicszk database=postgres`: failed SASL auth: FATAL: password authentication failed for user "postgres.cuxzzpsyufcewtmicszk" (28P01)','AUTH_FAILED'],
+  ['IPv6 is not supported on your current network: dial tcp [2600:1f16:1a70:9000:ab9c:ea7d:27fd:f409]:5432: connect: network is unreachable','NETWORK_UNREACHABLE'],
+  ['failed to connect to postgres: dial tcp 3.131.201.192:5432: connect: connection refused','NETWORK_UNREACHABLE'],
+  ['failed to connect to postgres: dial tcp: lookup db.cuxzzpsyufcewtmicszk.supabase.co on 10.0.0.2:53: no such host','DNS_FAILURE'],
+  ['failed to connect to postgres: dial tcp 198.18.239.112:5432: i/o timeout','TIMEOUT'],
+  ['tls: failed to verify certificate: x509: certificate signed by unknown authority','TLS_FAILURE'],
+  ['some unexpected CLI complaint with no known signature','OTHER'],
+ ];
+ for(const [stderr,expected] of cases)assert.equal(classifyCliFailure(stderr),expected,stderr);
+ assert.equal(classifyCliFailure('',{error:Object.assign(Error('spawnSync supabase ETIMEDOUT'),{code:'ETIMEDOUT'}),signal:'SIGTERM'}),'TIMEOUT');
+ assert.equal(formatCliFailure(['migration','fetch','--linked'],{status:1,stdout:'',stderr:cases[0][0]},env).tag,'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
+});
+test('CLI diagnostics can never leak the database password, tokens or connection URLs',()=>{
+ const stderr=[
+  'Using database password from env var...',
+  'failed to connect using postgres://postgres:'+env.SUPABASE_DB_PASSWORD+'@aws-1-us-east-2.pooler.supabase.com:5432/postgres?connect_timeout=10',
+  'retry dsn=postgresql://postgres.cuxzzpsyufcewtmicszk:p%40ss%2Fword@aws-1-us-east-2.pooler.supabase.com:6543/postgres password='+env.SUPABASE_DB_PASSWORD,
+  'management token '+env.SUPABASE_ACCESS_TOKEN+' rejected',
+  'FATAL: password authentication failed for user "postgres.cuxzzpsyufcewtmicszk" (28P01)',
+ ].join('\n');
+ const {tag,diagnostic}=formatCliFailure(['migration','fetch','--linked'],{status:1,stdout:'',stderr},env);
+ const redacted=redactCliDiagnosticText(stderr,env);
+ for(const surface of [tag,diagnostic,redacted]){
+  assert.ok(!surface.includes(env.SUPABASE_DB_PASSWORD),'raw password leaked');
+  assert.ok(!surface.includes(env.SUPABASE_ACCESS_TOKEN),'access token leaked');
+  assert.ok(!surface.includes('p%40ss'),'percent-encoded password leaked');
+  assert.ok(!/postgres(?:ql)?:\/\//.test(surface),'connection URL leaked');
+ }
+ assert.equal(tag,'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
+ assert.match(diagnostic,/^REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:AUTH_FAILED:/);
+ assert.ok(reviewedErrorPattern.test(tag));
+ assert.ok(!reviewedErrorPattern.test('REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:'+env.SUPABASE_DB_PASSWORD),'a poisoned tag must stay masked by the entry point');
+});
+test('a classified CLI failure still fails closed before any push is attempted',async()=>{
+ const s=setup({failClassified:true});
+ await assert.rejects(s.run(),/REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED/);
  assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
 });

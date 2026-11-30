@@ -6,13 +6,29 @@ def run(args, *, errors='strict'):
  p=subprocess.run(args,capture_output=True,encoding='utf-8',errors=errors,timeout=15)
  return p.returncode,p.stdout+p.stderr
 
+def operator_admin_extension(fallback):
+ # Keep this standalone diagnostic consistent with the acceptance preflight:
+ # never fall back to menu digit zero when the live admin target is unknown.
+ marker='Gosub(elevate-pwa-extensions,'
+ targets=re.findall(r'Gosub\(elevate-pwa-extensions,([^)]*)\)',fallback)
+ if fallback.count(marker)!=1 or len(targets)!=1 or not re.fullmatch(r'(0|[1-9][0-9]{2}),1',targets[0]):
+  raise ValueError('PHONE_OPERATOR_TARGET_UNVERIFIED')
+ return targets[0].split(',')[0]
+
 def main():
- cli=lambda command:run(['docker','exec','pbx_asterisk_1','asterisk','-rx',command])[1]
+ def cli(command):
+  code,output=run(['docker','exec','pbx_asterisk_1','asterisk','-rx',command])
+  if code:raise ValueError('PHONE_VOICEMAIL_COMMAND_FAILED')
+  return output
+ routes={label:cli(command) for label,command in [('operatorEntry','dialplan show 0@internal'),('operatorFallback','dialplan show s@elevate-operator')]}
+ admin_extension=operator_admin_extension(routes['operatorFallback'])
+ routes['operatorDeviceReturn']=cli('dialplan show '+admin_extension+'@elevate-pwa-extensions')
+ mailbox='/var/spool/asterisk/voicemail/elevate/'+admin_extension
  modules={name:bool(re.search(re.escape(name)+r'\s+.*\bRunning\b',cli('module show like '+name)) and 'Not Running' not in cli('module show like '+name)) for name in ['app_voicemail.so','format_wav.so','codec_ulaw.so']}
  uid=run(['docker','exec','pbx_asterisk_1','id','-u','asterisk'])[1].strip();gid=run(['docker','exec','pbx_asterisk_1','id','-g','asterisk'])[1].strip()
  if not uid.isdigit() or not gid.isdigit():raise ValueError()
  permissions={}
- for label,path in [('spool','/var/spool/asterisk'),('voicemail','/var/spool/asterisk/voicemail'),('context','/var/spool/asterisk/voicemail/elevate'),('operator','/var/spool/asterisk/voicemail/elevate/0'),('inbox','/var/spool/asterisk/voicemail/elevate/0/INBOX')]:
+ for label,path in [('spool','/var/spool/asterisk'),('voicemail','/var/spool/asterisk/voicemail'),('context','/var/spool/asterisk/voicemail/elevate'),('operator',mailbox),('inbox',mailbox+'/INBOX')]:
   code,details=run(['docker','exec','pbx_asterisk_1','stat','-c','%u %g %a',path])
   fields=details.strip().split()
   entry={'exists':code==0}
@@ -20,7 +36,7 @@ def main():
   entry['asteriskWritable']=run(['docker','exec','--user',uid+':'+gid,'pbx_asterisk_1','test','-w',path])[0]==0
   permissions[label]=entry
  sounds={}
- for name in ['beep','vm-intro','vm-theperson','vm-isunavail','vm-goodbye']:
+ for name in ['beep','vm-intro','vm-theperson','vm-isunavail','vm-goodbye']+['digits/'+digit for digit in sorted(set(admin_extension))]:
   found=False
   for folder in ['/var/lib/asterisk/sounds','/var/lib/asterisk/sounds/en','/var/lib/asterisk/sounds/en_US']:
    for suffix in ['ulaw','alaw','gsm','wav','sln']:
@@ -50,7 +66,8 @@ def main():
   'invalidExitExtension':r'Invalid extension|sent to invalid extension|No such extension',
   'voicemailModuleWarning':r'WARNING[^\n]{0,120}app_voicemail[.]c',
  }.items()}
- executions=[{'extension':m[1],'context':m[2],'priority':int(m[3]),'application':m[4]} for m in re.finditer(r'Executing \[(0|s)@(internal|elevate-operator|elevate-pwa-extensions):([0-9]+)\]\s+([A-Za-z]+)',logs)][-40:]
+ execution_extensions='|'.join(re.escape(value) for value in sorted({'0','s',admin_extension}))
+ executions=[{'extension':m[1],'context':m[2],'priority':int(m[3]),'application':m[4]} for m in re.finditer(r'Executing \[('+execution_extensions+r')@(internal|elevate-operator|elevate-pwa-extensions):([0-9]+)\]\s+([A-Za-z]+)',logs)][-40:]
  cdr=[]
  code,history=run(['docker','exec','pbx_asterisk_1','tail','-n','100','/var/log/asterisk/cdr-csv/Master.csv'])
  if code==0:
@@ -70,15 +87,15 @@ def main():
   spawned=[{'context':m[1],'priority':int(m[3])} for m in re.finditer(r'Spawn extension \(([A-Za-z0-9_-]+),\s*([^,]*),\s*(-?[0-9]+)\) exited non-zero',raw)]
   warnings=[{'file':m[1],'line':int(m[2]),'function':m[3]} for line in raw.splitlines() if re.search(r'\b(?:WARNING|ERROR|NOTICE)\b',line) for m in [re.search(r'([A-Za-z0-9_]+[.]c):([0-9]+)\s+([A-Za-z0-9_]+):',line)] if m]
   vocabulary=set("asterisk verbose warning error notice channel spawn extension exited non zero on left joined simple_bridge basic-bridge playing language unable to open file failed fail rtp write read hangup soft hangingup stasis voicemail gosub return gotoif noop set executing remote unix connection disconnected started stopped cannot no such directory permission denied invalid format wav ulaw slin audio unsupported stream sound sounds eof received sent sending data packet frames frame socket bridge internal elevate-operator elevate-paris-inbound done voicemail vm-theperson.ulaw vm-intro.ulaw vm-isunavail.ulaw vm-goodbye.ulaw beep.ulaw digits/0.ulaw is does not exist in any res resume dialplan priority all digital recording record version module busy broken pipe cause reason requested requestedby for from with of and at duration stored an into the ast_channel channel_read channel_write format_wav.c file.c pbx.c app_voicemail.c control.c res_stasis.c".split())
+  vocabulary.update('digits/'+digit+'.ulaw' for digit in admin_extension)
   templates=[re.sub(r'[A-Za-z0-9_./:+-]+',lambda m:m[0] if m[0].lower() in vocabulary else '<value>',line)[-380:] for line in raw.splitlines()[-25:]]
   if 'exited non-zero' in raw or warnings:priorTrace.append({'staticMessageTemplates':templates,'spawnedExitPoints':spawned[-10:],'warningSourceLocations':warnings[-10:],'lineCount':len(raw.splitlines())})
  settings=cli('core show settings')
  verbosity={key:int(m[1]) for key,pattern in [('root',r'Root console verbosity:\s*([0-9]+)'),('current',r'Current console verbosity:\s*([0-9]+)')] for m in [re.search(pattern,settings)] if m}
- routes={label:cli(command) for label,command in [('operatorEntry','dialplan show 0@internal'),('operatorFallback','dialplan show s@elevate-operator'),('operatorDeviceReturn','dialplan show 0@elevate-pwa-extensions')]}
  logger=cli('logger show channels')
  # These three dialplans contain only application names and internal endpoint IDs.
  # No credentials or unrelated call logs are returned.
- print(json.dumps({'ownedOperatorDialplans':routes,'recentOperatorExecution':executions,'ownedTestCdr':cdr[-5:],'priorOwnedTrace':priorTrace,'verbosity':verbosity,'gatewayClasses':gatewayClasses,'loggerDestinations':logger,'voicemailDiagnostics':True,'callsPlaced':0,'configurationChanged':False,'modules':modules,'permissions':permissions,'promptAvailability':sounds,'safeGeneralSettings':general,'recentWarningClasses':reasons}))
+ print(json.dumps({'operatorAdminExtension':admin_extension,'ownedOperatorDialplans':routes,'recentOperatorExecution':executions,'ownedTestCdr':cdr[-5:],'priorOwnedTrace':priorTrace,'verbosity':verbosity,'gatewayClasses':gatewayClasses,'loggerDestinations':logger,'voicemailDiagnostics':True,'callsPlaced':0,'configurationChanged':False,'modules':modules,'permissions':permissions,'promptAvailability':sounds,'safeGeneralSettings':general,'recentWarningClasses':reasons}))
 if __name__=='__main__':
  try:main()
  except Exception:print(json.dumps({'voicemailDiagnostics':True,'error':'PHONE_VOICEMAIL_DIAGNOSTICS_UNAVAILABLE','callsPlaced':0}));raise SystemExit(1)

@@ -192,7 +192,7 @@ test('CLI diagnostics can never leak the database password, tokens or connection
   assert.ok(!/postgres(?:ql)?:\/\//.test(surface),'connection URL leaked');
  }
  assert.equal(tag,'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
- assert.match(diagnostic,/^REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:AUTH_FAILED:/);
+ assert.equal(diagnostic,'REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:AUTH_FAILED');
  assert.ok(reviewedErrorPattern.test(tag));
  assert.ok(!reviewedErrorPattern.test('REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:'+env.SUPABASE_DB_PASSWORD),'a poisoned tag must stay masked by the entry point');
 });
@@ -200,4 +200,15 @@ test('a classified CLI failure still fails closed before any push is attempted',
  const s=setup({failClassified:true});
  await assert.rejects(s.run(),/REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED/);
  assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
+});
+
+test('actual CLI logger never emits historical SQL or arbitrary text on a failure', (t) => {
+ const marker = "SELECT 'synthetic-private-statement';";
+ const log = t.mock.method(console, 'error', () => {});
+ assert.throws(() => runReviewedCLI(['migration','fetch','--linked'], {env},
+   () => ({status:1, stdout: marker, stderr:'failed to read migration history: '+marker})),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch_history_read'});
+ assert.deepEqual(log.mock.calls.map(call=>call.arguments), [
+   ['REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:OTHER'],
+ ]);
 });

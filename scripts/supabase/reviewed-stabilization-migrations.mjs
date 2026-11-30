@@ -38,12 +38,8 @@ export const stateQuery = `select jsonb_build_object(
 const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
   where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
 
-// CLI failures are classified, never echoed raw: connection errors may embed
-// the database password (directly, or percent-encoded inside a connection
-// URL) or fetched historical SQL. The redaction below removes the exact secret
-// values first, then strips every URL and password-bearing token, so neither
-// the thrown tag nor the diagnostic line can carry a credential. Classification
-// runs on the already-redacted text.
+// CLI output may contain credentials and historical SQL. Redact before classification,
+// but emit only a fixed operation and category; redaction is not a data-loss prevention boundary.
 const cliSecretEnvKeys = ['SUPABASE_DB_PASSWORD','SUPABASE_ACCESS_TOKEN','GH_TOKEN'];
 export function redactCliDiagnosticText(text, env = {}) {
   let out = String(text ?? '').replace(/[\u0000-\u001F\u007F]/g,' ');
@@ -65,20 +61,14 @@ export function classifyCliFailure(text, result = {}) {
   if (/i\/o timeout|timed out|deadline exceeded|etimedout/i.test(hay)) return 'TIMEOUT';
   return 'OTHER';
 }
-export function cliFailureDetail(text) {
-  const lines = String(text ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const errorLine = [...lines].reverse().find(line => /fail|error|unsupported/i.test(line));
-  return (errorLine ?? lines.at(-1) ?? '').replace(/\s+/g,' ').slice(0,240);
-}
 export function formatCliFailure(args, result = {}, env = {}) {
   const command = args.slice(0,2).join('_');
   const combined = [result.stdout,result.stderr,result.error?.message].filter(Boolean).join('\n');
   const redacted = redactCliDiagnosticText(combined, env);
   const failureClass = classifyCliFailure(redacted, result);
-  const detail = cliFailureDetail(redacted);
   return {
     tag: `REVIEWED_MIGRATION_CLI_FAILED:${command}:${failureClass}`,
-    diagnostic: `REVIEWED_MIGRATION_CLI_DIAGNOSTIC:${command}:${failureClass}${detail ? `:${detail}` : ''}`,
+    diagnostic: `REVIEWED_MIGRATION_CLI_DIAGNOSTIC:${command}:${failureClass}`,
   };
 }
 // Only these shapes may reach the log unmasked; anything else (including a
@@ -155,9 +145,7 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
     throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + operation + '_spawn_error');
   }
   if (!result || result.error || result.status !== 0 || result.signal) {
-    // Also emit the classified, redacted diagnostic line (the only CLI-derived
-    // text allowed into the log); the thrown tag stays the fixed category.
-    // The diagnostic is built from the fixed operation name only, never argv.
+    // Emit only the fixed operation and classification, never CLI-derived text.
     if (operation !== 'unknown') console.error(formatCliFailure([operation],result ?? {},options.env ?? {}).diagnostic);
     throw Error('REVIEWED_MIGRATION_CLI_FAILED:' + operation + '_' + classifyReviewedCLIFailure(result));
   }

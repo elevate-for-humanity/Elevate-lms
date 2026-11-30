@@ -18,7 +18,7 @@ function fixture(options={}){
   if(url.endsWith('/migrations')){
    assert.equal(body.name,migrationName);assert.equal(typeof body.query,'string');assert.equal('read_only' in body,false);
    if(options.timeout)throw new DOMException('timeout','TimeoutError');
-   ledger=[receipt];return {status:options.applyStatus??200,json:async()=>options.applyBody??{}};
+   ledger=[receipt];return {status:options.applyStatus??200,json:async()=>options.applyBody===undefined?[]:options.applyBody};
   }
   assert.equal(body.read_only,true);
   const result=body.query===preflightQuery?[{qa_preflight:preflight()}]:body.query===stateQuery?[{reviewed_release_state:{...goodState,...options.state}}]:body.query===coverageQuery?[{missing_publication_snapshots:options.coverage??0}]:null;
@@ -52,7 +52,10 @@ test('uncertain write timeout makes one attempt, no retry or success readback',a
  const f=fixture({timeout:true});await assert.rejects(f.run(),/UNCERTAIN_STOP_NO_RETRY/);assert.equal(f.calls.length,2);
 });
 test('query/apply HTTP and response shapes fail closed',async()=>{
- for(const options of [{queryStatus:200},{queryBody:{}},{applyStatus:201},{applyBody:{unexpected:true}}])await assert.rejects(fixture(options).run(),/HTTP_|SHAPE_INVALID|APPLY_RESPONSE_INVALID/);
+ for(const options of [{queryStatus:200},{queryBody:{}},{applyStatus:201},{applyBody:{unexpected:true}},{applyBody:{}},{applyBody:null},{applyBody:'ok'}])await assert.rejects(fixture(options).run(),/HTTP_|SHAPE_INVALID|APPLY_RESPONSE_INVALID/);
+});
+test('apply result rows are accepted; the ledger readback stays authoritative',async()=>{
+ const f=fixture({applyBody:[{'?column?':1}]});assert.equal((await f.run()).applied,true);
 });
 test('protected RPC/guard/generation hashes, RLS/ACL, actor requirement and snapshot coverage mandatory',async()=>{
  for(const key of Object.keys(goodState)){

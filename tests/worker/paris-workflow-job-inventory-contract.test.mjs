@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bindVerifiedFailedWorkflowInspection} from '../../lib/devstudio/paris-workflow-target.mjs';
+import {readFileSync} from 'node:fs';
+import {bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory} from '../../lib/devstudio/paris-workflow-target.mjs';
 
 const runId=42156591255;
 const task=`Diagnose failed production release ${runId}.`;
@@ -22,4 +23,23 @@ test('missing, inconsistent or nonnumeric counts are not complete inventories',a
 test('complete authenticated inventories still bind a real failed job',async()=>{
   assert.deepEqual(await inspect({total_count:1,jobs:[job]}),{type:'workflow_log',runId,jobId:job.id});
   assert.equal(await inspect({total_count:0,jobs:[]}),search);
+});
+
+
+test('shared inventory contract rejects null, incomplete, invalid and over-limit inputs',()=>{
+  for(const inventory of [null,undefined,{}, {jobs:null,total_count:0},
+    {jobs:[job]}, {jobs:[job],total_count:'1'}, {jobs:[job],total_count:2},
+    {jobs:[],total_count:-1}, {jobs:[job],total_count:1.5},
+    {jobs:Array(101).fill(job),total_count:101}]) {
+    assert.equal(Boolean(isCompleteWorkflowJobInventory(inventory)),false);
+  }
+  assert.equal(isCompleteWorkflowJobInventory({jobs:[job],total_count:1}),true);
+  assert.equal(isCompleteWorkflowJobInventory({jobs:[],total_count:0}),true);
+  assert.equal(isCompleteWorkflowJobInventory({jobs:Array(100).fill(job),total_count:100}),true);
+});
+
+test('direct workflow log execution uses the same inventory contract before job selection',()=>{
+  const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
+  assert.match(source,/import \\{[^}]*isCompleteWorkflowJobInventory[^}]*\\} from '\\.\\/paris-workflow-target\\.mjs';/);
+  assert.match(source,/const inventory=await githubJson\\('\/actions\/runs\/'\\+action\\.runId\\+'\/jobs\\?per_page=100'\\);\\s*if\\(!isCompleteWorkflowJobInventory\\(inventory\\)\\)\\s*throw Error\\('PARIS_WORKFLOW_JOB_INVENTORY_INCOMPLETE'\\);\\s*const job=inventory\\.jobs\\.find/);
 });

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { EMAIL_ALERT_PREVIEW_MAX_CHARS } from '@/lib/notifications/pwa-alert-settings';
 
 /** Emit only after a terminal provider receipt is saved, once per member and message. */
 export async function notifyParisMailResult(
@@ -11,6 +12,8 @@ export async function notifyParisMailResult(
     recipient: string;
     subject: string;
     status: 'sent' | 'failed';
+    /** The reply text, so the alert can be read like any other email alert. */
+    preview?: string;
   },
 ) {
   const { data: members, error } = await db
@@ -35,6 +38,14 @@ export async function notifyParisMailResult(
         email_status: result.status,
         recipient: result.recipient,
         subject: result.subject,
+        ...(result.preview
+          ? {
+              preview: result.preview
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, EMAIL_ALERT_PREVIEW_MAX_CHARS),
+            }
+          : {}),
         mailbox_address: result.mailboxAddress,
         message_id: result.messageId,
         mailbox_id: result.mailboxId,

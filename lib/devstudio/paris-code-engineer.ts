@@ -1,7 +1,7 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
-import {missingRepairDeliverables,isApplicationSourceCorrection} from './paris-repair-deliverables.mjs';
+import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
@@ -812,7 +812,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         });
         writes += 1;
         changedFiles.add(action.path);
-        if (action.path.startsWith('tests/') && /\.test\.(tsx?|mjs)$/.test(action.path)) {
+        if (isRegressionTestPath(action.path)) {
           newRegressionTests.add(action.path);
         }
         if (written.commitSha) commits.push(written.commitSha);

@@ -22,6 +22,10 @@ const CALL_ALERT_URL = 'https://admin.elevateforhumanity.org/api/internal/phone/
 // falls through to the existing unavailable/voicemail path.
 // Elevate's public number; the carrier trunk rejects calls presenting an extension.
 const OUTBOUND_CALLER_ID = '+14632401404';
+// +1 also covers Canada, the Caribbean and premium-rate numbers; only US numbers may reach the carrier.
+const NON_US_NANP_AREA_CODES = [
+  '204', '226', '236', '249', '250', '257', '263', '289', '306', '343', '354', '365', '367', '368', '382', '387', '403', '416', '418', '428', '431', '437', '438', '450', '460', '468', '474', '506', '514', '519', '548', '579', '581', '584', '587', '600', '604', '613', '622', '639', '647', '672', '683', '705', '709', '742', '753', '778', '780', '782', '807', '819', '825', '867', '873', '879', '902', '905', '942', '242', '246', '264', '268', '284', '345', '441', '473', '649', '658', '664', '721', '758', '767', '784', '809', '829', '849', '868', '869', '876', '900', '976',
+];
 const WAKE_WAIT_SECONDS = 2;
 const WAKE_MAX_TRIES = 6;
 const SCAN_CONTEXT = 'elevate-pwa-scan';
@@ -116,6 +120,7 @@ export function renderConfiguration(records, options = {}) {
   const dialplan = ['; Generated scoped WebRTC routes. Carrier and PARIS routes remain unchanged.', '[elevate-pwa]',
     'exten => 0,1,Goto(elevate-pwa-dispatch,0,1)', 'exten => _XXX,1,Goto(elevate-pwa-dispatch,${EXTEN},1)',
     'exten => _+1NXXNXXXXXX,1,GotoIf($[${ELEVATE_PWA_LEASE}<=${EPOCH}]?unavailable)',
+    ' same => n,GotoIf($[${REGEX("^\\+1(' + NON_US_NANP_AREA_CODES.join('|') + ')" ${EXTEN})}]?unavailable)',
     ` same => n,Set(CALLERID(all)="Elevate for Humanity" <${OUTBOUND_CALLER_ID}>)`, ' same => n,Goto(pstn-out,${EXTEN},1)',
     ' same => n(unavailable),Congestion(3)', ' same => n,Hangup()',
     'exten => _.,1,Congestion(3)', ' same => n,Hangup()', '[elevate-pwa-dispatch]',

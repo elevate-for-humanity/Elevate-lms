@@ -35,6 +35,11 @@ test('signed-in devices reach only US numbers on the carrier trunk with the Elev
   assert.match(pwa, /Goto\(pstn-out,\$\{EXTEN\},1\)/);
   assert.equal(pwa.match(/pstn-out/g).length, 1);
   assert.match(pwa, /exten => _\.,1,Congestion\(3\)/);
+  const block = pwa.match(/REGEX\("\^\\\+1\(([0-9|]+)\)" \$\{EXTEN\}\)\}\]\?unavailable/);
+  assert.ok(block, 'non-US +1 destinations are blocked before the carrier');
+  const blocked = block[1].split('|');
+  for (const code of ['416', '604', '876', '809', '900']) assert.ok(blocked.includes(code), code);
+  for (const code of ['317', '463', '212', '787']) assert.ok(!blocked.includes(code), code);
 });
 test('DND and a closed schedule do not ring devices', () => {
   const dnd = renderConfiguration([{ ...record, ringMode: 'do_not_disturb' }]).dialplan;

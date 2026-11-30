@@ -5,7 +5,7 @@ import {missingRepairDeliverables,isApplicationSourceCorrection} from './paris-r
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
-import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback} from './paris-action-loop.mjs';
+import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection} from './paris-workflow-target.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
@@ -454,7 +454,16 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   const sourceEvidence = continuation?.sourceEvidence ?? saved?.sourceEvidence;
   const evidenceChanged = JSON.stringify(sourceEvidence) !== JSON.stringify(saved?.sourceEvidence);
   const changedFiles = new Set<string>(saved?.changedFiles ?? []);
-  const newRegressionTests = new Set<string>(saved?.newRegressionTests ?? []);
+  const newRegressionTests: Set<string> = await restoreNewRegressionTests(changedFiles, saved?.newRegressionTests ?? [], async (path: string) => {
+    try {
+      await readFile(path, baseSha);
+      return false;
+    } catch (error) {
+      // Only an authenticated contents 404 at the immutable base proves absence.
+      if (error instanceof Error && /^GitHub API 404 for \/contents\//.test(error.message)) return true;
+      throw error;
+    }
+  });
   const inspectionHistory = Array.isArray(saved?.inspectionHistory) ? saved.inspectionHistory.slice(-30) : [];
   // Only successful GitHub readFile() calls may raise the CPU edit allowance.
   // A read: inspection key is an attempt, not evidence that source was read.
@@ -517,7 +526,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
-              nextActionConstraint: nextRepairActionConstraint(inspectionHistory,writes,[...changedFiles]) +
+              nextActionConstraint: nextRepairActionConstraint(inspectionHistory,writes,[...changedFiles],newRegressionTests) +
                 ' Do not repeat an inspectionAlreadyPerformed action. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },
@@ -760,9 +769,6 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         writes += 1;
         verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
         changedFiles.add(file.path);
-        if (file.path.startsWith('tests/') && /\.test\.(tsx?|mjs)$/.test(file.path)) {
-          newRegressionTests.add(file.path);
-        }
         if (written.commitSha) commits.push(written.commitSha);
         observations.push(`UPDATED ${file.path}; commit ${written.commitSha || 'created'}`);
         continue;
@@ -850,7 +856,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         { status: 422 },
       );
     }
-    if (!newRegressionTests.size || ![...changedFiles].some(path => isApplicationSourceCorrection(path))) {
+    if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
       return NextResponse.json({
         error: 'Repair requires an application correction and a regression test before independent validation.',
         repository: REPOSITORY, branch: { name: branch, sha: branchSha }, base_sha: baseSha,

@@ -50,7 +50,7 @@ test('GitHub write only counts when committed file, blob, branch ref and bytes a
 });
 test('live planner wires edit-specific guidance and exact committed readback without weakening security',()=>{
  const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
- assert.match(source,/nextRepairActionConstraint\(inspectionHistory,writes,\[\.\.\.changedFiles\]\)/);
+ assert.match(source,/nextRepairActionConstraint\(inspectionHistory,writes,\[\.\.\.changedFiles\],newRegressionTests\)/);
  assert.match(source,/assertCommittedWriteReadback\(/);
  assert.match(source,/if\(next===file\.content\)/);
  assert.match(source,/if\s*\(blockedPath\(normalized\)\)/);
@@ -74,8 +74,13 @@ test('source-first admission separates real application edits from test-only or 
  // the single shared predicate so a helper-file repair cannot be accepted by one
  // check and rejected by another.
  assert.match(source,/action\.path\.startsWith\('tests\/'\) && !isApplicationSourceCorrection\(action\.path\)/);
- assert.match(source,/isApplicationSourceCorrection\(path\)/);
+ // The completion gate delegates to the shared deliverables predicate, which
+ // itself applies the single shared correction definition to the changed
+ // files — so the create gate and the completion gate cannot drift apart.
+ assert.match(source,/missingRepairDeliverables\(changedFiles, newRegressionTests\)/);
+ const deliverables=readFileSync(new URL('../../lib/devstudio/paris-repair-deliverables.mjs',import.meta.url),'utf8');
+ assert.match(deliverables,/files\.some\(isApplicationSourceCorrection\)/);
  assert.match(source,/hasApplicationSourceCorrection\(\[\.\.\.changedFiles\]\)/);
  assert.ok(!/!\^tests\\\/\(\?:e2e\\\/\)\?helpers/.test(source), 'no inline duplicate of the helper rule');
- assert.match(source,/nextRepairActionConstraint\(inspectionHistory,writes,\[\.\.\.changedFiles\]\)/);
+ assert.match(source,/nextRepairActionConstraint\(inspectionHistory,writes,\[\.\.\.changedFiles\],newRegressionTests\)/);
 });

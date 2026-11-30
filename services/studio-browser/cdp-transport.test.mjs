@@ -84,7 +84,7 @@ test('browser-scoped CDP errors reject a target request without closing other se
   const f = fixture();
   const rejected = assert.rejects(
     f.connection.send('Target.setAutoAttach', {}, 'target-a'),
-    (error) => error.message === 'CDP command failed (-32001)',
+    (error) => error.message === 'CDP command failed (-32001)' && error.method === 'Target.setAutoAttach',
   );
   const valid = f.connection.send('Runtime.evaluate', {}, 'target-b');
   f.reply({ id: f.frames[0].id, error: { code: -32001, message: 'sensitive browser error' } });

@@ -135,10 +135,15 @@ jobs:
         run: |
           node scripts/lint-migrations.cjs
           node scripts/audit-migration-discipline.mjs
-          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs
+          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs scripts/supabase/verify-reviewed-publication-qa.test.mjs
+
+      - name: Verify exact reviewed publication migration on isolated QA before production
+        id: publication_qa
+        if: ${{ success() && inputs.scope == 'reviewed-2912' && inputs.apply == true }}
+        run: node scripts/supabase/verify-reviewed-publication-qa.mjs
 
       - name: Audit or apply only the checksum-pinned reviewed release
-        if: inputs.scope == 'reviewed-2912'
+        if: ${{ success() && inputs.scope == 'reviewed-2912' && (inputs.apply != true || steps.publication_qa.outcome == 'success') }}
         run: node scripts/supabase/reviewed-stabilization-migrations.mjs
 
       - name: Link production for legacy read-only history audit

@@ -23,8 +23,9 @@ const validationSource=await readFile(new URL('../lib/tenant/site-validation.ts'
 const validateFooterPresentationFields=new Function(stripTypeScriptTypes(await readFile(new URL('../lib/tenant/footer-presentation.ts',import.meta.url),'utf8')).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+';return validateFooterPresentationFields;')();
 const validateFooterContactFields=new Function(stripTypeScriptTypes(await readFile(new URL('../lib/tenant/footer-contact.ts',import.meta.url),'utf8')).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+';return validateFooterContactFields;')();
 const validateHeroBackdropFields=new Function(stripTypeScriptTypes(validationSource).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+';return validateHeroBackdropFields;')();
+const markWebsiteDraftAuthored=new Function(stripTypeScriptTypes(await readFile(new URL('../lib/website-builder/draft-authorship.ts',import.meta.url),'utf8')).replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'')+';return markWebsiteDraftAuthored;')();
 const revisionRoute = await readFile(new URL('../apps/marketing/app/api/apps/website-builder/sites/[websiteId]/revisions/route.ts', import.meta.url), 'utf8');
-const dependencyNames = ['randomUUID', 'canManageHostedWebsite', 'NextResponse', 'createClient', 'requireAdminClient', 'getWebsiteBuilderAccess', 'buildDefaultSiteConfig', 'mergeSiteConfig', 'bridgeLegacyPatchIntoComposition', 'validateHeroBackdropFields', 'validateFooterContactFields', 'validateFooterPresentationFields', 'validateSiteConfig', 'isReservedTenantSubdomain', 'loadVerifiedWebsiteClaims', 'hydrateProcessEnv', 'aiChat', 'consumeWebsiteBuilderCredits', 'ensureComposableSiteConfig', 'applySiteOperations'];
+const dependencyNames = ['randomUUID', 'canManageHostedWebsite', 'NextResponse', 'createClient', 'requireAdminClient', 'getWebsiteBuilderAccess', 'buildDefaultSiteConfig', 'mergeSiteConfig', 'bridgeLegacyPatchIntoComposition', 'validateHeroBackdropFields', 'validateFooterContactFields', 'validateFooterPresentationFields', 'validateSiteConfig', 'isReservedTenantSubdomain', 'loadVerifiedWebsiteClaims', 'hydrateProcessEnv', 'aiChat', 'consumeWebsiteBuilderCredits', 'ensureComposableSiteConfig', 'applySiteOperations', 'markWebsiteDraftAuthored'];
 function compileRoute(source) {
   return new Function('dependencies', `const { ${dependencyNames.join(', ')} } = dependencies;\n` + stripTypeScriptTypes(source).replace(/^import .*;\r?$/gm, '').replace(/^export /gm, '') + '\nreturn { POST: typeof POST === "undefined" ? null : POST, PATCH: typeof PATCH === "undefined" ? null : PATCH };');
 }
@@ -99,6 +100,7 @@ function restoreFixture(options = {}) {
     buildDefaultSiteConfig: () => ({}), mergeSiteConfig: (base, patch) => ({ ...base, ...patch }),
     bridgeLegacyPatchIntoComposition: value => value,
     validateHeroBackdropFields,
+    markWebsiteDraftAuthored,
     validateFooterContactFields, validateFooterPresentationFields,
     validateSiteConfig: () => ({ valid: true }), isReservedTenantSubdomain: () => false,
     loadVerifiedWebsiteClaims: async () => [], hydrateProcessEnv: async () => {},
@@ -141,7 +143,9 @@ test('restore retains the exact previous draft before applying a saved version',
   assert.equal(state.backups[0].is_published, before.is_published);
   assert.equal(state.backups[0].website_id, 'site-a');
   assert.equal(state.backups[0].reason, 'before_restore');
-  assert.deepEqual(state.current.site_config, state.revision.site_config);
+  const { meta, ...restoredContent } = state.current.site_config;
+  assert.deepEqual(restoredContent, state.revision.site_config);
+  assert.ok(Number.isFinite(Date.parse(meta.customerAuthoredAt)));
 });
 test('restore refuses to overwrite a concurrent save and retains rollback history', async () => {
   const { state, request } = restoreFixture({ concurrentEdit: true });
@@ -150,6 +154,22 @@ test('restore refuses to overwrite a concurrent save and retains rollback histor
   assert.deepEqual(state.current.site_config, { pages: [{ id: 'newer' }] });
   assert.equal(state.backups.length, 1);
   assert.deepEqual(state.backups[0].site_config, { pages: [{ id: 'current' }] });
+});
+test('explicit restore remains authored without completing the PARIS interview', async () => {
+  const { state, request } = restoreFixture();
+  state.current.site_config.meta = { parisInterviewCompleted: false };
+  state.revision.site_config.meta = { parisInterviewCompleted: true };
+  assert.equal((await request()).status, 200);
+  assert.equal(state.current.site_config.meta.parisInterviewCompleted, false);
+  assert.ok(Number.isFinite(Date.parse(state.current.site_config.meta.customerAuthoredAt)));
+  assert.deepEqual(state.current.site_config.pages, state.revision.site_config.pages);
+});
+test('invalid revision configuration creates no backup or draft mutation', async () => {
+  const { state, request } = restoreFixture();
+  state.revision.site_config = null;
+  assert.equal((await request()).status, 422);
+  assert.equal(state.backups.length, 0);
+  assert.equal(state.updateAttempts, 0);
 });
 test('failed restore writes leave the original draft and its backup intact', async () => {
   const { state, request } = restoreFixture({ updateError: true });

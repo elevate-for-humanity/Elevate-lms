@@ -11,11 +11,11 @@ export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is one reviewed release, not an authorization to execute future SQL.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
-  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: 'dc59036ffa582948de2b6963407e176e6fb3463eda367d10277c4e01d24e12dd' },
+  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: 'd9d5d751f94497e7a8ea46b62eca7dc231cc487bf6fff78cd34a66038f6efcda' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
-export const reviewedFunctionBodies = Object.freeze({"guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
+export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
 export const stateQuery = `select jsonb_build_object(
   'publication_table',to_regclass('public.website_publications') is not null,
@@ -30,6 +30,7 @@ export const stateQuery = `select jsonb_build_object(
   'rpc_security_invoker',(select not p.prosecdef from pg_proc p where oid=to_regprocedure('public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)')),
   'publication_cutover_guard',(select count(*)=2 from pg_trigger where tgrelid='public.user_websites'::regclass and not tgisinternal and tgenabled='O' and tgfoid=to_regprocedure('public.guard_website_publication_cutover()') and tgname in ('guard_website_publication_insert','guard_website_publication_update')) and not exists(select 1 from pg_trigger where tgrelid='public.user_websites'::regclass and not tgisinternal and tgname in ('capture_website_publication_insert','capture_website_publication_update')),
   'publication_functions_match',(select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='${reviewedFunctionBodies.guard_website_publication_cutover}' from pg_proc where oid=to_regprocedure('public.guard_website_publication_cutover()')) and (select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='${reviewedFunctionBodies.save_website_builder_site}' from pg_proc where oid=to_regprocedure('public.save_website_builder_site(uuid,uuid,timestamptz,text,text,jsonb,boolean,text)')),
+  'draft_generation_function_match',(select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='${reviewedFunctionBodies.commit_website_builder_draft}' from pg_proc where oid=to_regprocedure('public.commit_website_builder_draft(uuid,uuid,uuid,timestamptz,text,text,jsonb,text,text,boolean)')),
   'revision_actor_required',(select is_nullable='NO' from information_schema.columns where table_schema='public' and table_name='website_revisions' and column_name='user_id'),
   'barber_discrepancy',(select count(*) from public.programs where id='5ff21fcb-1968-41fd-99d3-37d69a31bd5c' and slug='barber-apprenticeship'
     and price=4980 and tuition=4980 and total_cost=0 and is_free=false and published=true and is_active=true)
@@ -71,7 +72,7 @@ export function validateReviewedDryRun(output, pending) {
 }
 export function validateReviewedSchema(state, missingSnapshots) {
   if (!state || state.publication_table !== true || state.save_function !== true || state.publication_rls !== true ||
-    state.publication_client_access !== false || state.rpc_client_access !== false || state.rpc_security_invoker !== true || state.revision_actor_required !== true || state.publication_cutover_guard !== true || state.publication_functions_match !== true ||
+    state.publication_client_access !== false || state.rpc_client_access !== false || state.rpc_security_invoker !== true || state.revision_actor_required !== true || state.draft_generation_function_match !== true || state.publication_cutover_guard !== true || state.publication_functions_match !== true ||
     Number(state.barber_discrepancy) !== 0 || Number(missingSnapshots) !== 0) {
     throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
   }
@@ -129,13 +130,31 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
     }
     for (const item of pending) await writeFile(join(migrationDir,filename(item)),sources.get(item.version));
-    const dryRun = await cli(['db','push','--dry-run']);
+    // CLI 2.81.3 rejects older unapplied versions unless --include-all is set.
+    // This flag is safe only in this disposable directory: authoritative applied
+    // history plus the exact checksum-pinned missing set, never repository SQL.
+    const outOfOrder = pending.some(item => history.some(row => row.version > item.version));
+    const pushArgs = ['db','push',...(outOfOrder ? ['--include-all'] : [])];
+    const expectedFiles = [...fetched,...pending.map(filename)].sort();
+    const verifyIsolatedFiles = async () => {
+      if (JSON.stringify((await readdir(migrationDir)).sort()) !== JSON.stringify(expectedFiles)) {
+        throw Error('REVIEWED_MIGRATION_ISOLATED_FILES_CHANGED');
+      }
+      for (const item of pending) {
+        if (digest(await readFile(join(migrationDir,filename(item)))) !== item.sha256) {
+          throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
+        }
+      }
+    };
+    await verifyIsolatedFiles();
+    const dryRun = await cli([...pushArgs,'--dry-run']);
     validateReviewedDryRun(dryRun,pending);
     const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
     if (apply && pending.length) {
       await verifyCI();
       if (JSON.stringify(await query(historyQuery)) !== JSON.stringify(history)) throw Error('REVIEWED_MIGRATION_REMOTE_HISTORY_CHANGED');
-      await cli(['db','push']);
+      await verifyIsolatedFiles();
+      await cli(pushArgs);
     }
     if (apply || !pending.length) {
       if (reviewedPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');

@@ -37,7 +37,7 @@ test.describe('Application Flow', () => {
     await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Browser');
     await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('QA');
     await page.getByLabel('Date of Birth', { exact: true }).fill('1990-01-01');
-    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(`e2e-${crypto.randomUUID()}@example.com`);
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(`e2e-${crypto.randomUUID()}@qa.invalid`);
     await page.getByRole('textbox', { name: 'Phone', exact: true }).fill('317-555-1234');
     await page.getByRole('textbox', { name: 'Street Address', exact: true }).fill('100 QA Test Way');
     await page.getByRole('textbox', { name: 'City', exact: true }).fill('Indianapolis');
@@ -59,13 +59,23 @@ test.describe('Application Flow', () => {
     );
     await page.getByRole('button', { name: 'Submit Intake Application' }).click();
     const receipt = await submission;
-    expect(receipt.ok()).toBe(true);
-    expect(await receipt.json()).toMatchObject({
+    const result = await receipt.json();
+    expect(receipt.ok(), `Intake returned HTTP ${receipt.status()}: ${result.error || 'no error detail'}`).toBe(true);
+    expect(result).toMatchObject({
       ok: true,
-      recordType: 'lead',
-      applicationStatus: 'inquiry',
+      id: expect.any(String),
+      referenceNumber: expect.any(String),
+      applicationStatus: 'submitted',
     });
-    await expect(page).toHaveURL(/\/enroll\/hvac-technician(?:[?#].*)?$/);
+    // Intake now persists in applications; it must confirm the saved reference,
+    // rather than diverting an unpaid inquiry to checkout as a CRM-only lead.
+    expect(result.recordType).not.toBe('lead');
+    const nextStep = new URL(result.nextStepUrl, page.url());
+    expect(nextStep.pathname).toBe('/apply/success');
+    expect(nextStep.searchParams.get('ref')).toBe(result.referenceNumber);
+    await expect(page).toHaveURL((url) => url.pathname === '/apply/confirmation' &&
+      url.searchParams.get('ref') === result.referenceNumber &&
+      url.searchParams.get('program') === 'hvac-technician');
   });
 });
 

@@ -59,6 +59,9 @@ export function ResumeBuilder({ initialData, onSave }: ResumeBuilderProps) {
     certifications: initialData?.certifications || [],
   });
 
+  const [isReady, setIsReady] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [skillDraft, setSkillDraft] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -119,49 +122,42 @@ export function ResumeBuilder({ initialData, onSave }: ResumeBuilderProps) {
     doc.save(`${filename}-resume.pdf`);
   };
 
-  // Load existing resume from database
+  // SSR controls stay disabled until React owns the fields and the initial
+  // draft read has settled. Otherwise an early edit can miss hydration or be
+  // replaced by a slower saved-draft response before the learner saves.
   React.useEffect(() => {
+    let cancelled = false;
+    setIsReady(false);
+    setLoadError('');
     const loadResume = async () => {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from('resumes')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (data?.resume_data) {
-        setResumeData(data.resume_data);
+      try {
+        if (!initialData) {
+          const supabase = createClient();
+          const { data: { user }, error: authError } = await supabase.auth.getUser();
+          if (authError) throw authError;
+          if (!user) throw new Error('Sign in again to load your saved resume.');
+          const { data, error } = await supabase
+            .from('resumes')
+            .select('resume_data')
+            .eq('user_id', user.id)
+            .order('updated_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (error) throw error;
+          if (cancelled) return;
+          if (data?.resume_data) setResumeData(data.resume_data);
+        }
+        if (!cancelled) setIsReady(true);
+      } catch (error) {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Your saved resume could not be loaded. Please retry.');
       }
     };
-    if (!initialData) {
-      loadResume();
-    }
-  }, [initialData]);
-
-  // Save resume to database
-  const saveToDatabase = async (data: ResumeData) => {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { error } = await supabase.from('resumes').upsert({
-      user_id: user.id,
-      resume_data: data,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) throw error;
-  };
+    void loadResume();
+    return () => { cancelled = true; };
+  }, [initialData, loadAttempt]);
 
   const handleSave = async () => {
+    if (!isReady || isSaving) return;
     setIsSaving(true);
     setSaveError('');
     try {
@@ -213,6 +209,14 @@ export function ResumeBuilder({ initialData, onSave }: ResumeBuilderProps) {
 
   return (
     <div className="space-y-6">
+      {!isReady && !loadError ? <p role="status">Loading your saved resume…</p> : null}
+      {loadError ? (
+        <div role="alert" className="rounded-xl bg-red-50 p-3 text-red-900">
+          <p>{loadError}</p>
+          <button type="button" className="font-semibold underline" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Retry loading resume</button>
+        </div>
+      ) : null}
+      <fieldset aria-label="Resume editor" aria-busy={!isReady} disabled={!isReady} className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -713,6 +717,7 @@ export function ResumeBuilder({ initialData, onSave }: ResumeBuilderProps) {
           {isSaving ? 'Saving...' : 'Save Resume'}
         </button>
       </div>
+      </fieldset>
     </div>
   );
 }

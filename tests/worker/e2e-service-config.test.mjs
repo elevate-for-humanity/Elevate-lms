@@ -55,6 +55,8 @@ function schemaClient(errors = {}) {
   return { from(table) {
     return { select(columns) {
       assert.ok(columns.includes('id'));
+      if (table === 'applications') for (const field of ['metadata','transfer_hours_claimed','intake_stage','county_of_residence','household_income','family_size','modality_preference']) assert.ok(columns.split(',').includes(field));
+      if (table === 'lesson_progress') for (const field of ['enrollment_id','time_spent_seconds','updated_at']) assert.ok(columns.split(',').includes(field));
       return { async limit(count) {
         assert.equal(count, 0, 'schema preflight must never return applicant documents');
         return { data: [], error: errors[table] || null };
@@ -72,4 +74,13 @@ test('missing document columns fail before the expensive browser run', async () 
 test('missing requirements cannot silently masquerade as an empty checklist', async () => {
   const result = await auditE2EApplicationDocumentSchema(schemaClient({ document_requirements: { code: 'PGRST205' } }));
   assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: document_requirements (PGRST205)'] });
+});
+
+test('missing intake metadata and payload columns fail before provisioning or browsers', async () => {
+  const result = await auditE2EApplicationDocumentSchema(schemaClient({ applications: { code: '42703' } }));
+  assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: applications (42703)'] });
+});
+test('missing canonical completion fields cannot remain a late browser surprise', async () => {
+  const result = await auditE2EApplicationDocumentSchema(schemaClient({ lesson_progress: { code: '42703' } }));
+  assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: lesson_progress (42703)'] });
 });

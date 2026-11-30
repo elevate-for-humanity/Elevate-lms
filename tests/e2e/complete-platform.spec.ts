@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { peerOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
 
 const lmsOrigin = peerOrigin('lms');
 
@@ -128,11 +129,15 @@ test.describe('Complete Platform Verification', () => {
       const password = process.env.E2E_LEARNER_PASSWORD;
       if (!email || !password) throw new Error('The isolated QA learner credentials are required');
       await page.goto(`${lmsOrigin}/login?redirect=%2Flms%2Fdashboard`);
+      await waitForHydratedForm(page.getByLabel('Email address', { exact: true }));
       await page.getByLabel('Email address', { exact: true }).fill(email);
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.locator('button[type="submit"]').click();
       await expect(page).toHaveURL(/\/lms\/dashboard(?:[?#].*)?$/, { timeout: 60_000 });
-      await expect(page.getByText('My Dashboard', { exact: true }).first()).toBeVisible();
+      // The client URL updates before the server-streamed learner dashboard
+      // finishes loading. CI failure evidence already showed this exact content
+      // after the default 5s assertion expired; retain a bounded content check.
+      await expect(page.getByText('My Dashboard', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
     });
 
     test('dashboard loads for the learner', async ({ page }) => {

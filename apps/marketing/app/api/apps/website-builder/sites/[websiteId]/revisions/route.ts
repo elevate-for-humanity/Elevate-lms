@@ -1,5 +1,6 @@
 import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
+import { markWebsiteDraftAuthored } from '@/lib/website-builder/draft-authorship';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -80,6 +81,9 @@ export async function POST(
 
   if (revisionError) return NextResponse.json({ error: revisionError.message }, { status: 500 });
   if (!revision) return NextResponse.json({ error: 'Revision not found' }, { status: 404 });
+  if (!revision.site_config || typeof revision.site_config !== 'object' || Array.isArray(revision.site_config)) {
+    return NextResponse.json({ error: 'This revision does not contain an editable website configuration.' }, { status: 422 });
+  }
 
   const { data: backup, error: backupError } = await auth.supabase.from('website_revisions').insert({
     website_id: websiteId,
@@ -101,7 +105,7 @@ export async function POST(
     .update({
       site_name: revision.site_name,
       subdomain: revision.subdomain,
-      site_config: revision.site_config,
+      site_config: markWebsiteDraftAuthored(revision.site_config, auth.site.site_config),
       updated_at: new Date().toISOString(),
     })
     .eq('id', websiteId);

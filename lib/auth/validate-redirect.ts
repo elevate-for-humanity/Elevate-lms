@@ -1,3 +1,5 @@
+import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 
@@ -68,6 +70,10 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (!url || typeof url !== 'string') return fallback;
 
   const trimmed = url.trim();
+
+  // The configured Marketing checklist also works across isolated local app ports.
+  const learnerReturn = learnerOnboardingReturn(trimmed, siteUrls.site, siteUrls.lms);
+  if (/^https?:\/\//.test(trimmed) && learnerReturn) return learnerReturn;
 
   // Allow trusted cross-origin redirects (e.g. admin domain after LMS login)
   if (trimmed.startsWith('https://')) {

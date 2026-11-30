@@ -65,14 +65,18 @@ export function ResumeBuilderPage({
             resume_data: resumeData,
             updated_at: new Date().toISOString(),
           };
-          const { error } = existing
-            ? await supabase
+          const write = existing
+            ? supabase
                 .from('resumes')
                 .update(payload)
                 .eq('id', existing.id)
                 .eq('user_id', user.id)
-            : await supabase.from('resumes').insert(payload);
+            : supabase.from('resumes').insert(payload);
+          const { data: saved, error } = await write.select('id,user_id').maybeSingle();
           if (error) throw error;
+          if (!saved?.id || saved.user_id !== user.id || (existing && saved.id !== existing.id)) {
+            throw new Error('Your resume save could not be confirmed. Your draft is still here; please retry.');
+          }
           setMessage('Resume saved. Your skills and credentials will inform your career feed.');
           router.refresh();
         }}

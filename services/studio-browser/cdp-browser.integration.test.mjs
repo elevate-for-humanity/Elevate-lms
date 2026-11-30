@@ -107,7 +107,7 @@ test(
     });
     browser = await launchBrowser({ executablePath, egressFactory:fixtureEgressFactory([origin,crossOrigin]), headless: true, args: ['--no-sandbox'] });
     const runtimeErrors = [];
-    browser.on('runtimeerror', (error) => runtimeErrors.push(error.message));
+    browser.on('runtimeerror', (error) => runtimeErrors.push(error.message + (error.method ? ': ' + error.method : '')));
     const context = await browser.newContext();
     const page = await context.newPage();
     page.on('pageerror', (error) => t.diagnostic(error.message));

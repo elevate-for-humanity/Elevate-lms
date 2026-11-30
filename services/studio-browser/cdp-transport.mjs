@@ -80,6 +80,7 @@ export class PipeConnection extends EventEmitter {
           // Browser error strings can include page content, URLs, or credentials.
           const error = new Error(`CDP command failed (${message.error.code ?? 'unknown'})`);
           error.code = message.error.code;
+          error.method = item.method;
           item.reject(error);
         } else item.resolve(message.result || {});
       } else if (typeof message.method === 'string') this.emit('event', message);

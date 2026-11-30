@@ -11,6 +11,21 @@ import { startWorkspaceTrial } from '@/lib/workspace/start-workspace-trial';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { aiChat } from '@/lib/ai/ai-service';
 import { logger } from '@/lib/logger';
+import { isUntouchedProvisionedWebsite, markWebsiteDraftAuthored } from '@/lib/website-builder/draft-authorship';
+import { bridgeLegacyPatchIntoComposition } from '@/lib/tenant/legacy-composition-bridge';
+import type { TenantSiteConfig } from '@/lib/tenant/site-types';
+
+// PostgreSQL owns this write token and can advance it by one microsecond even
+// when the application clock is behind. Do not round its revision to JS millis.
+function databaseRevisionMicros(value: unknown): bigint | null {
+  if (typeof value !== 'string') return null;
+  const match = value.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})$/);
+  if (!match) return null;
+  const wholeSeconds = Date.parse(`${match[1]}${match[3]}`);
+  return Number.isFinite(wholeSeconds)
+    ? BigInt(wholeSeconds) * 1000n + BigInt((match[2] ?? '').padEnd(6, '0'))
+    : null;
+}
 
 type LaunchBody = {
   organizationName: string;
@@ -58,43 +73,61 @@ async function _POST(request: NextRequest) {
     let aiSiteEnhanced = false;
     if (body.businessDescription?.trim()) {
       try {
-        const result = await aiChat({
-          model: 'gpt-4.1-mini',
-          messages: [
-            { role: 'system', content: 'You write concise marketing homepage copy for workforce training businesses. Return JSON: {"heroTitle","heroSubtitle","aboutParagraph","services":[{"title","description"}]}' },
-            { role: 'user', content: `Business: ${organizationName}. Industry: ${body.industry ?? 'training'}. Description: ${body.businessDescription}` },
-          ],
-          temperature: 0.6,
-          maxTokens: 800,
-        });
-
-        const raw = result.content ?? '';
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]) as Record<string, unknown>;
-          const adminDb = await requireAdminClient();
-          const { data: site } = await adminDb
-            .from('user_websites')
-            .select('id, site_config')
-            .eq('organization_id', trial.organizationId)
-            .order('updated_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          if (site?.id) {
-            const cfg = site.site_config && typeof site.site_config === 'object' ? { ...(site.site_config as object) } : {};
-            await adminDb
-              .from('user_websites')
-              .update({
-                site_config: {
-                  ...cfg,
-                  homepage: { heroTitle: parsed.heroTitle, heroSubtitle: parsed.heroSubtitle, aboutParagraph: parsed.aboutParagraph },
-                  services: parsed.services,
-                  aiGenerated: true,
-                },
-                updated_at: new Date().toISOString(),
-              } as Record<string, unknown>)
-              .eq('id', site.id);
-            aiSiteEnhanced = true;
+        const adminDb = await requireAdminClient();
+        const editor = new URL(access.builderUrl, 'https://www.elevateforhumanity.org');
+        const websiteId = editor.pathname.match(/^\/apps\/website-builder\/edit\/([^/]+)$/)?.[1];
+        const { data: site, error: siteError } = websiteId
+          ? await adminDb.from('user_websites')
+              .select('id,user_id,organization_id,site_name,is_published,status,site_config,updated_at')
+              .eq('id', decodeURIComponent(websiteId))
+              .eq('organization_id', trial.organizationId)
+              .eq('user_id', access.userId)
+              .maybeSingle()
+          : { data: null, error: null };
+        // Recovery may return a published website or an unfinished interview
+        // with real customer edits. Neither permits implicit template authoring.
+        if (!siteError && site?.id && site.user_id === access.userId &&
+            site.organization_id === trial.organizationId && site.status === 'draft' &&
+            isUntouchedProvisionedWebsite(site)) {
+          const result = await aiChat({
+            providerPolicy: 'owned-only',
+            messages: [
+              { role: 'system', content: 'You write concise marketing homepage copy for workforce training businesses. Return JSON: {"heroTitle","heroSubtitle","aboutParagraph","services":[{"title","description"}]}' },
+              { role: 'user', content: `Business: ${organizationName}. Industry: ${body.industry ?? 'training'}. Description: ${body.businessDescription}` },
+            ],
+            temperature: 0.6,
+            maxTokens: 800,
+          });
+          const jsonMatch = (result.content ?? '').match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]) as Record<string, unknown>;
+            if (typeof parsed.heroTitle !== 'string' || typeof parsed.heroSubtitle !== 'string' ||
+                typeof parsed.aboutParagraph !== 'string' || !Array.isArray(parsed.services) ||
+                !parsed.services.every((service) => service && typeof service === 'object' &&
+                  !Array.isArray(service) && typeof service.title === 'string' && typeof service.description === 'string')) {
+              throw new Error('Homepage copy response was incomplete.');
+            }
+            const services = parsed.services.map((service) => ({ title: service.title, description: service.description }));
+            const cfg = site.site_config as TenantSiteConfig;
+            const homepage = { ...cfg.homepage, heroTitle: parsed.heroTitle, heroSubtitle: parsed.heroSubtitle, aboutParagraph: parsed.aboutParagraph };
+            const patch = { homepage };
+            const config = markWebsiteDraftAuthored(bridgeLegacyPatchIntoComposition({
+              ...cfg, homepage, services, aiGenerated: true,
+            } as TenantSiteConfig, patch, cfg), cfg);
+            let update = adminDb.from('user_websites').update({ site_config: config })
+              .eq('id', site.id).eq('organization_id', trial.organizationId).eq('user_id', access.userId)
+              .eq('is_published', false).eq('status', 'draft');
+            // AI generation may take seconds. Preserve every intervening save,
+            // ownership transfer, organization move or publication change.
+            update = site.updated_at == null ? update.is('updated_at', null) : update.eq('updated_at', site.updated_at);
+            const { data: saved, error: saveError } = await update
+              .select('id,user_id,organization_id,is_published,status,updated_at').maybeSingle();
+            const savedRevision = databaseRevisionMicros(saved?.updated_at);
+            const previousRevision = databaseRevisionMicros(site.updated_at);
+            aiSiteEnhanced = !saveError && saved?.id === site.id && saved.user_id === access.userId &&
+              saved.organization_id === trial.organizationId && saved.is_published === false &&
+              saved.status === 'draft' && savedRevision !== null &&
+              (site.updated_at == null || (previousRevision !== null && savedRevision > previousRevision));
           }
         }
       } catch (error) {

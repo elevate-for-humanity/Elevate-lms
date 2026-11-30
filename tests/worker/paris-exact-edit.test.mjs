@@ -18,3 +18,22 @@ test('rejects missing and empty source anchors',()=>{
 test('allows exact deletion and preserves surrounding bytes',()=>{
   assert.deepEqual(applyExactRepairEdit('a\r\nOLD\r\nb','OLD',''),{ok:true,content:'a\r\n\r\nb'});
 });
+
+test('rejects an anchor that matches only half of a Unicode character',()=>{
+  for (const half of ['\uD83D','\uDE00'])
+    assert.deepEqual(applyExactRepairEdit('before 😀 after',half,'x'),
+      {ok:false,reason:'INVALID_EXACT_EDIT'});
+});
+test('rejects malformed Unicode before a UTF-8 commit can silently alter it',()=>{
+  for (const malformed of ['\uD800','\uDC00','a\uD800b']) {
+    assert.deepEqual(applyExactRepairEdit('before OLD after','OLD',malformed),
+      {ok:false,reason:'INVALID_EXACT_EDIT'});
+    assert.deepEqual(applyExactRepairEdit(malformed+' OLD','OLD','new'),
+      {ok:false,reason:'INVALID_EXACT_EDIT'});
+  }
+});
+test('preserves complete supplementary Unicode characters through UTF-8 encoding',()=>{
+  const edit=applyExactRepairEdit('a😀b','😀','🚀');
+  assert.deepEqual(edit,{ok:true,content:'a🚀b'});
+  assert.equal(Buffer.from(edit.content,'utf8').toString('utf8'),edit.content);
+});

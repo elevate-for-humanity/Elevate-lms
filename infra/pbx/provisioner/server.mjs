@@ -508,8 +508,11 @@ export function createProvisioner(config, dependencies = {}) {
     }
     const status = parseContacts(await command(`pjsip show aor ${record.endpointId}`), record.endpointId);
     const plan = await command(`dialplan show ${record.extension}@elevate-pwa-extensions`);
+    // With call wake rendered, the contact lookup lives in the scan subroutine.
+    const dialPlan = plan.includes(`Gosub(${SCAN_CONTEXT},`)
+      ? await command(`dialplan show ${record.extension}@${SCAN_CONTEXT}`) : plan;
     if (!plan.includes('elevate-pwa-extensions') ||
-        (!['offline', 'do_not_disturb'].includes(record.ringMode) && !plan.includes('PJSIP_DIAL_CONTACTS(' + record.endpointId + ')')) ||
+        (!['offline', 'do_not_disturb'].includes(record.ringMode) && !dialPlan.includes('PJSIP_DIAL_CONTACTS(' + record.endpointId + ')')) ||
         /no such|not exist/i.test(plan)) throw new ProvisioningError('asterisk_dialplan_unverified');
     return status;
   }

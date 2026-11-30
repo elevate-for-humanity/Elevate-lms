@@ -87,7 +87,12 @@ async function fixture(t, options = {}) {
       if (cmd === 'module reload res_pjsip.so' || cmd === 'dialplan reload') { reloads++; return 'Reloaded'; }
       if (cmd.startsWith('dialplan show')) {
         if (cmd === 'dialplan show 0@elevate-pwa-extensions' && operatorMissing) return 'No such extension';
-        return readFile(path.join(root, 'current','extensions.conf'), 'utf8');
+        const conf = await readFile(path.join(root, 'current','extensions.conf'), 'utf8');
+        const context = cmd.split('@').pop();
+        const start = conf.indexOf(`[${context}]`);
+        if (start < 0) return `There is no existence of '${context}' context`;
+        const next = conf.indexOf('\n[', start + 1);
+        return conf.slice(start, next < 0 ? undefined : next);
       }
       const cfg = await readFile(path.join(root, 'current', 'pjsip.conf'), 'utf8').catch(() => '');
       const requested = cmd.split(' ').pop();

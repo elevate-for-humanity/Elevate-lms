@@ -232,6 +232,7 @@ jobs:
           node --test scripts/gcp/phone-runtime-handoff.test.mjs
           node --test scripts/test-public-revision-activation.mjs scripts/gcp/deploy-health-retry.node.test.mjs
           node --test scripts/gcp/require-marketing-reader.test.mjs scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-reviewed-schema-release.test.mjs
+          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs scripts/supabase/verify-reviewed-publication-qa.test.mjs
           node --test scripts/test-studio-workflow-inspection.mjs
           node --test scripts/gcp/prune-web-release-requests.test.mjs
           node --test scripts/validation/tenant-isolation-proof.test.mjs

@@ -58,6 +58,25 @@ test('cleanup rejects repeated pages and unrelated malformed pagination', async 
   await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/incomplete Auth inventory/);
 });
 
+test('cleanup verifies exact-run identities across an inventory beyond the former 250-page cap', async () => {
+  const x = sample();
+  // 26,000 unrelated users push the journaled fixtures onto page 261 at
+  // the scan's page size of 100. The former inline cap stopped at page
+  // 250 and failed cleanup closed even though every identity was valid.
+  const fillers = Array.from({length:26000}, (_,i) => ({id:`filler-${i}`,email:`filler-${i}@qa.invalid`}));
+  const users = [...fillers,...x.users];
+  const pages = [];
+  const db = {auth:{admin:{async listUsers({page,perPage}) {
+    pages.push(page);
+    return {data:{users:users.slice((page-1)*perPage,page*perPage),nextPage:users.length>page*perPage?page+1:null,total:users.length}};
+  }}}};
+  assert.equal((await verifyLearnerHolderReceipt({db,state:x.state,runId})).length,6);
+  assert.equal(pages.at(-1),261);
+  // A mismatched identity on the final page still fails closed.
+  x.users[0].app_metadata.qa_run_id='someone-else';
+  await assert.rejects(()=>verifyLearnerHolderReceipt({db,state:x.state,runId}),/unjournaled or mismatched/);
+});
+
 test('the shared upstream pagination guard retains complete scans and rejects malformed continuity',()=>{
  const data=(length,nextPage)=>({users:Array.from({length},(_,i)=>({id:'row-'+i})),nextPage});
  for(const [page,hint] of [[1,2],[9,10],[9,1],[19,2],[99,1],[10,null]])
@@ -68,3 +87,4 @@ test('the shared upstream pagination guard retains complete scans and rejects ma
   assert.throws(()=>validateQaAuthInventoryPage(data(100,hint),page,100,new Set()),/invalid Auth pagination/);
  assert.throws(()=>validateQaAuthInventoryPage(data(101,null),1,100,new Set()),/inventory page size/);
 });
+

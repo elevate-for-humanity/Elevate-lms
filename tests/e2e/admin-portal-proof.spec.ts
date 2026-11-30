@@ -46,12 +46,21 @@ function isLifecycleQaEmail(email?: string | null): boolean {
   );
 }
 
+const LIFECYCLE_QA_PAGE_SIZE = 1000;
+// Safety bound only: enumeration always runs until the inventory is
+// exhausted (a short page). At 1,000 users per page this covers one
+// million Auth rows, so preflight cleanup no longer fails just because
+// unrelated accumulated rows (soft-deleted fixtures from every suite)
+// pushed the QA project's inventory past a small page cap.
+const LIFECYCLE_QA_MAX_PAGES = 1000;
+
 async function listLifecycleQaAuthUsers(client = db()) {
   const matches: Array<{ id: string; email?: string }> = [];
-  // The shared isolated QA project accumulates fixture users across runs;
-  // the bound only stops a malfunctioning endpoint from paging forever.
-  for (let page = 1; page <= 1000; page += 1) {
-    const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 });
+  for (let page = 1; page <= LIFECYCLE_QA_MAX_PAGES; page += 1) {
+    const { data, error } = await client.auth.admin.listUsers({
+      page,
+      perPage: LIFECYCLE_QA_PAGE_SIZE,
+    });
     if (error) throw new Error(`Failed to list isolated QA Auth users: ${error.message}`);
     const users = data?.users ?? [];
     matches.push(
@@ -59,7 +68,7 @@ async function listLifecycleQaAuthUsers(client = db()) {
         .filter((user) => isLifecycleQaEmail(user.email))
         .map((user) => ({ id: user.id, email: user.email })),
     );
-    if (users.length < 1000) return matches;
+    if (users.length < LIFECYCLE_QA_PAGE_SIZE) return matches;
   }
   throw new Error('Isolated QA Auth cleanup exceeded its bounded pagination limit');
 }
@@ -449,3 +458,4 @@ test.describe('Admin Portal — Production Proof', () => {
     }
   });
 });
+

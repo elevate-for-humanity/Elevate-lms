@@ -31,3 +31,17 @@ test('compiler evidence still redacts credentials and stays within its budget', 
   assert.ok(evidence.length <= 3600);
   assert.match(evidence, /Process completed with exit code 1/);
 });
+
+test('later echoed diagnostics cannot displace the first failure evidence', () => {
+  const echoes = Array.from({length:10}, (_, i) => stamp+`sample fixture ${i}: lib/fixture-${i}.ts(1,1): error TS9999: echoed sample`);
+  const log = [
+    stamp+`${source}(12,7): error TS2322: Type mismatch`,
+    stamp+'##[error]Process completed with exit code 1.',
+    ...cleanup,
+    ...echoes,
+    stamp+'##[error]Process completed with exit code 1.',
+  ].join('\n');
+  const evidence = failedWorkflowLogExcerpt(log);
+  assert.match(evidence, /error TS2322/);
+  assert.deepEqual(workflowLogSourcePaths(evidence, tree), [source]);
+});

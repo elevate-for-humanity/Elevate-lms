@@ -48,7 +48,9 @@ function isLifecycleQaEmail(email?: string | null): boolean {
 
 async function listLifecycleQaAuthUsers(client = db()) {
   const matches: Array<{ id: string; email?: string }> = [];
-  for (let page = 1; page <= 20; page += 1) {
+  // The shared isolated QA project accumulates fixture users across runs;
+  // the bound only stops a malfunctioning endpoint from paging forever.
+  for (let page = 1; page <= 1000; page += 1) {
     const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw new Error(`Failed to list isolated QA Auth users: ${error.message}`);
     const users = data?.users ?? [];

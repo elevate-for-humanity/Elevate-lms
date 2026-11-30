@@ -3,6 +3,7 @@ import { expect, it, vi, afterEach } from 'vitest';
 import {
   normalizeAlertSettings,
   alertKind,
+  alertPresentation,
   ALERT_PHRASES,
   DEFAULT_PWA_ALERTS,
 } from '@/lib/notifications/pwa-alert-settings';
@@ -16,6 +17,21 @@ it('validates sound choices, booleans and safe activity thresholds', () => {
     sound: 'voice',
     enabled: true,
     volume: 0,
+  });
+});
+it('keeps non-email alerts on their fixed phrases regardless of email metadata', () => {
+  const notification = { metadata: { subject: 'EPA application', preview: 'Full message text' } };
+  expect(alertPresentation(notification, 'voicemail')).toEqual({
+    title: 'PARIS · Elevate',
+    body: ALERT_PHRASES.voicemail,
+  });
+  expect(alertPresentation(notification, 'call')).toEqual({
+    title: 'PARIS · Elevate',
+    body: ALERT_PHRASES.call,
+  });
+  expect(alertPresentation(notification, 'missed_call')).toEqual({
+    title: 'PARIS · Elevate',
+    body: ALERT_PHRASES.missed_call,
   });
 });
 it('announces recorded activity and inbox events, not arbitrary notification text', () => {

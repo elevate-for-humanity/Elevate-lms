@@ -133,6 +133,7 @@ export async function processInterofficeOutbox(limit = 20) {
         recipient: row.recipient_email,
         subject: row.subject,
         status: result.success ? 'sent' : 'failed',
+        preview: row.body,
       });
     await db
       .from('communication_email_threads')

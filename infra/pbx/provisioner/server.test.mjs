@@ -349,7 +349,7 @@ test('wake rendering wakes the owner on every call, waits bounded when empty, an
   const plan = config.dialplan;
   assert.ok(plan.includes('exten => 0,1,Gosub(elevate-pwa-extensions,101,1)'), 'operator stub still routes to the subroutine');
   assert.ok(plan.includes(' same => n,Set(WAKE_TRIES=0)'));
-  assert.ok(plan.includes(' same => n(scan),Set(PWA_CONTACTS=)'));
+  assert.ok(plan.includes(' same => n(scan),Gosub(elevate-pwa-scan,${EXTEN},1)'));
   assert.equal(plan.split('System(').length - 1, 1, 'exactly one wake hook per extension subroutine');
   assert.ok(plan.includes(`Authorization: Bearer ${wakeToken}`));
   assert.ok(plan.includes('https://admin.elevateforhumanity.org/api/internal/phone/call-alert'));
@@ -365,14 +365,22 @@ test('wake rendering wakes the owner on every call, waits bounded when empty, an
   const hook = plan.indexOf('call-alert');
   const wait = plan.indexOf('(wakewait),Wait(2)');
   const dial = plan.indexOf('(dial),Dial(');
-  assert.ok(hook > -1 && hook < plan.indexOf('(scan),Set(PWA_CONTACTS=)'), 'a registered device never suppresses the wake');
+  assert.ok(hook > -1 && hook < plan.indexOf('(scan),Gosub('), 'a registered device never suppresses the wake');
   assert.ok(hook < dialBranch && dialBranch < wait && wait < dial, 'a first-scan contact dials at once; an empty scan waits');
   assert.ok(plan.indexOf(' same => n,Goto(unavailable)') > wait, 'window expiry falls through to unavailable');
+  const seen = `PWA_SEEN_${endpoint.replace(/[^A-Za-z0-9]/g, '_')}`;
+  const scan = plan.slice(plan.indexOf('[elevate-pwa-scan]'), plan.indexOf('[elevate-pwa-late]'));
+  assert.ok(scan.includes(`Set(_${seen}=`), 'scans flag found endpoints by endpoint id, not position');
+  assert.doesNotMatch(scan, /Wait\(|Dial\(/, 'device-dependent scans never block, so a reload cannot shift a waiting call');
   const late = plan.slice(plan.indexOf('[elevate-pwa-late]'));
-  assert.ok(plan.includes('[elevate-pwa-late]') && late.includes('exten => 101,1,Set(LATE_TRIES=0)'));
-  assert.ok(late.includes('"${PWA_SEEN_101_0}"!="1"'), 'late leg only rings devices absent when Dial started');
+  assert.ok(late.includes('exten => 101,1,Set(LATE_TRIES=0)'));
+  assert.ok(late.includes(`"\${${seen}}"!="1"`), 'late leg only rings devices absent when Dial started');
   assert.ok(late.includes(' same => n,GotoIf($[${LATE_TRIES}<10]?scan)'), 'late scanning is bounded by the ring time');
   assert.ok(late.includes(' same => n(dial),Dial(${LATE_CONTACTS},20)'));
+  const subroutine = (config) => config.dialplan.slice(config.dialplan.indexOf('[elevate-pwa-extensions]'), config.dialplan.indexOf('[elevate-pwa-scan]'));
+  const second = { ...record, deviceId: 'asterisk_second_device', endpointId: endpointFor({ ...identity, deviceId: 'asterisk_second_device' }) };
+  assert.equal(subroutine(renderConfiguration([record, second], { callAlertToken: wakeToken })), subroutine(config),
+    'enrolling another device leaves the blocking subroutine byte-identical');
 });
 
 test('an unembeddable wake token renders the legacy subroutine instead of an injectable hook', () => {

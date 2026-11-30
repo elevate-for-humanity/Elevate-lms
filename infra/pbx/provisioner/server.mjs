@@ -22,7 +22,10 @@ const CALL_ALERT_URL = 'https://admin.elevateforhumanity.org/api/internal/phone/
 // falls through to the existing unavailable/voicemail path.
 const WAKE_WAIT_SECONDS = 2;
 const WAKE_MAX_TRIES = 6;
+const SCAN_CONTEXT = 'elevate-pwa-scan';
 const LATE_CONTEXT = 'elevate-pwa-late';
+const LATE_SCAN_CONTEXT = 'elevate-pwa-late-scan';
+const seenVariable = (endpointId) => `PWA_SEEN_${endpointId.replace(/[^A-Za-z0-9]/g, '_')}`;
 // The wake hook embeds the provisioning token in a generated config file
 // (0640, alongside the SIP credentials it already holds). Only a token free
 // of shell- and dialplan-significant characters may be embedded; anything
@@ -128,7 +131,9 @@ export function renderConfiguration(records, options = {}) {
       `\n[${id}]`, 'type=aor', 'max_contacts=1', 'remove_existing=yes', 'default_expiration=120',
       'minimum_expiration=60', 'maximum_expiration=300', 'qualify_frequency=30', 'qualify_timeout=3.0');
   }
+  const scans = [];
   const lateJoin = [];
+  const lateScans = [];
   const renderedExtensions = [...new Set([...extensionOwners.keys(), ...policyByExtension.keys()])].sort();
   for (const extension of renderedExtensions) {
     const devices = records.filter(record => record.extension === extension);
@@ -184,18 +189,13 @@ export function renderConfiguration(records, options = {}) {
       ' same => n,ExecIf($[${REGEX("^[0-9]+$" ${WAKE_CALLER})} = 1 & ${LEN(${WAKE_CALLER})} = 10]?Set(WAKE_CALLER=+1${WAKE_CALLER}))',
       ' same => n,ExecIf($[${REGEX("^\\+[1-9][0-9]+$" ${WAKE_CALLER})} != 1 & ${REGEX("^[0-9]+$" ${WAKE_CALLER})} != 1]?Set(WAKE_CALLER=unknown))',
       ` same => n,System((curl -s -m 2 -o /dev/null -X POST -H 'Authorization: Bearer ${callAlertToken}' -H 'Content-Type: application/json' -d ${wakePayload} ${CALL_ALERT_URL} || wget -q -O /dev/null --header='Authorization: Bearer ${callAlertToken}' --header='Content-Type: application/json' --post-data=${wakePayload} ${CALL_ALERT_URL}) >/dev/null 2>&1 &)`,
-      ' same => n(scan),Set(PWA_CONTACTS=)');
-    // Each scan records which devices it found, so the late-join leg below
-    // rings only devices that register after Dial started.
-    devices.forEach((record, index) => {
-      dialplan.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
-        ` same => n,ExecIf($[\${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
-        ` same => n,Set(_PWA_SEEN_${extension}_${index}=\${IF($[\${LEN(\${PWA_DEVICE_CONTACTS})}>0]?1:0)})`,
-        ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_CONTACTS}${IF($[${LEN(${PWA_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
-    });
-    // Empty scan: Ringing() gives the caller ringback while the window waits
-    // for the woken device to register; a contact appearing mid-window joins
-    // the very next scan.
+      ` same => n(scan),Gosub(${SCAN_CONTEXT},\${EXTEN},1)`);
+    // Device records change on every enrollment and reload the dialplan while
+    // calls are in progress. The blocking steps (Wait, Dial) therefore live in
+    // this fixed-shape block and the device-dependent scans in their own
+    // non-blocking subroutines, so a reload never shifts the priority an
+    // in-progress call resumes at. Empty scan: Ringing() gives the caller
+    // ringback while the window waits for the woken device to register.
     dialplan.push(
       ' same => n,GotoIf($[${LEN(${PWA_CONTACTS})}>0]?dial)',
       ' same => n,Ringing()',
@@ -208,24 +208,38 @@ export function renderConfiguration(records, options = {}) {
         : ' same => n(dial),NoOp(No device records to late-join)',
       ` same => n,Dial(\${PWA_CONTACTS},${policy.ringSeconds})`,
       ' same => n,Return()', ' same => n(unavailable),Set(DIALSTATUS=CHANUNAVAIL)', ' same => n,Return()');
+    // Each scan flags the endpoints it found (by endpoint, not position, so a
+    // re-enrolled device reordered by a reload is still recognized), and the
+    // late-join leg rings only endpoints absent when Dial started.
+    scans.push(`exten => ${extension},1,NoOp(Scan device contacts)`, ' same => n,Set(PWA_CONTACTS=)');
+    for (const record of devices) {
+      scans.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
+        ` same => n,ExecIf($[\${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
+        ` same => n,Set(_${seenVariable(record.endpointId)}=\${IF($[\${LEN(\${PWA_DEVICE_CONTACTS})}>0]?1:0)})`,
+        ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_CONTACTS}${IF($[${LEN(${PWA_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
+    }
+    scans.push(' same => n,Return()');
     if (!devices.length) continue;
     // Late-join leg: rings alongside the registered devices and keeps
     // scanning for devices that were not registered when Dial started (the
-    // woken phone). The outer Dial's timeout bounds it; when another device
-    // answers, Dial hangs this leg up.
-    lateJoin.push(`exten => ${extension},1,Set(LATE_TRIES=0)`, ` same => n(scan),Wait(${WAKE_WAIT_SECONDS})`, ' same => n,Set(LATE_CONTACTS=)');
-    devices.forEach((record, index) => {
-      lateJoin.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
-        ` same => n,ExecIf($["\${PWA_SEEN_${extension}_${index}}"!="1" & \${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
-        ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(LATE_CONTACTS=${LATE_CONTACTS}${IF($[${LEN(${LATE_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
-    });
-    lateJoin.push(
+    // woken phone). Its scan count is bounded by the ring time, and when
+    // another device answers, Dial hangs this leg up.
+    lateJoin.push(`exten => ${extension},1,Set(LATE_TRIES=0)`,
+      ` same => n(scan),Wait(${WAKE_WAIT_SECONDS})`,
+      ` same => n,Gosub(${LATE_SCAN_CONTEXT},\${EXTEN},1)`,
       ' same => n,GotoIf($[${LEN(${LATE_CONTACTS})}>0]?dial)',
       ' same => n,Set(LATE_TRIES=$[${LATE_TRIES}+1])',
       ` same => n,GotoIf($[\${LATE_TRIES}<${Math.ceil(policy.ringSeconds / WAKE_WAIT_SECONDS)}]?scan)`,
       ' same => n,Hangup()',
       ` same => n(dial),Dial(\${LATE_CONTACTS},${policy.ringSeconds})`,
       ' same => n,Hangup()');
+    lateScans.push(`exten => ${extension},1,Set(LATE_CONTACTS=)`);
+    for (const record of devices) {
+      lateScans.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
+        ` same => n,ExecIf($["\${${seenVariable(record.endpointId)}}"!="1" & \${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
+        ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(LATE_CONTACTS=${LATE_CONTACTS}${IF($[${LEN(${LATE_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
+    }
+    lateScans.push(' same => n,Return()');
   }
   const rendered = new Set(renderedExtensions);
   const adminExtension = records[0]?.adminExtension || policies[0]?.adminExtension;
@@ -238,7 +252,8 @@ export function renderConfiguration(records, options = {}) {
   if (!rendered.has('0') && !(adminExtension && rendered.has(adminExtension))) {
     dialplan.push('exten => 0,1,Set(PWA_CONTACTS=)', ' same => n,Set(DIALSTATUS=CHANUNAVAIL)', ' same => n,Return()');
   }
-  if (lateJoin.length) dialplan.push(`[${LATE_CONTEXT}]`, ...lateJoin);
+  if (scans.length) dialplan.push(`[${SCAN_CONTEXT}]`, ...scans);
+  if (lateJoin.length) dialplan.push(`[${LATE_CONTEXT}]`, ...lateJoin, `[${LATE_SCAN_CONTEXT}]`, ...lateScans);
   return { pjsip: `${pjsip.join('\n')}\n`, dialplan: `${dialplan.join('\n')}\n` };
 }
 

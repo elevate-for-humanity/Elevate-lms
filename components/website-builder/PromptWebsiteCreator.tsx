@@ -1,8 +1,13 @@
 'use client';
 
+import { readGenerationResponse } from '@/lib/website-builder/read-generation-response';
+
 import { useState } from 'react';
 import { WebsiteDesignPicker } from './WebsiteDesignPicker';
-import { DEFAULT_WEBSITE_DESIGN, type WebsiteDesignChoices } from '@/lib/website-builder/design-choices';
+import {
+  DEFAULT_WEBSITE_DESIGN,
+  type WebsiteDesignChoices,
+} from '@/lib/website-builder/design-choices';
 
 /** One brief feeds the same validated, persisted production generator as the interview. */
 export function PromptWebsiteCreator() {
@@ -20,10 +25,15 @@ export function PromptWebsiteCreator() {
     try {
       const response = await fetch('/api/apps/website-builder/ai-generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessName: businessName.trim(), brief: brief.trim(), designDirection: preferences.template, designPreferences: preferences }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+        body: JSON.stringify({
+          businessName: businessName.trim(),
+          brief: brief.trim(),
+          designDirection: preferences.template,
+          designPreferences: preferences,
+        }),
       });
-      const data = await response.json();
+      const data = await readGenerationResponse(response);
       if (!response.ok) throw new Error(data.error || 'Your website could not be generated.');
       if (
         !data.website?.id ||

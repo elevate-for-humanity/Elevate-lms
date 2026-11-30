@@ -110,6 +110,7 @@ export type AITaskContext = {
 };
 
 export type AITaskInput = {
+  signal?: AbortSignal;
   task: AITask;
   prompt: string;
   context?: AITaskContext;
@@ -423,6 +424,7 @@ async function runAITaskInternal(input: AITaskInput): Promise<AITaskResult> {
       // `elevate-local`); it only matters for non-owned providers, which
       // code_repair never reaches.
       result = await aiChat({
+        signal: input.signal,
         model: FULL_MODEL_TASKS.includes(task) ? 'gpt-4.1' : 'gpt-4.1-mini',
         messages,
         temperature: temperature ?? params.temperature,

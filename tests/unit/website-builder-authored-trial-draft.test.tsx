@@ -115,3 +115,31 @@ describe('authored trial drafts survive dashboard and generation', () => {
     expect(state.charges).toBe(0); expect(state.sites[0].site_config.homepage.heroTitle).toBe('Customer-written heading');
   });
 });
+
+
+it('does not commit or charge after inference returns for a cancelled request', async () => {
+  const controller = new AbortController();
+  state.duringGeneration = async () => { controller.abort(); };
+  const req = new NextRequest('https://example.com/api/apps/website-builder/ai-generate', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(brief), signal: controller.signal,
+  });
+  await expect(generate(req)).rejects.toThrow();
+  expect(state.rpc).not.toHaveBeenCalled();
+  expect(state.charges).toBe(0);
+});
+
+it('streams the real committed result while retaining the authored draft', async () => {
+  state.plan = 'professional';
+  await explicitSave();
+  const req = new NextRequest('https://example.com/api/apps/website-builder/ai-generate', {
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
+    body: JSON.stringify(brief),
+  });
+  const response = await generate(req);
+  const frames = (await response.text()).trim().split('\n').map(line => JSON.parse(line));
+  expect(frames[0]).toEqual({ type: 'progress' });
+  expect(frames.at(-1)).toMatchObject({ type: 'result', status: 201, body: { generated: true, website: { id: 'new-website' } } });
+  expect(state.charges).toBe(60);
+  expect(state.sites[0].site_config.homepage.heroTitle).toBe('Customer-written heading');
+});

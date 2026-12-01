@@ -34,6 +34,8 @@ import {
   systemVoicemailGreetingSlot,
 } from '@/lib/phone/voicemail-greeting';
 import { derivePhoneDevicePresence } from '@/lib/phone/availability';
+import { evaluateForwardingGateStatus } from '@/lib/phone/forwarding-gate-status';
+import { ADMIN_FORWARDING_NUMBER } from '@/lib/phone/forwarding-policy';
 import { meetingReadinessStatus, summarizePhoneReadiness } from '@/lib/phone/readiness';
 import {
   CapabilityGuide,
@@ -127,7 +129,7 @@ export default async function PhonePage() {
         db
           .from('communication_extensions')
           .select(
-            'id,profile_id,extension,display_name,department,enabled,workspace:communication_workspaces!inner(phone_system_id)',
+            'id,profile_id,extension,display_name,department,enabled,admin_external_fallback,external_fallback_number,ring_mode,workspace:communication_workspaces!inner(phone_system_id)',
           )
           .eq('workspace.phone_system_id', systemId)
           .order('extension'),
@@ -318,6 +320,29 @@ export default async function PhonePage() {
         .eq('user_id', auth.profile.id)
         .maybeSingle()
     : { data: null };
+  // Cell-forwarding gate state (read-only surfacing — this changes no
+  // enforcement). The gate is fail-closed at three layers (UI/API policy,
+  // DB trigger, PBX configure script), and a blocked gate used to look
+  // identical to a working one. Evaluate it from the rows already loaded
+  // above so the page names the failing condition instead.
+  const adminExtensionRow = system?.admin_extension
+    ? extensions.find((entry: any) => entry.extension === system.admin_extension)
+    : undefined;
+  const forwardingGate = evaluateForwardingGateStatus({
+    system: system
+      ? {
+          tenant_id: system.tenant_id ?? null,
+          admin_extension: system.admin_extension ?? null,
+          status: system.status ?? null,
+        }
+      : null,
+    adminExtension: adminExtensionRow ?? null,
+    roles: auth.effectiveRoles,
+  });
+  // Live PBX verification for the same forwarding route, when the
+  // readiness probe ran: a saved "on" is only proven once the configure
+  // run reads the live dialplan back.
+  const forwardingProbe = liveReadiness?.checks.find((check) => check.id === 'forwarding');
 
   return (
     <main className="space-y-6 bg-slate-50 p-4 sm:p-6">
@@ -433,6 +458,63 @@ export default async function PhonePage() {
           </p>
         </div>
       </div>
+      <section
+        aria-label="Cell forwarding"
+        className={`rounded-xl border p-4 text-sm ${forwardingGate.state === 'on' ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : forwardingGate.state === 'blocked' ? 'border-rose-200 bg-rose-50 text-rose-950' : forwardingGate.state === 'off' ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-slate-200 bg-slate-50 text-slate-950'}`}
+      >
+        <div className="flex items-center gap-2 font-black">
+          <PhoneForwarded className="h-4 w-4" />
+          Cell forwarding: {forwardingGate.summary}
+        </div>
+        <p className="mt-1">
+          When forwarding is on, a caller who reaches the operator is offered the cell phone
+          after the PWA stops ringing. When it is off or blocked, calls go to voicemail instead.
+        </p>
+        {forwardingGate.reasons.length ? (
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {forwardingGate.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
+        <dl className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          <div className="flex gap-2">
+            <dt className="font-bold">Admin extension:</dt>
+            <dd>{forwardingGate.values.adminExtension ?? 'Not set'}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-bold">Forwarding switch:</dt>
+            <dd>
+              {forwardingGate.values.forwardingEnabled === true
+                ? 'On'
+                : forwardingGate.values.forwardingEnabled === false
+                  ? 'Off'
+                  : 'Not set'}
+            </dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-bold">Forwarding number:</dt>
+            <dd>
+              {forwardingGate.values.forwardingNumber
+                ? formatUsPhone(forwardingGate.values.forwardingNumber)
+                : 'Not set'}
+              {forwardingGate.values.forwardingNumber &&
+              forwardingGate.values.forwardingNumber !== ADMIN_FORWARDING_NUMBER ? (
+                <span> (approved number is {formatUsPhone(ADMIN_FORWARDING_NUMBER)})</span>
+              ) : null}
+            </dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-bold">Ring mode:</dt>
+            <dd>{forwardingGate.values.ringMode ?? 'Not set'}</dd>
+          </div>
+        </dl>
+        {forwardingProbe ? (
+          <p className="mt-2">
+            <b>Live PBX check:</b> {forwardingProbe.detail}
+          </p>
+        ) : null}
+      </section>
       <Link
         href="/phone/dial-pad"
         className="inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 font-black text-white"

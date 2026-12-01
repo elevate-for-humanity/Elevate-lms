@@ -5,7 +5,6 @@ import { logger } from '@/lib/logger';
 import { getPlatformHealth } from '@/lib/platform/platform-health';
 import { emitEvent } from '@/lib/platform/events';
 import { reconcileApplicationRemediations } from '@/lib/automation/reconcile-application-remediations';
-import { reconcileOpenHandsTasks } from '@/lib/devstudio/openhands/runtime';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 
 export type AutopilotTickResult = {
@@ -115,13 +114,7 @@ export async function runPlatformAutopilotTick(): Promise<AutopilotTickResult> {
       checks.push(`stale_studio_tasks_recovered:${recoveredTasks}`);
       if (recoveredTasks) actions.push(`closed_stale_studio_tasks:${recoveredTasks}`);
 
-      const engineering = await reconcileOpenHandsTasks(10);
-      checks.push(`engineering_tasks_checked:${engineering.checked}`);
-      if (engineering.running) actions.push(`engineering_tasks_running:${engineering.running}`);
-      if (engineering.completed) actions.push(`engineering_tasks_verified:${engineering.completed}`);
-      if (engineering.retried) actions.push(`engineering_repairs_retried:${engineering.retried}`);
-      if (engineering.failed) errors.push(`engineering_tasks_failed:${engineering.failed}`);
-      errors.push(...engineering.errors.map((message) => `engineering_reconcile_failed:${message}`));
+      // Retired provider tasks are historical evidence, not scheduler work.
     } catch (error) {
       const message = error instanceof Error ? error.message : 'engineering_reconcile_failed';
       errors.push(`engineering_reconcile_failed:${message}`);

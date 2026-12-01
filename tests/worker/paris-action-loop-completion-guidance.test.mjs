@@ -43,3 +43,23 @@ test('legacy checkpoint must prove a candidate was absent at its base',async()=>
   assert.match(nextRepairActionConstraint([],2,[...files],editedOnly),/Create a new independent regression test/);
   await assert.rejects(restoreNewRegressionTests(files,[fresh],async()=>{throw Error('GitHub unavailable');}),/GitHub unavailable/);
 });
+
+test('completion requires the claimed new regression test to be among committed changes',()=>{
+  const files=new Set([source,regression]);
+  const claims=new Set(['tests/worker/uncommitted.test.mjs']);
+  assert.match(nextRepairActionConstraint([],2,[...files],claims),/Create a new independent regression test/);
+  assert.equal(missingRepairDeliverables(files,claims),true);
+});
+test('completion rejects a non-test path even if labeled a new regression test',()=>{
+  const helper='tests/helpers/guard.ts';
+  const files=new Set([source,helper]);
+  const claims=new Set([helper]);
+  assert.match(nextRepairActionConstraint([],2,[...files],claims),/Create a new independent regression test/);
+  assert.equal(missingRepairDeliverables(files,claims),true);
+});
+test('a valid committed regression satisfies the gate alongside irrelevant claims',()=>{
+  const files=new Set([source,regression]);
+  const claims=new Set(['tests/worker/uncommitted.test.mjs',regression]);
+  assert.match(nextRepairActionConstraint([],2,[...files],claims),/NEXT JSON action should be complete/);
+  assert.equal(missingRepairDeliverables(files,claims),false);
+});

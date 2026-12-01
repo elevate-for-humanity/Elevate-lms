@@ -95,6 +95,12 @@ the corrected migration subsequently passed.
 The early core-schema evidence JSON is a historical zero-row structural-stage
 snapshot. Later Auth/profile and MFA evidence files record subsequent stages.
 
+Before using the browser acceptance workflows, install the QA-only catalog
+security preflight described in `QA_SECURITY_ADVISOR_REPAIR_20261201.md` after
+the required application tables are staged. Both existing preflight phases
+require a clean `qa_database_security_findings()` response. This detects public
+tables added without RLS and JRI privilege drift before fixture provisioning.
+
 ## Host Shop and apprenticeship browser fixtures
 
 On a fresh isolated project, install the project identity anchor, core schema

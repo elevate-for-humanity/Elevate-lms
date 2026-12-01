@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {auditE2EServiceConfiguration, auditE2EApplicationDocumentSchema} from '../../scripts/qa/verify-e2e-service-config.mjs';
+import {auditE2EServiceConfiguration, auditE2EApplicationDocumentSchema, auditE2EDatabaseSecurity} from '../../scripts/qa/verify-e2e-service-config.mjs';
 
 function testEnv() {
   const keys=['NEXT_PUBLIC_SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY',
@@ -83,4 +83,45 @@ test('missing intake metadata and payload columns fail before provisioning or br
 test('missing canonical completion fields cannot remain a late browser surprise', async () => {
   const result = await auditE2EApplicationDocumentSchema(schemaClient({ lesson_progress: { code: '42703' } }));
   assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: lesson_progress (42703)'] });
+});
+
+test('missing JRI schema fails before privileged fixtures are created', async () => {
+  const result = await auditE2EApplicationDocumentSchema(schemaClient({ jri_participants: { code: 'PGRST205' } }));
+  assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: jri_participants (PGRST205)'] });
+});
+
+test('catalog security preflight accepts only a successful empty findings result', async () => {
+  const db = { async rpc(name) {
+    assert.equal(name, 'qa_database_security_findings');
+    return { data: [], error: null };
+  } };
+  assert.deepEqual(await auditE2EDatabaseSecurity(db), { ok: true, failures: [] });
+});
+
+test('disabled RLS and restored browser grants stop acceptance', async () => {
+  const data = [
+    { issue: 'QA_PUBLIC_TABLE_RLS_DISABLED', object_name: 'public.future_table' },
+    { issue: 'QA_JRI_BROWSER_COLUMN_PRIVILEGES', object_name: 'public.jri_participants:authenticated' },
+  ];
+  const result = await auditE2EDatabaseSecurity({ rpc: async () => ({ data, error: null }) });
+  assert.deepEqual(result, { ok: false, failures: [
+    'E2E_DATABASE_SECURITY_INVALID: QA_PUBLIC_TABLE_RLS_DISABLED (public.future_table)',
+    'E2E_DATABASE_SECURITY_INVALID: QA_JRI_BROWSER_COLUMN_PRIVILEGES (public.jri_participants:authenticated)',
+  ] });
+});
+
+test('missing, denied, or failed security RPC never certifies a clean database', async () => {
+  for (const error of [{ code: 'PGRST202' }, { code: '42501' }, { message: 'must not log provider details' }]) {
+    assert.deepEqual(await auditE2EDatabaseSecurity({ rpc: async () => ({ data: [], error }) }),
+      { ok: false, failures: ['E2E_DATABASE_SECURITY_CHECK_UNAVAILABLE'] });
+  }
+  assert.deepEqual(await auditE2EDatabaseSecurity({ rpc: async () => { throw new Error('must not log secret'); } }),
+    { ok: false, failures: ['E2E_DATABASE_SECURITY_CHECK_UNAVAILABLE'] });
+});
+
+test('malformed findings cannot masquerade as a clean catalog result', async () => {
+  for (const data of [null, {}, [null], [{ issue: 'QA_TEST', object_name: null }], [{ issue: 'QA_TEST', object_name: 'public.table\nforged log' }]]) {
+    assert.deepEqual(await auditE2EDatabaseSecurity({ rpc: async () => ({ data, error: null }) }),
+      { ok: false, failures: ['E2E_DATABASE_SECURITY_RESULT_INVALID'] });
+  }
 });

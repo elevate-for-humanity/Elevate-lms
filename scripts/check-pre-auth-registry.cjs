@@ -25,6 +25,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { hasCanonicalRoleGuardBeforeWrites } = require('./canonical-api-role-guard.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const API_DIRS = [
@@ -116,7 +117,7 @@ for (const file of routeFiles) {
     coverage.push({ file: rel, status: 'exempt', tables: [] });
     continue;
   }
-  if (AUTH_PATTERNS.some((p) => p.test(source)) || hasExamSessionGuard(source)) {
+  if (AUTH_PATTERNS.some((p) => p.test(source)) || hasExamSessionGuard(source) || hasCanonicalRoleGuardBeforeWrites(source)) {
     coverage.push({ file: rel, status: 'authenticated', tables: [] });
     continue;
   }

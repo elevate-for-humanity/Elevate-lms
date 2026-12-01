@@ -44,9 +44,10 @@ function checkGuard(guard) {
   };
   try {
     write('scripts/check.cjs', readFileSync(new URL('./check-pre-auth-registry.cjs', import.meta.url)));
+    write('scripts/canonical-api-role-guard.cjs', readFileSync(new URL('./canonical-api-role-guard.cjs', import.meta.url)));
     write('lib/pre-auth-tables.ts', "export const tables = [{ table: 'a_different_registered_table' }];");
     write('apps/lms/app/api/attendance/route.ts', guard + "\nawait db.from('host_shop_attendance_records').insert({ student_id: user.id });");
-    return spawnSync(process.execPath, ['scripts/check.cjs'], { cwd: root, encoding: 'utf8' });
+    return spawnSync(process.execPath, ['scripts/check.cjs'], { cwd: root, encoding: 'utf8', env: { ...process.env, NODE_PATH: join(process.cwd(), 'node_modules') } });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 

@@ -19,6 +19,7 @@ vi.mock('@/lib/auth/require-role', () => ({
 vi.mock('@/lib/admin/guards', () => ({
   apiRequireRoles: async () => ({
     effectiveRoles: state.effectiveRoles,
+    user: state.user ? {id:'verified-caller',email:null} : null,
     error: !state.user
       ? new Response('Unauthorized', { status: 401 })
       : !state.effectiveRoles.some((role) => ['admin', 'super_admin', 'staff'].includes(role))

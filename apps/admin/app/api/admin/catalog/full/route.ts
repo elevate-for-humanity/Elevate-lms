@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { authorizeAdminCatalog } from '@/lib/admin/catalog-access';
+import { apiRequireRoles } from '@/lib/admin/guards';
+import { getCatalogDataClient } from '@/lib/admin/catalog-access';
 import { loadAdminProgramCatalog } from '@/lib/admin/program-catalog';
 import { catalogPdf, catalogHtml } from '@/lib/admin/catalog-downloads';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -9,8 +10,8 @@ import { withApiAudit } from '@/lib/audit/withApiAudit';
 async function _GET(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
-  const access = await authorizeAdminCatalog(request);
-  if (access.error) return access.error;
+  const auth = await apiRequireRoles(request, ['admin', 'staff']);
+  if (auth.error) return auth.error;
   const { searchParams } = new URL(request.url);
   const format = searchParams.get('format') || 'html';
 
@@ -18,7 +19,7 @@ async function _GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unsupported catalog format' }, { status: 400 });
   let programs;
   try {
-    programs = await loadAdminProgramCatalog(access.db);
+    programs = await loadAdminProgramCatalog(await getCatalogDataClient(auth));
   } catch {
     return NextResponse.json({ error: 'Catalog data unavailable' }, { status: 503 });
   }

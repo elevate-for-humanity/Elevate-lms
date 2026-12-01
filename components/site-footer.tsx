@@ -53,7 +53,6 @@ export function SiteFooter() {
             <div className="mt-3 space-y-2 text-sm text-slate-700">
               <a href={`mailto:${PLATFORM_DEFAULTS.supportEmail}`} className="flex min-h-11 items-center gap-2 hover:text-slate-950 hover:underline"><Mail className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="break-all">{PLATFORM_DEFAULTS.supportEmail}</span></a>
               <a href={contactConfig.phone.href} className="flex min-h-11 items-center gap-2 hover:text-slate-950 hover:underline"><Phone className="h-4 w-4 shrink-0" aria-hidden="true" /><span>Main Phone: {contactConfig.phone.display}</span></a>
-              <a href={contactConfig.technicalSupport.href} className="flex min-h-11 items-center gap-2 hover:text-slate-950 hover:underline"><Phone className="h-4 w-4 shrink-0" aria-hidden="true" /><span>Technical Support: {contactConfig.technicalSupport.display}</span></a>
               <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />{siteConfig.address}</p>
               <Link href={ROUTES.contact} className="inline-flex min-h-11 items-center rounded-lg bg-brand-red-700 px-4 py-2 font-bold text-white hover:bg-brand-red-800">Contact Us</Link>
             </div>

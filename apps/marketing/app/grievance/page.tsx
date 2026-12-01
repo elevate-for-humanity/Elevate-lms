@@ -152,8 +152,8 @@ export default function GrievancePage() {
               <p className="text-slate-600 text-sm mb-2">
                 Call to discuss your concern or request a grievance form:
               </p>
-              <a href="tel:+14632401404" className="text-brand-blue-600 font-medium">
-                (463) 240-1404
+              <a href="tel:+13173143757" className="text-brand-blue-600 font-medium">
+                (317) 314-3757
               </a>
             </div>
           </div>

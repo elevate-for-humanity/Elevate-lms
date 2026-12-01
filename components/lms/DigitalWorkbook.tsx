@@ -241,7 +241,7 @@ export function SectionEditor({
                   <WorkbookTeaching slug={workbookSlug} number={section.section_number} />
                 ) : null}
                 {!hidden &&
-                section.course_id === 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201' &&
+                hvac &&
                 [5, 12].includes(section.section_number) ? (
                   <HvacSystemLab />
                 ) : null}

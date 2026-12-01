@@ -5,7 +5,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 export const CONTACT_INFO = {
   phone: {
     display: PLATFORM_DEFAULTS.mainPhone,
-    tel: '+14632401404',
+    tel: '+13173143757',
   },
 
   email: {

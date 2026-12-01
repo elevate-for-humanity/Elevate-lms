@@ -18,7 +18,7 @@ export const organizationSchema = {
   },
   contactPoint: {
     '@type': 'ContactPoint',
-    telephone: '+1-463-240-1404',
+    telephone: '+1-317-314-3757',
     contactType: 'Admissions',
     email: organization.email,
   },

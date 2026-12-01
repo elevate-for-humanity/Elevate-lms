@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BookOpenCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -448,14 +447,9 @@ function KnowledgeCheck({
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [saveError, setSaveError] = useState('');
-  if (!questions.length)
-    return (
-      <PlaceholderActivity
-        icon={<BookOpenCheck className="h-5 w-5" />}
-        title={interaction.title}
-        text="Knowledge-check structure is enabled for this lesson. Questions will appear when the lesson is enriched or assessment bank is attached."
-      />
-    );
+  // An interaction with no content renders nothing: Course Builder
+  // authoring instructions must never be shown to learners.
+  if (!questions.length) return null;
   const score = questions.reduce(
     (n: number, q: any, i: number) =>
       n + (answers[i] === Number(q.correct ?? q.correctAnswer) ? 1 : 0),
@@ -673,14 +667,9 @@ function HotspotActivity({ interaction }: { interaction: Interaction }) {
   const data = interaction.data;
   const hotspots = Array.isArray(data) ? data : Array.isArray(data?.hotspots) ? data.hotspots : [];
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
-  if (!hotspots.length)
-    return (
-      <PlaceholderActivity
-        icon={<Eye className="h-5 w-5" />}
-        title={interaction.title}
-        text="Interactive diagram is enabled. Add an image and hotspots in the Course Builder to turn this into click-to-identify practice."
-      />
-    );
+  // No hotspots configured means no activity to show; never surface the
+  // Course Builder authoring instructions to learners.
+  if (!hotspots.length) return null;
   return (
     <div className="rounded-2xl border border-blue-200 bg-white p-5">
       <div className="flex items-center gap-2">
@@ -734,14 +723,9 @@ function MatchingActivity({ interaction }: { interaction: Interaction }) {
   const pairs = Array.isArray(data.pairs) ? data.pairs : [];
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
-  if (!items.length || !targets.length)
-    return (
-      <PlaceholderActivity
-        icon={<FlaskConical className="h-5 w-5" />}
-        title={interaction.title}
-        text="Matching/drag-and-drop is enabled. Add items and targets in the Course Builder to create tool matching, categorization, sequencing or labeling practice."
-      />
-    );
+  // No items/targets configured means no activity to show; never surface
+  // the Course Builder authoring instructions to learners.
+  if (!items.length || !targets.length) return null;
   const correct = items.filter((item: any) =>
     pairs.some((pair: any) => pair.itemId === item.id && pair.targetId === answers[item.id]),
   ).length;
@@ -986,14 +970,9 @@ function PracticalActivity({
 
 function InteractiveVideo({ interaction }: { interaction: Interaction }) {
   const data = interaction.data ?? {};
-  if (!data.videoUrl)
-    return (
-      <PlaceholderActivity
-        icon={<Video className="h-5 w-5" />}
-        title={interaction.title}
-        text="Interactive-video questions are enabled. Attach a lesson video and timestamped questions in the Course Builder."
-      />
-    );
+  // No video attached means no activity to show; never surface the
+  // Course Builder authoring instructions to learners.
+  if (!data.videoUrl) return null;
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <h3 className="flex items-center gap-2 text-lg font-extrabold">
@@ -1012,22 +991,3 @@ function InteractiveVideo({ interaction }: { interaction: Interaction }) {
   );
 }
 
-function PlaceholderActivity({
-  icon,
-  title,
-  text,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5">
-      <div className="flex items-center gap-2 text-slate-800">
-        {icon}
-        <h3 className="font-extrabold">{title}</h3>
-      </div>
-      <p className="mt-2 text-sm font-medium leading-6 text-slate-600">{text}</p>
-    </div>
-  );
-}

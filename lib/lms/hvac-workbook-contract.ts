@@ -76,6 +76,17 @@ export function findHvacChapterForLesson(
   }
   return undefined;
 }
+
+/**
+ * Find a canonical workbook chapter by its stored lesson_id UUID.
+ * Workbook sections carry the chapter lesson_id; the reverse of
+ * findHvacChapterForLesson, used to map a section to its chapter before
+ * resolving the chapter to a live lesson row.
+ */
+export function findHvacChapterByLessonId(lessonId: string): HvacWorkbookChapter | undefined {
+  const chapters = workbookContent.chapters as unknown as HvacWorkbookChapter[];
+  return chapters.find((chapter) => chapter.lesson_id === lessonId);
+}
 export const HVAC_PRACTICE_PASS = 80;
 export const HVAC_PRACTICE_LESSONS = [
   {id:'e47bab32-5d13-5d53-b525-135c6ecd4d48',title:'Core'},

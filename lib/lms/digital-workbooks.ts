@@ -3,7 +3,13 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
-import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+import {
+  HVAC_COURSE_ID,
+  HVAC_WORKBOOK_SLUG,
+  findHvacChapterByLessonId,
+  findHvacChapterForLesson,
+  type HvacLessonIdentity,
+} from '@/lib/lms/hvac-workbook-contract';
 
 export type Workbook = {
   id: string;
@@ -133,6 +139,54 @@ export async function loadMyDigitalWorkbook(slug: string) {
     .order('section_number');
   if (error) throw new Error('Workbook sections could not be loaded. Please try again.');
   let typedSections = (sections ?? []) as WorkbookSection[];
+  // HVAC workbook sections carry the canonical chapter lesson_id UUIDs,
+  // which were never written to live course_lessons rows, so the direct
+  // id lookup below matches nothing and course_id stays null (hiding the
+  // "Back to lesson" link and breaking the TheoryTimeclock gate). Resolve
+  // those sections to their live lesson rows first, via the same
+  // title/slug resolver the simulation join uses, so the preview filter
+  // and the link/timeclock gates see real lessons. Sections that do not
+  // resolve keep their chapter lesson_id and stay unresolved, as before.
+  if (workbook.slug === HVAC_WORKBOOK_SLUG) {
+    const linked = typedSections.filter((section) => section.lesson_id);
+    if (linked.length) {
+      const chapterTitles = [
+        ...new Set(
+          linked
+            .map((section) => findHvacChapterByLessonId(section.lesson_id as string)?.title)
+            .filter(Boolean) as string[],
+        ),
+      ];
+      type LiveLessonRow = { id: string; course_id: string; title?: string | null; slug?: string | null };
+      const bySlug = await db
+        .from('course_lessons')
+        .select('id,course_id,title,slug')
+        .like('slug', 'hvac-consolidated-v1-%');
+      if (bySlug.error) throw new Error('Workbook theory links could not be loaded.');
+      const rows = [...((bySlug.data ?? []) as LiveLessonRow[])];
+      if (chapterTitles.length) {
+        const byTitle = await db
+          .from('course_lessons')
+          .select('id,course_id,title,slug')
+          .in('title', chapterTitles);
+        if (byTitle.error) throw new Error('Workbook theory links could not be loaded.');
+        rows.push(...((byTitle.data ?? []) as LiveLessonRow[]));
+      }
+      const liveByChapterLessonId = new Map<string, { id: string; course_id: string }>();
+      for (const row of rows) {
+        const chapter = findHvacChapterForLesson(row as HvacLessonIdentity);
+        if (chapter && !liveByChapterLessonId.has(chapter.lesson_id)) {
+          liveByChapterLessonId.set(chapter.lesson_id, { id: row.id, course_id: row.course_id });
+        }
+      }
+      typedSections = typedSections.map((section) => {
+        if (!section.lesson_id) return section;
+        const live = liveByChapterLessonId.get(section.lesson_id);
+        if (!live) return section;
+        return { ...section, lesson_id: live.id, course_id: live.course_id };
+      });
+    }
+  }
   // Administrator previews may inspect the assigned workbook, including future sections.
   // Learner reads use workbook RLS; study-window restrictions belong to video/time credit.
   if (previewing) {

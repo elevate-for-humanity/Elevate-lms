@@ -15,6 +15,7 @@ import {
   type HvacSimulationState,
 } from '@/lib/lms/hvac-course-simulations';
 import type { HvacSimulationAction } from '@/lib/lms/hvac-simulation-types';
+import { findHvacChapterByLessonId } from '@/lib/lms/hvac-workbook-contract';
 
 function definition(chapter: number): HvacSimulationDefinition {
   const found = HVAC_SIMULATION_DEFINITIONS.find((item) => item.chapter === chapter);
@@ -656,5 +657,18 @@ describe('live lesson rows resolve to their chapter simulation without the canon
     expect(view.lessonId).toBe(liveLessonId);
     expect(view.chapter).toBe(1);
     expect(buildHvacSimulationView(spec, state).lessonId).toBe(spec.lessonId);
+  });
+});
+
+describe('workbook sections resolve to their canonical chapter by stored lesson_id', () => {
+  it('finds a chapter by its stored lesson_id UUID', () => {
+    const chapterOne = workbook.chapters[0];
+    const found = findHvacChapterByLessonId(chapterOne.lesson_id);
+    expect(found?.number).toBe(1);
+    expect(found?.title).toBe(chapterOne.title);
+  });
+
+  it('returns undefined for an unknown lesson_id', () => {
+    expect(findHvacChapterByLessonId('not-a-chapter-lesson-id')).toBeUndefined();
   });
 });

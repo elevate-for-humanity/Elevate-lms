@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { siteUrls } from '@/lib/utils/site-urls';
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { getCurrentUser } from '@/lib/auth';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -11,6 +11,9 @@ import {
   getInstructorCurriculumLicenseStatus,
 } from '@/lib/legal/instructorCurriculumLicense';
 import CanonicalHvacCourseHome from './CanonicalHvacCourseHome';
+import HvacEnrollmentRequired, {
+  buildHvacModulePreview,
+} from '../HvacEnrollmentRequired';
 import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
@@ -120,25 +123,53 @@ export default async function HvacCoursePage() {
     if (!directEnrollment) {
       // Instructor entitlement: a licensed instructor assigned to teach this
       // course may view it to teach, without a learner enrollment. Anyone
-      // else without enrollment gets the same 404 as before.
+      // else without enrollment sees the enrollment-required state in place
+      // on this same URL — never a 404.
       const { data: instructorProfile } = await db
         .from('profiles')
         .select('role')
         .eq('id', user.id)
         .maybeSingle();
-      if (instructorProfile?.role !== 'instructor') notFound();
-      const licenseStatus = await getInstructorCurriculumLicenseStatus(db, user.id, {
-        courseId: course.id,
-      });
-      if (!licenseStatus.authorized) {
+      if (instructorProfile?.role === 'instructor') {
+        const licenseStatus = await getInstructorCurriculumLicenseStatus(db, user.id, {
+          courseId: course.id,
+        });
+        if (!licenseStatus.authorized) {
+          return (
+            <InstructorLicenseRequired
+              reason={licenseStatus.reason}
+              version={licenseStatus.agreementVersion}
+            />
+          );
+        }
+        instructorLicenseRef = licenseStatus.licenseReference;
+      } else {
+        // Enrollment-required preview: published module/lesson titles only.
+        // Lesson bodies are never loaded for a learner without enrollment.
+        const [{ data: previewModules }, { data: previewLessons }] = await Promise.all([
+          db
+            .from('course_modules')
+            .select('id, title, description, order_index')
+            .eq('course_id', course.id)
+            .eq('is_published', true)
+            .order('order_index', { ascending: true }),
+          db
+            .from('course_lessons')
+            .select('id, module_id, title, duration_minutes, order_index')
+            .eq('course_id', course.id)
+            .eq('is_published', true)
+            .order('order_index', { ascending: true }),
+        ]);
         return (
-          <InstructorLicenseRequired
-            reason={licenseStatus.reason}
-            version={licenseStatus.agreementVersion}
+          <HvacEnrollmentRequired
+            courseId={String(course.id)}
+            title={String(course.title ?? 'HVAC Technician')}
+            description={course.description ? String(course.description) : null}
+            modules={buildHvacModulePreview(previewModules, previewLessons)}
+            variant="course"
           />
         );
       }
-      instructorLicenseRef = licenseStatus.licenseReference;
     }
   }
 

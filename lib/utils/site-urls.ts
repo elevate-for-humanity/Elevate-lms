@@ -30,6 +30,7 @@ const APP_URL = resolveLmsHost(
   process.env.NEXT_PUBLIC_APP_URL,
 );
 const ADMIN_URL = clean(process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.elevateforhumanity.org');
+const STORE_URL = clean(process.env.NEXT_PUBLIC_STORE_URL || 'https://store.elevateforhumanity.org');
 const CANONICAL_DOMAIN = canonicalDomain(
   process.env.NEXT_PUBLIC_CANONICAL_DOMAIN || 'elevateforhumanity.org',
 );
@@ -44,6 +45,7 @@ export const siteUrls = {
   app: APP_URL,
   lms: APP_URL,
   admin: ADMIN_URL,
+  store: STORE_URL,
 
   apply: `${SITE_URL}/apply`,
   enroll: `${SITE_URL}/enroll`,

@@ -21,8 +21,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  notFound: () => {
-    throw new Error('NOT_FOUND');
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
   },
 }));
 vi.mock('@/lib/auth', () => ({ getCurrentUser: async () => ({ id: 'learner' }) }));
@@ -120,15 +120,28 @@ it('reads new simulation evidence through the authenticated client so owner and 
   expect(state.from).not.toHaveBeenCalledWith('interaction_progress');
 });
 
+it('renders the not-published state when no HVAC course is published', async () => {
+  state.courseId = '';
+  const page = await HvacCoursePage();
+  expect(page.type).toBe('main');
+  expect(state.from).not.toHaveBeenCalledWith('course_modules');
+  expect(state.from).not.toHaveBeenCalledWith('course_lessons');
+});
+
 it.each(['revoked', 'different learner', 'different course'])(
-  'denies a %s entitlement before reading HVAC course content',
+  'renders the enrollment-required state, never a 404, for a %s entitlement',
   async (invalid) => {
     if (invalid === 'revoked') state.direct!.revoked_at = '2026-11-20T00:00:00Z';
     if (invalid === 'different learner') state.direct!.student_id = 'other-learner';
     if (invalid === 'different course') state.direct!.course_id = 'other-course';
-    await expect(HvacCoursePage()).rejects.toThrow('NOT_FOUND');
-    expect(state.from).not.toHaveBeenCalledWith('course_modules');
-    expect(state.from).not.toHaveBeenCalledWith('course_lessons');
+    const locked = await HvacCoursePage();
+    expect(locked.props.courseId).toBe('published-course');
+    expect(locked.props.variant).toBe('course');
+    expect(locked.props.modules).toEqual([]);
+    // Only the published module/lesson titles are read for the preview;
+    // lesson bodies and progress are never loaded without an enrollment.
+    expect(state.from).toHaveBeenCalledWith('course_modules');
+    expect(state.from).not.toHaveBeenCalledWith('lesson_progress');
   },
 );
 

@@ -115,19 +115,20 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(release,/release:\n\s+needs: \[schema\]/);
  assert.match(release,/Require cleared release hold and exact-main CI before schema writes/);
  assert.match(migration,/environment: production/);assert.match(migration,/actions: read/);
- assert.match(migration,/version: 2\.81\.3/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
+ assert.match(migration,/version: 3\.4\.0/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);
  assert.doesNotMatch(migration,/run: supabase db push\s*$/m);
 });
 
-test('CLI 2.81.3 out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
- // FindPendingMigrations in CLI v2.81.3/pkg/migration/apply.go compares
- // version strings; internal/migration/up/up.go requires includeAll for older gaps.
- const initial=[{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
+test('CLI out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
+ // CLI v3.4.0 reconciles local files in lexical version order and requires
+ // include-all for older gaps. The actual executable is also tested on isolated PostgreSQL.
+ const initial=[{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.schemaVerified,true);
  const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,2);
- assert.ok(pushes.every(args=>args.includes('--include-all')));
+ assert.ok(pushes.every(args=>args.includes('--include-all')&&args.includes('--remote')&&args.includes('--skip-vault')));
+ assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
 });
@@ -192,7 +193,7 @@ test('CLI diagnostics can never leak the database password, tokens or connection
   assert.ok(!/postgres(?:ql)?:\/\//.test(surface),'connection URL leaked');
  }
  assert.equal(tag,'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
- assert.match(diagnostic,/^REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:AUTH_FAILED:/);
+ assert.equal(diagnostic,'REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:AUTH_FAILED');
  assert.ok(reviewedErrorPattern.test(tag));
  assert.ok(!reviewedErrorPattern.test('REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:'+env.SUPABASE_DB_PASSWORD),'a poisoned tag must stay masked by the entry point');
 });
@@ -200,4 +201,15 @@ test('a classified CLI failure still fails closed before any push is attempted',
  const s=setup({failClassified:true});
  await assert.rejects(s.run(),/REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED/);
  assert.equal(s.commands.filter(args=>args[0]==='db').length,0);
+});
+
+test('actual CLI logger never emits historical SQL or arbitrary text on a failure', (t) => {
+ const marker = "SELECT 'synthetic-private-statement';";
+ const log = t.mock.method(console, 'error', () => {});
+ assert.throws(() => runReviewedCLI(['migration','fetch','--linked'], {env},
+   () => ({status:1, stdout: marker, stderr:'failed to read migration history: '+marker})),
+   {message:'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch_history_read'});
+ assert.deepEqual(log.mock.calls.map(call=>call.arguments), [
+   ['REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:OTHER'],
+ ]);
 });

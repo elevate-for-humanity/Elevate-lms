@@ -6,13 +6,14 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle,
+  TrendingUp,
   FileText,
   Video,
   FileQuestion,
   Users,
   Award,
 } from 'lucide-react';
+import { CourseBuilderSubscribeButton } from '@/components/store/CourseBuilderSubscribeButton';
 import HeroVideo from '@/components/marketing/HeroVideo';
 import { COURSE_BUILDER_MONTHLY_ALLOWANCE } from '@/lib/course-builder/credits';
 import {
@@ -56,7 +57,7 @@ const blocks = [
     desc: 'Connect course completion to approved certificate and credential workflows.',
   },
   {
-    icon: CheckCircle,
+    icon: TrendingUp,
     title: 'Progress Tracking',
     desc: 'Review course progress and completion data from the learner platform.',
   },
@@ -77,7 +78,7 @@ export default function CourseBuilderPage() {
         posterImage="/images/refresh-20261014/business.webp"
         microLabel="Elevate Course Creation & Learning Platform"
         belowHeroHeadline="Create courses at the size you need"
-        belowHeroSubheadline={`See what ${monthlyPrice} and ${COURSE_BUILDER_MONTHLY_ALLOWANCE.toLocaleString()} monthly credits can cover. Request availability, a one-time credit pack, or a higher monthly allowance.`}
+        belowHeroSubheadline={`See what ${monthlyPrice} and ${COURSE_BUILDER_MONTHLY_ALLOWANCE.toLocaleString()} monthly credits can cover. Start the monthly plan online, or request a one-time credit pack or a higher monthly allowance.`}
         ctas={[
           { label: 'Open your Course Builder', href: '/apps/course-builder' },
           { label: 'View plans and credits', href: '#course-credits' },
@@ -110,7 +111,9 @@ export default function CourseBuilderPage() {
             <p className="mt-3 text-sm leading-6 text-slate-700">
               Each example uses the same monthly allowance. You can mix sizes, such as one
               standard draft and two short drafts. Ask for a quote for courses over 25 lessons,
-              narration, video, or additional AI work. Sales confirms scope and availability before payment.
+              narration, video, or additional AI work. The monthly plan starts online: pay the
+              first invoice and your workspace, entitlement, and credits are delivered
+              automatically — no sales call required.
             </p>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -126,9 +129,19 @@ export default function CourseBuilderPage() {
               </div>
             ))}
           </div>
-          <Link href={courseBuilderRequestHref('course-builder-monthly-plan')} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-blue-700 px-5 py-3 font-bold text-white hover:bg-brand-blue-800">
-            Request the ${COURSE_BUILDER_MONTHLY_PRICE} plan <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="mt-6">
+            <CourseBuilderSubscribeButton />
+            <p className="mt-3 text-sm text-slate-600">
+              Buying for a team or a whole organization?{' '}
+              <Link
+                href={courseBuilderRequestHref('course-builder-monthly-plan')}
+                className="font-semibold text-brand-blue-700 underline"
+              >
+                Talk to us about licensing
+              </Link>{' '}
+              instead of the individual plan.
+            </p>
+          </div>
         </div>
       </section>
 

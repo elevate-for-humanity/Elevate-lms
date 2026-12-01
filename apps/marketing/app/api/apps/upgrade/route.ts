@@ -23,6 +23,15 @@ export async function POST(request: NextRequest) {
   const plan = catalog?.plans.find((item) => item.id === planId);
   if (!catalog || !plan)
     return NextResponse.json({ error: 'Invalid app or plan' }, { status: 400 });
+  // Course Builder is sold only through /api/apps/course-builder/checkout:
+  // its payment must carry the course_builder_subscription fulfillment type
+  // so delivery can provision the buyer's workspace. This route's
+  // individual_app_subscription delivery cannot grant that entitlement.
+  if (catalog.slug === 'course-builder')
+    return NextResponse.json(
+      { error: 'Course Builder checkout is available on the Course Builder store page.' },
+      { status: 400 },
+    );
 
   const db = await requireAdminClient();
   let invoice: Awaited<ReturnType<ReturnType<typeof createQuickBooksBillingProvider>['createManualInvoice']>>;

@@ -115,7 +115,7 @@ jobs:
       - name: Setup pinned Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: 2.81.3
+          version: 3.4.0
 
       - name: Verify target and supported scope before linking
         shell: bash
@@ -153,5 +153,5 @@ jobs:
       - name: Compare official remote history without applying pending SQL
         if: inputs.scope == 'audit-all'
         run: |
-          supabase migration list
-          supabase db push --dry-run
+          supabase migration list --remote
+          supabase db push --remote --skip-vault --dry-run

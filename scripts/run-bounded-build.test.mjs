@@ -36,3 +36,22 @@ test('child failure is propagated and releases the build slot', async () => {
   assert.equal((await run(['-e', 'process.exit(7)'])).code, 7);
   assert.equal((await run(['-e', 'console.log("released")'])).code, 0);
 });
+
+test('protected Marketing runner admits storage before credentials and install, without remote cache expansion', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/deploy-google-marketing-trigger.yml', import.meta.url), 'utf8');
+  const job = workflow.slice(workflow.indexOf('  build-marketing:'), workflow.indexOf('\n  deploy:'));
+  const admission = job.indexOf('Recover completed build storage and verify admission');
+  assert.ok(admission > job.indexOf('Verify immutable main revision'));
+  assert.ok(admission < job.indexOf('Authenticate Google deployment'));
+  assert.ok(admission < job.indexOf('Install dependencies and validate before expensive build'));
+  assert.doesNotMatch(job, /cache:\s*pnpm/);
+  assert.match(job, /pnpm store prune/);
+  assert.match(job, /docker builder prune --force --filter until=24h/);
+  assert.match(job, /node scripts\/run-bounded-build\.mjs -- true/);
+  assert.doesNotMatch(job, /docker (?:system|volume|image) prune/);
+  const cleanup = job.slice(job.indexOf('Release local image tags after build and upload'));
+  assert.ok(job.indexOf('Push Marketing image') < job.indexOf('Release local image tags after build and upload'));
+  assert.match(cleanup, /always\(\) && runner\.name == 'elevate-marketing-release-runner'/);
+  assert.match(cleanup, /docker image rm "\$image"/);
+  assert.doesNotMatch(cleanup, /docker image rm.*(?:--force|-f )/);
+});

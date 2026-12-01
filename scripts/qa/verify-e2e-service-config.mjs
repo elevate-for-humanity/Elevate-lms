@@ -82,8 +82,7 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
     console.error('[e2e-preflight] No browser execution or production data mutation was attempted.');
     process.exitCode = 1;
   } else {
-    console.info('[e2e-preflight] Isolated QA origin, credentials, and local three-service routing: configured.');
-    if (process.argv.includes('--infrastructure-only')) process.exit(0);
+    console.info('[e2e-preflight] Isolated QA origin, required credentials for this phase, and local three-service routing: configured.');
     const { createClient } = await import('@supabase/supabase-js');
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },

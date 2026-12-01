@@ -214,7 +214,7 @@
     "playwright": "1.57.0",
     "postcss": "^8.5.18",
     "prettier": "3.8.4",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "7.18.5",
     "robots-parser": "^3.0.1",
     "schema-dts": "2.1.0",
     "serve": "14.2.6",

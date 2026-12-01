@@ -6,7 +6,7 @@ import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObs
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
 import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
-import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection} from './paris-workflow-target.mjs';
+import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory} from './paris-workflow-target.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
 import {budgetRepairTurn} from './repair-inference-time-budget.mjs';
@@ -672,7 +672,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           }
         }
         const inventory=await githubJson('/actions/runs/'+action.runId+'/jobs?per_page=100');
-        if(!Array.isArray(inventory.jobs) || inventory.total_count>100)
+        if(!isCompleteWorkflowJobInventory(inventory))
           throw Error('PARIS_WORKFLOW_JOB_INVENTORY_INCOMPLETE');
         const job=inventory.jobs.find((item:any)=>item.id===action.jobId &&
           item.run_id===action.runId && item.conclusion==='failure');

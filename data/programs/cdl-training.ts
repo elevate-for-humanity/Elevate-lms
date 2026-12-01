@@ -26,8 +26,8 @@ export const CDL_TRAINING: ProgramSchema = {
   schedule: 'Full-time and part-time options; admissions confirms your training schedule',
   cohortSize: '8–12 participants per cohort',
   fundingStatement:
-    'WIOA funding available for eligible Indiana residents. Covers tuition, DOT physical, drug screen, and CDL exam fees when approved. Eligibility not guaranteed. Self-pay: $5,000.',
-  selfPayCost: '$5,000',
+    'WIOA funding available for eligible Indiana residents. Covers tuition, DOT physical, drug screen, and CDL exam fees when approved. Eligibility not guaranteed. Self-pay: $5,500.',
+  selfPayCost: '$5,500',
   badge: 'Funding Available',
   badgeColor: 'green',
 
@@ -354,7 +354,7 @@ export const CDL_TRAINING: ProgramSchema = {
     'Career placement support',
   ],
   paymentTerms:
-    'WIOA funding available for eligible Indiana residents. Self-pay: $5,000; admissions confirms available payment arrangements before enrollment. Eligibility is determined through WorkOne.',
+    'WIOA funding available for eligible Indiana residents. Self-pay: $5,500; admissions confirms available payment arrangements before enrollment. Eligibility is determined through WorkOne.',
 
   // ─── Content model ──────────────────────────────────────────────
   deliveryModel: 'partner',

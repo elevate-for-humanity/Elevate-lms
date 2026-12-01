@@ -1,6 +1,7 @@
 // pre-auth-registry: exempt - requireCommunicationActor verifies the owner before provider-scoped credentials are issued.
 import { NextResponse } from 'next/server';
 import { phoneActorResponse } from '@/lib/phone/actor-response';
+import { parsePhoneDeviceKind } from '@/lib/phone/device-kind';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import {
   provisionAsteriskDevice,
@@ -30,6 +31,11 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  // Device priority (Fix 1): the enrolling browser reports whether it is the
+  // owner's phone (mobile) or a desktop browser. The provisioner rings
+  // mobile devices first and desktop devices only when no mobile device is
+  // registered. Anything outside the fixed vocabulary parses as desktop.
+  const deviceKind = parsePhoneDeviceKind(body.deviceKind);
   const { data: extension } = await ctx.db
     .from('communication_extensions')
     .select('*,communication_workspaces!inner(id,phone_system_id)')
@@ -74,6 +80,7 @@ export async function POST(request: Request) {
       profileId: ctx.user.id,
       deviceId: asteriskDeviceId(deviceId),
       extensionId: extension.id,
+      deviceKind,
     });
     return NextResponse.json(
       { ...credential, callerId: extension.extension },

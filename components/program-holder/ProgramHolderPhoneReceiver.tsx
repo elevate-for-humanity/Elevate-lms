@@ -9,6 +9,7 @@ import {
 } from '@/lib/phone/browser-client';
 import { installAudioUnlock } from '@/lib/notifications/audio-unlock';
 import { claimPhoneContext } from '@/lib/phone/context-lock';
+import { desktopAutoRingEnabled, detectDeviceKind } from '@/lib/phone/device-kind';
 import { Mic, MicOff, Phone, PhoneCall, PhoneOff } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -51,6 +52,14 @@ export function ProgramHolderPhoneReceiver({ phoneHref = '/program-holder/phone'
 
   useEffect(() => {
     if (phonePage) return;
+    // Fix 1 — device priority: a desktop browser must not auto-register a
+    // ringing endpoint merely because an Admin/LMS page is open. Only the
+    // phone (mobile browser / installed PWA) auto-rings; a desktop browser
+    // rings only when its owner explicitly enabled it for this browser in
+    // the phone settings. The dial-pad page still connects explicitly on
+    // any device, and an explicitly opened desktop dial pad registers as a
+    // secondary device that the dialplan only rings when no phone is.
+    if (detectDeviceKind() === 'desktop' && !desktopAutoRingEnabled()) return;
     let active = true;
     const controller = new AbortController();
     let heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -134,7 +143,7 @@ export function ProgramHolderPhoneReceiver({ phoneHref = '/program-holder/phone'
         signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: id }),
+        body: JSON.stringify({ deviceId: id, deviceKind: detectDeviceKind() }),
       });
       if (!active) return;
       if (!tokenResponse.ok) throw new Error('phone_enrollment_unavailable');

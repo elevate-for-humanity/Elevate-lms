@@ -3,7 +3,7 @@ import 'server-only';
 import { createHmac } from 'node:crypto';
 import { usesGooglePhoneBindings } from './runtime-authority';
 
-export type DeviceIdentity = { profileId: string; deviceId: string; extensionId: string };
+export type DeviceIdentity = { profileId: string; deviceId: string; extensionId: string; deviceKind?: 'mobile' | 'desktop' };
 type AsteriskCredential = {
   provider: 'asterisk';
   endpointId: string;

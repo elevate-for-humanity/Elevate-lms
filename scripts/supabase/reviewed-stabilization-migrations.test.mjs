@@ -170,11 +170,20 @@ test('CLI failures classify into stable redacted classes from representative std
   ['failed to connect to postgres: dial tcp: lookup db.cuxzzpsyufcewtmicszk.supabase.co on 10.0.0.2:53: no such host','DNS_FAILURE'],
   ['failed to connect to postgres: dial tcp 198.18.239.112:5432: i/o timeout','TIMEOUT'],
   ['tls: failed to verify certificate: x509: certificate signed by unknown authority','TLS_FAILURE'],
+  ['Remote migration versions not found in local migrations directory.','HISTORY_MISMATCH'],
+  ['ERROR: canceling statement due to lock timeout (SQLSTATE 55P03)','LOCK_TIMEOUT'],
+  ['ERROR: canceling statement due to statement timeout (SQLSTATE 57014)','STATEMENT_TIMEOUT'],
+  ['ERROR: must be owner of function f (SQLSTATE 42501)','PERMISSION_DENIED'],
+  ['ERROR: relation "t" already exists (SQLSTATE 42P07)','ALREADY_EXISTS'],
+  ['ERROR: function f() does not exist (SQLSTATE 42883)','MISSING_OBJECT'],
+  ['ERROR: syntax error at or near "x" (SQLSTATE 42601)','SQL_SYNTAX'],
+  ['ERROR: new row violates check constraint "c" (SQLSTATE 23514)','SQL_ERROR'],
   ['some unexpected CLI complaint with no known signature','OTHER'],
  ];
  for(const [stderr,expected] of cases)assert.equal(classifyCliFailure(stderr),expected,stderr);
  assert.equal(classifyCliFailure('',{error:Object.assign(Error('spawnSync supabase ETIMEDOUT'),{code:'ETIMEDOUT'}),signal:'SIGTERM'}),'TIMEOUT');
  assert.equal(formatCliFailure(['migration','fetch','--linked'],{status:1,stdout:'',stderr:cases[0][0]},env).tag,'REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
+ assert.equal(formatCliFailure(['db','push','--remote','--dry-run'],{status:1,stdout:'',stderr:'Remote migration versions not found in local migrations directory.'},env).diagnostic,'REVIEWED_MIGRATION_CLI_DIAGNOSTIC:db_push_dry_run:HISTORY_MISMATCH');
 });
 test('CLI diagnostics can never leak the database password, tokens or connection URLs',()=>{
  const stderr=[

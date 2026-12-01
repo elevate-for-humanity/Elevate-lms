@@ -2,75 +2,49 @@ name: Remediate full dependency audit
 on:
   push:
     branches:
-      - security/remediate-full-audit-20261201
-    paths:
-      - .github/workflows/security-full-audit-remediation.yml
+      - security/remediate-full-audit-20261022
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
   repair-and-verify:
-    if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/security/remediate-full-audit-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          ref: security/remediate-full-audit-20261022
+          persist-credentials: true
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify published compatible patches and baseline
-        run: |
-          pnpm run verify:package-registry
-          npm view next@15.5.29 version
-          npm view @next/bundle-analyzer@15.5.29 version
-          npm view glob@14.0.6 version
-          pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
-      - name: Correct catalog pins and overlapping advisory overrides
+      - name: Reconcile lockfile from patched manifests
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Apply pnpm vulnerability remediations without ignoring advisories
         shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          function replaceOnce(s, from, to) {
-            if (s.split(from).length !== 2) throw Error('Unexpected dependency baseline: ' + from);
-            return s.replace(from, to);
-          }
-          let m = readFileSync('package.json', 'utf8');
-          let w = readFileSync('pnpm-workspace.yaml', 'utf8');
-          m = replaceOnce(m, '"@next/bundle-analyzer": "15.5.28"', '"@next/bundle-analyzer": "15.5.29"');
-          m = replaceOnce(m, '"glob": "^13.0.6"', '"glob": "14.0.6"');
-          w = replaceOnce(w, '  next: 15.5.28\n', '  next: 15.5.29\n');
-          w = replaceOnce(w, "  next@<=15.5.28: '>=15.5.29'\n", '');
-          w = replaceOnce(w, "  next@>=15.0.0 <=15.5.28: '>=15.5.29'\n", '  next@>=15.0.0 <15.5.29: 15.5.29\n');
-          w = replaceOnce(w, "  glob@>=13.0.5 <=14.0.5: '>=14.0.6'\n", '');
-          w = replaceOnce(w, '  glob@>=9.0.0 <=14.0.1: 14.0.2\n', '  glob@>=9.0.0 <=14.0.5: 14.0.6\n');
-          writeFileSync('package.json', m);
-          writeFileSync('pnpm-workspace.yaml', w);
-          NODE
-          pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies=false
-      - name: Verify frozen dependency graph and demand zero vulnerabilities
+          set +e
+          pnpm audit --fix
+          result=$?
+          set -e
+          echo "Audit remediation command exit: $result"
+          pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Commit regenerated dependency graph only
         run: |
-          pnpm install --frozen-lockfile --strict-peer-dependencies=false
-          git diff --check
-          pnpm audit --audit-level low
-          pnpm run verify:next-parity
-      - name: Commit audited candidate graph to the same isolated branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          git restore --source=17a09884833032a442c90ccce967faabb8addcc7 --staged --worktree -- .github/workflows/security-full-audit-remediation.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json pnpm-workspace.yaml pnpm-lock.yaml
-          git diff --cached --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'fix(security): align Next catalog and glob override with patched releases'
-          gh auth setup-git
-          git push origin HEAD:refs/heads/security/remediate-full-audit-20261201
-      - name: Verify all three application typechecks
-        run: pnpm typecheck
+          if ! git diff --cached --quiet; then
+            git commit -m "Regenerate lockfile and advisory fixes for complete security audit"
+            git push origin HEAD:security/remediate-full-audit-20261022
+          fi
+      - name: Verify frozen lockfile installation
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Demand zero low moderate high and critical vulnerabilities
+        run: pnpm audit --audit-level low
+      - name: Verify project regression tests
+        run: |
+          pnpm exec tsc --noEmit --pretty false

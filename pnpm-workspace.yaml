@@ -24,7 +24,7 @@ allowBuilds:
   workerd: true
 
 catalog:
-  next: 15.5.28
+  next: 15.5.29
   react: 19.2.7
   react-dom: 19.2.7
 
@@ -61,8 +61,7 @@ overrides:
   fast-xml-parser: ^5.12.0
   flatted: ^3.4.2
   follow-redirects: 1.16.2
-  glob@>=13.0.5 <=14.0.5: '>=14.0.6'
-  glob@>=9.0.0 <=14.0.1: 14.0.2
+  glob@>=9.0.0 <=14.0.5: 14.0.6
   ip-address: ^10.3.1
   ip-address@<=10.7.3: '>=10.7.4'
   joi@>=18.0.0 <18.3.1: 18.3.1
@@ -70,8 +69,7 @@ overrides:
   js-yaml@>=4.0.0 <5.0.0: 4.3.2
   minimatch@>=7.0.0 <11.0.1: 11.0.1
   nanoid: ^3.3.18
-  next@<=15.5.28: '>=15.5.29'
-  next@>=15.0.0 <=15.5.28: '>=15.5.29'
+  next@>=15.0.0 <15.5.29: 15.5.29
   onnxruntime-node>adm-zip: 0.6.1
   onnxruntime-node>tar: 7.5.21
   onnxruntime-web>protobufjs: 7.6.5

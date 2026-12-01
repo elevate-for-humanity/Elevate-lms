@@ -135,7 +135,12 @@ after ClientHello. The same certificate and network passed direct OpenSSL TLS
 The managed transport now uses the hashed system CA directory, retains
 `verify_server=yes` and `method=tlsv1_2`, and installs the hostname-verified RSA
 certificate/key under `/etc/asterisk/tls/`. Do not disable certificate validation
-or replace the trusted certificate with a self-signed one. The ingress repair
+or replace the trusted certificate with a self-signed one. Both managed flows
+agree on this state: re-staging the trunk repairs a `ca_list_file` line left by
+the Nov 24 live fix to `ca_list_path`, and the ingress flow normalizes the
+transport to `ca_list_path` on every run — not only when its TLS probe fails —
+so neither flow can silently revert the other. Any other CA file or path still
+requires review instead of being silently replaced. The ingress repair
 script checks for idle calls/channels, backs up owned files, restarts the same
 container only when necessary, and rolls back if trusted TLS or route readback
 fails. Retiring the old outbound contact is independent of TLS rollback.

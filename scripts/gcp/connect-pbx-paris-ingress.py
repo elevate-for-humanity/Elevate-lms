@@ -172,15 +172,40 @@ def ensure_rsa_gateway_certificate(pair):
    except Exception:raise ValueError('PBX_GATEWAY_ROLLBACK_UNCONFIRMED')
   shutil.rmtree(backup)
   raise
-def tls_endpoint(text):
+def normalize_transport_ca(text):
+ # The agreed CA setting for the Twilio transport is the hashed system trust
+ # directory, ca_list_path=/etc/ssl/certs: the bundled CA file stalls server
+ # handshakes in this deployed PJProject. Repair the known Nov 24 bundle path
+ # (ca_list_file=/etc/ssl/certs/ca-certificates.crt) to ca_list_path in place
+ # and drop any ca_list_file line when the agreed setting is already present.
+ # Any other CA file or path requires review, matching the staging flow, so
+ # the two flows can never disagree about the transport file. This runs on
+ # every ingress application, not only when the TLS probe fails.
  pattern=r'(?ms)(^\[elevate-twilio-tls\]\s*\n)(.*?)(?=^\[|\Z)'
  match=re.search(pattern,text)
  if not match:raise ValueError('PBX_TLS_TRANSPORT_UNVERIFIED')
- # The bundled CA file stalls server handshakes in this deployed PJProject.
- # Use the same system trust store through its hashed directory; verification
- # remains enabled for outbound carrier connections.
- body=re.sub(r'^\s*ca_list_file\s*=.*\n?', '',match[2],flags=re.M)
- for key,value in [('ca_list_path','/etc/ssl/certs'),('cert_file','/etc/asterisk/tls/phone.crt'),('priv_key_file','/etc/asterisk/tls/phone.key'),('allow_reload','yes')]:
+ body=match[2]
+ ca_path=re.search(r'^\s*ca_list_path\s*=\s*(.+?)\s*$',body,re.M)
+ if ca_path and ca_path[1]!='/etc/ssl/certs':raise ValueError('PBX_TLS_TRUST_STORE_REQUIRES_REVIEW')
+ if ca_path:
+  body=re.sub(r'^\s*ca_list_file\s*=.*\n?', '',body,flags=re.M)
+ elif re.search(r'^\s*ca_list_file\s*=\s*/etc/ssl/certs/ca-certificates\.crt\s*$',body,re.M):
+  body=re.sub(r'^\s*ca_list_file\s*=.*$','ca_list_path=/etc/ssl/certs',body,flags=re.M)
+ elif re.search(r'^\s*ca_list_file\s*=',body,re.M):
+  raise ValueError('PBX_TLS_TRUST_STORE_REQUIRES_REVIEW')
+ else:
+  body=body.rstrip()+'\nca_list_path=/etc/ssl/certs\n'
+ return text[:match.start(2)]+body+text[match.end(2):]
+def tls_endpoint(text):
+ # Certificate and reload settings are repaired only when the TLS probe
+ # failed; the CA setting is normalized by normalize_transport_ca on every
+ # run. Verification remains enabled for outbound carrier connections.
+ text=normalize_transport_ca(text)
+ pattern=r'(?ms)(^\[elevate-twilio-tls\]\s*\n)(.*?)(?=^\[|\Z)'
+ match=re.search(pattern,text)
+ if not match:raise ValueError('PBX_TLS_TRANSPORT_UNVERIFIED')
+ body=match[2]
+ for key,value in [('cert_file','/etc/asterisk/tls/phone.crt'),('priv_key_file','/etc/asterisk/tls/phone.key'),('allow_reload','yes')]:
   body=re.sub(r'^\s*'+key+r'\s*=.*\n?', '',body,flags=re.M)
   body=body.rstrip()+'\n'+key+'='+value+'\n'
  return text[:match.start(2)]+body+text[match.end(2):]
@@ -298,6 +323,10 @@ def apply():
  previous={p:p.read_text() if p.exists() else None for p in files}
  private_address=vm_private_address()
  new_endpoint=update_outbound_aor(update_endpoint(previous[files[0]] or ''))
+ # Converge on the agreed CA setting on every run, whether or not the TLS
+ # probe failed, so ingress can never leave a ca_list_file behind for the
+ # staging flow to refuse, and staging can never reintroduce one.
+ new_endpoint=normalize_transport_ca(new_endpoint)
  nat_configured=nat_endpoint(new_endpoint,private_address)
  nat_changed=nat_configured!=new_endpoint
  print(json.dumps({'privateInterfaceVerified':True,'privateAddressMissingFromNatClassification':nat_changed}),flush=True)

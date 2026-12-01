@@ -22,14 +22,29 @@ class Tests(unittest.TestCase):
   self.assertIn('allow_reload=yes',text)
   self.assertIn('[other]\nkeep=yes',text)
  def test_system_trust_directory_replaces_bundle_without_disabling_verification(self):
-  source='[elevate-twilio-tls]\ntype=transport\nprotocol=tls\nmethod=tlsv1_2\nverify_server=yes\n ca_list_file = /etc/ssl/certs/ca-certificates.crt\nca_list_path=/unreviewed\n[other]\nca_list_file=/preserve\n'
+  source='[elevate-twilio-tls]\ntype=transport\nprotocol=tls\nmethod=tlsv1_2\nverify_server=yes\n ca_list_file = /etc/ssl/certs/ca-certificates.crt\n[other]\nca_list_file=/preserve\n'
   result=m.tls_endpoint(source);body=result.split('[other]')[0]
   self.assertNotIn('ca_list_file',body)
   self.assertEqual(body.count('ca_list_path=/etc/ssl/certs'),1)
-  self.assertNotIn('/unreviewed',body)
   self.assertIn('verify_server=yes',body);self.assertIn('method=tlsv1_2',body)
   self.assertIn('[other]\nca_list_file=/preserve',result)
   self.assertEqual(result,m.tls_endpoint(result))
+ def test_unreviewed_trust_store_is_refused_not_silently_replaced(self):
+  for source in ('[elevate-twilio-tls]\nca_list_file=/etc/ssl/certs/other.crt\n','[elevate-twilio-tls]\nca_list_path=/unreviewed\n'):
+   with self.assertRaisesRegex(ValueError,'PBX_TLS_TRUST_STORE_REQUIRES_REVIEW'):
+    m.normalize_transport_ca(source)
+   with self.assertRaisesRegex(ValueError,'PBX_TLS_TRUST_STORE_REQUIRES_REVIEW'):
+    m.tls_endpoint(source)
+ def test_ca_normalization_is_scoped_to_the_transport_section(self):
+  source='[elevate-twilio-tls]\nca_list_file=/etc/ssl/certs/ca-certificates.crt\n[other]\nca_list_file=/preserve\nca_list_path=/preserve\n'
+  result=m.normalize_transport_ca(source)
+  self.assertEqual(result.count('ca_list_path=/etc/ssl/certs'),1)
+  self.assertNotIn('ca_list_file',result.split('[other]')[0])
+  self.assertIn('[other]\nca_list_file=/preserve\nca_list_path=/preserve',result)
+  self.assertEqual(result,m.normalize_transport_ca(result))
+ def test_ca_normalization_keeps_an_already_agreed_transport_unchanged(self):
+  source='[elevate-twilio-tls]\ntype=transport\nprotocol=tls\nmethod=tlsv1_2\nverify_server=yes\nca_list_path=/etc/ssl/certs\n'
+  self.assertEqual(m.normalize_transport_ca(source),source)
  def test_nat_classification_adds_only_the_verified_host_and_preserves_authentication(self):
   source='[elevate-twilio-tls]\ntype=transport\nlocal_net=127.0.0.0/8\nverify_server=yes\n[identify]\nmatch=54.172.60.0/30\n'
   changed=m.nat_endpoint(source,'10.128.0.2')

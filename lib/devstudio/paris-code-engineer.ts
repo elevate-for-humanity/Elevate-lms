@@ -362,9 +362,10 @@ function parseAction(value: Record<string, unknown>): AgentAction {
   }
   if (type === 'replace') {
     const path = normalizePath(value.path);
-    const old = String(value.old ?? '');
-    const replacement = String(value.replacement ?? '');
-    if (!path || !old) throw new Error('Engineering replace requires path and exact old text.');
+    const {old, replacement} = value;
+    // An omitted replacement is not consent to delete source. Require literal strings.
+    if (!path || typeof old !== 'string' || !old || typeof replacement !== 'string')
+      throw new Error('Engineering replace requires path, exact old text, and an explicit string replacement.');
     return {
       type,
       path,

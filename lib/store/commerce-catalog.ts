@@ -30,6 +30,7 @@ const INDIVIDUAL_APP_PROOF_FEATURE: Record<IndividualAppSlug, PlatformFeatureKey
   'website-builder': PlatformFeature.WEBSITE_BUILDER,
   'sam-gov': PlatformFeature.SAM_GOV_MANAGER,
   grants: PlatformFeature.GRANTS_DISCOVERY,
+  'course-builder': PlatformFeature.COURSE_BUILDER,
 };
 
 const individualApps: CommerceCatalogItem[] = Object.values(INDIVIDUAL_APP_CATALOG).map((app) => {
@@ -39,7 +40,7 @@ const individualApps: CommerceCatalogItem[] = Object.values(INDIVIDUAL_APP_CATAL
     name: app.displayName,
     description: app.tagline,
     category: 'app',
-    href: `/store/apps/${app.slug}`,
+    href: app.storeHref ?? `/store/apps/${app.slug}`,
     priceLabel: `From $${lowest}/mo`,
     billingType: 'subscription',
     status: 'sellable',
@@ -156,18 +157,6 @@ const platformProducts: CommerceCatalogItem[] = [
     keywords: ['ai studio', 'content generation', 'media'],
     proofFeatureKeys: [],
     proofProductId: 'ai-studio',
-  },
-  {
-    id: 'course-builder',
-    name: 'Course Builder',
-    description:
-      'Create and manage courses, modules, lessons, quizzes, and AI-assisted curriculum content.',
-    category: 'education',
-    href: '/store/course-builder',
-    billingType: 'contact',
-    status: 'preview',
-    keywords: ['course builder', 'curriculum', 'quizzes', 'lessons'],
-    proofFeatureKeys: [PlatformFeature.COURSE_BUILDER],
   },
   {
     id: 'dev-studio',

@@ -53,6 +53,7 @@ export async function loadStoreBilling(db: any, userId: string) {
   const types = [
     'platform_subscription',
     'individual_app_subscription',
+    'course_builder_subscription',
     'store_order',
     'implementation_package',
     'website_domain_purchase',
@@ -74,7 +75,11 @@ export async function loadStoreBilling(db: any, userId: string) {
         'id,product_name,amount_cents,cadence,next_invoice_date,status,collection_mode,fulfillment_type',
       )
       .in('customer_external_key', keys)
-      .in('fulfillment_type', ['platform_subscription', 'individual_app_subscription'])
+      .in('fulfillment_type', [
+        'platform_subscription',
+        'individual_app_subscription',
+        'course_builder_subscription',
+      ])
       .eq('provider', 'quickbooks')
       .order('created_at', { ascending: false }),
     db

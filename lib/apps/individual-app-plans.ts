@@ -8,7 +8,13 @@
  * represented here unless backed by an organization entitlement contract.
  */
 
-export type IndividualAppSlug = 'website-builder' | 'sam-gov' | 'grants';
+import { COURSE_BUILDER_MONTHLY_PRICE } from '@/lib/course-builder/offer';
+
+export type IndividualAppSlug =
+  | 'website-builder'
+  | 'sam-gov'
+  | 'grants'
+  | 'course-builder';
 
 export type IndividualPlanId = 'starter' | 'professional' | 'enterprise';
 
@@ -29,6 +35,8 @@ export interface IndividualAppCatalog {
   trialHref: string;
   appHref: string;
   importHref?: string;
+  /** Store page for this app when it is not the generic /store/apps/<slug>. */
+  storeHref?: string;
   plans: IndividualPlanDefinition[];
 }
 
@@ -155,6 +163,30 @@ const GRANTS_PLANS: IndividualPlanDefinition[] = [
   },
 ];
 
+/**
+ * Standalone Course Builder. Unlike the per-user apps above, delivery
+ * provisions the buyer's own personal workspace and grants that workspace the
+ * `course_builder` entitlement (see apply_paid_course_builder_subscription).
+ * The price is the published offer in lib/course-builder/offer.ts — the store
+ * page and this catalog must never drift apart.
+ */
+const COURSE_BUILDER_PLANS: IndividualPlanDefinition[] = [
+  {
+    id: 'starter',
+    name: 'Course Builder',
+    priceMonthly: COURSE_BUILDER_MONTHLY_PRICE,
+    priceLabel: `$${COURSE_BUILDER_MONTHLY_PRICE}/mo`,
+    features: [
+      'Your own Course Builder workspace',
+      '2,500 course-draft credits each month',
+      'Short, standard, and extended course drafts',
+      'Lessons, media, resources, and assessments',
+      'LMS delivery and learner progress tracking',
+      'Email support',
+    ],
+  },
+];
+
 export const INDIVIDUAL_APP_CATALOG: Record<IndividualAppSlug, IndividualAppCatalog> = {
   'website-builder': {
     slug: 'website-builder',
@@ -183,6 +215,16 @@ export const INDIVIDUAL_APP_CATALOG: Record<IndividualAppSlug, IndividualAppCata
     trialHref: '/apps/grants/start-trial',
     appHref: '/apps/grants',
     plans: GRANTS_PLANS,
+  },
+  'course-builder': {
+    slug: 'course-builder',
+    displayName: 'Course Builder',
+    tagline: 'For instructors and training businesses building their own courses',
+    trialDays: 14,
+    trialHref: '/apps/course-builder/sample',
+    appHref: '/apps/course-builder',
+    storeHref: '/store/course-builder',
+    plans: COURSE_BUILDER_PLANS,
   },
 };
 

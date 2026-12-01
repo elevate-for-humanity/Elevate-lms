@@ -643,6 +643,20 @@ export async function fulfillPaidBillingInvoice(
     return;
   }
 
+  if (job.fulfillment_type === 'course_builder_subscription') {
+    if (!job.paid_at || !Number.isFinite(Date.parse(job.paid_at))) {
+      throw new Error('Verified payment timestamp is required for subscription delivery');
+    }
+    // Provisions the buyer's personal workspace and grants its course_builder
+    // entitlement atomically; exactly-once per invoice via the delivery
+    // ledger inside the function.
+    const result = await db.rpc('apply_paid_course_builder_subscription', {
+      p_invoice_id: job.billing_invoice_id,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return;
+  }
+
   if (job.fulfillment_type === 'platform_subscription') {
     if (!job.paid_at || !Number.isFinite(Date.parse(job.paid_at))) {
       throw new Error('Verified payment timestamp is required for subscription delivery');

@@ -10,6 +10,8 @@ const COMMERCIAL_POSTERS: Record<IndividualAppCatalog['slug'], string> = {
   'sam-gov': '/images/store-commercials/sam-gov.webp',
   grants: '/images/store-commercials/grants.webp',
   'website-builder': '/images/store-commercials/website-builder.webp',
+  // Same poster the Course Builder store page hero uses.
+  'course-builder': '/images/refresh-20261014/business.webp',
 };
 
 export default function SubscriptionCommercialPlayer({

@@ -29,10 +29,15 @@ test('PARIS main pushes that update model, planner or recovery migrations trigge
  ])assert.ok(workflow.includes("- '"+path+"'"),path);
 });
 
-test('PARIS monitor retains signed workflow scope and failure visibility',()=>{
+test('PARIS monitor retains signed workflow scope and deferral visibility without failing the run',()=>{
  assert.match(monitor,/github\.ref == 'refs\/heads\/main'/);
  assert.match(monitor,/recovery_blocked=admin_source/);
  assert.match(monitor,/recovery_blocked=admin_capability/);
- assert.match(monitor,/PARIS recovery did not execute:/);
+ // A deployment-compatibility deferral is an expected safety stand-down: it
+ // stays fully visible (workflow notice + step summary naming the blocker)
+ // but must not be reported as an unsuccessful monitor or fail the run.
+ assert.match(monitor,/::notice::PARIS recovery did not execute:/);
+ assert.match(monitor,/PARIS monitor deferred/);
+ assert.doesNotMatch(monitor,/unsuccessful monitor/);
  assert.match(monitor,/PARIS_GITHUB_CONNECTIVITY_CHECK_FAILED/);
 });

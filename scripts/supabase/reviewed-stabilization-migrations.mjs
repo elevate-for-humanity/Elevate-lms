@@ -58,11 +58,19 @@ export function classifyCliFailure(text, result = {}) {
   if (/ipv6 is not supported|network is unreachable|no route to host|connection refused|econnrefused|enetunreach|ehostunreach/i.test(hay)) return 'NETWORK_UNREACHABLE';
   if (/no such host|temporary failure in name resolution|name or service not known|eai_noname|enotfound/i.test(hay)) return 'DNS_FAILURE';
   if (/certificate|x509|tls handshake|ssl connection is required/i.test(hay)) return 'TLS_FAILURE';
+  if (/remote migration versions not found|found local migration files to be inserted before the last migration/i.test(hay)) return 'HISTORY_MISMATCH';
+  if (/lock timeout|55P03|could not obtain lock/i.test(hay)) return 'LOCK_TIMEOUT';
+  if (/statement timeout|57014/i.test(hay)) return 'STATEMENT_TIMEOUT';
+  if (/permission denied|must be owner|42501/i.test(hay)) return 'PERMISSION_DENIED';
+  if (/already exists|42710|42P07|42723|23505/i.test(hay)) return 'ALREADY_EXISTS';
+  if (/does not exist|42P01|42883|42703|42704|3F000/i.test(hay)) return 'MISSING_OBJECT';
+  if (/syntax error|42601/i.test(hay)) return 'SQL_SYNTAX';
+  if (/SQLSTATE [0-9A-Z]{5}|ERROR: /.test(hay)) return 'SQL_ERROR';
   if (/i\/o timeout|timed out|deadline exceeded|etimedout/i.test(hay)) return 'TIMEOUT';
   return 'OTHER';
 }
 export function formatCliFailure(args, result = {}, env = {}) {
-  const command = args.slice(0,2).join('_');
+  const command = args.slice(0,2).join('_') + (args.includes('--dry-run') ? '_dry_run' : '');
   const combined = [result.stdout,result.stderr,result.error?.message].filter(Boolean).join('\n');
   const redacted = redactCliDiagnosticText(combined, env);
   const failureClass = classifyCliFailure(redacted, result);

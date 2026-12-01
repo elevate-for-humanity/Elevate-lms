@@ -530,39 +530,65 @@ export default async function PhonePage() {
           )}
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="font-black">PWA call routes</h2>
+          <h2 className="font-black">PWA call routes (one row per destination)</h2>
           {destinations.length ? (
             <ul className="mt-3 divide-y divide-slate-100">
-              {destinations.map((item: any) => (
-                <li
-                  key={item.id}
-                  className="grid gap-3 py-3 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
-                >
-                  <span>
-                    <b>{item.name}</b>
-                    {item.department ? (
-                      <span className="ml-2 text-xs text-slate-500">{item.department}</span>
-                    ) : null}
-                    <br />
-                    <span className="text-slate-600">
-                      {item.destination_type === 'webrtc'
-                        ? `PWA extension ${extensions.find((extension: any) => extension.id === item.extension_id)?.extension ?? 'unassigned'}`
-                        : item.destination_type === 'phone'
-                          ? `Main Office fallback · ${formatUsPhone(item.destination)}`
-                          : 'PARIS / voicemail route'}{' '}
-                      · rings {item.ring_seconds}s
+              {destinations.map((item: any) => {
+                // One row per phone_destinations row, not per extension: two
+                // destination rows can point at the same extension, so render
+                // the person's name with the extension to make that visible
+                // as "same person twice" rather than "two extensions".
+                const routeExtension =
+                  item.destination_type === 'webrtc' && item.extension_id
+                    ? extensions.find((entry: any) => entry.id === item.extension_id)
+                    : undefined;
+                // Enabling a paused webrtc route while another enabled route
+                // already rings the same extension would violate the
+                // one-enabled-destination-per-extension index, so the Enable
+                // button is disabled instead of offering a doomed action.
+                const anotherEnabledRouteForExtension =
+                  item.destination_type === 'webrtc' &&
+                  item.extension_id &&
+                  !item.enabled &&
+                  destinations.some(
+                    (other: any) =>
+                      other.id !== item.id &&
+                      other.destination_type === 'webrtc' &&
+                      other.extension_id === item.extension_id &&
+                      other.enabled,
+                  );
+                return (
+                  <li
+                    key={item.id}
+                    className="grid gap-3 py-3 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+                  >
+                    <span>
+                      <b>{item.name}</b>
+                      {item.department ? (
+                        <span className="ml-2 text-xs text-slate-500">{item.department}</span>
+                      ) : null}
+                      <br />
+                      <span className="text-slate-600">
+                        {item.destination_type === 'webrtc'
+                          ? routeExtension
+                            ? `PWA extension ${routeExtension.extension} — ${routeExtension.display_name || routeExtension.department || 'unassigned'}`
+                            : 'PWA extension unassigned'
+                          : item.destination_type === 'phone'
+                            ? `Main Office fallback · ${formatUsPhone(item.destination)}`
+                            : 'PARIS / voicemail route'}{' '}
+                        · rings {item.ring_seconds}s
+                      </span>
                     </span>
-                  </span>
-                  <DestinationControls
-                    id={item.id}
-                    enabled={item.enabled}
-                    isDefault={system?.default_destination_id === item.id}
-                    extension={
-                      extensions.find((entry: any) => entry.id === item.extension_id)?.extension
-                    }
-                  />
-                </li>
-              ))}
+                    <DestinationControls
+                      id={item.id}
+                      enabled={item.enabled}
+                      isDefault={system?.default_destination_id === item.id}
+                      extension={routeExtension?.extension}
+                      enableBlocked={anotherEnabledRouteForExtension}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-3 text-sm text-slate-600">
@@ -579,14 +605,30 @@ export default async function PhonePage() {
         </div>
         {menuOptions.length ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {menuOptions.map((item: any) => (
-              <div key={item.id} className="rounded-xl border border-slate-200 p-4">
-                <p className="font-black">
-                  Press or say {item.digit}: {item.label}
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  Rings {item.destination?.name ?? 'unassigned'}
-                </p>
+            {menuOptions.map((item: any) => {
+              // Digit 0 is the operator menu digit, not a person: it resolves
+              // to the admin extension. Resolve the destination row to its
+              // extension the same way the PWA-routes section does, so the
+              // link reads explicitly, e.g. "Press or say 0 — Operator →
+              // rings Elizabeth Greene (ext. 100)".
+              const routeDestination = destinations.find(
+                (dest: any) => dest.id === item.destination_id,
+              );
+              const routeExtension =
+                routeDestination?.destination_type === 'webrtc' &&
+                routeDestination.extension_id
+                  ? extensions.find((entry: any) => entry.id === routeDestination.extension_id)
+                  : undefined;
+              const routeTarget = routeExtension
+                ? `${routeExtension.display_name || routeExtension.department || `Extension ${routeExtension.extension}`} (ext. ${routeExtension.extension})`
+                : item.destination?.name ?? 'unassigned';
+              return (
+                <div key={item.id} className="rounded-xl border border-slate-200 p-4">
+                  <p className="font-black">
+                    Press or say {item.digit}
+                    {Number(item.digit) === 0 ? ' — Operator' : `: ${item.label}`}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">Rings {routeTarget}</p>
                 {item.spoken_keywords?.length ? (
                   <p className="mt-2 text-xs text-slate-500">
                     Keywords: {item.spoken_keywords.join(', ')}
@@ -598,8 +640,9 @@ export default async function PhonePage() {
                     Remove route
                   </button>
                 </form>
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="mt-3 text-sm text-slate-600">No menu routes configured yet.</p>

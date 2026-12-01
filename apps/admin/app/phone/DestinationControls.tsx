@@ -9,11 +9,17 @@ export function DestinationControls({
   enabled,
   isDefault,
   extension,
+  enableBlocked,
 }: {
   id: string;
   enabled: boolean;
   isDefault: boolean;
   extension?: string;
+  // True when this paused webrtc route shares its extension with another
+  // enabled route: enabling it would violate the
+  // one-enabled-destination-per-extension index, so the Enable button is
+  // disabled instead of offering an action the database will reject.
+  enableBlocked?: boolean;
 }) {
   const [state, action, pending] = useActionState(destinationActionResult, {
     ok: false,
@@ -39,7 +45,12 @@ export function DestinationControls({
         <button
           name="command"
           value="toggle"
-          disabled={pending}
+          disabled={pending || (!enabled && enableBlocked)}
+          title={
+            !enabled && enableBlocked
+              ? 'Another enabled route already rings this extension.'
+              : undefined
+          }
           className="min-h-11 rounded-lg border px-3 font-bold disabled:opacity-50"
         >
           {enabled ? 'Pause' : 'Enable'}

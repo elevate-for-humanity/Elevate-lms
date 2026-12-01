@@ -25,6 +25,34 @@ type SignInApiResponse = {
   user?: { id?: string; email?: string };
 };
 
+// Post-sign-in lookups must never leave the button stuck on "Signing in…".
+// The browser Supabase client bounds each request (timedFetch: 2.5s data /
+// 15s auth), but the chain of lookups still needs its own backstop: race
+// each step against a generous timeout with a human-readable error.
+// (supabase-js `.abortSignal()` cannot be used for this — timedFetch owns
+// the request signal and overrides any outer signal — so the race is the
+// bound that actually fires here.)
+const POST_SIGN_IN_STEP_TIMEOUT_MS = 15_000;
+const SIGN_IN_OVERALL_TIMEOUT_MS = 30_000;
+
+async function withSignInStepTimeout<T>(step: PromiseLike<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(`${label} took too long. Please check your connection and try again.`),
+        ),
+      POST_SIGN_IN_STEP_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([step, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function serverSignIn(email: string, password: string): Promise<string> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
@@ -119,6 +147,17 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
+    // Overall guard: never leave the form stuck on "Signing in…". If the
+    // whole sign-in chain has not settled in 30s, release the button with a
+    // retry message; an in-flight attempt that later succeeds still navigates.
+    let settled = false;
+    const slowTimer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      setError('Sign-in is taking too long. Please check your connection and try again.');
+      setLoading(false);
+    }, SIGN_IN_OVERALL_TIMEOUT_MS);
+
     try {
       // Sign in through the server route instead of directly from the browser.
       // lib/supabase/server.ts scopes Supabase auth cookies to
@@ -131,11 +170,14 @@ export default function LoginPage() {
       // Resolve the user's authoritative role before evaluating any requested
       // redirect. A historical login path could previously send students to
       // the Admin dashboard immediately after a successful login.
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role, portal_type, onboarding_completed')
-        .eq('id', userId)
-        .maybeSingle();
+      const { data: profile, error: profileError } = await withSignInStepTimeout(
+        supabase
+          .from('profiles')
+          .select('role, portal_type, onboarding_completed')
+          .eq('id', userId)
+          .maybeSingle(),
+        'Loading your profile',
+      );
 
       if (profileError) {
         throw new Error('Unable to load your profile. Please try again or contact support.');
@@ -148,10 +190,10 @@ export default function LoginPage() {
         return;
       }
 
-      const { data: roleRows, error: rolesError } = await supabase
-        .from('user_roles')
-        .select('roles(name)')
-        .eq('user_id', userId);
+      const { data: roleRows, error: rolesError } = await withSignInStepTimeout(
+        supabase.from('user_roles').select('roles(name)').eq('user_id', userId),
+        'Verifying your portal access',
+      );
 
       if (rolesError) {
         throw new Error('Unable to verify your portal access. Please try again.');
@@ -187,13 +229,19 @@ export default function LoginPage() {
       } else if (APPRENTICE_ROLES.has(profile.role)) {
         // Resolve program context while keeping every apprenticeship on the
         // canonical /apprentice runtime. Non-Store redirects cannot override it.
-        destination = await resolveStudentHomePath(
-          supabase,
-          userId,
-          typeof profile.portal_type === 'string' ? profile.portal_type : undefined,
+        destination = await withSignInStepTimeout(
+          resolveStudentHomePath(
+            supabase,
+            userId,
+            typeof profile.portal_type === 'string' ? profile.portal_type : undefined,
+          ),
+          'Finding your dashboard',
         );
       } else if (['student', 'learner'].includes(profile.role) && !effectiveRoles.some(role => ['admin', 'super_admin'].includes(role))) {
-        destination = await resolveStudentHomePath(supabase, userId, profile.portal_type);
+        destination = await withSignInStepTimeout(
+          resolveStudentHomePath(supabase, userId, profile.portal_type),
+          'Finding your dashboard',
+        );
       } else {
         // portal_type is retained as enrollment metadata, not as permission to
         // invent /portal/* routes. Role ownership determines the actual portal.
@@ -202,10 +250,17 @@ export default function LoginPage() {
 
       window.location.assign(destination);
     } catch (caughtError) {
-      const message =
-        caughtError instanceof Error ? caughtError.message : 'Invalid email or password.';
-      setError(message);
-      setLoading(false);
+      // The overall guard may already have released the form with its own
+      // message; do not overwrite it with a late error from the stale attempt.
+      if (!settled) {
+        const message =
+          caughtError instanceof Error ? caughtError.message : 'Invalid email or password.';
+        setError(message);
+        setLoading(false);
+      }
+    } finally {
+      settled = true;
+      window.clearTimeout(slowTimer);
     }
   }
 

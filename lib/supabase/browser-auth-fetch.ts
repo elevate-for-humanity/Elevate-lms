@@ -1,4 +1,5 @@
 import { AuthRetryableFetchError } from '@supabase/supabase-js';
+import { timedFetch } from '@/lib/supabase/timed-fetch';
 
 type BrowserAuthFetchOptions = {
   fetchImpl?: typeof fetch;
@@ -13,7 +14,12 @@ const MAX_RETRY_MS = 300_000;
 /** Back off refresh requests only. Identity validation remains in Supabase. */
 export function createBrowserAuthFetch(
   supabaseUrl: string,
-  { fetchImpl = fetch, now = Date.now, readRetryUntil, writeRetryUntil }: BrowserAuthFetchOptions = {},
+  // Default transport is timedFetch (2.5s data reads, 15s auth) so a stalled
+  // connection can never hang a browser Supabase call forever — the same
+  // composition lib/supabase/server.ts and lib/supabase/recovery.ts already
+  // use. The refresh 429 backoff below still applies on top of it. Callers
+  // that need a different transport (middleware, tests) pass fetchImpl.
+  { fetchImpl = timedFetch, now = Date.now, readRetryUntil, writeRetryUntil }: BrowserAuthFetchOptions = {},
 ): typeof fetch {
   const endpoint = new URL(supabaseUrl);
   let retryUntil = 0;

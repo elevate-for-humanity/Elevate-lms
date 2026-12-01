@@ -51,3 +51,8 @@ test('public PARIS labels guided fallback instead of masquerading as a live AI r
   assert.match(source, /This is basic program guidance, not a live AI answer/);
   assert.match(source, /if \(!response\.ok && response\.status === 503/);
 });
+
+test('all checked-in release source files match their explicitly reviewed local digests before deployment', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../config/paris-release-source.json', import.meta.url), 'utf8'));
+  verifyLocalSource(manifest, path => readFileSync(new URL('../' + path, import.meta.url)));
+});

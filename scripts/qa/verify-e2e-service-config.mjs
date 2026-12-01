@@ -64,12 +64,37 @@ export async function auditE2EApplicationDocumentSchema(db) {
     lesson_progress: 'id,user_id,lesson_id,course_id,enrollment_id,completed,completed_at,time_spent_seconds,updated_at',
     documents: 'id,user_id,owner_type,owner_id,document_type,file_name,file_size,file_size_bytes,file_url,file_path,mime_type,status,verification_status,verified,rejection_reason,title,requirement_id,metadata,created_at,updated_at',
     document_requirements: 'id,role,document_type,name,description,instructions,is_required,required,accepted_formats,max_file_size,due_stage,program_id',
+    jri_participants: 'id,user_id,program,status,enrolled_at,employment_status',
   };
   const results = await Promise.all(Object.entries(contracts).map(async ([table, columns]) => {
     const { error } = await db.from(table).select(columns).limit(0);
     return error ? `E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: ${table} (${error.code || 'query failed'})` : null;
   }));
   const failures = results.filter(Boolean);
+  return { ok: failures.length === 0, failures };
+}
+
+/** The QA-only RPC reads catalogs, never participant or other application rows. */
+export async function auditE2EDatabaseSecurity(db) {
+  let result;
+  try {
+    result = await db.rpc('qa_database_security_findings');
+  } catch {
+    return { ok: false, failures: ['E2E_DATABASE_SECURITY_CHECK_UNAVAILABLE'] };
+  }
+  if (result?.error) {
+    return { ok: false, failures: ['E2E_DATABASE_SECURITY_CHECK_UNAVAILABLE'] };
+  }
+  if (!Array.isArray(result?.data) || result.data.some(row =>
+    !row || typeof row.issue !== 'string' || !/^QA_[A-Z0-9_]+$/.test(row.issue)
+    || typeof row.object_name !== 'string' || !row.object_name.length
+    || row.object_name.length > 300 || /[\r\n\0]/.test(row.object_name)
+  )) {
+    return { ok: false, failures: ['E2E_DATABASE_SECURITY_RESULT_INVALID'] };
+  }
+  const failures = result.data.map(row =>
+    `E2E_DATABASE_SECURITY_INVALID: ${row.issue} (${row.object_name})`,
+  );
   return { ok: failures.length === 0, failures };
 }
 
@@ -87,6 +112,13 @@ if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const security = await auditE2EDatabaseSecurity(db);
+    if (!security.ok) {
+      for (const issue of security.failures) console.error('[e2e-preflight] ' + issue);
+      process.exitCode = 1;
+    } else {
+      console.info('[e2e-preflight] Public-table RLS and JRI access boundaries: verified without reading records.');
+    }
     const schema = await auditE2EApplicationDocumentSchema(db);
     if (!schema.ok) {
       for (const issue of schema.failures) console.error('[e2e-preflight] ' + issue);

@@ -399,9 +399,12 @@ GRANT EXECUTE ON FUNCTION private.can_access_course_lesson(uuid,uuid) TO authent
 
 CREATE OR REPLACE FUNCTION public.can_access_lesson(p_user_id uuid, p_lesson_id uuid)
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $function$
-  SELECT EXISTS (
+  -- Browser callers can inspect only their own eligibility. Server-side
+  -- service-role checks retain their explicit target, and table RLS still runs.
+  SELECT CASE WHEN current_user = 'service_role'
+    OR p_user_id = (SELECT auth.uid()) THEN EXISTS (
     SELECT 1
     FROM public.course_lessons l
     JOIN public.courses c ON c.id = l.course_id
@@ -420,7 +423,7 @@ AS $function$
       AND pe.cancelled_at IS NULL
       AND pe.suspended_at IS NULL
       AND pe.refunded_at IS NULL
-  );
+  ) ELSE false END;
 $function$;
 REVOKE ALL ON FUNCTION public.can_access_lesson(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.can_access_lesson(uuid,uuid) TO authenticated,service_role;

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, DollarSign } from 'lucide-react';
@@ -10,17 +10,20 @@ export const metadata: Metadata = { title: 'New Deal | CRM | Admin' };
 
 async function createDeal(formData: FormData) {
   'use server';
-  const db = await requireAdminClient();
-  const valueCents = Math.round(parseFloat((formData.get('value') as string) || '0') * 100);
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
+  const value = Number(formData.get('value') || '0');
+  if (!Number.isFinite(value) || value < 0) throw new Error('Enter a valid non-negative deal value.');
   const { error } = await db.from('crm_deals').insert({
     title: formData.get('title') as string,
     stage: formData.get('stage') as string,
-    value: valueCents,
+    value,
     probability: parseInt((formData.get('probability') as string) || '50', 10),
     expected_close_date: (formData.get('expected_close_date') as string) || null,
     notes: (formData.get('notes') as string) || null,
   });
-  if (!error) redirect('/crm/deals');
+  if (error) throw new Error('The deal could not be saved.');
+  redirect('/crm/deals');
 }
 
 export default async function NewDealPage() {

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import GrantApplicationForm from '../GrantApplicationForm';
@@ -13,9 +13,9 @@ export default async function NewGrantApplicationPage({
 }: {
   searchParams: Promise<{ opportunity_id?: string; title?: string }>;
 }) {
-  await requireRole(['admin', 'staff']);
+  const auth = await requireRole(['admin', 'staff']);
   const { opportunity_id, title } = await searchParams;
-  const db = await requireAdminClient();
+  const db = await getAuthorizedAdminDataClient(auth);
 
   // Load org for prefill
   const { data: org } = await db

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { User, ArrowLeft, Search } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -12,18 +12,25 @@ export const metadata: Metadata = {
 };
 
 export default async function JRIParticipantsPage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const { data: participants, error } = await supabase
+  const { data: participants, error, count } = await supabase
     .from('jri_participants')
     .select(
-      'id,status,enrolled_at:created_at',
+      'id,user_id,program,status,enrolled_at,employment_status',
+      { count: 'exact' },
     )
     .order('created_at', { ascending: false })
     .limit(100);
 
   if (error) throw new Error('JRI participant records could not load.');
+  const userIds = [...new Set((participants ?? []).map(row => row.user_id).filter(Boolean))];
+  const { data: profiles, error: profileError } = userIds.length
+    ? await supabase.from('profiles').select('id,full_name,email').in('id', userIds)
+    : { data: [], error: null };
+  if (profileError) throw new Error('JRI participant identities could not load.');
+  const profileById = new Map((profiles ?? []).map(row => [row.id, row]));
 
   const statusBadge: Record<string, string> = {
     active: 'bg-green-100 text-green-700',
@@ -46,7 +53,7 @@ export default async function JRIParticipantsPage() {
           <div className="flex justify-between items-center mt-4">
             <div>
               <h1 className="text-3xl font-bold text-slate-900">Job Ready Indy Participants</h1>
-              <p className="text-slate-700 mt-1">{participants?.length || 0} total participants</p>
+              <p className="text-slate-700 mt-1">{participants?.length ?? 0} shown · {count ?? 'unavailable'} total participants</p>
             </div>
             <Link
               href="/jri/participants/new"
@@ -89,9 +96,9 @@ export default async function JRIParticipantsPage() {
                         </div>
                         <div>
                           <p className="font-medium text-slate-900">
-                            {p.profiles?.full_name || `Participant ${p.id}`}
+                            {profileById.get(p.user_id)?.full_name || `Participant ${p.id}`}
                           </p>
-                          <p className="text-xs text-slate-700">{p.profiles?.email || '—'}</p>
+                          <p className="text-xs text-slate-700">{profileById.get(p.user_id)?.email || '—'}</p>
                         </div>
                       </div>
                     </td>

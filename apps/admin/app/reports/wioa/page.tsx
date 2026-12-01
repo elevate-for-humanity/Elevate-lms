@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { AlertCircle, Briefcase, ChevronRight, DollarSign, Download, GraduationCap, TrendingUp, Users } from 'lucide-react';
 import PirlExportPanel from '@/components/admin/wioa/PirlExportPanel';
 
@@ -55,8 +55,7 @@ const SELF_PAY_SLUGS = [
   'nail-tech-apprenticeship', 'hair-stylist-nail-tech-apprenticeship', 'hair-stylist-esthetician-apprenticeship',
 ] as const;
 
-async function fetchWioaData(filters: Filters): Promise<{ summary: WioaSummary | null; participants: ParticipantRow[]; viewMissing: boolean }> {
-  const db = await requireAdminClient();
+async function fetchWioaData(db: Awaited<ReturnType<typeof getAuthorizedAdminDataClient>>, filters: Filters): Promise<{ summary: WioaSummary | null; participants: ParticipantRow[]; viewMissing: boolean }> {
   const excludeSlugs = `(${SELF_PAY_SLUGS.join(',')})`;
 
   let query = db
@@ -134,7 +133,8 @@ function fmtDate(value: string | null) {
 }
 
 export default async function WioaReportPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requireRole(['admin', 'staff']);
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
   const sp = await searchParams;
   const filters: Filters = {
     status: sp.status || undefined,
@@ -143,7 +143,7 @@ export default async function WioaReportPage({ searchParams }: { searchParams: P
     start_date: sp.start_date || undefined,
     end_date: sp.end_date || undefined,
   };
-  const { summary, participants, viewMissing } = await fetchWioaData(filters);
+  const { summary, participants, viewMissing } = await fetchWioaData(db, filters);
 
   const modalityCounts = participants.reduce<Record<string, number>>((counts, row) => {
     const key = row.modality_preference || 'not_set';

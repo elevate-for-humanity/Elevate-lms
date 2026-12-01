@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { Users, CheckCircle, Briefcase, FileText, User, ArrowRight, Shield } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function JRIPage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // JRI participants = program_enrollments where funding_source = 'jri'
   // Columns: user_id, full_name, email, program_id, status, enrolled_at
@@ -41,10 +41,7 @@ export default async function JRIPage() {
       .limit(12),
   ]);
 
-  if (totalRes.error)     console.error('[JRI] total:', totalRes.error.message);
-  if (activeRes.error)    console.error('[JRI] active:', activeRes.error.message);
-  if (completedRes.error) console.error('[JRI] completed:', completedRes.error.message);
-  if (recentRes.error)    console.error('[JRI] recent:', recentRes.error.message);
+  if ([totalRes, activeRes, completedRes, recentRes].some(result => result.error)) throw new Error('JRI enrollment records could not load.');
 
   const totalParticipants     = totalRes.count ?? 0;
   const activeParticipants    = activeRes.count ?? 0;

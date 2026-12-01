@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ArrowLeft, Users, TrendingUp, Target, Clock } from 'lucide-react';
 
@@ -13,20 +13,12 @@ export const metadata: Metadata = {
 };
 
 export default async function LeadsReportPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  if (!profile || !['admin', 'staff'].includes(profile.role)) redirect('/unauthorized');
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [
-    { data: leads },
-    { count: totalLeads },
-  ] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase
       .from('leads')
       .select('*')
@@ -34,6 +26,11 @@ export default async function LeadsReportPage() {
       .limit(50),
     supabase.from('leads').select('*', { count: 'exact', head: true }),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [
+    { data: leads },
+    { count: totalLeads },
+  ] = queryResults;
 
   const recentLeads = leads?.filter(l => 
     new Date(l.created_at) > new Date(thirtyDaysAgo)

@@ -1,6 +1,6 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ArrowLeft, Users, UserPlus, Shield, GraduationCap } from 'lucide-react';
 
@@ -12,14 +12,16 @@ export const metadata: Metadata = {
 };
 
 export default async function UsersReportPage() {
-  await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [{ data: users }, { count: totalUsers }] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(50),
     supabase.from('profiles').select('*', { count: 'exact', head: true }),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [{ data: users }, { count: totalUsers }] = queryResults;
 
   const recentUsers = users?.filter((u) => new Date(u.created_at) > new Date(thirtyDaysAgo)) || [];
   const usersByRole: Record<string, number> = {};

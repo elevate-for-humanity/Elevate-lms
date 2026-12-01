@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ArrowLeft, DollarSign, FileText, Clock } from 'lucide-react';
 
@@ -13,19 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function FinancialReportPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  // Guard against null user
-  if (!user) redirect('/login');
-  if (!profile || !['admin', 'staff'].includes(profile.role)) redirect('/unauthorized');
-
-  const [
-    { data: wotcApps },
-    { data: grantApps },
-    { data: grants },
-  ] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase
       .from('wotc_applications')
       .select('*')
@@ -39,6 +30,12 @@ export default async function FinancialReportPage() {
       .select('*')
       .eq('status', 'open'),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [
+    { data: wotcApps },
+    { data: grantApps },
+    { data: grants },
+  ] = queryResults;
 
   // WOTC stats
   const approvedWOTC = wotcApps?.filter(a => a.status === 'approved') || [];

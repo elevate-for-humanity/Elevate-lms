@@ -6,20 +6,20 @@ export const metadata: Metadata = {
   description: 'Elevate For Humanity - Career training and workforce development',
 };
 
-import { requireAdmin } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import MarkPaidButton from './MarkPaidButton';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
 
 export default async function AdminPayoutsPage() {
-  await requireAdmin();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
 
-  const supabase = await createClient();
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Fetch creators with pending earnings
-  const { data: creators } = await supabase
+  const { data: creators, error } = await supabase
     .from('marketplace_creators')
     .select(
       `
@@ -36,6 +36,7 @@ export default async function AdminPayoutsPage() {
     )
     .eq('status', 'approved')
     .order('display_name');
+  if (error) throw new Error('Marketplace payout records could not load.');
 
   // Calculate earnings for each creator
   const creatorsWithEarnings =

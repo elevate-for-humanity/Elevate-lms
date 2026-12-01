@@ -1,3 +1,4 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -20,7 +21,7 @@ export default async function RevenueAnalyticsPage() {
   const startOfYear = new Date(now.getFullYear(), 0, 1).toISOString();
 
   // Payments from payment_transactions
-  const { data: allPayments } = await db
+  const { data: allPayments, error: queryError } = await db
     .from('payment_transactions')
     .select(
       'amount, status, created_at, program_id, programs!payment_transactions_program_id_fkey(title)',
@@ -28,6 +29,7 @@ export default async function RevenueAnalyticsPage() {
     .eq('status', 'completed')
     .gte('created_at', startOfYear)
     .order('created_at', { ascending: false });
+  assertAdminDataAvailable([{ error: queryError }], 'Revenue analytics');
 
   const payments = allPayments || [];
 

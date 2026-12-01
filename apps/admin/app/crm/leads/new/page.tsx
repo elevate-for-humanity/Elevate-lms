@@ -1,6 +1,6 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ArrowLeft, User, Mail, GraduationCap, Calendar } from 'lucide-react';
 import { createLeadAction } from './actions';
@@ -13,14 +13,15 @@ export const metadata: Metadata = {
 };
 
 export default async function NewLeadPage() {
-  await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const { data: programs } = await supabase
+  const { data: programs, error: queryError } = await supabase
     .from('programs')
     .select('id, title, slug')
     .eq('is_active', true)
     .order('title');
+  assertAdminDataAvailable([{ error: queryError }], 'Lead program options');
 
   return (
     <div className="min-h-screen bg-white">

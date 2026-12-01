@@ -1,86 +1,25 @@
 import { Metadata } from 'next';
-import { FileText, Plus, Edit, Eye } from 'lucide-react';
-import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 
-export const metadata: Metadata = {
-  title: 'SOPs | Admin',
-  description: 'Standard Operating Procedures management',
-};
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'SOPs | Admin', description: 'Recorded operating procedures' };
 
-const sampleSOPs = [
-  { id: 1, title: 'Student Enrollment Process', category: 'Enrollment', updated: '2026-07-15', status: 'Active' },
-  { id: 2, title: 'Apprenticeship Registration', category: 'Apprenticeship', updated: '2026-07-10', status: 'Active' },
-  { id: 3, title: 'Payment Processing', category: 'Billing', updated: '2026-07-08', status: 'Active' },
-  { id: 4, title: 'Document Verification', category: 'Compliance', updated: '2026-07-01', status: 'Draft' },
-  { id: 5, title: 'Testing Center Procedures', category: 'Testing', updated: '2026-06-28', status: 'Active' },
-];
-
-export default function SOPsPage() {
-  return (
-    <div className="min-h-screen bg-white">
-      <div className="bg-slate-50 border-b">
-        <div className="max-w-7xl mx-auto px-4 py-3">
-          <Breadcrumbs items={[{ label: 'Admin', href: '/' }, { label: 'SOPs' }]} />
-        </div>
-      </div>
-
-      <div className="p-6 max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Standard Operating Procedures</h1>
-            <p className="text-slate-700 mt-1">Manage and view all SOPs</p>
-          </div>
-          <Link href="/sops/new" className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2">
-            <Plus className="w-5 h-5" /> New SOP
-          </Link>
-        </div>
-
-        <div className="bg-white rounded-xl border overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b">
-              <tr>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-900">Title</th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-900">Category</th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-900">Last Updated</th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-900">Status</th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-900">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {sampleSOPs.map((sop) => (
-                <tr key={sop.id} className="hover:bg-slate-50">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-slate-400" />
-                      <span className="font-medium text-slate-900">{sop.title}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-slate-600">{sop.category}</td>
-                  <td className="px-6 py-4 text-slate-600">{sop.updated}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      sop.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                    }`}>
-                      {sop.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <Link href={`/sops/${sop.id}`} className="p-2 hover:bg-slate-100 rounded-lg" title="View">
-                        <Eye className="w-4 h-4 text-slate-600" />
-                      </Link>
-                      <Link href={`/sops/${sop.id}/edit`} className="p-2 hover:bg-slate-100 rounded-lg" title="Edit">
-                        <Edit className="w-4 h-4 text-slate-600" />
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
+export default async function SOPsPage() {
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
+  const { data, error } = await db.from('staff_processes')
+    .select('id,name,category,description,updated_at').order('name');
+  return <main className="mx-auto max-w-7xl p-6">
+    <h1 className="text-3xl font-bold">Standard Operating Procedures</h1>
+    <p className="my-4">Recorded process documentation. Listing a procedure does not establish approval or compliance.</p>
+    {error ? <p role="alert">Operating procedures could not load. No procedure status can be verified.</p> :
+      !data?.length ? <p>No operating procedures recorded.</p> :
+      <table className="w-full text-left"><thead><tr><th>Procedure</th><th>Category</th><th>Last updated</th></tr></thead>
+      <tbody>{data.map(row => <tr key={row.id} className="border-b">
+        <td className="py-4"><Link className="underline" href={`/sops/${row.id}`}>{row.name || 'Untitled recorded procedure'}</Link></td>
+        <td>{row.category || 'Uncategorized'}</td><td>{row.updated_at ? new Date(row.updated_at).toLocaleDateString() : 'Not recorded'}</td>
+      </tr>)}</tbody></table>}
+  </main>;
 }

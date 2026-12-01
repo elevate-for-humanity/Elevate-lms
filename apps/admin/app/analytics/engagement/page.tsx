@@ -1,3 +1,4 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -16,14 +17,7 @@ export default async function EngagementPage() {
   const week = new Date(Date.now() - 7 * 86400000).toISOString();
   const month = new Date(Date.now() - 30 * 86400000).toISOString();
 
-  const [
-    totalUsersRes,
-    activeWeekRes,
-    activeMonthRes,
-    newThisMonthRes,
-    recentUsersRes,
-    auditCountRes,
-  ] = await Promise.all([
+  const queryResults = await Promise.all([
     db.from('profiles').select('id', { count: 'exact', head: true }),
     db.from('profiles').select('id', { count: 'exact', head: true }).gte('last_sign_in_at', week),
     db.from('profiles').select('id', { count: 'exact', head: true }).gte('last_sign_in_at', month),
@@ -35,6 +29,15 @@ export default async function EngagementPage() {
       .limit(25),
     db.from('audit_logs').select('id', { count: 'exact', head: true }).gte('created_at', week),
   ]);
+  assertAdminDataAvailable(queryResults, 'Analytics data');
+  const [
+    totalUsersRes,
+    activeWeekRes,
+    activeMonthRes,
+    newThisMonthRes,
+    recentUsersRes,
+    auditCountRes,
+  ] = queryResults;
 
   const totalUsers = totalUsersRes.count ?? 0;
   const activeWeek = activeWeekRes.count ?? 0;

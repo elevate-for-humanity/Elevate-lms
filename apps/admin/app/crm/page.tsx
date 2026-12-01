@@ -1,6 +1,7 @@
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
+import { getCrmContactCount, getCrmOpenDeals } from '@/lib/crm/admin-hub-data';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import {
   Users,
@@ -21,57 +22,40 @@ export const metadata = {
 };
 
 export default async function CRMHubPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  // Check admin access
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (!profile || !['admin'].includes(profile.role)) {
-    redirect('/dashboard');
-  }
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Get CRM metrics
+  const queryResults = await Promise.all([
+    getCrmContactCount(supabase),
+    supabase.from('leads').select('*', { count: 'exact', head: true }).not('status', 'in', '(closed_won,closed_lost,enrolled,not_interested,unqualified)'),
+    supabase.from('crm_follow_ups').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase
+      .from('appointments')
+      .select('*', { count: 'exact', head: true })
+      .gte('scheduled_at', new Date().toISOString())
+      .eq('status', 'scheduled'),
+    supabase.from('campaigns').select('*').order('created_at', { ascending: false }).limit(5),
+    getCrmOpenDeals(supabase),
+  ]);
+  assertAdminDataAvailable([queryResults[1], queryResults[2], queryResults[3], queryResults[4]], 'CRM data');
   const [
-    { count: totalContacts },
+    totalContacts,
     { count: activeLeads },
     { count: pendingFollowUps },
     { count: scheduledMeetings },
     { data: recentCampaigns },
-    { data: openDeals },
-  ] = await Promise.all([
-    supabase.from('profiles').select('*', { count: 'exact', head: true }),
-    supabase.from('leads').select('*', { count: 'exact', head: true }),
-    supabase.from('follow_ups').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-    supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', new Date().toISOString()),
-    supabase.from('campaigns').select('*').order('created_at', { ascending: false }).limit(5),
-    supabase
-      .from('leads')
-      .select('*')
-      .in('status', ['new', 'contacted', 'qualified', 'proposal'])
-      .limit(10),
-  ]);
+    openDeals,
+  ] = queryResults;
 
   // Calculate total pipeline value
-  const pipelineValue = openDeals?.reduce((sum, deal) => sum + (Number(deal.amount) || 0), 0) || 0;
+  const pipelineValue = openDeals?.reduce((sum, deal) => sum + (Number(deal.value) || 0), 0) || 0;
 
   return (
     <div className="min-h-screen bg-white py-8">
       {/* Hero Image */}
       <div className="max-w-7xl mx-auto px-4 py-4">
-        <Breadcrumbs items={[{ label: 'Admin', href: '/' }, { label: 'Crm' }]} />
+        <Breadcrumbs items={[{ label: 'Admin', href: '/dashboard' }, { label: 'Crm' }]} />
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
@@ -165,7 +149,7 @@ export default async function CRMHubPage() {
           >
             <Calendar className="w-8 h-8 mb-4" />
             <h3 className="text-xl font-bold mb-2">Schedule Meeting</h3>
-            <p className="text-brand-blue-100 text-sm">Book appointment with Zoom</p>
+            <p className="text-brand-blue-100 text-sm">Create an appointment record</p>
           </Link>
         </div>
 
@@ -242,7 +226,7 @@ export default async function CRMHubPage() {
             </div>
             {openDeals && openDeals.length > 0 ? (
               <div className="space-y-4">
-                {openDeals.map((deal) => (
+                {openDeals.slice(0, 10).map((deal) => (
                   <div
                     key={deal.id}
                     className="flex items-start gap-4 p-4 border border-slate-200 rounded-lg"
@@ -251,10 +235,10 @@ export default async function CRMHubPage() {
                       <DollarSign className="w-5 h-5 text-brand-green-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-black truncate">{deal.name}</h3>
+                      <h3 className="font-semibold text-black truncate">{deal.title}</h3>
                       <div className="flex items-center gap-4 mt-2">
                         <span className="text-lg font-bold text-black">
-                          ${Number(deal.amount).toLocaleString()}
+                          ${Number(deal.value).toLocaleString()}
                         </span>
                         <span className="px-2 py-2 bg-brand-blue-100 text-brand-blue-700 text-xs font-semibold rounded capitalize">
                           {deal.stage}

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -12,13 +12,15 @@ export const metadata: Metadata = {
 };
 
 export default async function EmployeesPage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const { data: employees, count } = await supabase
+  const { data: employees, count, error } = await supabase
     .from('employees')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
+
+  if (error) throw new Error('Employee records could not load.');
 
   return (
     <div className="min-h-screen bg-white">
@@ -56,13 +58,6 @@ export default async function EmployeesPage() {
           </div>
         </div>
         <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b">
-            <input
-              type="text"
-              placeholder="Search employees..."
-              className="w-full border rounded-lg px-3 py-2"
-            />
-          </div>
           <div className="divide-y">
             {employees && employees.length > 0 ? (
               employees.map((emp: any) => (
@@ -81,13 +76,11 @@ export default async function EmployeesPage() {
                         {emp.first_name} {emp.last_name}
                       </p>
                       <p className="text-sm text-slate-700">
-                        {emp.department} • {emp.role}
+                        {emp.job_title || 'Job title not recorded'}
                       </p>
                     </div>
                   </div>
-                  <button className="text-brand-blue-600 hover:text-brand-blue-800 text-sm">
-                    View
-                  </button>
+                  <Link href={`/hr/employees/${emp.id}`} className="text-brand-blue-600 hover:text-brand-blue-800 text-sm">View</Link>
                 </div>
               ))
             ) : (

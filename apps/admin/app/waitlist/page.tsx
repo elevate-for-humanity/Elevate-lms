@@ -27,6 +27,8 @@ export default async function AdminWaitlistPage() {
     .select('*')
     .order('created_at', { ascending: false });
 
+  if (error) throw new Error('Waitlist records could not load.');
+
   // Count by status
   const counts: Record<string, number> = {};
   entries?.forEach((e: { status: string }) => {

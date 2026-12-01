@@ -1,5 +1,6 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { requireRole } from '@/lib/auth/require-role';
 import Link from 'next/link';
 import { Briefcase, CheckCircle, Clock, Plus, ChevronRight, ArrowRight } from 'lucide-react';
@@ -18,8 +19,8 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function GrantsPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const [grantsRes, activeRes, pendingRes] = await Promise.all([
     db
@@ -36,6 +37,8 @@ export default async function GrantsPage() {
   if (grantsRes.error) console.error('[Grants] query failed:', grantsRes.error.message);
   if (activeRes.error) console.error('[Grants] active count failed:', activeRes.error.message);
   if (pendingRes.error) console.error('[Grants] pending count failed:', pendingRes.error.message);
+
+  assertAdminDataAvailable([grantsRes, activeRes, pendingRes], 'Grants');
 
   const grants = grantsRes.data ?? [];
   const total = grantsRes.count ?? 0;

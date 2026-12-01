@@ -3,17 +3,11 @@ import { apiRequireAdmin, apiRequireRoles } from '@/lib/admin/guards';
 import { PERMISSIONS } from '@/lib/rbac/role-matrix';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { DEFAULT_NAV, dedupeNavSections, isNavSections, type NavSection } from '@/lib/admin/nav-config';
+import { DEFAULT_NAV, canonicalAdminNavHref, dedupeNavSections, isNavSections, type NavSection } from '@/lib/admin/nav-config';
 import { safeError } from '@/lib/api/safe-error';
 
 function normalizeAdminHref(href: string): string {
-  if (href === '/') return '/';
-  const withoutLegacyPrefix = href.replace(/^\/admin(?=\/|$)/, '');
-  const rootHref = withoutLegacyPrefix.startsWith('/') ? withoutLegacyPrefix : `/${withoutLegacyPrefix}`;
-  // Persisted navigation may predate the staff directory. Fix the link at its
-  // source instead of sending users through another compatibility redirect.
-  if (rootHref === '/instructors') return '/staff';
-  return rootHref;
+  return canonicalAdminNavHref(href);
 }
 
 function normalizeAdminNavSections(sections: NavSection[]): NavSection[] {

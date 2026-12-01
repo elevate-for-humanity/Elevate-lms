@@ -2,11 +2,12 @@
 
 import { requireRole } from '@/lib/auth/require-role';
 import { redirect } from 'next/navigation';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 
 export async function createContactAction(formData: FormData) {
-  const { user } = await requireRole(['admin', 'staff']);
-  const supabase = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const { user } = auth;
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   const first_name = (formData.get('first_name') as string)?.trim();
   const last_name = (formData.get('last_name') as string)?.trim();

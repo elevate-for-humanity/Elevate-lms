@@ -1,10 +1,8 @@
 import { IMAGE_LOADING_BLUR } from '@/lib/ui/blur-placeholder';
 import { Metadata } from 'next';
-import { redirect } from 'next/navigation';
-import { requireAdminClient } from '@/lib/supabase/admin';
-import { requireAdmin } from '@/lib/auth';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
+import { requireRole } from '@/lib/auth/require-role';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
 import Image from 'next/image';
 
 export const dynamic = 'force-dynamic';
@@ -16,16 +14,17 @@ export const metadata: Metadata = {
   description: 'Admin dashboard',
 };
 
-async function getWorkflowData() {
-  const db = await requireAdminClient();
-  const { data: grants } = await db
+async function getWorkflowData(db: Awaited<ReturnType<typeof getAuthorizedAdminDataClient>>) {
+  const { data: grants, error: grantsError } = await db
     .from('grants')
     .select('*')
     .order('due_date', { ascending: true });
 
-  const { data: entities } = await db.from('grant_entities').select('*');
+  const { data: entities, error: entitiesError } = await db.from('grant_entities').select('*');
 
-  const { data: applications } = await db.from('grant_applications').select('*');
+  const { data: applications, error: applicationsError } = await db.from('grant_applications').select('*');
+
+  assertAdminDataAvailable([{ error: grantsError }, { error: entitiesError }, { error: applicationsError }], 'Grant workflow');
 
   return {
     grants: grants || [],
@@ -35,24 +34,10 @@ async function getWorkflowData() {
 }
 
 export default async function GrantWorkflowPage() {
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  await requireAdmin();
-
-  const { grants, entities, applications } = await getWorkflowData();
+  const { grants, entities, applications } = await getWorkflowData(db);
 
   const statusCounts = {
     intake: grants.length,

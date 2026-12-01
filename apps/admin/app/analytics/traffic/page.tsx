@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { BarChart3, Globe2, MousePointerClick, Users } from 'lucide-react';
 import { requireRole } from '@/lib/auth/require-role';
 import TrafficReports from '@/components/analytics/TrafficReports';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Website Traffic | Admin' };
@@ -13,8 +13,8 @@ export default async function TrafficAnalyticsPage({
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
   const params = await searchParams;
   const days = ['7', '30', '90'].includes(params.days ?? '') ? Number(params.days) : 30;
   const end = new Date().toISOString();

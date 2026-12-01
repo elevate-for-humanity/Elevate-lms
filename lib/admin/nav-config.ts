@@ -22,6 +22,17 @@ export interface NavSection {
   items: NavItem[];
 }
 
+/** Canonical destinations for saved navigation, not new redirect routes. */
+export function canonicalAdminNavHref(href: string): string {
+  const split = href.search(/[?#]/);
+  const pathname = (split < 0 ? href : href.slice(0, split)).replace(/^\/admin(?=\/|$)/, '');
+  const suffix = split < 0 ? '' : href.slice(split);
+  const canonical = pathname === '' || pathname === '/' ? '/dashboard'
+    : pathname === '/instructors' ? '/staff'
+    : pathname === '/documents' ? '/documents/review' : pathname;
+  return canonical + suffix;
+}
+
 export const DEFAULT_NAV: NavSection[] = [
   {
     label: 'Operations',
@@ -304,6 +315,11 @@ export function isNavSections(v: unknown): v is NavSection[] {
  * saved nav can never reintroduce duplicates.
  */
 export function dedupeNavSections(sections: NavSection[]): NavSection[] {
+  sections = sections.map(section => ({
+    ...section,
+    href: canonicalAdminNavHref(section.href),
+    items: section.items.map(item => ({ ...item, href: canonicalAdminNavHref(item.href) })),
+  }));
   const studioSection = sections.find((section) => section.label === 'Dev Studio');
   const studioOwns = (href: string) =>
     href === '/studio' || href.startsWith('/studio/') || href.startsWith('/studio?');
@@ -338,7 +354,7 @@ export function withPortalNavigation(sections: NavSection[]): NavSection[] {
     ],
   };
   const portalHrefs = new Set(portalSection.items.map((item) => item.href));
-  return [
+  return dedupeNavSections([
     portalSection,
     ...sections
       .filter((section) => section.label !== portalSection.label)
@@ -347,5 +363,5 @@ export function withPortalNavigation(sections: NavSection[]): NavSection[] {
         items: section.items.filter((item) => !portalHrefs.has(item.href)),
       }))
       .filter((section) => section.items.length > 0),
-  ];
+  ]);
 }

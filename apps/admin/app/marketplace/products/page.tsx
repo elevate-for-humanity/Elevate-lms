@@ -6,20 +6,20 @@ export const metadata: Metadata = {
   description: 'Elevate For Humanity - Career training and workforce development',
 };
 
-import { requireAdmin } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import ProductApprovalActions from './ProductApprovalActions';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
 
 export default async function AdminProductsPage() {
-  await requireAdmin();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
 
-  const supabase = await createClient();
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Fetch all products with creator info
-  const { data: products } = await supabase
+  const { data: products, error } = await supabase
     .from('marketplace_products')
     .select(
       `
@@ -28,6 +28,7 @@ export default async function AdminProductsPage() {
     `,
     )
     .order('created_at', { ascending: false });
+  if (error) throw new Error('Marketplace product records could not load.');
 
   const pendingProducts =
     products?.filter((p) => p.status === 'pending_review' || p.status === 'draft') || [];

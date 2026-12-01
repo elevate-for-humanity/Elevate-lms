@@ -41,7 +41,7 @@ export function TransferHoursTable({ transferHours }: { transferHours: TransferH
     if (!selected) return;
     setSaving(true);
     try {
-      await approveTransferHours(selected.id, Number(approvedHours) || selected.hours_requested, notes);
+      await approveTransferHours(selected.id, approvedHours.trim() === '' ? selected.hours_requested : Number(approvedHours), notes);
       toast.success('Transfer hours approved');
       window.location.reload();
     } catch {

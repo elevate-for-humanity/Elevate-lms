@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { requireAdmin } from '@/lib/auth';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { type LucideIcon, Bell, ChevronRight, CheckCircle, XCircle, Clock } from 'lucide-react';
 import NotificationBroadcastForm from './NotificationBroadcastForm';
@@ -32,10 +32,10 @@ function fmtDate(iso: string) {
 }
 
 export default async function AdminNotificationsPage() {
-  await requireAdmin();
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
-  const { data: adminUsers } = await db
+  const { data: adminUsers, error: adminUsersError } = await db
     .from('profiles')
     .select('id')
     .in('role', ['admin', 'staff'])
@@ -58,6 +58,8 @@ export default async function AdminNotificationsPage() {
           .limit(50)
       : Promise.resolve({ data: [] as any[] } as any),
   ]);
+
+  assertAdminDataAvailable([{ error: adminUsersError }, logsRes, statsRes, inAppRes], 'Notifications');
 
   const logs = logsRes.data ?? [];
   const stats = statsRes.data ?? [];

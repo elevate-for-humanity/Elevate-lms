@@ -1,9 +1,9 @@
-import { requireAdmin } from '@/lib/auth';
+import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
 import { DollarSign, Clock, Search, FileText, TrendingUp, Circle, AlertTriangle } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -14,14 +14,16 @@ export const metadata: Metadata = {
 };
 
 export default async function WOTCAdminPage() {
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Fetch WOTC applications
-  const { data: applications } = await supabase
+  const { data: applications, error } = await supabase
     .from('wotc_applications')
     .select('*')
     .order('created_at', { ascending: false })
     .limit(50);
+  if (error) throw new Error('WOTC records could not load.');
 
   const allApps = applications || [];
 

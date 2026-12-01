@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ArrowLeft, Mail, Phone, Calendar, Tag, User } from 'lucide-react';
 
@@ -30,9 +30,9 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole(['admin', 'staff']);
+  const auth = await requireRole(['admin', 'staff']);
   const { id } = await params;
-  const db = await requireAdminClient();
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const { data: lead, error } = await db
     .from('leads')

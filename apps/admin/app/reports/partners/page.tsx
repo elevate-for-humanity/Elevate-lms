@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Building2, Users, CheckCircle, TrendingUp } from 'lucide-react';
@@ -15,28 +15,25 @@ export const metadata: Metadata = {
 };
 
 export default async function PartnerReportsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  if (!profile || !['admin', 'staff'].includes(profile.role)) redirect('/unauthorized');
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Fetch real stats from DB
-  const [
-    { count: activePartners },
-    { count: totalEnrollments },
-    { count: completedEnrollments },
-    { data: partnerList },
-    { data: recentInquiries },
-  ] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase.from('partners').select('*', { count: 'exact', head: true }).eq('status', 'active'),
     supabase.from('partner_enrollments').select('*', { count: 'exact', head: true }),
     supabase.from('partner_enrollments').select('*', { count: 'exact', head: true }).eq('status', 'completed'),
     supabase.from('partners').select('id, name, city, state, status, created_at').order('created_at', { ascending: false }).limit(20),
     supabase.from('partner_inquiries').select('id, name, organization, status, created_at').order('created_at', { ascending: false }).limit(10),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [
+    { count: activePartners },
+    { count: totalEnrollments },
+    { count: completedEnrollments },
+    { data: partnerList },
+    { data: recentInquiries },
+  ] = queryResults;
 
   const total = totalEnrollments || 0;
   const completed = completedEnrollments || 0;

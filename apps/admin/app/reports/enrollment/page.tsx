@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ArrowLeft, GraduationCap, TrendingUp, Circle, Clock } from 'lucide-react';
 import ExportButton from './ExportButton';
@@ -14,21 +14,12 @@ export const metadata: Metadata = {
 };
 
 export default async function EnrollmentReportPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  if (!profile || !['admin', 'staff'].includes(profile.role)) redirect('/unauthorized');
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [
-    { data: enrollments },
-    { count: totalEnrollments },
-    { data: courses },
-  ] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase
       .from('program_enrollments')
       .select('*, course:courses!fk_program_enrollments_course(title), student:profiles!program_enrollments_user_id_profiles_fkey(full_name, email)')
@@ -37,6 +28,12 @@ export default async function EnrollmentReportPage() {
     supabase.from('program_enrollments').select('*', { count: 'exact', head: true }),
     supabase.from('courses').select('id, title'),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [
+    { data: enrollments },
+    { count: totalEnrollments },
+    { data: courses },
+  ] = queryResults;
 
   const recentEnrollments = enrollments?.filter(e => 
     new Date(e.enrolled_at) > new Date(thirtyDaysAgo)

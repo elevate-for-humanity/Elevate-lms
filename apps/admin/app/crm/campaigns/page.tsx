@@ -1,5 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { Mail, Plus, TrendingUp, Users, Eye } from 'lucide-react';
 
@@ -12,29 +12,15 @@ export const metadata = {
 };
 
 export default async function CampaignsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (!profile || !['admin'].includes(profile.role)) {
-    redirect('/dashboard');
-  }
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Get all campaigns
-  const { data: campaigns } = await supabase
+  const { data: campaigns, error: queryError } = await supabase
     .from('campaigns')
     .select('*')
     .order('created_at', { ascending: false });
+  assertAdminDataAvailable([{ error: queryError }], 'Campaigns');
 
   // Calculate totals
   const totalSent = campaigns?.reduce((sum, c) => sum + (c.sent_count || 0), 0) || 0;

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import OpportunitiesClient from './OpportunitiesClient';
@@ -9,15 +9,16 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Grant Opportunities | Admin' };
 
 export default async function GrantOpportunitiesPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
   // Load cached opportunities from DB
-  const { data: cached } = await db
+  const { data: cached, error: queryError } = await db
     .from('grant_opportunities')
     .select('id, title, agency_name, opportunity_number, cfda_number, close_date, award_ceiling, award_floor, status, source, opportunity_url, description, imported_at')
     .order('close_date', { ascending: true, nullsFirst: false })
     .limit(100);
+  assertAdminDataAvailable([{ error: queryError }], 'Grant opportunities');
 
   return (
     <div className="min-h-screen bg-white">

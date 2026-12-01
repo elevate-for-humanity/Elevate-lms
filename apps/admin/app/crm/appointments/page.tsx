@@ -1,6 +1,6 @@
 import { requireRole } from '@/lib/auth/require-role';
 import type { Metadata } from 'next';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { Calendar, Plus, Clock, User, CheckCircle, XCircle } from 'lucide-react';
 
@@ -17,8 +17,8 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function AppointmentsPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const [upcomingRes, pastRes, countRes] = await Promise.all([
     db
@@ -35,6 +35,7 @@ export default async function AppointmentsPage() {
       .limit(25),
     db.from('appointments').select('*', { count: 'exact', head: true }),
   ]);
+  assertAdminDataAvailable([upcomingRes, pastRes, countRes], 'Crm data');
 
   const upcoming = upcomingRes.data ?? [];
   const past = pastRes.data ?? [];

@@ -1,13 +1,12 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 
 export async function createLeadAction(formData: FormData) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   const first_name = (formData.get('first_name') as string)?.trim();
   const last_name = (formData.get('last_name') as string)?.trim();
@@ -19,7 +18,7 @@ export async function createLeadAction(formData: FormData) {
 
   if (!first_name || !last_name || !email) return;
 
-  await supabase.from('leads').insert({
+  const { error } = await supabase.from('leads').insert({
     first_name,
     last_name,
     email,
@@ -30,5 +29,6 @@ export async function createLeadAction(formData: FormData) {
     status: 'new',
   });
 
+  if (error) throw new Error('The lead could not be saved.');
   redirect('/crm/leads');
 }

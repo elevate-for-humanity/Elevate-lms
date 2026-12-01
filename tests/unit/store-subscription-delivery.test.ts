@@ -59,7 +59,10 @@ describe('Store subscriptions preserve delivery on every renewal invoice', () =>
     expect((await POST(request({ planId: 'solo' }))).status).toBe(503);
     expect(state.invoices).toHaveLength(0); expect(state.schedules).toHaveLength(0);
   });
-  for (const app of Object.values(INDIVIDUAL_APP_CATALOG)) for (const plan of app.plans) {
+  // Course Builder is excluded here on purpose: it checks out through
+  // /api/apps/course-builder/checkout (workspace-provisioning fulfillment),
+  // covered by tests/unit/course-builder/standalone-checkout-route.test.ts.
+  for (const app of Object.values(INDIVIDUAL_APP_CATALOG).filter((row) => row.slug !== 'course-builder')) for (const plan of app.plans) {
     it(`${app.slug} ${plan.id} preserves the purchased app and buyer`, async () => {
       const { POST } = await import('@/apps/marketing/app/api/apps/upgrade/route');
       expect((await POST(request({ appSlug: app.slug, plan: plan.id }))).status).toBe(200);

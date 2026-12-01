@@ -26,7 +26,11 @@ export async function POST(request: NextRequest) {
       .eq('provider', 'quickbooks')
       .eq('collection_mode', 'manual_invoice')
       .in('customer_external_key', keys)
-      .in('fulfillment_type', ['platform_subscription', 'individual_app_subscription'])
+      .in('fulfillment_type', [
+        'platform_subscription',
+        'individual_app_subscription',
+        'course_builder_subscription',
+      ])
       .in('status', ['active', 'paused', 'canceled'])
       .select('id')
       .maybeSingle();

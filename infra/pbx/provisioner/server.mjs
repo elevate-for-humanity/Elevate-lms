@@ -12,6 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ENDPOINT = /^pwa-[0-9a-f]{40}$/;
 const EXTENSION = /^(0|[1-9][0-9]{2})$/;
 const DEVICE = /^[A-Za-z0-9_-]{8,128}$/;
+const DEVICE_KIND = new Set(['mobile', 'desktop']);
 const SECRET_VERSION = /^projects\/(elegant-racer-299721|484736877039)\/secrets\/[A-Za-z0-9_-]+\/versions\/([0-9]+|latest)$/;
 const LEASE_MS = 10 * 60 * 1000;
 const CALL_ALERT_URL = 'https://admin.elevateforhumanity.org/api/internal/phone/call-alert';
@@ -58,7 +59,11 @@ export function validateIdentity(input) {
   if (!input || !UUID.test(input.profileId || '') || !UUID.test(input.extensionId || '') || !DEVICE.test(input.deviceId || '')) {
     throw new ProvisioningError('invalid_identity', 400);
   }
-  return { profileId: input.profileId.toLowerCase(), extensionId: input.extensionId.toLowerCase(), deviceId: input.deviceId };
+  // Device kind is advisory classification from the enrolling browser, not
+  // an authorization claim: anything outside the fixed vocabulary defaults
+  // to 'desktop' (secondary), never to primary.
+  const deviceKind = typeof input.deviceKind === 'string' && DEVICE_KIND.has(input.deviceKind) ? input.deviceKind : 'desktop';
+  return { profileId: input.profileId.toLowerCase(), extensionId: input.extensionId.toLowerCase(), deviceId: input.deviceId, deviceKind };
 }
 
 export function endpointFor(identity) {
@@ -76,7 +81,11 @@ function validateRecord(record) {
       !['manual', 'schedule'].includes(record.availabilitySource)) {
     throw new ProvisioningError('invalid_stored_record');
   }
-  return record;
+  // Records written before device priority existed carry no kind; they
+  // validate as desktop (secondary) until the device re-provisions with the
+  // kind its browser reports now. The normalized copy is returned so
+  // callers render the kind the record validates as.
+  return { ...record, deviceKind: identity.deviceKind };
 }
 
 // An extension policy is the directory-level half of a device record: the
@@ -97,8 +106,8 @@ function validatePolicy(policy) {
   return policy;
 }
 
-export function renderConfiguration(records, options = {}) {
-  records.forEach(validateRecord);
+export function renderConfiguration(inputRecords, options = {}) {
+  const records = inputRecords.map(validateRecord);
   const policies = (Array.isArray(options.extensionPolicies) ? options.extensionPolicies : []).map(validatePolicy);
   const policyByExtension = new Map();
   for (const policy of policies) {
@@ -144,6 +153,21 @@ export function renderConfiguration(records, options = {}) {
   const scans = [];
   const lateJoin = [];
   const lateScans = [];
+  // Device priority (Fix 1): a mobile device is the primary ring target and
+  // a desktop browser is secondary. Contacts are collected into two lists
+  // and the dialled list is the primary list whenever any primary device is
+  // registered, so a desktop tab left open can never answer before the
+  // phone. With no primary device registered, desktop devices ring exactly
+  // as before. `lines` is the dialplan section the contacts belong to (the
+  // extension subroutine, or a scan subroutine) and `target` is the list
+  // the device's contacts are appended to.
+  const appendDeviceContacts = (lines, record, target) => {
+    lines.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
+      ` same => n,ExecIf($[\${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
+      ` same => n,ExecIf($[\${LEN(\${PWA_DEVICE_CONTACTS})}>0]?Set(${target}=\${${target}}\${IF($[\${LEN(\${${target}})}>0]?&:)}\${PWA_DEVICE_CONTACTS}))`);
+  };
+  const primaryTarget = (record) => (record.deviceKind === 'mobile' ? 'PWA_PRIMARY_CONTACTS' : 'PWA_CONTACTS');
+  const lateTarget = (record) => (record.deviceKind === 'mobile' ? 'LATE_PRIMARY_CONTACTS' : 'LATE_CONTACTS');
   const renderedExtensions = [...new Set([...extensionOwners.keys(), ...policyByExtension.keys()])].sort();
   for (const extension of renderedExtensions) {
     const devices = records.filter(record => record.extension === extension);
@@ -172,12 +196,10 @@ export function renderConfiguration(records, options = {}) {
     }
     dialplan.push(' same => n(available),NoOp(Authenticated internal device ring group)');
     if (!callAlertToken) {
-      for (const record of devices) {
-        dialplan.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
-          ` same => n,ExecIf($[\${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
-          ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_CONTACTS}${IF($[${LEN(${PWA_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
-      }
+      dialplan.push(' same => n,Set(PWA_PRIMARY_CONTACTS=)');
+      for (const record of devices) appendDeviceContacts(dialplan, record, primaryTarget(record));
       dialplan.push(
+        ' same => n,ExecIf($[${LEN(${PWA_PRIMARY_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_PRIMARY_CONTACTS}))',
         ' same => n,GotoIf($[${LEN(${PWA_CONTACTS})}=0]?unavailable)',
         ` same => n,Dial(\${PWA_CONTACTS},${policy.ringSeconds})`,
         ' same => n,Return()', ' same => n(unavailable),Set(DIALSTATUS=CHANUNAVAIL)', ' same => n,Return()');
@@ -221,14 +243,13 @@ export function renderConfiguration(records, options = {}) {
     // Each scan flags the endpoints it found (by endpoint, not position, so a
     // re-enrolled device reordered by a reload is still recognized), and the
     // late-join leg rings only endpoints absent when Dial started.
-    scans.push(`exten => ${extension},1,NoOp(Scan device contacts)`, ' same => n,Set(PWA_CONTACTS=)');
+    scans.push(`exten => ${extension},1,NoOp(Scan device contacts)`, ' same => n,Set(PWA_CONTACTS=)', ' same => n,Set(PWA_PRIMARY_CONTACTS=)');
     for (const record of devices) {
-      scans.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
-        ` same => n,ExecIf($[\${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
-        ` same => n,Set(_${seenVariable(record.endpointId)}=\${IF($[\${LEN(\${PWA_DEVICE_CONTACTS})}>0]?1:0)})`,
-        ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_CONTACTS}${IF($[${LEN(${PWA_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
+      appendDeviceContacts(scans, record, primaryTarget(record));
+      scans.push(` same => n,Set(_${seenVariable(record.endpointId)}=\${IF($[\${LEN(\${PWA_DEVICE_CONTACTS})}>0]?1:0)})`);
     }
-    scans.push(' same => n,Return()');
+    scans.push(' same => n,ExecIf($[${LEN(${PWA_PRIMARY_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_PRIMARY_CONTACTS}))',
+      ' same => n,Return()');
     if (!devices.length) continue;
     // Late-join leg: rings alongside the registered devices and keeps
     // scanning for devices that were not registered when Dial started (the
@@ -243,13 +264,14 @@ export function renderConfiguration(records, options = {}) {
       ' same => n,Hangup()',
       ` same => n(dial),Dial(\${LATE_CONTACTS},${policy.ringSeconds})`,
       ' same => n,Hangup()');
-    lateScans.push(`exten => ${extension},1,Set(LATE_CONTACTS=)`);
+    lateScans.push(`exten => ${extension},1,Set(LATE_CONTACTS=)`, ' same => n,Set(LATE_PRIMARY_CONTACTS=)');
     for (const record of devices) {
       lateScans.push(' same => n,Set(PWA_DEVICE_CONTACTS=)',
         ` same => n,ExecIf($["\${${seenVariable(record.endpointId)}}"!="1" & \${EPOCH}<${Math.floor(record.expiresAt / 1000)}]?Set(PWA_DEVICE_CONTACTS=\${PJSIP_DIAL_CONTACTS(${record.endpointId})}))`,
-        ' same => n,ExecIf($[${LEN(${PWA_DEVICE_CONTACTS})}>0]?Set(LATE_CONTACTS=${LATE_CONTACTS}${IF($[${LEN(${LATE_CONTACTS})}>0]?&:)}${PWA_DEVICE_CONTACTS}))');
+        ` same => n,ExecIf($[\${LEN(\${PWA_DEVICE_CONTACTS})}>0]?Set(${lateTarget(record)}=\${${lateTarget(record)}}\${IF($[\${LEN(\${${lateTarget(record)}})}>0]?&:)}\${PWA_DEVICE_CONTACTS}))`);
     }
-    lateScans.push(' same => n,Return()');
+    lateScans.push(' same => n,ExecIf($[${LEN(${LATE_PRIMARY_CONTACTS})}>0]?Set(LATE_CONTACTS=${LATE_PRIMARY_CONTACTS}))',
+      ' same => n,Return()');
   }
   const rendered = new Set(renderedExtensions);
   const adminExtension = records[0]?.adminExtension || policies[0]?.adminExtension;
@@ -635,7 +657,7 @@ export function createProvisioner(config, dependencies = {}) {
       if (!/^generation-[0-9a-f]{24}$/.test(generation)) throw new ProvisioningError('invalid_generation');
       records = JSON.parse(await readFile(path.join(config.generatedRoot, generation, 'state.json'), 'utf8'));
       if (!Array.isArray(records)) throw new ProvisioningError('invalid_stored_state');
-      records.forEach(validateRecord);
+      records = records.map(validateRecord);
     } catch (error) { if (error.code !== 'ENOENT') throw error; }
     // Reconcile crash recovery before accepting new credentials. Fail closed if
     // Supabase cannot confirm authority; never silently overwrite existing state.
@@ -749,7 +771,10 @@ export function createProvisioner(config, dependencies = {}) {
       if (records.filter(record => record.profileId === identity.profileId).length >= 10 && !existing) {
         throw new ProvisioningError('device_limit_reached', 409);
       }
-      const record = existing ? { ...existing, ...metadata, expiresAt: now() + LEASE_MS } : {
+      // A re-provision refreshes the device kind the browser reports now:
+      // a record provisioned before device priority existed (or from a
+      // different browser class) must not keep a stale kind forever.
+      const record = existing ? { ...existing, ...metadata, deviceKind: identity.deviceKind, expiresAt: now() + LEASE_MS } : {
         ...identity, ...metadata, endpointId, password: randomBytes(32).toString('base64url'), expiresAt: now() + LEASE_MS,
       };
       if (!existing || JSON.stringify(record) !== JSON.stringify(existing)) {

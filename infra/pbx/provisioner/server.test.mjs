@@ -256,6 +256,57 @@ test('multiple devices owned by the same extension render independent endpoints 
 });
 
 
+test('a registered mobile device rings alone; desktop devices ring only when no mobile device is registered', () => {
+  const mobileIdentity = { ...identity, deviceId: 'asterisk_mobile_device' };
+  const mobile = { ...record, ...mobileIdentity, endpointId: endpointFor(mobileIdentity), deviceKind: 'mobile' };
+  const desktopIdentity = { ...identity, deviceId: 'asterisk_desktop_device' };
+  const desktop = { ...record, ...desktopIdentity, endpointId: endpointFor(desktopIdentity), deviceKind: 'desktop' };
+  const plan = renderConfiguration([mobile, desktop]).dialplan;
+  const mobileContact = plan.indexOf('PJSIP_DIAL_CONTACTS(' + mobile.endpointId + ')');
+  const desktopContact = plan.indexOf('PJSIP_DIAL_CONTACTS(' + desktop.endpointId + ')');
+  assert.ok(mobileContact > -1 && desktopContact > -1);
+  // Each device's contacts land in its own list: mobile in the primary
+  // list, desktop in the secondary list.
+  const primaryAppend = plan.indexOf('Set(PWA_PRIMARY_CONTACTS=${PWA_PRIMARY_CONTACTS}${IF');
+  assert.ok(primaryAppend > mobileContact && primaryAppend < desktopContact, 'mobile contacts append to the primary list');
+  assert.ok(plan.includes('Set(PWA_CONTACTS=${PWA_CONTACTS}${IF'), 'desktop contacts append to the secondary list');
+  assert.ok(plan.includes('ExecIf($[${LEN(${PWA_PRIMARY_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_PRIMARY_CONTACTS}))'),
+    'a registered primary device replaces the dialled list');
+  assert.ok(plan.includes(' same => n,Dial(${PWA_CONTACTS},20)'));
+  // Desktop-only: the same subroutine still rings, from the secondary list.
+  const desktopOnly = renderConfiguration([desktop]).dialplan;
+  assert.ok(desktopOnly.includes(' same => n,Dial(${PWA_CONTACTS},20)'));
+  assert.ok(!desktopOnly.includes('Set(PWA_PRIMARY_CONTACTS=${PWA_PRIMARY_CONTACTS}${IF'),
+    'no device feeds the primary list when only desktops are enrolled');
+});
+
+test('wake scans and late-join legs prefer the primary device too', () => {
+  const mobileIdentity = { ...identity, deviceId: 'asterisk_mobile_device' };
+  const mobile = { ...record, ...mobileIdentity, endpointId: endpointFor(mobileIdentity), deviceKind: 'mobile' };
+  const desktopIdentity = { ...identity, deviceId: 'asterisk_desktop_device' };
+  const desktop = { ...record, ...desktopIdentity, endpointId: endpointFor(desktopIdentity), deviceKind: 'desktop' };
+  const plan = renderConfiguration([mobile, desktop], { callAlertToken: wakeToken }).dialplan;
+  const scan = plan.slice(plan.indexOf('[elevate-pwa-scan]'), plan.indexOf('[elevate-pwa-late]'));
+  assert.ok(scan.includes('Set(PWA_PRIMARY_CONTACTS=${PWA_PRIMARY_CONTACTS}${IF'), 'scan collects mobile contacts separately');
+  assert.ok(scan.includes('ExecIf($[${LEN(${PWA_PRIMARY_CONTACTS})}>0]?Set(PWA_CONTACTS=${PWA_PRIMARY_CONTACTS}))'),
+    'scan dials only the primary list when a mobile device is registered');
+  const late = plan.slice(plan.indexOf('[elevate-pwa-late]'));
+  assert.ok(late.includes('Set(LATE_PRIMARY_CONTACTS=${LATE_PRIMARY_CONTACTS}${IF'), 'late-join collects mobile contacts separately');
+  assert.ok(late.includes('ExecIf($[${LEN(${LATE_PRIMARY_CONTACTS})}>0]?Set(LATE_CONTACTS=${LATE_PRIMARY_CONTACTS}))'),
+    'late-join dials only the primary list when a mobile device registers late');
+});
+
+test('device kind defaults to desktop and legacy records validate as desktop', () => {
+  assert.equal(validateIdentity(identity).deviceKind, 'desktop');
+  assert.equal(validateIdentity({ ...identity, deviceKind: 'mobile' }).deviceKind, 'mobile');
+  assert.equal(validateIdentity({ ...identity, deviceKind: 'primary' }).deviceKind, 'desktop');
+  const legacy = renderConfiguration([record]).dialplan;
+  assert.ok(!legacy.includes('Set(PWA_PRIMARY_CONTACTS=${PWA_PRIMARY_CONTACTS}${IF'),
+    'a record without a kind feeds the secondary list until it re-provisions');
+  assert.ok(legacy.includes(' same => n,Dial(${PWA_CONTACTS},20)'));
+});
+
+
 test('empty device fleet retains an explicit unavailable operator subroutine',()=>{
  const config=renderConfiguration([]);
  assert.match(config.dialplan,/\[elevate-pwa-extensions\]\nexten => 0,1,Set\(PWA_CONTACTS=\)\n same => n,Set\(DIALSTATUS=CHANUNAVAIL\)\n same => n,Return\(\)/);

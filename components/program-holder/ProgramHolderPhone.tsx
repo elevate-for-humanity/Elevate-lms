@@ -45,6 +45,11 @@ import { TextWorkspace } from '@/components/communications/TextWorkspace';
 import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
 import { phonePresenceDisplay } from '@/lib/phone/presence-display';
 import { claimPhoneContext, type PhoneContextLeadership } from '@/lib/phone/context-lock';
+import {
+  desktopAutoRingEnabled,
+  detectDeviceKind,
+  setDesktopAutoRingEnabled,
+} from '@/lib/phone/device-kind';
 
 type RingMode = 'ring' | 'vibrate' | 'silent' | 'do_not_disturb' | 'offline';
 type Schedule = Record<string, [string, string]>;
@@ -183,6 +188,11 @@ export function ProgramHolderPhone({
   const [wakeMode, setWakeMode] = useState(false);
   const [ringtoneStatus, setRingtoneStatus] = useState<RingtoneStatus>('idle');
   const [testingRing, setTestingRing] = useState(false);
+  // Fix 1 — device priority: this browser's desktop auto-ring opt-in is
+  // per-browser local state, read on mount so server rendering never
+  // mismatches the hydrated checkbox.
+  const [desktopBrowser, setDesktopBrowser] = useState(false);
+  const [desktopAutoRing, setDesktopAutoRingState] = useState(false);
   const fallbackRingingRef = useRef(false);
   const testRingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -199,6 +209,13 @@ export function ProgramHolderPhone({
   useEffect(() => {
     if (data) ringModeRef.current = data.extension.ringMode;
   }, [data]);
+
+  // Read this browser's device class and desktop auto-ring opt-in once the
+  // page is live in the browser (never during server rendering).
+  useEffect(() => {
+    setDesktopBrowser(detectDeviceKind() === 'desktop');
+    setDesktopAutoRingState(desktopAutoRingEnabled());
+  }, []);
 
   // Mobile browsers suspend WebAudio until a gesture; unlock on the first one so
   // an inbound call can ring without the operator touching the phone first.
@@ -491,7 +508,7 @@ export function ProgramHolderPhone({
         signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: deviceId() }),
+        body: JSON.stringify({ deviceId: deviceId(), deviceKind: detectDeviceKind() }),
       });
       const tokenData = await tokenResponse.json().catch(() => ({}));
       if (!tokenResponse.ok) throw new Error(tokenData.error || 'The phone could not connect.');
@@ -904,7 +921,7 @@ export function ProgramHolderPhone({
         const response = await fetch('/api/program-holder/phone/token', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: `${deviceId()}_outbound`, purpose: 'external' }),
+          body: JSON.stringify({ deviceId: `${deviceId()}_outbound`, purpose: 'external', deviceKind: detectDeviceKind() }),
         });
         const token = await response.json();
         if (!response.ok) throw Error(token.error || 'Outbound carrier is unavailable.');
@@ -1595,6 +1612,24 @@ export function ProgramHolderPhone({
               .
             </span>
           </label>
+          {desktopBrowser ? (
+            <label className="mt-3 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-bold text-slate-800">
+              <input
+                type="checkbox"
+                checked={desktopAutoRing}
+                onChange={(event) => {
+                  setDesktopAutoRingEnabled(event.target.checked);
+                  setDesktopAutoRingState(event.target.checked);
+                }}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-blue-700"
+              />
+              <span>
+                Also ring this desktop browser when other Admin or LMS pages are open here.
+                Off by default: the phone rings first, and a desktop tab left open can no
+                longer answer before it. Turn this on only if this desktop should ring too.
+              </span>
+            </label>
+          ) : null}
           <p className="mt-4 text-xs leading-5 text-slate-500">
             For the most reliable live ringing, install the PWA and keep it open or recently active.
             If the phone is asleep, offline, outside your hours, or unanswered, PARIS takes the call

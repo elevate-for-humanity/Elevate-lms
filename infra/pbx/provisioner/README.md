@@ -13,6 +13,15 @@ HTTPS. Browsers never receive this service secret. Each request is JSON containi
 Telnyx records and uniqueness contract intact during rollout. Device IDs use 8–128 URL-safe letters,
 digits, hyphens or underscores. No caller-supplied extension number is accepted.
 
+Device priority: a request may also carry `deviceKind`, `mobile` (the owner's
+phone) or `desktop` (a desktop browser); anything else is treated as `desktop`.
+The generated dialplan collects mobile contacts into a primary list and desktop
+contacts into a secondary list, and dials only the primary list whenever any
+mobile device is registered — a desktop tab left open can never answer before
+the phone. With no mobile device registered, desktop devices ring exactly as
+before. The background receiver in the apps does not auto-register a desktop
+browser at all unless its owner explicitly enabled it for that browser.
+
 | POST path | Result |
 | --- | --- |
 | `/internal/pbx/devices` | Creates or retrieves that device's SIP credentials after the runtime endpoint and dialplan have been verified. |

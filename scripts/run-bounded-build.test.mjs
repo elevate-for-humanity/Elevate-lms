@@ -55,3 +55,11 @@ test('protected Marketing runner admits storage before credentials and install, 
   assert.match(cleanup, /docker image rm "\$image"/);
   assert.doesNotMatch(cleanup, /docker image rm.*(?:--force|-f )/);
 });
+
+ test('persistent Marketing storage fallback stays scoped and retains the build admission gate', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/deploy-google-marketing-trigger.yml', import.meta.url), 'utf8');
+  const job = workflow.slice(workflow.indexOf('  build-marketing:'), workflow.indexOf('\n  deploy:'));
+  assert.ok(job.indexOf('node scripts/gcp/recover-marketing-build-storage.mjs') < job.indexOf('node scripts/run-bounded-build.mjs -- true'));
+  assert.match(job, /docker builder prune --all --force/);
+  assert.doesNotMatch(job, /docker (?:system|volume|image) prune/);
+});

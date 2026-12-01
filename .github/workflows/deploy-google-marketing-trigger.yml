@@ -144,6 +144,15 @@ jobs:
               # Never prune volumes, containers, or unrelated tagged images.
               pnpm store prune
               docker builder prune --force --filter until=24h
+              available_kib="$(df -Pk . | awk 'END {print $4}')"
+              if [ "$available_kib" -lt 8388608 ]; then
+                # The December 1 retry reclaimed zero bytes from aged dangling
+                # cache. Reclaim only prior published local Marketing image
+                # references and unused build cache on this dedicated runner.
+                node --test scripts/gcp/recover-marketing-build-storage.test.mjs
+                node scripts/gcp/recover-marketing-build-storage.mjs
+                docker builder prune --all --force
+              fi
             fi
             docker system df
           fi

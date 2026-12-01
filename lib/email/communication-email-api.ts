@@ -761,6 +761,57 @@ export async function handleCommunicationEmailPost(
           'Email sent, but an interoffice copy could not be saved. Do not resend; contact admin.',
       });
     }
+  } else {
+    // Direct interoffice delivery. The applicant-conversation route above only
+    // covers mail to a single applicant with a program-holder assignment, so
+    // without this branch a message addressed to staff, a shared mailbox, or
+    // any other Elevate mailbox was sent externally only and never appeared
+    // in the recipient's interoffice inbox — the sender saw it in Sent while
+    // the recipient saw nothing. Store an internal copy in every addressed
+    // recipient's active Elevate mailbox (sender's own mailbox excluded: the
+    // outbound record already covers Sent).
+    const addressed = [...new Set([...to, ...cc, ...bcc])].filter(
+      (address) => address !== mailbox.address,
+    );
+    const { data: recipientMailboxes } = await context.db
+      .from('communication_email_mailboxes')
+      .select('address')
+      .eq('active', true)
+      .in('address', addressed);
+    const copyAddresses = (recipientMailboxes || []).map((row: any) =>
+      String(row.address).toLowerCase(),
+    );
+    if (copyAddresses.length) {
+      let copies: { mailboxCount: number } | null = null;
+      try {
+        copies = await storeInboundCommunicationEmail(
+          {
+            from: `${safeMailboxDisplayName(mailbox.displayName)} <${mailbox.address}>`,
+            to: to.join(','),
+            cc: cc.join(',') || undefined,
+            envelopeRecipients: copyAddresses,
+            replyTo,
+            subject,
+            text: bodyText,
+            html: htmlBody,
+            eventId: `interoffice-outbound:${messageId}`,
+            attachments: files,
+          },
+          { internalCopy: true },
+        );
+      } catch {
+        // Sending already succeeded. Report the copy failure without inviting a duplicate send.
+      }
+      if (copies?.mailboxCount !== copyAddresses.length) {
+        return NextResponse.json({
+          ok: true,
+          threadId: thread.id,
+          messageId,
+          warning:
+            'Email sent, but an interoffice copy could not be saved. Do not resend; contact admin.',
+        });
+      }
+    }
   }
   return NextResponse.json({ ok: true, threadId: thread.id, messageId });
 }

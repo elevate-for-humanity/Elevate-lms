@@ -673,7 +673,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           }
         }
         const inventory=await githubJson('/actions/runs/'+action.runId+'/jobs?per_page=100');
-        if(!isCompleteWorkflowJobInventory(inventory))
+        if(!isCompleteWorkflowJobInventory(inventory, action.runId))
           throw Error('PARIS_WORKFLOW_JOB_INVENTORY_INCOMPLETE');
         const job=inventory.jobs.find((item:any)=>item.id===action.jobId &&
           item.run_id===action.runId && item.conclusion==='failure');

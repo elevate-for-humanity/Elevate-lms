@@ -2,49 +2,82 @@ name: Remediate full dependency audit
 on:
   push:
     branches:
-      - security/remediate-full-audit-20261022
-  workflow_dispatch:
+      - security/remediate-full-audit-20261201
+    paths:
+      - .github/workflows/security-full-audit-remediation.yml
 permissions:
   contents: write
 jobs:
   repair-and-verify:
+    if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/security/remediate-full-audit-20261201'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: security/remediate-full-audit-20261022
-          persist-credentials: true
+          fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reconcile lockfile from patched manifests
-        run: pnpm install --lockfile-only --no-frozen-lockfile
-      - name: Apply pnpm vulnerability remediations without ignoring advisories
+      - name: Verify baseline lockfile and registry
+        run: |
+          pnpm run verify:package-registry
+          pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
+      - name: Apply the verified December 1 advisory fixes
         shell: bash
         run: |
-          set +e
-          pnpm audit --fix
-          result=$?
-          set -e
-          echo "Audit remediation command exit: $result"
-          pnpm install --lockfile-only --no-frozen-lockfile
-      - name: Commit regenerated dependency graph only
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const manifest = readFileSync('package.json', 'utf8');
+          const workspace = readFileSync('pnpm-workspace.yaml', 'utf8');
+          const from = '"react-router-dom": "^7.18.2"';
+          if (manifest.split(from).length !== 2 || workspace.includes('cross-spawn@') || !workspace.includes('\noverrides:\n')) {
+            throw new Error('Dependency baseline changed; inspect before proceeding');
+          }
+          writeFileSync('package.json', manifest.replace(from, '"react-router-dom": "7.18.5"'));
+          writeFileSync('pnpm-workspace.yaml', workspace.replace('\noverrides:\n', "\noverrides:\n  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0\n"));
+          NODE
+          pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies=false
+      - name: Reconcile remaining advisories with pnpm, without suppression
+        shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json pnpm-workspace.yaml pnpm-lock.yaml
-          if ! git diff --cached --quiet; then
-            git commit -m "Regenerate lockfile and advisory fixes for complete security audit"
-            git push origin HEAD:security/remediate-full-audit-20261022
+          if ! pnpm audit --audit-level low; then
+            set +e
+            pnpm audit --fix
+            result=$?
+            set -e
+            echo "Audit remediation command exit: $result; final audit is mandatory"
+            pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies=false
           fi
-      - name: Verify frozen lockfile installation
-        run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
-      - name: Demand zero low moderate high and critical vulnerabilities
-        run: pnpm audit --audit-level low
-      - name: Verify project regression tests
+      - name: Verify frozen dependency graph
         run: |
-          pnpm exec tsc --noEmit --pretty false
+          pnpm install --frozen-lockfile --strict-peer-dependencies=false
+          git diff --check
+          git diff --stat
+          git diff -- package.json pnpm-workspace.yaml
+      - name: Commit candidate graph to this isolated branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git restore --source=aedbb2ca329c1aca317d57bbd182ec77961c17ff --staged --worktree -- .github/workflows/security-full-audit-remediation.yml
+          git add package.json pnpm-workspace.yaml pnpm-lock.yaml
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo 'No dependency graph changes produced'
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'fix(security): regenerate dependency graph for December 1 advisories'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/security/remediate-full-audit-20261201
+      - name: Require all severity levels to pass before acceptance
+        run: pnpm audit --audit-level low
+      - name: Verify all three application typechecks
+        run: pnpm typecheck

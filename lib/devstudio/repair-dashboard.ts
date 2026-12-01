@@ -1,3 +1,4 @@
+import { hasCertifiedRepair } from '../ai/runtime/repair-certification.mjs';
 import { isProviderConfirmationSnapshot } from './openhands/provider-confirmation.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -27,10 +28,7 @@ export function repairDashboardReceipt(row: any, task: any, actorId: string) {
   const approvalStatus = owned && ['pending','approved','rejected','not_required'].includes(task.approval_status)
     ? task.approval_status : 'unverified';
   const approvalRequired = owned ? task.requires_approval === true || approvalStatus === 'pending' : null;
-  const verifiedLive = row.status === 'verified' && Boolean(releaseSha) && verification?.tests === 'passed' &&
-    verification?.deployments === 'passed' && verification?.exactRuntimeSha === true &&
-    Number.isFinite(Date.parse(verification?.runtimeVerifiedAt ?? '')) &&
-    (!row.source_job_id || verification?.courseExecution?.state === 'passed');
+  const verifiedLive = hasCertifiedRepair(row);
   return {
     repairId: row.id, sourceJobId: scalar(row.source_job_id, uuid), status: row.status,
     area: row.source_job_id ? 'Course Builder' : 'Engineering', repository, operation: 'Source repair',

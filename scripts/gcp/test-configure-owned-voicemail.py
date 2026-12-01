@@ -131,4 +131,29 @@ class Registration(unittest.TestCase):
     return ''
    with self.assertRaisesRegex(ValueError,'active_call|unload_refused'):v.ensure_voicemail_application(command)
    self.assertNotIn('module load app_voicemail.so',calls)
+class CheckedInOperatorFile(unittest.TestCase):
+ def test_checked_in_operator_file_matches_generated_production_route(self):
+  # The checked-in file is the production shape (admin 100, cellular
+  # fallback on, +13179562748): it must equal exactly what
+  # operator_route() generates for that shape, so the repo copy and the
+  # configure flow can never silently diverge again.
+  system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'100'}
+  owner={'profile_id':v.OWNER,'extension':'100','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}
+  generated=v.operator_route(system,owner)
+  path=Path(__file__).resolve().parents[2]/'infra/pbx/asterisk/elevate-operator.conf'
+  lines=path.read_text().splitlines(keepends=True)
+  self.assertEqual(lines[0],'; Managed Elevate operator fallback\n')
+  # The repo copy carries a provenance header after the generator's own
+  # first line; the dialplan body underneath must match byte for byte.
+  body=''.join([lines[0]]+[line for line in lines[1:] if not line.startswith(';')])
+  self.assertEqual(body,generated)
+  # The pin must be on the cellular leg, not the no-forwarding base.
+  self.assertNotEqual(body,v.operator_template('100'))
+  self.assertIn('Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))',body)
+  self.assertIn('Read(ELEVATE_ACCEPT,custom/elevate-owner-call,1,,1,15)',body)
+  self.assertIn('CALLERID(num)=+14632401404',body)
+  # The header must name the generator and this pinning test.
+  header=''.join(line for line in lines if line.startswith(';'))
+  self.assertIn('configure-owned-voicemail.py',header)
+  self.assertIn('test-configure-owned-voicemail.py',header)
 if __name__=='__main__':unittest.main()

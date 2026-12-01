@@ -1142,6 +1142,80 @@ export function ProgramHolderPhone({
 
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-4 sm:px-6 lg:flex-row">
         <div className="w-full shrink-0 space-y-6 lg:w-[26rem]">
+      {wakeMode && callState === 'idle' && (
+        <section className="mx-auto w-full max-w-md rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-center shadow" aria-live="polite">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-amber-400/20">
+            <PhoneCall className="h-10 w-10 text-amber-600" />
+          </div>
+          <p className="mt-4 text-sm font-black uppercase tracking-widest text-amber-700">
+            Incoming call
+          </p>
+          <h2 className="mt-2 text-3xl font-black text-slate-950">{friendlyNumber(incomingNumber)}</h2>
+          <p className="mt-2 text-sm font-semibold text-slate-700">
+            {connected
+              ? 'Your phone is connected — the call will appear here the moment it reaches you.'
+              : 'Connecting your phone now… keep this screen open to answer.'}
+          </p>
+        </section>
+      )}
+
+      {callState !== 'idle' && (
+        <section id="incoming-call-card" className="w-full rounded-3xl border-2 border-cyan-300 bg-slate-950 p-5 text-center text-white shadow-2xl">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-cyan-500/20">
+            <PhoneCall className="h-10 w-10 text-cyan-300" />
+          </div>
+          <p className="mt-4 text-sm font-black uppercase tracking-widest text-cyan-300">
+            {callState === 'ringing'
+              ? 'Elevate for Humanity — incoming call'
+              : callState === 'calling'
+                ? 'Calling'
+                : 'Call connected'}
+          </p>
+          <h2 className="mt-2 text-3xl font-black">{friendlyNumber(incomingNumber)}</h2>
+          {callState === 'ringing' && ringtoneStatus === 'pending' && (
+            <p className="mt-3 text-sm font-bold text-amber-300">Tap anywhere to hear the ring.</p>
+          )}
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {callState === 'ringing' && (
+              <button
+                onClick={answer}
+                className="min-h-12 rounded-full bg-emerald-500 px-7 font-black text-white"
+              >
+                <Phone className="mr-2 inline h-5 w-5" />
+                Answer
+              </button>
+            )}
+            {callState === 'active' && (
+              <button
+                onClick={toggleMute}
+                className="min-h-12 rounded-full bg-slate-700 px-6 font-black"
+              >
+                {muted ? (
+                  <MicOff className="mr-2 inline h-5 w-5" />
+                ) : (
+                  <Mic className="mr-2 inline h-5 w-5" />
+                )}
+                {muted ? 'Unmute' : 'Mute'}
+              </button>
+            )}
+            <button
+              onClick={hangup}
+              className="min-h-12 rounded-full bg-red-600 px-7 font-black text-white"
+            >
+              <PhoneOff className="mr-2 inline h-5 w-5" />
+              {callState === 'ringing' ? 'Decline' : 'Hang up'}
+            </button>
+            {callState === 'active' && callRef.current?.hold && (
+              <button
+                onClick={toggleHold}
+                className="min-h-12 rounded-full bg-slate-700 px-6 font-black"
+              >
+                {held ? 'Resume call' : 'Hold'}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
           <section className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-xl font-black text-slate-950">Dial pad</h2>
@@ -1230,80 +1304,6 @@ export function ProgramHolderPhone({
           ))}
         </div>
       </section>
-      {wakeMode && callState === 'idle' && (
-        <section className="mx-auto w-full max-w-md rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-center shadow" aria-live="polite">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-amber-400/20">
-            <PhoneCall className="h-10 w-10 text-amber-600" />
-          </div>
-          <p className="mt-4 text-sm font-black uppercase tracking-widest text-amber-700">
-            Incoming call
-          </p>
-          <h2 className="mt-2 text-3xl font-black text-slate-950">{friendlyNumber(incomingNumber)}</h2>
-          <p className="mt-2 text-sm font-semibold text-slate-700">
-            {connected
-              ? 'Your phone is connected — the call will appear here the moment it reaches you.'
-              : 'Connecting your phone now… keep this screen open to answer.'}
-          </p>
-        </section>
-      )}
-
-      {callState !== 'idle' && (
-        <section id="incoming-call-card" className="w-full rounded-3xl border-2 border-cyan-300 bg-slate-950 p-5 text-center text-white shadow-2xl">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-cyan-500/20">
-            <PhoneCall className="h-10 w-10 text-cyan-300" />
-          </div>
-          <p className="mt-4 text-sm font-black uppercase tracking-widest text-cyan-300">
-            {callState === 'ringing'
-              ? 'Elevate for Humanity — incoming call'
-              : callState === 'calling'
-                ? 'Calling'
-                : 'Call connected'}
-          </p>
-          <h2 className="mt-2 text-3xl font-black">{friendlyNumber(incomingNumber)}</h2>
-          {callState === 'ringing' && ringtoneStatus === 'pending' && (
-            <p className="mt-3 text-sm font-bold text-amber-300">Tap anywhere to hear the ring.</p>
-          )}
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {callState === 'ringing' && (
-              <button
-                onClick={answer}
-                className="min-h-12 rounded-full bg-emerald-500 px-7 font-black text-white"
-              >
-                <Phone className="mr-2 inline h-5 w-5" />
-                Answer
-              </button>
-            )}
-            {callState === 'active' && (
-              <button
-                onClick={toggleMute}
-                className="min-h-12 rounded-full bg-slate-700 px-6 font-black"
-              >
-                {muted ? (
-                  <MicOff className="mr-2 inline h-5 w-5" />
-                ) : (
-                  <Mic className="mr-2 inline h-5 w-5" />
-                )}
-                {muted ? 'Unmute' : 'Mute'}
-              </button>
-            )}
-            <button
-              onClick={hangup}
-              className="min-h-12 rounded-full bg-red-600 px-7 font-black text-white"
-            >
-              <PhoneOff className="mr-2 inline h-5 w-5" />
-              {callState === 'ringing' ? 'Decline' : 'Hang up'}
-            </button>
-            {callState === 'active' && callRef.current?.hold && (
-              <button
-                onClick={toggleHold}
-                className="min-h-12 rounded-full bg-slate-700 px-6 font-black"
-              >
-                {held ? 'Resume call' : 'Hold'}
-              </button>
-            )}
-          </div>
-        </section>
-      )}
 
       <AudioOutputControl audio={remoteAudioRef} />
     </div>

@@ -82,6 +82,9 @@ forbidText('lib/ai/tools/registry.ts', 'openhands.status', 'removed OpenHands st
 forbidText('lib/ai/tools/registry.ts', '/api/admin/dev-studio/openhands', 'removed OpenHands route path');
 forbidText('lib/ai/tools/executor.ts', 'dev-studio/openhands', 'removed OpenHands route dispatch');
 forbidText('lib/ai/tools/planner.ts', "name: 'openhands.status'", 'removed OpenHands status routing');
+forbidText('lib/autopilot/platform-autopilot.ts', 'reconcileOpenHandsTasks', 'retired provider scheduler');
+forbidText('lib/ai/runtime/code-repair.ts', 'observeParisOpenHandsRepair', 'retired provider supervisor');
+forbidText('lib/ai/runtime/code-repair.ts', 'superviseAcceptedOpenHandsRepair', 'retired provider continuation');
 requireText('lib/ai/tools/executor.ts', "status: 'accepted'", 'asynchronous governed tool status');
 requireText('lib/ai/runtime/command-executor.ts', "status: 'running'", 'async command lifecycle');
 
@@ -146,7 +149,7 @@ console.log('- canonical agent/tool runtime retained');
 console.log('- planner checkpoints and uses persisted ai_tasks');
 console.log('- shared context composes existing memory/workflow/RAG authorities');
 console.log('- evaluator and approval-aware plan state present');
-console.log('- historical OpenHands observation uses one canonical server client; it cannot dispatch new work');
+console.log('- historical OpenHands receipts retained; background provider execution disconnected');
 console.log('- OpenHands API routes and AI tools are removed; engineering execution is owned-engine only');
 console.log('- Course Builder remains on the normal inference path, not the OpenHands engineering path');
 console.log('- workflow primitives are governed separately from domain AI tools');

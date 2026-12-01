@@ -116,7 +116,11 @@ test('dedicated apprenticeship job provisions only its required role groups and 
   assert.equal(job.env.NEXT_PUBLIC_SUPABASE_URL, '${{ secrets.E2E_SUPABASE_URL }}');
   assert.equal(job.env.SUPABASE_SERVICE_ROLE_KEY, '${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}');
   assert.equal(job.env.QA_PORTAL_E2E_RUN_ID, '${{ github.run_id }}-${{ github.run_attempt }}-apprenticeship-authenticated');
-  assert.ok(job.steps.some(step => step.run === 'node scripts/qa/verify-e2e-service-config.mjs'));
+  const infra = job.steps.findIndex(step => step.run === 'node scripts/qa/verify-e2e-service-config.mjs --infrastructure-only');
+  const provision = job.steps.findIndex(step => step.id === 'provision_remaining');
+  const roles = job.steps.findIndex(step => step.name === 'Require dedicated authenticated role credentials');
+  assert.ok(infra >= 0 && infra < provision && provision < roles);
+  assert.ok(!job.steps.some(step => step.run === 'node scripts/qa/verify-e2e-service-config.mjs'));
   assert.ok(shard.steps.some(step => step.run?.includes('--grep-invert registered-apprenticeship-authenticated')));
   assert.ok(job.steps.some(step => step.run?.includes('pnpm test:e2e tests/e2e/registered-apprenticeship-authenticated.spec.ts')));
   assert.ok(job.steps.some(step => step.name === 'Require dedicated authenticated role credentials'));

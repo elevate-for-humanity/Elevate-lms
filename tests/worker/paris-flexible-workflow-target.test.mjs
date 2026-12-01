@@ -43,3 +43,17 @@ test('only one authenticated failed job binds, and it is not re-read',async()=>{
   const history=['workflow_log:41920417830:128397380474'];
   assert.equal(await bindVerifiedFailedWorkflowInspection('Failed production release 41920417830',discovery,history,async()=>fail,async()=>jobs),discovery);
 });
+
+test('provider prose cannot conceal non-404 API failures during discovery',async()=>{
+  for (const message of [
+    'GitHub API 403 for /actions/runs/41920417830: resource not found for this integration',
+    'GitHub API 500 for /actions/runs/41920417830: upstream 404',
+    'GitHub API 429 for /actions/runs/41920417830: quota not found',
+    'network route not found',
+  ]) {
+    await assert.rejects(bindVerifiedFailedWorkflowInspection('Failed production release 41920417830',discovery,[],
+      async()=>{throw Error(message)},async()=>jobs), error=>error.message===message);
+    await assert.rejects(bindVerifiedFailedWorkflowInspection('Failed production release 41920417830',discovery,[],
+      async()=>fail,async()=>{throw Error(message)}), error=>error.message===message);
+  }
+});

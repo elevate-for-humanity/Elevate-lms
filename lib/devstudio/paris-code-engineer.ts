@@ -6,7 +6,7 @@ import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObs
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
 import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
-import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory} from './paris-workflow-target.mjs';
+import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
 import {budgetRepairTurn} from './repair-inference-time-budget.mjs';
@@ -652,8 +652,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         let run:any;
         try { run=await githubJson('/actions/runs/'+action.runId); }
         catch (error) {
-          const message=String(error instanceof Error?error.message:error);
-          if (!/404|not found/i.test(message)) throw error;
+          if (!isMissingWorkflowApiError(error)) throw error;
           observations.push('WORKFLOW_LOG_UNAVAILABLE: requested run is missing. Inspect exact current source and do not request this historical run again.');
           continue;
         }

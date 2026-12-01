@@ -1,5 +1,6 @@
 -- Serialize the initial snapshot and legacy-writer guard with existing writers.
--- The native migration runner executes this file in one transaction.
+-- The Supabase CLI adds no transaction; LOCK TABLE and SET LOCAL require one.
+begin;
 set local lock_timeout = '10s';
 lock table public.user_websites in share row exclusive mode;
 -- Public rendering must never read an editable Website Builder draft.
@@ -205,3 +206,4 @@ end;$$;
 revoke all on function public.commit_website_builder_draft(uuid,uuid,uuid,timestamptz,text,text,jsonb,text,text,boolean) from public,anon,authenticated;
 grant execute on function public.commit_website_builder_draft(uuid,uuid,uuid,timestamptz,text,text,jsonb,text,text,boolean) to service_role;
 notify pgrst,'reload schema';
+commit;

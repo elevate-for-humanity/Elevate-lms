@@ -129,7 +129,13 @@ test.describe('Authenticated student flow', () => {
     await page.goto(`${BASE}/onboarding/learner?reason=profile_missing`, {
       waitUntil: 'domcontentloaded',
     });
-    await expect(page).toHaveURL(url => url.origin === new URL(MARKETING).origin && url.pathname === '/onboarding/learner' && url.searchParams.get('reason') === 'profile_missing');
+    // toHaveURL(predicate) also waits for the load event, which the image-heavy
+    // Marketing checklist can miss within the expect timeout on a dev server;
+    // the URL contract only needs the committed navigation.
+    await page.waitForURL(
+      url => url.origin === new URL(MARKETING).origin && url.pathname === '/onboarding/learner' && url.searchParams.get('reason') === 'profile_missing',
+      { waitUntil: 'commit' },
+    );
     await expect(page.getByRole('heading', { level: 1, name: /Welcome to/ })).toBeVisible();
     expect(page.url()).not.toContain('/unauthorized');
     await page.waitForLoadState('load');

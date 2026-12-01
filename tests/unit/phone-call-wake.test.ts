@@ -57,13 +57,13 @@ function fakeDb(state: { liveCount?: number; liveError?: unknown; pushEnabled?: 
 }
 
 describe('planCallWake targeting', () => {
-  it('sends when the owner exists, the phone may ring, and nothing is live', () => {
-    expect(planCallWake({ profileId: 'owner', ringMode: 'ring', liveDeviceCount: 0 })).toEqual({ send: true });
-    expect(planCallWake({ profileId: 'owner', ringMode: 'vibrate', liveDeviceCount: 0 })).toEqual({ send: true });
+  it('sends when the owner exists and the phone may ring', () => {
+    expect(planCallWake({ profileId: 'owner', ringMode: 'ring' })).toEqual({ send: true });
+    expect(planCallWake({ profileId: 'owner', ringMode: 'vibrate' })).toEqual({ send: true });
   });
 
   it('never wakes an extension with no assigned owner', () => {
-    expect(planCallWake({ profileId: null, ringMode: 'ring', liveDeviceCount: 0 })).toEqual({
+    expect(planCallWake({ profileId: null, ringMode: 'ring' })).toEqual({
       send: false,
       reason: 'no_recipient',
     });
@@ -71,26 +71,20 @@ describe('planCallWake targeting', () => {
 
   it('honors ring modes that silence the phone', () => {
     for (const ringMode of ['offline', 'do_not_disturb', 'silent']) {
-      expect(planCallWake({ profileId: 'owner', ringMode, liveDeviceCount: 0 })).toEqual({
+      expect(planCallWake({ profileId: 'owner', ringMode })).toEqual({
         send: false,
         reason: 'ring_mode_muted',
       });
     }
   });
 
-  it('does not double-alert when a device is already live', () => {
-    expect(planCallWake({ profileId: 'owner', ringMode: 'ring', liveDeviceCount: 1 })).toEqual({
-      send: false,
-      reason: 'device_live',
-    });
-  });
 
   it('honors an explicit push opt-out but not a missing preference row', () => {
-    expect(planCallWake({ profileId: 'owner', ringMode: 'ring', liveDeviceCount: 0, pushEnabled: false })).toEqual({
+    expect(planCallWake({ profileId: 'owner', ringMode: 'ring', pushEnabled: false })).toEqual({
       send: false,
       reason: 'push_disabled',
     });
-    expect(planCallWake({ profileId: 'owner', ringMode: 'ring', liveDeviceCount: 0, pushEnabled: null })).toEqual({
+    expect(planCallWake({ profileId: 'owner', ringMode: 'ring', pushEnabled: null })).toEqual({
       send: true,
     });
   });
@@ -153,7 +147,7 @@ describe('call-wake notification payload', () => {
 describe('sendCallWakePush orchestration', () => {
   const extension = { id: 'ext-row', profile_id: 'owner', ring_mode: 'ring' };
 
-  it('sends exactly one wake to the owner when no device is live', async () => {
+  it('sends exactly one wake to the owner', async () => {
     const { db } = fakeDb({ liveCount: 0 });
     const sendPush = vi.fn(async () => 2);
     const result = await sendCallWakePush(db, extension, CALL, sendPush);
@@ -162,14 +156,16 @@ describe('sendCallWakePush orchestration', () => {
     expect(sendPush).toHaveBeenCalledWith('owner', expect.objectContaining({ tag: `incoming-call-${CALL.callId}` }));
   });
 
-  it('skips the send entirely when a device is live', async () => {
-    const { db } = fakeDb({ liveCount: 1 });
-    const sendPush = vi.fn(async () => 1);
+  it('still wakes the owner when another device is live, so a backgrounded phone rings too', async () => {
+    const { db, deviceFilters } = fakeDb({ liveCount: 1 });
+    const sendPush = vi.fn(async () => 2);
     await expect(sendCallWakePush(db, extension, CALL, sendPush)).resolves.toEqual({
-      sent: false,
-      reason: 'device_live',
+      sent: true,
+      reason: 'sent',
+      acceptedDeviceCount: 2,
     });
-    expect(sendPush).not.toHaveBeenCalled();
+    expect(sendPush).toHaveBeenCalledTimes(1);
+    expect(deviceFilters).toEqual([]);
   });
 
   it('skips muted ring modes and push opt-outs before sending', async () => {

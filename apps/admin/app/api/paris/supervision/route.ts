@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { PARIS_IDENTITY } from '@/lib/ai/paris-identity';
+import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.mjs';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -38,15 +39,50 @@ export async function GET(req: NextRequest) {
       db.from('paris_code_repairs').select('id', { head: true, count: 'exact' }).eq('status', status),
     ),
   );
+  // A failed or truncated count is not zero. Fail closed rather than display
+  // a healthy repair summary without durable ledger evidence.
+  if (repairCounts.some(result => result.error || result.count == null)) {
+    return NextResponse.json({identity:PARIS_IDENTITY,status:'unavailable',
+      error:'PARIS could not read its repair counts.'}, {status:503});
+  }
   const summary = Object.fromEntries(
-    REPAIR_STATUSES.map((status, index) => [status, repairCounts[index].count ?? 0]),
+    REPAIR_STATUSES.map((status, index) => [status, repairCounts[index].count!]),
   );
+  const recordedVerified = summary.verified;
+  let certified = 0;
+  const seen = new Set<string>();
+  // The recent receipt list is bounded to 20 and cannot certify the aggregate.
+  // Scan the recorded verified population in deterministic, bounded pages.
+  const pageSize = 200;
+  const scanLimit = 2000;
+  const unavailable = () => NextResponse.json({identity:PARIS_IDENTITY,status:'unavailable',
+    error:'PARIS could not reconcile its certification receipts.'}, {status:503});
+  if (recordedVerified > scanLimit) return unavailable();
+  for (let offset = 0; offset < recordedVerified; offset += pageSize) {
+    const expected = Math.min(pageSize, recordedVerified - offset);
+    const page = await db.from('paris_code_repairs')
+      .select('id,status,source_job_id,release_sha,verification')
+      .eq('status','verified').order('id',{ascending:true})
+      .range(offset,offset+expected-1);
+    if (page.error || !Array.isArray(page.data) || page.data.length !== expected) return unavailable();
+    for (const row of page.data) {
+      if (!row.id || seen.has(row.id) || row.status !== 'verified') return unavailable();
+      seen.add(row.id);
+      if (hasCertifiedRepair(row)) certified++;
+    }
+  }
+  // Detect count drift during the scan rather than silently report a partial total.
+  const confirmation = await db.from('paris_code_repairs').select('id',{head:true,count:'exact'}).eq('status','verified');
+  if (confirmation.error || confirmation.count !== recordedVerified) return unavailable();
+  summary.verified = certified;
   const inFlight = ['dispatched','patching','validating','deploying','verifying'].reduce(
     (total, status) => total + (summary[status] ?? 0),
     0,
   );
   const repairSummary = {
     ...summary,
+    recordedVerified,
+    uncertifiedVerified: recordedVerified - certified,
     inFlight,
     // Never report healthy while work waits and nothing is completing.
     stalled: summary.queued > 0 && inFlight === 0 && summary.verified === 0,

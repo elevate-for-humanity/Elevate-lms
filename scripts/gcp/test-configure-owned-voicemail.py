@@ -67,7 +67,11 @@ class Registration(unittest.TestCase):
   self.assertIn('VoiceMail(100@elevate,u)',plan)
   self.assertNotIn('elevate-pwa-extensions,0,1',plan)
   self.assertNotIn('VoiceMail(0@elevate,u)',plan)
-  self.assertIn('exten => 0,1,Gosub(elevate-operator,s,1)',plan)
+  # The generated operator file owns only the [elevate-operator] subroutine:
+  # the digit-0 entry lives exactly once, in extensions.conf ([internal]).
+  self.assertNotIn('exten => 0,1,Gosub(elevate-operator,s,1)',plan)
+  self.assertNotIn('\n[internal]\n',plan)
+  self.assertIn('\n[elevate-operator]\n',plan)
   self.assertEqual(v.operator_route(system,{**owner,'admin_external_fallback':False}),v.operator_template('100'))
   self.assertEqual(v.operator_template('0'),v.OPERATOR)
   self.assertNotEqual(v.operator_template('100'),v.OPERATOR)
@@ -75,6 +79,26 @@ class Registration(unittest.TestCase):
    with self.assertRaises(ValueError):v.operator_route(system,bad)
   for bad in [{**system,'admin_extension':'00'},{**system,'admin_extension':'1000'},{**system,'admin_extension':None}]:
    with self.assertRaises(ValueError):v.operator_route(bad,owner)
+ def test_legacy_duplicate_entry_shape_is_a_known_prior_not_an_unknown_route(self):
+  # The pre-dedup generated file carried a second digit-0 entry in
+  # [internal]; the flow must accept that known shape (and its cellular
+  # variant) as a prior it can replace, while still refusing anything else.
+  priors=v.prior_operator_routes('100')
+  self.assertEqual(len(priors),4)
+  self.assertEqual(len(set(priors)),4)
+  self.assertIn(v.operator_template('100'),priors)
+  self.assertIn(v.legacy_operator_template('100'),priors)
+  self.assertIn('exten => 0,1,Gosub(elevate-operator,s,1)',v.legacy_operator_template('100'))
+  self.assertNotIn('exten => 0,1,Gosub(elevate-operator,s,1)',v.operator_template('100'))
+  cellular=[route for route in priors if 'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))' in route]
+  self.assertEqual(len(cellular),2)
+  self.assertTrue(any('\n[internal]\n' in route for route in cellular))
+  self.assertTrue(any('\n[internal]\n' not in route for route in cellular))
+  for route in priors:
+   self.assertIn('Gosub(elevate-pwa-extensions,100,1)',route)
+   self.assertIn('VoiceMail(100@elevate,u)',route)
+  self.assertNotIn(v.legacy_operator_template('101'),priors)
+  self.assertNotIn(v.operator_template('101'),priors)
  def test_module_running_and_mailbox_definitions_do_not_prove_application_registration(self):
   self.assertFalse(v.application_registered('app_voicemail.so Comedian Mail 0 Not Running'))
   self.assertFalse(v.application_registered('Your application(s) is (are) not registered'))

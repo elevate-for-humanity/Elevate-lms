@@ -35,6 +35,21 @@ def paris_application_registered():
   return app.get('name')=='elevate-paris' and isinstance(app.get('channel_ids'),list)
  except Exception:return False
 
+def paris_env_operator_extension():
+ # The PARIS service's configured operator target, as the settings flow
+ # wrote it to the dashboard settings file. Missing or unreadable means the
+ # value is unknown here, not that it agrees: the caller reports None and
+ # does not raise. A present value that disagrees with the live dialplan
+ # target is a mismatch the probe must fail loudly on.
+ try:
+  values={}
+  for line in Path('/etc/elevate-pbx/paris-dashboard-settings.conf').read_text().splitlines():
+   m=re.fullmatch(r'([A-Z_0-9]+)=(.*)',line.strip())
+   if m:values[m[1]]=m[2].strip().strip('"').strip("'")
+  value=values.get('PARIS_OPERATOR_EXTENSION')
+  return value if isinstance(value,str) and value else None
+ except Exception:return None
+
 def preflight():
  cli=lambda value:run(['docker','exec','pbx_asterisk_1','asterisk','-rx',value])
  active=cli('core show channels count')
@@ -44,6 +59,13 @@ def preflight():
  # it follows phone_systems.admin_extension ('100' in production), so the
  # route checks must derive it from the readback, never assume '0'.
  admin_extension=operator_admin_extension(fallback)
+ # Cross-check the third operator-target source: the PARIS service env value
+ # must name the same target the live dialplan rings. If the admin extension
+ # changed and only some flows re-ran, ARI would validate against the new
+ # value while the dialplan rings the old one.
+ paris_env=paris_env_operator_extension()
+ if paris_env is not None and paris_env!=admin_extension:
+  raise ValueError('PHONE_OPERATOR_TARGET_MISMATCH')
  generated=cli('dialplan show '+admin_extension+'@elevate-pwa-extensions')
  device_route_verified=bool(re.search(r"^\s*'"+re.escape(admin_extension)+r"'\s*=>\s*1[.]",generated,re.M)) and not re.search(r'no such|not exist',generated,re.I)
  targets=set(re.findall(r'PJSIP_DIAL_CONTACTS\((pwa-[a-f0-9]{40})\)',generated))
@@ -57,6 +79,8 @@ def preflight():
   'gatewayARIApplicationRegistered':paris_application_registered(),
   'operatorEntryVerified':'Gosub(elevate-operator,s,1)' in operator,
   'operatorAdminExtension':admin_extension,
+  'operatorParisEnvExtension':paris_env,
+  'operatorTargetMatchesParisEnv':None if paris_env is None else paris_env==admin_extension,
   'operatorDeviceRouteVerified':device_route_verified,
   'operatorVoicemailFallbackVerified':bool(admin_extension) and ('VoiceMail('+admin_extension+'@elevate,u)' in fallback),
   'adminCellularFallbackConfigured':'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))' in fallback,

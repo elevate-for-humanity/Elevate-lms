@@ -12,11 +12,45 @@ import time
 import urllib.request
 import io
 import wave
-OPERATOR_TEMPLATE="; Managed Elevate operator fallback\n[internal]\nexten => 0,1,Gosub(elevate-operator,s,1)\n same => n,Hangup()\n[elevate-operator]\nexten => s,1,GotoIf($[${DIALPLAN_EXISTS(elevate-pwa-extensions,{admin},1)}=0]?voicemail)\n same => n,Gosub(elevate-pwa-extensions,{admin},1)\n same => n,GotoIf($[\"${DIALSTATUS}\"=\"ANSWER\"]?done)\n same => n(voicemail),VoiceMail({admin}@elevate,u)\n same => n(done),Return()\n"
+OPERATOR_TEMPLATE="; Managed Elevate operator fallback\n; The caller-facing digit-0 entry lives only in extensions.conf\n; ([internal]); this file owns only the [elevate-operator] subroutine.\n[elevate-operator]\nexten => s,1,GotoIf($[${DIALPLAN_EXISTS(elevate-pwa-extensions,{admin},1)}=0]?voicemail)\n same => n,Gosub(elevate-pwa-extensions,{admin},1)\n same => n,GotoIf($[\"${DIALSTATUS}\"=\"ANSWER\"]?done)\n same => n(voicemail),VoiceMail({admin}@elevate,u)\n same => n(done),Return()\n"
+# Pre-dedup shape: the generated file also carried a second digit-0 entry in
+# [internal], duplicating the one extensions.conf owns. A live file in this
+# shape is a known prior, not an unexpected route, so the configuration flow
+# accepts it and replaces it with the single-entry shape instead of refusing.
+LEGACY_OPERATOR_TEMPLATE="; Managed Elevate operator fallback\n[internal]\nexten => 0,1,Gosub(elevate-operator,s,1)\n same => n,Hangup()\n[elevate-operator]\nexten => s,1,GotoIf($[${DIALPLAN_EXISTS(elevate-pwa-extensions,{admin},1)}=0]?voicemail)\n same => n,Gosub(elevate-pwa-extensions,{admin},1)\n same => n,GotoIf($[\"${DIALSTATUS}\"=\"ANSWER\"]?done)\n same => n(voicemail),VoiceMail({admin}@elevate,u)\n same => n(done),Return()\n"
 def operator_template(admin_extension):
-    # The caller-facing operator entry stays digit 0 in [internal]; the ring
-    # target and the voicemail box follow phone_systems.admin_extension.
+    # The caller-facing operator entry stays digit 0 in [internal], owned by
+    # extensions.conf; the ring target and the voicemail box follow
+    # phone_systems.admin_extension.
     return OPERATOR_TEMPLATE.replace('{admin}',admin_extension)
+def legacy_operator_template(admin_extension):
+    return LEGACY_OPERATOR_TEMPLATE.replace('{admin}',admin_extension)
+def _with_cellular_fallback(base,admin_extension):
+    return base.replace('?voicemail)', '?cellular)').replace(
+        ' same => n(voicemail),VoiceMail('+admin_extension+'@elevate,u)',
+        ' same => n(cellular),Set(ELEVATE_ORIGINAL_NAME=${CALLERID(name)})\n'
+        ' same => n,Set(ELEVATE_ORIGINAL_NUMBER=${CALLERID(num)})\n'
+        ' same => n,Set(CALLERID(name)=Elevate for Humanity)\n'
+        ' same => n,Set(CALLERID(num)=+14632401404)\n'
+        ' same => n,Set(ELEVATE_OWNER_ACCEPTED=0)\n'
+        ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,20,U(elevate-owner-accept))\n'
+        ' same => n,Set(CALLERID(name)=${ELEVATE_ORIGINAL_NAME})\n'
+        ' same => n,Set(CALLERID(num)=${ELEVATE_ORIGINAL_NUMBER})\n'
+        ' same => n,GotoIf($["${ELEVATE_OWNER_ACCEPTED}"="1"]?done)\n'
+        ' same => n(voicemail),VoiceMail('+admin_extension+'@elevate,u)') + (
+        '[elevate-owner-accept]\n'
+        'exten => s,1,Read(ELEVATE_ACCEPT,custom/elevate-owner-call,1,,1,15)\n'
+        ' same => n,GotoIf($["${ELEVATE_ACCEPT}"="1"]?accepted)\n'
+        ' same => n,Set(GOSUB_RESULT=CONTINUE)\n'
+        ' same => n,Return()\n'
+        ' same => n(accepted),Set(MASTER_CHANNEL(ELEVATE_OWNER_ACCEPTED)=1)\n'
+        ' same => n,Return()\n')
+def prior_operator_routes(admin_extension):
+    # Every route this flow may find already live: the current shape and the
+    # pre-dedup shape, each with and without the cellular fallback leg.
+    base=operator_template(admin_extension)
+    legacy=legacy_operator_template(admin_extension)
+    return [base,_with_cellular_fallback(base,admin_extension),legacy,_with_cellular_fallback(legacy,admin_extension)]
 OPERATOR=operator_template('0')
 FORWARD_NUMBER='+13179562748'
 OWNER='964dc85a-bce8-4e67-92eb-198ffafb2384'
@@ -37,25 +71,7 @@ def operator_route(system,owner):
     # only explicit Do Not Disturb goes straight to voicemail.
     if owner.get('ring_mode')=='do_not_disturb':
         return base
-    return base.replace('?voicemail)', '?cellular)').replace(
-        ' same => n(voicemail),VoiceMail('+admin+'@elevate,u)',
-        ' same => n(cellular),Set(ELEVATE_ORIGINAL_NAME=${CALLERID(name)})\n'
-        ' same => n,Set(ELEVATE_ORIGINAL_NUMBER=${CALLERID(num)})\n'
-        ' same => n,Set(CALLERID(name)=Elevate for Humanity)\n'
-        ' same => n,Set(CALLERID(num)=+14632401404)\n'
-        ' same => n,Set(ELEVATE_OWNER_ACCEPTED=0)\n'
-        ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,20,U(elevate-owner-accept))\n'
-        ' same => n,Set(CALLERID(name)=${ELEVATE_ORIGINAL_NAME})\n'
-        ' same => n,Set(CALLERID(num)=${ELEVATE_ORIGINAL_NUMBER})\n'
-        ' same => n,GotoIf($["${ELEVATE_OWNER_ACCEPTED}"="1"]?done)\n'
-        ' same => n(voicemail),VoiceMail('+admin+'@elevate,u)') + (
-        '[elevate-owner-accept]\n'
-        'exten => s,1,Read(ELEVATE_ACCEPT,custom/elevate-owner-call,1,,1,15)\n'
-        ' same => n,GotoIf($["${ELEVATE_ACCEPT}"="1"]?accepted)\n'
-        ' same => n,Set(GOSUB_RESULT=CONTINUE)\n'
-        ' same => n,Return()\n'
-        ' same => n(accepted),Set(MASTER_CHANNEL(ELEVATE_OWNER_ACCEPTED)=1)\n'
-        ' same => n,Return()\n')
+    return _with_cellular_fallback(base,admin)
 
 def announcement_audio():
     identity=get('http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token',{'Metadata-Flavor':'Google'})
@@ -199,7 +215,6 @@ def configure():
     if len(owners)!=1:raise ValueError('operator_owner_unverified')
     settings_revision=owners[0].get('forwarding_settings_changed_at')
     route=operator_route(systems[0],owners[0])
-    enhanced=operator_route(systems[0],{**owners[0],'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'})
     rows=[row for row in rows if row['extension']==admin_extension or 'prestige' not in (str(row.get('display_name',''))+' '+str(row.get('department',''))).lower()]
     if not rows or not any(row['extension']==admin_extension for row in rows) or any(not re.fullmatch('(0|[1-9][0-9]{2})',row['extension']) for row in rows):
         raise ValueError('assigned_operator_and_mailboxes_required')
@@ -223,7 +238,7 @@ def configure():
     destination=ROOT/'elevate-operator.conf'
     if destination.is_symlink():raise ValueError('existing_operator_route_requires_review')
     prior_operator=destination.read_text() if destination.exists() else None
-    if prior_operator is not None and prior_operator not in [base,enhanced]: raise ValueError('existing_operator_route_requires_review')
+    if prior_operator is not None and prior_operator not in prior_operator_routes(admin_extension): raise ValueError('existing_operator_route_requires_review')
     prompt=None;prior_prompt=None
     if route!=base:
         container=json.loads(run(['docker','inspect','pbx_asterisk_1']))[0]

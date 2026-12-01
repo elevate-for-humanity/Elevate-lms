@@ -60,6 +60,39 @@ def settings(system, extensions, menu_options=None):
     result['PARIS_MENU_OPTIONS'] = json.dumps(menu, separators=(',', ':'))
     return result
 
+def operator_target(text):
+    """The single extension an operator route rings and falls back to voicemail for.
+
+    Both the PWA ring target and the voicemail box must name the same
+    extension; an ambiguous, split, or missing route is unverified, never a
+    default. Accepts either the elevate-operator.conf file text or a
+    `dialplan show s@elevate-operator` readback.
+    """
+    ring = re.findall(r'Gosub\(elevate-pwa-extensions,([0-9]+),1\)', text)
+    mailbox = re.findall(r'VoiceMail\(([0-9]+)@elevate,u\)', text)
+    if len(ring) != 1 or len(mailbox) != 1 or ring[0] != mailbox[0]:
+        raise ValueError('PARIS_OPERATOR_TARGET_UNVERIFIED')
+    return ring[0]
+
+def check_operator_target(admin_extension, operator_text, env_extension):
+    """Fail loudly when the three operator-target sources disagree.
+
+    admin_extension is phone_systems.admin_extension (the database), the
+    operator route text is the live elevate-operator.conf file or its loaded
+    dialplan readback, and env_extension is the PARIS_OPERATOR_EXTENSION
+    value about to be written for the PARIS service. The settings flow
+    derives the env value from admin_extension in the same run, so the live
+    route comparison is the real check and the env comparison guards any
+    future flow that supplies it independently. The error names all three
+    values so the drift is visible without re-reading three sources.
+    """
+    live = operator_target(operator_text)
+    if live != admin_extension or env_extension != admin_extension:
+        raise ValueError('PARIS_OPERATOR_TARGET_MISMATCH admin_extension=' + admin_extension +
+                         ' live_operator_target=' + live +
+                         ' PARIS_OPERATOR_EXTENSION=' + env_extension)
+    return live
+
 def environment_text(values):
     # systemd EnvironmentFile supports literal newlines inside double quotes.
     # Escape backslashes and quotes; never interpolate these values into a shell.
@@ -132,6 +165,15 @@ def repair(source):
     original_main = main.read_text()
     if directory.exists() and not directory.read_text().startswith('; Managed PARIS approved extension calls and voicemail'):
         raise ValueError('PARIS_DIRECTORY_OWNERSHIP_UNVERIFIED')
+    # The operator target is resolved from three sources (database admin
+    # extension, live elevate-operator.conf, PARIS env value). Cross-check
+    # them before changing anything: if the live route still rings the old
+    # target after an admin_extension change, ARI would validate against the
+    # new value while the dialplan rings the old one.
+    operator_path = asterisk / 'elevate-operator.conf'
+    if not operator_path.is_file() or operator_path.is_symlink():
+        raise ValueError('PARIS_OPERATOR_ROUTE_UNVERIFIED')
+    check_operator_target(values['PARIS_OPERATOR_EXTENSION'], operator_path.read_text(), values['PARIS_OPERATOR_EXTENSION'])
     users = run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx', 'voicemail show users'])
     for extension in filter(None, values['PARIS_ALLOWED_EXTENSIONS'].split(',')):
         if not re.search(r'^\s*elevate\s+' + extension + r'\s+', users, re.M):
@@ -169,6 +211,10 @@ def repair(source):
             plan = run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx', 'dialplan show ' + extension + '@elevate-paris-directory'])
             if not re.search(r"^\s*'" + extension + r"'\s*=>\s*1\.", plan, re.M) or 'VoiceMail(' + extension + '@elevate,u)' not in plan:
                 raise ValueError('PARIS_CALLER_ROUTE_NOT_LOADED')
+        # The loaded dialplan, not just the file on disk, must ring the same
+        # target the settings flow just wrote for PARIS.
+        operator_plan = run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx', 'dialplan show s@elevate-operator'])
+        check_operator_target(values['PARIS_OPERATOR_EXTENSION'], operator_plan, values['PARIS_OPERATOR_EXTENSION'])
         run(['systemctl', 'daemon-reload'])
         require_idle()
         for unit in UNITS:
@@ -200,6 +246,10 @@ if __name__ == '__main__':
     try:
         print(json.dumps(repair(sys.argv[1])))
     except Exception as error:
-        reason=str(error) if isinstance(error,ValueError) and re.fullmatch(r'PARIS_[A-Z_]+',str(error)) else 'PARIS_SETTINGS_REPAIR_NOT_CONFIRMED'
-        print(json.dumps({'result': 'FAIL', 'code': reason}))
+        text = str(error) if isinstance(error, ValueError) else ''
+        match = re.fullmatch(r'(PARIS_[A-Z_]+)(?: (.*))?', text, re.S)
+        output = {'result': 'FAIL', 'code': match.group(1) if match else 'PARIS_SETTINGS_REPAIR_NOT_CONFIRMED'}
+        if match and match.group(2):
+            output['detail'] = match.group(2)
+        print(json.dumps(output))
         sys.exit(1)

@@ -4,6 +4,11 @@ import {menuOptions,menuRoute,openingText,operatorExtension} from './menu.mjs';
 import {handleDtmf,routeOperator} from './ari-media.mjs';
 import {makeTurnHandler,callerRouteIntent} from './turn-adapter.mjs';
 
+// These tests exercise the configured operator target explicitly: the
+// service environment provides PARIS_OPERATOR_EXTENSION, and an unset value
+// must fail loudly (see the unset test below) instead of defaulting.
+process.env.PARIS_OPERATOR_EXTENSION='0';
+
 const entries=Array.from({length:8},(_,digit)=>({digit:String(digit),label:digit===0?'Administration':`Approved program ${digit}`,extension:digit===0?'0':String(100+digit)}));
 const menu=JSON.stringify(entries),allowedExtensions='101,102,103,104,105,106,107';
 
@@ -116,9 +121,24 @@ test('menu validation ties digit 0 to the configured operator target, not a lite
   assert.equal(operatorExtension('0'),'0');
 });
 
-test('operator target defaults to the legacy extension when unconfigured',()=>{
-  const options=menuOptions(menu,allowedExtensions);
-  assert.deepEqual(menuRoute('0',options),{type:'operator',extension:'0'});
+test('an unset operator extension fails loudly instead of defaulting to 0',()=>{
+  const saved=process.env.PARIS_OPERATOR_EXTENSION;
+  delete process.env.PARIS_OPERATOR_EXTENSION;
+  try{
+    assert.throws(()=>operatorExtension(),/PARIS_OPERATOR_EXTENSION_UNSET/);
+    assert.throws(()=>operatorExtension(''),/PARIS_OPERATOR_EXTENSION_UNSET/);
+    assert.throws(()=>operatorExtension('   '),/PARIS_OPERATOR_EXTENSION_UNSET/);
+    // Every entry point that resolves the target without an explicit value
+    // fails the same way: the menu, the digit-0 route, and the spoken route.
+    assert.throws(()=>menuOptions(menu,allowedExtensions),/PARIS_OPERATOR_EXTENSION_UNSET/);
+    assert.throws(()=>menuRoute('0',menuOptions(menu,allowedExtensions,'0')),/PARIS_OPERATOR_EXTENSION_UNSET/);
+    assert.throws(()=>callerRouteIntent('Please transfer me to the operator.',{menu,allowedExtensions}),/PARIS_OPERATOR_EXTENSION_UNSET/);
+    // An explicitly configured '0' still resolves: only the missing value is an error.
+    assert.equal(operatorExtension('0'),'0');
+  }finally{
+    if(saved===undefined)delete process.env.PARIS_OPERATOR_EXTENSION;
+    else process.env.PARIS_OPERATOR_EXTENSION=saved;
+  }
 });
 
 test('operator target can arrive through the service environment',()=>{

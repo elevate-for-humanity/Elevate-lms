@@ -1,7 +1,8 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import PartnerApplicationActions from './PartnerApplicationActions';
 
 export const dynamic = 'force-dynamic';
@@ -23,13 +24,14 @@ function statusClass(status: string) {
 
 export default async function PartnerApplicationsPage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
+  const supabase = await requireAdminClient();
 
-  const { data: applications } = await supabase
+  const { data: applications, error: queryError } = await supabase
     .from('partner_applications')
     .select('*')
     .order('created_at', { ascending: false })
     .limit(200);
+  assertAdminDataAvailable([{ error: queryError }], 'Partner applications');
 
   return (
     <div className="min-h-screen bg-white">

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { createEmployeeAction } from './actions';
 
@@ -13,8 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function NewEmployeePage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
+  const { data: departments, error } = await supabase.from('departments').select('id,name').order('name');
+  if (error) throw new Error('Employee departments could not load.');
 
   return (
     <div className="min-h-screen bg-white">
@@ -84,20 +86,17 @@ export default async function NewEmployeePage() {
               <div>
                 <label className="block text-sm font-medium text-slate-900 mb-2">Department</label>
                 <select
-                  name="department"
+                  name="department_id"
                   className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-brand-blue-500"
                 >
                   <option value="">Select department</option>
-                  <option value="Operations">Operations</option>
-                  <option value="Training">Training</option>
-                  <option value="Administration">Administration</option>
-                  <option value="Finance">Finance</option>
+                  {(departments ?? []).map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-900 mb-2">Role</label>
+                <label className="block text-sm font-medium text-slate-900 mb-2">Job Title</label>
                 <select
-                  name="role"
+                  name="job_title"
                   className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-brand-blue-500"
                 >
                   <option value="staff">Staff</option>

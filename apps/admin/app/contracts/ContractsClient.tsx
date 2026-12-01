@@ -1,8 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
 import {
   type LucideIcon,
   Upload, FileText, File, ChevronRight, Loader2,
@@ -77,11 +76,11 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function ContractsClient() {
-  const supabase = useMemo(() => createClient(), []);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [contracts, setContracts] = useState<ContractTemplate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -96,14 +95,18 @@ export default function ContractsClient() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('contract_templates')
-      .select('id,title,agency_name,source_type,file_name,file_type,file_size,status,created_at')
-      .order('created_at', { ascending: false })
-      .limit(50);
-    setContracts(data ?? []);
-    setLoading(false);
-  }, [supabase]);
+    setLoadError(null);
+    try {
+      const response = await fetch('/api/admin/contracts', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok || !Array.isArray(result.contracts)) throw new Error('Contract templates could not load.');
+      setContracts(result.contracts);
+    } catch {
+      setLoadError('Contract templates could not load. Retry to reconnect.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -276,12 +279,17 @@ export default function ContractsClient() {
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-900">Templates</h2>
-          <span className="text-xs text-slate-400">{contracts.length} total</span>
+          <span className="text-xs text-slate-400">{loadError ? 'Unavailable' : `${contracts.length} shown`}</span>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-16 gap-2 text-slate-400">
             <Loader2 className="w-5 h-5 animate-spin" /> Loading…
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="p-6 text-red-700">
+            <p>{loadError}</p>
+            <button onClick={load} className="mt-2 font-semibold underline">Retry</button>
           </div>
         ) : contracts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400">

@@ -7,9 +7,10 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:state.admin}));
 vi.mock('@/lib/admin/dashboard/get-system-health',()=>({getSystemHealth:async()=>({quickBooksWebhookOk:false,quickBooksBillingOk:false,buildEnvOk:true,staleJobs:0,degraded:false,missingDocuments:0,missingCertifications:0,unresolvedFlags:0,alerts:[]})}));
 function database(){
  return {rpc:async(name:string)=>{state.rpcCalls.push(name);return {data:[state.invoiceSnapshot],error:state.fail.has('billing_invoices')?{message:'unavailable'}:null};},from(table:string){
-  let start=0,end=Infinity,head=false,single=false;
-  const query:any={select(_columns:string,options:any){head=options?.head===true;return query;},range(a:number,b:number){state.ranges.push(`${table}:${a}`);start=a;end=b;return query;},limit(n:number){end=n-1;return query;},maybeSingle(){single=true;return query;},then(resolve:any){return Promise.resolve({data:single?{full_name:'Admin',role:'admin'}:head?null:(state.rows[table]??[]).slice(start,end+1),count:(state.rows[table]??[]).length,error:state.fail.has(table)?{message:'database unavailable'}:null}).then(resolve);}};
-  for(const method of ['eq','gt','gte','lt','in','like','ilike','not','order','abortSignal','or'])query[method]=()=>query;
+  let start=0,end=Infinity,head=false,single=false; let submissionStatuses: string[] | null = null;
+  const query:any={select(_columns:string,options:any){head=options?.head===true;return query;},range(a:number,b:number){state.ranges.push(`${table}:${a}`);start=a;end=b;return query;},limit(n:number){end=n-1;return query;},maybeSingle(){single=true;return query;},then(resolve:any){return Promise.resolve({data:single?{full_name:'Admin',role:'admin'}:head?null:(state.rows[table]??[]).filter(row=>!submissionStatuses || submissionStatuses.includes(row.status)).slice(start,end+1),count:(state.rows[table]??[]).length,error:state.fail.has(table)?{message:'database unavailable'}:null}).then(resolve);}};
+  for(const method of ['eq','gt','gte','lt','like','ilike','not','order','abortSignal','or'])query[method]=()=>query;
+  query.in=(key:string,values:string[])=>{if(table==='step_submissions' && key==='status')submissionStatuses=values;return query;};
   return query;
  }};
 }
@@ -149,4 +150,64 @@ it('restricts missing funding alerts to active non-revoked enrollments',async()=
  state.rows.program_enrollments=[{id:'active',status:'active'},{id:'completed',status:'completed'},{id:'revoked',status:'active',revoked_at:new Date().toISOString()}];
  const data=await getAdminDashboardData();
  expect(data.missingFundingEnrollments.map(row=>row.id)).toEqual(['active']);
+});
+
+it('uses the directory learner population and explicit audit exclusions for the student total', async () => {
+ state.rows.profiles=[
+  {id:'learner',role:'learner',full_name:'Genuine Learner',email:'learner@school.org'},
+  {id:'apprentice',role:'barber_apprentice',full_name:null,email:'apprentice@school.org'},
+  {id:'named-test',role:'student',full_name:'Preview Student',email:'preview@elevateforhumanity.org'},
+  {id:'qa',role:'student',full_name:'[QA E2E] Learner',email:'student@qa.invalid'},
+  {id:'reserved',role:'student',full_name:'Recorded Fixture',email:'fixture@example.com'},
+ ];
+ const data=await getAdminDashboardData();
+ expect(data.totalStudentsAvailable).toBe(true);
+ expect(data.totalStudents).toBe(2);
+ expect(state.ranges).toContain('profiles:0');
+});
+it('does not suppress genuine applications just because their name contains a generic test word', async () => {
+ state.rows.applications=[
+  {id:'sample',full_name:'Sample Brown',email:'sample.brown@school.org',status:'submitted'},
+  {id:'demo',full_name:'Demo Green',email:'demo.green@school.org',status:'under_review'},
+  {id:'nameless',full_name:null,email:'learner@school.org',status:'pending_admin_review'},
+ ];
+ const data=await getAdminDashboardData();
+ expect(data.counts.pendingApplications).toBe(3);
+ expect(data.pendingApplications.map(row=>row.id)).toEqual(['sample','demo','nameless']);
+});
+it('uses effective enrollment state and preserves enrollment-record units rather than unique learners', async () => {
+ state.rows.program_enrollments=[
+  {id:'one',user_id:'learner',status:'active'},
+  {id:'two',user_id:'learner',status:'confirmed'},
+  {id:'suspended',user_id:'other',status:'suspended',enrollment_state:'active'},
+  {id:'paused',user_id:'other',status:'paused',enrollment_state:'active'},
+  {id:'cancelled',user_id:'other',status:'active',cancelled_at:'2026-11-01'},
+  {id:'revoked',user_id:'other',status:'active',revoked_at:'2026-11-01'},
+ ];
+ const data=await getAdminDashboardData();
+ expect(data.counts.activeEnrollments).toBe(2);
+ expect(data.missingFundingEnrollments.map(row=>row.id)).toEqual(['one','two']);
+});
+it('marks the student total unavailable when the shared directory source fails', async () => {
+ state.fail.add('profiles');
+ const data=await getAdminDashboardData();
+ expect(data.totalStudentsAvailable).toBe(false);
+ expect(data.degradedSections).toContain('dashboard_data');
+});
+
+it('links recent legacy learners by student ID and ownerless records by enrollment ID', async () => {
+ state.rows.program_enrollments=[
+  {id:'legacy-record',user_id:null,student_id:'legacy-person',status:'active'},
+  {id:'ownerless-record',user_id:null,student_id:null,status:'paused',enrollment_state:'active'},
+ ];
+ const data=await getAdminDashboardData();
+ expect(data.recentStudents[0]).toMatchObject({id:'legacy-person',href:'/students/legacy-person'});
+ expect(data.recentStudents[1]).toMatchObject({href:'/enrollments/ownerless-record',enrollment_status:'paused'});
+ expect(data.studentStatuses.find(row=>row.name==='paused')?.value).toBe(1);
+});
+
+it('counts submitted and under-review learner work, not a nonexistent pending workflow state',async()=>{
+ state.rows.step_submissions=[{id:'submitted',status:'submitted'},{id:'review',status:'under_review'},{id:'approved',status:'approved'},{id:'old-pending',status:'pending'}];
+ const data=await getAdminDashboardData();
+ expect(data.pendingSubmissions.map(row=>row.id)).toEqual(['submitted','review']);
 });

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import {
   Users,
@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HRPage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   const results = await Promise.all([
     supabase
@@ -121,7 +121,7 @@ export default async function HRPage() {
       value:
         recentPayroll && recentPayroll.length > 0
           ? `$${Number((recentPayroll[0] as any).total_amount || 0).toLocaleString()}`
-          : '$0',
+          : 'No recorded runs',
       sub: 'last run',
       color: 'text-green-600',
       bg: 'bg-green-50',

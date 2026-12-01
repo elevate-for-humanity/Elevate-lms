@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { redirect } from 'next/navigation';
 import { AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import JobRetryButton from './JobRetryButton';
@@ -39,45 +38,31 @@ function formatDate(iso: string | null): string {
 }
 
 export default async function SystemJobsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
+  await requireRole(['admin']);
   const db = await requireAdminClient();
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
 
-  if (!['admin'].includes(profile?.role ?? '')) {
-    redirect('/unauthorized');
-  }
-
-  const { data: pendingJobs } = await supabase
+  const { data: pendingJobs, error: pendingJobsError } = await db
     .from('job_queue')
     .select('*')
     .in('status', ['pending', 'processing'])
     .order('created_at', { ascending: false })
     .limit(50);
 
-  const { data: failedJobs } = await supabase
+  const { data: failedJobs, error: failedJobsError } = await db
     .from('job_queue')
     .select('*')
     .eq('status', 'failed')
     .order('created_at', { ascending: false })
     .limit(50);
 
-  const { data: recentCompleted } = await supabase
+  const { data: recentCompleted, error: recentCompletedError } = await db
     .from('job_queue')
     .select('*')
     .eq('status', 'completed')
     .order('processed_at', { ascending: false })
     .limit(20);
+
+  if (pendingJobsError || failedJobsError || recentCompletedError) throw new Error('Background job records could not load.');
 
   const pending = (pendingJobs ?? []) as JobRow[];
   const failed = (failedJobs ?? []) as JobRow[];

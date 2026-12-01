@@ -5,11 +5,9 @@
 
 import { IMAGE_LOADING_BLUR } from '@/lib/ui/blur-placeholder';
 import { Metadata } from 'next';
-import { redirect } from 'next/navigation';
-import { requireAdminClient } from '@/lib/supabase/admin';
-import { requireAdmin } from '@/lib/auth';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
+import { requireRole } from '@/lib/auth/require-role';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
 import Image from 'next/image';
 import { BarChart, Globe, Mail } from 'lucide-react';
 
@@ -25,13 +23,14 @@ export const metadata: Metadata = {
   description: 'Review and process grant application submissions.',
 };
 
-async function getSubmissionsData() {
-  const db = await requireAdminClient();
+async function getSubmissionsData(db: Awaited<ReturnType<typeof getAuthorizedAdminDataClient>>) {
   // grant_submissions.entity and .grant are text fields, not FKs — no joins
-  const { data: submissions } = await db
+  const { data: submissions, error: queryError } = await db
     .from('grant_submissions')
     .select('id, entity, grant, status, submitted, submitted_at, submitted_by, confirmation_number, awarded, rejected, portal_url, timeline, created_at')
     .order('submitted_at', { ascending: false });
+
+  assertAdminDataAvailable([{ error: queryError }], 'Grant submissions');
 
   return { submissions: submissions || [] };
 }
@@ -77,24 +76,10 @@ function getMethodBadge(method: string) {
 }
 
 export default async function GrantSubmissionsPage() {
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  await requireAdmin();
-
-  const { submissions } = await getSubmissionsData();
+  const { submissions } = await getSubmissionsData(db);
 
   const stats = {
     total: submissions.length,

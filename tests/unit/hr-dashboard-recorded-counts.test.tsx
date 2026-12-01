@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 const state = vi.hoisted(() => ({ failed: '' }));
 vi.mock('@/lib/auth/require-role', () => ({ requireRole: async () => ({}) }));
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from: (table: string) => {
+vi.mock('@/lib/admin/authorized-data-client', () => ({ getAuthorizedAdminDataClient: async () => ({ from: (table: string) => {
   let head = false; let active = false;
   const q: any = { select: (_fields: string, options?: { head?: boolean }) => { head = options?.head ?? false; return q; }, eq: (key: string, value: unknown) => { active = key === 'status' && value === 'active'; return q; }, in: () => q, order: () => q, limit: () => q,
     then: (resolve: (value: unknown) => unknown) => Promise.resolve({

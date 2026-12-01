@@ -1,6 +1,5 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { ArrowLeft, User, Mail, Phone, Building, MapPin } from 'lucide-react';
 import { createContactAction } from './actions';
@@ -15,7 +14,6 @@ export const metadata: Metadata = {
 
 export default async function NewContactPage() {
   await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
 
   return (
     <div className="min-h-screen bg-white">

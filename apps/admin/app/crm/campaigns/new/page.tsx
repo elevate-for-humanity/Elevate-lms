@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Mail } from 'lucide-react';
@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: 'New Campaign | CRM | Admin' };
 
 async function createCampaign(formData: FormData) {
   'use server';
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
   const { error } = await db.from('campaigns').insert({
     name: formData.get('name') as string,
     subject: formData.get('subject') as string,
@@ -18,7 +19,8 @@ async function createCampaign(formData: FormData) {
     status: 'draft',
     audience: formData.get('audience') as string || 'all',
   });
-  if (!error) redirect('/crm/campaigns');
+  if (error) throw new Error('The campaign could not be saved.');
+  redirect('/crm/campaigns');
 }
 
 export default async function NewCampaignPage() {

@@ -441,7 +441,7 @@ export async function probePhoneReadiness(
     readinessCheck(
       'webrtc_meetings',
       'unknown',
-      'The self-hosted WebRTC meetings service must be provisioned before live rooms are enabled. No live probe exists for it yet.',
+      'Live meeting-service connectivity and audio/video have not been verified by this phone check. Workspace activation and saved credentials do not establish meeting acceptance.',
       observedAt,
     ),
     readinessCheck(

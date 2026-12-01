@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireRole } from '@/lib/auth/require-role';
+import { SUBMISSION_REVIEW_STATUSES } from '@/lib/lms/submission-review';
 import {
   ClipboardList,
   CheckCircle2,
@@ -78,7 +79,7 @@ export default async function InstructorSubmissionsPage({
   const supabase = await createClient();
 
   const params = await searchParams;
-  const filterStatus = params.status as SubmissionStatus | undefined;
+  const filterStatus = params.status as SubmissionStatus | 'awaiting_review' | undefined;
   const filterCourse = params.course;
   const filterCompetency = params.competency === '1';
 
@@ -112,7 +113,8 @@ export default async function InstructorSubmissionsPage({
     query = query.eq('instructor_id', user.id);
   }
 
-  if (filterStatus) query = query.eq('status', filterStatus);
+  if (filterStatus === 'awaiting_review') query = query.in('status', [...SUBMISSION_REVIEW_STATUSES]);
+  else if (filterStatus) query = query.eq('status', filterStatus);
   if (filterCourse) query = query.eq('course_id', filterCourse);
   if (filterCompetency) query = query.not('competency_key', 'is', null);
 

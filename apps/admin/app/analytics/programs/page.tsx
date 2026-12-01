@@ -1,3 +1,4 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -36,6 +37,7 @@ export default async function ProgramAnalyticsPage() {
       .order('created_at', { ascending: false })
       .limit(50),
   ]);
+  assertAdminDataAvailable([totalProgramsRes, activeProgramsRes, totalEnrollmentsRes, completedEnrollmentsRes, certsRes, programsRes], 'Analytics data');
 
   const totalPrograms = totalProgramsRes.count ?? 0;
   const activePrograms = activeProgramsRes.count ?? 0;

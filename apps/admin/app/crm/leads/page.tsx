@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import {
   Target,
@@ -30,8 +30,8 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function CRMLeadsPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const staleDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -52,6 +52,7 @@ export default async function CRMLeadsPage() {
       .not('status', 'in', '(closed_won,closed_lost)')
       .lt('updated_at', staleDate),
   ]);
+  assertAdminDataAvailable([leadsRes, wonRes, lostRes, staleRes], 'Crm data');
 
   const leads = leadsRes.data ?? [];
   const totalCount = leadsRes.count ?? 0;

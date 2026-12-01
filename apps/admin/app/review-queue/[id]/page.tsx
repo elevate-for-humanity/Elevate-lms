@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
-import { redirect, notFound } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
+import { notFound } from 'next/navigation';
 import { getAdminDocumentUrl } from '@/lib/admin/document-access';
 import Link from 'next/link';
 import {
@@ -28,24 +29,9 @@ export const revalidate = 60;
 
 export default async function ReviewDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  // Check admin role
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (!profile || !['admin', 'staff'].includes(profile.role)) {
-    redirect('/unauthorized');
-  }
+  const auth = await requireRole(['admin', 'staff']);
+  const { user } = auth;
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Fetch review queue item
   const { data: item, error } = await supabase
@@ -54,9 +40,8 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
     .eq('id', id)
     .maybeSingle();
 
-  if (error || !item) {
-    notFound();
-  }
+  if (error) throw new Error('Review item could not load.');
+  if (!item) notFound();
 
   // Fetch related data based on subject_type
   let subject: any = null;

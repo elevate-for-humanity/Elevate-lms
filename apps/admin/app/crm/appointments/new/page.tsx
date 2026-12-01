@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Calendar } from 'lucide-react';
@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: 'New Appointment | CRM | Admin' };
 
 async function createAppointment(formData: FormData) {
   'use server';
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
   const { error } = await db.from('appointments').insert({
     title: formData.get('title') as string,
     contact_name: formData.get('contact_name') as string,
@@ -18,7 +19,8 @@ async function createAppointment(formData: FormData) {
     notes: (formData.get('notes') as string) || null,
     status: 'scheduled',
   });
-  if (!error) redirect('/crm/appointments');
+  if (error) throw new Error('The appointment could not be saved.');
+  redirect('/crm/appointments');
 }
 
 export default async function NewAppointmentPage() {

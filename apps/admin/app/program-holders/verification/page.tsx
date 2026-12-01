@@ -14,26 +14,29 @@ export const metadata: Metadata = {
 };
 
 export default async function ProgramHolderVerificationPage() {
-  const { user, profile } = await requireRole(['admin']);
+  await requireRole(['admin']);
   const supabase = await requireAdminClient();
 
   // Get pending verifications
-  const { data: rawPendingHolders } = await supabase
+  const { data: rawPendingHolders, error: pendingError } = await supabase
     .from('program_holders')
     .select('*')
     .eq('verification_status', 'pending')
     .order('created_at', { ascending: false });
 
+  if (pendingError) throw new Error('Program Holder verifications could not load.');
+
   // Hydrate profiles separately (program_holders.user_id has no FK to profiles)
   const phVerifUserIds = [
     ...new Set((rawPendingHolders ?? []).map((h: any) => h.user_id).filter(Boolean)),
   ];
-  const { data: phVerifProfiles } = phVerifUserIds.length
+  const { data: phVerifProfiles, error: profileError } = phVerifUserIds.length
     ? await supabase
         .from('profiles')
         .select('id, email, first_name, last_name')
         .in('id', phVerifUserIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (profileError) throw new Error('Program Holder profiles could not load.');
   const phVerifProfileMap = Object.fromEntries((phVerifProfiles ?? []).map((p: any) => [p.id, p]));
   const pendingHolders = (rawPendingHolders ?? []).map((h: any) => ({
     ...h,
@@ -44,18 +47,20 @@ export default async function ProgramHolderVerificationPage() {
   const holdersWithDocs = await Promise.all(
     (pendingHolders || []).map(async (holder) => {
       // program_holder_documents uses user_id (not program_holder_id)
-      const { data: documents } = await supabase
+      const { data: documents, error: documentError } = await supabase
         .from('program_holder_documents')
         .select('*')
         .eq('user_id', holder.user_id)
         .order('created_at', { ascending: false });
 
       // program_holder_banking has no user FK — fetch all and match by org name
-      const { data: banking } = await supabase
+      const { data: banking, error: bankingError } = await supabase
         .from('program_holder_banking')
         .select('*')
         .eq('organization_name', holder.organization_name ?? '')
         .maybeSingle();
+
+      if (documentError || bankingError) throw new Error('Program Holder verification evidence could not load.');
 
       return {
         ...holder,
@@ -66,22 +71,20 @@ export default async function ProgramHolderVerificationPage() {
   );
 
   // Get recently verified
-  const { data: recentlyVerified } = await supabase
+  const { data: recentlyVerifiedRows, error: verifiedError } = await supabase
     .from('program_holders')
-    .select(
-      `
-      *,
-      user:profiles!user_id(
-        id,
-        email,
-        first_name,
-        last_name
-      )
-    `,
-    )
+    .select('*')
     .in('verification_status', ['verified', 'rejected'])
     .order('updated_at', { ascending: false })
     .limit(10);
+  if (verifiedError) throw new Error('Verified Program Holder records could not load.');
+  const recentUserIds = [...new Set((recentlyVerifiedRows ?? []).map(holder => holder.user_id).filter(Boolean))];
+  const { data: recentProfiles, error: recentProfileError } = recentUserIds.length
+    ? await supabase.from('profiles').select('id,email,first_name,last_name').in('id', recentUserIds)
+    : { data: [], error: null };
+  if (recentProfileError) throw new Error('Verified Program Holder profiles could not load.');
+  const recentProfileMap = new Map((recentProfiles ?? []).map(profile => [profile.id, profile]));
+  const recentlyVerified = (recentlyVerifiedRows ?? []).map(holder => ({ ...holder, user: recentProfileMap.get(holder.user_id) ?? null }));
 
   return (
     <div className="min-h-screen bg-white">

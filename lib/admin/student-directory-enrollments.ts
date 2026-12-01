@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { LEARNER_ROSTER_ROLES } from '@/lib/program-holder/roster-eligibility';
-export async function loadStudentDirectory(db: SupabaseClient) {
+export async function loadStudentDirectoryProfiles(db: SupabaseClient, signal?: AbortSignal) {
   const profiles = [];
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await db
+    let query = db
       .from('profiles')
       .select('id, full_name, first_name, last_name, email, phone, created_at, role')
       .in('role', [...LEARNER_ROSTER_ROLES])
@@ -11,10 +11,17 @@ export async function loadStudentDirectory(db: SupabaseClient) {
       .order('created_at', { ascending: false })
       .order('id', { ascending: true })
       .range(offset, offset + 499);
+    if (signal) query = query.abortSignal(signal);
+    const { data, error } = await query;
     if (error) throw new Error('STUDENT_DIRECTORY_UNAVAILABLE');
     profiles.push(...(data ?? []));
     if ((data ?? []).length < 500) break;
   }
+  return profiles;
+}
+
+export async function loadStudentDirectory(db: SupabaseClient) {
+  const profiles = await loadStudentDirectoryProfiles(db);
   // Keep concurrency bounded while avoiding two network round trips in series
   // for every 100 learners. The two lookups are disjoint.
   const enrollments = [];
@@ -26,7 +33,7 @@ export async function loadStudentDirectory(db: SupabaseClient) {
         let query = db
           .from('program_enrollments')
           .select(
-            'id,user_id,student_id,status,enrollment_state,access_granted_at,program_slug,revoked_at,suspended_at,cancelled_at,enrolled_at',
+            'id,user_id,student_id,status,enrollment_state,access_granted_at,program_slug,revoked_at,suspended_at,cancelled_at,paused_at,enrolled_at',
           )
           .in(key, ids)
           .order('enrolled_at', { ascending: false })
@@ -54,16 +61,32 @@ export function directoryEnrollmentState(enrollment: {
   revoked_at?: string | null;
   suspended_at?: string | null;
   cancelled_at?: string | null;
+  paused_at?: string | null;
 }) {
   if (enrollment.revoked_at) return 'revoked';
   if (enrollment.suspended_at) return 'suspended';
   if (enrollment.cancelled_at) return 'cancelled';
-  const blocked = ['revoked', 'withdrawn', 'suspended', 'cancelled', 'rejected'];
+  if (enrollment.paused_at) return 'paused';
+  const blocked = [
+    'revoked',
+    'withdrawn',
+    'suspended',
+    'cancelled',
+    'rejected',
+    'paused',
+    'inactive',
+  ];
   if (blocked.includes(enrollment.status ?? '')) return enrollment.status!;
   return enrollment.enrollment_state ?? enrollment.status;
 }
 
 const DIRECTORY_ACTIVE_STATES = ['active', 'enrolled', 'in_progress', 'confirmed'];
+
+export function isDirectoryActiveEnrollment(
+  enrollment: Parameters<typeof directoryEnrollmentState>[0],
+) {
+  return DIRECTORY_ACTIVE_STATES.includes(directoryEnrollmentState(enrollment) ?? '');
+}
 
 export function countDirectoryActiveAccess(
   enrollments: (Parameters<typeof directoryEnrollmentState>[0] & {
@@ -78,7 +101,7 @@ export function countDirectoryActiveAccess(
   for (const enrollment of enrollments) {
     const userId = enrollment.user_id ?? enrollment.student_id;
     if (!userId || !operationalStudentIds.has(userId)) continue;
-    if (!DIRECTORY_ACTIVE_STATES.includes(directoryEnrollmentState(enrollment) ?? '')) continue;
+    if (!isDirectoryActiveEnrollment(enrollment)) continue;
     active.add(userId);
     if (!enrollment.access_granted_at) accessPending.add(userId);
   }

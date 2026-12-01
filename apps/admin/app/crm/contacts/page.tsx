@@ -1,7 +1,6 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
-import { requireAdminClient } from '@/lib/supabase/admin';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { Users, Search, Filter, Plus, Mail, Phone, MoreVertical, Building2 } from 'lucide-react';
 
@@ -17,11 +16,10 @@ export default async function ContactsPage({
 }: {
   searchParams: Promise<{ review?: string }>;
 }) {
-  await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
 
   const pendingReview = (await searchParams).review === 'pending';
-  const db = await requireAdminClient();
+  const db = await getAuthorizedAdminDataClient(auth);
   const crmQuery = db
     .from('crm_contacts')
     .select('id,first_name,last_name,email,phone,company,contact_type,status,created_at,updated_at')
@@ -33,7 +31,7 @@ export default async function ContactsPage({
       : crmQuery,
     pendingReview
       ? Promise.resolve({ data: [], error: null })
-      : supabase
+      : db
           .from('marketing_contacts')
           .select(
             'id,name,first_name,last_name,email,phone,company,contact_type,status,message,program_interest,created_at,updated_at',

@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { requireRole } from '@/lib/auth/require-role';
 import { excludeQaProfiles } from '@/lib/admin/operational-profile-query';
 import Link from 'next/link';
@@ -63,8 +63,8 @@ const REPORTS = [
 ];
 
 export default async function ReportsPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const [
     { count: totalStudents, error: studentsError },

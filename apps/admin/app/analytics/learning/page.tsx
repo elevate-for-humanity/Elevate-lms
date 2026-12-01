@@ -1,3 +1,4 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -13,15 +14,7 @@ export default async function LearningAnalyticsPage() {
   await requireRole(['admin']);
   const db = await requireAdminClient();
 
-  const [
-    totalCoursesRes,
-    totalEnrollmentsRes,
-    completedEnrollmentsRes,
-    completedLessonsRes,
-    totalLessonsRes,
-    recentProgressRes,
-    certsRes,
-  ] = await Promise.all([
+  const queryResults = await Promise.all([
     db.from('programs').select('id', { count: 'exact', head: true }).eq('is_active', true),
     db.from('program_enrollments').select('id', { count: 'exact', head: true }),
     db
@@ -38,6 +31,16 @@ export default async function LearningAnalyticsPage() {
       .limit(20),
     db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
   ]);
+  assertAdminDataAvailable(queryResults, 'Analytics data');
+  const [
+    totalCoursesRes,
+    totalEnrollmentsRes,
+    completedEnrollmentsRes,
+    completedLessonsRes,
+    totalLessonsRes,
+    recentProgressRes,
+    certsRes,
+  ] = queryResults;
 
   const totalCourses = totalCoursesRes.count ?? 0;
   const totalEnrollments = totalEnrollmentsRes.count ?? 0;

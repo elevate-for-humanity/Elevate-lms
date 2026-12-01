@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { requireRole } from '@/lib/auth/require-role';
 import Link from 'next/link';
 import { loadAllEnrollmentRows, metricCount } from '@/lib/analytics/report-integrity.mjs';
@@ -23,8 +23,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AnalyticsPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const start30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 

@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description: 'Elevate For Humanity - Career training and workforce development',
 };
 
-import { requireAdmin } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import CreatorStatusActions from './CreatorStatusActions';
 import CreatorApprovalActions from './CreatorApprovalActions';
 
@@ -15,11 +15,11 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 60;
 
 export default async function AdminCreatorsPage() {
-  await requireAdmin();
+  const auth = await requireRole(['admin', 'super_admin', 'staff', 'org_admin']);
 
-  const supabase = await createClient();
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const { data: creators } = await supabase
+  const { data: creators, error } = await supabase
     .from('marketplace_creators')
     .select(
       `
@@ -31,6 +31,7 @@ export default async function AdminCreatorsPage() {
     `,
     )
     .order('created_at', { ascending: false });
+  if (error) throw new Error('Marketplace creator records could not load.');
 
   const pendingCreators = creators?.filter((c) => c.status === 'pending') || [];
   const approvedCreators = creators?.filter((c) => c.status === 'approved') || [];

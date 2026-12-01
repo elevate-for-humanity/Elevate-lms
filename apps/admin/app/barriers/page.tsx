@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 import { LearningBarrierAnalyzer } from '@/components/admin/LearningBarrierAnalyzer';
 
@@ -13,20 +13,20 @@ export const metadata: Metadata = {
 
 export default async function BarriersPage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
+  const supabase = await requireAdminClient();
 
-  const { data: barriers, count: totalBarriers } = await supabase
+  const { data: barriers, count: totalBarriers, error: barrierError } = await supabase
     .from('participant_barriers')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
     .limit(20);
 
-  const { count: resolvedBarriers } = await supabase
+  const { count: resolvedBarriers, error: resolvedError } = await supabase
     .from('participant_barriers')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'resolved');
 
-  const { count: activeBarriers } = await supabase
+  const { count: activeBarriers, error: activeError } = await supabase
     .from('participant_barriers')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'active');
@@ -39,6 +39,8 @@ export default async function BarriersPage() {
     { name: 'Health', icon: '🏥', description: 'Health or disability concerns' },
     { name: 'Legal', icon: '⚖️', description: 'Legal issues or background' },
   ];
+
+  if (barrierError || resolvedError || activeError) throw new Error('Barriers records could not load.');
 
   return (
     <div className="min-h-screen bg-white">
@@ -56,10 +58,13 @@ export default async function BarriersPage() {
               <h1 className="text-3xl font-bold text-slate-900">Barriers Management</h1>
               <p className="text-slate-700 mt-2">Track and resolve participant barriers to success</p>
             </div>
-            <button className="bg-brand-blue-600 text-white px-4 py-2 rounded-lg hover:bg-brand-blue-700">Add Barrier</button>
+            <button disabled aria-describedby="barrier-create-unavailable" className="cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2 text-slate-600">Add Barrier</button>
           </div>
         </div>
 
+        <p id="barrier-create-unavailable" role="status" className="mb-4 text-sm text-amber-900">
+          Adding a barrier is unavailable from this page because no record-creation workflow is connected. Existing barrier records remain visible below.
+        </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           {[
             ['Total Barriers', totalBarriers || 0, 'Documented barriers'],

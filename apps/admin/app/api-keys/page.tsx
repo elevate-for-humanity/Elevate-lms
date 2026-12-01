@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { ApiKeysClient } from './ApiKeysClient';
 
 export const dynamic = 'force-dynamic';
@@ -12,22 +12,24 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminApiKeysPage() {
-  await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const { data: apiKeys } = await supabase
+  const { data: apiKeys, error: keysError } = await supabase
     .from('api_keys')
     .select('id, name, is_active, status, created_at, last_used_at')
     .order('created_at', { ascending: false });
 
-  const { count: totalKeys } = await supabase
+  const { count: totalKeys, error: totalError } = await supabase
     .from('api_keys')
     .select('*', { count: 'exact', head: true });
 
-  const { count: activeKeys } = await supabase
+  const { count: activeKeys, error: activeError } = await supabase
     .from('api_keys')
     .select('*', { count: 'exact', head: true })
     .eq('is_active', true);
+
+  if (keysError || totalError || activeError) throw new Error('Api keys records could not load.');
 
   return (
     <div className="min-h-screen bg-white">

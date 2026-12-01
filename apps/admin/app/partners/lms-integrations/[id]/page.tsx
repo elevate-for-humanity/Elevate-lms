@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, ExternalLink, Globe, Users, Activity } from 'lucide-react';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import LmsIntegrationClientShell from './LmsIntegrationClientShell';
 
 export const dynamic = 'force-dynamic';
@@ -17,9 +17,10 @@ export default async function LMSIntegrationDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { user } = await requireRole(['admin', 'staff']);
+  const auth = await requireRole(['admin', 'staff']);
+  const { user } = auth;
   const { id } = await params;
-  const db = await requireAdminClient();
+  const db = await getAuthorizedAdminDataClient(auth);
 
   const { data: provider, error } = await db
     .from('partner_lms_providers')

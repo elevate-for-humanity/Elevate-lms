@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: 'Elevate For Humanity - Career training and workforce development',
 };
 
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -14,13 +14,14 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLicensesPage() {
-  await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const { data: licenses } = await supabase
+  const { data: licenses, error } = await supabase
     .from('licenses')
     .select('id,company_name,admin_email,tier,plan_type,status,max_users,max_programs,expires_at,valid_until,stripe_subscription_id,created_at')
     .order('created_at', { ascending: false });
+  if (error) throw new Error('License records could not load.');
 
   const rows = licenses ?? [];
   const active   = rows.filter(l => l.status === 'active');

@@ -18,7 +18,7 @@ export default async function LearningPathsPage() {
     .order('created_at', { ascending: false })
     .limit(100);
 
-  if (error) console.error('[LearningPaths] query failed:', error.message);
+  if (error) throw new Error('Learning path records could not load.');
 
   const allPaths = paths ?? [];
   const featured = allPaths.filter((p: any) => p.is_featured).length;

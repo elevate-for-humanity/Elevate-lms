@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 import { TransferHoursTable } from './transfer-hours-table';
 
@@ -14,14 +14,15 @@ export const metadata: Metadata = {
 
 export default async function TransferHoursPage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
+  const supabase = await requireAdminClient();
 
-  const { data: transferHourRequests, count: totalRequests } = await supabase
+  const { data: transferHourRequests, count: totalRequests, error: requestError } = await supabase
     .from('transfer_hour_requests')
     .select(
       `
       *,
       enrollment:program_enrollments(
+        user_id,
         student_id,
         program:programs(name, title, slug)
       )
@@ -33,38 +34,43 @@ export default async function TransferHoursPage() {
   const studentIds = Array.from(
     new Set(
       (transferHourRequests || [])
-        .map((request: any) => request.enrollment?.student_id)
+        .map((request: any) => request.student_id || request.enrollment?.user_id || request.enrollment?.student_id)
         .filter(Boolean),
     ),
   );
-  const { data: students } = studentIds.length
+  const { data: students, error: studentError } = studentIds.length
     ? await supabase.from('profiles').select('id, full_name, email').in('id', studentIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (studentError) throw new Error('Transfer request students could not load.');
   const studentsById = new Map((students || []).map((student) => [student.id, student]));
   const transferHours = (transferHourRequests || []).map((request: any) => ({
     ...request,
+    evidence_file_url: request.documentation_url,
+    evidence_description: request.previous_school_name,
     enrollment: request.enrollment
       ? {
           ...request.enrollment,
-          student: studentsById.get(request.enrollment.student_id) || null,
+          student: studentsById.get(request.student_id || request.enrollment.user_id || request.enrollment.student_id) || null,
         }
       : null,
   }));
 
-  const { count: pendingRequests } = await supabase
+  const { count: pendingRequests, error: pendingError } = await supabase
     .from('transfer_hour_requests')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'pending');
 
-  const { count: approvedRequests } = await supabase
+  const { count: approvedRequests, error: approvedError } = await supabase
     .from('transfer_hour_requests')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'approved');
 
-  const { count: deniedRequests } = await supabase
+  const { count: deniedRequests, error: deniedError } = await supabase
     .from('transfer_hour_requests')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'denied');
+
+  if (requestError || pendingError || approvedError || deniedError) throw new Error('Transfer hours records could not load.');
 
   return (
     <div className="min-h-screen bg-white p-8">

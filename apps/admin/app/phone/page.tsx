@@ -34,7 +34,7 @@ import {
   systemVoicemailGreetingSlot,
 } from '@/lib/phone/voicemail-greeting';
 import { derivePhoneDevicePresence } from '@/lib/phone/availability';
-import { summarizePhoneReadiness } from '@/lib/phone/readiness';
+import { meetingReadinessStatus, summarizePhoneReadiness } from '@/lib/phone/readiness';
 import {
   CapabilityGuide,
   NewSystemNotice,
@@ -261,7 +261,6 @@ export default async function PhonePage() {
     ['New voicemail', voicemailResult.count ?? 0, Voicemail],
   ] as const;
   // Saved configuration is distinct from unobserved live carrier acceptance.
-  const meetingReady = workspaceResult.data?.status === 'active';
   const primaryNumber = numbers.find(
     (number: any) =>
       number.source === 'provider' && number.status === 'active' && number.is_primary,
@@ -285,6 +284,7 @@ export default async function PhonePage() {
   } catch {
     liveReadiness = null;
   }
+  const meetingStatus = meetingReadinessStatus(liveReadiness);
   const setupSteps = [
     {
       label: 'Assign PWA extensions',
@@ -422,16 +422,14 @@ export default async function PhonePage() {
           ) : null}
         </div>
         <div
-          className={`rounded-xl border p-4 text-sm ${meetingReady ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : 'border-blue-200 bg-blue-50 text-blue-950'}`}
+          className={`rounded-xl border p-4 text-sm ${meetingStatus.verified ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : 'border-blue-200 bg-blue-50 text-blue-950'}`}
         >
           <div className="flex items-center gap-2 font-black">
             <Video className="h-4 w-4" />
-            Meeting service: {meetingReady ? 'Connected' : 'Infrastructure pending'}
+            Meeting service: {meetingStatus.label}
           </div>
           <p className="mt-1">
-            {meetingReady
-              ? 'Elevate-owned browser rooms are available.'
-              : 'The dashboard model is ready; the self-hosted WebRTC service must be provisioned before live rooms are enabled.'}
+            {meetingStatus.detail}
           </p>
         </div>
       </div>

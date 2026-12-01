@@ -16,6 +16,7 @@ vi.mock('@/components/admin/AdminPageShell', () => ({
 import StudentsPage from '@/apps/admin/app/students/page';
 
 beforeEach(() => {
+  fixtures.enrollments = [];
   fixtures.profiles = Array.from({length: 103}, (_, i) => ({id:`student-${i}`, full_name:`Learner ${String(i).padStart(3,'0')}`, email:`learner-${i}@real.org`}));
   fixtures.profiles.push({id:'qa-only',full_name:'[QA E2E] Audit learner',email:'audit@qa.invalid'});
 });
@@ -43,4 +44,27 @@ it('clamps out-of-range pages and applies search before slicing', async () => {
   const first = renderToStaticMarkup(await StudentsPage({searchParams:Promise.resolve({page:'-1'})}));
   expect(first).toContain('Learner 000');
   expect(first).not.toContain('Learner 050');
+});
+
+
+it('applies the active enrollment filter before pagination and retains it across pages', async () => {
+  fixtures.enrollments = fixtures.profiles.slice(0, 60).map((profile, index) => ({
+    id: `enrollment-${index}`,
+    user_id: profile.id,
+    status: 'active',
+  }));
+  // Duplicate enrollments are one learner in a directory; legacy identities still work.
+  fixtures.enrollments.push({id:'duplicate',user_id:'student-0',status:'active'});
+  fixtures.enrollments.push({id:'legacy',user_id:null,student_id:'student-60',status:'confirmed'});
+  fixtures.enrollments.push({id:'blocked',user_id:'student-61',status:'suspended',enrollment_state:'active'});
+  fixtures.enrollments.push({id:'paused',user_id:'student-62',status:'paused',enrollment_state:'active'});
+  const first = renderToStaticMarkup(await StudentsPage({searchParams:Promise.resolve({status:'active'})}));
+  expect(first).toContain('61 learners with active enrollments');
+  expect(first).toContain('status=active&amp;page=2');
+  const second = renderToStaticMarkup(await StudentsPage({searchParams:Promise.resolve({status:'active',page:'2'})}));
+  expect(second).toContain('Learner 060');
+  expect(second).not.toContain('Learner 061');
+  expect(second).not.toContain('Learner 062');
+  expect(second).toContain('href="/students?status=active"');
+  expect(second).toContain('href="/students"');
 });

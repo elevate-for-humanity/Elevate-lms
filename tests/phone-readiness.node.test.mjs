@@ -5,6 +5,7 @@ import {
   readinessCheck,
   readinessIsFresh,
   summarizePhoneReadiness,
+  meetingReadinessStatus,
   READINESS_FRESH_MS,
 } from '../lib/phone/readiness.ts';
 
@@ -99,6 +100,34 @@ test('voice route is informational: never listed as a failure in the banner', ()
 test('no readiness at all reads as unverified, never as ready', () => {
   assert.match(summarizePhoneReadiness(null), /unverified/);
   assert.equal(evaluatePhoneReadiness([], NOW).ready, false);
+});
+
+test('meeting status uses its own live evidence instead of carrier or workspace readiness', () => {
+  const readiness = evaluatePhoneReadiness(allPassChecks(), NOW);
+  assert.equal(readiness.ready, true);
+  assert.equal(meetingReadinessStatus(readiness, NOW).verified, false);
+  assert.equal(meetingReadinessStatus(readiness, NOW).label, 'Unverified');
+  for (const status of ['pass', 'fail', 'unknown', 'not_configured', 'info']) {
+    const checks = allPassChecks();
+    checks[6] = readinessCheck('webrtc_meetings', status, 'Actual meeting probe result.', fresh);
+    const result = meetingReadinessStatus(evaluatePhoneReadiness(checks, NOW), NOW);
+    assert.equal(result.verified, status === 'pass');
+    assert.equal(result.label, status === 'pass' ? 'Verified' : status === 'fail' ? 'Unavailable' : 'Unverified');
+    assert.equal(result.detail, 'Actual meeting probe result.');
+  }
+});
+
+test('missing, stale or future meeting evidence never becomes a verified meeting service', () => {
+  assert.equal(meetingReadinessStatus(null, NOW).verified, false);
+  for (const timestamp of [null, stale, new Date(NOW.getTime() + 60_000).toISOString()]) {
+    const checks = allPassChecks();
+    checks[6] = readinessCheck('webrtc_meetings', 'pass', 'Old meeting pass.', timestamp);
+    assert.equal(meetingReadinessStatus(evaluatePhoneReadiness(checks, NOW), NOW).label, 'Unverified');
+  }
+  assert.equal(meetingReadinessStatus(evaluatePhoneReadiness([], NOW), NOW).verified, false);
+  const previouslyVerified = allPassChecks();
+  previouslyVerified[6] = readinessCheck('webrtc_meetings', 'pass', 'Meeting passed.', fresh);
+  assert.equal(meetingReadinessStatus(evaluatePhoneReadiness(previouslyVerified, NOW), new Date(NOW.getTime() + READINESS_FRESH_MS + 1)).verified, false);
 });
 
 test('forwarding verified is reported separately and never required for ready', () => {

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth/require-role';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import {
   FileText,
@@ -41,27 +41,11 @@ export default async function ReviewQueuePage({
   searchParams: Promise<{ queue_type?: string; status?: string }>;
 }) {
   const { queue_type, status: statusParam } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  // Guard against null user
-  if (!user) redirect('/login');
-  // Check admin role
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (!profile || !['admin', 'staff'].includes(profile.role)) {
-    redirect('/unauthorized');
-  }
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   // Pending student applications — always shown at top regardless of queue_type filter
-  const { data: pendingApps } = await supabase
+  const { data: pendingApps, error: applicationsError } = await supabase
     .from('applications')
     .select(
       'id, first_name, last_name, email, program_interest, status, reference_number, created_at',
@@ -90,10 +74,12 @@ export default async function ReviewQueuePage({
   const { data: items, error } = await query.limit(100);
 
   // Get counts by queue type
-  const { data: counts } = await supabase
+  const { data: counts, error: countsError } = await supabase
     .from('review_queue')
     .select('queue_type')
     .in('status', ['open', 'in_progress']);
+
+  if (applicationsError || countsError) throw new Error('Review queue source records could not load.');
 
   const countsByType: Record<string, number> = {};
   (counts || []).forEach((item: any) => {

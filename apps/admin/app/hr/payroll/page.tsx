@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import PayrollClient from './PayrollClient';
 
 export const dynamic = 'force-dynamic';
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function PayrollPage() {
-  await requireRole(['admin', 'super_admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'super_admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
   const [staffResult, runsResult, w9Result] =
     await Promise.all([
@@ -37,6 +37,8 @@ export default async function PayrollPage() {
         .order('submitted_at', { ascending: false })
         .limit(20),
     ]);
+
+  if (staffResult.error || runsResult.error || w9Result.error) throw new Error('Payroll records could not load.');
 
   return (
     <div className="min-h-screen bg-white">

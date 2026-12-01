@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ChevronRight, Plus, FileText, ArrowRight } from 'lucide-react';
 
@@ -18,14 +18,15 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function GrantApplicationsPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
-  const { data: applications } = await db
+  const { data: applications, error: queryError } = await db
     .from('grant_applications')
     .select('id, opportunity_title, agency_name, deadline, status, budget_total, created_at, project_title')
     .order('created_at', { ascending: false })
     .limit(50);
+  assertAdminDataAvailable([{ error: queryError }], 'Grant applications');
 
   return (
     <div className="min-h-screen bg-white">

@@ -56,12 +56,14 @@ export default async function ReferralsPage({
   const db = await requireAdminClient();
 
   // Summary counts
-  const { data: counts } = await db
+  const { data: counts, error: countError } = await db
     .from('workforce_referrals')
     .select('status')
     .eq('archived', false)
     // WorkOne scope: NEW applicants only — never the pre-access backlog.
     .gte('created_at', WORKONE_ACCESS_START_ISO);
+
+  if (countError) throw new Error('Referral summary records could not load.');
 
   const summary = {
     total:               counts?.length ?? 0,

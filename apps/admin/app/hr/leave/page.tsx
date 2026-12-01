@@ -1,6 +1,8 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
+import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
+import { summarizeRecordedLeave, type LeaveRecord } from '@/lib/hr/recorded-metrics';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -12,27 +14,19 @@ export const metadata: Metadata = {
 };
 
 export default async function LeavePage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
-
-  const { data: rawLeaveRequests } = await supabase
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
+  const leaveRows = await readHoursPages<LeaveRecord>((from, to) => supabase
     .from('leave_requests')
-    .select('*')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false });
-
-  // Hydrate profiles via employee_id (no FK to profiles)
-  const leaveEmpIds = [
-    ...new Set((rawLeaveRequests ?? []).map((r: any) => r.employee_id).filter(Boolean)),
-  ];
-  const { data: leaveProfiles } = leaveEmpIds.length
-    ? await supabase.from('profiles').select('id, full_name').in('id', leaveEmpIds)
-    : { data: [] };
-  const leaveProfileMap = Object.fromEntries((leaveProfiles ?? []).map((p: any) => [p.id, p]));
-  const requests = (rawLeaveRequests ?? []).map((r: any) => ({
-    ...r,
-    profiles: leaveProfileMap[r.employee_id] ?? null,
-  }));
+    .select('id,employee_id,leave_type,start_date,end_date,status,reviewed_at')
+    .order('created_at', { ascending: false }).order('id').range(from, to));
+  const { pending: requests, approvedThisMonth, onLeaveToday } = summarizeRecordedLeave(leaveRows);
+  const employeeIds = [...new Set(requests.map(row => row.employee_id))];
+  const { data: employees, error } = employeeIds.length
+    ? await supabase.from('employees').select('id,first_name,last_name').in('id', employeeIds)
+    : { data: [], error: null };
+  if (error) throw new Error('Leave request employee identities could not load.');
+  const employeeNames = new Map((employees ?? []).map(row => [row.id, [row.first_name, row.last_name].filter(Boolean).join(' ')]));
 
   return (
     <div className="min-h-screen bg-white">
@@ -66,11 +60,11 @@ export default async function LeavePage() {
           </div>
           <div className="bg-white rounded-lg shadow-sm border p-6">
             <h3 className="text-sm font-medium text-slate-700">Approved This Month</h3>
-            <p className="text-3xl font-bold text-brand-green-600 mt-2">12</p>
+            <p className="text-3xl font-bold text-brand-green-600 mt-2">{approvedThisMonth}</p>
           </div>
           <div className="bg-white rounded-lg shadow-sm border p-6">
-            <h3 className="text-sm font-medium text-slate-700">On Leave Today</h3>
-            <p className="text-3xl font-bold text-brand-blue-600 mt-2">3</p>
+            <h3 className="text-sm font-medium text-slate-700">Employees on Leave Today</h3>
+            <p className="text-3xl font-bold text-brand-blue-600 mt-2">{onLeaveToday}</p>
           </div>
         </div>
         <div className="bg-white rounded-lg shadow-sm border">
@@ -85,16 +79,16 @@ export default async function LeavePage() {
                   className="p-4 flex items-center justify-between hover:bg-slate-50"
                 >
                   <div>
-                    <p className="font-medium">{req.profiles?.full_name}</p>
+                    <p className="font-medium">{employeeNames.get(req.employee_id) || 'Name not recorded'}</p>
                     <p className="text-sm text-slate-700">
                       {req.leave_type} • {req.start_date} to {req.end_date}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button className="px-3 py-1 bg-brand-green-600 text-white rounded text-sm hover:bg-brand-green-700">
+                    <button disabled title="Leave approval is not connected to a verified mutation workflow." className="px-3 py-1 bg-slate-100 text-slate-500 rounded text-sm">
                       Approve
                     </button>
-                    <button className="px-3 py-1 bg-brand-red-600 text-white rounded text-sm hover:bg-brand-red-700">
+                    <button disabled title="Leave denial is not connected to a verified mutation workflow." className="px-3 py-1 bg-slate-100 text-slate-500 rounded text-sm">
                       Deny
                     </button>
                   </div>

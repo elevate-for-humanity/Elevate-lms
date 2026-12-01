@@ -3,9 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ShoppingBag, Users, DollarSign } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { getAccountOrganizationId } from '@/lib/account/organization-context';
-import { requireAdminClient } from '@/lib/supabase/admin';
 import { getOrganizationFeatures } from '@/lib/platform/organization-features';
 import { CapabilityUpgradeGrid } from '@/components/billing/CapabilityUpgradeGrid';
 
@@ -17,23 +16,26 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminMarketplacePage() {
-  await requireRole(['admin', 'staff']);
-  const db = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const db = await getAuthorizedAdminDataClient(auth);
 
-  const [{ count: productCount }, { count: creatorCount }, { count: pendingPayouts }] = await Promise.all([
+  const [{ count: productCount, error: productError }, { count: creatorCount, error: creatorError }, { data: payoutCreators, error: payoutError }] = await Promise.all([
     db.from('marketplace_products').select('*', { count: 'exact', head: true }),
     db.from('marketplace_creators').select('*', { count: 'exact', head: true }),
-    db.from('marketplace_creators').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+    db.from('marketplace_creators').select('id,sales:marketplace_sales(creator_earnings_cents,paid_out)').eq('status', 'approved'),
   ]);
+
+  if (productError || creatorError || payoutError) throw new Error('Marketplace summary records could not load.');
+  const pendingPayouts = (payoutCreators ?? []).filter(creator =>
+    (creator.sales ?? []).reduce((sum: number, sale: { paid_out: boolean; creator_earnings_cents: number }) =>
+      sum + (sale.paid_out ? 0 : Number(sale.creator_earnings_cents ?? 0)), 0) >= 5000,
+  ).length;
 
   const orgId = await getAccountOrganizationId();
   let ownedFeatures: string[] = [];
   let planName: string | null = null;
   if (orgId) {
-    const adminDb = await requireAdminClient();
-    const entitlements = adminDb
-      ? await getOrganizationFeatures(orgId, adminDb)
-      : await getOrganizationFeatures(orgId);
+    const entitlements = await getOrganizationFeatures(orgId, db);
     ownedFeatures = entitlements.features;
     planName = entitlements.planName;
   }

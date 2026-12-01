@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,14 +11,15 @@ export const metadata: Metadata = {
 
 export default async function PartnerEnrollmentsPage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
+  const supabase = await requireAdminClient();
 
-  const { data: enrollments, count } = await supabase
+  const { data: enrollments, count, error } = await supabase
     .from('partner_course_enrollments')
     .select('*, student:profiles(full_name, email), course:partner_lms_courses(course_name)', {
       count: 'exact',
     })
     .order('created_at', { ascending: false });
+  if (error) throw new Error('Partner enrollment records could not load.');
 
   return (
     <div className="min-h-screen bg-white p-8">
@@ -47,7 +48,7 @@ export default async function PartnerEnrollmentsPage() {
                     <td className="px-6 py-4">{e.student?.full_name}</td>
                     <td className="px-6 py-4">{e.course?.course_name}</td>
                     <td className="px-6 py-4">{e.status}</td>
-                    <td className="px-6 py-4">{e.progress_percentage || 0}%</td>
+                    <td className="px-6 py-4">{e.progress_percent ?? 0}%</td>
                   </tr>
                 ))}
               </tbody>

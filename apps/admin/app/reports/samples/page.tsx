@@ -1,6 +1,6 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient, assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { syntheticQaProfileIds } from '@/lib/enrollment/qa-report-classification';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -14,10 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default async function SampleReportsPage() {
-  await requireRole(['admin', 'staff']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin', 'staff']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const [students, enrollments, certificates, completions, programs, courses] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase.from('profiles').select('id, full_name, email, role, enrollment_status, created_at').in('role', ['student', 'apprentice']).order('created_at', { ascending: false }).limit(100),
     supabase.from('program_enrollments').select('id, status, created_at, program_id').order('created_at', { ascending: false }).limit(20),
     supabase.from('certificates').select('id, status, created_at').order('created_at', { ascending: false }).limit(20),
@@ -25,6 +25,8 @@ export default async function SampleReportsPage() {
     supabase.from('programs').select('id, title, status', { count: 'exact' }),
     supabase.from('courses').select('id, title, is_active', { count: 'exact' }),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [students, enrollments, certificates, completions, programs, courses] = queryResults;
 
   // Keep synthetic QA learner identities out of operational roster figures.
   // Reporting-only filter: does not modify enrollment, access, or funding state.

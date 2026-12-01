@@ -1,6 +1,7 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -19,11 +20,12 @@ function formatCurrency(cents: number): string {
 
 export default async function GrantRevenuePage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
+  const supabase = await requireAdminClient();
 
-  const { data: applications } = await supabase
+  const { data: applications, error: queryError } = await supabase
     .from('grant_applications')
     .select('status, amount_requested, amount_awarded');
+  assertAdminDataAvailable([{ error: queryError }], 'Grant revenue');
 
   const totalAwarded = (applications ?? [])
     .filter((a) => a.status === 'approved' && a.amount_awarded != null)

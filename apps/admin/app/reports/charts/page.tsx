@@ -1,6 +1,7 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 import { BarChart3, TrendingUp, PieChart, Target } from 'lucide-react';
 
@@ -13,14 +14,16 @@ export const metadata: Metadata = {
 
 export default async function ChartsPage() {
   await requireRole(['admin']);
-  const supabase = await createClient();
+  const supabase = await requireAdminClient();
 
-  const [enrollments, completions, programs, applications] = await Promise.all([
+  const queryResults = await Promise.all([
     supabase.from('enrollments').select('id', { count: 'exact', head: true }),
     supabase.from('partner_completions').select('id', { count: 'exact', head: true }),
     supabase.from('programs').select('id', { count: 'exact', head: true }),
     supabase.from('applications').select('id', { count: 'exact', head: true }),
   ]);
+  assertAdminDataAvailable(queryResults, 'Reports data');
+  const [enrollments, completions, programs, applications] = queryResults;
 
   const stats = [
     { label: 'Total Enrollments', value: enrollments.count ?? 0, icon: BarChart3 },

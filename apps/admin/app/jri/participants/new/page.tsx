@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -12,13 +12,17 @@ export const metadata: Metadata = {
 };
 
 export default async function NewJRIParticipantPage() {
-  await requireRole(['admin']);
-  const supabase = await createClient();
+  const auth = await requireRole(['admin']);
+  const supabase = await getAuthorizedAdminDataClient(auth);
 
-  const [{ data: students }, { data: programs }] = await Promise.all([
+  const [studentsResult, programsResult] = await Promise.all([
     supabase.from('profiles').select('id, full_name, email').eq('role', 'student').order('full_name').limit(200),
     supabase.from('programs').select('id, title, slug').eq('is_active', true).order('title'),
   ]);
+
+  if (studentsResult.error || programsResult.error) throw new Error('JRI participant form options could not load.');
+  const students = studentsResult.data;
+  const programs = programsResult.data;
 
   return (
     <div className="min-h-screen bg-white">

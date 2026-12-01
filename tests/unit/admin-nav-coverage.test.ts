@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_NAV, dedupeNavSections } from '@/lib/admin/nav-config';
+import { DEFAULT_NAV, canonicalAdminNavHref, dedupeNavSections, withPortalNavigation } from '@/lib/admin/nav-config';
 import { STUDIO_WORKSPACES } from '@/lib/devstudio/workspace-registry';
 
 const ADMIN_APP_DIR = path.join(process.cwd(), 'apps/admin/app');
@@ -34,6 +34,19 @@ function walkAdminRoutes(dir: string, segments: string[] = []): string[] {
 }
 
 describe('admin DEFAULT_NAV coverage', () => {
+  it('collapses saved compatibility links onto their canonical destinations before deduplication', () => {
+    const sections = withPortalNavigation([{ label: 'Compliance', href: '/admin/documents', items: [
+      { label: 'Documents', href: '/admin/documents' },
+      { label: 'Document review', href: '/documents/review' },
+      { label: 'Instructors', href: '/instructors' },
+      { label: 'Staff', href: '/staff' },
+    ] }]);
+    const items = sections.find(s => s.label === 'Compliance')!.items;
+    expect(items.map(item => item.href)).toEqual(['/documents/review', '/staff']);
+    expect(canonicalAdminNavHref('/admin/documents?status=pending#queue')).toBe('/documents/review?status=pending#queue');
+    expect(canonicalAdminNavHref('/admin')).toBe('/dashboard');
+    expect(canonicalAdminNavHref('/admin-tools')).toBe('/admin-tools');
+  });
   it('includes portal management and infrastructure cost dashboard cards in navigation', () => {
     const routes = new Set(DEFAULT_NAV.flatMap(section => section.items.map(item => item.href)));
     expect(['/portals', '/operations/infrastructure-costs'].filter(route => !routes.has(route))).toEqual([]);

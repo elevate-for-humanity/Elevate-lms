@@ -152,6 +152,26 @@ export function readinessIsFresh(readiness: PhoneReadiness, now = new Date()): b
   return Number.isFinite(age) && age >= -5_000 && age <= READINESS_FRESH_MS;
 }
 
+/** Workspace activation is saved configuration, not evidence of a live meeting service. */
+export function meetingReadinessStatus(
+  readiness: PhoneReadiness | null,
+  now = new Date(),
+): { verified: boolean; label: string; detail: string } {
+  const check = readiness?.checks.find((entry) => entry.id === 'webrtc_meetings');
+  if (!readiness || !readinessIsFresh(readiness, now) || !check || !checkIsFresh(check, now.getTime())) {
+    return {
+      verified: false,
+      label: 'Unverified',
+      detail: 'No current meeting-service verification is available. A saved active workspace does not confirm live rooms or audio/video.',
+    };
+  }
+  return {
+    verified: check.status === 'pass',
+    label: check.status === 'pass' ? 'Verified' : check.status === 'fail' ? 'Unavailable' : 'Unverified',
+    detail: check.detail,
+  };
+}
+
 /**
  * One-line banner text for the admin page. Never claims more than the
  * evidence supports: a failed or stale probe reads as unverified.

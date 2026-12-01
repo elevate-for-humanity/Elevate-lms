@@ -1,7 +1,8 @@
+import { assertAdminDataAvailable } from '@/lib/admin/authorized-data-client';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function LmsIntegrationsPage() {
   await requireRole(['admin']);
-  const db = await createClient();
+  const db = await requireAdminClient();
   const [{ data: platforms, error: ltiError }, { data: providers, error: providerError }] =
     await Promise.all([
       db
@@ -24,6 +25,7 @@ export default async function LmsIntegrationsPage() {
         .select('id,slug,status,is_active,note,updated_at')
         .in('slug', ['edlink', 'google-classroom', 'lti']),
     ]);
+  assertAdminDataAvailable([{ error: ltiError }, { error: providerError }], 'Partner LMS integrations');
   const ltiPlatforms = ltiError ? [] : (platforms ?? []);
   const integrations = providerError ? [] : (providers ?? []);
   const activeLti = ltiPlatforms.filter(

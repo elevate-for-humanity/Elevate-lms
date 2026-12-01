@@ -1,3 +1,4 @@
+import { SUBMISSION_REVIEW_URL } from '@/lib/lms/submission-review';
 import { APPLICATION_REVIEW_URL } from '@/lib/admin/application-filters';
 // Server component. Operational Admin dashboard using canonical routes and live data only.
 
@@ -205,7 +206,7 @@ function ReviewQueues({ data }: { data: AdminDashboardData }) {
       label: 'Lab submissions awaiting sign-off',
       available: data.sourceAvailability?.submissions === true,
       count: data.pendingSubmissions?.length ?? 0,
-      href: '/submissions',
+      href: SUBMISSION_REVIEW_URL,
     },
     {
       label: 'Program holders awaiting approval',

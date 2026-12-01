@@ -3,6 +3,9 @@ import 'server-only';
 import {decodePaidInvoiceTotals} from './dashboard/paid-invoice-totals.mjs';
 import { hasUnavailableInvoiceTotals } from './dashboard/data-availability.mjs';
 import { APPLICATION_REVIEW_STATUSES } from './application-filters';
+import { SUBMISSION_REVIEW_STATUSES } from '@/lib/lms/submission-review';
+import { excludeQaProfiles, isTestOrAuditProfile } from './operational-profile-query';
+import { directoryEnrollmentState, isDirectoryActiveEnrollment, loadStudentDirectoryProfiles } from './student-directory-enrollments';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -29,11 +32,11 @@ async function loadDashboardApplications(db: Awaited<ReturnType<typeof requireAd
   const pageSize = 500;
   const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await db
+    const { data, error } = await excludeQaProfiles(db
       .from('applications')
       .select(
         'id,first_name,last_name,full_name,email,status,program_interest,program_slug,created_at,submitted_at',
-      )
+      ))
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
@@ -51,7 +54,7 @@ async function loadDashboardEnrollments(db: Awaited<ReturnType<typeof requireAdm
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await db
       .from('program_enrollments')
-      .select('id,user_id,full_name,email,status,enrollment_state,program_id,program_slug,enrolled_at,created_at,updated_at,amount_paid_cents,your_revenue_cents,funding_source,access_granted_at,revoked_at')
+      .select('id,user_id,student_id,full_name,email,status,enrollment_state,program_id,program_slug,enrolled_at,created_at,updated_at,amount_paid_cents,your_revenue_cents,funding_source,access_granted_at,revoked_at,suspended_at,cancelled_at,paused_at')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
@@ -86,7 +89,7 @@ async function loadDashboardSubmissions(db: Awaited<ReturnType<typeof requireAdm
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await db.from('step_submissions')
       .select('id,user_id,course_lesson_id,step_type,status,created_at')
-      .eq('status', 'pending')
+      .in('status', [...SUBMISSION_REVIEW_STATUSES])
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
@@ -363,14 +366,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     timeboxDashboardQuery(loadDashboardLearningActivity(db), 'learning activity'),
     timeboxDashboardQuery(loadDashboardOutcomes(db), 'employment outcomes'),
     timeboxDashboardQuery(
-      db
-        .from('profiles')
-        .select('id', { count: 'exact', head: true })
-        .eq('role', 'student')
-        .like('email', '%@%')
-        .not('email', 'ilike', '%@qa.invalid')
-        // A missing name is incomplete profile data, not evidence of a test account.
-        .or('full_name.is.null,full_name.not.ilike."[QA%"'),
+      loadStudentDirectoryProfiles(db, AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS)).then(
+        (profiles) => ({ data: profiles.filter((profile) => !isTestOrAuditProfile(profile)), error: null }),
+        (error: unknown) => ({ data: null, error }),
+      ),
       'student count',
     ),
     timeboxDashboardQuery(
@@ -395,7 +394,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       db
         .from('program_enrollments')
         .select(
-          'id,user_id,full_name,email,status,enrollment_state,program_id,program_slug,enrolled_at,created_at',
+          'id,user_id,student_id,full_name,email,status,enrollment_state,program_id,program_slug,enrolled_at,created_at,revoked_at,suspended_at,cancelled_at,paused_at',
         )
         .order('created_at', { ascending: false })
         .limit(25),
@@ -421,13 +420,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     timeboxDashboardHealth(getSystemHealth(db)),
   ]);
 
-  const applications = safeRows(applicationsRes, degradedSections, 'dashboard_data').filter(
-    (row: any) => !isTestRecord(row.full_name, row.first_name, row.last_name, row.email),
-  );
+  // The application list and its dashboard use the same explicit QA exclusions.
+  // Generic words in a genuine applicant's name are not evidence of a test record.
+  const applications = safeRows(applicationsRes, degradedSections, 'dashboard_data');
   const enrollments = safeRows(enrollmentsRes, degradedSections, 'dashboard_data')
-    .filter((row: any) => !isTestRecord(row.full_name, row.email));
+    .filter((row: any) => !isTestOrAuditProfile(row));
   const recentEnrollmentRows = safeRows(recentEnrollmentsRes, degradedSections, 'recent_students')
-    .filter((row: any) => !isTestRecord(row.full_name, row.email));
+    .filter((row: any) => !isTestOrAuditProfile(row));
   const programRows = safeRows(programsRes, degradedSections, 'unpublished_programs');
   const complianceRows = safeRows(complianceRes, degradedSections, 'dashboard_data');
   const leadRows = safeRows(leadsRes, degradedSections, 'dashboard_data');
@@ -435,7 +434,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   const pendingStatuses = new Set<string>(APPLICATION_REVIEW_STATUSES);
   const pendingApplications: RecentApplication[] = applications
-    .filter((row: any) => pendingStatuses.has(String(row.status ?? 'submitted')))
+    .filter((row: any) => pendingStatuses.has(String(row.status ?? '')))
     .map((row: any) => {
       const createdAt = row.submitted_at || row.created_at || '';
       const ageDays = Number.isFinite(Date.parse(createdAt)) ? Math.max(0, Math.floor((now - Date.parse(createdAt)) / 86_400_000)) : 0;
@@ -480,32 +479,26 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .map((row: any) => `${row.user_id || row.user_uuid}:${row.program_slug}`));
   const programSlugById = new Map(programRows.map((row: any) => [row.id, row.slug]));
   const noOutcomeEnrollments = outcomesRes.error ? [] : enrollments.filter((row: any) =>
-    !row.revoked_at && String(row.enrollment_state ?? row.status) === 'completed' &&
+    !row.revoked_at && String(directoryEnrollmentState(row)) === 'completed' &&
     !recordedOutcomes.has(`${row.user_id}:${row.program_slug || programSlugById.get(row.program_id)}`));
 
-  const activeEnrollments = enrollments.filter(
-    (row: any) =>
-      !row.revoked_at &&
-      ['active', 'enrolled', 'in_progress'].includes(
-        String(row.enrollment_state ?? row.status ?? ''),
-      ),
-  );
+  const activeEnrollments = enrollments.filter(isDirectoryActiveEnrollment);
 
   const programTitleById = new Map(
     programRows.map((row: any) => [row.id, row.title || row.slug || 'Program']),
   );
   const recentStudents = recentEnrollmentRows.slice(0, 15).map((row: any) => ({
-    id: row.user_id || row.id,
+    id: row.user_id || row.student_id || row.id,
     full_name: row.full_name ?? null,
     email: row.email ?? null,
-    enrollment_status: row.enrollment_state ?? row.status ?? null,
+    enrollment_status: directoryEnrollmentState(row) ?? null,
     created_at: row.enrolled_at ?? row.created_at ?? null,
     program_name: programTitleById.get(row.program_id) ?? row.program_slug ?? null,
-    href: `/students/${row.user_id || row.id}`,
+    href: row.user_id || row.student_id ? `/students/${row.user_id || row.student_id}` : `/enrollments/${row.id}`,
   }));
 
   const statusCounts = enrollments.filter((row: any) => !row.revoked_at).reduce<Record<string, number>>((acc, row: any) => {
-    const key = String(row.enrollment_state ?? row.status ?? 'unknown');
+    const key = String(directoryEnrollmentState(row) ?? 'unknown');
     acc[key] = (acc[key] ?? 0) + 1;
     return acc;
   }, {});
@@ -519,7 +512,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     const id = row.program_id || row.program_slug || 'unassigned';
     const existing = acc[id] ?? { learners: 0, completed: 0, slug: row.program_slug || '' };
     existing.learners += 1;
-    if (String(row.enrollment_state ?? row.status) === 'completed') existing.completed += 1;
+    if (String(directoryEnrollmentState(row)) === 'completed') existing.completed += 1;
     acc[id] = existing;
     return acc;
   }, {});
@@ -678,7 +671,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     course_lesson_id: row.course_lesson_id ?? null,
     step_type: row.step_type ?? null,
     submitted_at: row.created_at ?? null,
-    status: row.status ?? 'pending',
+    status: row.status ?? 'unknown',
   }));
 
   const pendingWioaDocs = wioaDocsRes.error ? 0 : (wioaDocsRes.count ?? 0);
@@ -851,9 +844,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     counts,
     revenueAllTimeCents,
     paidInvoiceSummary: {allTimeAvailable:invoiceTotals.allTimeAvailable,monthAvailable:invoiceTotals.monthAvailable,paidCount:invoiceTotals.paidCount},
-    totalStudentsAvailable: !studentsRes.error && typeof studentsRes.count === 'number',
+    totalStudentsAvailable: !studentsRes.error && Array.isArray(studentsRes.data),
     newTodayAvailable: !applicationsRes.error && !enrollmentsRes.error && !leadsRes.error,
-    totalStudents: studentsRes.error ? 0 : (studentsRes.count ?? 0),
+    totalStudents: studentsRes.error ? 0 : (studentsRes.data?.length ?? 0),
     recentPayments: verifiedRecentPayments.slice(0, 10),
     operational: {
       needsReview: pendingApplications.length,

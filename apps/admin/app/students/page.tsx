@@ -3,6 +3,7 @@ import {
   loadStudentDirectory,
   countDirectoryActiveAccess,
   directoryEnrollmentState,
+  isDirectoryActiveEnrollment,
 } from '@/lib/admin/student-directory-enrollments';
 import { Metadata } from 'next';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -70,10 +71,11 @@ function studentDirectoryPage(value: string | undefined, total: number) {
   return { page, last, offset };
 }
 
-function studentDirectoryHref(page: number, includeTest: boolean, search: string) {
+function studentDirectoryHref(page: number, includeTest: boolean, search: string, status: string) {
   const params = new URLSearchParams();
   if (includeTest) params.set('include_test', '1');
   if (search) params.set('search', search);
+  if (status) params.set('status', status);
   if (page > 1) params.set('page', String(page));
   const query = params.toString();
   return query ? `/students?${query}` : '/students';
@@ -82,13 +84,14 @@ function studentDirectoryHref(page: number, includeTest: boolean, search: string
 export default async function StudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ include_test?: string; search?: string; page?: string }>;
+  searchParams: Promise<{ include_test?: string; search?: string; page?: string; status?: string }>;
 }) {
   await requireRole(['admin', 'staff']);
   const db = await requireAdminClient();
   const params = await searchParams;
   const includeTest = params.include_test === '1';
   const search = (params.search ?? '').trim();
+  const status = params.status === 'active' ? 'active' : '';
 
   const { profiles: allStudents, enrollments } = await loadStudentDirectory(db);
   const profilesError = null;
@@ -100,7 +103,13 @@ export default async function StudentsPage({
   const eligibleStudents = includeTest
     ? allStudents
     : allStudents.filter((student) => !isTestOrAuditProfile(student));
-  const students = eligibleStudents.filter((student) => studentMatchesSearch(student, search));
+  const activeStudentIds = new Set(
+    enrollments.filter(isDirectoryActiveEnrollment)
+      .map((enrollment) => enrollment.user_id ?? enrollment.student_id),
+  );
+  const students = eligibleStudents.filter((student) =>
+    studentMatchesSearch(student, search) && (!status || activeStudentIds.has(student.id)),
+  );
   const { page, last, offset } = studentDirectoryPage(params.page, students.length);
   const visibleStudents = students.slice(offset, offset + STUDENTS_PER_PAGE);
   const operationalStudents = allStudents.filter((student) => !isTestOrAuditProfile(student));
@@ -180,7 +189,7 @@ export default async function StudentsPage({
             Generate WorkOne FAA
           </Link>
           <Link
-            href={includeTest ? '/students' : '/students?include_test=1'}
+            href={studentDirectoryHref(1, !includeTest, search, status)}
             className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold rounded-lg border border-white/20 transition-colors"
           >
             {includeTest ? 'Operational records' : `Test & audit records (${testRecordCount})`}
@@ -194,13 +203,21 @@ export default async function StudentsPage({
         </div>
       }
     >
+      {status && (
+        <div className="flex items-center justify-between gap-3 px-1 text-sm text-slate-700">
+          <p>{students.length} learners with active enrollments</p>
+          <Link href={studentDirectoryHref(1, includeTest, search, '')} className="font-semibold text-blue-700">
+            Clear enrollment filter
+          </Link>
+        </div>
+      )}
       {search && (
         <div className="flex items-center justify-between gap-3 px-1 text-sm text-slate-700">
           <p>
             {students.length} student matches for “{search}”
           </p>
           <Link
-            href={includeTest ? '/students?include_test=1' : '/students'}
+            href={studentDirectoryHref(1, includeTest, '', status)}
             className="font-semibold text-blue-700"
           >
             Clear search
@@ -361,12 +378,12 @@ export default async function StudentsPage({
         <nav aria-label="Student directory pagination" className="flex flex-wrap items-center gap-4 px-1 text-sm text-slate-700">
           <span>Page {page} of {last}</span>
           {page > 1 && (
-            <Link className="font-semibold text-blue-700" href={studentDirectoryHref(page - 1, includeTest, search)}>
+            <Link className="font-semibold text-blue-700" href={studentDirectoryHref(page - 1, includeTest, search, status)}>
               Previous page
             </Link>
           )}
           {page < last && (
-            <Link className="font-semibold text-blue-700" href={studentDirectoryHref(page + 1, includeTest, search)}>
+            <Link className="font-semibold text-blue-700" href={studentDirectoryHref(page + 1, includeTest, search, status)}>
               Next page
             </Link>
           )}

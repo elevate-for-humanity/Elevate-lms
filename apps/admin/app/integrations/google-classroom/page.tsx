@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default async function GoogleClassroomPage() {
   await requireRole(['admin']);
-  const db = await createClient();
-  const [{ data: integration }, { data: syncRows, error: syncError }] = await Promise.all([
+  const db = await requireAdminClient();
+  const [{ data: integration, error: integrationError }, { data: syncRows, error: syncError }] = await Promise.all([
     db
       .from('integrations')
       .select('id,slug,status,is_active,note,updated_at')
@@ -25,7 +25,8 @@ export default async function GoogleClassroomPage() {
       .order('updated_at', { ascending: false })
       .limit(50),
   ]);
-  const rows = syncError ? [] : (syncRows ?? []);
+  if (integrationError || syncError) throw new Error('Google Classroom evidence could not load.');
+  const rows = syncRows ?? [];
   const authorized = integration?.status === 'authorized' || integration?.status === 'active';
   const connected = integration?.is_active === true && integration?.status === 'active';
   const synchronized = rows.filter((row) => row.status === 'active' || row.status === 'synced');

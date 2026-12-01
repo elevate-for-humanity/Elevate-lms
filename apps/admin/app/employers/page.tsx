@@ -1,7 +1,14 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+import { hasAnyRole } from '@/lib/rbac/role-matrix';
 import Link from 'next/link';
+import {
+  loadEmployerDirectory,
+  isTestLabeledEmployer,
+  employerDuplicateCandidates,
+} from '@/lib/admin/employer-directory';
 import { Building2, ChevronRight, ArrowRight, Plus, MapPin, Phone, Mail } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -9,25 +16,35 @@ export const metadata: Metadata = {
   title: 'Employers | Admin',
 };
 
-export default async function AdminEmployersPage() {
-  await requireRole(['admin', 'staff']);
-  const db = await requireAdminClient();
+export default async function AdminEmployersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ include_test?: string }>;
+}) {
+  const auth = await requireRole(['admin', 'staff']);
+  const db = hasAnyRole(auth.effectiveRoles, ['admin', 'super_admin'], { adminOverride: false })
+    ? await requireAdminClient()
+    : await createClient();
 
-  const [employersRes] = await Promise.all([
-    db
-      .from('employers')
-      .select(
-        'id, name, business_name, company_name, industry, city, state, phone, contact_phone, email, contact_email, status, approved, created_at',
-        {
-          count: 'exact',
-        },
-      )
-      .order('created_at', { ascending: false })
-      .limit(100),
-  ]);
-
-  const employers = employersRes.data ?? [];
-  const totalCount = employersRes.count ?? 0;
+  const includeTest = (await searchParams).include_test === '1';
+  let allEmployers;
+  try {
+    allEmployers = await loadEmployerDirectory(db);
+  } catch {
+    return (
+      <main className="p-8">
+        <h1>Employers unavailable</h1>
+        <p role="alert">Employer records could not be loaded. No records have been changed.</p>
+        <Link href="/employers">Retry</Link>
+      </main>
+    );
+  }
+  const testCount = allEmployers.filter(isTestLabeledEmployer).length;
+  const employers = includeTest
+    ? allEmployers
+    : allEmployers.filter((employer) => !isTestLabeledEmployer(employer));
+  const duplicateIds = employerDuplicateCandidates(employers);
+  const totalCount = employers.length;
 
   return (
     <div className="min-h-screen bg-white">
@@ -56,6 +73,20 @@ export default async function AdminEmployersPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <Link
+          href={includeTest ? '/employers' : '/employers?include_test=1'}
+          className="mb-4 block text-blue-700 underline"
+        >
+          {includeTest
+            ? 'Hide test-labeled records'
+            : `Include test-labeled records (${testCount})`}
+        </Link>
+        {duplicateIds.size > 0 && (
+          <p role="status" className="mb-4 text-amber-800">
+            {duplicateIds.size} records share a business name and contact email. Review the separate
+            records before merging; no identity or onboarding status has been changed.
+          </p>
+        )}
         <Link
           href="/employers/applications"
           className="mb-6 inline-block rounded-lg bg-blue-800 px-5 py-3 font-bold text-white"
@@ -97,8 +128,14 @@ export default async function AdminEmployersPage() {
                   )}
                 </div>
                 <h3 className="font-semibold text-slate-900 group-hover:text-brand-blue-700 transition-colors">
-                  {e.company_name || e.business_name || e.name || 'Employer'}
+                  {e.company_name || e.business_name || e.name || 'Unnamed employer'}
                 </h3>
+                {isTestLabeledEmployer(e) && (
+                  <p className="text-xs text-amber-800">Test-labeled record</p>
+                )}
+                {duplicateIds.has(e.id) && (
+                  <p className="text-xs text-amber-800">Possible duplicate · record {e.id}</p>
+                )}
                 {e.industry && <p className="text-xs text-slate-400 mt-0.5">{e.industry}</p>}
                 <div className="mt-3 space-y-1">
                   {(e.city || e.state) && (

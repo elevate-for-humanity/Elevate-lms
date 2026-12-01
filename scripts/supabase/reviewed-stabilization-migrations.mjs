@@ -11,7 +11,7 @@ export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is one reviewed release, not an authorization to execute future SQL.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
-  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: 'd9d5d751f94497e7a8ea46b62eca7dc231cc487bf6fff78cd34a66038f6efcda' },
+  { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');

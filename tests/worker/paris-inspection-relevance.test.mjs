@@ -60,7 +60,7 @@ test('trusted branch-tree discovery recovers a relevant Studio producer without 
 test('exhausted and duplicate ranked paths cannot hide a relevant unread producer', () => {
   const exhausted = 'components/admin/studio/StudioComposer.tsx';
   const available = 'apps/admin/components/studio/StudioComposer.tsx';
-  const history = ['search:studio', 'read:' + exhausted.toLowerCase()];
+  const history = ['search:studio', 'read:' + exhausted];
   const action = {type:'search',query:'studio'};
   const discovered = [...Array(14).fill(exhausted),available];
   assert.deepEqual(recoverRepeatedInspection(history, action, [], discovered,

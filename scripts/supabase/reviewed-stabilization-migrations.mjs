@@ -187,7 +187,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     await mkdir(migrationDir,{recursive:true});
     await writeFile(join(temporary,'supabase','config.toml'),`project_id = "${productionProject}"\n`);
     await cli(['link','--project-ref',productionProject]);
-    await cli(['migration','fetch','--linked']);
+    await cli(['migration','fetch','--remote']);
     const fetched = await readdir(migrationDir);
     const fetchedVersions = fetched.map(file => file.match(/^(\d{14,17})_[a-zA-Z0-9_-]+\.sql$/)?.[1]);
     if (fetchedVersions.some(version => !version) ||
@@ -195,11 +195,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
     }
     for (const item of pending) await writeFile(join(migrationDir,filename(item)),sources.get(item.version));
-    // CLI 2.81.3 rejects older unapplied versions unless --include-all is set.
+    // Explicit remote selection is required by CLI v3, which defaults to local.
+    // The version-sorted CLI still rejects older unapplied versions without --include-all.
     // This flag is safe only in this disposable directory: authoritative applied
     // history plus the exact checksum-pinned missing set, never repository SQL.
     const outOfOrder = pending.some(item => history.some(row => row.version > item.version));
-    const pushArgs = ['db','push',...(outOfOrder ? ['--include-all'] : [])];
+    const pushArgs = ['db','push','--remote','--skip-vault',...(outOfOrder ? ['--include-all'] : [])];
     const expectedFiles = [...fetched,...pending.map(filename)].sort();
     const verifyIsolatedFiles = async () => {
       if (JSON.stringify((await readdir(migrationDir)).sort()) !== JSON.stringify(expectedFiles)) {

@@ -430,7 +430,7 @@ jobs:
   website-database:
     name: Website edit transactions
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
@@ -456,6 +456,13 @@ jobs:
           node scripts/test-website-builder-atomic.mjs
           psql "$WEBSITE_ATOMIC_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE website_draft_tests"
           WEBSITE_ATOMIC_TEST_DATABASE_URL="${WEBSITE_ATOMIC_TEST_DATABASE_URL%/*}/website_draft_tests" node scripts/test-website-builder-drafts.mjs
+
+      - name: Install pinned migration CLI for isolated compatibility proof
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Prove actual CLI handles mixed-width history and exact reviewed pending set
+        run: node scripts/supabase/reviewed-cli-ordering.integration.mjs
 
   ci-gate:
     name: CI Required Gate

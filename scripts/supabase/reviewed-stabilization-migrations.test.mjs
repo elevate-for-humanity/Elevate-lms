@@ -115,19 +115,20 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(release,/release:\n\s+needs: \[schema\]/);
  assert.match(release,/Require cleared release hold and exact-main CI before schema writes/);
  assert.match(migration,/environment: production/);assert.match(migration,/actions: read/);
- assert.match(migration,/version: 2\.81\.3/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
+ assert.match(migration,/version: 3\.4\.0/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);
  assert.doesNotMatch(migration,/run: supabase db push\s*$/m);
 });
 
-test('CLI 2.81.3 out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
- // FindPendingMigrations in CLI v2.81.3/pkg/migration/apply.go compares
- // version strings; internal/migration/up/up.go requires includeAll for older gaps.
- const initial=[{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
+test('CLI out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
+ // CLI v3.4.0 reconciles local files in lexical version order and requires
+ // include-all for older gaps. The actual executable is also tested on isolated PostgreSQL.
+ const initial=[{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.schemaVerified,true);
  const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,2);
- assert.ok(pushes.every(args=>args.includes('--include-all')));
+ assert.ok(pushes.every(args=>args.includes('--include-all')&&args.includes('--remote')&&args.includes('--skip-vault')));
+ assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
 });

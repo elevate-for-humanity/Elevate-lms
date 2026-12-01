@@ -13,8 +13,8 @@ import {
 import CanonicalHvacCourseHome from './CanonicalHvacCourseHome';
 import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
-import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
-import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+import { getHvacSimulationDefinitionForLesson } from '@/lib/lms/hvac-course-simulations';
+import { HVAC_COURSE_SLUG } from '@/lib/lms/hvac-workbook-contract';
 
 const INSTRUCTOR_LICENSE_DENIALS: Record<string, string> = {
   unsigned:
@@ -152,7 +152,7 @@ export default async function HvacCoursePage() {
         .order('order_index', { ascending: true }),
       db
         .from('course_lessons')
-        .select('id, module_id, title, lesson_type, duration_minutes, order_index, is_published')
+        .select('id, module_id, title, slug, lesson_type, duration_minutes, order_index, is_published')
         .eq('course_id', course.id)
         .eq('is_published', true)
         .order('order_index', { ascending: true }),
@@ -161,7 +161,10 @@ export default async function HvacCoursePage() {
   if (modulesError) throw new Error(`HVAC_MODULES_FAILED:${modulesError.message}`);
   if (lessonsError) throw new Error(`HVAC_LESSONS_FAILED:${lessonsError.message}`);
 
-  const simulationDb = course.id === HVAC_COURSE_ID ? await createClient() : null;
+  // The page only renders for the published course resolved by slug, so the
+  // slug — not the hardcoded course id — is the HVAC identity here.
+  const isHvacCourse = course.slug === HVAC_COURSE_SLUG;
+  const simulationDb = isHvacCourse ? await createClient() : null;
   const { data: simulationProgress, error: simulationProgressError } = simulationDb
     ? await simulationDb
         .from('interaction_progress')
@@ -173,8 +176,11 @@ export default async function HvacCoursePage() {
     : { data: [], error: null };
   if (simulationProgressError) throw new Error('HVAC_SIMULATION_PROGRESS_UNAVAILABLE');
 
-  const simulationForLesson = (lessonId: string) => {
-    const definition = course.id === HVAC_COURSE_ID ? getHvacSimulationDefinition(lessonId) : null;
+  const simulationForLesson = (lesson: { id: string; title: string | null; slug: string | null }) => {
+    const lessonId = String(lesson.id);
+    const definition = isHvacCourse
+      ? getHvacSimulationDefinitionForLesson({ id: lessonId, title: lesson.title, slug: lesson.slug })
+      : null;
     if (!definition) return undefined;
     const saved = simulationProgress?.find(
       (row) => row.lesson_id === lessonId && row.interaction_id === definition.id,
@@ -200,7 +206,7 @@ export default async function HvacCoursePage() {
         lessonType: String(lesson.lesson_type ?? 'lesson'),
         durationMinutes: lesson.duration_minutes == null ? null : Number(lesson.duration_minutes),
         orderIndex: Number(lesson.order_index ?? 0),
-        simulation: simulationForLesson(String(lesson.id)),
+        simulation: simulationForLesson(lesson),
       }))
       .sort((a, b) => a.orderIndex - b.orderIndex),
   }));

@@ -6,8 +6,8 @@ import { ArrowLeft, BookOpen, CheckCircle2, Clock3, Video } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import InteractiveLessonExperience from '@/components/lms/InteractiveLessonExperience';
 import HvacCourseSimulation from '@/components/lms/HvacCourseSimulation';
-import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
-import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+import { getHvacSimulationDefinitionForLesson } from '@/lib/lms/hvac-course-simulations';
+import { HVAC_COURSE_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import AITeachingPlayer, { type TeachingSlide } from '@/components/lms/AITeachingPlayer';
 import { getInstructorForCourse } from '@/lib/ai-instructors';
 import LessonProgressClient from './LessonProgressClient';
@@ -219,13 +219,17 @@ export default async function LessonPage({
     /^(hvac(?:-|$)|epa-?608(?:-|$))/i.test(course.slug || '');
   const lessonWidth = handsOnClockOnly ? 'w-full min-w-0' : 'mx-auto max-w-[1600px]';
 
+  // The HVAC course is identified by its canonical slug, not the hardcoded
+  // course id — the published course may be re-created under a new id.
+  const isHvacCourse = course.slug === HVAC_COURSE_SLUG;
+
   // Instructor demonstration (HVAC only): a licensed instructor assigned to
   // teach this course may view the lesson to demonstrate it, without a
   // learner enrollment. Learner pacing and lesson gating do not apply to the
   // demonstration view; unauthorized instructors fall through to the normal
   // learner flow below and are denied exactly as before.
   let instructorDemoRef: string | null = null;
-  if (!preview.active && user && course.id === HVAC_COURSE_ID) {
+  if (!preview.active && user && isHvacCourse) {
     const adminDb = await requireAdminClient();
     const capacity = await getHvacAccessMode(adminDb, user.id, course.id);
     if (capacity.mode === 'denied') notFound();
@@ -279,7 +283,7 @@ export default async function LessonPage({
   const { data: lesson } = await lessonQuery.maybeSingle();
   if (!lesson) notFound();
   const hasHvacSimulation =
-    course.id === HVAC_COURSE_ID && !!getHvacSimulationDefinition(lesson.id);
+    isHvacCourse && !!getHvacSimulationDefinitionForLesson(lesson);
 
   const [{ data: orderedLessons }, { data: moduleRow }, { data: lessonVisual }] = await Promise.all(
     [

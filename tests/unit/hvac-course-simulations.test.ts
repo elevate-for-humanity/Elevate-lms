@@ -9,6 +9,7 @@ import {
   applyHvacSimulationAction,
   buildHvacSimulationView,
   getHvacSimulationDefinition,
+  getHvacSimulationDefinitionForLesson,
   replayHvacSimulation,
   type HvacSimulationDefinition,
   type HvacSimulationState,
@@ -597,5 +598,63 @@ describe('server-owned HVAC progression and grading', () => {
     ).toBe(false);
     expect(fresh.stage?.options).toHaveLength(3);
     expect(fresh.sources[0].label).not.toBe('Changed');
+  });
+});
+
+describe('live lesson rows resolve to their chapter simulation without the canonical UUID', () => {
+  const liveLessonId = 'aaaaaaaa-1111-4aaa-8aaa-aaaaaaaaaaaa';
+  const chapterOne = workbook.chapters[0];
+  const chapterFive = workbook.chapters[4];
+
+  it('resolves by the live lesson title', () => {
+    const found = getHvacSimulationDefinitionForLesson({
+      id: liveLessonId,
+      title: chapterOne.title,
+      slug: 'hvac-orientation',
+    });
+    expect(found?.chapter).toBe(1);
+    expect(found?.id).toBe('hvac-sim:chapter-01:v1');
+  });
+
+  it('resolves by the consolidated lesson slug', () => {
+    const found = getHvacSimulationDefinitionForLesson({
+      id: liveLessonId,
+      title: 'Renamed lesson title',
+      slug: 'hvac-consolidated-v1-5',
+    });
+    expect(found?.chapter).toBe(5);
+    expect(found?.id).toBe('hvac-sim:chapter-05:v1');
+  });
+
+  it('keeps the canonical UUID lookup for seeded rows', () => {
+    const found = getHvacSimulationDefinitionForLesson({ id: chapterOne.lesson_id });
+    expect(found?.chapter).toBe(1);
+    expect(getHvacSimulationDefinition(chapterOne.lesson_id)?.chapter).toBe(1);
+  });
+
+  it('does not assign a simulation to the separate practice exams', () => {
+    expect(
+      getHvacSimulationDefinitionForLesson({
+        id: 'e47bab32-5d13-5d53-b525-135c6ecd4d48',
+        title: 'Core required practice test',
+        slug: 'hvac-required-practice-core',
+      }),
+    ).toBeUndefined();
+    expect(
+      getHvacSimulationDefinitionForLesson({
+        id: liveLessonId,
+        title: 'An unrelated lesson',
+        slug: 'unrelated-lesson',
+      }),
+    ).toBeUndefined();
+  });
+
+  it('reports the live lesson id in the view so the client accepts the response', () => {
+    const spec = definition(1);
+    const state = replayHvacSimulation(spec, []);
+    const view = buildHvacSimulationView(spec, state, liveLessonId);
+    expect(view.lessonId).toBe(liveLessonId);
+    expect(view.chapter).toBe(1);
+    expect(buildHvacSimulationView(spec, state).lessonId).toBe(spec.lessonId);
   });
 });

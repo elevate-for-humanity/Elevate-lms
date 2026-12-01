@@ -1,7 +1,11 @@
 import 'server-only';
 import type { SupabaseClient } from '@/lib/supabase';
-import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG, HVAC_RESPONSE_FIELDS } from './hvac-workbook-contract';
-import content from './hvac-workbook-content.json';
+import {
+  HVAC_WORKBOOK_SLUG,
+  HVAC_RESPONSE_FIELDS,
+  findHvacChapterForLesson,
+} from './hvac-workbook-contract';
+import type { HvacWorkbookChapter } from './hvac-workbook-contract';
 import type { Workbook, WorkbookSection, WorkbookResponse } from './digital-workbooks';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { isGeneratedCourseAssessmentLesson } from '@/lib/ultimate-course-builder/release/course-assessment-lesson.mjs';
@@ -12,6 +16,31 @@ import {
   MANUFACTURING_RESPONSE_FIELDS,
 } from './manufacturing-workbook-contract';
 
+/**
+ * Resolve a live lesson row to its HVAC workbook chapter. Tries the canonical
+ * lesson_id UUID first (seeded/QA rows carry it), then the live row's title
+ * and slug — live lesson rows were never written with the chapter UUIDs, so
+ * matching on the id alone silently matches nothing.
+ */
+async function resolveHvacChapter(
+  db: SupabaseClient,
+  lessonId: string,
+): Promise<HvacWorkbookChapter | undefined> {
+  const byId = findHvacChapterForLesson({ id: lessonId });
+  if (byId) return byId;
+  const { data: lesson, error } = await db
+    .from('course_lessons')
+    .select('id,title,slug')
+    .eq('id', lessonId)
+    .maybeSingle();
+  if (error || !lesson) return undefined;
+  return findHvacChapterForLesson({
+    id: String((lesson as { id: string }).id),
+    title: (lesson as { title?: string | null }).title ?? null,
+    slug: (lesson as { slug?: string | null }).slug ?? null,
+  });
+}
+
 export async function loadLessonWorkbook(
   db: SupabaseClient,
   courseId: string,
@@ -21,7 +50,6 @@ export async function loadLessonWorkbook(
 ) {
   const bookkeeping = courseId === BOOKKEEPING_COURSE_ID;
   const manufacturing = courseId === MANUFACTURING_COURSE_ID;
-  if (courseId !== HVAC_COURSE_ID && !bookkeeping && !manufacturing) return null;
   if (manufacturing) {
     // The builder appends one cumulative exam after authored workbook lessons.
     // Read only its canonical identity, never assessment questions or answers.
@@ -35,7 +63,12 @@ export async function loadLessonWorkbook(
     if (lesson.error || !lesson.data) throw new Error('Workbook lesson requirement could not be verified.');
     if (isGeneratedCourseAssessmentLesson(lesson.data)) return null;
   }
-  const chapter = content.chapters.find((chapter) => chapter.lesson_id === lessonId);
+  // The chapter itself is the HVAC signal: a chapter resolves only for HVAC
+  // lessons (by canonical id, live title, or consolidated slug). Practice
+  // exams and other courses have no chapter. No hardcoded course id is
+  // needed here — the published HVAC course may live under a different id.
+  const chapter =
+    bookkeeping || manufacturing ? undefined : await resolveHvacChapter(db, lessonId);
   if (!bookkeeping && !manufacturing && !chapter) return null; // Separate HVAC practice exams have no writing chapter.
   const book = await db
     .from('digital_workbooks')
@@ -54,10 +87,15 @@ export async function loadLessonWorkbook(
   let sectionQuery = db
     .from('digital_workbook_sections')
     .select('id,workbook_id,section_number,title,unit,pdf_page,prompts,lesson_id')
-    .eq('workbook_id', book.data.id)
-    .eq('lesson_id', lessonId);
-  if (chapter && !bookkeeping && !manufacturing)
+    .eq('workbook_id', book.data.id);
+  if (chapter && !bookkeeping && !manufacturing) {
+    // The stored section's lesson_id is the canonical chapter UUID, which
+    // live lesson rows never carry — match the section by its id instead of
+    // by the live lesson id, or the section is never found.
     sectionQuery = sectionQuery.eq('id', chapter.section_id);
+  } else {
+    sectionQuery = sectionQuery.eq('lesson_id', lessonId);
+  }
   const section = await sectionQuery.maybeSingle();
   if (section.error) throw new Error('Matching workbook chapter could not be loaded.');
   if (!section.data) {
@@ -117,11 +155,10 @@ export async function hasRequiredLessonWorkbook(
       )
     );
   }
-  if (
-    courseId !== HVAC_COURSE_ID ||
-    !content.chapters.some((chapter) => chapter.lesson_id === lessonId)
-  )
-    return true;
+  // A chapter resolves only for HVAC lessons (by canonical id, live title, or
+  // consolidated slug). Practice exams and other courses have no chapter and
+  // carry no writing gate.
+  if (!(await resolveHvacChapter(db, lessonId))) return true;
   const workbook = await loadLessonWorkbook(db, courseId, lessonId, userId);
   const response = workbook?.response;
   return (

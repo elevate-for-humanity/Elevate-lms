@@ -88,11 +88,30 @@ export async function loadMyDigitalWorkbooks() {
       return { user: { id: subject.userId }, workbooks: [] as Workbook[], previewing: true };
     reader = admin;
   }
+  if (!subject.previewing && user) {
+    // Regular learners see only their own programs' workbooks. Previously
+    // the enrolled-program filter applied to previews only, so every learner
+    // saw every active workbook in the system. Learners with no program
+    // enrollment (for example a store buyer) keep the unfiltered list, and
+    // a failed enrollment read falls back to it rather than breaking the
+    // dashboard or workbook pages.
+    const enrollments = await db
+      .from('program_enrollments')
+      .select('program_id')
+      .eq('user_id', user.id)
+      .in('status', ['active', 'enrolled', 'in_progress', 'confirmed', 'completed'])
+      .is('revoked_at', null);
+    if (!enrollments.error) {
+      programIds = [
+        ...new Set((enrollments.data ?? []).map((row) => row.program_id).filter(Boolean)),
+      ] as string[];
+    }
+  }
   let query = reader
     .from('digital_workbooks')
     .select('id,slug,title,program_id,cover_image,pdf_storage_path')
     .eq('is_active', true);
-  if (subject.previewing) query = query.in('program_id', programIds);
+  if (programIds.length) query = query.in('program_id', programIds);
   const { data, error } = await query.order('title');
   if (error) throw new Error('Your workbooks could not be loaded. Please try again.');
   return {

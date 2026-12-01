@@ -6,9 +6,9 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { assertLessonAccess, accessErrorResponse } from '@/lib/lms/access-control';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { HVAC_PRACTICAL_COURSE_ID } from '@/lib/lms/hvac-practical-plan';
+import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
 import {
-  getHvacSimulationDefinition,
+  getHvacSimulationDefinitionForLesson,
   replayHvacSimulation,
   applyHvacSimulationAction,
   buildHvacSimulationView,
@@ -74,7 +74,7 @@ const ProgressRowSchema = z.object({
   completed_at: z.string().nullable(),
 });
 
-type Definition = NonNullable<ReturnType<typeof getHvacSimulationDefinition>>;
+type Definition = NonNullable<ReturnType<typeof getHvacSimulationDefinitionForLesson>>;
 type Database = Awaited<ReturnType<typeof createClient>>;
 type SavedHistory = z.infer<typeof HistorySchema>;
 type ProgressRow = z.infer<typeof ProgressRowSchema>;
@@ -157,7 +157,11 @@ async function authorizedContext(
   userId: string,
   identity: z.infer<typeof IdentitySchema>,
 ): Promise<SimulatorContext> {
-  if (identity.courseId !== HVAC_PRACTICAL_COURSE_ID)
+  // The published HVAC course is resolved by its canonical slug, not by a
+  // hardcoded course id — the published course may be re-created under a
+  // different id, and a hardcoded id would reject the live course.
+  const publishedHvacCourseId = await findPublishedHvacCourseId();
+  if (identity.courseId !== publishedHvacCourseId)
     throw new SimulatorError(
       404,
       'COURSE_NOT_FOUND',
@@ -199,7 +203,7 @@ async function authorizedContext(
     );
   const lesson = await db
     .from('course_lessons')
-    .select('id,course_id,slug,is_published')
+    .select('id,course_id,slug,title,is_published')
     .eq('id', identity.lessonId)
     .eq('course_id', identity.courseId)
     .maybeSingle();
@@ -211,7 +215,9 @@ async function authorizedContext(
       'The published lesson was not found in this course.',
     );
   }
-  const definition = getHvacSimulationDefinition(identity.lessonId);
+  // Resolve by the live lesson row (title/slug), not by the canonical chapter
+  // UUIDs — live lesson rows were never written with those ids.
+  const definition = getHvacSimulationDefinitionForLesson(lesson.data);
   if (!definition)
     throw new SimulatorError(
       404,
@@ -274,7 +280,7 @@ function parseHistory(definition: Definition, row: ProgressRow | null): SavedHis
   return history;
 }
 
-function restore(definition: Definition, history: SavedHistory | null) {
+function restore(definition: Definition, history: SavedHistory | null, lessonId: string) {
   let currentActions: HvacSimulationAction[] = [];
   let attemptCount = history ? 1 : 0;
   let bestScore: number | null = null;
@@ -289,7 +295,11 @@ function restore(definition: Definition, history: SavedHistory | null) {
       if (event.action.type === 'reset') {
         if (!currentActions.length) throw new Error('Empty attempt reset');
         includeResult(
-          buildHvacSimulationView(definition, replayHvacSimulation(definition, currentActions)),
+          buildHvacSimulationView(
+            definition,
+            replayHvacSimulation(definition, currentActions),
+            lessonId,
+          ),
         );
         currentActions = [];
         attemptCount++;
@@ -298,7 +308,7 @@ function restore(definition: Definition, history: SavedHistory | null) {
       }
     }
     const state = replayHvacSimulation(definition, currentActions);
-    const view = buildHvacSimulationView(definition, state);
+    const view = buildHvacSimulationView(definition, state, lessonId);
     includeResult(view);
     return { state, view, currentActions, attemptCount, mastered, bestScore };
   } catch {
@@ -310,9 +320,13 @@ function restore(definition: Definition, history: SavedHistory | null) {
   }
 }
 
-function responseFor(definition: Definition, row: ProgressRow | null): HvacSimulationResponse {
+function responseFor(
+  definition: Definition,
+  row: ProgressRow | null,
+  lessonId: string,
+): HvacSimulationResponse {
   const history = parseHistory(definition, row);
-  const restored = restore(definition, history);
+  const restored = restore(definition, history, lessonId);
   return {
     success: true,
     simulation: restored.view,
@@ -344,7 +358,7 @@ function duplicateResponse(
       'This request ID was already used for a different action. Reload the simulation.',
     );
   }
-  return responseFor(context.definition, row);
+  return responseFor(context.definition, row, context.lessonId);
 }
 
 async function concurrentResult(context: SimulatorContext, input: SimulatorRequest) {
@@ -369,7 +383,7 @@ export async function GET(request: NextRequest) {
     if (!parsed.success)
       throw new SimulatorError(400, 'INVALID_REQUEST', 'A valid course and lesson are required.');
     const context = await authorizedContext(identity, parsed.data);
-    return privateJson(responseFor(context.definition, await readProgress(context)));
+    return privateJson(responseFor(context.definition, await readProgress(context), context.lessonId));
   } catch (error) {
     return failure(error);
   }
@@ -430,7 +444,7 @@ export async function POST(request: NextRequest) {
         'This simulation has reached its saved practice-history limit. Ask your instructor to review the retained attempts.',
       );
     }
-    const restored = restore(context.definition, history);
+    const restored = restore(context.definition, history, context.lessonId);
     try {
       if (input.action.type === 'reset') {
         if (!restored.currentActions.length)
@@ -459,7 +473,7 @@ export async function POST(request: NextRequest) {
         },
       ],
     };
-    const nextState = restore(context.definition, nextHistory);
+    const nextState = restore(context.definition, nextHistory, context.lessonId);
     const now = new Date().toISOString();
     const values = {
       learner_id: context.userId,
@@ -505,7 +519,7 @@ export async function POST(request: NextRequest) {
     if (!save.data) return await concurrentResult(context, input);
     const saved = ProgressRowSchema.safeParse(save.data);
     if (!saved.success) throw new Error('Saved simulation response could not be verified');
-    return privateJson(responseFor(context.definition, saved.data));
+    return privateJson(responseFor(context.definition, saved.data, context.lessonId));
   } catch (error) {
     return failure(error);
   }

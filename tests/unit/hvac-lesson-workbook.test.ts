@@ -4,14 +4,16 @@ import { hasRequiredLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { HVAC_COURSE_ID, HVAC_RESPONSE_FIELDS } from '@/lib/lms/hvac-workbook-contract';
 import content from '@/lib/lms/hvac-workbook-content.json';
 
-function database(response: unknown, fail = false) {
+function database(response: unknown, fail = false, lessonRow: unknown = null) {
   const from = vi.fn((table: string) => {
     const result =
       table === 'digital_workbooks'
         ? { id: 'book', slug: 'hvac-epa608-guided-practice' }
         : table === 'digital_workbook_sections'
           ? { id: content.chapters[0].section_id, lesson_id: content.chapters[0].lesson_id }
-          : response;
+          : table === 'course_lessons'
+            ? lessonRow
+            : response;
     const chain: any = {
       select: () => chain,
       eq: () => chain,
@@ -61,15 +63,20 @@ describe('HVAC lesson and workbook completion', () => {
     expect(await hasRequiredLessonWorkbook(db, HVAC_COURSE_ID, 'practice-exam', 'learner')).toBe(
       true,
     );
+    expect(await hasRequiredLessonWorkbook(db, 'another-course', 'other-lesson', 'learner')).toBe(
+      true,
+    );
+  });
+  it('gates a live lesson row that identifies its chapter by title, even under a different course id', async () => {
+    const liveLesson = {
+      id: 'aaaaaaaa-2222-4aaa-8aaa-aaaaaaaaaaaa',
+      title: content.chapters[0].title,
+      slug: 'hvac-orientation',
+    };
+    const db = database(null, false, liveLesson);
     expect(
-      await hasRequiredLessonWorkbook(
-        db,
-        'another-course',
-        content.chapters[0].lesson_id,
-        'learner',
-      ),
-    ).toBe(true);
-    expect(db.from).not.toHaveBeenCalled();
+      await hasRequiredLessonWorkbook(db, 'live-course-id', liveLesson.id, 'learner'),
+    ).toBe(false);
   });
   it('does not treat a failed database lookup as completed work', async () => {
     await expect(

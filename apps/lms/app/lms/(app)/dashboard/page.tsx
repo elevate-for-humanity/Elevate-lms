@@ -1,5 +1,6 @@
 import AssignedLearningMaterials from '@/components/lms/AssignedLearningMaterials';
 import { loadMyDigitalWorkbooks } from '@/lib/lms/digital-workbooks';
+import { HVAC_COURSE_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import { resolveAssignedLearnerHome } from '@/lib/portal/assigned-learner-home';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { CareerPlan } from '@/components/career/CareerPlan';
@@ -80,6 +81,7 @@ type CourseRow = {
   id: string;
   title: string | null;
   description: string | null;
+  slug: string | null;
   status: string | null;
   is_active: boolean | null;
 };
@@ -336,7 +338,7 @@ export default async function StudentDashboard() {
   const { data: courseRows, error: courseRowsError } = courseIds.length
     ? await supabase
         .from('courses')
-        .select('id, title, description, status, is_active')
+        .select('id, title, description, slug, status, is_active')
         .in('id', courseIds)
     : { data: [], error: null };
   if (courseRowsError) {
@@ -372,6 +374,7 @@ export default async function StudentDashboard() {
             id: activeCourseId,
             title: activeWorkspaceEnrollment?.course_title,
             description: activeWorkspaceEnrollment?.course_description,
+            slug: null,
             status: 'published',
             is_active: true,
           }
@@ -443,13 +446,20 @@ export default async function StudentDashboard() {
   const phaseNumber =
     totalLessons > 0 ? Math.min(5, Math.max(1, Math.ceil((courseProgress || 1) / 20))) : 1;
 
+  // HVAC learners resume on the canonical HVAC course home, which is the
+  // only course page that renders the interactive simulation labs. The
+  // generic course page can never show simulations, so sending HVAC students
+  // there strands them on a plain lesson list.
+  const isHvacCourse = activeCourse?.slug === HVAC_COURSE_SLUG;
   const resumeHref =
     isPartnerCourse && activeWorkspaceEnrollment?.continue_url
       ? activeWorkspaceEnrollment.continue_url
       : activeCourseId && activeCourseIsAvailable
-        ? nextLesson
-          ? `/lms/courses/${activeCourseId}/lessons/${nextLesson.id}`
-          : `/lms/courses/${activeCourseId}`
+        ? isHvacCourse
+          ? '/programs/hvac-technician/course'
+          : nextLesson
+            ? `/lms/courses/${activeCourseId}/lessons/${nextLesson.id}`
+            : `/lms/courses/${activeCourseId}`
         : null;
 
   const enrolledProgramIds = new Set(

@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   admin: vi.fn(),
   rows: [] as Row[],
   lesson: null as Row | null,
+  course: null as Row | null,
   sessionReady: true,
   sessionError: null as DatabaseError | null,
   readError: null as DatabaseError | null,
@@ -81,6 +82,17 @@ vi.mock('@/lib/lms/hvac-course-simulations', () => {
   return {
     getHvacSimulationDefinition: (lessonId: string) =>
       lessonId === definition.lessonId ? definition : undefined,
+    // Stand-in for the real title/slug resolver: the canonical chapter-1
+    // title resolves, anything else (including the practice exams) does not.
+    getHvacSimulationDefinitionForLesson: (lesson: {
+      id: string;
+      title?: string | null;
+      slug?: string | null;
+    }) =>
+      lesson.id === definition.lessonId ||
+      lesson.title === 'Orientation, Training Expectations and Careers'
+        ? definition
+        : undefined,
     replayHvacSimulation: (def: unknown, actions: HvacSimulationAction[]) =>
       actions.reduce((state, action) => apply(def, state, action), {
         mode: 'stop',
@@ -89,8 +101,9 @@ vi.mock('@/lib/lms/hvac-course-simulations', () => {
         mistakes: 0,
       }),
     applyHvacSimulationAction: apply,
-    buildHvacSimulationView: (_def: unknown, state: State) => ({
+    buildHvacSimulationView: (_def: unknown, state: State, lessonId: string = definition.lessonId) => ({
       ...definition,
+      lessonId,
       chapter: 1,
       title: 'Deterministic fixture',
       scenario: 'Choose a safe diagnostic action.',
@@ -181,7 +194,9 @@ function database(privileged: boolean) {
             const row =
               table === 'course_lessons'
                 ? m.lesson
-                : m.rows.find((entry) => matches(entry, filters));
+                : table === 'courses'
+                  ? m.course
+                  : m.rows.find((entry) => matches(entry, filters));
             return {
               data: row && matches(row, filters) ? structuredClone(row) : null,
               error: null,
@@ -261,7 +276,19 @@ beforeEach(() => {
   m.conflict = false;
   m.insertRace = false;
   m.writes = [];
-  m.lesson = { id: lessonId, course_id: courseId, slug: 'hvac-orientation', is_published: true };
+  m.lesson = {
+    id: lessonId,
+    course_id: courseId,
+    slug: 'hvac-orientation',
+    title: 'Orientation, Training Expectations and Careers',
+    is_published: true,
+  };
+  m.course = {
+    id: courseId,
+    slug: 'epa608-replacement-20261019',
+    is_active: true,
+    status: 'published',
+  };
   m.rows = [
     {
       id: randomUUID(),
@@ -342,10 +369,27 @@ describe('authorized HVAC visual-simulation API', () => {
 
   it('does not replace separate practice exams with unconfigured simulations', async () => {
     const examId = 'e47bab32-5d13-5d53-b525-135c6ecd4d48';
-    m.lesson = { ...m.lesson, id: examId };
+    m.lesson = { ...m.lesson, id: examId, title: 'Core required practice test' };
     const response = await get({ courseId, lessonId: examId });
     expect(response.status).toBe(404);
     expect((await response.json()).code).toBe('SIMULATION_NOT_CONFIGURED');
+    expect(m.writes).toHaveLength(0);
+  });
+
+  it('resolves a simulation for a live lesson row by chapter title and reports the live lesson id', async () => {
+    const liveLessonId = randomUUID();
+    m.lesson = {
+      id: liveLessonId,
+      course_id: courseId,
+      slug: 'hvac-orientation',
+      title: 'Orientation, Training Expectations and Careers',
+      is_published: true,
+    };
+    const response = await get({ courseId, lessonId: liveLessonId });
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    expect(payload.simulation.lessonId).toBe(liveLessonId);
+    expect(payload.simulation.chapter).toBe(1);
     expect(m.writes).toHaveLength(0);
   });
 

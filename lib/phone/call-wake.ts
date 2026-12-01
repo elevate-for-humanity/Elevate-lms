@@ -13,11 +13,12 @@ import type { PushNotification } from '@/lib/notifications/push-service';
  * moment a call is routed to an extension (same bearer-token contract as the
  * voicemail ingestion route). This module is the targeting core: given the
  * resolved extension row it decides whether a wake is warranted and builds
- * the notification. A wake is sent ONLY when no device for the extension is
- * currently live, using the exact presence derivation the phone route uses
- * (phone_webrtc_devices: status 'active', provider 'asterisk',
- * connection_state 'connected', last_seen_at within 120 seconds) — an
- * already-open app rings on its own and must not double-alert.
+ * the notification. A wake is sent for every routed call, even when another
+ * device for the extension is live: a desktop tab that stays registered must
+ * not stop a backgrounded phone (e.g. an Android PWA) from ringing. The PBX
+ * adds a late-joining leg so a device that registers after the wake still
+ * joins the ringing call, and the service worker suppresses the notification
+ * on a device whose phone window is already focused (no double alert there).
  *
  * Ring modes that silence the phone (offline / do_not_disturb / silent) also
  * silence the wake: the holder chose not to be rung. 'ring' and 'vibrate'
@@ -53,7 +54,6 @@ export type CallWakeReason =
   | 'sent'
   | 'no_recipient'
   | 'ring_mode_muted'
-  | 'device_live'
   | 'push_disabled'
   | 'no_subscriptions';
 
@@ -79,19 +79,17 @@ const MUTED_RING_MODES = new Set(['offline', 'do_not_disturb', 'silent']);
 export function planCallWake(input: {
   profileId?: string | null;
   ringMode?: string | null;
-  liveDeviceCount: number;
   pushEnabled?: boolean | null;
 }): CallWakePlan {
   if (!input.profileId) return { send: false, reason: 'no_recipient' };
   if (MUTED_RING_MODES.has(String(input.ringMode || ''))) {
     return { send: false, reason: 'ring_mode_muted' };
   }
-  if (input.liveDeviceCount > 0) return { send: false, reason: 'device_live' };
   if (input.pushEnabled === false) return { send: false, reason: 'push_disabled' };
   return { send: true };
 }
 
-/** Count devices that would ring on their own right now (presence derivation). */
+/** Count devices that would ring on their own right now (presence derivation, diagnostics only). */
 export async function countLiveDevices(
   db: any,
   extensionId: string,
@@ -148,11 +146,9 @@ export function buildCallWakeNotification(input: CallWakeInput): PushNotificatio
 }
 
 /**
- * Orchestrates one wake: presence check → preference check → plan → send.
+ * Orchestrates one wake: preference check → plan → send.
  * `sendPush` is PushNotificationService.sendToUserWithDatabase in production.
- * Never throws for send-side failures; a presence lookup failure is the one
- * throw (call_wake_presence_unavailable) so the route can answer with its
- * fixed diagnostic vocabulary instead of waking blindly.
+ * Never throws for send-side failures.
  */
 export async function sendCallWakePush(
   db: any,
@@ -165,7 +161,6 @@ export async function sendCallWakePush(
   if (MUTED_RING_MODES.has(String(extension.ring_mode || ''))) {
     return { sent: false, reason: 'ring_mode_muted' };
   }
-  const liveDeviceCount = await countLiveDevices(db, extension.id);
   const { data: preferences } = await db
     .from('notification_preferences')
     .select('push_enabled')
@@ -174,7 +169,6 @@ export async function sendCallWakePush(
   const plan = planCallWake({
     profileId,
     ringMode: extension.ring_mode,
-    liveDeviceCount,
     pushEnabled: preferences?.push_enabled,
   });
   if (isCallWakeSkip(plan)) return { sent: false, reason: plan.reason };

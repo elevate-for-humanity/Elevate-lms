@@ -51,6 +51,8 @@ function database() {
   return {db, tables, writes};
 }
 
+const certifiedEvidence = {tests: 'passed', deployments: 'passed', exactRuntimeSha: true, runtimeVerifiedAt: '2026-12-01T22:00:00Z'};
+
 const context = {actorId: 'administrator-1', actorRoles: ['admin'], tenantId: 'tenant-1'};
 beforeEach(() => vi.clearAllMocks());
 
@@ -121,10 +123,25 @@ describe('approved portal workflow repair', () => {
   it('completes only the code repair receipt and leaves the incident awaiting a workflow retry', async () => {
     const {db, tables} = database();
     await approveWorkflowRepair(db, 'action-1', context);
-    await reconcileWorkflowRepairActions(db, {id: 'repair-1', status: 'verified', release_sha: 'release-sha'});
-    expect(tables.platform_control_actions[0]).toMatchObject({status: 'completed', result: {verified: true, releaseSha: 'release-sha'}});
+    await reconcileWorkflowRepairActions(db, {id: 'repair-1', status: 'verified', release_sha: 'a'.repeat(40), verification: certifiedEvidence});
+    expect(tables.platform_control_actions[0]).toMatchObject({status: 'completed', result: {verified: true, releaseSha: 'a'.repeat(40)}});
     expect(tables.platform_incidents[0].status).toBe('monitoring');
     expect(tables.platform_incidents[0].remediation).toContain('still needs a user retry');
+  });
+
+  it('does not promote an uncertified legacy verified receipt through either path', async () => {
+    const {db, tables, writes} = database();
+    await approveWorkflowRepair(db, 'action-1', context);
+    const legacy = {id: 'repair-1', status: 'verified', release_sha: null};
+    Object.assign(tables.paris_code_repairs[0], legacy);
+    const before = writes.length;
+    await reconcileWorkflowRepairActions(db, legacy);
+    expect(writes).toHaveLength(before);
+    const result = await approveWorkflowRepair(db, 'action-1', context);
+    expect(result.verified).toBe(false);
+    expect(tables.platform_control_actions[0].status).toBe('running');
+    expect(tables.platform_control_actions[0].completed_at).toBeNull();
+    expect(tables.platform_incidents[0].status).toBe('identified');
   });
 
   it('keeps a blocked repair visible and does not resolve the incident', async () => {
@@ -150,7 +167,7 @@ describe('approved portal workflow repair', () => {
     await approveWorkflowRepair(db, 'action-1', context);
     tables.platform_incidents[0].status = status;
     tables.platform_incidents[0].remediation = 'Confirmed resolved by administrator';
-    await reconcileWorkflowRepairActions(db, {id: 'repair-1', status: 'verified', release_sha: 'release-sha'});
+    await reconcileWorkflowRepairActions(db, {id: 'repair-1', status: 'verified', release_sha: 'a'.repeat(40), verification: certifiedEvidence});
     expect(tables.platform_incidents[0]).toMatchObject({status, remediation: 'Confirmed resolved by administrator'});
     expect(tables.platform_control_actions[0].status).toBe('completed');
   });
@@ -168,7 +185,7 @@ describe('approved portal workflow repair', () => {
     tables.platform_control_actions[0].tenant_id = null;
     tables.platform_incidents[0].tenant_id = null;
     await approveWorkflowRepair(db, 'action-1', {...context, actorRoles: ['super_admin'], tenantId: null});
-    await reconcileWorkflowRepairActions(db, {id: 'repair-1', status: 'verified', release_sha: 'release-sha'});
+    await reconcileWorkflowRepairActions(db, {id: 'repair-1', status: 'verified', release_sha: 'a'.repeat(40), verification: certifiedEvidence});
     expect(tables.platform_incidents[0].status).toBe('monitoring');
   });
 });

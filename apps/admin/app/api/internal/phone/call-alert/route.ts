@@ -40,9 +40,9 @@ async function readBody(request: Request) {
 
 /**
  * Call-wake trigger: the PBX posts here the moment an inbound call is routed
- * to a PWA extension. If the extension's owner has no live registered device,
- * they get a Web Push that buzzes their phone and opens the phone page in
- * wake mode. Best-effort by contract: alerting outcomes are reported in the
+ * to a PWA extension. The extension's owner gets a Web Push that buzzes their
+ * phone and opens the phone page in wake mode, even while another of their
+ * devices is registered. Best-effort by contract: alerting outcomes are reported in the
  * response body, never as call-handling failures, and a wake problem must
  * never give the PBX a reason to retry or delay the call.
  */

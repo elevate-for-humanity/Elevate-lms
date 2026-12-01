@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runMigrationRepair,repairConfirm,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -222,29 +222,10 @@ test('actual CLI logger never emits historical SQL or arbitrary text on a failur
    ['REVIEWED_MIGRATION_CLI_DIAGNOSTIC:migration_fetch:OTHER'],
  ]);
 });
-test('one-time repair marks only the listed out-of-band versions reverted, never normal flow',async()=>{
- const temporary=await mkdtemp(join(tmpdir(),'repair-test-'));
- try{
-  await mkdir(join(temporary,'scripts','supabase'),{recursive:true});
-  await writeFile(join(temporary,'scripts','supabase','repair-versions-20261130.txt'),'2026052600000100\n20260721161513\n20261117120243\n');
-  const commands=[];
-  const runCLI=async(args)=>{commands.push(args);return '';};
-  const repairEnv={...env,APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:repairConfirm};
-  const result=await runMigrationRepair({env:repairEnv,root:temporary,runCLI,readHead:()=>sha});
-  assert.equal(result.mode,'repair');
-  assert.equal(result.repaired,3);
-  assert.equal(commands.filter(args=>args[0]==='link').length,1);
-  const repair=commands.find(args=>args[0]==='migration'&&args[1]==='repair');
-  assert.ok(repair);
-  assert.deepEqual(repair.slice(0,4),['migration','repair','--status','reverted']);
-  assert.deepEqual(repair.slice(4,7),['2026052600000100','20260721161513','20261117120243']);
-  // The exact confirm is the only key to this path; anything else fails closed.
-  await assert.rejects(runMigrationRepair({env:{...repairEnv,MIGRATION_CONFIRM:'APPLY_PRODUCTION'},root:temporary,runCLI,readHead:()=>sha}),/REPAIR_CONFIRM_REQUIRED/);
-  await assert.rejects(runMigrationRepair({env:{...repairEnv,MIGRATION_CONFIRM:''},root:temporary,runCLI,readHead:()=>sha}),/REPAIR_CONFIRM_REQUIRED/);
-  // A malformed or duplicate version list is rejected before any CLI call.
-  await writeFile(join(temporary,'scripts','supabase','repair-versions-20261130.txt'),'20260721161513\nnot-a-version\n');
-  await assert.rejects(runMigrationRepair({env:repairEnv,root:temporary,runCLI,readHead:()=>sha}),/REPAIR_VERSIONS_INVALID/);
-  await writeFile(join(temporary,'scripts','supabase','repair-versions-20261130.txt'),'20260721161513\n20260721161513\n');
-  await assert.rejects(runMigrationRepair({env:repairEnv,root:temporary,runCLI,readHead:()=>sha}),/REPAIR_VERSIONS_DUPLICATE/);
- }finally{await rm(temporary,{recursive:true,force:true});}
+
+
+test('legacy destructive history repair confirmation fails closed even for audit mode',()=>{
+  for(const apply of ['false','true']) {
+    assert.throws(()=>validateReviewedIdentity({...env,APPLY_REVIEWED_MIGRATIONS:apply,MIGRATION_CONFIRM:'REPAIR_MISSING_581'},sha),/REVIEWED_MIGRATION_HISTORY_REPAIR_FORBIDDEN/);
+  }
 });

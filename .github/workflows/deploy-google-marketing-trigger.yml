@@ -116,8 +116,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          # This protected persistent runner already has a local pnpm store.
+          # Avoid expanding a remote cache before checking available disk.
 
       - name: Reject superseded Marketing requests before building
         env:
@@ -131,6 +131,24 @@ jobs:
           set -euo pipefail
           git fetch --depth=50 origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Recover completed build storage and verify admission
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h .
+          if [ "$RUNNER_NAME" = "elevate-marketing-release-runner" ]; then
+            available_kib="$(df -Pk . | awk 'END {print $4}')"
+            if [ "$available_kib" -lt 8388608 ]; then
+              # Only unreferenced pnpm packages and aged dangling builder cache.
+              # Never prune volumes, containers, or unrelated tagged images.
+              pnpm store prune
+              docker builder prune --force --filter until=24h
+            fi
+            docker system df
+          fi
+          node scripts/run-bounded-build.mjs -- true
+          df -h .
 
       - name: Authenticate Google deployment
         uses: google-github-actions/auth@v3
@@ -259,6 +277,21 @@ jobs:
           DIGEST="$(gcloud artifacts docker images describe "$IMAGE" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Release local image tags after build and upload
+        if: ${{ always() && runner.name == 'elevate-marketing-release-runner' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          # Registry digests and deployed Cloud Run images are unaffected.
+          # Non-forced removal fails rather than deleting an in-use image.
+          for image in "elevate-marketing:$GITHUB_SHA" "us-central1-docker.pkg.dev/elegant-racer-299721/elevate/marketing:$GITHUB_SHA"; do
+            if docker image inspect "$image" >/dev/null 2>&1; then
+              docker image rm "$image"
+            fi
+          done
+          df -h .
 
   deploy:
     name: Deploy and verify Marketing on Google

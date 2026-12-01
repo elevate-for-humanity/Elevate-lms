@@ -11,7 +11,7 @@ export default function AccountInvoicesPage() {
   const openPortal = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/license/portal', { method: 'POST' });
+      const res = await fetch('/api/billing/portal', { method: 'POST' });
       const data = await res.json();
       if (data.url) window.location.href = data.url;
     } finally {
@@ -25,7 +25,7 @@ export default function AccountInvoicesPage() {
         <Link href="/billing" className="font-semibold text-brand-blue-700 hover:underline">
           View invoices and payment history
         </Link>
-        <p className="mt-4 mb-4 text-sm text-slate-600">Older Stripe billing records are available in the Stripe portal.</p>
+        <p className="mt-4 mb-4 text-sm text-slate-600">Older PayPal / QuickBooks billing records are available in the billing portal.</p>
         <button
           type="button"
           onClick={openPortal}
@@ -33,7 +33,7 @@ export default function AccountInvoicesPage() {
           className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-brand-blue-700 disabled:opacity-60"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-          Open Stripe portal
+          Open billing portal
         </button>
       </div>
     </AccountBillingShell>

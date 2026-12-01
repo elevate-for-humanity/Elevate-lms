@@ -87,10 +87,8 @@ export default function BillingPage() {
 
     setIsLoading(true);
     try {
-      const response = await fetch('/api/license/portal', {
+      const response = await fetch('/api/billing/portal', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId: license.stripeCustomerId }),
       });
 
       const data = await response.json();
@@ -327,7 +325,7 @@ export default function BillingPage() {
                 </div>
                 <div>
                   <p className="font-medium text-slate-900">Payment method on file</p>
-                  <p className="text-sm text-slate-700">Managed via Stripe</p>
+                  <p className="text-sm text-slate-700">Managed via PayPal / QuickBooks</p>
                 </div>
               </div>
               <button
@@ -361,7 +359,7 @@ export default function BillingPage() {
               </>
             )}
           </button>
-          <p className="text-xs text-slate-700 mt-3">Opens Stripe's secure billing portal</p>
+          <p className="text-xs text-slate-700 mt-3">Opens your billing page (PayPal / QuickBooks)</p>
         </div>
 
         {/* Back Link */}

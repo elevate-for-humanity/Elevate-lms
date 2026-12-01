@@ -1,3 +1,4 @@
+import { hasCertifiedRepair } from './repair-certification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {parisRepairEngine} from '@/lib/devstudio/paris-openhands-repair.mjs';
@@ -595,17 +596,19 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const retry=await db.from('paris_code_repairs').update({status:'queued',candidate:null,workflow_run_id:null,error_code:null,goal:repairRetryGoal(repair.goal,evidence),attempt_history:[...(repair.attempt_history??[]),{runId:repair.workflow_run_id,sha:repair.candidate.branch.sha,error:repair.error_code}],updated_at:new Date().toISOString()}).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count);
   if(retry.error)throw retry.error;
  }
- const terminal=await db.from('paris_code_repairs').select('id,actor_id,status,release_sha,error_code,candidate,verification').in('status',['verified','blocked']).order('updated_at',{ascending:false}).limit(2000);
+ const terminal=await db.from('paris_code_repairs').select('id,actor_id,status,release_sha,error_code,candidate,verification,source_job_id').in('status',['verified','blocked']).order('updated_at',{ascending:false}).limit(2000);
  if(terminal.error)throw terminal.error;
  if(terminal.data?.length===2000)throw Error('PARIS_TERMINAL_REPAIR_SCAN_LIMIT');
  for(const repair of terminal.data??[]){
   // Observe only one receipt per tick, but protect ALL accepted provider
   // checkpoints from terminal reconciliation, including other approval waits.
   if(!shouldReconcileTerminalRepair(repair,policy.actor_id))continue;
+  // Legacy terminal dispositions must not complete downstream tasks or replay work.
+  if(repair.status==='verified'&&!hasCertifiedRepair(repair))continue;
   const tasks=await db.from('ai_tasks').select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').eq('status','running').eq('tool_output->>repairId',repair.id);
   if(tasks.error)throw tasks.error;
   for(const task of tasks.data??[]){
-   const passed=repair.status==='verified';
+   const passed=hasCertifiedRepair(repair);
    const result={...task.result_json,status:passed?'completed':'failed',ok:passed,payload:{...task.tool_output,status:passed?'completed':'failed',release:{sha:repair.release_sha,verifiedLive:passed},repairId:repair.id}};
    const {data:updated,error:taskError}=await db.from('ai_tasks').update({status:passed?'completed':'failed',result_json:result,tool_output:result.payload,error_message:passed?null:repair.error_code,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',task.id).eq('status','running').select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').maybeSingle();
    if(taskError)throw taskError;

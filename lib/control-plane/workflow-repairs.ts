@@ -1,4 +1,5 @@
 import 'server-only';
+import { hasCertifiedRepair } from '../ai/runtime/repair-certification.mjs';
 
 const REPAIRABLE_WORKFLOWS = new Set([
   'document_upload', 'agreement_signing', 'onboarding', 'attendance',
@@ -60,7 +61,7 @@ export async function approveWorkflowRepair(db: any, actionId: string, context: 
 
   const fingerprint = `portal-workflow:${incident.id}`;
   const findRepair = async () => {
-    const result = await db.from('paris_code_repairs').select('id,status,release_sha,error_code')
+    const result = await db.from('paris_code_repairs').select('id,status,release_sha,error_code,source_job_id,verification')
       .eq('fingerprint', fingerprint).maybeSingle();
     if (result.error) throw result.error;
     return result.data;
@@ -101,14 +102,15 @@ export async function approveWorkflowRepair(db: any, actionId: string, context: 
       repair = await findRepair();
       if (!repair) throw new Error('WORKFLOW_REPAIR_QUEUE_UNCONFIRMED');
     }
+    const verified = hasCertifiedRepair(repair);
     const result = {
       repairId: repair.id, incidentId: incident.id, diagnosticJobId: job.id, workflow,
-      status: repair.status, verified: repair.status === 'verified',
+      status: repair.status, verified,
     };
     const saved = await db.from('platform_control_actions').update({
-      status: repair.status === 'verified' ? 'completed' : repair.status === 'blocked' ? 'failed' : 'running',
+      status: verified ? 'completed' : repair.status === 'blocked' ? 'failed' : 'running',
       result, error_message: repair.status === 'blocked' ? repair.error_code : null,
-      completed_at: ['verified', 'blocked'].includes(repair.status) ? new Date().toISOString() : null,
+      completed_at: verified || repair.status === 'blocked' ? new Date().toISOString() : null,
     }).eq('id', action.id).eq('approval_status', 'approved');
     if (saved.error) throw saved.error;
     return result;
@@ -124,8 +126,10 @@ export async function approveWorkflowRepair(db: any, actionId: string, context: 
 /** Reconcile only approval records linked to this exact durable repair receipt. */
 export async function reconcileWorkflowRepairActions(db: any, repair: {
   id: string; status: string; release_sha?: string | null; error_code?: string | null;
+  source_job_id?: string | null; verification?: unknown;
 }) {
   if (!['verified', 'blocked'].includes(repair.status)) return;
+  if (repair.status === 'verified' && !hasCertifiedRepair(repair)) return;
   const actions = await db.from('platform_control_actions')
     .select('id,tenant_id,status,parameters,result,error_message')
     .eq('action_type', 'workflow_repair').eq('approval_status', 'approved')
@@ -134,7 +138,7 @@ export async function reconcileWorkflowRepairActions(db: any, repair: {
   for (const action of actions.data ?? []) {
     const incidentId = action.parameters?.incident_id;
     if (!incidentId || action.result?.incidentId !== incidentId) continue;
-    const verified = repair.status === 'verified';
+    const verified = hasCertifiedRepair(repair);
     const errorCode = verified ? null : repair.error_code ?? 'WORKFLOW_REPAIR_BLOCKED';
     if (action.status === (verified ? 'completed' : 'failed') &&
         action.result?.status === repair.status && action.result?.verified === verified &&

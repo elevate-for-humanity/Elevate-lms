@@ -115,12 +115,31 @@ describe('paidAccessGrantFields', () => {
     expect(paidAccessGrantFields(selfPayRow({ payment_reference: null }), NOW)).toBeNull();
   });
 
-  it('refuses a state-funded row without manual approval', () => {
+  it('grants a verified state-funded row without manual approval', () => {
+    // A verified voucher / state-funded enrollment IS the approval: the
+    // funder has already approved and verified the funding, so the student
+    // must not also need a separate manual approval. (Elizabeth, Dec 1,
+    // 2026: voucher-funded HVAC students must not be blocked for payment
+    // reasons.)
     expect(
       paidAccessGrantFields(
         selfPayRow({
           funding_source: 'wioa',
           funding_verified: true,
+          eligibility_status: 'eligible',
+          payment_reference: null,
+        }),
+        NOW,
+      ),
+    ).toEqual({ access_status: 'active', access_granted_at: NOW });
+  });
+
+  it('refuses an unverified state-funded row without manual approval', () => {
+    expect(
+      paidAccessGrantFields(
+        selfPayRow({
+          funding_source: 'wioa',
+          funding_verified: false,
           eligibility_status: 'eligible',
           payment_reference: null,
         }),

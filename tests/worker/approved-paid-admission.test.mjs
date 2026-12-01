@@ -85,7 +85,7 @@ test('fails closed on read errors and does not mutate enrollment records',async(
 });
 
 
-test('verified self-pay and manually approved state funding grant access independently', () => {
+test('verified self-pay, verified state funding, and manual approval grant access independently', () => {
   const selfPay = {
     ...valid, funding_source: 'self_pay', approved_at: null, approved_by: null,
     payment_reference: 'invoice', self_pay_application_verified_at: '2026-11-18T01:00:00Z',
@@ -97,7 +97,14 @@ test('verified self-pay and manually approved state funding grant access indepen
   assert.equal(isApprovedPaidEnrollment({ ...selfPay, refunded_at: valid.access_granted_at }), false);
   const stateFunded = { ...valid, funding_source: 'wioa', funding_verified: true, eligibility_status: 'eligible', payment_status: 'pending' };
   assert.equal(isApprovedPaidEnrollment(stateFunded), true);
-  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, approved_by: null }), false);
+  // A verified voucher / state-funded enrollment IS the approval: the
+  // funder has already approved and verified the funding, so the student
+  // must not also need a separate manual approval. A voucher student has
+  // no payment_reference because they do not pay — the voucher is their
+  // funding. (Elizabeth, Dec 1, 2026: voucher-funded HVAC students must
+  // not be blocked for payment reasons.)
+  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, approved_by: null }), true);
+  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, approved_at: null, approved_by: null }), true);
   for (const funding_source of ['wioa', 'wrg', 'workone', 'jri']) {
     const paidFunded = { ...stateFunded, funding_source, payment_status: 'paid' };
     assert.equal(hasAdmissionPaymentOrFunding(paidFunded), true);
@@ -110,6 +117,39 @@ test('verified self-pay and manually approved state funding grant access indepen
     assert.equal(hasAdmissionPaymentOrFunding({ ...paidFunded, eligibility_status: 'ineligible' }), false);
   }
   assert.equal(isApprovedPaidEnrollment({ ...stateFunded, funding_verified: false, payment_status: 'paid' }), false);
+});
+
+test('verified voucher funding grants access without manual approval or payment reference', () => {
+  // A voucher-funded student: WIOA ITA voucher, verified, no manual
+  // approval, no payment reference, payment pending (they do not pay).
+  const voucher = {
+    ...valid, funding_source: 'wioa', funding_verified: true, eligibility_status: 'eligible',
+    payment_status: 'pending', payment_reference: null, approved_at: null, approved_by: null,
+  };
+  assert.equal(hasAdmissionPaymentOrFunding(voucher), true);
+  assert.equal(isApprovedPaidEnrollment(voucher), true);
+  // Unverified voucher funding does not count.
+  assert.equal(isApprovedPaidEnrollment({ ...voucher, funding_verified: false }), false);
+  assert.equal(hasAdmissionPaymentOrFunding({ ...voucher, funding_verified: false }), false);
+  // Explicitly ineligible funding still blocks, even when verified.
+  assert.equal(isApprovedPaidEnrollment({ ...voucher, eligibility_status: 'ineligible' }), false);
+  // A missing eligibility value does not block verified funding.
+  assert.equal(isApprovedPaidEnrollment({ ...voucher, eligibility_status: null }), true);
+  // A voucher recorded under the normalized 'funded' spelling (employer /
+  // grant / program-funded) counts the same way when verified.
+  const fundedVoucher = { ...voucher, funding_source: 'funded' };
+  assert.equal(hasAdmissionPaymentOrFunding(fundedVoucher), true);
+  assert.equal(isApprovedPaidEnrollment(fundedVoucher), true);
+  assert.equal(isApprovedPaidEnrollment({ ...fundedVoucher, funding_verified: false }), false);
+  assert.equal(isApprovedPaidEnrollment({ ...fundedVoucher, eligibility_status: 'ineligible' }), false);
+  // No funding at all is still blocked: unknown source, pending payment,
+  // no approval, no payment reference.
+  const unfunded = {
+    ...valid, funding_source: 'unknown', funding_verified: false, eligibility_status: null,
+    payment_status: 'pending', payment_reference: null, approved_at: null, approved_by: null,
+  };
+  assert.equal(hasAdmissionPaymentOrFunding(unfunded), false);
+  assert.equal(isApprovedPaidEnrollment(unfunded), false);
 });
 
 test('state funding matches recorded funding-source spellings', () => {

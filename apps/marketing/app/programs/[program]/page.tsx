@@ -2,7 +2,7 @@ import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/p
 import { IMAGE_LOADING_BLUR } from '@/lib/ui/blur-placeholder';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 
 import ProgramDetailPage from '@/components/programs/ProgramDetailPage';
 import { ProgramStructuredData } from '@/components/seo/CourseStructuredData';
@@ -32,12 +32,14 @@ export async function generateMetadata({
   const source = await loadProgramMetadataSource(program);
   if (!source) return { robots: { index: false, follow: false } };
 
-  const canonical = `${PLATFORM_DEFAULTS.siteUrl}/programs/${program}`;
+  // Canonicalize to the resolved program slug, not the requested alias, so
+  // alias URLs (e.g. /programs/peer-recovery) do not create duplicate content.
+  const canonical = `${PLATFORM_DEFAULTS.siteUrl}/programs/${source.slug}`;
   const image = source.image?.startsWith('http')
     ? source.image
     : source.image
       ? `${PLATFORM_DEFAULTS.siteUrl}${source.image}`
-      : getProgramOgImageUrl(program, PLATFORM_DEFAULTS.siteUrl);
+      : getProgramOgImageUrl(source.slug, PLATFORM_DEFAULTS.siteUrl);
 
   return {
     title: source.title,
@@ -70,9 +72,9 @@ export default async function PublicProgramPage({
   if (!loaded) return notFound();
 
   const resolved = loaded.program;
-  if (resolved.slug !== program) {
-    permanentRedirect(`/programs/${resolved.slug}`);
-  }
+
+  // Alias URLs render the resolved program in place at the requested URL;
+  // no redirect. The canonical URL in metadata points at the resolved slug.
 
   if (isEmtInquiryOnly(resolved.slug)) {
     return (

@@ -34,6 +34,92 @@ describe('public program page availability', () => {
     expect(loaded?.synthesized).toBe(false);
   });
 
+  it('resolves the peer-recovery alias to the canonical program', async () => {
+    const query = programQuery({
+      data: {
+        slug: 'peer-recovery-specialist',
+        title: 'Peer Recovery Specialist',
+        short_description: 'Peer recovery support training.',
+        description: 'Peer recovery support training.',
+        category: 'Human Services',
+        credential: null,
+        duration_weeks: null,
+        image_url: null,
+        published: true,
+        is_active: true,
+        status: 'active',
+      },
+      error: null,
+    });
+    createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    const loaded = await loadProgramForPage('peer-recovery');
+
+    expect(loaded?.program.slug).toBe('peer-recovery-specialist');
+  });
+
+  it('resolves the nail and hvac-tech aliases to their canonical programs', async () => {
+    const query = programQuery({
+      data: {
+        slug: 'nail-technician-apprenticeship',
+        title: 'Nail Technician Apprenticeship',
+        short_description: 'Nail technician training.',
+        description: 'Nail technician training.',
+        category: 'Beauty',
+        credential: null,
+        duration_weeks: null,
+        image_url: null,
+        published: true,
+        is_active: true,
+        status: 'active',
+      },
+      error: null,
+    });
+    createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    await expect(loadProgramForPage('nail')).resolves.toMatchObject({
+      program: { slug: 'nail-technician-apprenticeship' },
+    });
+
+    const hvacQuery = programQuery({
+      data: {
+        slug: 'hvac-technician',
+        title: 'HVAC Technician',
+        short_description: 'HVAC technician training.',
+        description: 'HVAC technician training.',
+        category: 'Skilled Trades',
+        credential: null,
+        duration_weeks: null,
+        image_url: null,
+        published: true,
+        is_active: true,
+        status: 'active',
+      },
+      error: null,
+    });
+    createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(hvacQuery) });
+
+    await expect(loadProgramForPage('hvac-tech')).resolves.toMatchObject({
+      program: { slug: 'hvac-technician' },
+    });
+  });
+
+  it('resolves aliases through the static outage fallback', async () => {
+    createPublicClient.mockReturnValue(null);
+
+    const loaded = await loadProgramForPage('nail');
+
+    expect(loaded?.program.slug).toBe('nail-technician-apprenticeship');
+    expect(loaded?.synthesized).toBe(false);
+  });
+
+  it('still returns null for an unknown slug with no alias', async () => {
+    const query = programQuery({ data: null, error: null });
+    createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    await expect(loadProgramForPage('not-a-real-program')).resolves.toBeNull();
+  });
+
   it('keeps a confirmed missing publication unavailable', async () => {
     const query = programQuery({ data: null, error: null });
     createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });

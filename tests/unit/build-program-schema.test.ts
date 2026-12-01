@@ -47,6 +47,20 @@ describe('single program page renderer', () => {
     expect(page).toContain('ProgramDetailPage');
   });
 
+  it('[program]/page.tsx renders an alias in place instead of redirecting', () => {
+    const page = readFileSync(join(process.cwd(), 'apps/marketing/app/programs/[program]/page.tsx'), 'utf8');
+    expect(page).not.toContain('permanentRedirect');
+    expect(page).toContain('loadProgramForPage');
+    expect(page).toContain('ProgramDetailPage');
+  });
+
+  it('[program]/page.tsx canonicalizes metadata to the resolved slug', () => {
+    const page = readFileSync(join(process.cwd(), 'apps/marketing/app/programs/[program]/page.tsx'), 'utf8');
+    expect(page).toContain('loadProgramMetadataSource');
+    expect(page).not.toContain('/programs/${program}');
+    expect(page).toContain('/programs/${source.slug}');
+  });
+
   it('cf-programs.ts is removed', () => {
     const exists = require('node:fs').existsSync(join(process.cwd(), 'lib/programs/cf-programs.ts'));
     expect(exists).toBe(false);

@@ -36,4 +36,12 @@ describe('program payment application handoff contract', () => {
     expect(calculator).toContain('Your selected path:');
     expect(calculator).toContain('BNPL appears only when an enabled provider');
   });
+
+  it('lets the shopper retry when payment options fail to load', () => {
+    const calculator = source('components/programs/PaymentPlanCalculator.tsx');
+
+    // The error state renders a retry button wired to the re-callable pricing fetch.
+    expect(calculator).toContain('Try again');
+    expect(calculator).toContain('onClick={loadPricing}');
+  });
 });

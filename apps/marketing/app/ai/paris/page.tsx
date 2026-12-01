@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { SEO } from '@/components/SEO';
+import ParisChat from '@/components/paris/ParisChat';
 
 export const metadata: Metadata = {
   title: 'PARIS AI | Your Workforce AI Advisor',
@@ -133,17 +134,7 @@ export default function PARISPage() {
                   <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                   <span className="ml-2 text-sm text-slate-400">PARIS AI Chat</span>
                 </div>
-                <div className="space-y-4">
-                  <div className="bg-purple-600/30 rounded-lg p-4 text-sm">
-                    <p>Hi! I'm PARIS, your AI workforce advisor. What career path interests you?</p>
-                  </div>
-                  <div className="bg-blue-600/30 rounded-lg p-4 text-sm ml-8">
-                    <p>I'm interested in healthcare but unsure which program is right for me.</p>
-                  </div>
-                  <div className="bg-purple-600/30 rounded-lg p-4 text-sm">
-                    <p>Based on your goals, I'd recommend exploring our Medical Assistant or CNA programs. Would you like me to check your funding eligibility?</p>
-                  </div>
-                </div>
+                <ParisChat surface="public" />
               </div>
             </div>
           </div>

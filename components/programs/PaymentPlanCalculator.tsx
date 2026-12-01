@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CreditCard, Loader2, Tag } from 'lucide-react';
 import ProgramDepositCalculator from './ProgramDepositCalculator';
 import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
@@ -38,8 +38,12 @@ export default function PaymentPlanCalculator({
   const [downPayment, setDownPayment] = useState('600');
   const [checkoutLoading, setCheckoutLoading] = useState<'full' | 'installments' | null>(null);
 
-  useEffect(() => {
+  const pricingControllerRef = useRef<AbortController | null>(null);
+
+  const loadPricing = useCallback(() => {
+    pricingControllerRef.current?.abort();
     const controller = new AbortController();
+    pricingControllerRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 10000);
 
     setLoading(true);
@@ -72,12 +76,15 @@ export default function PaymentPlanCalculator({
         window.clearTimeout(timeout);
         setLoading(false);
       });
+  }, [programSlug]);
+
+  useEffect(() => {
+    loadPricing();
 
     return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
+      pricingControllerRef.current?.abort();
     };
-  }, [programSlug]);
+  }, [loadPricing]);
 
   function continueToEnrollment(paymentPlan: 'full' | 'installments') {
     if (pricing && paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
@@ -106,6 +113,13 @@ export default function PaymentPlanCalculator({
         <div>
           <p className="font-bold">Payment options are temporarily unavailable.</p>
           <p className="mt-1 text-sm">{error || 'Contact admissions for current self-pay terms.'}</p>
+          <button
+            type="button"
+            onClick={loadPricing}
+            className="mt-3 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-700"
+          >
+            Try again
+          </button>
         </div>
       </div>
     );

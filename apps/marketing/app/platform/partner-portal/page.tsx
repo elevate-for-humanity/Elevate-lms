@@ -54,6 +54,12 @@ export default async function PartnerPortalPage() {
             >
               View Programs
             </Link>
+            <Link
+              href="https://app.elevateforhumanity.org/login"
+              className="bg-white hover:bg-gray-100 text-brand-blue-600 px-8 py-4 rounded-lg text-lg font-semibold transition-colors"
+            >
+              Partner Sign In
+            </Link>
           </div>
         </div>
       </section>

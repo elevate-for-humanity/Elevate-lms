@@ -96,6 +96,17 @@ export default function PlatformPricingPage() {
         </div>
       </section>
 
+      {/* Product-line label */}
+      <div className="max-w-6xl mx-auto px-4 pt-10">
+        <p className="text-center text-slate-700">
+          The hosted workforce-management platform subscription, priced by number of users.
+          Licensing the platform for your organization instead?{' '}
+          <Link href="/license/pricing" className="font-bold text-blue-700 underline hover:text-blue-900">
+            See License Pricing
+          </Link>
+        </p>
+      </div>
+
       {/* Plans */}
       <section className="py-16 px-4">
         <div className="max-w-6xl mx-auto">

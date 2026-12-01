@@ -123,6 +123,12 @@ export default function TuitionPage() {
           </p>
           <div className="flex flex-wrap justify-center gap-3 mt-6">
             <Link
+              href="/pricing"
+              className="bg-brand-red-600 text-white px-6 py-3 rounded-lg font-bold"
+            >
+              See the full tuition list
+            </Link>
+            <Link
               href="/programs"
               className="bg-slate-950 text-white px-6 py-3 rounded-lg font-bold"
             >

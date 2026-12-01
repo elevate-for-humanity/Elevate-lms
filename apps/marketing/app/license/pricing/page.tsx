@@ -69,7 +69,17 @@ export default async function PricingPage() {
           <p className="text-xl text-blue-100 max-w-2xl mx-auto">Choose the license that fits your organization's needs. All plans include core platform features and support.</p>
         </div>
       </section>
-      
+
+      <div className="max-w-7xl mx-auto px-4 pt-10">
+        <p className="text-center text-slate-700">
+          Monthly platform licensing for training organizations, priced by number of students.
+          Looking for the hosted platform subscription instead?{' '}
+          <Link href="/platform/pricing" className="font-bold text-brand-blue-700 underline hover:text-brand-blue-900">
+            See Platform Pricing
+          </Link>
+        </p>
+      </div>
+
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4">
           <div className="grid md:grid-cols-3 gap-8 mb-16">

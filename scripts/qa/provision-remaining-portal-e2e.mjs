@@ -205,6 +205,10 @@ async function provision() {
         const prefix = envNames[user.kind];
         lines.push(`E2E_${prefix}_EMAIL=${user.email}`);
         lines.push(`E2E_${prefix}_PASSWORD=${user.password}`);
+        if (prefix === 'ADMIN') {
+          lines.push(`TEST_ADMIN_EMAIL=${user.email}`);
+          lines.push(`TEST_ADMIN_PASSWORD=${user.password}`);
+        }
         console.log(`::add-mask::${user.password}`);
       }
       await writeFile(process.env.GITHUB_ENV, `${lines.join('\n')}\n`, { flag: 'a' });

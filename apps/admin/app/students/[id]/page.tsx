@@ -18,6 +18,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import EnrollmentVoucherPanel from '@/components/admin/EnrollmentVoucherPanel';
 import { logger } from '@/lib/logger';
 import { OpenLearnerPortalButton } from '@/components/admin/students/OpenLearnerPortalButton';
+import { StudentStatusControls } from '@/components/admin/students/StudentStatusControls';
 import { LessonProgressManager, type ManagedCourse } from './LessonProgressManager';
 
 export const dynamic = 'force-dynamic';
@@ -77,7 +78,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const { data: student } = await db
     .from('profiles')
     .select(
-      'id,full_name,first_name,last_name,email,phone,address,city,state,zip,created_at,enrollment_status,funding_source,student_number,date_of_birth,emergency_contact_name,emergency_contact_phone,last_login_at,last_sign_in_at,role,onboarding_completed',
+      'id,full_name,first_name,last_name,email,phone,address,city,state,zip,created_at,enrollment_status,funding_source,student_number,date_of_birth,emergency_contact_name,emergency_contact_phone,last_login_at,last_sign_in_at,role,onboarding_completed,status,suspended,is_active',
     )
     .eq('id', id)
     .maybeSingle();
@@ -292,6 +293,15 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
               <Mail className="h-4 w-4" />
               Email
             </a>
+          )}
+          {['admin', 'super_admin'].includes(adminProfile?.role ?? '') && (
+            <StudentStatusControls
+              userId={student.id}
+              studentName={name}
+              status={student.status}
+              suspended={student.suspended}
+              isActive={student.is_active}
+            />
           )}
         </div>
       </section>

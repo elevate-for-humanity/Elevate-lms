@@ -15,6 +15,15 @@ export const reviewedMigrations = Object.freeze([
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
+// One-time repair for the 581 production migration versions that were applied
+// out-of-band (audit #585, Nov 30 2026) and have no file in the repo and no
+// Management API history row. `supabase migration repair --status reverted`
+// removes only those bookkeeping rows; it drops no schema objects. Triggered
+// only when MIGRATION_CONFIRM is exactly REPAIR_MISSING_581, via the existing
+// supabase-migrations.yml dispatch (scope reviewed-2912, apply false). The
+// version list is the CLI's own repair suggestion from audit run #585.
+export const repairConfirm = 'REPAIR_MISSING_581';
+const repairVersionsFile = 'repair-versions-20261130.txt';
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
 export const stateQuery = `select jsonb_build_object(
@@ -145,6 +154,7 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
   // Only these fixed operation names can be emitted; never echo argv.
   const operation = args[0] === 'link' ? 'link' :
     args[0] === 'migration' && args[1] === 'fetch' ? 'migration_fetch' :
+    args[0] === 'migration' && args[1] === 'repair' ? 'migration_repair' :
     args[0] === 'db' && args[1] === 'push' ? 'db_push' : 'unknown';
   let result;
   try {
@@ -246,8 +256,32 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     await rm(temporary,{recursive:true,force:true});
   }
 }
+export async function runMigrationRepair({ env = process.env, root = process.cwd(),
+  readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+  runCLI = runReviewedCLI,
+} = {}) {
+  validateReviewedIdentity(env,readHead());
+  if (env.MIGRATION_CONFIRM !== repairConfirm) throw Error('REVIEWED_MIGRATION_REPAIR_CONFIRM_REQUIRED');
+  const raw = await readFile(join(root,'scripts','supabase',repairVersionsFile),'utf8');
+  const versions = raw.split('\n').map(version => version.trim()).filter(Boolean);
+  if (!versions.length) throw Error('REVIEWED_MIGRATION_REPAIR_VERSIONS_EMPTY');
+  if (versions.some(version => !/^\d{14,17}$/.test(version))) throw Error('REVIEWED_MIGRATION_REPAIR_VERSIONS_INVALID');
+  if (new Set(versions).size !== versions.length) throw Error('REVIEWED_MIGRATION_REPAIR_VERSIONS_DUPLICATE');
+  const temporary = await mkdtemp(join(tmpdir(),'efh-repair-migrations-'));
+  const cli = args => runCLI([...args,'--workdir',temporary,'--yes'],{env});
+  try {
+    await mkdir(join(temporary,'supabase','migrations'),{recursive:true});
+    await writeFile(join(temporary,'supabase','config.toml'),`project_id = "${productionProject}"\n`);
+    await cli(['link','--project-ref',productionProject]);
+    await cli(['migration','repair','--status','reverted',...versions]);
+    return {scope:'repair-missing-581',commit:env.GITHUB_SHA,mode:'repair',repaired:versions.length};
+  } finally {
+    await rm(temporary,{recursive:true,force:true});
+  }
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
+  const run = process.env.MIGRATION_CONFIRM === repairConfirm ? runMigrationRepair : runReviewedMigrations;
+  run().then(result=>console.log(JSON.stringify(result))).catch(error=>{
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }

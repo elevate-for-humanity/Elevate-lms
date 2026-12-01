@@ -11,6 +11,9 @@ let heartbeatCount: number;
 let disconnectPatches: number;
 
 beforeEach(() => {
+  // Exercise the automatic receiver as a phone, not the default desktop jsdom.
+  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query === '(pointer: coarse)' })));
+  localStorage.removeItem('elevate-phone-desktop-auto-ring');
   mock.handlers = {}; mock.create.mockReset();
   heartbeatCount = 0; disconnectPatches = 0;
   heartbeatReply = () => Response.json({});

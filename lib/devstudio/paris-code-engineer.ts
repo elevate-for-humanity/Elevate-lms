@@ -376,8 +376,11 @@ function parseAction(value: Record<string, unknown>): AgentAction {
   }
   if (type === 'create') {
     const path = normalizePath(value.path);
-    const content = String(value.content ?? '');
-    if (!path) throw new Error('Engineering create requires path.');
+    const content = value.content;
+    // Reject malformed planner data before any GitHub write or UTF-8 encoding.
+    // Coercion can commit "[object Object]" or silently replace lone surrogates.
+    if (!path || typeof content !== 'string' || !content.trim() || /[\uD800-\uDFFF]/u.test(content))
+      throw new Error('Engineering create requires path and nonempty, valid Unicode source text.');
     return {
       type,
       path,

@@ -1,4 +1,5 @@
 import 'server-only';
+import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
 import { loadBillingProviderConfig } from '@/lib/billing/config';
 import { loadQuickBooksConfig, quickBooksRequest } from '@/lib/integrations/quickbooks-client';
 
@@ -21,7 +22,7 @@ export async function getMarketplaceBillingReadiness(db: any) {
     ) {
       return { ...base, provider, ready: false, status: 'not_configured' };
     }
-    if (!(process.env.QB_WEBHOOK_VERIFIER_TOKEN?.trim() || process.env.QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN?.trim()))
+    if (!getQuickBooksWebhookVerifier())
       return { ...base, provider, ready: false, status: 'webhook_not_configured' };
     await quickBooksRequest(db, config, `companyinfo/${config.realmId}`);
     return { ...base, provider, ready: true, status: 'connected' };

@@ -1,5 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+export function getQuickBooksWebhookVerifier(env: NodeJS.ProcessEnv = process.env): string {
+  return env.QB_WEBHOOK_VERIFIER_TOKEN?.trim() || env.QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN?.trim() || '';
+}
+
 export function verifyQuickBooksWebhook(rawBody: string, signature: string | null, verifier: string): boolean {
   if (!signature || !verifier) return false;
   const expected = createHmac('sha256', verifier).update(rawBody, 'utf8').digest('base64');

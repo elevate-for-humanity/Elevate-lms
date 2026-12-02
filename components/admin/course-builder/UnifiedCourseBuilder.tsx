@@ -140,11 +140,13 @@ async function startUltimateCourse(input: {
 
 export default function UnifiedCourseBuilder({
   initialCourseId = '',
+  initialProgramId = '',
   initialTab = 'ultimate',
   embedded = false,
   syncLocationWithUrl = !embedded,
 }: {
   initialCourseId?: string;
+  initialProgramId?: string;
   initialTab?: Tab;
   embedded?: boolean;
   initialBrowserTarget?: string;
@@ -374,6 +376,7 @@ export default function UnifiedCourseBuilder({
           <CourseCatalog
             courses={courses}
             programs={programs}
+            initialProgramId={initialProgramId}
             loading={inventoryLoading}
             inventoryError={inventoryError}
             programError={programError}
@@ -522,6 +525,7 @@ export function CourseIntegrityChecks({ onOpen }: { onOpen: (id: string) => void
 function CourseCatalog({
   courses,
   programs,
+  initialProgramId,
   loading,
   inventoryError,
   programError,
@@ -531,6 +535,7 @@ function CourseCatalog({
 }: {
   courses: CourseRow[];
   programs: ProgramRow[];
+  initialProgramId: string;
   loading: boolean;
   inventoryError: string;
   programError: string;
@@ -626,7 +631,7 @@ function CourseCatalog({
             )}
           </div>
         </section>
-        <CreateCoursePanel programs={programs} onCreated={onCreated} />
+        <CreateCoursePanel programs={programs} initialProgramId={initialProgramId} onCreated={onCreated} />
       </div>
     </>
   );
@@ -634,11 +639,16 @@ function CourseCatalog({
 
 function CreateCoursePanel({
   programs,
+  initialProgramId,
   onCreated,
 }: {
   programs: ProgramRow[];
+  initialProgramId: string;
   onCreated: (id: string) => void | Promise<void>;
 }) {
+  const initialBuildProgram = programs.find(
+    (program) => program.id === initialProgramId && program.is_active !== false && program.status !== 'archived',
+  )?.id ?? '';
   const [syllabus, setSyllabus] = useState('');
   const [syllabusPlan, setSyllabusPlan] = useState<SyllabusPlan | null>(null);
   const [syllabusBusy, setSyllabusBusy] = useState(false);
@@ -857,9 +867,10 @@ function CreateCoursePanel({
         className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
       />
       <select
+        key={initialBuildProgram}
         name="programId"
         required
-        defaultValue=""
+        defaultValue={initialBuildProgram}
         aria-label="Canonical program"
         className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
       >

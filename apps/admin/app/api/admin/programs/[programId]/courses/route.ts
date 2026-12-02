@@ -10,6 +10,7 @@ import { apiRequireAdmin } from '@/lib/admin/guards';
 import { z } from 'zod';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
+import { loadProgramCourseLinks } from '@/lib/admin/program-course-links';
 import { mapCourseRow, type RawCourseRow } from '@/lib/domain';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 
@@ -34,32 +35,17 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const db = await requireAdminClient();
-  const { data, error } = await db
-    .from('program_courses')
-    .select(
-      `
-      id, order_index, is_required,
-      course:courses(id, title, slug, status, short_description)
-    `,
-    )
-    .eq('program_id', programId)
-    .order('order_index');
-
-  if (error) {
+  try {
+    const links = await loadProgramCourseLinks(db, programId);
+    const items = links.map((link) => ({
+      ...link,
+      course: link.course ? mapCourseRow(link.course as unknown as RawCourseRow) : null,
+    }));
+    return NextResponse.json({ items });
+  } catch (error) {
     logger.error('GET program courses error', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-
-  const items = (data ?? []).map((row) => {
-    const rawCourse = Array.isArray(row.course) ? row.course[0] : row.course;
-    return {
-      id: row.id,
-      order_index: row.order_index,
-      is_required: row.is_required,
-      course: rawCourse ? mapCourseRow(rawCourse as unknown as RawCourseRow) : null,
-    };
-  });
-  return NextResponse.json({ items });
 }
 
 export async function POST(

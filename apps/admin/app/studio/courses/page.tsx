@@ -22,7 +22,7 @@ function isCourseBuilderTab(value: string | undefined): value is CourseBuilderTa
 export default async function StudioCoursesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ courseId?: string; tab?: string }>;
+  searchParams: Promise<{ courseId?: string; programId?: string; tab?: string }>;
 }) {
   await requireRole(['super_admin', 'admin']);
   const params = await searchParams;
@@ -44,7 +44,7 @@ export default async function StudioCoursesPage({
         </div>
       </header>
       <section className="min-h-0 flex-1">
-        <CourseProductionWorkspace initialCourseId={params.courseId?.trim() || ''} initialTab={initialTab} />
+        <CourseProductionWorkspace initialCourseId={params.courseId?.trim() || ''} initialProgramId={params.programId?.trim() || ''} initialTab={initialTab} />
       </section>
     </main>
   );

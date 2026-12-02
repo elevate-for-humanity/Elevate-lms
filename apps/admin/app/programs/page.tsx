@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
+import { getLmsUrl, getPublicSiteUrl } from '@/lib/utils/siteUrl';
 import { ProgramsTable } from './programs-table';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
@@ -23,17 +24,47 @@ export default async function ProgramsPage() {
     { count: activePrograms, error: activeError },
     { count: featuredPrograms, error: featuredError },
     { data: courseRows, error: coursesError },
+    { data: courseLinks, error: linksError },
   ] = await Promise.all([
     supabase.from('programs').select('*').order('title', { ascending: true }),
     supabase.from('programs').select('*', { count: 'exact', head: true }),
     supabase.from('programs').select('*', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('programs').select('*', { count: 'exact', head: true }).eq('featured', true),
-    supabase.from('courses').select('id, program_id').not('program_id', 'is', null),
+    supabase
+      .from('courses')
+      .select('id, program_id, status, updated_at, course_modules!course_modules_course_id_fkey(count)')
+      .in('status', ['published', 'draft'])
+      .order('updated_at', { ascending: false, nullsFirst: false })
+      .order('id'),
+    supabase.from('program_courses').select('program_id, course_id'),
   ]);
 
-  const programCourseMap: Record<string, string> = {};
-  for (const c of courseRows ?? []) {
-    if (c.program_id && !programCourseMap[c.program_id]) programCourseMap[c.program_id] = c.id;
+  const curriculumUnavailable = Boolean(coursesError || linksError);
+  const curriculumByProgram: Record<string, {
+    moduleCount: number;
+    builderCourseId?: string;
+    publishedCourseId?: string;
+  }> = {};
+
+  if (!curriculumUnavailable) {
+    const programIdsByCourse = new Map<string, Set<string>>();
+    for (const link of courseLinks ?? []) {
+      if (!link.program_id || !link.course_id) continue;
+      const programIds = programIdsByCourse.get(link.course_id) ?? new Set<string>();
+      programIds.add(link.program_id);
+      programIdsByCourse.set(link.course_id, programIds);
+    }
+
+    for (const course of courseRows ?? []) {
+      const programIds = programIdsByCourse.get(course.id) ?? new Set<string>();
+      if (course.program_id) programIds.add(course.program_id);
+      for (const programId of programIds) {
+        const curriculum = (curriculumByProgram[programId] ??= { moduleCount: 0 });
+        curriculum.moduleCount += course.course_modules[0]?.count ?? 0;
+        curriculum.builderCourseId ??= course.id;
+        if (course.status === 'published') curriculum.publishedCourseId ??= course.id;
+      }
+    }
   }
 
   return (
@@ -120,15 +151,21 @@ export default async function ProgramsPage() {
           </span>
         </Link>
 
-        {coursesError && (
+        {curriculumUnavailable && (
           <p role="status" className="mb-4 text-sm text-amber-800">
-            Course links are temporarily unavailable.
+            LMS module counts and course links are temporarily unavailable.
           </p>
         )}
         {programsError ? (
           <p role="alert">Programs could not be loaded. Refresh to try again.</p>
         ) : (
-          <ProgramsTable programs={programs ?? []} programCourseMap={programCourseMap} />
+          <ProgramsTable
+            programs={programs ?? []}
+            curriculumByProgram={curriculumByProgram}
+            curriculumUnavailable={curriculumUnavailable}
+            lmsUrl={getLmsUrl()}
+            publicSiteUrl={getPublicSiteUrl()}
+          />
         )}
 
         <div className="mt-8 border-t border-slate-100 pt-6">

@@ -176,9 +176,6 @@ export default function UnifiedCourseBuilder({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [courses, setCourses] = useState<CourseRow[]>([]);
   const [programs, setPrograms] = useState<ProgramRow[]>([]);
-  const initialBuildProgram = programs.find(
-    (program) => program.id === initialProgramId && program.is_active !== false && program.status !== 'archived',
-  )?.id ?? '';
   const [courseId, setCourseId] = useState(initialCourseId);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState('');
@@ -379,6 +376,7 @@ export default function UnifiedCourseBuilder({
           <CourseCatalog
             courses={courses}
             programs={programs}
+            initialProgramId={initialProgramId}
             loading={inventoryLoading}
             inventoryError={inventoryError}
             programError={programError}
@@ -527,6 +525,7 @@ export function CourseIntegrityChecks({ onOpen }: { onOpen: (id: string) => void
 function CourseCatalog({
   courses,
   programs,
+  initialProgramId,
   loading,
   inventoryError,
   programError,
@@ -536,6 +535,7 @@ function CourseCatalog({
 }: {
   courses: CourseRow[];
   programs: ProgramRow[];
+  initialProgramId: string;
   loading: boolean;
   inventoryError: string;
   programError: string;
@@ -631,7 +631,7 @@ function CourseCatalog({
             )}
           </div>
         </section>
-        <CreateCoursePanel programs={programs} onCreated={onCreated} />
+        <CreateCoursePanel programs={programs} initialProgramId={initialProgramId} onCreated={onCreated} />
       </div>
     </>
   );
@@ -639,11 +639,16 @@ function CourseCatalog({
 
 function CreateCoursePanel({
   programs,
+  initialProgramId,
   onCreated,
 }: {
   programs: ProgramRow[];
+  initialProgramId: string;
   onCreated: (id: string) => void | Promise<void>;
 }) {
+  const initialBuildProgram = programs.find(
+    (program) => program.id === initialProgramId && program.is_active !== false && program.status !== 'archived',
+  )?.id ?? '';
   const [syllabus, setSyllabus] = useState('');
   const [syllabusPlan, setSyllabusPlan] = useState<SyllabusPlan | null>(null);
   const [syllabusBusy, setSyllabusBusy] = useState(false);

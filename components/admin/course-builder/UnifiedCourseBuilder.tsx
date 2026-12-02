@@ -140,11 +140,13 @@ async function startUltimateCourse(input: {
 
 export default function UnifiedCourseBuilder({
   initialCourseId = '',
+  initialProgramId = '',
   initialTab = 'ultimate',
   embedded = false,
   syncLocationWithUrl = !embedded,
 }: {
   initialCourseId?: string;
+  initialProgramId?: string;
   initialTab?: Tab;
   embedded?: boolean;
   initialBrowserTarget?: string;
@@ -174,6 +176,9 @@ export default function UnifiedCourseBuilder({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [courses, setCourses] = useState<CourseRow[]>([]);
   const [programs, setPrograms] = useState<ProgramRow[]>([]);
+  const initialBuildProgram = programs.find(
+    (program) => program.id === initialProgramId && program.is_active !== false && program.status !== 'archived',
+  )?.id ?? '';
   const [courseId, setCourseId] = useState(initialCourseId);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState('');
@@ -857,9 +862,10 @@ function CreateCoursePanel({
         className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
       />
       <select
+        key={initialBuildProgram}
         name="programId"
         required
-        defaultValue=""
+        defaultValue={initialBuildProgram}
         aria-label="Canonical program"
         className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
       >

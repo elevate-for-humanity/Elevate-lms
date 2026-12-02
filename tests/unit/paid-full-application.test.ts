@@ -78,6 +78,15 @@ describe('paid full application gate', () => {
     expect(fixture.writes[1]).toMatchObject({ table: 'program_enrollments', filters: { id: 'e', student_id: 'u' }, value: { status: 'active' } });
     expect(fixture.writes[2]).toMatchObject({ table: 'applications', filters: { id: 'original-application' }, value: { enrollment_id: 'e', payment_status: 'paid', status: 'enrolled' } });
   });
+
+  it('stores tuition summary from the paid invoice snapshot instead of requiring recurring billing after full payment', async () => {
+    fixture.rows.billing_invoices.total_cents = 498000;
+    fixture.rows.billing_invoices.fulfillment_payload.total_tuition_cents = 498000;
+    const proof = await verifyPaidApplication('nail-technician-apprenticeship', 'i');
+    await activatePaidApplication(proof!, 'original-application');
+    expect(fixture.writes.find(write => write.table === 'program_enrollments').value)
+      .toMatchObject({ total_program_fee: 4980, amount_paid: 4980, balance_remaining: 0 });
+  });
 });
 describe('standard deposit and validated promotional deposit', () => {
   it('uses $600 for apprenticeships and never $350', () => {

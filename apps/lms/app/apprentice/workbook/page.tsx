@@ -7,6 +7,7 @@ import {resolvePortalPreviewSubject} from '@/lib/admin/portal-preview';
 import {resolveApprenticeshipRuntimeContext} from '@/lib/apprenticeship/runtime-context';
 import {loadMyDigitalWorkbook,loadMyDigitalWorkbooks} from '@/lib/lms/digital-workbooks';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
+import {resolveTheoryClockApplies} from '@/lib/lms/theory-clock-scope';
 
 export const metadata: Metadata = {
   title: 'My Workbook | Apprentice Portal',
@@ -35,7 +36,11 @@ export default async function ApprenticeWorkbookPage() {
   const selected=assigned??(available.workbooks.length===1?available.workbooks[0]:null);
   if(selected) {
     const workbook=await loadMyDigitalWorkbook(selected.slug);
-    if(workbook)return <DigitalWorkbook key={workbook.accountId+':'+workbook.workbook.id} {...workbook}/>;
+    if(workbook){
+      const courseIds=[...new Set(workbook.sections.map((section)=>section.course_id).filter(Boolean) as string[])];
+      const theoryClockApplies=await resolveTheoryClockApplies(admin,subject.userId,courseIds);
+      return <DigitalWorkbook key={workbook.accountId+':'+workbook.workbook.id} {...workbook} showTimeclock={theoryClockApplies}/>;
+    }
   }
   return <main className="mx-auto max-w-3xl px-4 py-10 text-slate-900">
     <h1 className="text-3xl font-bold">My Workbook</h1>

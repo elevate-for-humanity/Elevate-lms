@@ -122,7 +122,7 @@ export function SectionEditor({
             showTimeclock &&
             !readOnly &&
             section.course_id &&
-            section.course_id !== 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201' &&
+            section.course_id !== HVAC_COURSE_ID &&
             section.lesson_id ? (
               <TheoryTimeclock courseId={section.course_id} lessonId={section.lesson_id} />
             ) : null}
@@ -130,7 +130,7 @@ export function SectionEditor({
             showTimeclock &&
             readOnly &&
             section.course_id &&
-            section.course_id !== 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201' ? (
+            section.course_id !== HVAC_COURSE_ID ? (
               <p className="my-4 rounded-xl border border-amber-300 bg-amber-50 p-4 font-bold text-amber-950">
                 Theory Timeclock is available for this section in the learner's own account.
                 Clocking and saving are disabled in admin preview.
@@ -241,7 +241,7 @@ export function SectionEditor({
                   <WorkbookTeaching slug={workbookSlug} number={section.section_number} />
                 ) : null}
                 {!hidden &&
-                section.course_id === 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201' &&
+                section.course_id === HVAC_COURSE_ID &&
                 [5, 12].includes(section.section_number) ? (
                   <HvacSystemLab />
                 ) : null}
@@ -414,6 +414,7 @@ export default function DigitalWorkbook({
   readOnly,
   accountId,
   pdfUrl,
+  showTimeclock = true,
 }: {
   workbook: Workbook;
   sections: WorkbookSection[];
@@ -421,6 +422,11 @@ export default function DigitalWorkbook({
   readOnly: boolean;
   accountId: string;
   pdfUrl?: string | null;
+  // Server-resolved Theory Timeclock scope for the viewing learner
+  // (dashboard scoping fix, 2026-12-02): pages pass false for learners
+  // the theory clock does not track, so they are never shown a clock-in
+  // inside their workbook.
+  showTimeclock?: boolean;
 }) {
   // Always start with the first workbook lesson when entering from a dashboard.
   // Existing writing is preserved, but a saved browser slide position must never
@@ -570,6 +576,7 @@ export default function DigitalWorkbook({
                 hidden={section.id !== active}
                 readOnly={readOnly}
                 accountId={accountId}
+                showTimeclock={showTimeclock}
                 onReviewSaved={reviewSaved}
                 sectionPicker={null}
               />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, RefreshCw, AlertTriangle, ArrowRight, CheckCircle, XCircle } from 'lucide-react';
+import { ShieldCheck, RefreshCw, ArrowRight, CheckCircle } from 'lucide-react';
 
 interface ProgramRow {
   id: string;
@@ -19,7 +19,8 @@ interface ProgramRow {
 }
 
 const FAILING_CHECK_LABELS: Record<string, string> = {
-  no_lessons: 'No lessons',
+  no_lessons: 'No published LMS lessons',
+  no_scorm_package: 'No published SCORM package',
   no_modules: 'No modules',
   no_course_row: 'No course row',
   no_completion_rule: 'No completion rule',
@@ -53,10 +54,21 @@ export default function ProgramIntegrityPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/program-integrity?limit=100&min=0');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setPrograms(data.programs || []);
+      const rows: ProgramRow[] = [];
+      let total: number;
+      do {
+        const res = await fetch(`/api/admin/program-integrity?limit=100&offset=${rows.length}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) throw new Error('Could not load program integrity data');
+        const data: { programs: ProgramRow[]; total: number } = await res.json();
+        total = data.total;
+        if (data.programs.length === 0 && rows.length < total) {
+          throw new Error('Program catalog changed during refresh. Please retry.');
+        }
+        rows.push(...data.programs);
+      } while (rows.length < total);
+      setPrograms(rows);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load');
     } finally {
@@ -147,11 +159,11 @@ export default function ProgramIntegrityPage() {
       )}
 
       {/* Program List */}
-      {!loading && (
+      {!loading && !error && (
         <div className="bg-white rounded-xl border">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-slate-500">
-              {filter === 'good' ? 'No programs with perfect scores yet' : 'No programs in this category'}
+              {filter === 'good' ? 'No healthy programs' : 'No programs in this category'}
             </div>
           ) : (
             <table className="w-full">
@@ -177,16 +189,11 @@ export default function ProgramIntegrityPage() {
                         </span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
-                          {p.failing_checks.slice(0, 3).map(check => (
+                          {p.failing_checks.map(check => (
                             <span key={check} className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">
                               {FAILING_CHECK_LABELS[check] || check}
                             </span>
                           ))}
-                          {p.failing_checks.length > 3 && (
-                            <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                              +{p.failing_checks.length - 3}
-                            </span>
-                          )}
                         </div>
                       )}
                     </td>

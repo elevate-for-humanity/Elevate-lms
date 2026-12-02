@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, RefreshCw, AlertTriangle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, RefreshCw, ArrowRight } from 'lucide-react';
 
 interface ProgramRow {
   id: string;
@@ -20,13 +20,12 @@ interface ProgramRow {
 
 interface ApiResponse {
   programs: ProgramRow[];
-  pending_migration?: boolean;
-  source?: 'view' | 'fallback';
-  fallback_reason?: string;
+  total: number;
 }
 
 const FAILING_CHECK_LABELS: Record<string, string> = {
-  no_lessons: 'No lessons',
+  no_lessons: 'No published LMS lessons',
+  no_scorm_package: 'No published SCORM package',
   no_modules: 'No modules',
   no_course_row: 'No course row',
   no_completion_rule: 'No completion rule',
@@ -37,12 +36,6 @@ const FAILING_CHECK_LABELS: Record<string, string> = {
   no_enrollments: 'No enrollments',
   no_description: 'No description',
 };
-
-function scoreColor(score: number): string {
-  if (score >= 80) return 'text-brand-green-600 bg-brand-green-50';
-  if (score >= 60) return 'text-amber-600 bg-amber-50';
-  return 'text-red-600 bg-red-50';
-}
 
 function scoreBadge(score: number): string {
   if (score >= 80) return 'bg-brand-green-100 text-brand-green-700';
@@ -60,8 +53,7 @@ export function ProgramIntegrityPanel() {
     setLoading(true);
     setError(null);
     try {
-      // Fetch programs with score < 100 (anything with at least one failing check)
-      const res = await fetch('/api/admin/program-integrity?limit=12&min=60', {
+      const res = await fetch('/api/admin/program-integrity?limit=12&maxScore=59', {
         cache: 'no-store',
         credentials: 'same-origin',
       });
@@ -79,8 +71,7 @@ export function ProgramIntegrityPanel() {
   }, [fetchData]);
 
   const programs = data?.programs ?? [];
-  const critical = programs.filter((p) => p.integrity_score < 60);
-  const warning = programs.filter((p) => p.integrity_score >= 60 && p.integrity_score < 80);
+  const criticalCount = data?.total ?? programs.length;
   const visible = showAll ? programs : programs.slice(0, 8);
 
   return (
@@ -91,14 +82,9 @@ export function ProgramIntegrityPanel() {
           <h2 className="font-bold text-slate-900">Program Integrity</h2>
           {!loading && data && (
             <div className="flex items-center gap-1.5 ml-1">
-              {critical.length > 0 && (
+              {criticalCount > 0 && (
                 <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700">
-                  {critical.length} critical
-                </span>
-              )}
-              {warning.length > 0 && (
-                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                  {warning.length} warning
+                  {criticalCount} critical
                 </span>
               )}
             </div>
@@ -114,26 +100,13 @@ export function ProgramIntegrityPanel() {
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <Link
-            href="/programs"
+            href="/dashboard/program-integrity"
             className="min-h-11 text-xs font-semibold text-brand-blue-600 hover:underline flex items-center gap-1"
           >
             All programs <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
       </div>
-
-      {data?.source === 'fallback' && (
-        <div className="border-b border-amber-100 bg-amber-50 px-6 py-3 flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-semibold text-amber-900">Live fallback audit active</p>
-            <p className="text-xs text-amber-800 mt-0.5">
-              The database view is not available, so the dashboard computed integrity from live
-              program, module, lesson, enrollment, certificate, and completion-rule tables.
-            </p>
-          </div>
-        </div>
-      )}
 
       {error ? (
         <div className="px-6 py-4 text-sm text-red-600">{error}</div>
@@ -147,7 +120,7 @@ export function ProgramIntegrityPanel() {
           ))}
         </div>
       ) : programs.length === 0 ? (
-        <div className="px-6 py-5 text-sm text-slate-500">All programs pass integrity checks.</div>
+        <div className="px-6 py-5 text-sm text-slate-500">No critical program integrity issues.</div>
       ) : (
         <>
           <div className="divide-y divide-slate-100">
@@ -200,7 +173,7 @@ export function ProgramIntegrityPanel() {
                 onClick={() => setShowAll((v) => !v)}
                 className="min-h-11 text-xs font-semibold text-brand-blue-600 hover:underline"
               >
-                {showAll ? 'Show less' : `Show all ${programs.length} programs needing attention`}
+                {showAll ? 'Show less' : `Show ${programs.length} critical programs`}
               </button>
             </div>
           )}

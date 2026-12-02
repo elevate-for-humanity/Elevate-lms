@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@/lib/supabase';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
 import { loadQuickBooksConfig, quickBooksRequest } from '@/lib/integrations/quickbooks-client';
 import { loadBillingProviderConfig } from '@/lib/billing/config';
 
@@ -77,7 +78,7 @@ export async function getSystemHealth(db: SupabaseClient): Promise<DashboardSyst
   ]);
 
   const quickBooksBillingOk = billingConfig;
-  const quickBooksWebhookOk = Boolean(process.env.QB_WEBHOOK_VERIFIER_TOKEN?.trim() || process.env.QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN?.trim());
+  const quickBooksWebhookOk = Boolean(getQuickBooksWebhookVerifier());
   if (!quickBooksBillingOk)
     alerts.push({
       code: 'quickbooks_billing_not_ready',

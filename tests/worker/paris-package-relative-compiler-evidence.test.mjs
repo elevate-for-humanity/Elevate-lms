@@ -57,3 +57,20 @@ test('shared normalization requires known compiler scope and exact two-level pre
   assert.deepEqual(workflowLogSourcePaths(excerpt(lines),sharedTree),[]);
  }
 });
+
+test('shared Remotion composition compiler diagnostics resolve to the canonical repository source',()=>{
+ const source='remotion-src/compositions/ElevateLesson.tsx';
+ const inventory=[{type:'blob',path:source},{type:'blob',path:'apps/admin/'+source}];
+ const evidence=excerpt([command('admin'),'../../'+source+'(42,7): error TS2322: fixture']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory),[source]);
+ assert.equal(rankSourcePaths(evidence,inventory)[0],source);
+ assert.deepEqual(rememberSourcePaths([],workflowLogSourcePaths(evidence,inventory)),[source]);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory.slice(1)),[]);
+});
+test('Remotion diagnostic normalization retains workspace and traversal boundaries',()=>{
+ const source='remotion-src/compositions/ElevateLesson.tsx';
+ const inventory=[{type:'blob',path:source}];
+ for(const lines of [['../../'+source+'(1,1): error TS2322: fixture'],[command('other'),'../../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'../../../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'../../remotion-src/../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'##[group]Run unrelated','../../'+source+'(1,1): error TS2322: fixture']]){
+  assert.deepEqual(workflowLogSourcePaths(excerpt(lines),inventory),[]);
+ }
+});

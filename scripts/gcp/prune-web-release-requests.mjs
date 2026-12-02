@@ -58,10 +58,18 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
   if (!current) {
     // A dispatch can appear in the branch index first. Preserve newer runs
     // from either list for the build and rollout ordering checks.
-    const recent = await readRuns('?branch=main&per_page=10');
-    current = recent.find(r => String(r.id) === String(runId));
+    const recent = await readRuns('?branch=main&per_page=100');
+    runs = [...new Map([...runs, ...recent].map(run => [run.id, run])).values()];
+    current = runs.find(r => String(r.id) === String(runId));
+    if (!current) {
+      // The unfiltered workflow index is independent of the branch/event
+      // filters. Still require the exact main dispatch in a workflow list;
+      // a direct run lookup alone cannot establish release ordering.
+      const unfiltered = await readRuns('?per_page=100');
+      runs = [...new Map([...runs, ...unfiltered].map(run => [run.id, run])).values()];
+      current = runs.find(r => String(r.id) === String(runId));
+    }
     if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
-    runs = [...new Map([...filtered, ...recent].map(run => [run.id, run])).values()];
   }
   return { current, runs };
 }

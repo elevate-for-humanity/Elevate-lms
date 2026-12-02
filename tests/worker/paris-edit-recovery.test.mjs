@@ -75,3 +75,30 @@ test('clearing a path removes only that path\u2019s blocked-edit history', () =>
   const other = replaceActionKey({type: 'replace', path: 'lib/b.ts', old: 'X', replacement: 'Y'});
   assert.deepEqual(clearReplaceHistoryForPath([mine, sibling, other], 'lib/a.ts'), [sibling, other]);
 });
+
+test('anchored replacement preserves CRLF, including the final span terminator', () => {
+  const source = 'head\r\n  a();\r\n  b();\r\ntail\r\n';
+  assert.deepEqual(applyAnchoredRepairEdit(source, 'a();\nb();', '  c();\n  d();'), {
+    ok: true, via: 'anchored', content: 'head\r\n  c();\r\n  d();\r\ntail\r\n',
+  });
+});
+
+test('anchored replacement normalizes CRLF proposals to an LF source', () => {
+  assert.equal(applyAnchoredRepairEdit('head\n  a();\ntail\n', 'a();', '  c();\r\n  d();').content,
+    'head\n  c();\n  d();\ntail\n');
+});
+
+test('anchored replacement rejects a mixed-ending span', () => {
+  assert.deepEqual(applyAnchoredRepairEdit('head\n  a();\r\n  b();\ntail\n', 'a();\nb();', 'c();'),
+    {ok: false, reason: 'SOURCE_BLOCK_NOT_FOUND'});
+});
+
+test('anchored replacement uses preceding CRLF at an unterminated EOF', () => {
+  assert.equal(applyAnchoredRepairEdit('head\r\n  a();', 'a();', '  c();\n  d();').content,
+    'head\r\n  c();\r\n  d();');
+});
+
+test('anchored replacement rejects bare carriage returns', () => {
+  assert.deepEqual(applyAnchoredRepairEdit('head\n  a();\ntail\n', 'a();', 'c();\rd();'),
+    {ok: false, reason: 'INVALID_EXACT_EDIT'});
+});

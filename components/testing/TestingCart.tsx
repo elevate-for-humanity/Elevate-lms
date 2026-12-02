@@ -9,7 +9,26 @@ import { useCart } from '@/lib/store/use-cart';
 import { addToCart, getCart } from '@/lib/store/cart';
 
 export const TestingCartProvider = ({ children }: { children: ReactNode }) => <>{children}</>;
-const PROVIDERS = ['certiport', 'careersafe', 'workkeys', 'midland', 'esco', 'nrf', 'nha'];
+const PROVIDERS = Object.keys(CERT_PROVIDERS).sort((a, b) => b.length - a.length);
+
+function bookingHref(provider: string, exam: string) {
+  return `/testing?provider=${encodeURIComponent(provider)}&exam=${encodeURIComponent(exam)}#booking`;
+}
+
+function resolveSavedExam(item: { id: string; name: string }) {
+  const provider = PROVIDERS.find((key) => item.id.startsWith(`testing-${key}-`)) ??
+    (item.id.startsWith('testing-epa608-') ? 'esco' : undefined);
+  const definition = provider ? CERT_PROVIDERS[provider] : null;
+  const available = definition?.status === 'active' && definition.publicVisible !== false;
+  const exam = available ? definition.exams.find((entry) =>
+    (typeof entry === 'string' ? entry : entry.name).toLowerCase() === item.name.trim().toLowerCase(),
+  ) : undefined;
+  return {
+    provider,
+    examName: exam ? typeof exam === 'string' ? exam : exam.name : null,
+    amount: definition && exam ? getPublicExamAmountCents(definition, exam) ?? 0 : 0,
+  };
+}
 const money = (amount: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
 
@@ -83,7 +102,8 @@ export function AddExamToCartButton({
 export default function TestingCart() {
   const { items: allItems, removeItem } = useCart();
   const items = allItems.filter((item) => item.id.startsWith('testing-'));
-  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const selections = items.map((item) => ({ item, ...resolveSavedExam(item) }));
+  const total = selections.reduce((sum, selection) => sum + selection.amount, 0) / 100;
   return (
     <aside
       id="testing-cart"
@@ -118,25 +138,13 @@ export default function TestingCart() {
             checkout. Group participant counts are selected during checkout.
           </p>
           <ul className="mt-4 space-y-3">
-            {items.map((item) => {
-              const provider = PROVIDERS.find((key) => item.id.startsWith(`testing-${key}-`));
-              const definition = provider ? CERT_PROVIDERS[provider] : null;
-              const exam = definition?.exams.find(
-                (entry) => (typeof entry === 'string' ? entry : entry.name) === item.name,
-              );
-              const current = Boolean(
-                definition &&
-                definition.status === 'active' &&
-                definition.publicVisible !== false &&
-                exam &&
-                getPublicExamAmountCents(definition, exam) === Math.round(item.price * 100),
-              );
+            {selections.map(({ item, provider, examName, amount }) => {
               return (
                 <li key={item.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="font-bold text-slate-950">{item.name}</h3>
-                      <p className="mt-1 text-sm text-slate-700">{money(item.price)}</p>
+                      <p className="mt-1 text-sm text-slate-700">{amount > 0 ? money(amount / 100) : 'Unavailable for online booking'}</p>
                     </div>
                     <button
                       type="button"
@@ -147,25 +155,30 @@ export default function TestingCart() {
                       <X className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
-                  {provider && current ? (
+                  {provider && examName && amount > 0 ? (
                     <Link
-                      href={`/testing?provider=${encodeURIComponent(provider)}&exam=${encodeURIComponent(item.name)}#booking`}
+                      href={bookingHref(provider, examName)}
                       className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-red-600 px-4 py-3 text-sm font-bold text-white hover:bg-brand-red-700"
                     >
                       <CalendarDays className="h-4 w-4" aria-hidden="true" />
                       Choose date & checkout
                     </Link>
                   ) : (
-                    <p role="alert" className="mt-3 text-sm text-red-700">
-                      Remove this exam and select it again from the provider list.
-                    </p>
+                    <div className="mt-3 text-sm text-slate-700">
+                      <p>This saved selection is no longer offered for online booking.</p>
+                      {provider === 'esco' && (
+                        <Link href={bookingHref('esco', 'Universal (All Sections)')} className="mt-2 inline-flex min-h-11 items-center font-bold text-brand-blue-700 underline">
+                          Review Universal (All Sections)
+                        </Link>
+                      )}
+                    </div>
                   )}
                 </li>
               );
             })}
           </ul>
           <p className="mt-4 flex justify-between gap-3 font-bold text-slate-950">
-            <span>Selected exam prices</span>
+            <span>Bookable selections subtotal</span>
             <span>{money(total)}</span>
           </p>
           <button

@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: node --test scripts/gcp/bind-pbx-control-runtime.test.mjs
       - run: node --test scripts/gcp/phone-runtime-handoff.test.mjs
@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - name: Require successful live device acceptance, not a green dispatcher
         env:

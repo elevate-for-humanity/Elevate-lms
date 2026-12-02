@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {failedWorkflowLogExcerpt} from '../../lib/devstudio/paris-workflow-evidence.mjs';
+import {workflowLogSourcePaths, rankSourcePaths, rememberSourcePaths} from '../../lib/devstudio/paris-source-discovery.mjs';
+
+const relative='app/programs/programs-table.tsx';
+const admin='apps/admin/'+relative;
+const lms='apps/lms/'+relative;
+const tree=[admin,lms].map(path=>({type:'blob',path}));
+const stamp='2026-12-02T15:53:47.388Z ';
+const command=scope=>'> node scripts/run-bounded-build.mjs -- pnpm --filter @elevate/'+scope+' exec node ../../scripts/typecheck-next-app.mjs';
+const filler=Array.from({length:20},(_,i)=>'compiler progress '+i);
+const exit='##[error]Process completed with exit code 2.';
+const esc=String.fromCharCode(27);
+const colored=esc+'[96m'+relative+esc+'[0m:'+esc+'[93m126'+esc+'[0m:'+esc+'[93m60'+esc+'[0m - '+esc+'[91merror'+esc+'[0m TS2304: Cannot find name.';
+const excerpt=lines=>failedWorkflowLogExcerpt([...lines,...filler,exit].map(x=>stamp+x).join('\n'));
+
+test('workspace-relative colored compiler path survives the bounded excerpt and maps to the exact workspace',()=>{
+ const evidence=excerpt([command('admin'),...filler,colored]);
+ assert.deepEqual(workflowLogSourcePaths(evidence,tree),[admin]);
+ assert.equal(rankSourcePaths(evidence,tree)[0],admin);
+ assert.deepEqual(rememberSourcePaths([],workflowLogSourcePaths(evidence,tree)),[admin]);
+ assert.deepEqual(workflowLogSourcePaths(evidence,[tree[1]]),[]);
+ assert.match(evidence,/error TS2304/);
+ assert.ok(evidence.length<=3600);
+});
+
+test('workspace scope switches between actual compiler invocations and supports plain diagnostics',()=>{
+ const evidence=excerpt([command('admin'),relative+'(126,60): error TS2304: missing',command('lms'),relative+'(12,3): error TS2322: mismatch']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,tree),[admin,lms]);
+});
+
+test('unknown workspace, subsequent command or step, traversal and noncompiler lines do not acquire a workspace',()=>{
+ for(const lines of [[colored],[command('other'),colored],[command('admin'),'##[group]Run pnpm lint',colored],[command('admin'),'> unrelated command',colored],[command('admin'),'app/../programs/programs-table.tsx(1,1): error TS2304: missing'],[command('admin'),relative+': ordinary progress']]){
+  assert.deepEqual(workflowLogSourcePaths(excerpt(lines),tree),[]);
+ }
+});
+
+test('already canonical compiler diagnostics and redaction are preserved',()=>{
+ const evidence=excerpt([command('lms'),admin+'(126,60): error TS2304: token=fixture-secret']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,tree),[admin]);
+ assert.doesNotMatch(evidence,/fixture-secret/);
+ assert.match(evidence,/credential=\[redacted\]/);
+});

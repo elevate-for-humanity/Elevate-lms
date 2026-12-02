@@ -58,6 +58,11 @@ export default function EnrollPage() {
   // Owner rule (2026-11-28): a deposit may be asked ONLY of self-paying
   // applicants. The funding branch is chosen before any payment UI renders.
   const [fundingPath, setFundingPath] = useState<'undecided' | 'funded' | 'employer' | 'self_pay'>(() => {
+    // Partner mode (Phase 3.2 flag 1): the funding fieldset is hidden for
+    // partner programs, so the path must resolve from the partner context
+    // itself — partner CNA tuition is agency/partner-funded, never a
+    // deposit path. Without this the page dead-ended at 'undecided'.
+    if (onlineSchoolProgram) return 'funded';
     const declared = getClientSearchParam('funding');
     if (declared === 'wioa' || declared === 'wrg' || declared === 'workone' || declared === 'jri') return 'funded';
     if (declared === 'employer' || declared === 'employer_sponsored') return 'employer';
@@ -158,7 +163,12 @@ export default function EnrollPage() {
   };
 
   const handleEnroll = async () => {
-    if (!program?.is_free && (program?.price || program?.total_cost) && fundingPath === 'undecided' && !program?.funding_eligible) {
+    // Phase 3.2 flag 3: this guard applies to EVERY priced program. It used
+    // to exempt funding-eligible programs, which let an undecided priced
+    // enrollment fall through to a silent 'wioa' checkout default below —
+    // no application collected, and the funded result was presented with
+    // payment copy.
+    if (!program?.is_free && (program?.price || program?.total_cost) && fundingPath === 'undecided') {
       setMessage('Choose how you will fund this program first: workforce funding, employer sponsorship, or self-pay.');
       return;
     }
@@ -194,11 +204,11 @@ export default function EnrollPage() {
       // Programs are free if: is_free=true OR funding_eligible (WIOA/WRG covers cost)
       const isFreeProgram = program?.is_free === true;
       const isPaid = !isFreeProgram && (program?.price || program?.total_cost);
-      // Only an explicit self-pay choice takes the payment checkout. A
-      // priced funding-eligible program with no choice made defaults to the
-      // funded checkout below (no invoice, no deposit); funded/employer
-      // choices are routed to the application by the button handler, and an
-      // undecided priced non-eligible program was already stopped above.
+      // Only an explicit self-pay choice takes the payment checkout.
+      // Funded/employer choices are routed to the funded application
+      // below (no invoice, no deposit), and an undecided priced program —
+      // funding-eligible or not — was already stopped by the guard above
+      // (Phase 3.2 flag 3: no silent 'wioa' default).
       const useSelfPayCheckout = Boolean(isPaid && fundingPath === 'self_pay');
 
       if (useSelfPayCheckout) {
@@ -233,17 +243,28 @@ export default function EnrollPage() {
           window.location.assign(data.url);
           return;
         }
+      } else if (fundingPath === 'funded' || fundingPath === 'employer') {
+        // Funded and employer-sponsored applicants never enter a payment
+        // checkout (Phase 3.2 flags 1 + 3): they complete the full
+        // application, which Admissions reviews while the funding is
+        // verified. This also removes the 'employer_sponsored' value this
+        // page used to post to the checkout route — that route's enum only
+        // accepts 'employer' and answered 400.
+        goFundedApplication();
+        setEnrolling(false);
+        return;
       } else {
-        // Funded/free enrollment - still use canonical checkout with
-        // funding_source. Funding-eligible programs default to the funded
-        // (wioa) checkout, which creates no invoice and no deposit.
-        const fundingSource = fundingPath === 'employer' ? 'employer_sponsored' : fundingPath === 'funded' || program?.funding_eligible ? 'wioa' : 'self_pay';
+        // Free program (no price): the only path that still posts to the
+        // checkout route from here. Priced undecided enrollments were
+        // stopped by the guard above, so this branch never defaults a
+        // priced program to a funding source the applicant never chose
+        // (the old code silently defaulted them to 'wioa').
         const response = await fetch('/api/programs/enroll/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             program_id: program?.id || programId,
-            funding_source: fundingSource,
+            funding_source: 'self_pay',
           }),
         });
 
@@ -256,11 +277,9 @@ export default function EnrollPage() {
         }
 
         if (data.url) {
-          if (onlineSchoolProgram) window.location.href = data.url;
-          else {
-            setPaymentUrl(data.url);
-            setMessage('Secure checkout is ready. Pay using the link below, then return here to verify payment and complete your full enrollment application.');
-          }
+          // Enrollment completion redirects straight to its destination —
+          // it is never presented with payment copy (Phase 3.2 flag 3).
+          window.location.href = data.url;
           return;
         }
 
@@ -637,9 +656,7 @@ export default function EnrollPage() {
                           : program?.price || program?.total_cost
                             ? fundingPath === 'self_pay'
                               ? 'Continue to Secure Payment'
-                              : program?.funding_eligible
-                                ? 'Complete Enrollment'
-                                : 'Choose a funding path to continue'
+                              : 'Choose a funding path to continue'
                             : 'Complete Enrollment'}
                       <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                     </>

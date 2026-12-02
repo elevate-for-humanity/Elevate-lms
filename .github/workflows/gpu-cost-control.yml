@@ -33,7 +33,7 @@ jobs:
         with: { ref: main, clean: true }
       - uses: pnpm/action-setup@v6
         with: { version: 10.28.2 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - name: Keep archived source GPUs stopped
         run: node scripts/northflank/control-gpu-cost.mjs sleep

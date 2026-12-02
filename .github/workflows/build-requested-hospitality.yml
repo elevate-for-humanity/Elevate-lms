@@ -22,7 +22,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: pnpm/action-setup@v6
         with: {version: 10.28.2}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
       - name: Build authored course and queue media without publishing

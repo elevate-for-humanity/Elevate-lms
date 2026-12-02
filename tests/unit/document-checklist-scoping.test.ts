@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import {
+  apprenticeDocumentChecklist,
+  isConditionalDocumentType,
+  isFundingFamilyDocumentType,
+} from '@/lib/apprenticeship/document-checklist';
+import {
+  isWorkforceAgencyFunding,
+  resolveLearnerDocumentScope,
+} from '@/lib/billing/learner-billing-requirement';
+
+// Dashboard scoping fix (2026-12-02): a learner's document checklist may
+// only contain items that belong to their program and funding path.
+// Rebecca Sebree (barber, paid in full) was demanded ITIN/funding
+// paperwork; these tests pin the scoping rules that prevent that.
+const barberRequirements = [
+  { document_type: 'government_id', is_required: true },
+  { document_type: 'social_security_card', is_required: true },
+  { document_type: 'itin_documentation', is_required: true },
+  { document_type: 'transfer_hours_documentation', is_required: true },
+  { document_type: 'income_verification', is_required: true },
+  { document_type: 'ita_voucher', is_required: true },
+];
+const uploadedCore = [
+  { document_type: 'government_id', status: 'verified' },
+  { document_type: 'social_security_card', status: 'verified' },
+];
+
+describe('conditional document types', () => {
+  it('recognizes the conditional set', () => {
+    expect(isConditionalDocumentType('itin_documentation')).toBe(true);
+    expect(isConditionalDocumentType('transfer_hours_documentation')).toBe(true);
+    expect(isConditionalDocumentType('government_id')).toBe(false);
+  });
+
+  it('never counts conditional items toward missing, even when required and absent', () => {
+    const result = apprenticeDocumentChecklist(barberRequirements, uploadedCore, true, {
+      fundingDocumentsApply: false,
+    });
+    expect(result.missingCount).toBe(0);
+    // Conditional rows still render so the learner can see them.
+    expect(result.rows.map((row) => row.requirement.document_type)).toContain(
+      'itin_documentation',
+    );
+  });
+});
+
+describe('funding-family scoping', () => {
+  it('recognizes the shared funding-family set', () => {
+    for (const type of [
+      'funding',
+      'wioa_funding',
+      'ita_funding',
+      'ita_voucher',
+      'voucher',
+      'funding_authorization',
+      'income_verification',
+      'eligibility',
+    ]) {
+      expect(isFundingFamilyDocumentType(type)).toBe(true);
+    }
+    expect(isFundingFamilyDocumentType('government_id')).toBe(false);
+  });
+
+  it('drops funding-family rows entirely when agency funding does not apply', () => {
+    const result = apprenticeDocumentChecklist(barberRequirements, uploadedCore, true, {
+      fundingDocumentsApply: false,
+    });
+    const types = result.rows.map((row) => row.requirement.document_type);
+    expect(types).not.toContain('income_verification');
+    expect(types).not.toContain('ita_voucher');
+    expect(result.missingCount).toBe(0);
+  });
+
+  it('counts funding-family rows when agency funding applies and they are missing', () => {
+    const result = apprenticeDocumentChecklist(barberRequirements, uploadedCore, true, {
+      fundingDocumentsApply: true,
+    });
+    expect(result.rows.map((row) => row.requirement.document_type)).toContain('ita_voucher');
+    // income_verification + ita_voucher missing; conditionals never count.
+    expect(result.missingCount).toBe(2);
+  });
+
+  it('keeps legacy counting when no scope is supplied', () => {
+    const result = apprenticeDocumentChecklist(barberRequirements, uploadedCore, true);
+    expect(result.missingCount).toBe(2);
+  });
+});
+
+describe('resolveLearnerDocumentScope', () => {
+  const base = {
+    id: 'enr-1',
+    status: 'active',
+    enrollment_state: 'active',
+    program_slug: 'barber-apprenticeship',
+    total_program_fee: 4980,
+    balance_remaining: 4380,
+    amount_paid: 600,
+    amount_paid_cents: null,
+  };
+
+  it('applies funding documents for an active WIOA enrollment', () => {
+    const scope = resolveLearnerDocumentScope([
+      { ...base, funding_source: 'wioa', funding_pathway: null },
+    ]);
+    expect(scope.workforceFunded).toBe(true);
+    expect(scope.fundingDocumentsApply).toBe(true);
+  });
+
+  it('does not apply funding documents for a self-pay enrollment', () => {
+    const scope = resolveLearnerDocumentScope([
+      { ...base, funding_source: 'self_pay', funding_pathway: null },
+    ]);
+    expect(scope.workforceFunded).toBe(false);
+    expect(scope.fundingDocumentsApply).toBe(false);
+  });
+
+  it('does not apply funding documents once the enrollment is paid in full', () => {
+    const scope = resolveLearnerDocumentScope([
+      {
+        ...base,
+        funding_source: 'wioa',
+        funding_pathway: null,
+        balance_remaining: 0,
+        amount_paid: 4980,
+      },
+    ]);
+    expect(scope.paidInFull).toBe(true);
+    expect(scope.fundingDocumentsApply).toBe(false);
+  });
+
+  it('does not treat employer sponsorship as agency funding', () => {
+    expect(isWorkforceAgencyFunding('employer_paid')).toBe(false);
+    expect(isWorkforceAgencyFunding('scholarship')).toBe(false);
+    expect(isWorkforceAgencyFunding('wioa')).toBe(true);
+    expect(isWorkforceAgencyFunding('WIOA Adult')).toBe(true);
+    expect(isWorkforceAgencyFunding('workone')).toBe(true);
+  });
+
+  it('ignores non-active enrollments', () => {
+    const scope = resolveLearnerDocumentScope([
+      { ...base, funding_source: 'wioa', funding_pathway: null, status: 'withdrawn', enrollment_state: 'withdrawn' },
+    ]);
+    expect(scope.fundingDocumentsApply).toBe(false);
+  });
+});

@@ -1,7 +1,9 @@
 import {
   apprenticeDocumentChecklist,
+  isConditionalDocumentType,
   isLearnerUploadRequirement,
 } from '@/lib/apprenticeship/document-checklist';
+import { loadLearnerDocumentScope } from '@/lib/billing/learner-billing-requirement';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -65,11 +67,21 @@ export default async function ApprenticeDocumentsPage() {
   // this visible fallback keeps onboarding actionable while Admin repairs configuration.
   const configuredRequirements = requirements ?? [];
   const agreementSigned = Boolean(agreement?.accepted_at);
-  const checklist = apprenticeDocumentChecklist(configuredRequirements, docs, agreementSigned);
+  // Scope the checklist by the enrollment's funding/payment state:
+  // funding-family paperwork (ITA/voucher, income verification) is only
+  // demanded while agency funding applies — never of self-pay or
+  // paid-in-full learners (dashboard scoping fix, 2026-12-02).
+  const documentScope = await loadLearnerDocumentScope(admin, subject.userId);
+  const checklist = apprenticeDocumentChecklist(configuredRequirements, docs, agreementSigned, {
+    fundingDocumentsApply: documentScope.fundingDocumentsApply,
+  });
   const rows = checklist.rows;
-  const required = configuredRequirements
-    .filter(isLearnerUploadRequirement)
-    .filter((item) => item.is_required);
+  const required = rows
+    .filter(({ requirement }) => isLearnerUploadRequirement(requirement))
+    .filter(
+      ({ requirement }) =>
+        requirement.is_required && !isConditionalDocumentType(requirement.document_type),
+    );
   const missingRequired = checklist.missingCount;
 
   return (

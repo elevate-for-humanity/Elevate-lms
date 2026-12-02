@@ -219,6 +219,34 @@ export default async function LessonPage({
     /^(hvac(?:-|$)|epa-?608(?:-|$))/i.test(course.slug || '');
   const lessonWidth = handsOnClockOnly ? 'w-full min-w-0' : 'mx-auto max-w-[1600px]';
 
+  // Theory Timeclock scope (dashboard scoping fix, 2026-12-02): the clock
+  // belongs only to learners the theory session route would actually
+  // track — an active apprentice profile or an active theory schedule
+  // for this course (the same test POST /api/theory/session applies).
+  // Previously every non-HVAC lesson enabled it, which ordered
+  // non-apprentice learners (e.g. a bookkeeping student) to clock in.
+  let theoryClockApplies = false;
+  if (user && !preview.active && !handsOnClockOnly) {
+    const adminDb = await requireAdminClient();
+    const [apprenticeScope, scheduleScope] = await Promise.all([
+      adminDb
+        .from('apprentices')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle(),
+      adminDb
+        .from('apprenticeship_theory_schedules')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('course_id', course.id)
+        .eq('active', true)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    theoryClockApplies = Boolean(apprenticeScope.data || scheduleScope.data);
+  }
+
   // Instructor demonstration (HVAC only): a licensed instructor assigned to
   // teach this course may view the lesson to demonstrate it, without a
   // learner enrollment. Learner pacing and lesson gating do not apply to the
@@ -643,7 +671,7 @@ export default async function LessonPage({
                         key={lesson.id}
                         savedPassingScore={savedAssessment.data?.score ?? null}
                         initiallyCompleted={savedCompletion.data?.completed === true}
-                        theoryClockEnabled={!handsOnClockOnly}
+                        theoryClockEnabled={theoryClockApplies}
                         courseId={course.id}
                         lessonId={lesson.id}
                         lessonType={lessonType}

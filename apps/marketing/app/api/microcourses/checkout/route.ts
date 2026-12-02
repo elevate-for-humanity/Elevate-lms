@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import { logger } from '@/lib/logger';
 import { paymentRateLimit } from '@/lib/rate-limit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -166,9 +167,13 @@ export async function POST(request: Request) {
       invoiceId: invoice.providerInvoiceId,
     });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Checkout is unavailable' },
-      { status: 500 },
+    // Phase 3.2 flag 5 (security): provider errors carry QuickBooks Fault
+    // code/message/detail and the failing endpoint. That diagnostic detail
+    // is logged server-side only — the shopper gets a clean generic error.
+    logger.error(
+      '[api/microcourses/checkout] checkout failed',
+      error instanceof Error ? error : undefined,
     );
+    return NextResponse.json({ error: 'Checkout is unavailable' }, { status: 500 });
   }
 }

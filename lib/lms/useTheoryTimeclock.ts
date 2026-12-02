@@ -1,13 +1,16 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 export function useTheoryTimeclock(courseId: string, lessonId: string, enabled = true) {
+  // 'checking' is the initial state: applicability is not known until the
+  // scope probe resolves, and the panel renders nothing while checking —
+  // no learner is ordered to clock in before the clock is known to apply
+  // to them (dashboard scoping fix, 2026-12-02).
   const [theoryStatus, setTheoryStatus] = useState<
-    'starting' | 'active' | 'paused' | 'untracked' | 'stopping' | 'stop_failed'
-  >('paused');
-  const [theoryMessage, setTheoryMessage] = useState(
-    'Start the Theory Timeclock before studying. Theory time and OJL cannot overlap.',
-  );
+    'checking' | 'starting' | 'active' | 'paused' | 'untracked' | 'stopping' | 'stop_failed'
+  >('checking');
+  const [theoryMessage, setTheoryMessage] = useState('');
   const clockRequested = useRef(false);
+  const scopeResolved = useRef(false);
   const [weeklyTheorySeconds, setWeeklyTheorySeconds] = useState(0);
   const theorySessionId = useRef<string | null>(null);
   const lastActivityAt = useRef(Date.now());
@@ -47,6 +50,44 @@ export function useTheoryTimeclock(courseId: string, lessonId: string, enabled =
       startingTheorySession.current = false;
     }
   }, [courseId, lessonId, enabled]);
+
+  const resolveScope = useCallback(async () => {
+    if (!enabled || scopeResolved.current) return;
+    scopeResolved.current = true;
+    try {
+      const response = await fetch('/api/theory/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'scope', courseId, lessonId }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && !data.tracked) {
+        setTheoryStatus('untracked');
+        setTheoryMessage('');
+        return;
+      }
+      if (response.ok && data.tracked) {
+        setTheoryStatus('paused');
+        setTheoryMessage(
+          'Start the Theory Timeclock before studying. Theory time and OJL cannot overlap.',
+        );
+        return;
+      }
+      throw new Error('Theory scope could not be verified.');
+    } catch {
+      // A failed probe must not hide the clock from a learner who needs
+      // it: fall back to the pre-scope behavior and let Start resolve
+      // applicability against the server.
+      setTheoryStatus('paused');
+      setTheoryMessage(
+        'Start the Theory Timeclock before studying. Theory time and OJL cannot overlap.',
+      );
+    }
+  }, [courseId, lessonId, enabled]);
+
+  useEffect(() => {
+    void resolveScope();
+  }, [resolveScope]);
 
   const stopTheorySession = useCallback(async (creditFinal = false) => {
     if (stopRequest.current) return stopRequest.current;

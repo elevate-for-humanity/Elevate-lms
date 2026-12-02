@@ -102,7 +102,6 @@ export function ProgramsTable({
               filteredPrograms.map((program) => {
                 const curriculum = curriculumByProgram[program.id];
                 const builderCourseId = curriculum?.publishedCourseId ?? curriculum?.builderCourseId;
-                const publishedCourseId = curriculum?.publishedCourseId;
                 const hours = program.hours || (!program.duration_weeks && (program.duration_hours || program.estimated_hours));
                 const weeks = program.duration_weeks || program.estimated_weeks;
                 return (

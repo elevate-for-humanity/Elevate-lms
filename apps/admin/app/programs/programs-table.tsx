@@ -125,8 +125,6 @@ export function ProgramsTable({
                     <Link href={`/programs/${program.id}/manage`} className="text-brand-blue-600 hover:text-brand-blue-900">Manage Training</Link>
                     {publishedCourseId ? (
                       <Link href={`${lmsUrl}/lms/courses/${publishedCourseId}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:text-emerald-800 font-medium" title="View LMS course">Course</Link>
-                    {curriculum?.publishedCourseId ? (
-                      <Link href={`${lmsUrl}/lms/courses/${curriculum.publishedCourseId}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:text-emerald-800 font-medium" title="View LMS course">Course</Link>
                     ) : program.published ? (
                       <Link href={`${publicSiteUrl}/programs/${encodeURIComponent(program.slug)}`} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-slate-700" title="View public program page">View</Link>
                     ) : null}

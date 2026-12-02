@@ -18,7 +18,7 @@ jobs:
         with:
           ref: fix/northflank-admin-webpack-20260815
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v4

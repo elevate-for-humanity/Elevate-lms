@@ -23,7 +23,7 @@ jobs:
           ref: main
           fetch-depth: 2
           persist-credentials: true
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v4

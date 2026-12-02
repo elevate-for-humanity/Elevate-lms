@@ -99,7 +99,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_WORKFLOW: deploy-google-store-runtime.yml
         run: node scripts/gcp/prune-web-release-requests.mjs --assert-latest
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with: { version: 10.28.2 }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }

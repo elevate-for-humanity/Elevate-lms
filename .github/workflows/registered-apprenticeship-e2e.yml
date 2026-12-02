@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with: { version: 10.28.2 }
       - uses: actions/setup-node@v4
         with: { node-version: '22', cache: pnpm }
@@ -211,7 +211,7 @@ jobs:
           # Focused black-box regressions use current trusted tests and attest
           # the deployed application separately. Full certification remains pinned.
           ref: ${{ (inputs.employer_only && github.sha) || inputs.deployed_sha || (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha) || github.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v4

@@ -42,6 +42,13 @@ describe('contact destination defaults', () => {
     expect(formData.get('subject')).toBe('employer-partnership');
   });
 
+  it('prefills the partnership topic from the employer meeting link', async () => {
+    const { subject, formData } = await renderContact({ type: 'employer-partnership' });
+
+    expect(subject).toHaveValue('employer-partnership');
+    expect(formData.get('subject')).toBe('employer-partnership');
+  });
+
   it.each([
     {},
     { program: 'unknown-program', interest: 'employer-training' },

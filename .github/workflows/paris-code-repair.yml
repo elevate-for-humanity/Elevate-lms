@@ -42,7 +42,6 @@ env:
   PARIS_TICK_TIMEOUT_SECONDS: ${{ vars.PARIS_TICK_TIMEOUT_SECONDS }}
   PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS: ${{ vars.PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS }}
   PARIS_PREPARE_REQUEST_TIMEOUT_SECONDS: ${{ vars.PARIS_PREPARE_REQUEST_TIMEOUT_SECONDS }}
-  PARIS_OPENHANDS_POLL_SECONDS: ${{ vars.PARIS_OPENHANDS_POLL_SECONDS }}
   PARIS_IDENTITY_HTTP_TIMEOUT_SECONDS: ${{ vars.PARIS_IDENTITY_HTTP_TIMEOUT_SECONDS }}
   PARIS_VALIDATION_HEAP_MB: ${{ vars.PARIS_VALIDATION_HEAP_MB }}
   PARIS_REPAIR_BUDGET_MINUTES: ${{ vars.PARIS_REPAIR_BUDGET_MINUTES }}
@@ -287,8 +286,8 @@ jobs:
             if not isinstance(token,str) or not re.fullmatch(r'[\w-]+\.[\w-]+\.[\w-]+',token): raise SystemExit('Invalid fresh workflow identity')
             print('::add-mask::'+token,flush=True)
             return token
-          # OpenHands is asynchronous. Poll its SAME durable task, with a
-          # bounded wait; never start another conversation after ambiguity.
+          # Only owned planner continuations are accepted. Retired-provider
+          # receipts must fail closed instead of keeping this workflow polling.
           # Internal planner continuations are capped per generation by
           # PARIS_REPAIR_MAX_TURNS. When the planner replans, the archived
           # generation's turns must not spend the fresh generation's budget:
@@ -324,21 +323,19 @@ jobs:
               print('PARIS_PREPARE_REJECTED HTTP '+str(error.code)+' '+code,flush=True)
               raise
             if result.get('pending') is True:
-              if result.get('provider')=='openhands':
-                print('Waiting for tracked OpenHands task',result.get('taskId'),flush=True)
-                time.sleep(min(required_int('PARIS_OPENHANDS_POLL_SECONDS',300),max(0,deadline-time.monotonic())))
-              else:
-                turn=result.get('turn')
-                if isinstance(turn,int) and not isinstance(turn,bool) and last_turn is not None and turn<=last_turn:
-                  generation+=1
-                  generation_turns=0
-                  print('PARIS planner replanned: generation',generation,'begins; per-generation continuation budget reset (attempt continuations so far:',total_turns,'of',max_total_turns,')',flush=True)
-                if isinstance(turn,int) and not isinstance(turn,bool): last_turn=turn
-                generation_turns+=1
-                total_turns+=1
-                if generation_turns>=max_turns+1: raise SystemExit('PARIS planner exceeded its bounded per-generation continuation limit')
-                if total_turns>=max_total_turns+1: raise SystemExit('PARIS planner exceeded its bounded attempt continuation limit')
-                print('Saved PARIS planner turn',result.get('turn'),flush=True)
+              if result.get('provider') not in [None,'internal']:
+                raise SystemExit('PARIS_RETIRED_OR_UNSUPPORTED_PROVIDER_RECEIPT')
+              turn=result.get('turn')
+              if isinstance(turn,int) and not isinstance(turn,bool) and last_turn is not None and turn<=last_turn:
+                generation+=1
+                generation_turns=0
+                print('PARIS planner replanned: generation',generation,'begins; per-generation continuation budget reset (attempt continuations so far:',total_turns,'of',max_total_turns,')',flush=True)
+              if isinstance(turn,int) and not isinstance(turn,bool): last_turn=turn
+              generation_turns+=1
+              total_turns+=1
+              if generation_turns>=max_turns+1: raise SystemExit('PARIS planner exceeded its bounded per-generation continuation limit')
+              if total_turns>=max_total_turns+1: raise SystemExit('PARIS planner exceeded its bounded attempt continuation limit')
+              print('Saved PARIS planner turn',result.get('turn'),flush=True)
               continue
             break
           else:
@@ -480,7 +477,15 @@ jobs:
   verdict:
     name: Run verdict
     needs: [monitor, prepare, validate, publish, report]
-    if: always()
+    # Coalesced monitor events have no work to summarize when every job skipped.
+    # Preserve verdicts after actual work, including failures and cancellations.
+    if: >-
+      always() &&
+      (needs.monitor.result != 'skipped' ||
+       needs.prepare.result != 'skipped' ||
+       needs.validate.result != 'skipped' ||
+       needs.publish.result != 'skipped' ||
+       needs.report.result != 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:

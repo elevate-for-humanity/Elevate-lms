@@ -1,47 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {spawnSync} from 'node:child_process';
+import {runMonitor as run} from '../helpers/paris-monitor-harness.mjs';
 
-const workflow=readFileSync(new URL('../../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
-const block=workflow.match(/python - <<'PYCODE'\n([\s\S]*?)\n          PYCODE/)[1];
-const source=block.split('\n').map(line=>line.slice(10)).join('\n');
 const expected='a'.repeat(40),runtime='b'.repeat(40);
 const receipt={head_sha:runtime,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/deploy-admin.yml',status:'completed',conclusion:'success'};
-// Execute the actual workflow Python, with every HTTP request intercepted.
-const harness=String.raw`
-import contextlib,io,json,os,sys,tempfile,urllib.request,urllib.error
-from unittest.mock import patch
-case=json.load(sys.stdin); urls=[]; failure=None
-def respond(req,timeout=None):
- url=req.full_url; urls.append(url)
- if url.endswith('/api/ready'): data=case['health']
- elif '/compare/' in url: data=case.get('comparison',{})
- elif '/actions/runs?' in url:
-  if case.get('receipt_error'): raise urllib.error.HTTPError(url,403,'Forbidden',{},None)
-  data={'workflow_runs':case.get('runs',[])}
- elif url.endswith('/api/cron/paris-code-repair'):
-  phase=json.loads(req.data)['phase']
-  data=({'workflowAuthorization':'temporary-job-v1','diagnosticVersion':2,'plannerContinuation':'durable-turn-v1',
-   'repository':{'ok':True},'contents':{'ok':True},'workflow':{'ok':True}} if phase=='auth-diagnostic' else {'dispatchRequired':False})
- else: raise AssertionError('Unexpected HTTP request: '+url)
- return io.BytesIO(json.dumps(data).encode())
-with tempfile.NamedTemporaryFile() as output:
- env={'GITHUB_SHA':case['expected'],'GITHUB_REPOSITORY':'elevate-for-humanity/Elevate-lms',
-  'GH_TOKEN':'test-only','PARIS_ID_TOKEN':'test-only','GITHUB_OUTPUT':output.name}
- with patch.dict(os.environ,env),patch('urllib.request.urlopen',respond),contextlib.redirect_stdout(io.StringIO()):
-  try: exec(compile(case['source'],'monitor-workflow','exec'),{})
-  except SystemExit as error:
-   if error.code not in [None,0]: failure=str(error.code)
-  except Exception as error: failure=type(error).__name__
- output.seek(0); result=output.read().decode()
-print(json.dumps({'outputs':result,'urls':urls,'failure':failure}))
-`;
-function run(options={}){
- const data={source,expected,health:{ready:true,agenticExecutorReady:true,commit:runtime},...options};
- const p=spawnSync('python3',['-c',harness],{input:JSON.stringify(data),encoding:'utf8'});
- assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout);
-}
 const reached=result=>result.urls.some(url=>url.endsWith('/api/cron/paris-code-repair'));
 test('a queued monitor accepts a newer descendant only with its exact successful Admin release',()=>{
  const result=run({comparison:{status:'behind',files:[{filename:'lib/devstudio/paris-code-engineer.ts'}]},runs:[receipt]});
@@ -78,4 +40,17 @@ test('divergent source, incomplete changes and renamed control-plane files remai
 test('failed release-evidence authorization cannot advance the repair',()=>{
  const result=run({comparison:{status:'behind'},receipt_error:true});
  assert.equal(result.failure,'HTTPError');assert.equal(reached(result),false);
+});
+
+test('missing origin or timeout settings fail before dispatch without ambient defaults',()=>{
+ for(const [key,value,error] of [
+  ['PARIS_ADMIN_ORIGIN','','PARIS_ADMIN_ORIGIN_INVALID'],
+  ['PARIS_HEALTH_TIMEOUT_SECONDS','','PARIS_SETTING_REQUIRED:PARIS_HEALTH_TIMEOUT_SECONDS'],
+  ['PARIS_HEALTH_TIMEOUT_SECONDS','0','PARIS_SETTING_REQUIRED:PARIS_HEALTH_TIMEOUT_SECONDS'],
+ ]) {
+  const result=run({env:{[key]:value}});
+  assert.equal(result.failure,error);
+  assert.equal(reached(result),false);
+  assert.equal(result.dispatches.length,0);
+ }
 });

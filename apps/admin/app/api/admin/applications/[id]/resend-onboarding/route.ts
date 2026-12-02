@@ -4,7 +4,8 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { runPostApprovalActions } from '@/lib/enrollment/post-approval';
 import { logger } from '@/lib/logger';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
+import { findOnboardingEmailEnrollment } from '@/lib/enrollment/onboarding-email-recipient';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -41,6 +42,17 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
     return NextResponse.json({ error: 'Application has no email address' }, { status: 400 });
   }
 
+  let enrollmentId: string | null;
+  try {
+    enrollmentId = await findOnboardingEmailEnrollment(db, app);
+  } catch (error) {
+    logger.error('[resend-onboarding] Enrollment verification failed', error);
+    return NextResponse.json({ error: 'Enrollment verification is temporarily unavailable.' }, { status: 503 });
+  }
+  if (!enrollmentId) {
+    return NextResponse.json({ error: 'Complete approval and account enrollment before sending an enrollment confirmation.' }, { status: 409 });
+  }
+
   // Resolve program slug — may be null on older applications
   let programSlug = app.program_slug || app.program_interest || null;
   if (!programSlug && app.program_id) {
@@ -56,39 +68,14 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
   // a fresh one-time recovery link instead of assuming they know a password.
   const tempPassword: string | null = null;
   let passwordSetupLink: string | null = null;
-  let enrollmentId: string | null = null;
-
   if (app.user_id) {
-    const { data: pe } = await db
-      .from('program_enrollments')
-      .select('id')
-      .eq('user_id', app.user_id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    enrollmentId = pe?.id ?? null;
-
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl).trim();
-    const { data: linkData, error: linkError } = await db.auth.admin.generateLink({
-      type: 'recovery',
-      email: app.email,
-      options: { redirectTo: `${siteUrl}/auth/callback?redirect=/onboarding/learner` },
-    });
-    if (!linkError && linkData?.properties?.action_link) {
-      passwordSetupLink = linkData.properties.action_link;
-    } else {
-      logger.warn('[resend-onboarding] Recovery link generation failed; forgot-password remains available', {
-        applicationId: id,
-        email: app.email,
-        error: linkError?.message,
-      });
-    }
+    passwordSetupLink = await generateEnrollmentPasswordSetupLink(db, app.email);
   }
 
   const studentName = [app.first_name, app.last_name].filter(Boolean).join(' ') || app.email;
 
   try {
-    await runPostApprovalActions({
+    const delivery = await runPostApprovalActions({
       db,
       applicationId: id,
       programSlug,
@@ -101,11 +88,18 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
       enrollmentId,
     });
 
+    if (!delivery.emailSent) {
+      return NextResponse.json({ error: 'The email provider did not confirm sending the onboarding email.' }, { status: 502 });
+    }
+
     // Stamp onboarding_sent_at
-    await db
+    const { error: stampError } = await db
       .from('applications')
       .update({ onboarding_sent_at: new Date().toISOString() })
       .eq('id', id);
+    if (stampError) {
+      return NextResponse.json({ email_sent: true, error: 'Email was sent but its application record could not be updated. Review before resending.' }, { status: 503 });
+    }
 
     logger.info('[resend-onboarding] Onboarding email resent', {
       applicationId: id,

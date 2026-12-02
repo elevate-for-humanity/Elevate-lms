@@ -37,7 +37,6 @@ export async function GET(request: NextRequest) {
 
   const mode = (process.env.DEVSTUDIO_DEVCONTAINER_MODE ?? 'auto').toLowerCase();
   const keys = [
-    'OPENHANDS_API_KEY',
     'STUDIO_BROWSER_URL',
     'STUDIO_BROWSER_PUBLIC_URL',
     'STUDIO_BROWSER_SECRET',
@@ -75,7 +74,6 @@ export async function GET(request: NextRequest) {
     anthropic: hasAnthropic,
   } = ai.providers;
   const hasCloudflare = cloudflareProbe.reachable;
-  const hasOpenHands = Boolean(selectedSecrets.OPENHANDS_API_KEY || process.env.OPENHANDS_API_KEY);
   const hasElevateOwnedAI = ai.elevate;
   const studioBrowserUrl = (
     selectedSecrets.STUDIO_BROWSER_URL ||
@@ -197,14 +195,6 @@ export async function GET(request: NextRequest) {
     detail: cloudflareProbe.detail,
   });
 
-  checks.push({
-    name: 'OpenHands Engineering',
-    status: hasOpenHands ? 'ok' : 'warn',
-    detail: hasOpenHands
-      ? 'authorized credential configured — governed engineering execution available'
-      : 'authorization missing — governed engineering execution unavailable',
-  });
-
   // ── Upload storage ─────────────────────────────────────────────────────────
   const hasObjectStorage = Boolean(
     (process.env.ELEVATE_MEDIA_ENDPOINT || process.env.S3_ENDPOINT || process.env.R2_ENDPOINT) &&
@@ -248,6 +238,8 @@ export async function GET(request: NextRequest) {
     message: checks.filter((check) => check.status === 'fail').map((check) => `${check.name}: ${check.detail}`).join(' | ') || 'Studio checks completed. Review warnings before execution.',
     checks,
     meta: {
+      engineeringProvider: 'elevate-owned',
+      retiredProviders: ['openhands'],
       devcontainerMode: mode,
       nodeEnv: process.env.NODE_ENV ?? 'unknown',
       service: 'admin',

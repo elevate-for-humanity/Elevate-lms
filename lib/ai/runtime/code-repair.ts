@@ -2,7 +2,6 @@ import { hasCertifiedRepair } from './repair-certification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {parisRepairEngine} from '@/lib/devstudio/paris-openhands-repair.mjs';
-import {shouldReconcileTerminalRepair} from '@/lib/devstudio/paris-openhands-supervision.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
@@ -600,9 +599,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(terminal.error)throw terminal.error;
  if(terminal.data?.length===2000)throw Error('PARIS_TERMINAL_REPAIR_SCAN_LIMIT');
  for(const repair of terminal.data??[]){
-  // Observe only one receipt per tick, but protect ALL accepted provider
-  // checkpoints from terminal reconciliation, including other approval waits.
-  if(!shouldReconcileTerminalRepair(repair,policy.actor_id))continue;
+  // The retired provider has no observer. A blocked historical checkpoint is
+  // terminal attention, not a reason to leave its linked control task running.
   // Legacy terminal dispositions must not complete downstream tasks or replay work.
   if(repair.status==='verified'&&!hasCertifiedRepair(repair))continue;
   const tasks=await db.from('ai_tasks').select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').eq('status','running').eq('tool_output->>repairId',repair.id);

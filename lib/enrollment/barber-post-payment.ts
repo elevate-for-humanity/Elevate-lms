@@ -51,7 +51,7 @@ export async function runBarberPostPayment(
       updated_at: new Date().toISOString(),
     })
     .eq('id', applicationId)
-    .select('id, email, first_name, last_name, phone, status, enrollment_id')
+    .select('id, email, first_name, last_name, phone, status, enrollment_id, onboarding_sent_at')
     .maybeSingle();
 
   if (appErr || !app) {
@@ -69,6 +69,7 @@ export async function runBarberPostPayment(
 
   // ── Step 2: Find or create profile + program_enrollment (CRITICAL) ──────
   let enrollmentId: string | undefined = app.enrollment_id ?? undefined;
+  let provisionEmailSent = false;
 
   if (!enrollmentId) {
     // Ensure a profile exists — provision one if not (creates account + sends credentials email)
@@ -91,7 +92,9 @@ export async function runBarberPostPayment(
         programName: 'Barber Apprenticeship',
         programSlug: BARBER_PROGRAM_SLUG,
         postLoginUrl: `${siteUrl}/apprentice`,
+        sendWelcomeEmail: !app.onboarding_sent_at,
       });
+      provisionEmailSent = provision.emailSent === true;
       if (provision.error || !provision.userId) {
         logger.error('[barber-post-payment] Account provisioning failed', undefined, { error: provision.error });
         steps['provision_account'] = 'failed';
@@ -262,9 +265,13 @@ export async function runBarberPostPayment(
   // ── Step 4: Welcome + credentials email ──────────────────────────────────
   // provisionAccount already sends this for new users.
   // For existing users (profile already existed), send enrollment confirmation now.
-  if (steps['provision_account'] === 'skipped') {
+  if (app.onboarding_sent_at || !enrollmentId) {
+    steps['student_email'] = 'skipped';
+  } else if (steps['provision_account'] === 'ok') {
+    steps['student_email'] = provisionEmailSent ? 'ok' : 'failed';
+  } else {
     try {
-      await provisionAccount({
+      const delivery = await provisionAccount({
         db,
         email: studentEmail,
         fullName: studentName,
@@ -273,22 +280,26 @@ export async function runBarberPostPayment(
         programSlug: BARBER_PROGRAM_SLUG,
         postLoginUrl: `${siteUrl}/apprentice`,
       });
-      steps['student_email'] = 'ok';
+      steps['student_email'] = delivery.emailSent === true ? 'ok' : 'failed';
     } catch (err) {
       logger.warn('[barber-post-payment] Enrollment confirmation email failed (non-fatal)', err);
       steps['student_email'] = 'failed';
     }
-  } else {
-    // provisionAccount handled it during account creation
-    steps['student_email'] = steps['provision_account'] === 'ok' ? 'ok' : 'skipped';
   }
 
-  try {
-    await db
-      .from('applications')
-      .update({ onboarding_sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq('id', applicationId);
-  } catch { /* non-fatal */ }
+  if (steps['student_email'] === 'ok') {
+    try {
+      const { error } = await db
+        .from('applications')
+        .update({ onboarding_sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('id', applicationId);
+      if (error) throw error;
+      steps['onboarding_record'] = 'ok';
+    } catch {
+      steps['onboarding_record'] = 'failed';
+      logger.warn('[barber-post-payment] Welcome accepted but delivery record failed; review before resending');
+    }
+  }
 
   // ── Step 6: Send internal admin notification ───────────────────────────────
   try {
@@ -331,7 +342,7 @@ export async function runBarberPostPayment(
       </tr>
       <tr>
         <td style="padding:10px 12px;font-weight:700;border:1px solid #e2e8f0;">Onboarding</td>
-        <td style="padding:10px 12px;border:1px solid #e2e8f0;color:#16a34a;">✅ Email sent to student</td>
+        <td style="padding:10px 12px;border:1px solid #e2e8f0;">${app.onboarding_sent_at || steps['student_email'] === 'ok' ? 'Email accepted by provider' : 'Welcome email needs attention'}</td>
       </tr>
     </table>
 

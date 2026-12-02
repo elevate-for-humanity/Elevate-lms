@@ -15,9 +15,9 @@ import { logger } from '@/lib/logger';
 import type { SupabaseClient } from '@/lib/supabase';
 import { attachPartnerRouting } from '@/lib/enrollment/partner-routing';
 import { cachePortalTypeForEnrollment } from '@/lib/portal/router';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
 import { resolveServerSupabaseRawEnv } from '@/lib/supabase/public-config';
+import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
 
 export interface ApproveApplicationInput {
   applicationId: string;
@@ -206,20 +206,7 @@ export async function approveApplication(
       }
       userId = newUser.user.id;
       isNewUser = true;
-      const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl).trim();
-      const { data: linkData, error: linkError } = await db.auth.admin.generateLink({
-        type: 'recovery',
-        email,
-        options: { redirectTo: `${siteUrl}/auth/callback?redirect=/onboarding/learner` },
-      });
-      if (!linkError && linkData?.properties?.action_link) {
-        passwordSetupLink = linkData.properties.action_link;
-      } else {
-        logger.warn(
-          '[approve] generateLink failed — student will use forgot-password flow',
-          linkError ?? undefined,
-        );
-      }
+      passwordSetupLink = await generateEnrollmentPasswordSetupLink(db, email);
     }
 
     const { error: profileUpsertError } = await db.from('profiles').upsert(

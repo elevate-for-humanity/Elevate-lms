@@ -1,6 +1,7 @@
 /**
  * Run Curriculum Licensing Migration
- * Uses pg package to connect directly to PostgreSQL
+ * Uses pg package to connect directly to PostgreSQL.
+ * Requires DATABASE_URL or POSTGRES_URL from the operator environment.
  */
 import pg from 'pg';
 import * as fs from 'fs';
@@ -8,10 +9,27 @@ import * as path from 'path';
 
 const { Client } = pg;
 
-// Supabase PostgreSQL connection
-const DB_URL = 'postgresql://postgres:kingGreene08$$$@db.cuxzzpsyufcewtmicszk.supabase.co:5432/postgres';
+// Connection credentials are supplied by the operator environment, never source.
+function resolveMigrationDatabaseUrl(): string {
+  const value = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!value || !value.trim()) {
+    throw new Error('DATABASE_URL or POSTGRES_URL is required.');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error('The migration database URL must be a valid PostgreSQL URL.');
+  }
+  if (!['postgres:', 'postgresql:'].includes(parsed.protocol) ||
+      !parsed.hostname || parsed.pathname.length < 2 || parsed.hash) {
+    throw new Error('The migration database URL must specify a PostgreSQL host and database.');
+  }
+  return value;
+}
 
 async function runMigration() {
+  const connectionString = resolveMigrationDatabaseUrl();
   console.log('🚀 Running Curriculum Licensing Migration...\n');
 
   // Read migration file
@@ -23,7 +41,7 @@ async function runMigration() {
 
   // Connect to database
   const client = new Client({
-    connectionString: DB_URL,
+    connectionString,
   });
 
   try {
@@ -87,4 +105,7 @@ async function runMigration() {
   }
 }
 
-runMigration().catch(console.error);
+runMigration().catch((error: unknown) => {
+  console.error('❌ Migration failed:', error instanceof Error ? error.message : 'Unknown error');
+  process.exitCode = 1;
+});

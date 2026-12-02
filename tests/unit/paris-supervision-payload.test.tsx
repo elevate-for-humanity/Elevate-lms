@@ -34,3 +34,57 @@ it('shows observations from a complete, well-formed supervision response', async
   expect(await screen.findByText(/1 recent execution observations; 1 failure or approval observations/)).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+function showRepair(receipt:Record<string,unknown>,limit:number|'Infinity'|null=3) {
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({
+    ok:true,
+    json:async()=>({
+      observedAt:'2026-12-02T06:00:00Z',events:[],courses:[],
+      codeRepair:{available:true,policy:{enabled:true,max_daily_repairs:limit},repairs:[{
+        id:'repair-1',status:'verified',source_job_id:null,release_sha:null,
+        workflow_run_id:46734410924,error_code:null,...receipt,
+      }]},
+    }),
+  }));
+  render(<ParisSupervisionPanel />);
+}
+
+it('distinguishes an uncertified historical closeout while preserving its execution evidence',async()=>{
+  showRepair({verification:{auditCloseout:{verifiedRepair:false,disposition:'historical_incident_recovered'}}});
+  expect(await screen.findByText('Historical closeout · not certified')).toBeInTheDocument();
+  expect(screen.getByText(/This closeout did not certify a repair/)).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'Execution log'})).toHaveAttribute('href','https://github.com/elevate-for-humanity/Elevate-lms/actions/runs/46734410924');
+  expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
+});
+
+it('does not certify a recorded verified status that has no acceptance receipt',async()=>{
+  showRepair({verification:null});
+  expect(await screen.findByText('Recorded verified · acceptance unverified')).toBeInTheDocument();
+  expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
+});
+
+const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-02T05:00:00Z'};
+
+it('recognizes a certified receipt only with the shared test, deployment and runtime evidence',async()=>{
+  showRepair({release_sha:'a'.repeat(40),verification:acceptedEvidence});
+  expect(await screen.findByText('Certified repair receipt')).toBeInTheDocument();
+  expect(screen.queryByText('Historical closeout · not certified')).not.toBeInTheDocument();
+});
+
+it('keeps a source-linked course repair uncertified until its correlated course passes',async()=>{
+  showRepair({source_job_id:'course-job',release_sha:'a'.repeat(40),verification:{...acceptedEvidence,courseExecution:{state:'pending'}}});
+  expect(await screen.findByText('Recorded verified · acceptance unverified')).toBeInTheDocument();
+});
+
+it('does not override an explicit historical non-certification with contradictory receipt fields',async()=>{
+  showRepair({release_sha:'a'.repeat(40),verification:{...acceptedEvidence,auditCloseout:{verifiedRepair:false}}});
+  expect(await screen.findByText('Historical closeout · not certified')).toBeInTheDocument();
+  expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
+});
+
+it.each([3,0,null,'Infinity'] as const)('does not claim unlimited automatic repairs from a policy limit of %s',async(limit)=>{
+  showRepair({status:'blocked',error_code:'SOURCE_DEPENDENCY_EVIDENCE_REQUIRED'},limit);
+  expect(await screen.findByText('Enabled · One repair at a time.')).toBeInTheDocument();
+  expect(screen.getByText('blocked')).toBeInTheDocument();
+  expect(screen.queryByText(/Unlimited automatic repairs/)).not.toBeInTheDocument();
+});

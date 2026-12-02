@@ -154,7 +154,7 @@ jobs:
           set -euo pipefail
           docker build -f Dockerfile.marketing -t "elevate-store:$GITHUB_SHA" \
             --build-arg APPLICATION_SERVICE=store \
-            --build-arg "NF_GIT_SHA=$GITHUB_SHA" \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
             --build-arg "BUILD_TIMESTAMP=$(date -u +%FT%TZ)" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY .
       - name: Test actual Store container identity and health routing

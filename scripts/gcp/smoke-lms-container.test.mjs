@@ -49,7 +49,7 @@ test('malformed startup responses cannot pass identity or trigger repeated HTTP 
 });
 test('LMS profile is scoped, capacity-checked and smoke-tested before any Google service update',()=>{
  const read=name=>readFileSync(new URL('../../.github/workflows/'+name,import.meta.url),'utf8');
- const deploy=read('deploy-google-repaired.yml'),trigger=read('deploy-google-lms-trigger.yml'),gate=read('consolidation-docker-northflank.yml');
+ const deploy=read('deploy-google-repaired.yml'),trigger=read('deploy-google-lms-trigger.yml'),gate=read('google-cloud-run-container-gate.yml');
  assert.ok(trigger.includes('candidate_size: lms-2cpu-4gi'));
  const profile=deploy.slice(deploy.indexOf('            lms-2cpu-4gi)'),deploy.indexOf("            *) echo"));
  assert.ok(profile.includes('test "$COMPONENT" = lms'));assert.ok(profile.includes('CANDIDATE_CPU=2 CANDIDATE_MEMORY=4Gi'));

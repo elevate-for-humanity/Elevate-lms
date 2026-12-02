@@ -196,8 +196,8 @@ test('the canonical compatibility workflow remains admitted after a registry Doc
   await policyFixture(async root => {
     const directory = join(root, '.github/workflows');
     await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, 'consolidation-docker-northflank.yml'),
-      await readFile(new URL('../.github/workflows/consolidation-docker-northflank.yml', import.meta.url)));
+    await writeFile(join(directory, 'google-cloud-run-container-gate.yml'),
+      await readFile(new URL('../.github/workflows/google-cloud-run-container-gate.yml', import.meta.url)));
     const renamedPolicy = {
       ...containerBuildPolicy,
       lms: { ...containerBuildPolicy.lms, dockerfile: 'Dockerfile.renamed-lms' },

@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - run: node --test scripts/gcp/migrate-store-paypal-config.test.mjs scripts/gcp/store-paypal-webhook-cutover.test.mjs scripts/gcp/verify-store-release-provenance.test.mjs scripts/gcp/prepare-store-config.test.mjs scripts/gcp/stage-web.test.mjs
   migrate:
@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Verify exact accepted Store deployment before callback acceptance or cutover
         if: inputs.routing != 'none' && inputs.routing != ''

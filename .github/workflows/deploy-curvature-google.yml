@@ -36,7 +36,7 @@ jobs:
           repository: elevate-for-humanity/curvature-body-sculpting
           ref: 452509ab67f6072f8e2270ddb8b27c04162f2977
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '24' }
       - name: Test every Curvature page and request handler
         run: npm test

@@ -19,7 +19,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - run: node --test scripts/gcp/approved-course-publication.test.mjs workers/ultimate-release-media.test.mjs

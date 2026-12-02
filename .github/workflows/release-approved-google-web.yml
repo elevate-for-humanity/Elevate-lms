@@ -28,7 +28,7 @@ jobs:
       # workflow_run is privileged: use trusted main only, never PR artifacts.
       - uses: actions/checkout@v4
         with: { ref: main, persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
       - name: Hand successful current-main CI to the existing release controller
@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Require cleared release hold and exact-main CI before schema writes
         env:

@@ -37,3 +37,25 @@ test('container support still rejects foreign roots, traversal and missing blobs
   assert.deepEqual(workflowLogPathReferences(invalid),[]);
   assert.deepEqual(workflowLogSourcePaths(root+'lib/missing.ts',tree),[]);
 });
+
+test('maps Docker action workspace mount paths without inventing repository files', () => {
+  for (const prefix of ['/github/workspace/', 'file:///github/workspace/']) {
+    assert.deepEqual(workflowLogPathReferences(`Error: failure at (${prefix}${path}:42:7)`), [path]);
+  }
+});
+
+test('Docker action source survives redacted excerpt, authenticated lookup and ranking', () => {
+  const log = failedWorkflowLogExcerpt(`TypeError: failure\n    at handler (file:///github/workspace/${path}:42:7)\nAuthorization: Bearer fixture-secret\n##[error]Process completed with exit code 1`);
+  assert.doesNotMatch(log, /fixture-secret/);
+  assert.deepEqual(workflowLogSourcePaths(log, tree), [path]);
+  assert.equal(rankSourcePaths(log, tree, 'preserve billing')[0], path);
+  assert.deepEqual(rememberSourcePaths([], workflowLogSourcePaths(log, tree)), [path]);
+  assert.deepEqual(workflowLogSourcePaths(log, tree.slice(1)), []);
+});
+
+test('Docker action mount matching does not accept foreign roots, traversal or binary files', () => {
+  const invalid = ['/tmp/github/workspace/'+path, '/github/workspace-other/'+path,
+    'file:////github/workspace/'+path, '/github/workspace/lib/../'+path,
+    '/github/workspace/lib/.env', '/github/workspace/lib/photo.png'].join('\n');
+  assert.deepEqual(workflowLogPathReferences(invalid), []);
+});

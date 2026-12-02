@@ -90,8 +90,8 @@ for (const service of services) {
     }
   }
 
-  if (!docker.includes('NF_GIT_SHA')) {
-    fail(`${service.name}: Dockerfile is not tied to the NF_GIT_SHA build identity.`);
+  if (!/^ARG GIT_SHA(?:=\S*)?\s*$/m.test(docker)) {
+    fail(`${service.name}: Dockerfile is not tied to the GIT_SHA build identity.`);
   }
 
   pass(`${service.name}: deployment contract inspected.`);

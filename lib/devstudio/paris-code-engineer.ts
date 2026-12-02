@@ -764,7 +764,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           observations.push(`REPLACE REJECTED ${action.path}: this identical edit has already been blocked ${budget.prior} times and repeating it cannot succeed. STRATEGY CHANGE REQUIRED: re-read the file, anchor on a different unique block from the current source, or use a different repair approach.`);
           continue;
         }
-        const file = await readFile(action.path, branch);
+        let file = await readFile(action.path, branch);
         let current = file;
         let edit = applyExactRepairEdit(file.content, action.old, action.replacement);
         let recovered = false;
@@ -775,6 +775,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           // (unique trimmed-line span match, fails closed when the span
           // is absent or ambiguous) instead of repeating the exact edit.
           current = await readFile(action.path, branch);
+          file = current;
           edit = applyAnchoredRepairEdit(current.content, action.old, action.replacement);
           recovered = edit.ok;
         }
@@ -787,7 +788,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           continue;
         }
         const next = edit.content;
-        if(next===current.content) {
+        if(next===file.content) {
           observations.push('REPLACE NO_CHANGE '+current.path+': proposed replacement did not modify source; inspect evidence or provide a changed implementation.');
           continue;
         }
@@ -802,7 +803,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         // The file changed: prior block verdicts for it no longer
         // describe its content, so its blocked-edit history resets.
         editHistory = clearReplaceHistoryForPath(editHistory, current.path);
-        verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,current.path);
+        verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
         changedFiles.add(current.path);
         if (written.commitSha) commits.push(written.commitSha);
         observations.push(`UPDATED ${current.path}; commit ${written.commitSha || 'created'}` +

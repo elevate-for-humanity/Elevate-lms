@@ -754,7 +754,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     (row: any) => (row.created_at ?? '') >= todayIso,
   ).length;
   const newLeadsToday = leadRows.filter((row: any) => (row.created_at ?? '') >= todayIso).length;
-  if ([studentsRes, certificatesRes, holdersRes, holderDocsRes, wioaDocsRes].some(result => result.error)) {
+  const countResponses = [certificatesRes, holdersRes, holderDocsRes, wioaDocsRes];
+  if (studentsRes.error || !Array.isArray(studentsRes.data) ||
+      countResponses.some((result) => result.error || typeof result.count !== 'number')) {
     if (!degradedSections.includes('dashboard_data')) degradedSections.push('dashboard_data');
   }
   const counts = {
@@ -795,7 +797,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       deltaLabel: 'Paid invoice value (USD)',
       href: '/integrations/quickbooks',
       urgent: false,
-      sub: `$${(revenueAllTimeCents / 100).toLocaleString('en-US')} paid invoices all time`,
+      sub: invoiceTotals.allTimeAvailable
+        ? `${(revenueAllTimeCents / 100).toLocaleString('en-US')} paid invoices all time`
+        : 'All-time paid invoice total unavailable',
     },
     {
       label: 'Certificates Issued',

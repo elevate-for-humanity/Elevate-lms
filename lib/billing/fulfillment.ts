@@ -13,6 +13,7 @@ import { testingAppointmentLabel, testingCalendarUrl } from '@/lib/testing/booki
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyAdminOfStudentPayment } from '@/lib/billing/notify-student-payment';
 import { recordSchoolInvoiceOrder } from '@/lib/billing/school-invoice-order';
+import { initialTuitionPaymentSummary } from '@/lib/billing/enrollment-payment-summary';
 
 type Database = any;
 
@@ -445,6 +446,7 @@ export async function fulfillPaidBillingInvoice(
         enrollment_state: schoolOrder ? 'onboarding' : 'active',
         next_required_action: schoolOrder ? 'SCHOOL_REGISTRATION' : needsApplication ? 'FULL_APPLICATION' : 'ONBOARDING',
         amount_paid_cents: payload.amount_cents,
+        ...initialTuitionPaymentSummary(payload.amount_cents, payload.total_tuition_cents),
         billing_provider: 'quickbooks',
         payment_provider: 'quickbooks',
         payment_reference: job.billing_invoice_id,

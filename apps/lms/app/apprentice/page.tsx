@@ -43,7 +43,10 @@ import {
   APPRENTICE_POLICY_VERSION,
 } from '@/lib/apprenticeship/apprentice-policy';
 import { getApprenticeBillingAccess } from '@/lib/billing/apprentice-invoice-batch';
-import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
+import {
+  loadLearnerBillingRequirement,
+  loadLearnerDocumentScope,
+} from '@/lib/billing/learner-billing-requirement';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { TimeclockAttendanceNotice } from '@/components/timeclock/TimeclockAttendanceNotice';
 import { TrainingReadyNotice } from '@/components/apprenticeship/TrainingReadyNotice';
@@ -109,6 +112,7 @@ export default async function ApprenticePortalPage({
   if (!subject.userId) redirect('/login?redirect=/apprentice');
   const invoiceAccess = await getApprenticeBillingAccess(db, subject.userId);
   const billingRequirement = await loadLearnerBillingRequirement(db, subject.userId);
+  const documentScope = await loadLearnerDocumentScope(db, subject.userId);
   const { data: subjectProfile } = await db
     .from('profiles')
     .select('role')
@@ -352,6 +356,7 @@ export default async function ApprenticePortalPage({
     documentRequirements || [],
     docs || [],
     Boolean(apprenticeshipAgreement?.accepted_at),
+    { fundingDocumentsApply: documentScope.fundingDocumentsApply },
   );
   const missingDocumentCount = documentChecklist.missingCount;
 

@@ -43,11 +43,12 @@ describe('enroll page funding branch (shared component)', () => {
       expect(screen.getByRole('radio', { name: /Workforce funding/ })).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: /Employer sponsored/ })).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: /Self-pay/ })).toBeInTheDocument();
-      // Funding-eligible programs (HVAC) default to the funded checkout, so
-      // their button stays "Complete Enrollment"; every other priced program
-      // waits for an explicit funding choice.
-      if (slug === 'hvac-technician') expect(screen.getByRole('button', { name: /Complete Enrollment/ })).toBeInTheDocument();
-      else expect(screen.getByRole('button', { name: /Choose a funding path to continue/ })).toBeInTheDocument();
+      // Phase 3.2 flag 3 (Devin, confirmed live 2026-12-01): EVERY priced
+      // program waits for an explicit funding choice. Funding-eligible
+      // programs (HVAC) used to default silently to a 'wioa' checkout with
+      // no application collected — that exemption is gone, so their button
+      // also reads "Choose a funding path to continue" while undecided.
+      expect(screen.getByRole('button', { name: /Choose a funding path to continue/ })).toBeInTheDocument();
     },
   );
 

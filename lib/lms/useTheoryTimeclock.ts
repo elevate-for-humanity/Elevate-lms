@@ -1,11 +1,21 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 export function useTheoryTimeclock(courseId: string, lessonId: string, enabled = true) {
+  // Applicability is decided by the caller, never by a mount-time fetch:
+  // the lesson page computes `enabled` server-side from real apprentice
+  // scope (active apprentice profile or an active theory schedule for the
+  // course — the same test POST /api/theory/session applies), and the
+  // workbook passes its own server-resolved scope the same way. A learner
+  // the clock does not track starts 'untracked' and never sees the panel;
+  // a tracked learner starts 'paused' with the clock ready. No request is
+  // made on page-open (dashboard scoping fix, 2026-12-02).
   const [theoryStatus, setTheoryStatus] = useState<
     'starting' | 'active' | 'paused' | 'untracked' | 'stopping' | 'stop_failed'
-  >('paused');
+  >(enabled ? 'paused' : 'untracked');
   const [theoryMessage, setTheoryMessage] = useState(
-    'Start the Theory Timeclock before studying. Theory time and OJL cannot overlap.',
+    enabled
+      ? 'Start the Theory Timeclock before studying. Theory time and OJL cannot overlap.'
+      : '',
   );
   const clockRequested = useRef(false);
   const [weeklyTheorySeconds, setWeeklyTheorySeconds] = useState(0);

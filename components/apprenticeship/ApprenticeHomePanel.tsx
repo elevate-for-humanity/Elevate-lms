@@ -12,7 +12,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import type { ApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtime-context';
-import type { LearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
+import {
+  loadLearnerDocumentScope,
+  type LearnerBillingRequirement,
+} from '@/lib/billing/learner-billing-requirement';
 import { getProgramHeroImage, getProgramImageAlt } from '@/lib/images/programImages';
 import { evaluateIdentityClockEligibility } from '@/lib/identity/clock-eligibility';
 
@@ -144,10 +147,12 @@ export default async function ApprenticeHomePanel({
     },
   ];
   const actions: Array<{ title: string; text: string; href: string }> = [];
+  const documentScope = await loadLearnerDocumentScope(db, userId);
   const checklist = apprenticeDocumentChecklist(
     (requirements || []) as any[],
     (documents || []) as any[],
     Boolean((agreement as any)?.accepted_at),
+    { fundingDocumentsApply: documentScope.fundingDocumentsApply },
   );
   const missing = checklist.missingCount;
   if (!failed && missing)

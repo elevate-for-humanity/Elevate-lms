@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { getUserEnrollments, type NormalizedEnrollment } from '@/lib/enrollments/getUserEnrollments';
 import { getRequiredAgreementsForProgram, type RequiredAgreement } from '@/lib/legal/requiredAgreements';
+import { isFundingFamilyDocumentType } from '@/lib/apprenticeship/document-checklist';
 
 export type LearnerRequirement = {
   id: string;
@@ -103,9 +104,14 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   }));
   // Funding authorization is an agency/admin record, never a learner upload.
   // Keep it out of learner onboarding so WIOA/ITA amounts and funding evidence
-  // cannot be exposed or used as a learner-facing completion blocker.
+  // cannot be exposed or used as a learner-facing completion blocker. The
+  // shared funding-family set (dashboard scoping fix, 2026-12-02) replaces
+  // the old 3-string denylist, which let funding-flavored types such as
+  // 'eligibility' and 'income_verification' leak into the learner view.
+  // Agency items stay staff-tracked in Admin for funded enrollments; they
+  // are hidden from learners on every funding path.
   const requirements = ((requirementResult.data ?? []) as LearnerRequirement[]).filter(
-    (row) => !['funding', 'wioa_funding', 'ita_funding'].includes(String(row.requirement_type || '').toLowerCase()) &&
+    (row) => !isFundingFamilyDocumentType(row.requirement_type) &&
       // Retired universally by owner policy; keep database evidence/history.
       !(row.requirement_type === 'program' && row.title?.trim().toLowerCase() === 'learner intake confirmation'),
   );

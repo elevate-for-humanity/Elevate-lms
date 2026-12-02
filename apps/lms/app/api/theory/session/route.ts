@@ -11,7 +11,7 @@ import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollm
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type TheoryAction = 'start' | 'heartbeat' | 'stop';
+type TheoryAction = 'start' | 'heartbeat' | 'stop' | 'scope';
 
 async function _POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
@@ -27,7 +27,7 @@ async function _POST(request: NextRequest) {
     sessionId?: string;
     creditFinal?: boolean;
   };
-  if (!body.action || !['start', 'heartbeat', 'stop'].includes(body.action)) {
+  if (!body.action || !['start', 'heartbeat', 'stop', 'scope'].includes(body.action)) {
     return NextResponse.json({ error: 'Valid theory session action required' }, { status: 400 });
   }
 
@@ -109,6 +109,17 @@ async function _POST(request: NextRequest) {
   if (apprenticeResult.error || scheduleResult.error || lessonResult.error)
     return NextResponse.json({ error: 'Unable to verify theory enrollment.' }, { status: 503 });
   const lesson = lessonResult.data;
+  if (body.action === 'scope') {
+    // Applicability probe for the Theory Timeclock panel (dashboard
+    // scoping fix, 2026-12-02): reports whether this learner would be
+    // tracked, using the same test as 'start', without creating a
+    // session — so the panel can stay silent for learners the clock
+    // does not apply to instead of ordering them to clock in.
+    const tracked = Boolean(apprenticeResult.data || scheduleResult.data);
+    return NextResponse.json(
+      tracked ? { tracked: true } : { tracked: false, reason: 'NOT_APPRENTICE' },
+    );
+  }
   // Active enrollment and lesson access remain required below. An inherited
   // theory schedule must not depend on a duplicate legacy apprentice profile.
   if (!apprenticeResult.data && !scheduleResult.data)

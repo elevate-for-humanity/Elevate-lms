@@ -78,6 +78,82 @@ export function isNonStudentPaidFunding(value: unknown): boolean {
   return NON_STUDENT_PAY_VALUES.has(funding) || /^(wioa|wrg)(?:$|[\s_-])/.test(funding);
 }
 
+const WORKFORCE_AGENCY_FUNDING_VALUES = new Set([
+  'wioa',
+  'wrg',
+  'workone',
+  'work_one',
+  'jri',
+  'fssa',
+  'grant',
+  'agency_funding',
+  'funded',
+]);
+
+/**
+ * Workforce/agency funding (WIOA / WRG / WorkOne / JRI / FSSA / grant) —
+ * the funding family that carries agency paperwork (ITA/voucher, income
+ * verification, eligibility). Employer sponsorship and scholarships are
+ * non-student-paid but are NOT agency funding, so they are excluded here.
+ */
+export function isWorkforceAgencyFunding(value: unknown): boolean {
+  const funding = String(value || '').trim().toLowerCase();
+  return WORKFORCE_AGENCY_FUNDING_VALUES.has(funding) || /^(wioa|wrg)(?:$|[\s_-])/.test(funding);
+}
+
+export function isPaidInFullEnrollment(enrollment: EnrollmentRow): boolean {
+  return isPaidInFull(enrollment);
+}
+
+export type LearnerDocumentScope = {
+  /** A workforce/agency-funded enrollment is active for this learner. */
+  workforceFunded: boolean;
+  /** Every active enrollment is paid in full. */
+  paidInFull: boolean;
+  /**
+   * Funding-family documents (ITA/voucher, funding authorization, income
+   * verification, eligibility) apply to this learner's document checklist
+   * only while agency funding is active and not yet resolved by payment.
+   * Self-pay and paid-in-full learners never see them (dashboard scoping
+   * fix, 2026-12-02 — they were previously demanded of everyone).
+   */
+  fundingDocumentsApply: boolean;
+};
+
+export function resolveLearnerDocumentScope(
+  enrollments: EnrollmentRow[],
+): LearnerDocumentScope {
+  const active = enrollments.filter((row) =>
+    ACTIVE_ENROLLMENT_STATES.has(normalized(row.enrollment_state || row.status)),
+  );
+  const workforceFunded = active.some((row) =>
+    isWorkforceAgencyFunding(row.funding_source || row.funding_pathway),
+  );
+  const paidInFull = active.length > 0 && active.every((row) => isPaidInFull(row));
+  return {
+    workforceFunded,
+    paidInFull,
+    fundingDocumentsApply: workforceFunded && !paidInFull,
+  };
+}
+
+export async function loadLearnerDocumentScope(
+  db: Database,
+  userId: string,
+): Promise<LearnerDocumentScope> {
+  const { data, error } = await db
+    .from('program_enrollments')
+    .select(
+      'id,status,enrollment_state,funding_source,funding_pathway,program_slug,total_program_fee,balance_remaining,amount_paid,amount_paid_cents',
+    )
+    .or(`user_id.eq.${userId},student_id.eq.${userId}`)
+    .order('created_at', { ascending: false });
+  if (error) {
+    throw new Error(`Could not load learner document scope: ${error.message}`);
+  }
+  return resolveLearnerDocumentScope((data || []) as EnrollmentRow[]);
+}
+
 function normalized(value: unknown): string {
   return String(value || '').trim().toLowerCase();
 }

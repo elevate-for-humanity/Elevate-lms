@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   FileText,
   Plus,
@@ -53,6 +54,10 @@ interface Props {
   partners: Array<{ id: string; name: string }>;
   partnerMous: PartnerMou[];
   mouCount: number | null;
+  activeCount: number | null;
+  pendingCount: number | null;
+  pendingHolders: Array<{ id: string; organization_name: string | null; requestSentAt: string | null }>;
+  requestLogUnavailable: boolean;
   unavailable: boolean;
   filteredHolder: boolean;
   templates: Template[];
@@ -74,12 +79,17 @@ export default function MouAdminClient({
   partners,
   partnerMous,
   mouCount,
+  activeCount,
+  pendingCount,
+  pendingHolders,
+  requestLogUnavailable,
   templates,
   signatures,
   sigCount,
   unavailable,
   filteredHolder,
 }: Props) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>(
     filteredHolder || (!partnerMous.length && signatures.length) ? 'signatures' : 'agreements',
   );
@@ -97,7 +107,6 @@ export default function MouAdminClient({
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const [localMous, setLocalMous] = useState<PartnerMou[]>(partnerMous);
 
   const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
 
@@ -135,7 +144,7 @@ export default function MouAdminClient({
       setMsg(
         'Agreement draft saved. Review the completed document before issuing it for signature.',
       );
-      if (d.mou) setLocalMous((prev) => [d.mou, ...prev]);
+      router.refresh();
       // Reset form
       setCustomTitle('');
       setCustomContent('');
@@ -155,7 +164,7 @@ export default function MouAdminClient({
     }
   }
 
-  const TABS: { id: Tab; label: string; count?: number }[] = [
+  const TABS: { id: Tab; label: string; count?: number | null }[] = [
     { id: 'agreements', label: 'Partner Agreements', count: mouCount },
     { id: 'signatures', label: 'Signatures', count: sigCount },
     { id: 'templates', label: 'Templates', count: templates.length },
@@ -205,18 +214,18 @@ export default function MouAdminClient({
         {[
           { label: 'Partner Agreements', value: mouCount, icon: FileText, color: 'text-slate-900' },
           {
-            label: 'Active',
-            value: localMous.filter((m) => m.status === 'active').length,
+            label: 'Active partner agreements',
+            value: activeCount,
             icon: CheckCircle2,
             color: 'text-green-600',
           },
           {
-            label: 'Pending',
-            value: localMous.filter((m) => m.status === 'pending').length,
+            label: 'Pending partner agreements',
+            value: pendingCount,
             icon: Clock,
             color: 'text-amber-600',
           },
-          { label: 'Signatures', value: sigCount, icon: PenLine, color: 'text-brand-blue-600' },
+          { label: 'Recorded signatures', value: sigCount, icon: PenLine, color: 'text-brand-blue-600' },
         ].map((s) => {
           const Icon = s.icon;
           return (
@@ -233,6 +242,26 @@ export default function MouAdminClient({
           );
         })}
       </div>
+
+      {pendingHolders.length > 0 && (
+        <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="font-semibold text-slate-900">Program holder MOUs awaiting signature</h2>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {pendingHolders.map((holder) => (
+              <li key={holder.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <Link href={`/program-holders/${holder.id}`} className="text-brand-blue-700 underline">
+                  {holder.organization_name || 'Open program holder'}
+                </Link>
+                <span className="text-slate-600">
+                  {holder.requestSentAt
+                    ? `Request sent ${new Date(holder.requestSentAt).toLocaleDateString('en-US', { timeZone: 'America/Indianapolis' })}`
+                    : requestLogUnavailable ? 'Request history unavailable' : 'No request recorded here'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1 border-b border-slate-200 mb-6">
@@ -270,7 +299,7 @@ export default function MouAdminClient({
       {/* ── AGREEMENTS TAB ── */}
       {tab === 'agreements' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          {localMous.length === 0 ? (
+          {partnerMous.length === 0 ? (
             <div className="p-10 text-center text-slate-400">
               <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" />
               <p>
@@ -279,7 +308,7 @@ export default function MouAdminClient({
             </div>
           ) : (
             <div className="divide-y divide-slate-50">
-              {localMous.map((mou) => (
+              {partnerMous.map((mou) => (
                 <div key={mou.id}>
                   <button
                     type="button"

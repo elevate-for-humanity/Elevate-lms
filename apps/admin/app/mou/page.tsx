@@ -32,6 +32,10 @@ export default async function MOUPage({
     { data: templates, error: templateError },
     { data: signatures, count: sigCount, error: signatureError },
     { data: partners, error: partnersError },
+    { count: activeCount, error: activeError },
+    { count: pendingCount, error: pendingError },
+    { data: pendingHolders, error: pendingHoldersError },
+    { data: sentRequests, error: sentRequestsError },
   ] = await Promise.all([
     supabase
       .from('partner_mous')
@@ -47,33 +51,25 @@ export default async function MOUPage({
       .order('signed_at', { ascending: false })
       .limit(50),
     supabase.from('partners').select('id,name').order('name'),
+    supabase.from('partner_mous').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+    supabase.from('partner_mous').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    supabase.from('program_holders').select('id,organization_name')
+      .in('status', ['active', 'approved', 'approved_pending_mou'])
+      .in('mou_status', ['pending', 'pending_signature'])
+      .eq('mou_signed', false)
+      .order('organization_name'),
+    supabase.from('email_logs').select('metadata,sent_at')
+      .eq('action', 'program_holder_mou_signature_request').eq('status', 'sent')
+      .not('sent_at', 'is', null).order('sent_at', { ascending: false }),
   ]);
 
-  const holderIds = [
-    ...new Set((signatures ?? []).map((signature) => signature.program_holder_id).filter(Boolean)),
-  ];
-  const holderCountersigns = holderIds.length
-    ? await supabase
-        .from('program_holders')
-        .select('id,mou_status,mou_signed_at,mou_admin_signed_at')
-        .in('id', holderIds)
-    : { data: [], error: null };
-  const holderCountersignById = new Map(
-    (holderCountersigns.data ?? []).map((row) => [
-      row.id,
-      row.mou_admin_signed_at ||
-        (['countersigned', 'fully_executed'].includes(row.mou_status)
-          ? row.mou_signed_at
-          : null),
-    ]),
-  );
-  const reconciledSignatures = (signatures ?? []).map((signature) => ({
-    ...signature,
-    countersigned_at:
-      signature.countersigned_at ||
-      holderCountersignById.get(signature.program_holder_id) ||
-      null,
-  }));
+  const lastRequestByHolder = new Map<string, string>();
+  for (const request of sentRequests ?? []) {
+    const id = request.metadata?.program_holder_id;
+    if (typeof id === 'string' && request.sent_at && !lastRequestByHolder.has(id)) {
+      lastRequestByHolder.set(id, request.sent_at);
+    }
+  }
   const names = new Map((partners ?? []).map((partner) => [partner.id, partner.name]));
   return (
     <MouAdminClient
@@ -83,7 +79,7 @@ export default async function MOUPage({
           templateError ||
           signatureError ||
           partnersError ||
-          holderCountersigns.error
+          activeError || pendingError || pendingHoldersError || sentRequestsError
       )}
       partners={partners ?? []}
       partnerMous={(partnerMous ?? []).map((mou) => ({
@@ -92,7 +88,14 @@ export default async function MOUPage({
       }))}
       mouCount={mouError ? null : (mouCount ?? 0)}
       templates={templates ?? []}
-      signatures={reconciledSignatures}
+      activeCount={activeError ? null : activeCount}
+      pendingCount={pendingError ? null : pendingCount}
+      pendingHolders={(pendingHolders ?? []).filter((holder) => !holderId || holder.id === holderId).map((holder) => ({
+        ...holder,
+        requestSentAt: lastRequestByHolder.get(holder.id) ?? null,
+      }))}
+      requestLogUnavailable={Boolean(sentRequestsError)}
+      signatures={signatures ?? []}
       sigCount={signatureError ? null : (sigCount ?? 0)}
     />
   );

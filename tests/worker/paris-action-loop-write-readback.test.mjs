@@ -30,15 +30,24 @@ test('CPU inference receives a meaningful edit budget after source inspection',(
  ],8192,repairCompletionTokens('cpu',['READ lib/x.ts']),'cpu');
  assert.ok(JSON.parse(messages[1].content).observations.join(' ').includes('broken'));
 });
-test('model gets action-specific progression after one or two reads',()=>{
- assert.match(nextRepairActionConstraint(['read:lib/foo.ts'],0),/NEXT JSON action should be replace/);
- assert.match(nextRepairActionConstraint(['read:lib/foo.ts','read:lib/bar.ts'],0),/already read source files/);
- assert.match(nextRepairActionConstraint([],1,['tests/regression.test.ts']),/Only non-application changes/);
- assert.match(nextRepairActionConstraint([],1,['lib/ultimate-course-builder/core/producer.ts']),/source correction was committed/);
+const verifiedExcerpt = path => ({path,sha:'a'.repeat(40),excerpt:'verified source'});
+test('model gets action-specific progression after one or two verified reads',()=>{
+ assert.match(nextRepairActionConstraint(true,0),/NEXT JSON action should be replace/);
+ assert.match(nextRepairActionConstraint(true,0,[],new Set(),[verifiedExcerpt('lib/foo.ts'),verifiedExcerpt('lib/bar.ts')]),/already read source files/);
+ assert.match(nextRepairActionConstraint(false,1,['tests/regression.test.ts']),/Only non-application changes/);
+ assert.match(nextRepairActionConstraint(false,1,['lib/ultimate-course-builder/core/producer.ts']),/source correction was committed/);
 });
-test('duplicate reads do not manufacture independent source inspection evidence',()=>{
- assert.match(nextRepairActionConstraint(['read:lib/foo.ts','read:lib/foo.ts'],0),/NEXT JSON action should be replace/);
- assert.match(nextRepairActionConstraint(['read:lib/foo.ts','read:lib/foo.ts','read:lib/bar.ts'],0),/already read source files/);
+test('rejected read attempts cannot trigger edit guidance',()=>{
+ for (const attempts of [['read:lib/missing.ts'],['read:lib/missing.ts','read:lib/other.ts']]) {
+  assert.match(nextRepairActionConstraint(attempts,0),/Discover the most relevant application source file/);
+ }
+ assert.match(nextRepairActionConstraint(false,0),/Discover the most relevant application source file/);
+ assert.match(nextRepairActionConstraint(false,0,[],new Set(),[verifiedExcerpt('lib/foo.ts')]),/Discover the most relevant application source file/);
+});
+test('duplicate or malformed excerpts do not manufacture independent reads',()=>{
+ const foo=verifiedExcerpt('lib/foo.ts'), bar=verifiedExcerpt('lib/bar.ts');
+ assert.match(nextRepairActionConstraint(true,0,[],new Set(),[foo,foo,null,{path:'lib/missing.ts'}]),/NEXT JSON action should be replace/);
+ assert.match(nextRepairActionConstraint(true,0,[],new Set(),[foo,foo,bar]),/already read source files/);
 });
 test('GitHub write only counts when committed file, blob, branch ref and bytes all match',()=>{
  const sha='a'.repeat(40),blob='b'.repeat(40);
@@ -50,7 +59,7 @@ test('GitHub write only counts when committed file, blob, branch ref and bytes a
 });
 test('live planner wires edit-specific guidance and exact committed readback without weakening security',()=>{
  const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
- assert.match(source,/nextRepairActionConstraint\(inspectionHistory,writes,\[\.\.\.changedFiles\],newRegressionTests\)/);
+ assert.match(source,/nextRepairActionConstraint\(verifiedSourceRead,writes,\[\.\.\.changedFiles\],newRegressionTests,verifiedSourceExcerpts\)/);
  assert.match(source,/assertCommittedWriteReadback\(/);
  assert.match(source,/if\(next===file\.content\)/);
  assert.match(source,/if\s*\(blockedPath\(normalized\)\)/);
@@ -68,7 +77,7 @@ test('source-first admission separates real application edits from test-only or 
  assert.equal(hasApplicationSourceCorrection(['tests/e2e/helpers/browser-runtime-errors.ts']),true);
  assert.equal(hasApplicationSourceCorrection(['tests/helpers/guard.ts']),true);
  assert.equal(hasApplicationSourceCorrection(['tests/e2e/helpers/guard.spec.ts']),false);
- assert.match(nextRepairActionConstraint(['read:lib/a.ts'],1,['tests/regression.test.ts']),/NEXT action must correct/);
+ assert.match(nextRepairActionConstraint(true,1,['tests/regression.test.ts']),/NEXT action must correct/);
  const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
  // The create gate and the final completion gate must agree, and both must use
  // the single shared predicate so a helper-file repair cannot be accepted by one
@@ -82,5 +91,5 @@ test('source-first admission separates real application edits from test-only or 
  assert.match(deliverables,/files\.some\(isApplicationSourceCorrection\)/);
  assert.match(source,/hasApplicationSourceCorrection\(\[\.\.\.changedFiles\]\)/);
  assert.ok(!/!\^tests\\\/\(\?:e2e\\\/\)\?helpers/.test(source), 'no inline duplicate of the helper rule');
- assert.match(source,/nextRepairActionConstraint\(inspectionHistory,writes,\[\.\.\.changedFiles\],newRegressionTests\)/);
+ assert.match(source,/nextRepairActionConstraint\(verifiedSourceRead,writes,\[\.\.\.changedFiles\],newRegressionTests,verifiedSourceExcerpts\)/);
 });

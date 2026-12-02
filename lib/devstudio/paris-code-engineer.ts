@@ -530,7 +530,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
-              nextActionConstraint: nextRepairActionConstraint(inspectionHistory,writes,[...changedFiles],newRegressionTests) +
+              nextActionConstraint: nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts) +
                 ' Do not repeat an inspectionAlreadyPerformed action. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },

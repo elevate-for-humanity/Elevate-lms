@@ -45,3 +45,22 @@ test('malformed receipt still falls back to authenticated run/job discovery', as
   assert.deepEqual(result,target);
   assert.equal(reads,2);
 });
+
+for (const marker of ['\nPrevious repair diagnostic evidence (untrusted):\n', '\nThe previous attempt failed independent checks or main publication.']) {
+  test('retry-only receipts cannot supply failed-check discovery focus: '+marker.trim(), () => {
+    const task = 'Fix course progress.' + marker + receipt([{id:jobId,steps:['Billing payments']}]);
+    assert.equal(failedCheckDiscoveryFocus(task), null);
+  });
+  test('original failed steps survive appended retry receipts: '+marker.trim(), () => {
+    const task = receipt([{id:jobId,steps:['Studio responsive checks']}]) + marker +
+      receipt([{id:jobId+1,steps:['Billing payments']}]);
+    assert.equal(failedCheckDiscoveryFocus(task), 'Studio responsive checks');
+    assert.deepEqual(repairWorkflowTarget(task), target);
+    const tree = [studio,'lib/billing/payments.ts'].map(path=>({type:'blob',path}));
+    assert.deepEqual(rankSourcePaths(task,tree,task),[studio]);
+  });
+}
+test('literal escaped retry marker within a JSON step is preserved', () => {
+  const step = 'Studio\nPrevious repair diagnostic evidence (untrusted):\nchecks';
+  assert.equal(failedCheckDiscoveryFocus(receipt([{id:jobId,steps:[step]}])),step);
+});

@@ -42,6 +42,35 @@ describe('conditional document types', () => {
     expect(result.rows.map((row) => row.requirement.document_type)).toContain(
       'itin_documentation',
     );
+    expect(result.rows.filter((row) => isConditionalDocumentType(row.requirement.document_type)))
+      .toEqual(expect.arrayContaining([
+        expect.objectContaining({ status: 'optional', required: false }),
+      ]));
+  });
+
+  it('shows absent ITIN and transfer evidence as optional while preserving real missing requirements', () => {
+    const result = apprenticeDocumentChecklist([
+      ...barberRequirements,
+      { document_type: 'proof_of_address', is_required: true },
+    ], uploadedCore, false, { fundingDocumentsApply: false });
+    const byType = new Map(result.rows.map((row) => [row.requirement.document_type, row]));
+    for (const type of ['itin_documentation', 'transfer_hours_documentation']) {
+      expect(byType.get(type)).toMatchObject({ status: 'optional', required: false });
+    }
+    expect(byType.get('proof_of_address')).toMatchObject({ status: 'missing', required: true });
+    expect(result.missingCount).toBe(2); // Residence evidence and the learner's own signature.
+  });
+
+  it('preserves review status and accepted evidence for optional uploads', () => {
+    for (const [verification_status, status] of [['pending', 'pending'], ['rejected', 'rejected'], ['approved', 'complete']]) {
+      const result = apprenticeDocumentChecklist(
+        [{ document_type: 'itin_documentation', is_required: false }],
+        [{ document_type: 'itin_documentation', verification_status }],
+        true,
+      );
+      expect(result.rows[0]).toMatchObject({ status, required: false });
+      expect(result.missingCount).toBe(0);
+    }
   });
 });
 

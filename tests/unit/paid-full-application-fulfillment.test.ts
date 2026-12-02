@@ -7,6 +7,7 @@ vi.mock('@/lib/email/sendgrid', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/lib/billing/notify-student-payment', () => ({ notifyAdminOfStudentPayment: vi.fn() }));
 vi.mock('@/lib/billing/school-invoice-order', () => ({ recordSchoolInvoiceOrder: async () => null }));
 import { fulfillPaidBillingInvoice } from '@/lib/billing/fulfillment';
+import { resolveLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
 // Model the persisted enrollment and the read-back used by the real access
 // grant, rather than stubbing out the payment/approval predicate.
 let enrollment: Record<string, unknown>;
@@ -58,5 +59,25 @@ it('preserves the existing legacy paid enrollment fulfillment contract', async (
   expect(state.writes[1].value).toMatchObject({ access_status: 'active', access_granted_at: expect.any(String), self_pay_application_verified_at: expect.any(String) });
   expect(enrollment.payment_reference).toBe('invoice');
   expect(state.welcome).toHaveBeenCalledWith(db, 'e');
+});
+
+it.each([
+  { amount_cents: 498000, balance: 0, recurringRequired: false },
+  { amount_cents: 60000, balance: 4380, recurringRequired: true },
+])('uses the verified tuition total to distinguish $amount_cents cents from full payment', async ({ amount_cents, balance, recurringRequired }) => {
+  await fulfillPaidBillingInvoice(db, {
+    billing_invoice_id: 'invoice', fulfillment_type: 'program_enrollment',
+    payload: { enrollment_id: 'e', student_id: 'u', amount_cents, total_tuition_cents: 498000 },
+  });
+  expect(enrollment).toMatchObject({ total_program_fee: 4980, amount_paid: amount_cents / 100, balance_remaining: balance });
+  const requirement = resolveLearnerBillingRequirement({ role: 'apprentice', enrollments: [enrollment as any] });
+  expect(requirement.required).toBe(recurringRequired);
+});
+
+it('does not invent a tuition balance for legacy invoices without a total', async () => {
+  await fulfillPaidBillingInvoice(db, { billing_invoice_id: 'invoice', fulfillment_type: 'program_enrollment',
+    payload: { enrollment_id: 'e', student_id: 'u', amount_cents: 60000 } });
+  expect(enrollment).not.toHaveProperty('balance_remaining');
+  expect(resolveLearnerBillingRequirement({ role: 'apprentice', enrollments: [enrollment as any] }).required).toBe(true);
 });
 

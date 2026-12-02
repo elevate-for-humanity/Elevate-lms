@@ -7,6 +7,7 @@ import { isApprovedPaidEnrollment, isStateFunded } from '@/lib/learner/approved-
 import { APPROVED_LEARNER_DASHBOARD_URL } from '@/lib/enrollment/paid-admission-response';
 import { queuePaidProgramWelcome } from './apprenticeship-welcome';
 import { activateProgramInstallments } from '@/lib/billing/activate-program-installments';
+import { initialTuitionPaymentSummary } from '@/lib/billing/enrollment-payment-summary';
 
 // A verified, owned payment may release a legacy manual-review enrollment.
 const PAID_APPLICATION_ENROLLMENT_STATUSES = ['checkout_pending', 'pending', 'pending_approval', 'active'];
@@ -49,6 +50,7 @@ export async function activatePaidApplication(evidence: NonNullable<Awaited<Retu
     throw new Error('Active enrollment payment reference requires administrator review.');
   }
   const now = new Date().toISOString();
+  const tuitionCents = Number(invoice.fulfillment_payload?.total_tuition_cents ?? Math.round(Number(program.price ?? program.tuition ?? program.total_cost ?? 0) * 100));
   const apprentice = program.is_apprenticeship || /apprentice/i.test(program.slug);
   const profile = await db.from('profiles').update({
     enrollment_status: 'active', ...(apprentice ? { portal_type: 'apprentice' } : {}), updated_at: now,
@@ -59,6 +61,7 @@ export async function activatePaidApplication(evidence: NonNullable<Awaited<Retu
     const activated = await db.from('program_enrollments').update({
       status: 'active', payment_status: 'paid', enrollment_state: 'active', access_status: 'active',
       amount_paid_cents: invoice.total_cents, payment_reference: invoice.id, funding_source: 'self_pay',
+      ...initialTuitionPaymentSummary(invoice.total_cents, tuitionCents),
       access_granted_at: now, self_pay_application_verified_at: now,
       next_required_action: 'ONBOARDING', updated_at: now,
     }).eq('id', enrollment.id).eq('student_id', user.id).eq('program_id', program.id).is('revoked_at', null)
@@ -76,7 +79,7 @@ export async function activatePaidApplication(evidence: NonNullable<Awaited<Retu
   await activateProgramInstallments(db, {
     userId: user.id, programId: program.id, invoiceId: invoice.id,
     paidCents: Number(invoice.total_cents),
-    tuitionCents: Number(invoice.fulfillment_payload?.total_tuition_cents ?? Math.round(Number(program.price ?? program.tuition ?? program.total_cost ?? 0) * 100)),
+    tuitionCents,
   });
   await queuePaidProgramWelcome(db, enrollment.id);
   return APPROVED_LEARNER_DASHBOARD_URL;

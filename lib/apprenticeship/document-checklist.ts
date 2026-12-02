@@ -82,6 +82,7 @@ export function apprenticeDocumentChecklist<
       (scope?.fundingDocumentsApply !== false || !isFundingFamilyDocumentType(item.document_type)),
   );
   const rows = uploads.map((requirement) => {
+    const required = Boolean(requirement.is_required) && !isConditionalDocumentType(requirement.document_type);
     const matching = documents.filter((doc) => doc.document_type === requirement.document_type);
     // Approved evidence is immutable in the upload API. A later pending copy
     // must not hide the accepted evidence or ask the learner to replace it.
@@ -96,14 +97,12 @@ export function apprenticeDocumentChecklist<
           ? 'pending'
           : raw === 'rejected'
             ? 'rejected'
-            : 'missing';
-    return { requirement, document, status };
+            : required ? 'missing' : 'optional';
+    return { requirement, document, status, required };
   });
   // Conditional items (ITIN / transfer hours) stay visible as rows but
   // never count as required, so they can never hold a learner back.
-  const required = rows.filter(
-    ({ requirement }) => requirement.is_required && !isConditionalDocumentType(requirement.document_type),
-  );
+  const required = rows.filter((row) => row.required);
   const requiredCount = required.length + 1;
   const missingCount =
     required.filter(({ status }) => status !== 'complete').length + (agreementSigned ? 0 : 1);

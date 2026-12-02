@@ -54,7 +54,7 @@ export default function TestingCheckoutClient({
     const match = defaultProvider?.exams.find(
       (exam) => exam.name.toLowerCase() === initialExam.toLowerCase(),
     );
-    return match?.name ?? defaultProvider?.exams[0]?.name ?? '';
+    return match?.name ?? (initialExam ? '' : defaultProvider?.exams[0]?.name ?? '');
   });
   const [addOn, setAddOn] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -84,8 +84,7 @@ export default function TestingCheckoutClient({
     setProviderKey(next.key);
     setExamName(
       next.exams.find((entry) => entry.name.toLowerCase() === initialExam.toLowerCase())?.name ??
-        next.exams[0]?.name ??
-        '',
+        (initialExam ? '' : next.exams[0]?.name ?? ''),
     );
     setAddOn(false);
     setSlotId('');
@@ -151,6 +150,7 @@ export default function TestingCheckoutClient({
     exam &&
     exam.amountCents &&
     exam.amountCents > 0 &&
+    !slotsLoading && !slotsError &&
     slots.some((slot) => slot.id === slotId && slot.spotsRemaining >= quantity) &&
     customerName.trim() &&
     customerEmail.trim(),
@@ -233,6 +233,11 @@ export default function TestingCheckoutClient({
           ))}
         </select>
 
+        {!exam && initialExam && (
+          <p role="status" className="mt-4 text-sm text-amber-800">
+            The exam in your link is unavailable. Choose an exam below to continue.
+          </p>
+        )}
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {provider?.exams.map((entry) => {
             const selected = entry.name === examName;

@@ -31,3 +31,12 @@ test('create preserves literal valid source including CRLF and supplementary Uni
   assert.deepEqual(parse({...valid,content,message:'fix: add source'}), {...valid,content,message:'fix: add source'});
   assert.throws(() => parse({...valid,path:''}), /Engineering create requires/);
 });
+
+test('create rejects raw binary NUL before any GitHub write', () => {
+  for (const content of ['\u0000', 'export const x = 1;\u0000', 'a\u0000b'])
+    assert.throws(() => parse({...valid,content}), /Engineering create requires/);
+});
+test('create preserves textual NUL escape notation and matches exact edit text policy', () => {
+  const content = 'export const x = "\\u0000";\n';
+  assert.deepEqual(parse({...valid,content}), {...valid,content,message:undefined});
+});

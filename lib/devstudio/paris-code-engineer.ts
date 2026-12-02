@@ -379,7 +379,8 @@ function parseAction(value: Record<string, unknown>): AgentAction {
     const content = value.content;
     // Reject malformed planner data before any GitHub write or UTF-8 encoding.
     // Coercion can commit "[object Object]" or silently replace lone surrogates.
-    if (!path || typeof content !== 'string' || !content.trim() || /[\uD800-\uDFFF]/u.test(content))
+    // Reject raw binary NUL consistently with exact replacement admission.
+    if (!path || typeof content !== 'string' || !content.trim() || /[\u0000\uD800-\uDFFF]/u.test(content))
       throw new Error('Engineering create requires path and nonempty, valid Unicode source text.');
     return {
       type,

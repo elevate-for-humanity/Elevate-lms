@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { loadProgramCourseLinks } from '@/lib/admin/program-course-links';
 import ProgramManagerClient from './ProgramManagerClient';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +30,8 @@ export default async function ManageProgramPage({ params }: { params: Promise<{ 
   }
 
   const programCode = program.code || program.slug || code;
-  const [internalLinksResult, externalItemsResult, availableCoursesResult] = await Promise.all([
-    supabase.from('program_courses').select('id,order_index,is_required,course:training_courses(id,title,course_name,slug,status,duration_hours,category)').eq('program_id', program.id).order('order_index'),
+  const [internalLinks, externalItemsResult, availableCoursesResult] = await Promise.all([
+    loadProgramCourseLinks(supabase, program.id).catch(() => null),
     supabase.from('program_external_courses').select('*').eq('program_id', program.id).eq('is_active', true).order('sort_order'),
     supabase.from('courses').select('id,title,course_name,status,category').in('status', ['published', 'draft']).order('title'),
   ]);
@@ -40,14 +41,18 @@ export default async function ManageProgramPage({ params }: { params: Promise<{ 
       <div className="mx-auto max-w-4xl px-4 py-8">
         <Breadcrumbs items={[{ label: 'Admin', href: '/' }, { label: 'Programs', href: '/programs' }, { label: program.title, href: `/programs/${programCode}/dashboard` }, { label: 'Manage Training' }]} />
         <div className="mb-8 mt-6"><h1 className="text-2xl font-bold text-slate-900">{program.title}</h1><p className="mt-1 text-slate-500">Manage internal LMS courses and external partner training for this program.</p></div>
+        {internalLinks === null || externalItemsResult.error || availableCoursesResult.error ? (
+          <p role="alert">Program training could not be loaded. Refresh to try again.</p>
+        ) : (
         <ProgramManagerClient
           programId={program.id}
           programCode={programCode}
           programTitle={program.title}
-          initialInternalLinks={(internalLinksResult.data ?? []) as any}
+          initialInternalLinks={internalLinks}
           initialExternalItems={(externalItemsResult.data ?? []) as any}
           availableCourses={(availableCoursesResult.data ?? []) as any}
         />
+        )}
       </div>
     </main>
   );

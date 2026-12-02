@@ -34,3 +34,21 @@ test('existing application routes, Windows filenames and runner paths still reso
   assert.deepEqual(workflowLogSourcePaths(log, tree), [route]);
   assert.deepEqual(rememberSourcePaths([], workflowLogSourcePaths(log, tree)), [route]);
 });
+
+test('root compiler, lint, test and package-manager configuration diagnostics remain protected hints', () => {
+  const configs = ['tsconfig.json','tsconfig.base.json','tsconfig.paris-integrity-check.json','eslint.config.mjs','vitest.config.ts','.npmrc'];
+  const inventory = configs.map(path => ({type:'blob',path}));
+  const log = configs.map(path => '##[error]'+path+':1:1').join('\n');
+  assert.deepEqual(workflowLogPathReferences(log), configs);
+  assert.deepEqual(workflowLogSourcePaths(log, inventory), configs);
+  assert.deepEqual(rememberSourcePaths([], configs), []);
+  assert.deepEqual(workflowLogSourcePaths(log, []), []);
+});
+
+test('protected root configuration hints respect runner prefixes and path boundaries', () => {
+  const log = ['file:///home/runner/work/Elevate-lms/Elevate-lms/tsconfig.json:5:1',
+    './eslint.config.mjs', 'C:\\a\\Elevate-lms\\Elevate-lms\\vitest.config.ts:1',
+    '##[error].npmrc', '/tmp/tsconfig.base.json', '../eslint.config.mjs',
+    'node_modules/pkg/vitest.config.ts', 'other-.npmrc', 'tsconfig.json.bak', '.npmrc.backup'].join('\n');
+  assert.deepEqual(workflowLogPathReferences(log), ['tsconfig.json','eslint.config.mjs','vitest.config.ts','.npmrc']);
+});

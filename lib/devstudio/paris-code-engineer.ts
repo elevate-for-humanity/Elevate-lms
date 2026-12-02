@@ -791,10 +791,9 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           await readFile(action.path, branch);
           exists = true;
         } catch (error) {
-          if (!(error instanceof Error) || !error.message.includes('404')) {
-            const message = error instanceof Error ? error.message : String(error);
-            if (!message.includes('GitHub API 404')) throw error;
-          }
+          // Only the actual Contents API 404 proves the target is absent.
+          // A 403, timeout or provider message mentioning 404 is not absence.
+          if (!(error instanceof Error) || !/^GitHub API 404 for \/contents\//.test(error.message)) throw error;
         }
         if (exists) {
           observations.push(`CREATE BLOCKED ${action.path}: file already exists; read and replace it instead.`);

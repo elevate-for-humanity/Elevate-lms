@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { TESTING_CENTER } from '@/lib/testing/testing-config';
 import TestingAppointmentPicker from '@/components/testing/TestingAppointmentPicker';
-import { Check, CreditCard, Loader2, Sparkles, Tag } from 'lucide-react';
+import { Check, CreditCard, Loader2, Sparkles } from 'lucide-react';
 
 type Provider = {
   key: string;
@@ -54,7 +54,7 @@ export default function TestingCheckoutClient({
     const match = defaultProvider?.exams.find(
       (exam) => exam.name.toLowerCase() === initialExam.toLowerCase(),
     );
-    return match?.name ?? defaultProvider?.exams[0]?.name ?? '';
+    return match?.name ?? (initialExam ? '' : defaultProvider?.exams[0]?.name ?? '');
   });
   const [addOn, setAddOn] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -63,7 +63,8 @@ export default function TestingCheckoutClient({
   const [paymentReady, setPaymentReady] = useState<boolean | null>(null);
   const [slots, setSlots] = useState<TestingSlot[]>([]);
   const [slotId, setSlotId] = useState('');
-  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsLoading, setSlotsLoading] = useState(true);
+  const [slotsError, setSlotsError] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const checkoutAttempt = useRef<{ selection: string; requestId: string } | null>(null);
@@ -83,10 +84,10 @@ export default function TestingCheckoutClient({
     setProviderKey(next.key);
     setExamName(
       next.exams.find((entry) => entry.name.toLowerCase() === initialExam.toLowerCase())?.name ??
-        next.exams[0]?.name ??
-        '',
+        (initialExam ? '' : next.exams[0]?.name ?? ''),
     );
     setAddOn(false);
+    setSlotId('');
   }, [initialProvider, initialExam, providers]);
 
   useEffect(() => {
@@ -113,9 +114,9 @@ export default function TestingCheckoutClient({
   }
 
   useEffect(() => {
-    if (!providerKey) return;
+    if (!providerKey) { setSlotsLoading(false); return; }
     const controller = new AbortController();
-    setError('');
+    setSlotsError('');
     setSlotsLoading(true);
     setSlots([]);
     setSlotId('');
@@ -126,12 +127,11 @@ export default function TestingCheckoutClient({
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Appointments are unavailable.');
         const available = Array.isArray(data.slots) ? data.slots : [];
-        setSlots(available);
-        if (available.length === 1) setSlotId(available[0].id);
+        if (!controller.signal.aborted) setSlots(available);
       })
       .catch((fetchError) => {
-        if (fetchError instanceof Error && fetchError.name === 'AbortError') return;
-        setError(
+        if (controller.signal.aborted) return;
+        setSlotsError(
           fetchError instanceof Error ? fetchError.message : 'Appointments are unavailable.',
         );
       })
@@ -150,6 +150,7 @@ export default function TestingCheckoutClient({
     exam &&
     exam.amountCents &&
     exam.amountCents > 0 &&
+    !slotsLoading && !slotsError &&
     slots.some((slot) => slot.id === slotId && slot.spotsRemaining >= quantity) &&
     customerName.trim() &&
     customerEmail.trim(),
@@ -232,6 +233,11 @@ export default function TestingCheckoutClient({
           ))}
         </select>
 
+        {!exam && initialExam && (
+          <p role="status" className="mt-4 text-sm text-amber-800">
+            The exam in your link is unavailable. Choose an exam below to continue.
+          </p>
+        )}
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {provider?.exams.map((entry) => {
             const selected = entry.name === examName;
@@ -240,6 +246,7 @@ export default function TestingCheckoutClient({
                 type="button"
                 key={entry.name}
                 onClick={() => {
+                  if (entry.name !== examName) setSlotId('');
                   setExamName(entry.name);
                   setAddOn(false);
                 }}
@@ -322,7 +329,7 @@ export default function TestingCheckoutClient({
           </p>
         </div>
 
-        <TestingAppointmentPicker key={providerKey} slots={slots} quantity={quantity} value={slotId} onChange={setSlotId} loading={slotsLoading} />
+        <TestingAppointmentPicker key={providerKey} slots={slots} quantity={quantity} value={slotId} onChange={setSlotId} loading={slotsLoading} error={slotsError} contactPhone={{ label: TESTING_CENTER.phone, number: TESTING_CENTER.phoneTel }} />
 
         {provider?.addOn && quantity === 1 ? (
           <div className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
@@ -398,16 +405,6 @@ export default function TestingCheckoutClient({
           <span className="text-3xl font-black text-slate-950">
             {exam?.amountCents ? money(total) : 'Select an exam'}
           </span>
-        </div>
-
-        <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <div className="flex gap-2">
-            <Tag className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
-            <p className="text-sm leading-relaxed text-blue-900">
-              <strong>Promotion code:</strong> enter any active Elevate code when the current
-              payment checkout supports promotion codes.
-            </p>
-          </div>
         </div>
 
         <button

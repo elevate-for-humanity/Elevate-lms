@@ -1,4 +1,5 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
+import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
@@ -397,7 +398,7 @@ function parseAction(value: Record<string, unknown>): AgentAction {
 export type ParisRepairCheckpoint = {
   version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; branch: string; baseSha: string; headSha: string; nextTurn: number;
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
-  inspectionHistory?: string[]; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
+  inspectionHistory?: string[]; editHistory?: string[]; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -469,6 +470,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     }
   });
   const inspectionHistory = Array.isArray(saved?.inspectionHistory) ? saved.inspectionHistory.slice(-30) : [];
+  let editHistory = Array.isArray(saved?.editHistory) ? saved.editHistory.slice(-30) : [];
   // Only successful GitHub readFile() calls may raise the CPU edit allowance.
   // A read: inspection key is an attempt, not evidence that source was read.
   let verifiedSourceRead = saved?.verifiedSourceRead === true ||
@@ -493,7 +495,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
   };
 
@@ -530,8 +532,9 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
+              blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
               nextActionConstraint: nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts) +
-                ' Do not repeat an inspectionAlreadyPerformed action. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
+                ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },
         ],
@@ -751,29 +754,60 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
 
       if (action.type === 'replace') {
         if (writes >= MAX_WRITES) throw new Error('Internal engineering write limit reached.');
-        const file = await readFile(action.path, branch);
-        const edit = applyExactRepairEdit(file.content, action.old, action.replacement);
+        // Planner rule (2026-12-02): a repeated identical blocked edit is
+        // a loop, not new information. The first repeat still executes
+        // with a strategy-change directive; a further identical repeat is
+        // rejected before any read or write is spent on it. Proof attempt
+        // 1 burned its patch stage repeating one blocked edit 8 times.
+        const budget = checkReplaceBudget(editHistory, action);
+        if (budget.decision === 'stop') {
+          observations.push(`REPLACE REJECTED ${action.path}: this identical edit has already been blocked ${budget.prior} times and repeating it cannot succeed. STRATEGY CHANGE REQUIRED: re-read the file, anchor on a different unique block from the current source, or use a different repair approach.`);
+          continue;
+        }
+        let file = await readFile(action.path, branch);
+        let current = file;
+        let edit = applyExactRepairEdit(file.content, action.old, action.replacement);
+        let recovered = false;
+        if (!edit.ok && edit.reason === 'SOURCE_BLOCK_NOT_FOUND') {
+          // Edit-tool fallback (2026-12-02): the proposed block was most
+          // likely copied from a stale or re-indented excerpt. Re-read
+          // the file and retry once with an anchored line-range replace
+          // (unique trimmed-line span match, fails closed when the span
+          // is absent or ambiguous) instead of repeating the exact edit.
+          current = await readFile(action.path, branch);
+          file = current;
+          edit = applyAnchoredRepairEdit(current.content, action.old, action.replacement);
+          recovered = edit.ok;
+        }
         if (!edit.ok) {
-          observations.push(`REPLACE BLOCKED ${file.path}: ${edit.reason}; inspect the file and choose a unique exact block.`);
+          if (budget.key) editHistory.push(budget.key);
+          observations.push(`REPLACE BLOCKED ${current.path}: ${edit.reason}; inspect the file and choose a unique exact block.` +
+            (budget.decision === 'redirect'
+              ? ' STRATEGY CHANGE REQUIRED: this identical edit has now been blocked twice. Do not submit the same old block again; re-read the file and anchor on the current exact text, or choose a different repair approach.'
+              : ''));
           continue;
         }
         const next = edit.content;
         if(next===file.content) {
-          observations.push('REPLACE NO_CHANGE '+file.path+': proposed replacement did not modify source; inspect evidence or provide a changed implementation.');
+          observations.push('REPLACE NO_CHANGE '+current.path+': proposed replacement did not modify source; inspect evidence or provide a changed implementation.');
           continue;
         }
         const written = await writeFile({
-          path: file.path,
+          path: current.path,
           content: next,
-          sha: file.sha,
+          sha: current.sha,
           branch,
-          message: action.message?.trim() || `fix: update ${file.path} via internal Studio engineering`,
+          message: action.message?.trim() || `fix: update ${current.path} via internal Studio engineering`,
         });
         writes += 1;
+        // The file changed: prior block verdicts for it no longer
+        // describe its content, so its blocked-edit history resets.
+        editHistory = clearReplaceHistoryForPath(editHistory, current.path);
         verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
-        changedFiles.add(file.path);
+        changedFiles.add(current.path);
         if (written.commitSha) commits.push(written.commitSha);
-        observations.push(`UPDATED ${file.path}; commit ${written.commitSha || 'created'}`);
+        observations.push(`UPDATED ${current.path}; commit ${written.commitSha || 'created'}` +
+          (recovered ? ' (anchored line-range replace, after the exact block was not found in the re-read source)' : ''));
         continue;
       }
 

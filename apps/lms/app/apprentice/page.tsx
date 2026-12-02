@@ -32,7 +32,6 @@ import { resolveApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtim
 import { loadRegisteredApprenticeshipProgress } from '@/lib/apprenticeship/progress-service';
 import { loadPracticalServiceSummary } from '@/lib/apprenticeship/practical-dashboard';
 import PracticalServicesCard from '@/components/apprenticeship/PracticalServicesCard';
-import TuitionRefundPolicyNotice from '@/components/apprenticeship/TuitionRefundPolicyNotice';
 import { resolveApplicableWage } from '@/lib/apprenticeship/registered-program-contract';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { getBeautyApprenticeshipConfig } from '@/lib/apprenticeship/beauty-program-config';
@@ -239,7 +238,6 @@ export default async function ApprenticePortalPage({
         billing={billingRequirement}
         supportPanels={
           <>
-            <TuitionRefundPolicyNotice />
             {practicalSupportPanel}
           </>
         }
@@ -655,7 +653,6 @@ export default async function ApprenticePortalPage({
         </details>
         <MandatoryBillingSetup requirement={billingRequirement} readOnly={subject.previewing} />
         {requiredPolicyPanel}
-        <TuitionRefundPolicyNotice />
         {practicalSupportPanel}
         <section className="grid gap-4 sm:grid-cols-3">
           <Metric
@@ -818,7 +815,6 @@ export default async function ApprenticePortalPage({
         </div>
       </section>
 
-      <TuitionRefundPolicyNotice />
 
       <section
         className={`rounded-2xl border p-5 ${placementReady ? 'border-cyan-200 bg-cyan-50 text-cyan-950' : 'border-slate-200 bg-slate-50 text-slate-950'}`}

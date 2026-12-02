@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { loadQuickBooksConfig, quickBooksRequest, quickBooksFailureReason } from '@/lib/integrations/quickbooks-client';
 
@@ -18,7 +19,7 @@ export async function GET() {
       (config.accessToken || config.refreshToken) &&
       config.realmId,
     );
-    const webhookVerifierConfigured = Boolean(process.env.QB_WEBHOOK_VERIFIER_TOKEN || process.env.QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN);
+    const webhookVerifierConfigured = Boolean(getQuickBooksWebhookVerifier());
     if (!configured) {
       return NextResponse.json(
         {

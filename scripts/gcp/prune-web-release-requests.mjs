@@ -53,15 +53,21 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
     return runs;
   };
   const filtered = await readRuns('?event=workflow_dispatch&branch=main&per_page=100');
-  let runs = filtered;
-  let current = filtered.find(r => String(r.id) === String(runId));
+  // Both views can lag independently. Use both when looking for superseding runs.
+  const recent = await readRuns('?branch=main&per_page=10');
+  const runs = [...new Map([...filtered, ...recent].map(run => [run.id, run])).values()];
+  let current = runs.find(r => String(r.id) === String(runId));
   if (!current) {
-    // A dispatch can appear in the branch index first. Preserve newer runs
-    // from either list for the build and rollout ordering checks.
-    const recent = await readRuns('?branch=main&per_page=10');
-    current = recent.find(r => String(r.id) === String(runId));
-    if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
-    runs = [...new Map([...filtered, ...recent].map(run => [run.id, run])).values()];
+    if (!/^\d+$/.test(String(runId))) throw Error('RELEASE_RUN_ID_INVALID');
+    const detail = await api(`repos/${repository}/actions/runs/${runId}`);
+    if (
+      !detail || !eligible(detail) ||
+      !Number.isSafeInteger(detail.id) || String(detail.id) !== String(runId) ||
+      !Number.isSafeInteger(detail.run_number) ||
+      detail.path !== '.github/workflows/' + workflow
+    )
+      throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
+    current = detail;
   }
   return { current, runs };
 }

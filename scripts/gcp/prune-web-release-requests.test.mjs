@@ -397,3 +397,18 @@ test('a tested rollout verifies the current run in the branch index and still re
   await assert.rejects(run([row(4)],[current]),/ROLLOUT_STARTED/);
   await assert.rejects(run([row(2)],[row(2)]),/NOT_VISIBLE_IN_INVENTORY/);
 });
+
+test('direct run evidence survives delayed indexes without authorizing the wrong workflow or older run', async () => {
+  const workflow = WEB_RELEASE_WORKFLOWS[0];
+  const detail = row(3, 'in_progress', { path: '.github/workflows/' + workflow });
+  const check = (detail, filtered, recent) => assertLatestWebReleaseRequest({
+    repository, workflow, runId: 3,
+    api: async path => path.endsWith('/actions/runs/3') ? detail : {
+      workflow_runs: path.includes('event=workflow_dispatch') ? filtered : recent,
+    },
+  });
+  assert.equal((await check(detail, [row(2)], [])).runId, 3);
+  await assert.rejects(check({ ...detail, path: '.github/workflows/deploy-google-store-runtime.yml' }, [], []), /NOT_VISIBLE/);
+  await assert.rejects(check(detail, [], [row(4)]), /SUPERSEDED_RELEASE_REQUEST:4/);
+  await assert.rejects(check(detail, [row(3)], [row(4)]), /SUPERSEDED_RELEASE_REQUEST:4/);
+});

@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getInstructorLicenseRenewalTarget, INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION } from '@/lib/legal/instructorCurriculumLicense';
 import { Metadata } from 'next';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { DocumentPage, DocumentSection, DocumentSignatureBlock } from '@/components/documents';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
@@ -114,7 +115,7 @@ export default async function InstructorCurriculumIpAgreementPage() {
           agreementType="instructor_curriculum_ip"
           agreementVersion="1.0"
           buttonLabel="Sign Instructor License Agreement"
-          nextUrl="/onboarding/instructor"
+          nextUrl={`${siteUrls.lms}/workbooks/hvac-epa608-guided-practice`}
         />
       </DocumentPage>
     </>

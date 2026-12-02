@@ -130,6 +130,11 @@ jobs:
           # Later unrelated commits do not invalidate the latest Admin request.
           # A newer Admin request does; retire it before any expensive build.
           node scripts/gcp/prune-web-release-requests.mjs --assert-latest
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - name: Require dependency security audit before Admin image build
+        run: pnpm audit --audit-level high
       - name: Verify automatic container memory policy
         run: node scripts/check-build-memory-policy.mjs --source-only
       - name: Build the Admin image

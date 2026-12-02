@@ -46,7 +46,12 @@ export function apprenticeDocumentChecklist<
   const missingCount =
     required.filter(({ status }) => status !== 'complete').length + (agreementSigned ? 0 : 1);
   return {
-    rows,
+    // Only required uploads are onboarding tasks. Optional records remain
+    // available as submitted history, never as an unsolicited missing task.
+    rows: required,
+    submittedOptionalRows: rows.filter(
+      ({ requirement, document }) => !requirement.is_required && Boolean(document),
+    ),
     requiredCount,
     missingCount,
     completeCount: requiredCount - missingCount,

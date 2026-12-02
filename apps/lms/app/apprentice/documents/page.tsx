@@ -82,7 +82,8 @@ export default async function ApprenticeDocumentsPage() {
           <h1 className="text-3xl font-black">Apprenticeship documents</h1>
           <p className="mt-2 text-slate-700">
             Required records stay visible until accepted. Missing or rejected items are shown in
-            red.
+            red. Optional uploads are available only when you choose to add them and do not count
+            toward your required checklist.
           </p>
           <div
             className={`mt-5 rounded-xl border p-4 ${!checklist.configured || missingRequired ? 'border-red-300 bg-red-50 text-red-950' : 'border-green-300 bg-green-50 text-green-950'}`}
@@ -246,6 +247,34 @@ export default async function ApprenticeDocumentsPage() {
             );
           })}
         </section>
+
+        {checklist.submittedOptionalRows.length ? (
+          <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+            <summary className="cursor-pointer font-black">
+              Additional documents you submitted
+            </summary>
+            <p className="mt-2 text-sm text-slate-600">
+              These optional records are saved separately from your required checklist.
+            </p>
+            <ul className="mt-4 space-y-3">
+              {checklist.submittedOptionalRows.map(({ requirement, document, status }) => (
+                <li key={requirement.id} className="rounded-xl border border-slate-200 p-4">
+                  <p className="font-bold">{requirement.name}</p>
+                  <p className="mt-1 text-sm">{document?.file_name}</p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {status === 'complete'
+                      ? 'Accepted'
+                      : status === 'pending'
+                        ? 'In review'
+                        : status === 'rejected'
+                          ? 'Not accepted'
+                          : 'Submitted'}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Link

@@ -37,7 +37,7 @@ export default async function AdminStorePage() {
   ] = await Promise.all([
     supabase
       .from('products')
-      .select('id, name, slug, price, price_cents, currency, is_active, type, billing_type, recurring_interval, catalog_group', { count: 'exact' })
+      .select('id, name, slug, price, price_cents, currency, is_active, type, billing_type, recurring_interval, catalog_group, requires_approval, track_inventory, inventory_quantity', { count: 'exact' })
       .order('name')
       .order('id'),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
@@ -206,6 +206,13 @@ export default async function AdminStorePage() {
                           {cents != null && cents > 0 && prod.recurring_interval ? ` / ${prod.recurring_interval}` : ''}
                           {' · '}{prod.slug}
                         </p>
+                        {prod.is_active && cents > 0 && (!prod.billing_type || prod.billing_type === 'one_time') &&
+                          prod.type !== 'subscription' && !prod.requires_approval &&
+                          (!prod.track_inventory || Number(prod.inventory_quantity) > 0) && (
+                            <Link className="text-xs text-brand-blue-700 underline" href={`https://store.elevateforhumanity.org/store/cart?add=${encodeURIComponent(prod.slug)}`}>
+                              Open cart
+                            </Link>
+                          )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

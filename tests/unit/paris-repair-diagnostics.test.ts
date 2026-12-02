@@ -50,13 +50,13 @@ it('deploy-admin OIDC cannot call PARIS tick, prepare or publish operations',asy
  expect(tick).not.toHaveBeenCalled();
 });
 
-it('returns a distinct read-only OpenHands receipt without ticking or starting a repair',async()=>{
- openhands.mockResolvedValueOnce({verified:false,status:'not_configured',apiKeyResolved:false,repositoryMatches:true,agentStarted:false});
+it('returns the retired-provider receipt without ticking or starting a repair',async()=>{
+ openhands.mockResolvedValueOnce({verified:false,status:'retired',retired:true,credentialRead:false,providerRequestMade:false,agentStarted:false});
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{
   method:'POST',headers:{authorization:'Bearer signed-workflow','x-paris-github-token':'ignored-override'},body:JSON.stringify({phase:'openhands-auth-diagnostic'}),
  }));
  expect(response.status).toBe(200);expect(response.headers.get('Cache-Control')).toBe('no-store');
- expect(await response.json()).toMatchObject({verified:false,apiKeyResolved:false,repositoryMatches:true,agentStarted:false});
+ expect(await response.json()).toMatchObject({verified:false,status:'retired',retired:true,credentialRead:false,providerRequestMade:false,agentStarted:false});
  expect(openhands).toHaveBeenCalledOnce();expect(tick).not.toHaveBeenCalled();
 });
 

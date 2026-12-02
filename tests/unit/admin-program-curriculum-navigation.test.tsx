@@ -22,7 +22,7 @@ describe('admin program curriculum navigation', () => {
         [program.id]: { moduleCount: 3, builderCourseId: 'draft-course', publishedCourseId: 'live-course' },
       }} curriculumUnavailable={false} lmsUrl={lmsUrl} publicSiteUrl={publicSiteUrl} />,
     );
-    expect(html).toContain('href="https://lms.example.test/lms/courses/live-course"');
+    expect(html.match(/href="https:\/\/lms\.example\.test\/lms\/courses\/live-course"/g)).toHaveLength(1);
     expect(html).not.toContain('/lms/courses/draft-course');
     expect(html).not.toContain('/lms/courses/program-one');
   });

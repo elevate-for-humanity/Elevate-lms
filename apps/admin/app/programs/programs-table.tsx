@@ -102,6 +102,7 @@ export function ProgramsTable({
               filteredPrograms.map((program) => {
                 const curriculum = curriculumByProgram[program.id];
                 const builderCourseId = curriculum?.publishedCourseId ?? curriculum?.builderCourseId;
+                const publishedCourseId = curriculum?.publishedCourseId;
                 const hours = program.hours || (!program.duration_weeks && (program.duration_hours || program.estimated_hours));
                 const weeks = program.duration_weeks || program.estimated_weeks;
                 return (
@@ -122,8 +123,8 @@ export function ProgramsTable({
                       ? `/studio/courses?courseId=${builderCourseId}`
                       : `/studio/courses?tab=courses&programId=${program.id}`} className="inline-flex items-center gap-1 rounded-lg bg-brand-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-red-700 transition-colors">✦ Build Course</Link>
                     <Link href={`/programs/${program.id}/manage`} className="text-brand-blue-600 hover:text-brand-blue-900">Manage Training</Link>
-                    {curriculum?.publishedCourseId ? (
-                      <Link href={`${lmsUrl}/lms/courses/${curriculum.publishedCourseId}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:text-emerald-800 font-medium" title="View LMS course">Course</Link>
+                    {publishedCourseId ? (
+                      <Link href={`${lmsUrl}/lms/courses/${publishedCourseId}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:text-emerald-800 font-medium" title="View LMS course">Course</Link>
                     ) : program.published ? (
                       <Link href={`${publicSiteUrl}/programs/${encodeURIComponent(program.slug)}`} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-slate-700" title="View public program page">View</Link>
                     ) : null}

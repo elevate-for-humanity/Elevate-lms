@@ -10,7 +10,7 @@ import HostShopMediaCarousel from '@/components/partners/HostShopMediaCarousel';
 import { MapPin, Search } from 'lucide-react';
 import { shopGalleryForProgram, shopVideoForProgram } from '@/lib/partners/curated-shop-media';
 import type { HostShopNetworkEntry } from '@/lib/programs/host-shop-network-types';
-import { PROGRAM_LABELS, matchesHostShopPresentationProgram } from '@/lib/programs/host-shop-programs';
+import { PROGRAM_LABELS, matchesHostShopProgram } from '@/lib/programs/host-shop-programs';
 
 type Props = { shops: HostShopNetworkEntry[]; programSlug?: string };
 
@@ -21,7 +21,7 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return shops.filter((shop) => {
-      const matchesProgram = program === 'all' || matchesHostShopPresentationProgram(shop, program);
+      const matchesProgram = program === 'all' || matchesHostShopProgram(shop, program);
       const haystack =
         `${shop.name} ${shop.city} ${shop.state} ${formatHostShopAddress(shop)} ${shop.programs.map((slug) => PROGRAM_LABELS[slug] ?? slug).join(' ')}`.toLowerCase();
       return matchesProgram && (!needle || haystack.includes(needle));
@@ -33,8 +33,8 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
   }, [program, query, shops]);
 
   return (
-    <div className="mt-8">
-      <div className="grid gap-3 rounded-2xl border border-white/15 bg-white/5 p-4 sm:grid-cols-[1fr_280px]">
+    <div className="mt-5">
+      <div className="grid gap-3 rounded-xl border border-white/15 bg-white/5 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]">
         <label className="relative block">
           <span className="sr-only">Search Host Shops</span>
           <Search className="pointer-events-none absolute left-4 top-3.5 h-5 w-5 text-slate-500" />
@@ -69,56 +69,28 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
       {visible.length ? (
         <div
           data-host-shop-directory
-          className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+          className="mt-3 grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
-          {visible.map((shop) => (
+          {visible.map((shop) => {
+            const cover = shop.gallery?.[0] ?? (shop.image ? { url: shop.image, alt: `${shop.name} portfolio` } : null);
+            return (
             <article
               key={shop.id}
-              className="group flex min-h-0 flex-col self-start overflow-hidden rounded-3xl border border-white/15 bg-white text-slate-950 shadow-xl"
+              className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-white text-slate-950 shadow-sm"
             >
-              <HostShopMediaCarousel
-                shopName={shop.name}
-                videoUrl={shop.videoUrl}
-                videoScript={shop.videoScript}
-                compact
-                items={
-                  shop.gallery?.length
-                    ? shop.gallery
-                    : shop.image
-                      ? [{ url: shop.image, alt: `${shop.name} portfolio` }]
-                      : []
-                }
-              />
-              {(shop.gallery?.length ?? 0) > 1 ? (
-                <div
-                  className="grid grid-cols-3 gap-1 border-t border-slate-200 bg-slate-100 p-1"
-                  aria-label={`${shop.name} portfolio preview`}
-                >
-                  {shop.gallery?.slice(1, 4).map((photo) => (
-                    <Link
-                      key={photo.url}
-                      href={`/host-shops/${shop.slug}`}
-                      className="relative aspect-square overflow-hidden rounded-lg bg-white"
-                    >
-                      <Image
-                        src={photo.url}
-                        alt={photo.alt || `${shop.name} portfolio photograph`}
-                        fill
-                        sizes="(max-width: 767px) 30vw, 140px"
-                        loading="lazy"
-                        unoptimized={!photo.url.startsWith('/')}
-                        className="object-contain"
-                      />
-                    </Link>
-                  ))}
+              {cover && (
+                <div className="relative h-32 overflow-hidden bg-slate-100 sm:h-36">
+                  <Image src={cover.url} alt={cover.alt || `${shop.name} portfolio`} fill
+                    sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 285px"
+                    unoptimized={!cover.url.startsWith('/')} className="object-contain" />
                 </div>
-              ) : null}
-              <div className="flex flex-1 flex-col p-4">
+              )}
+              <div className="flex flex-1 flex-col p-3.5">
                 <p className="flex items-start gap-2 text-sm font-bold text-slate-600">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-red-700" /> {shop.city},{' '}
                   {shop.state}
                 </p>
-                <h3 className="mt-3 text-xl font-black leading-tight sm:text-2xl text-slate-950">
+                <h3 className="mt-1.5 break-words text-lg font-black leading-snug text-slate-950">
                   <Link
                     href={`/host-shops/${shop.slug}`}
                     className="hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700"
@@ -133,8 +105,8 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
                     Apprentice placement pending
                   </p>
                 ) : null}
-                <p className="mt-2 text-sm leading-6 text-slate-700">{shop.description}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-700">{shop.description}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
                   {shop.programs.map((slug) => (
                     <span
                       key={slug}
@@ -144,7 +116,7 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
                     </span>
                   ))}
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-1.5">
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${shop.name} ${formatHostShopAddress(shop)}`)}`}
                     target="_blank"
@@ -177,26 +149,41 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
                     href={shop.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex min-h-10 items-center text-sm font-bold text-red-700"
+                    className="mt-1 inline-flex min-h-10 items-center text-sm font-bold text-red-700"
                   >
                     Visit shop website ↗
                   </a>
                 ) : null}
                 {shop.social ? (
                   <a href={shop.social} target="_blank" rel="noopener noreferrer"
-                    className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-red-700">
+                    className="mt-1 inline-flex min-h-10 items-center text-sm font-bold text-red-700">
                     Photos &amp; social ↗
                   </a>
                 ) : null}
                 <Link
                   href={`/host-shops/${shop.slug}`}
-                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-black text-white hover:bg-red-700"
+                  className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-black text-white hover:bg-red-700"
                 >
                   View shop profile
                 </Link>
               </div>
+              {((shop.gallery?.length ?? 0) > 1 || shop.videoUrl) && (
+                <details className="border-t border-slate-200">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-800">
+                    {shop.videoUrl ? 'Shop photos and tour' : 'Shop photos'}
+                  </summary>
+                  <HostShopMediaCarousel
+                    shopName={shop.name}
+                    videoUrl={shop.videoUrl}
+                    videoScript={shop.videoScript}
+                    compact
+                    items={shop.gallery?.length ? shop.gallery : cover ? [cover] : []}
+                  />
+                </details>
+              )}
             </article>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="mt-5 grid overflow-hidden rounded-2xl border border-white/15 bg-white text-slate-950 sm:grid-cols-2">

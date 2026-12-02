@@ -9,6 +9,7 @@ vi.mock('@supabase/ssr', () => ({ createServerClient: (_url: string, _key: strin
   return { auth: { verifyOtp: mocks.verify, exchangeCodeForSession: mocks.exchange } };
 } }));
 import { GET, POST } from '@/apps/lms/app/api/auth/recovery-callback/route';
+import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.verify.mockImplementation(async () => {
@@ -22,6 +23,22 @@ function submit(next = '/reset-password?portal=employer&mode=recovery', origin =
     method: 'POST', headers: { origin }, body: new URLSearchParams({ token_hash: 'fixture-one-time-token', next }),
   });
 }
+it('completes the enrollment-generated setup URL through the scanner-safe session handoff', async () => {
+  const db = { auth: { admin: { generateLink: vi.fn().mockResolvedValue({
+    data: { properties: { hashed_token: 'fixture-enrollment-token' } }, error: null,
+  }) } } };
+  const setupUrl = new URL(await generateEnrollmentPasswordSetupLink(db as any, 'learner@example.test'));
+  const preview = await GET(new NextRequest(setupUrl));
+  expect(preview.status).toBe(200);
+  expect(mocks.verify).not.toHaveBeenCalled();
+  const response = await POST(new NextRequest(setupUrl.origin + setupUrl.pathname, {
+    method: 'POST', headers: { origin: setupUrl.origin },
+    body: new URLSearchParams({ token_hash: setupUrl.searchParams.get('token_hash')!, next: setupUrl.searchParams.get('next')! }),
+  }));
+  expect(mocks.verify).toHaveBeenCalledWith({ type: 'recovery', token_hash: 'fixture-enrollment-token' });
+  expect(response.headers.get('location')).toBe('https://app.elevateforhumanity.org/reset-password?mode=recovery');
+  expect(response.headers.get('set-cookie')).toContain('fixture-session');
+});
 it('does not consume recovery tokens during email previews', async () => {
   const response = await GET(new NextRequest('https://app.elevateforhumanity.org/api/auth/recovery-callback?token_hash=fixture-one-time-token'));
   expect(response.status).toBe(200);

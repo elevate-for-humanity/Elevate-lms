@@ -52,6 +52,25 @@ describe('one enrollment-based learner home across login, API, and dashboard', (
     const { db } = database([{ program_slug: 'barber-apprenticeship', status: 'active', enrollment_state: 'onboarding' }]);
     expect(await resolveAssignedLearnerHome(db, 'learner')).toBe('/apprentice?program=barber-apprenticeship');
   });
+  it('routes an authorized pending Bookkeeping enrollment to its checklist without using a separate application or old portal cache', async () => {
+    const { db, calls } = database([{ program_slug: 'bookkeeping', status: 'pending', enrollment_state: 'onboarding' }], 'healthcare');
+    expect(await resolveAssignedLearnerHome(db, 'learner')).toBe('/onboarding/learner');
+    expect(await resolveStudentHomePath(db, 'learner', 'healthcare')).toBe('https://lms.elevateforhumanity.org/onboarding/learner');
+    expect(await resolvePortalForUser(db, 'learner')).toBe('/onboarding/learner');
+    expect(calls.some(([table]) => table === 'applications')).toBe(false);
+    expect(calls).toContainEqual(['program_enrollments', 'order', 'created_at', { ascending: false }]);
+  });
+  it.each(['revoked_at', 'cancelled_at', 'suspended_at', 'refunded_at'])('does not select a stopped onboarding row with %s', field => {
+    const { db } = database([{ program_slug: 'bookkeeping', status: 'pending', enrollment_state: 'onboarding', [field]: '2026-12-02T12:00:00Z' }]);
+    return expect(resolveAssignedLearnerHome(db, 'learner')).resolves.toBeNull();
+  });
+  it('preserves active apprenticeship navigation when a newer additional program is still onboarding', async () => {
+    const { db } = database([
+      { program_slug: 'bookkeeping', status: 'pending', enrollment_state: 'onboarding' },
+      { program_slug: 'barber-apprenticeship', status: 'active', enrollment_state: 'active' },
+    ]);
+    expect(await resolveAssignedLearnerHome(db, 'learner')).toBe('/apprentice?program=barber-apprenticeship');
+  });
   it('keeps no-enrollment fallback behavior but surfaces failed assignment reads', async () => {
     expect(await resolveAssignedLearnerHome(database([]).db, 'learner')).toBeNull();
     await expect(resolveAssignedLearnerHome(database([], '', null, 'program_enrollments').db, 'learner')).rejects.toThrow('Unavailable');

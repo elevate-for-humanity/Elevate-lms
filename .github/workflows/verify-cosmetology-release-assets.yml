@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
       - name: Render only the existing workbook cover
@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - name: Deliver already-authorized messages through existing outbox processor
         env:

@@ -23,6 +23,7 @@ import UltraVideoPlayer from '@/components/video/UltraVideoPlayer';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getRoleDestination } from '@/lib/auth/role-destinations';
+import { hasAuthorizedLearnerOnboarding } from '@/lib/enrollment/onboarding-access';
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -190,12 +191,12 @@ export default async function LearnerOnboardingPage({
       .maybeSingle(),
     supabase
       .from('program_enrollments')
-      .select('id, program_id, program_slug, status, enrollment_state, payment_status')
+      .select('id, program_id, program_slug, status, enrollment_state, payment_status, revoked_at, cancelled_at, suspended_at, refunded_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    // Check application approval status — onboarding is locked until approved
+    // Pending applications require an explicitly authorized onboarding enrollment.
     supabase
       .from('applications')
       .select('id, status, program_interest')
@@ -248,9 +249,12 @@ export default async function LearnerOnboardingPage({
     redirect(`/programs/${enrollment.program_slug}/apply?type=apprentice&returning=1`);
   }
 
-  // Gate: onboarding is only available after the application is approved.
-  // Statuses that mean "not yet approved":
+  // An authorized onboarding enrollment can collect information while its
+  // application or funding is reviewed. It does not grant coursework access.
+  const onboardingAuthorized = hasAuthorizedLearnerOnboarding(enrollment);
   const PENDING_STATUSES = new Set([
+    'pending',
+    'pending_admin_review',
     'submitted',
     'in_review',
     'under_review',
@@ -259,9 +263,9 @@ export default async function LearnerOnboardingPage({
     'funding_review',
   ]);
   // paid/ready_to_enroll/approved all mean payment received — do not block
-  const applicationPending = application && PENDING_STATUSES.has(application.status);
+  const applicationPending = !onboardingAuthorized && application && PENDING_STATUSES.has(application.status);
   // No application on record at all — user navigated here directly without applying
-  const noApplication = !application && profile?.enrollment_status !== 'active';
+  const noApplication = !application && !onboardingAuthorized && profile?.enrollment_status !== 'active';
   const signedAgreementTypes = new Set(
     (agreementsResult.data || []).map((a: any) => a.agreement_key),
   );

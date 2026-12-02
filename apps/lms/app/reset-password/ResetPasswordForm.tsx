@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { validateRedirect } from '@/lib/auth/validate-redirect';
 import Link from 'next/link';
 
 export default function ResetPasswordForm({ portal, mode, recoveryError }: { portal?: string; mode?: string; recoveryError?: string }) {
@@ -12,7 +13,9 @@ export default function ResetPasswordForm({ portal, mode, recoveryError }: { por
   const employer = portal === 'employer';
   const hostShop = portal === 'host-shop';
   const loginPath = hostShop ? '/host-shop/login' : '/login';
-  const destination = employer ? '/employer/dashboard' : programHolder ? '/program-holder/onboarding' : hostShop ? '/host-shop/onboarding' : '/lms';
+  const portalDestination = employer ? '/employer/dashboard' : programHolder ? '/program-holder/onboarding' : hostShop ? '/host-shop/onboarding' : null;
+  const [destination, setDestination] = useState(portalDestination || '/lms/dashboard');
+  const [navigationError, setNavigationError] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -92,8 +95,26 @@ export default function ResetPasswordForm({ portal, mode, recoveryError }: { por
       if (!sessionData.session) throw new Error('Your password-reset session expired. Request a new reset link and try again.');
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
+      let nextDestination = portalDestination;
+      if (!nextDestination) {
+        try {
+          // The verified account's current enrollment owns its next step. A
+          // pending learner resumes onboarding; an admitted learner reaches the
+          // assigned dashboard, without relying on an old application token.
+          const response = await fetch('/api/auth/resolve-portal', { credentials: 'include' });
+          const result = await response.json();
+          nextDestination = typeof result.path === 'string' ? validateRedirect(result.path, '') : '';
+          if (!response.ok || !nextDestination) throw new Error('Portal unavailable');
+        } catch {
+          setDestination(loginPath);
+          setNavigationError('Your password was updated, but we could not load your next step. Sign in to continue.');
+          setSuccess(true);
+          return;
+        }
+      }
+      setDestination(nextDestination);
       setSuccess(true);
-      setTimeout(() => router.replace(destination), 3000);
+      setTimeout(() => router.replace(nextDestination), 3000);
     } catch (err: any) {
       setError(err?.message || 'Failed to update password. Try again.');
     } finally {
@@ -222,13 +243,13 @@ export default function ResetPasswordForm({ portal, mode, recoveryError }: { por
               </div>
               <div>
                 <p className="text-slate-900 font-semibold text-lg">Password updated!</p>
-                <p className="text-slate-600 text-sm mt-1">Redirecting to your dashboard…</p>
+                <p className="text-slate-600 text-sm mt-1">{navigationError || 'Redirecting to your next step…'}</p>
               </div>
               <Link
                 href={destination}
                 className="inline-block bg-brand-blue-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-brand-blue-700 transition-colors"
               >
-                Go to Dashboard
+                {navigationError ? 'Continue to Sign In' : 'Continue to Your Portal'}
               </Link>
             </div>
           ) : (

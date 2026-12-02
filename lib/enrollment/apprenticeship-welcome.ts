@@ -29,9 +29,9 @@ export async function queuePaidProgramWelcome(db: any, enrollmentId: string) {
     template_data: {
       name: profile.data.full_name || 'Learner', email: profile.data.email,
       username: profile.data.email, program_name: program.data.title,
-      dashboard_url: 'https://app.elevateforhumanity.org/' + (apprentice ? 'apprentice' : 'learner/dashboard'),
+      dashboard_url: 'https://app.elevateforhumanity.org/' + (apprentice ? 'apprentice' : 'lms/dashboard'),
       login_url: 'https://app.elevateforhumanity.org/login',
-      password_setup_url: 'https://app.elevateforhumanity.org/forgot-password',
+      password_setup_url: 'https://app.elevateforhumanity.org/reset-password',
     }, entity_type: 'program_enrollment', entity_id: enrollmentId,
   }, {onConflict: 'notification_key', ignoreDuplicates: true});
   if(error) throw new Error('Paid program welcome could not be queued.');

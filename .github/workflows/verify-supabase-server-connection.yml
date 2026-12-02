@@ -25,7 +25,7 @@ jobs:
       PROJECT_REF: ${{ matrix.project_ref }}
       SERVER_KEY: ${{ secrets[matrix.secret_name] }}
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '24' }
       - name: Verify project identity and authenticated server connection
         run: |

@@ -9,12 +9,14 @@ const source = readFileSync(new URL('../lib/enrollment/approve.ts', import.meta.
 const executable = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
 const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeForEnrollment',
   'ensureDigitalBinder', 'randomBytes', 'PLATFORM_DEFAULTS', 'resolveServerSupabaseRawEnv',
+  'generateEnrollmentPasswordSetupLink',
   `${executable}\nreturn approveApplication;`)(
   { info() {}, warn() {}, error() {} }, async () => {}, async () => {},
   async () => ({ binderId: 'binder' }),
   () => Buffer.from('0123456789abcdef'),
   { siteUrl: 'https://example.test' },
   () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
+  async () => 'https://app.elevateforhumanity.org/reset-password',
 );
 
 for (const eligibility of ['incomplete', 'conditional_review', 'eligible', 'ineligible', null]) {

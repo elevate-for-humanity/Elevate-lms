@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: node --test scripts/gcp/accept-owned-cpu-model.test.mjs scripts/gcp/inventory-studio-live-state.test.mjs
       - uses: google-github-actions/auth@v3

@@ -101,7 +101,7 @@ jobs:
         run: node scripts/gcp/prune-web-release-requests.mjs --assert-latest
       - uses: pnpm/action-setup@v4
         with: { version: 10.28.2 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Typecheck shared application before Docker build
         run: |
@@ -143,7 +143,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_WORKFLOW: deploy-google-store-runtime.yml
         run: node scripts/gcp/prune-web-release-requests.mjs --assert-latest
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Record fresh Store build runner capacity
         run: |
@@ -203,7 +203,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Authenticate immutable image rollout
         uses: google-github-actions/auth@v3
@@ -302,7 +302,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Explicitly hand the verified Store release to production acceptance
         env:

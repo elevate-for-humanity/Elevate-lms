@@ -38,7 +38,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -46,6 +46,12 @@ jobs:
       - name: Install dependencies
         id: dependencies
         run: node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Verify release security gate source contracts
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test scripts/gcp/release-security-gate.test.mjs
+      - name: Require dependency security audit for protected CI
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: pnpm audit --audit-level high
       - name: Prove LMS PDF Docker overlay respects package isolation
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test scripts/gcp/prepare-lms-pdf-module-overlay.test.mjs scripts/verify-paris-release-source.test.mjs
@@ -316,7 +322,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -339,7 +345,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -365,7 +371,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -412,7 +418,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: pnpm
@@ -446,7 +452,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: Verify PostgreSQL test client

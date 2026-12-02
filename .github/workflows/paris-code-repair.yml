@@ -363,7 +363,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with: {version: 10.28.2}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22',cache: pnpm}
       - name: Require an application patch and a new regression test
         env:
@@ -480,7 +480,15 @@ jobs:
   verdict:
     name: Run verdict
     needs: [monitor, prepare, validate, publish, report]
-    if: always()
+    # Coalesced monitor events have no work to summarize when every job skipped.
+    # Preserve verdicts after actual work, including failures and cancellations.
+    if: >-
+      always() &&
+      (needs.monitor.result != 'skipped' ||
+       needs.prepare.result != 'skipped' ||
+       needs.validate.result != 'skipped' ||
+       needs.publish.result != 'skipped' ||
+       needs.report.result != 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:

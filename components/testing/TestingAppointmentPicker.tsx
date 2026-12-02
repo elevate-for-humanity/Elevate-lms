@@ -19,12 +19,14 @@ export function testingDateKey(start: string): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-export default function TestingAppointmentPicker({ slots, quantity, value, onChange, loading }: {
+export default function TestingAppointmentPicker({ slots, quantity, value, onChange, loading, error, contactPhone }: {
   slots: TestingAppointment[];
   quantity: number;
   value: string;
   onChange: (id: string) => void;
   loading: boolean;
+  error?: string;
+  contactPhone?: { label: string; number: string };
 }) {
   const eligible = slots.filter((slot) => slot.spotsRemaining >= quantity);
   const dates = [...new Set(eligible.map((slot) => testingDateKey(slot.startTime)))].sort();
@@ -44,7 +46,7 @@ export default function TestingAppointmentPicker({ slots, quantity, value, onCha
     <fieldset className="mt-7 min-w-0">
       <legend className="text-lg font-bold text-slate-800">2. Choose a date and time</legend>
       <p className="mt-2 text-sm text-slate-600">Appointments are shown in Eastern Time. Available dates are highlighted.</p>
-      <div className="mt-3 max-w-md rounded-xl border border-slate-300 p-4" aria-busy={loading}>
+      {dates.length > 0 && <div className="mt-3 max-w-md rounded-xl border border-slate-300 p-4" aria-busy={loading}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <button type="button" aria-label="Previous available month" disabled={index <= 0 || loading} onClick={() => setViewMonth(months[index - 1])} className="min-h-11 rounded-lg px-3 font-bold disabled:opacity-30">←</button>
           <h3 aria-live="polite" className="font-bold">{monthLabel}</h3>
@@ -60,8 +62,8 @@ export default function TestingAppointmentPicker({ slots, quantity, value, onCha
             return <button key={key} type="button" aria-label={`${monthLabel} ${day}${available ? ', available' : ', unavailable'}`} aria-pressed={selectedDate === key} disabled={loading || !available} onClick={() => { setChosenDate(key); onChange(''); }} className={`min-h-11 rounded-lg text-sm font-bold ${selectedDate === key ? 'bg-brand-red-600 text-white' : available ? 'bg-blue-50 text-blue-800 hover:bg-blue-100' : 'text-slate-400'}`}>{day}</button>;
           })}
         </div>
-      </div>
-      {loading ? <p role="status" className="mt-3 text-sm">Loading available appointments…</p> : !dates.length ? <p role="status" className="mt-3 text-sm font-semibold text-amber-800">No published appointments have space for {quantity === 1 ? 'this exam' : `all ${quantity} test takers`}. Contact the testing center before paying.</p> : null}
+      </div>}
+      {loading ? <p role="status" className="mt-3 text-sm">Loading available appointments…</p> : error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : !dates.length ? <p role="status" className="mt-3 text-sm font-semibold text-amber-800">No published appointments have space for {quantity === 1 ? 'this exam' : `all ${quantity} test takers`}. {contactPhone ? <a className="underline" href={`tel:${contactPhone.number}`}>Call {contactPhone.label} to request a date</a> : 'Contact the testing center before paying.'}</p> : null}
       {dates.includes(selectedDate) ? <div className="mt-4">
         <label htmlFor="testing-slot" className="block font-bold text-slate-800">Appointment time</label>
         <select id="testing-slot" value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base">

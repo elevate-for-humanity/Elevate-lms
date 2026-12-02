@@ -22,6 +22,7 @@ import { auditMutation } from '@/lib/api/withAudit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { adminUrl } from '@/lib/utils/url-factory';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { organization } from '@/lib/config/organization';
 import { normalizeApplicationModalityPreference } from '@/lib/applications/modality-preference';
 // approveApplication is called by /api/admin/applications/[id]/approve - not here
@@ -428,6 +429,54 @@ async function _POST(req: Request) {
         return NextResponse.json(
           { error: `An existing application needs contact verification. Please call ${PLATFORM_DEFAULTS.mainPhone} to update it.` },
           { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
+        );
+      }
+      // Phase 3.2 flag 2 (Devin, confirmed live 2026-12-01 with DB proof): a
+      // funded FULL application filed after a self-pay intake was silently
+      // discarded — this branch returned the old row untouched and routed
+      // the applicant to self-pay payment setup. On a full enrollment with
+      // a funded path, the new funding wins: the same row is upgraded to a
+      // full funded application (never a second row, never payment setup).
+      if (fullEnrollment && isFunded) {
+        const fundedEligibilityStatus = body.fundingEligibilityStatus || null;
+        const fundedWorkOneReferral = String(body.hasWorkOneReferral || '').trim().toLowerCase();
+        const fundedWorkOneIntake = String(body.workoneIntakeCompleted || '').trim().toLowerCase();
+        const fundedNeedsWorkOne =
+          usesWorkOne &&
+          (fundedEligibilityStatus === 'needs_appointment' ||
+            fundedWorkOneReferral === 'no' ||
+            fundedWorkOneIntake === 'not_started');
+        const fundedStatus = fundedNeedsWorkOne ? 'pending_workone' : 'pending_admin_review';
+        const fundedReference = activeApp.reference_number ?? activeApp.id;
+        const savedFunded = await supabase.from('applications').update({
+          first_name: body.firstName, last_name: body.lastName,
+          phone: body.phone, address: body.address || null, city: body.city || null,
+          state: body.state || null, zip: body.zip || null,
+          date_of_birth: body.dateOfBirth || null, funding_type: requestedFunding,
+          funding_eligibility_status: fundedEligibilityStatus,
+          support_notes: body.supportNeeds || null, modality_preference: modalityPreference,
+          transfer_hours_claimed: Math.max(0, parseInt(body.transferHours || '0') || 0),
+          intake_stage: 'enrollment',
+          status: fundedStatus,
+          metadata: { ...(activeApp.metadata || {}), full_application_submitted_at: new Date().toISOString(),
+            has_host_shop: body.hasHostShop || null, host_shop_name: body.hostShopName || null,
+            application_certification: body.applicationCertification === true },
+          updated_at: new Date().toISOString(),
+        }).eq('id', activeApp.id);
+        if (savedFunded.error) throw new Error('Full application could not be saved.');
+        return NextResponse.json(
+          {
+            ok: true,
+            existing: true,
+            id: activeApp.id,
+            program,
+            referenceNumber: fundedReference,
+            applicationStatus: fundedStatus,
+            nextStepUrl: fundedNeedsWorkOne
+              ? `/apply/pending-workone?ref=${encodeURIComponent(fundedReference)}&funding=${encodeURIComponent(requestedFunding || 'workone')}`
+              : `/apply/success?ref=${encodeURIComponent(fundedReference)}&program=${encodeURIComponent(program)}`,
+          },
+          { status: 200, headers: corsHeadersForOrigin(origin, allowedOrigins) },
         );
       }
       return NextResponse.json(
@@ -838,12 +887,14 @@ async function _POST(req: Request) {
           passwordSetupLink +
           '" style="display: inline-block; background: #ea580c; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Set Your Password &amp; Log In</a>' +
           '</p>' +
-          '<p style="color: #64748b; font-size: 13px; margin-bottom: 0;">This link expires in 24 hours. After setting your password, you can log in anytime at <a href="' +
-          siteUrl +
-          '/login" style="color: #059669;">' +
-          siteUrl +
-          '/login</a></p>' +
+          '<p style="color: #64748b; font-size: 13px; margin-bottom: 0;">Secure password links expire; the setup page lets you request a fresh one. After setting your password, use your permanent portal login at <a href="' +
+          siteUrls.login +
+          '" style="color: #059669;">' +
+          siteUrls.login +
+          '</a></p>' +
           '</div>'
+        : userId
+        ? `<p>Your existing portal account is ready. <a href="${siteUrls.login}">Log in with your email and password</a> to continue. Your application and funding status are shown separately from portal access.</p>`
         : '';
 
       // Confirmation + onboarding email to applicant

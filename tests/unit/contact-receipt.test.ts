@@ -10,7 +10,7 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
 import { POST } from '@/apps/marketing/app/api/contact/route';
 
 const body = { name: 'Client Example', email: 'client@example.test', phone: '3175550100', message: 'Interested in downtown nail services.', role: 'beauty-service-client', interest: 'mesmerized-downtown-client' };
-const submit = (data = body) => POST(new Request('https://www.example.test/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }));
+const submit = (data: typeof body & { subject?: string } = body) => POST(new Request('https://www.example.test/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }));
 beforeEach(() => { state.insert.mockReset().mockResolvedValue({ error: null }); state.send.mockReset().mockResolvedValue({ success: true }); });
 
 it('keeps the client request, phone and source in CRM without marketing subscription or enrollment', async () => {
@@ -77,4 +77,39 @@ it('rejects a service outside the supported choices before storage or notificati
   expect(response.status).toBe(400);
   expect(state.insert).not.toHaveBeenCalled();
   expect(state.send).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['enrollment', 'enrollment'],
+  ['funding', 'admissions'],
+  ['apprenticeship', 'apprenticeships'],
+  ['employer-partnership', 'partners'],
+  ['host-shop', 'partners'],
+  ['job-placement', 'employers'],
+  ['technical', 'support'],
+  ['course-builder', 'support'],
+])('delivers the selected %s topic to the %s interoffice mailbox', async (subject, mailbox) => {
+  const data = { ...body, interest: '', subject };
+  const result = await POST(new Request('https://www.example.test/api/contact', {
+    method: 'POST',
+    body: new URLSearchParams(data),
+  }));
+  expect(result.status).toBe(303);
+  expect(result.headers.get('location')).toContain('submitted=1');
+  expect(state.insert).toHaveBeenCalledWith(expect.objectContaining({
+    tags: expect.arrayContaining([`contact-topic:${subject}`]),
+  }));
+  expect(state.send).toHaveBeenCalledWith(expect.objectContaining({
+    to: `${mailbox}@elevateforhumanity.org`,
+    replyTo: body.email,
+    html: expect.stringContaining(subject),
+  }));
+});
+
+it('keeps unrecognized topics and downtown beauty requests on the existing delivery path', async () => {
+  await submit({ ...body, interest: '', subject: 'billing@elevateforhumanity.org' });
+  await submit({ ...body, subject: 'technical' });
+  for (const [notification] of state.send.mock.calls) {
+    expect(notification.to).toBe('elevate4humanityedu@gmail.com');
+  }
 });

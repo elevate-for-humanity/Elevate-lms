@@ -16,6 +16,13 @@ describe('apprenticeship funding policy (owner rule 2026-11-28)', () => {
   it('rejects an unrecognized funding value for an apprenticeship', () => {
     expect(apprenticeshipPaymentError('barber-apprenticeship', 'lottery_winnings')).toMatch(/workforce funding/i);
   });
+  // Phase 3.2 flag 4 (Devin, confirmed live 2026-12-01): both forms offer a
+  // "not sure yet" choice, but apprenticeship intake rejected it with a 400
+  // while non-apprenticeship intake persisted it. Undecided is not a payment
+  // path — it must be accepted, never deposit-gated, never rewritten.
+  it.each(['not_sure', 'not sure', 'not-sure', 'unsure', 'undecided', 'not_sure_yet'])('accepts undecided funding value %s for apprenticeship intake', (method) => {
+    expect(apprenticeshipPaymentError('barber-apprenticeship', method)).toBeNull();
+  });
   it('does not change evidenced non-apprenticeship funding paths', () => {
     expect(apprenticeshipPaymentError('cdl-training', 'wrg')).toBeNull();
   });

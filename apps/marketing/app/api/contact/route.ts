@@ -14,11 +14,23 @@ export const maxDuration = 60;
 
 export const dynamic = 'force-dynamic';
 
+const CONTACT_TOPIC_MAILBOXES = new Map([
+  ['enrollment', 'enrollment@elevateforhumanity.org'],
+  ['funding', 'admissions@elevateforhumanity.org'],
+  ['apprenticeship', 'apprenticeships@elevateforhumanity.org'],
+  ['employer-partnership', 'partners@elevateforhumanity.org'],
+  ['host-shop', 'partners@elevateforhumanity.org'],
+  ['job-placement', 'employers@elevateforhumanity.org'],
+  ['technical', 'support@elevateforhumanity.org'],
+  ['course-builder', 'support@elevateforhumanity.org'],
+]);
+
 // Validation schema for contact form
 const ContactSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(120),
   email: z.string().email('Invalid email address').max(200),
   phone: z.string().max(50).optional().or(z.literal('')),
+  subject: z.string().max(120).optional(),
   message: z.string().min(10, 'Message must be at least 10 characters').max(4000),
   program: z.string().max(120).optional().or(z.literal('')),
   role: z.string().max(120).optional().or(z.literal('')),
@@ -136,6 +148,10 @@ async function _POST(req: Request) {
         ? `Mesmerized by Beauty downtown client inquiry. Service interest: ${parsed.data.service}. ${parsed.data.message}`
         : parsed.data.message,
     };
+    const topic = data.subject || '';
+    const departmentMailbox = data.interest === 'mesmerized-downtown-client'
+      ? undefined
+      : CONTACT_TOPIC_MAILBOXES.get(topic);
 
     // Try to save to database (non-blocking - form should work even without DB)
     let dbSaved = false;
@@ -162,6 +178,7 @@ async function _POST(req: Request) {
           'contact_form',
           data.role || 'general',
           data.program || data.interest || 'inquiry',
+          departmentMailbox ? `contact-topic:${topic}` : '',
         ].filter(Boolean),
       });
 
@@ -179,7 +196,7 @@ async function _POST(req: Request) {
 
     // Await the provider result: serverless execution can end after the response.
     // Never claim receipt unless a durable record or provider acceptance exists.
-    const emailAccepted = await sendEmailNotification(data).then(() => true).catch((err) => {
+    const emailAccepted = await sendEmailNotification(data, departmentMailbox).then(() => true).catch((err) => {
       logger.error('Error sending email notification:', err);
       return false;
     });
@@ -203,13 +220,14 @@ async function _POST(req: Request) {
 }
 
 // Request-scoped provider acceptance check; delivery is recorded by the transport.
-async function sendEmailNotification(data: z.infer<typeof ContactSchema>) {
+async function sendEmailNotification(data: z.infer<typeof ContactSchema>, departmentMailbox?: string) {
   const { sendEmail } = await import('@/lib/email/sendgrid');
   const escape = (value: string) => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 
   try {
     const result = await sendEmail({
-      to: 'elevate4humanityedu@gmail.com',
+      to: departmentMailbox || 'elevate4humanityedu@gmail.com',
+      ...(departmentMailbox ? { from: 'Elevate Website <info@elevateforhumanity.org>' } : {}),
       replyTo: data.email,
       subject: data.interest === 'mesmerized-downtown-client'
         ? `Mesmerized by Beauty — Downtown client inquiry from ${data.name}`
@@ -222,6 +240,7 @@ async function sendEmailNotification(data: z.infer<typeof ContactSchema>) {
         ${data.program ? `<p><strong>Program Interest:</strong> ${escape(data.program)}</p>` : ''}
         ${data.interest ? `<p><strong>Interest:</strong> ${escape(data.interest)}</p>` : ''}
         ${data.role ? `<p><strong>Role:</strong> ${escape(data.role)}</p>` : ''}
+        ${departmentMailbox && data.subject ? `<p><strong>Contact topic:</strong> ${escape(data.subject)}</p>` : ''}
         <p><strong>Message:</strong><br>${escape(data.message)}</p>
         <hr>
         <p><em>Submitted from ${PLATFORM_DEFAULTS.canonicalDomain}</em></p>

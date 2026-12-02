@@ -398,17 +398,47 @@ test('a tested rollout verifies the current run in the branch index and still re
   await assert.rejects(run([row(2)],[row(2)]),/NOT_VISIBLE_IN_INVENTORY/);
 });
 
-test('direct run evidence survives delayed indexes without authorizing the wrong workflow or older run', async () => {
+test('all workflow inventories contribute ordering evidence and direct identity alone fails closed', async () => {
   const workflow = WEB_RELEASE_WORKFLOWS[0];
-  const detail = row(3, 'in_progress', { path: '.github/workflows/' + workflow });
-  const check = (detail, filtered, recent) => assertLatestWebReleaseRequest({
+  const check = (filtered, recent, unfiltered) => assertLatestWebReleaseRequest({
     repository, workflow, runId: 3,
-    api: async path => path.endsWith('/actions/runs/3') ? detail : {
-      workflow_runs: path.includes('event=workflow_dispatch') ? filtered : recent,
+    api: async path => {
+      assert.ok(path.includes('/workflows/'), 'direct identity cannot establish ordering');
+      return { workflow_runs: path.includes('event=workflow_dispatch') ? filtered
+        : path.includes('branch=main') ? recent : unfiltered };
     },
   });
-  assert.equal((await check(detail, [row(2)], [])).runId, 3);
-  await assert.rejects(check({ ...detail, path: '.github/workflows/deploy-google-store-runtime.yml' }, [], []), /NOT_VISIBLE/);
-  await assert.rejects(check(detail, [], [row(4)]), /SUPERSEDED_RELEASE_REQUEST:4/);
-  await assert.rejects(check(detail, [row(3)], [row(4)]), /SUPERSEDED_RELEASE_REQUEST:4/);
+  assert.equal((await check([row(2)], [], [row(3)])).runId, 3);
+  for (const lists of [
+    [[row(4)], [row(3)], []],
+    [[row(3)], [row(4)], []],
+    [[row(3)], [], [row(4)]],
+  ]) await assert.rejects(check(...lists), /SUPERSEDED_RELEASE_REQUEST:4/);
+  for (const lists of [
+    [[row(2)], [], []],
+    [[], [], [row(3, 'pending', { head_branch: 'fix' })]],
+    [[], [], [row(3, 'pending', { event: 'push' })]],
+  ]) await assert.rejects(check(...lists), /NOT_VISIBLE_IN_INVENTORY/);
+});
+
+test('unfiltered inventory recovery preserves tested image and newer rollout guards', async () => {
+  const { assertTestedWebRollout } = await import('./prune-web-release-requests.mjs');
+  const sha = 'a'.repeat(40);
+  const current = row(3, 'in_progress', { head_sha: sha });
+  const check = (unfiltered, build = 'success', commitSha = sha) => assertTestedWebRollout({
+    repository, workflow: 'deploy-admin.yml', runId: 3, commitSha,
+    api: async path => {
+      if (path.includes('/workflows/')) return {
+        workflow_runs: path.includes('branch=main') ? [row(2)] : unfiltered,
+      };
+      return { total_count: 1, jobs: path.includes('/runs/3/')
+        ? [{ name: 'Build and upload Admin image', status: 'completed', conclusion: build }]
+        : [{ name: 'Deploy and verify Admin on Google', status: 'in_progress' }] };
+    },
+  });
+  assert.equal((await check([current])).runId, 3);
+  await assert.rejects(check([current, row(4)]), /ROLLOUT_STARTED/);
+  await assert.rejects(check([current], 'failure'), /TESTED_IMAGE_REQUIRED/);
+  await assert.rejects(check([current], 'success', 'b'.repeat(40)), /COMMIT_MISMATCH/);
+  await assert.rejects(check([row(2)]), /NOT_VISIBLE_IN_INVENTORY/);
 });

@@ -52,23 +52,15 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
       throw Error('RELEASE_INVENTORY_INVALID');
     return runs;
   };
+  // The dispatch, branch and unfiltered views can lag independently.
+  // Preserve every observed newer eligible request before authorizing a build
+  // or rollout. A direct run detail proves identity, not ordering.
   const filtered = await readRuns('?event=workflow_dispatch&branch=main&per_page=100');
-  // Both views can lag independently. Use both when looking for superseding runs.
-  const recent = await readRuns('?branch=main&per_page=10');
-  const runs = [...new Map([...filtered, ...recent].map(run => [run.id, run])).values()];
-  let current = runs.find(r => String(r.id) === String(runId));
-  if (!current) {
-    if (!/^\d+$/.test(String(runId))) throw Error('RELEASE_RUN_ID_INVALID');
-    const detail = await api(`repos/${repository}/actions/runs/${runId}`);
-    if (
-      !detail || !eligible(detail) ||
-      !Number.isSafeInteger(detail.id) || String(detail.id) !== String(runId) ||
-      !Number.isSafeInteger(detail.run_number) ||
-      detail.path !== '.github/workflows/' + workflow
-    )
-      throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
-    current = detail;
-  }
+  const recent = await readRuns('?branch=main&per_page=100');
+  const unfiltered = await readRuns('?per_page=100');
+  const runs = [...new Map([...filtered, ...recent, ...unfiltered].map(run => [run.id, run])).values()];
+  const current = runs.find(r => String(r.id) === String(runId));
+  if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
   return { current, runs };
 }
 

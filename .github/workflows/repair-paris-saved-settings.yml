@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: python3 scripts/gcp/test-repair-paris-turn-proxy.py && python3 scripts/gcp/test-repair-paris-settings.py
       - run: node --test infra/pbx/paris/*.test.mjs
@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: python3 scripts/gcp/test-configure-owned-voicemail.py && python3 scripts/gcp/test-repair-paris-turn-proxy.py && python3 scripts/gcp/test-repair-paris-settings.py && node --test infra/pbx/paris/*.test.mjs
       - uses: google-github-actions/auth@v3

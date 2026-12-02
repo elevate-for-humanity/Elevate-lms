@@ -35,7 +35,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: pnpm/action-setup@v4
         with: {version: 10.28.2}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm exec vitest run tests/unit/applicant-outreach-policy.test.ts

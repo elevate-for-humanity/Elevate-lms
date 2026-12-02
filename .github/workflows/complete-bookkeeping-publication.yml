@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - run: node --test scripts/courses/complete-bookkeeping-publication.test.mjs
       - name: Resume repaired media, wait for verified core release, and publish the final

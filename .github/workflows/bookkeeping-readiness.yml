@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - run: node --test scripts/curriculum/bookkeeping-workbook.test.mjs tests/worker/bookkeeping-number-cues.test.mjs tests/worker/approved-picture-timeline.test.mjs tests/worker/scene-construction-repair.test.mjs

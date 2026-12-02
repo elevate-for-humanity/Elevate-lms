@@ -10,7 +10,7 @@ import HostShopMediaCarousel from '@/components/partners/HostShopMediaCarousel';
 import { MapPin, Search } from 'lucide-react';
 import { shopGalleryForProgram, shopVideoForProgram } from '@/lib/partners/curated-shop-media';
 import type { HostShopNetworkEntry } from '@/lib/programs/host-shop-network-types';
-import { PROGRAM_LABELS, matchesHostShopPresentationProgram } from '@/lib/programs/host-shop-programs';
+import { PROGRAM_LABELS, matchesHostShopProgram } from '@/lib/programs/host-shop-programs';
 
 type Props = { shops: HostShopNetworkEntry[]; programSlug?: string };
 
@@ -21,7 +21,7 @@ export default function HostShopNetworkDirectory({ shops, programSlug }: Props) 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return shops.filter((shop) => {
-      const matchesProgram = program === 'all' || matchesHostShopPresentationProgram(shop, program);
+      const matchesProgram = program === 'all' || matchesHostShopProgram(shop, program);
       const haystack =
         `${shop.name} ${shop.city} ${shop.state} ${formatHostShopAddress(shop)} ${shop.programs.map((slug) => PROGRAM_LABELS[slug] ?? slug).join(' ')}`.toLowerCase();
       return matchesProgram && (!needle || haystack.includes(needle));

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BEAUTY_TRADES } from '@/lib/programs/beauty-trade-navigation';
 import { getHostShopNetwork } from '@/lib/programs/host-shop-network';
-import { matchesHostShopPresentationProgram, matchesHostShopProgram } from '@/lib/programs/host-shop-programs';
+import { matchesHostShopProgram } from '@/lib/programs/host-shop-programs';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,7 +46,7 @@ export default async function HostShopsPage() {
           <h2 id="choose-trade-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Choose your Host Shop category</h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {BEAUTY_TRADES.map(trade => {
-              const count = shops.filter(shop => matchesHostShopPresentationProgram(shop, trade.programSlug)).length;
+              const count = shops.filter(shop => matchesHostShopProgram(shop, trade.programSlug)).length;
               return (
                 <article key={trade.key} className="flex flex-col min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   <p className="text-xs font-extrabold uppercase tracking-widest text-red-700">{count} approved {count === 1 ? 'location' : 'locations'}</p>

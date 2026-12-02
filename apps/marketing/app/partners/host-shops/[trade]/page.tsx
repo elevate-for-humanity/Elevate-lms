@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import HostShopNetworkDirectory from '@/components/partners/HostShopNetworkDirectory';
 import { BEAUTY_TRADES, getBeautyTrade } from '@/lib/programs/beauty-trade-navigation';
 import { getHostShopNetwork } from '@/lib/programs/host-shop-network';
-import { matchesHostShopPresentationProgram } from '@/lib/programs/host-shop-programs';
+import { matchesHostShopProgram } from '@/lib/programs/host-shop-programs';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,9 +31,10 @@ export default async function HostShopsByTrade({ params }: Props) {
   if (!trade) notFound();
 
   // Canonical approved operational records determine both public visibility
-  // and occupation eligibility. Never infer a shop's trade from its images/name.
+  // and occupation eligibility. Include secondary approvals without inferring
+  // any trade from a shop’s images or name.
   const shops = (await getHostShopNetwork()).filter(shop =>
-    matchesHostShopPresentationProgram(shop, trade.programSlug),
+    matchesHostShopProgram(shop, trade.programSlug),
   );
 
   return (

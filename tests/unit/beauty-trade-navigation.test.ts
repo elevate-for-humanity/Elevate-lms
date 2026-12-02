@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BEAUTY_TRADES, getBeautyTrade } from '@/lib/programs/beauty-trade-navigation';
-import { matchesHostShopPresentationProgram, PROGRAM_SLUGS } from '@/lib/programs/host-shop-programs';
+import { matchesHostShopPresentationProgram, matchesHostShopProgram, PROGRAM_SLUGS } from '@/lib/programs/host-shop-programs';
 
 describe('distinct public beauty programs and Host Shop navigation', () => {
   it('has exactly four independent, canonical student and shop destinations', () => {
@@ -39,13 +39,16 @@ describe('distinct public beauty programs and Host Shop navigation', () => {
     expect(hub).toContain('BEAUTY_TRADES.map');
     expect(hub).not.toContain('HostShopMediaCarousel');
     expect(category).toContain('if (!trade) notFound()');
-    expect(category).toContain('matchesHostShopPresentationProgram(shop, trade.programSlug)');
+    expect(category).toContain('matchesHostShopProgram(shop, trade.programSlug)');
     expect(category).toContain('programSlug={trade.programSlug}');
   });
 
-  it('never classifies a cosmetology-primary salon under barbering or vice versa', () => {
+  it('finds a dual-approved shop in both directories without changing featured primary-trade marketing', () => {
     const salon = { programs: [PROGRAM_SLUGS.barber, PROGRAM_SLUGS.cosmetology], primaryProgram: PROGRAM_SLUGS.cosmetology };
     const barber = { programs: [PROGRAM_SLUGS.barber, PROGRAM_SLUGS.cosmetology], primaryProgram: PROGRAM_SLUGS.barber };
+    expect(matchesHostShopProgram(salon, PROGRAM_SLUGS.barber)).toBe(true);
+    expect(matchesHostShopProgram(barber, PROGRAM_SLUGS.cosmetology)).toBe(true);
+    expect(matchesHostShopProgram(salon, PROGRAM_SLUGS.nail)).toBe(false);
     expect(matchesHostShopPresentationProgram(salon, PROGRAM_SLUGS.barber)).toBe(false);
     expect(matchesHostShopPresentationProgram(salon, PROGRAM_SLUGS.cosmetology)).toBe(true);
     expect(matchesHostShopPresentationProgram(barber, PROGRAM_SLUGS.barber)).toBe(true);

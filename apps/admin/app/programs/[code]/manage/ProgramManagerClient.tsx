@@ -25,7 +25,7 @@ import {
 
 interface InternalCourseLink {
   id: string; // program_courses.id
-  sort_order: number;
+  order_index: number;
   is_required: boolean;
   course: {
     id: string;
@@ -35,7 +35,7 @@ interface InternalCourseLink {
     status: string | null;
     duration_hours: number | null;
     category: string | null;
-  };
+  } | null;
 }
 
 interface ExternalItem {
@@ -366,7 +366,7 @@ export default function ProgramManagerClient({
 
   // ── Internal course attach ──────────────────────────────────────────────────
 
-  const attachedCourseIds = new Set(internalLinks.map((l) => l.course.id));
+  const attachedCourseIds = new Set(internalLinks.map((link) => link.course?.id));
   const unattachedCourses = availableCourses.filter((c) => !attachedCourseIds.has(c.id));
 
   const handleAttachInternal = useCallback(async () => {
@@ -568,7 +568,7 @@ export default function ProgramManagerClient({
           <div className="space-y-2">
             {internalLinks.map((link, idx) => {
               const c = link.course;
-              const label = c.title || c.course_name || c.id;
+              const label = c ? courseLabel(c) : 'Course record unavailable';
               return (
                 <div
                   key={link.id}
@@ -581,13 +581,13 @@ export default function ProgramManagerClient({
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-900 truncate">{label}</p>
                     <p className="text-xs text-slate-400">
-                      {c.category ?? 'No category'}
-                      {c.duration_hours ? ` · ${c.duration_hours}h` : ''}
+                      {c?.category ?? 'No category'}
+                      {c?.duration_hours ? ` · ${c.duration_hours}h` : ''}
                       {' · '}
                       <span
-                        className={c.status === 'published' ? 'text-green-600' : 'text-amber-600'}
+                        className={c?.status === 'published' ? 'text-green-600' : 'text-amber-600'}
                       >
-                        {c.status ?? 'draft'}
+                        {c?.status ?? 'Unavailable'}
                       </span>
                     </p>
                   </div>

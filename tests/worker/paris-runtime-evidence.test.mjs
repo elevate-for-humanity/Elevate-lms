@@ -44,3 +44,24 @@ test('invalid revisions and unsafe origins are never verified',async()=>{
  assert.equal(unsafe.passed,false);
  assert.equal(unsafe.origins[0].reason,'invalid_origin');
 });
+
+test('an origin cannot borrow another origin’s SHA through a health redirect',async()=>{
+ const evidence=await verifyParisRuntimeOrigins({origins:sites,releaseSha:SHA,
+  protectedMerge:true,fetchImpl:async (url,options)=>{
+   if(url.includes('admin')) {
+    if(options.redirect==='manual') return {ok:false,status:302};
+    return {ok:true,redirected:true,json:async()=>({commitSha:SHA,healthy:true,ready:true})};
+   }
+   return {ok:true,status:200,json:async()=>({commitSha:SHA,healthy:true,ready:true})};
+  }});
+ assert.equal(evidence.passed,false);
+ assert.equal(evidence.origins[0].reason,'unexpected_redirect');
+ assert.equal(evidence.origins[1].verified,true);
+});
+
+test('a fetch adapter returning an already followed redirect is rejected',async()=>{
+ const evidence=await verifyParisRuntimeOrigins({origins:[sites[0]],releaseSha:SHA,
+  fetchImpl:async()=>({ok:true,redirected:true,json:async()=>({commitSha:SHA})})});
+ assert.equal(evidence.passed,false);
+ assert.equal(evidence.origins[0].reason,'unexpected_redirect');
+});

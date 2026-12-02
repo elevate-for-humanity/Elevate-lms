@@ -115,9 +115,9 @@ describe('shared apprentice document checklist', () => {
     },
   );
 
-  it('honors a requirement explicitly configured as required', () => {
+  it('honors a non-conditional requirement explicitly configured as required', () => {
     const result = apprenticeDocumentChecklist(
-      [{ document_type: 'transfer_hours_documentation', is_required: true }],
+      [{ document_type: 'proof_of_address', is_required: true }],
       [],
       true,
     );

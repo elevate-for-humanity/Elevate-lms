@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useSafeSearchParams } from '@/hooks/useSafeSearchParams';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 type SubmitState =
   | { type: 'idle' }
   | { type: 'loading' }
-  | { type: 'success'; statusToken: string }
+  | { type: 'success' }
   | { type: 'error'; message: string };
 
 const PROGRAM_OPTIONS = [
@@ -81,7 +82,6 @@ export default function StartForm() {
 
       setSubmitState({
         type: 'success',
-        statusToken: data.statusToken,
       });
     } catch (err) {
       setSubmitState({
@@ -114,7 +114,7 @@ export default function StartForm() {
         <div className="mt-6 rounded-2xl bg-slate-50 p-4">
           <div className="font-medium text-slate-900">Track your status</div>
           <a
-            href={`/status/application?token=${submitState.statusToken}`}
+            href={`${siteUrls.app}/lms/apply/status`}
             className="mt-2 inline-block font-medium text-brand-blue-600 underline hover:text-brand-blue-800"
           >
             View your application tracker &rarr;

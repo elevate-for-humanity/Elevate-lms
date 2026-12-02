@@ -115,6 +115,7 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
     });
 
     // Post-approval actions: program-specific emails, LMS access, CRM update (non-blocking)
+    let onboardingEmailSent = false;
     try {
       const { data: app } = await db
         .from('applications')
@@ -126,7 +127,7 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
         const studentName = [app.first_name, app.last_name].filter(Boolean).join(' ') || app.email;
         const approvedProgramSlug = app.program_slug || app.program_interest || null;
 
-        await runPostApprovalActions({
+        const delivery = await runPostApprovalActions({
           db,
           applicationId: id,
           programSlug: approvedProgramSlug,
@@ -142,6 +143,11 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
           tempPassword: null,
           enrollmentId: result.enrollmentId ?? null,
         });
+        onboardingEmailSent = delivery.emailSent;
+        if (onboardingEmailSent) {
+          const { error: stampError } = await db.from('applications').update({ onboarding_sent_at: new Date().toISOString() }).eq('id', id);
+          if (stampError) logger.error('[approve route] Email accepted but delivery stamp failed', stampError, { applicationId: id });
+        }
 
         // Mark CRM lead converted
         await db
@@ -169,6 +175,7 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
       message: 'Application approved',
       user_id: result.userId,
       enrollment_id: result.enrollmentId,
+      onboarding_email_sent: onboardingEmailSent,
     });
   } catch (err) {
     logger.error('Approve application error:', err);

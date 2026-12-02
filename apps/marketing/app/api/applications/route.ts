@@ -22,6 +22,7 @@ import { auditMutation } from '@/lib/api/withAudit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { adminUrl } from '@/lib/utils/url-factory';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { organization } from '@/lib/config/organization';
 import { normalizeApplicationModalityPreference } from '@/lib/applications/modality-preference';
 // approveApplication is called by /api/admin/applications/[id]/approve - not here
@@ -886,12 +887,14 @@ async function _POST(req: Request) {
           passwordSetupLink +
           '" style="display: inline-block; background: #ea580c; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Set Your Password &amp; Log In</a>' +
           '</p>' +
-          '<p style="color: #64748b; font-size: 13px; margin-bottom: 0;">This link expires in 24 hours. After setting your password, you can log in anytime at <a href="' +
-          siteUrl +
-          '/login" style="color: #059669;">' +
-          siteUrl +
-          '/login</a></p>' +
+          '<p style="color: #64748b; font-size: 13px; margin-bottom: 0;">Secure password links expire; the setup page lets you request a fresh one. After setting your password, use your permanent portal login at <a href="' +
+          siteUrls.login +
+          '" style="color: #059669;">' +
+          siteUrls.login +
+          '</a></p>' +
           '</div>'
+        : userId
+        ? `<p>Your existing portal account is ready. <a href="${siteUrls.login}">Log in with your email and password</a> to continue. Your application and funding status are shown separately from portal access.</p>`
         : '';
 
       // Confirmation + onboarding email to applicant

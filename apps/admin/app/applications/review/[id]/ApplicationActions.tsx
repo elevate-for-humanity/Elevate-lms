@@ -104,6 +104,9 @@ export default function ApplicationActions({
           ? `Enrolled. (enrollment ${data.enrollment_id.slice(0, 8)}…)`
           : `Approved. No program assigned — assign a program to complete enrollment.`,
       );
+      if (data.onboarding_email_sent === false) {
+        setError('Enrollment saved, but the onboarding email was not sent. Use Resend Onboarding Email to retry delivery.');
+      }
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Action failed. Please try again.');

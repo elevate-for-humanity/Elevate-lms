@@ -34,8 +34,8 @@ export function isFundingFamilyDocumentType(documentType: unknown): boolean {
  * Conditional document types: the requirement only exists when its
  * condition holds (ITIN documentation only when the learner has no SSN;
  * transfer-hours documentation only when claiming transfer hours). The
- * checklist has no way to evaluate the condition, so these may render as
- * informational rows but must NEVER count toward the missing total —
+ * checklist has no way to evaluate the condition, so absent conditional
+ * records are omitted and submitted evidence remains in optional history —
  * previously they were demanded unconditionally, including from learners
  * who by definition do not have the document (dashboard scoping fix,
  * 2026-12-02).
@@ -100,8 +100,8 @@ export function apprenticeDocumentChecklist<
             : required ? 'missing' : 'optional';
     return { requirement, document, status, required };
   });
-  // Conditional items (ITIN / transfer hours) stay visible as rows but
-  // never count as required, so they can never hold a learner back.
+  // Conditional items (ITIN / transfer hours) never become generic
+  // onboarding tasks. The enrollment verifier handles actual transfer claims.
   const required = rows.filter((row) => row.required);
   const requiredCount = required.length + 1;
   const missingCount =
@@ -111,7 +111,7 @@ export function apprenticeDocumentChecklist<
     // available as submitted history, never as an unsolicited missing task.
     rows: required,
     submittedOptionalRows: rows.filter(
-      ({ requirement, document }) => !requirement.is_required && Boolean(document),
+      ({ required, document }) => !required && Boolean(document),
     ),
     requiredCount,
     missingCount,

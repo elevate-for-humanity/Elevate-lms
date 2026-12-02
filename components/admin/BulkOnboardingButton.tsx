@@ -12,10 +12,11 @@ export function BulkOnboardingButton({ guestCount, includeTest }: Props) {
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [result, setResult] = useState<{ sent: number; failed: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [cursor, setCursor] = useState<string | null>(null);
 
   async function handleSend() {
     if (guestCount === 0) return;
-    if (!confirm(`Send onboarding emails to up to 50 guest applicants (${guestCount} pending)?`)) return;
+    if (!confirm(`Send onboarding emails to up to 50 approved students with enrolled portal accounts (${guestCount} awaiting email)?`)) return;
 
     setState('loading');
     setErrorMsg('');
@@ -24,15 +25,16 @@ export function BulkOnboardingButton({ guestCount, includeTest }: Props) {
       const res = await fetch('/api/admin/applications/bulk-send-onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ limit: 50, includeTest }),
+        body: JSON.stringify({ limit: 50, includeTest, cursor }),
       });
       const data = await res.json();
+      if (data.next_cursor !== undefined) setCursor(data.next_cursor);
       if (!res.ok) {
-        setErrorMsg(data.error ?? 'Failed to send onboarding emails');
+        setErrorMsg(`${data.sent ? `${data.sent} emails were sent. ` : ''}${data.error ?? 'Failed to send onboarding emails'}`);
         setState('error');
         return;
       }
-      setResult({ sent: data.sent, failed: data.failed });
+      setResult(previous => ({ sent: (previous?.sent ?? 0) + data.sent, failed: (previous?.failed ?? 0) + data.failed }));
       setState('done');
     } catch {
       setErrorMsg('Network error — please try again');
@@ -47,6 +49,7 @@ export function BulkOnboardingButton({ guestCount, includeTest }: Props) {
       <div className="flex items-center gap-2 px-3 py-2 bg-brand-green-50 border border-brand-green-200 rounded-lg text-sm text-brand-green-700">
         <CheckCircle className="w-4 h-4" />
         Sent {result.sent} onboarding emails{result.failed > 0 ? ` (${result.failed} failed)` : ''}
+        {cursor && <button onClick={handleSend} className="ml-2 font-semibold underline">Continue remaining applications</button>}
       </div>
     );
   }

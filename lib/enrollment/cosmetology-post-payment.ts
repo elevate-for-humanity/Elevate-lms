@@ -50,7 +50,7 @@ export async function runCosmetologyPostPayment(
       updated_at: new Date().toISOString(),
     })
     .eq('id', applicationId)
-    .select('id, email, first_name, last_name, phone, status, enrollment_id, user_id')
+    .select('id, email, first_name, last_name, phone, status, enrollment_id, user_id, onboarding_sent_at')
     .maybeSingle();
 
   if (appErr || !app) {
@@ -67,6 +67,7 @@ export async function runCosmetologyPostPayment(
 
   // ── Step 2: Find or create profile + program_enrollment (CRITICAL) ──────
   let enrollmentId: string | undefined = app.enrollment_id ?? undefined;
+  let provisionEmailSent = false;
 
   if (!enrollmentId) {
     // Ensure a profile exists — provision one if not (creates account + sends credentials email)
@@ -89,7 +90,9 @@ export async function runCosmetologyPostPayment(
         programName: 'Cosmetology Apprenticeship',
         programSlug: COSMETOLOGY_PROGRAM_SLUG,
         postLoginUrl: `${siteUrl}/apprentice`,
+        sendWelcomeEmail: !app.onboarding_sent_at,
       });
+      provisionEmailSent = provision.emailSent === true;
       if (provision.error || !provision.userId) {
         logger.error('[cosmetology-post-payment] Account provisioning failed', undefined, {
           error: provision.error,
@@ -275,9 +278,13 @@ export async function runCosmetologyPostPayment(
   // ── Step 5: Welcome + credentials email ──────────────────────────────────
   // provisionAccount already sends this for new users.
   // For existing users (profile already existed), send enrollment confirmation now.
-  if (steps['provision_account'] === 'skipped') {
+  if (app.onboarding_sent_at || !enrollmentId || steps['create_enrollment'] === 'failed') {
+    steps['student_email'] = 'skipped';
+  } else if (steps['provision_account'] === 'ok') {
+    steps['student_email'] = provisionEmailSent ? 'ok' : 'failed';
+  } else {
     try {
-      await provisionAccount({
+      const delivery = await provisionAccount({
         db,
         email: studentEmail,
         fullName: studentName,
@@ -286,7 +293,7 @@ export async function runCosmetologyPostPayment(
         programSlug: COSMETOLOGY_PROGRAM_SLUG,
         postLoginUrl: `${siteUrl}/apprentice`,
       });
-      steps['student_email'] = 'ok';
+      steps['student_email'] = delivery.emailSent === true ? 'ok' : 'failed';
     } catch (err) {
       logger.warn(
         '[cosmetology-post-payment] Enrollment confirmation email failed (non-fatal)',
@@ -294,20 +301,23 @@ export async function runCosmetologyPostPayment(
       );
       steps['student_email'] = 'failed';
     }
-  } else {
-    steps['student_email'] = steps['provision_account'] === 'ok' ? 'ok' : 'skipped';
   }
 
-  try {
-    await db
-      .from('applications')
-      .update({
-        onboarding_sent_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', applicationId);
-  } catch {
-    /* non-fatal */
+  if (steps['student_email'] === 'ok') {
+    try {
+      const { error } = await db
+        .from('applications')
+        .update({
+          onboarding_sent_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', applicationId);
+      if (error) throw error;
+      steps['onboarding_record'] = 'ok';
+    } catch {
+      steps['onboarding_record'] = 'failed';
+      logger.warn('[cosmetology-post-payment] Welcome accepted but delivery record failed; review before resending');
+    }
   }
 
   // ── Step 6: Send internal admin notification ───────────────────────────────
@@ -350,7 +360,7 @@ export async function runCosmetologyPostPayment(
       </tr>
       <tr>
         <td style="padding:10px 12px;font-weight:700;border:1px solid #e2e8f0;">Onboarding</td>
-        <td style="padding:10px 12px;border:1px solid #e2e8f0;color:#16a34a;">✅ Email sent to student</td>
+        <td style="padding:10px 12px;border:1px solid #e2e8f0;">${app.onboarding_sent_at || steps['student_email'] === 'ok' ? 'Email accepted by provider' : 'Welcome email needs attention'}</td>
       </tr>
     </table>
     <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:16px;margin-bottom:20px;">

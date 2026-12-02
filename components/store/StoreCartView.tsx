@@ -17,6 +17,7 @@ import {
 import { useStoreCart } from '@/hooks/useStoreCart';
 import { storeSignInHref } from '@/lib/store/sign-in-return.mjs';
 import { addToCart } from '@/lib/store/cart';
+import type { StoreProduct } from '@/lib/store/products';
 import {
   isIndividualAppCartProduct,
   parseIndividualAppCartProduct,
@@ -26,9 +27,10 @@ import {
 interface Props {
   checkoutError?: string | null;
   addParam?: string | null;
+  catalogProduct?: StoreProduct | null;
 }
 
-export default function StoreCartView({ checkoutError, addParam }: Props) {
+export default function StoreCartView({ checkoutError, addParam, catalogProduct }: Props) {
   const router = useRouter();
   const { cart, removeItem, setQuantity, refresh } = useStoreCart();
   const [checkingOut, setCheckingOut] = useState(false);
@@ -37,7 +39,7 @@ export default function StoreCartView({ checkoutError, addParam }: Props) {
 
   useEffect(() => {
     if (!addParam) return;
-    const product = resolveCartAddParam(addParam);
+    const product = catalogProduct ?? resolveCartAddParam(addParam);
     if (!product) {
       setMessage('That product could not be added.');
       return;
@@ -45,7 +47,7 @@ export default function StoreCartView({ checkoutError, addParam }: Props) {
     addToCart(product, 1);
     refresh();
     router.replace('/store/cart', { scroll: false });
-  }, [addParam, refresh, router]);
+  }, [addParam, catalogProduct, refresh, router]);
 
   const checkout = async () => {
     if (!cart.items.length) return;

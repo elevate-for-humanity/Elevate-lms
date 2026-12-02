@@ -102,7 +102,11 @@ function ActionButton({
           body: JSON.stringify(body),
         });
         if (res.ok) {
+          const result = isApprove ? await res.json().catch(() => null) : null;
           onDone(appId, action);
+          if (isApprove && result?.onboarding_email_sent === false) {
+            onError(appId, 'Enrollment saved, but the onboarding email was not sent. Open the application to resend it.');
+          }
         } else {
           const body = await res.json().catch(() => null);
           onError(

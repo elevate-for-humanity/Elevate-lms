@@ -14,6 +14,8 @@
 import { logger } from '@/lib/logger';
 import type { SupabaseClient } from '@/lib/supabase';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { siteUrls } from '@/lib/utils/site-urls';
+import { enrollmentDashboardUrl, generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
 
 export interface ProvisionAccountInput {
   db: SupabaseClient;
@@ -22,7 +24,7 @@ export interface ProvisionAccountInput {
   phone?: string | null;
   programName: string;
   programSlug: string;
-  /** URL the student lands on after setting their password */
+  /** Permanent portal destination included in the enrollment email. */
   postLoginUrl?: string;
   /** Application accounts remain pending until the approval service activates them. */
   enrollmentStatus?: 'pending' | 'active';
@@ -33,6 +35,8 @@ export interface ProvisionAccountInput {
 export interface ProvisionAccountResult {
   userId: string | null;
   isNewUser: boolean;
+  /** True only when the email provider accepted the welcome message. */
+  emailSent: boolean;
   /** Password-set / recovery link for new users. Null for existing accounts. */
   passwordSetupLink?: string | null;
   error?: string;
@@ -60,11 +64,8 @@ export async function provisionAccount(
   const firstName = nameParts[0] ?? 'there';
   const lastName = nameParts.slice(1).join(' ') || '';
   const siteUrl = SITE_URL();
-  const loginUrl = `${siteUrl}/login`;
-  // Always route through /auth/callback so the session is established correctly
-  // and role-based routing runs. The destination is encoded as ?redirect=.
-  const destination = postLoginUrl || '/lms/dashboard';
-  const dashboardUrl = `${siteUrl}/auth/callback?redirect=${encodeURIComponent(destination)}`;
+  const loginUrl = siteUrls.login;
+  const dashboardUrl = enrollmentDashboardUrl(postLoginUrl);
   const onboardingUrl = `${siteUrl}/programs/${programSlug}/orientation`;
 
   // ── 1. Check for existing profile ────────────────────────────────────────
@@ -76,16 +77,18 @@ export async function provisionAccount(
 
   if (existing?.id) {
     // Account already exists — send an enrollment confirmation email only
+    let emailSent = false;
     if (sendWelcomeEmail) {
       try {
         const { sendEmail } = await import('@/lib/email/sendgrid');
-        await sendEmail({
+        const delivery = await sendEmail({
           to: normalizedEmail,
           from: `${PLATFORM_DEFAULTS.orgName} <${PLATFORM_DEFAULTS.emailFromAddress}>`,
           replyTo: 'elevate4humanityedu@gmail.com',
           subject: `You're enrolled in ${programName} — ${PLATFORM_DEFAULTS.orgName}`,
           html: buildWelcomeEmail({
             firstName,
+            email: normalizedEmail,
             programName,
             loginUrl,
             dashboardUrl,
@@ -94,11 +97,13 @@ export async function provisionAccount(
             passwordSetUrl: null,
           }),
         });
+        emailSent = delivery.success === true;
+        if (!emailSent) logger.warn('[provision-account] Enrollment confirmation email was not accepted');
       } catch (err) {
         logger.warn('[provision-account] Enrollment confirmation email failed (non-fatal)', err);
       }
     }
-    return { userId: existing.id, isNewUser: false, passwordSetupLink: null };
+    return { userId: existing.id, isNewUser: false, passwordSetupLink: null, emailSent };
   }
 
   // ── 2. Create auth user ───────────────────────────────────────────────────
@@ -120,7 +125,7 @@ export async function provisionAccount(
       email: normalizedEmail,
       error: authErr?.message,
     });
-    return { userId: null, isNewUser: false, passwordSetupLink: null, error: `Auth creation failed: ${authErr?.message}` };
+    return { userId: null, isNewUser: false, passwordSetupLink: null, emailSent: false, error: `Auth creation failed: ${authErr?.message}` };
   }
 
   const userId = authData.user.id as string;
@@ -146,35 +151,21 @@ export async function provisionAccount(
   }
 
   // ── 4. Generate password-set link ─────────────────────────────────────────
-  let passwordSetUrl: string | null = null;
-  try {
-    const { data: linkData, error: linkErr } = await (db as any).auth.admin.generateLink({
-      type: 'recovery',
-      email: normalizedEmail,
-      options: {
-        redirectTo: dashboardUrl,
-      },
-    });
-    if (!linkErr && linkData?.properties?.action_link) {
-      passwordSetUrl = linkData.properties.action_link as string;
-    } else {
-      logger.warn('[provision-account] generateLink failed', { error: linkErr?.message });
-    }
-  } catch (err) {
-    logger.warn('[provision-account] generateLink threw (non-fatal)', err);
-  }
+  const passwordSetUrl = await generateEnrollmentPasswordSetupLink(db, normalizedEmail);
 
   // ── 5. Send welcome + credentials email ───────────────────────────────────
+  let emailSent = false;
   if (sendWelcomeEmail) {
     try {
       const { sendEmail } = await import('@/lib/email/sendgrid');
-      await sendEmail({
+      const delivery = await sendEmail({
         to: normalizedEmail,
         from: `${PLATFORM_DEFAULTS.orgName} <${PLATFORM_DEFAULTS.emailFromAddress}>`,
         replyTo: 'elevate4humanityedu@gmail.com',
         subject: `Welcome to ${programName} — Set your password to access your portal`,
         html: buildWelcomeEmail({
           firstName,
+          email: normalizedEmail,
           programName,
           loginUrl,
           dashboardUrl,
@@ -183,19 +174,22 @@ export async function provisionAccount(
           passwordSetUrl,
         }),
       });
+      emailSent = delivery.success === true;
+      if (!emailSent) logger.warn('[provision-account] Welcome email was not accepted');
     } catch (err) {
       logger.warn('[provision-account] Welcome email failed (non-fatal)', err);
     }
   }
 
   logger.info('[provision-account] Account provisioned', { userId, email: normalizedEmail });
-  return { userId, isNewUser: true, passwordSetupLink: passwordSetUrl };
+  return { userId, isNewUser: true, passwordSetupLink: passwordSetUrl, emailSent };
 }
 
 // ── Email template ────────────────────────────────────────────────────────────
 
 function buildWelcomeEmail(opts: {
   firstName: string;
+  email: string;
   programName: string;
   loginUrl: string;
   dashboardUrl: string;
@@ -210,10 +204,10 @@ function buildWelcomeEmail(opts: {
     <div style="background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:20px;margin:0 0 16px;">
       <h3 style="margin:0 0 10px;color:#92400e;font-size:15px;">Your Portal Login</h3>
       <p style="margin:0 0 6px;color:#374151;font-size:14px;">
-        <strong>Email:</strong> ${opts.loginUrl.replace('https://', '')} — use the email address you applied with
+        <strong>Email:</strong> ${opts.email.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!))}
       </p>
       <p style="margin:0 0 14px;color:#374151;font-size:14px;">
-        <strong>Password:</strong> You need to set one — click the button below (link expires in 24 hours).
+        <strong>Password:</strong> Choose your password using the secure button below. If the link has expired, request a fresh one on the password setup page.
       </p>
       ${
         passwordSetUrl
@@ -236,12 +230,15 @@ function buildWelcomeEmail(opts: {
     <div style="background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:20px;margin:0 0 16px;">
       <h3 style="margin:0 0 10px;color:#92400e;font-size:15px;">Your Portal Login</h3>
       <p style="margin:0 0 14px;color:#374151;font-size:14px;">
-        Log in with the email and password you already set up.
+        Log in with your email and password. If you have not chosen a password yet, use the setup option below.
       </p>
       <p style="text-align:center;margin:0;">
         <a href="${loginUrl}" style="display:inline-block;background:#d97706;color:#fff;padding:12px 28px;text-decoration:none;border-radius:8px;font-weight:700;font-size:15px;">
           Log In to Portal →
         </a>
+      </p>
+      <p style="margin:12px 0 0;text-align:center;font-size:14px;">
+        <a href="${new URL('/reset-password', siteUrls.app).toString()}" style="color:#92400e;">Set or reset your password</a>
       </p>
     </div>`;
 

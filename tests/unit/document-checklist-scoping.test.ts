@@ -38,24 +38,20 @@ describe('conditional document types', () => {
       fundingDocumentsApply: false,
     });
     expect(result.missingCount).toBe(0);
-    // Conditional rows still render so the learner can see them.
-    expect(result.rows.map((row) => row.requirement.document_type)).toContain(
-      'itin_documentation',
-    );
-    expect(result.rows.filter((row) => isConditionalDocumentType(row.requirement.document_type)))
-      .toEqual(expect.arrayContaining([
-        expect.objectContaining({ status: 'optional', required: false }),
-      ]));
+    expect(result.rows.map((row) => row.requirement.document_type)).toEqual([
+      'government_id', 'social_security_card',
+    ]);
+    expect(result.submittedOptionalRows).toEqual([]);
   });
 
-  it('shows absent ITIN and transfer evidence as optional while preserving real missing requirements', () => {
+  it('omits absent ITIN and transfer tasks while preserving real missing requirements', () => {
     const result = apprenticeDocumentChecklist([
       ...barberRequirements,
       { document_type: 'proof_of_address', is_required: true },
     ], uploadedCore, false, { fundingDocumentsApply: false });
     const byType = new Map(result.rows.map((row) => [row.requirement.document_type, row]));
     for (const type of ['itin_documentation', 'transfer_hours_documentation']) {
-      expect(byType.get(type)).toMatchObject({ status: 'optional', required: false });
+      expect(byType.has(type)).toBe(false);
     }
     expect(byType.get('proof_of_address')).toMatchObject({ status: 'missing', required: true });
     expect(result.missingCount).toBe(2); // Residence evidence and the learner's own signature.
@@ -68,10 +64,29 @@ describe('conditional document types', () => {
         [{ document_type: 'itin_documentation', verification_status }],
         true,
       );
-      expect(result.rows[0]).toMatchObject({ status, required: false });
+      expect(result.rows).toEqual([]);
+      expect(result.submittedOptionalRows[0]).toMatchObject({ status, required: false });
       expect(result.missingCount).toBe(0);
     }
   });
+
+  it.each(['itin_documentation', 'transfer_hours_documentation'])(
+    'preserves submitted %s evidence when legacy configuration incorrectly says required',
+    (document_type) => {
+      const document = { document_type, verification_status: 'approved' };
+      const result = apprenticeDocumentChecklist(
+        [{ document_type, is_required: true }],
+        [document],
+        true,
+      );
+      expect(result.rows).toEqual([]);
+      expect(result.submittedOptionalRows).toHaveLength(1);
+      expect(result.submittedOptionalRows[0]).toMatchObject({ status: 'complete', required: false });
+      expect(result.submittedOptionalRows[0].document).toBe(document);
+      expect(result.missingCount).toBe(0);
+      expect(document).toEqual({ document_type, verification_status: 'approved' });
+    },
+  );
 });
 
 describe('funding-family scoping', () => {

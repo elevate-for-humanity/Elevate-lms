@@ -414,6 +414,7 @@ export default function DigitalWorkbook({
   readOnly,
   accountId,
   pdfUrl,
+  showTimeclock = true,
 }: {
   workbook: Workbook;
   sections: WorkbookSection[];
@@ -421,6 +422,11 @@ export default function DigitalWorkbook({
   readOnly: boolean;
   accountId: string;
   pdfUrl?: string | null;
+  // Server-resolved Theory Timeclock scope for the viewing learner
+  // (dashboard scoping fix, 2026-12-02): pages pass false for learners
+  // the theory clock does not track, so they are never shown a clock-in
+  // inside their workbook.
+  showTimeclock?: boolean;
 }) {
   // Always start with the first workbook lesson when entering from a dashboard.
   // Existing writing is preserved, but a saved browser slide position must never
@@ -570,6 +576,7 @@ export default function DigitalWorkbook({
                 hidden={section.id !== active}
                 readOnly={readOnly}
                 accountId={accountId}
+                showTimeclock={showTimeclock}
                 onReviewSaved={reviewSaved}
                 sectionPicker={null}
               />

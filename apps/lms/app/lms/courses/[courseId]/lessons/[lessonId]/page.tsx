@@ -18,6 +18,7 @@ import InteractiveVideoPlayer, { type Checkpoint } from '@/components/lms/Intera
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { assertLessonAccess } from '@/lib/lms/access-control';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { resolveTheoryClockApplies } from '@/lib/lms/theory-clock-scope';
 import {
   canonicalBeautyApprenticeshipSlug,
   loadBeautyPaymentGate,
@@ -221,30 +222,13 @@ export default async function LessonPage({
 
   // Theory Timeclock scope (dashboard scoping fix, 2026-12-02): the clock
   // belongs only to learners the theory session route would actually
-  // track — an active apprentice profile or an active theory schedule
-  // for this course (the same test POST /api/theory/session applies).
-  // Previously every non-HVAC lesson enabled it, which ordered
-  // non-apprentice learners (e.g. a bookkeeping student) to clock in.
+  // track (see resolveTheoryClockApplies). Previously every non-HVAC
+  // lesson enabled it, which ordered non-apprentice learners (e.g. a
+  // bookkeeping student) to clock in.
   let theoryClockApplies = false;
   if (user && !preview.active && !handsOnClockOnly) {
     const adminDb = await requireAdminClient();
-    const [apprenticeScope, scheduleScope] = await Promise.all([
-      adminDb
-        .from('apprentices')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .maybeSingle(),
-      adminDb
-        .from('apprenticeship_theory_schedules')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('course_id', course.id)
-        .eq('active', true)
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    theoryClockApplies = Boolean(apprenticeScope.data || scheduleScope.data);
+    theoryClockApplies = await resolveTheoryClockApplies(adminDb, user.id, [course.id]);
   }
 
   // Instructor demonstration (HVAC only): a licensed instructor assigned to

@@ -2,9 +2,10 @@
 import { Clock3 } from 'lucide-react';
 import { useTheoryTimeclock } from '@/lib/lms/useTheoryTimeclock';
 export function TheoryTimeclockPanel({ clock }: { clock: ReturnType<typeof useTheoryTimeclock> }) {
-  // Silent until applicability is known, and gone entirely for learners
-  // the theory clock does not track (dashboard scoping fix, 2026-12-02).
-  if (clock.theoryStatus === 'checking' || clock.theoryStatus === 'untracked') return null;
+  // Gone entirely for learners the theory clock does not track; the
+  // caller resolves that scope server-side (dashboard scoping fix,
+  // 2026-12-02).
+  if (clock.theoryStatus === 'untracked') return null;
   return (
     <div
       aria-label="Theory Timeclock"

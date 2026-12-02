@@ -44,15 +44,15 @@ export default async function HostShopsPage() {
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-red-700">Four distinct pathways</p>
           <h2 id="choose-trade-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Choose your Host Shop category</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {BEAUTY_TRADES.map(trade => {
               const count = shops.filter(shop => matchesHostShopPresentationProgram(shop, trade.programSlug)).length;
               return (
-                <article key={trade.key} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <article key={trade.key} className="flex flex-col min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   <p className="text-xs font-extrabold uppercase tracking-widest text-red-700">{count} approved {count === 1 ? 'location' : 'locations'}</p>
-                  <h3 className="mt-3 text-2xl font-black">{trade.label}</h3>
-                  <p className="mt-3 flex-1 leading-7 text-slate-700">{trade.description}</p>
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <h3 className="mt-2 text-xl font-black">{trade.label}</h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-slate-700">{trade.description}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
                     <Link href={trade.hostHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-slate-950 px-5 text-sm font-bold text-white hover:bg-slate-800">View {trade.label} Host Shops →</Link>
                     <Link href={trade.programHref} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 text-sm font-bold text-slate-900 hover:bg-slate-50">Explore training</Link>
                   </div>
@@ -66,13 +66,13 @@ export default async function HostShopsPage() {
         <div className="mx-auto max-w-6xl">
           <h2 id="all-approved-host-shops-heading" className="text-3xl font-black tracking-tight">All approved Host Shops</h2>
           <p className="mt-3 max-w-3xl text-slate-700">Every approved shop in the public directory is listed here once. A shop may be approved for more than one trade. Current placement availability is confirmed separately.</p>
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {alphabetical.map(shop => {
               const trades = BEAUTY_TRADES.filter(trade => matchesHostShopProgram(shop, trade.programSlug));
               const location = [shop.city, shop.state].filter(Boolean).join(', ');
               return (
-                <li key={shop.slug} className="rounded-xl border border-slate-200 p-4">
-                  <Link href={`/host-shops/${shop.slug}`} className="inline-flex min-h-11 items-center font-bold text-blue-900 underline underline-offset-4">
+                <li key={shop.slug} className="min-w-0 rounded-lg border border-slate-200 px-3 py-2">
+                  <Link href={`/host-shops/${shop.slug}`} className="inline-flex min-h-11 items-center break-words text-sm font-bold text-blue-900 underline underline-offset-4">
                     {shop.name}
                   </Link>
                   {location ? <p className="text-sm text-slate-700">{location}</p> : null}

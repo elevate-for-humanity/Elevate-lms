@@ -6,9 +6,11 @@ import { useLayoutEffect, useRef } from "react";
 /** The standalone route uses the same editor/browser shell as embedded Studio. */
 export default function CourseProductionWorkspace({
   initialCourseId,
+  initialProgramId = '',
   initialTab,
 }: {
   initialCourseId: string;
+  initialProgramId?: string;
   initialTab: "courses" | "ultimate" | "registry" | "media";
 }) {
   const workspace = useRef<HTMLDivElement>(null);
@@ -41,6 +43,7 @@ export default function CourseProductionWorkspace({
     >
       <UnifiedCourseBuilder
         initialCourseId={initialCourseId}
+        initialProgramId={initialProgramId}
         initialTab={initialTab}
         syncLocationWithUrl
         embedded

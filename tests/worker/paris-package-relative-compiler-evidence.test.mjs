@@ -42,3 +42,18 @@ test('already canonical compiler diagnostics and redaction are preserved',()=>{
  assert.doesNotMatch(evidence,/fixture-secret/);
  assert.match(evidence,/credential=\[redacted\]/);
 });
+
+test('shared repository imports reported by the workspace compiler resolve to canonical source',()=>{
+ const shared=['lib/enrollment/approve.ts','components/StudentDashboard.tsx'];
+ const sharedTree=shared.map(path=>({type:'blob',path}));
+ const evidence=excerpt([command('admin'),'../../'+shared[0]+'(12,4): error TS2304: missing',command('lms'),'../../'+shared[1]+':25:2 - error TS2322: mismatch']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,sharedTree),shared);
+ assert.equal(rankSourcePaths(evidence,sharedTree)[0],shared[0]);
+});
+test('shared normalization requires known compiler scope and exact two-level prefix',()=>{
+ const shared='lib/enrollment/approve.ts';
+ const sharedTree=[{type:'blob',path:shared}];
+ for(const lines of [['../../'+shared+'(1,1): error TS2304: missing'],[command('other'),'../../'+shared+'(1,1): error TS2304: missing'],[command('admin'),'../../../'+shared+'(1,1): error TS2304: missing'],[command('admin'),'../../lib/../'+shared+'(1,1): error TS2304: missing'],[command('admin'),'##[group]Run unrelated','../../'+shared+'(1,1): error TS2304: missing']]){
+  assert.deepEqual(workflowLogSourcePaths(excerpt(lines),sharedTree),[]);
+ }
+});

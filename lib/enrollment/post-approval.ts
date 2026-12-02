@@ -10,6 +10,7 @@ import type { SupabaseClient } from '@/lib/supabase';
 import { sendTeamsMessage } from '@/lib/notifications/teams';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 export interface PostApprovalInput {
   db: SupabaseClient;
@@ -68,7 +69,7 @@ const FUNDING_LABELS: Record<string, string> = {
   'pending-review': 'Pending Funding Review',
 };
 
-export async function runPostApprovalActions(input: PostApprovalInput): Promise<void> {
+export async function runPostApprovalActions(input: PostApprovalInput): Promise<{ emailSent: boolean }> {
   const {
     programSlug,
     studentEmail,
@@ -85,21 +86,22 @@ export async function runPostApprovalActions(input: PostApprovalInput): Promise<
   // Suppress external email and Teams delivery only when both the database host
   // and recipient prove this is that isolated fixture. Production behavior is
   // unchanged for every real recipient and every other Supabase project.
-  if (shouldSuppressIsolatedQaApprovalNotifications(studentEmail)) return;
+  if (shouldSuppressIsolatedQaApprovalNotifications(studentEmail)) return { emailSent: false };
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl;
   const firstName = studentName?.split(' ')[0] || studentEmail.split('@')[0];
   const programTitle = (programSlug && PROGRAM_TITLES[programSlug]) || programSlug || 'your program';
   const fundingLabel = (fundingType && FUNDING_LABELS[fundingType]) || null;
-  const onboardingUrl = `${siteUrl}/onboarding/learner`;
-  const loginUrl = `${siteUrl}/login?redirect=/onboarding/learner`;
+  const onboardingUrl = `${siteUrls.app}/onboarding/learner`;
+  const loginUrl = `${siteUrls.login}?redirect=/onboarding/learner`;
   // Prefer one-time recovery link for new accounts; fall back to login page.
   const accountSetupUrl = passwordSetupLink || loginUrl;
+  let emailSent = false;
 
   try {
     const { sendEmail } = await import('@/lib/email/sendgrid');
 
-    await sendEmail({
+    const delivery = await sendEmail({
       to: studentEmail,
       subject: `You're Enrolled — ${programTitle} | ${PLATFORM_DEFAULTS.orgName}`,
       html: `
@@ -131,7 +133,8 @@ export async function runPostApprovalActions(input: PostApprovalInput): Promise<
       ` : ''}
       <br/>
       <a href="${accountSetupUrl}" style="display:inline-block;background:#16a34a;color:#fff;padding:14px 32px;text-decoration:none;border-radius:8px;font-weight:700;font-size:15px;">${passwordSetupLink ? 'Set Password &amp; Start Onboarding →' : 'Log In &amp; Start Onboarding →'}</a>
-      <p style="margin:10px 0 0;font-size:12px;color:#6b7280;">Log in at <a href="${siteUrl}/login" style="color:#2563eb;">${siteUrl}/login</a> with your email after completing password setup.</p>
+      <p style="margin:10px 0 0;font-size:12px;color:#6b7280;">Your permanent login: <a href="${siteUrls.login}" style="color:#2563eb;">${siteUrls.login}</a>. Use your email and password after completing setup.</p>
+      <p style="margin:10px 0 0;font-size:12px;color:#6b7280;"><a href="${siteUrls.dashboard}" style="color:#2563eb;">Open your student dashboard</a> to continue your enrollment checklist.</p>
     </div>
 
     <!-- Onboarding steps -->
@@ -168,7 +171,7 @@ export async function runPostApprovalActions(input: PostApprovalInput): Promise<
       <tr>
         <td style="padding:12px 14px;border:1px solid #eff6ff;border-radius:6px;background:#eff6ff;vertical-align:top;">
           <p style="margin:0 0 3px;font-weight:700;font-size:13px;color:#1e40af;">5 &nbsp;Your courses unlock automatically</p>
-          <p style="margin:0;font-size:12px;color:#3730a3;">Once onboarding is complete your ${programTitle} coursework is available in your student dashboard. Your advisor will confirm your cohort start date within 1–2 business days.</p>
+          <p style="margin:0;font-size:12px;color:#3730a3;">Course access requires completed onboarding, required approvals, and confirmed payment or funding. Your dashboard shows the remaining steps, and your advisor will confirm your cohort start date.</p>
         </td>
       </tr>
     </table>
@@ -198,7 +201,9 @@ export async function runPostApprovalActions(input: PostApprovalInput): Promise<
 </div>`,
     });
 
-    logger.info('[post-approval] Enrollment email sent', { to: studentEmail, program: programTitle });
+    emailSent = delivery.success;
+    if (emailSent) logger.info('[post-approval] Enrollment email accepted', { to: studentEmail, program: programTitle });
+    else logger.error('[post-approval] Enrollment email was not accepted', undefined, { applicationId: input.applicationId });
   } catch (err) {
     logger.error('[post-approval] Enrollment email failed (non-fatal)', err);
   }
@@ -216,5 +221,6 @@ export async function runPostApprovalActions(input: PostApprovalInput): Promise<
       'Enrollment ID': enrollmentId ?? 'N/A',
     },
   ).catch((err) => logger.error('[post-approval] Teams notification failed', err));
+  return { emailSent };
 }
 

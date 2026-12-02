@@ -6,12 +6,13 @@ import ApplicationsTableClient, {
 describe('ApplicationsTableClient', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  test('Approve button uses canonical approve endpoint', async () => {
+  test.each([true, false])('Approve uses canonical endpoint and reports onboarding delivery %s', async emailSent => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({}),
+      json: async () => ({ onboarding_email_sent: emailSent }),
     });
 
     vi.stubGlobal('fetch', fetchMock);
@@ -49,5 +50,8 @@ describe('ApplicationsTableClient', () => {
     expect(url).toBe(`/api/admin/applications/${row.id}/approve`);
     expect(options.method).toBe('POST');
     expect(options.body).toBe('{}');
+    if (!emailSent) {
+      expect(await screen.findByText('Enrollment saved, but the onboarding email was not sent. Open the application to resend it.')).toBeInTheDocument();
+    }
   });
 });

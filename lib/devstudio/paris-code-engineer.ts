@@ -781,6 +781,12 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           recovered = edit.ok;
         }
         if (!edit.ok) {
+          // Invalid operands are not evidence that the source anchor is absent.
+          // A corrected replacement must remain eligible for the same anchor.
+          if (edit.reason === 'INVALID_EXACT_EDIT') {
+            observations.push(`REPLACE BLOCKED ${current.path}: ${edit.reason}; provide valid literal source and replacement text.`);
+            continue;
+          }
           if (budget.key) editHistory.push(budget.key);
           observations.push(`REPLACE BLOCKED ${current.path}: ${edit.reason}; inspect the file and choose a unique exact block.` +
             (budget.decision === 'redirect'

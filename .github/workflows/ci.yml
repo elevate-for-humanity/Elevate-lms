@@ -46,6 +46,12 @@ jobs:
       - name: Install dependencies
         id: dependencies
         run: node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Verify release security gate source contracts
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test scripts/gcp/release-security-gate.test.mjs
+      - name: Require dependency security audit for protected CI
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: pnpm audit --audit-level high
       - name: Prove LMS PDF Docker overlay respects package isolation
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test scripts/gcp/prepare-lms-pdf-module-overlay.test.mjs scripts/verify-paris-release-source.test.mjs

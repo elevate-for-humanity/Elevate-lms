@@ -178,6 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
+          pnpm audit --audit-level high
           pnpm run typecheck:marketing
           node --test scripts/gcp/marketing-health-routing.test.cjs
           node --experimental-strip-types --test scripts/test-hosted-website-management.mjs scripts/test-hosted-domain-management.mjs scripts/test-hosted-website-claims.mjs scripts/test-tenant-assessment-options.mjs scripts/test-tenant-paris.mjs

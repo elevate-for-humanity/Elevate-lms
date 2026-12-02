@@ -1,7 +1,7 @@
 import {
   apprenticeDocumentChecklist,
-  isLearnerUploadRequirement,
 } from '@/lib/apprenticeship/document-checklist';
+import { loadLearnerDocumentScope } from '@/lib/billing/learner-billing-requirement';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -65,11 +65,16 @@ export default async function ApprenticeDocumentsPage() {
   // this visible fallback keeps onboarding actionable while Admin repairs configuration.
   const configuredRequirements = requirements ?? [];
   const agreementSigned = Boolean(agreement?.accepted_at);
-  const checklist = apprenticeDocumentChecklist(configuredRequirements, docs, agreementSigned);
+  // Scope the checklist by the enrollment's funding/payment state:
+  // funding-family paperwork (ITA/voucher, income verification) is only
+  // demanded while agency funding applies — never of self-pay or
+  // paid-in-full learners (dashboard scoping fix, 2026-12-02).
+  const documentScope = await loadLearnerDocumentScope(admin, subject.userId);
+  const checklist = apprenticeDocumentChecklist(configuredRequirements, docs, agreementSigned, {
+    fundingDocumentsApply: documentScope.fundingDocumentsApply,
+  });
   const rows = checklist.rows;
-  const required = configuredRequirements
-    .filter(isLearnerUploadRequirement)
-    .filter((item) => item.is_required);
+  const required = rows.filter((row) => row.required);
   const missingRequired = checklist.missingCount;
 
   return (
@@ -81,8 +86,11 @@ export default async function ApprenticeDocumentsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
           <h1 className="text-3xl font-black">Apprenticeship documents</h1>
           <p className="mt-2 text-slate-700">
+            Required records stay visible until accepted. Optional items can be skipped when they
+            do not apply to you and do not prevent you from continuing.
             Required records stay visible until accepted. Missing or rejected items are shown in
-            red.
+            red. Optional uploads are available only when you choose to add them and do not count
+            toward your required checklist.
           </p>
           <div
             className={`mt-5 rounded-xl border p-4 ${!checklist.configured || missingRequired ? 'border-red-300 bg-red-50 text-red-950' : 'border-green-300 bg-green-50 text-green-950'}`}
@@ -183,14 +191,17 @@ export default async function ApprenticeDocumentsPage() {
           </section>
         ) : null}
         <section className="mt-6 grid gap-4">
-          {rows.map(({ requirement, document, status }: any) => {
+          {rows.map(({ requirement, document, status, required: isRequired }) => {
             const complete = status === 'complete';
             const pending = status === 'pending';
+            const optional = status === 'optional';
             const classes = complete
               ? 'border-green-300 bg-green-50'
               : pending
                 ? 'border-amber-300 bg-amber-50'
-                : 'border-red-300 bg-red-50';
+                : optional
+                  ? 'border-slate-200 bg-white'
+                  : 'border-red-300 bg-red-50';
             return (
               <article key={requirement.id} className={`rounded-2xl border p-5 ${classes}`}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -204,7 +215,7 @@ export default async function ApprenticeDocumentsPage() {
                         </p>
                       ) : null}
                       <p className="mt-1 text-sm font-semibold">
-                        {requirement.is_required ? 'Required' : 'Optional'} · Accepted:{' '}
+                        {isRequired ? 'Required' : 'Optional — skip if not applicable'} · Accepted:{' '}
                         {(requirement.accepted_formats ?? []).join(', ').toUpperCase()} · Max{' '}
                         {requirement.max_file_size_mb || 10} MB
                       </p>
@@ -222,7 +233,9 @@ export default async function ApprenticeDocumentsPage() {
                             ? 'Upload a replacement'
                             : status === 'rejected'
                               ? 'Replace document'
-                              : `Upload ${requirement.name}`}
+                              : optional
+                                ? 'Upload if applicable'
+                                : `Upload ${requirement.name}`}
                         </Link>
                       ) : null}
                     </div>
@@ -235,6 +248,10 @@ export default async function ApprenticeDocumentsPage() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-700 px-3 py-1 text-xs font-black text-white">
                       <Hourglass className="h-4 w-4" /> In review
                     </span>
+                  ) : optional ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">
+                      Optional
+                    </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-red-700 px-3 py-1 text-xs font-black text-white">
                       <AlertCircle className="h-4 w-4" />{' '}
@@ -246,6 +263,34 @@ export default async function ApprenticeDocumentsPage() {
             );
           })}
         </section>
+
+        {checklist.submittedOptionalRows.length ? (
+          <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+            <summary className="cursor-pointer font-black">
+              Additional documents you submitted
+            </summary>
+            <p className="mt-2 text-sm text-slate-600">
+              These optional records are saved separately from your required checklist.
+            </p>
+            <ul className="mt-4 space-y-3">
+              {checklist.submittedOptionalRows.map(({ requirement, document, status }) => (
+                <li key={requirement.id} className="rounded-xl border border-slate-200 p-4">
+                  <p className="font-bold">{requirement.name}</p>
+                  <p className="mt-1 text-sm">{document?.file_name}</p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {status === 'complete'
+                      ? 'Accepted'
+                      : status === 'pending'
+                        ? 'In review'
+                        : status === 'rejected'
+                          ? 'Not accepted'
+                          : 'Submitted'}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Link

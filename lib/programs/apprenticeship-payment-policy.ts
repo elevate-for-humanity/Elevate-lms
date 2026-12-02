@@ -21,8 +21,23 @@ export function isWorkforceFundingMethod(value: string | null | undefined): bool
   return ['wioa', 'wrg', 'workone', 'work_one', 'jri', 'fssa', 'grant', 'employer', 'employer_sponsored', 'agency_funding'].includes(method);
 }
 
+/**
+ * Both public forms offer a "not sure yet" funding choice. An undecided
+ * apprentice has not declared a payment path at all, so intake must accept
+ * the submission (it lands in Admissions review like any other intake)
+ * instead of rejecting it with the funding-path error — non-apprenticeship
+ * intakes already persist 'not_sure' without complaint (Phase 3.2 flag 4,
+ * confirmed live 2026-12-01). The undecided value is never treated as
+ * self-pay and never deposit-gated.
+ */
+export function isUndecidedFundingMethod(value: string | null | undefined): boolean {
+  const method = (value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return ['not_sure', 'unsure', 'undecided', 'not_sure_yet'].includes(method);
+}
+
 export function apprenticeshipPaymentError(program: string | null | undefined, method: string | null | undefined): string | null {
   if (!isSelfPayApprenticeship(program) || !method?.trim()) return null;
   if (isSelfPayPaymentMethod(method) || isWorkforceFundingMethod(method)) return null;
+  if (isUndecidedFundingMethod(method)) return null;
   return 'Choose self-pay or a workforce funding path (WIOA, WorkOne, WRG, or employer sponsorship). Funded applications are reviewed by Admissions before enrollment.';
 }

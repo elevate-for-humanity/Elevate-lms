@@ -18,6 +18,7 @@ import InteractiveVideoPlayer, { type Checkpoint } from '@/components/lms/Intera
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { assertLessonAccess } from '@/lib/lms/access-control';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { resolveTheoryClockApplies } from '@/lib/lms/theory-clock-scope';
 import {
   canonicalBeautyApprenticeshipSlug,
   loadBeautyPaymentGate,
@@ -218,6 +219,17 @@ export default async function LessonPage({
     program?.slug === 'hvac-technician' ||
     /^(hvac(?:-|$)|epa-?608(?:-|$))/i.test(course.slug || '');
   const lessonWidth = handsOnClockOnly ? 'w-full min-w-0' : 'mx-auto max-w-[1600px]';
+
+  // Theory Timeclock scope (dashboard scoping fix, 2026-12-02): the clock
+  // belongs only to learners the theory session route would actually
+  // track (see resolveTheoryClockApplies). Previously every non-HVAC
+  // lesson enabled it, which ordered non-apprentice learners (e.g. a
+  // bookkeeping student) to clock in.
+  let theoryClockApplies = false;
+  if (user && !preview.active && !handsOnClockOnly) {
+    const adminDb = await requireAdminClient();
+    theoryClockApplies = await resolveTheoryClockApplies(adminDb, user.id, [course.id]);
+  }
 
   // Instructor demonstration (HVAC only): a licensed instructor assigned to
   // teach this course may view the lesson to demonstrate it, without a
@@ -643,7 +655,7 @@ export default async function LessonPage({
                         key={lesson.id}
                         savedPassingScore={savedAssessment.data?.score ?? null}
                         initiallyCompleted={savedCompletion.data?.completed === true}
-                        theoryClockEnabled={!handsOnClockOnly}
+                        theoryClockEnabled={theoryClockApplies}
                         courseId={course.id}
                         lessonId={lesson.id}
                         lessonType={lessonType}

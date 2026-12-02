@@ -35,3 +35,15 @@ test('live acceptance requires its own database and distinct role accounts', () 
  assert.throws(() => requirePortalIdentities({...env, NEXT_PUBLIC_SUPABASE_URL:'https://isdgjcdabhxxozarmxta.supabase.co'}), /PRODUCTION_E2E_SUPABASE_TARGET_MISMATCH/);
  assert.throws(() => requirePortalIdentities({...env, E2E_EMPLOYER_EMAIL:' ADMIN@qa.invalid '}), /PRODUCTION_E2E_ROLE_IDENTITIES_MUST_BE_DISTINCT/);
 });
+
+test('focused production HVAC validates only its learner credentials without weakening full portal admission', () => {
+ const env = { PORTAL_E2E_SECRET_SCOPE: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://cuxzzpsyufcewtmicszk.supabase.co', E2E_LEARNER_EMAIL: 'learner@qa.invalid', E2E_LEARNER_PASSWORD: 'fixture' };
+ assert.deepEqual(requirePortalIdentities(env,'hvac-learner'), {roles:1,credentialsComplete:true});
+ assert.throws(() => requirePortalIdentities(env), /E2E_FIXTURES_MISSING:.*PRODUCTION_E2E_EMPLOYER_EMAIL/);
+ assert.throws(() => requirePortalIdentities({...env,E2E_LEARNER_PASSWORD:''},'hvac-learner'), /E2E_FIXTURES_MISSING:PRODUCTION_E2E_LEARNER_PASSWORD$/);
+ assert.throws(() => requirePortalIdentities({...env,NEXT_PUBLIC_SUPABASE_URL:'https://isdgjcdabhxxozarmxta.supabase.co'},'hvac-learner'), /PRODUCTION_E2E_SUPABASE_TARGET_MISMATCH/);
+ assert.throws(() => requirePortalIdentities({...env,E2E_ADMIN_EMAIL:' LEARNER@qa.invalid '},'hvac-learner'), /PRODUCTION_E2E_ROLE_IDENTITIES_MUST_BE_DISTINCT/);
+ assert.throws(() => requirePortalIdentities({...env,EMPLOYER_ONLY:'true'},'hvac-learner'), /HVAC_E2E_SCOPE_MISMATCH/);
+ assert.throws(() => requirePortalIdentities({...env,PORTAL_E2E_SECRET_SCOPE:'qa'},'hvac-learner'), /HVAC_E2E_SCOPE_MISMATCH/);
+ assert.throws(() => requirePortalIdentities(env,'unknown'), /E2E_UNKNOWN_IDENTITY_SCOPE/);
+});

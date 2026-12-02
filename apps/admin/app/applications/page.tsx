@@ -123,14 +123,15 @@ export default async function ApplicationsPage({
       (data) => ({ data, error: null }),
       (error: unknown) => ({ data: null, error }),
     ),
-    // Query 3: Guest pending count (separate count query)
+    // Query 3: Provisioned approved applications missing onboarding email
     (() => {
       let query = adminDb.from('applications').select('id', { count: 'exact', head: true });
       if (!includeTest) query = excludeQaProfiles(query);
       return query
-        .is('user_id', null)
+        .not('user_id', 'is', null)
+        .not('program_id', 'is', null)
         .is('onboarding_sent_at', null)
-        .in('status', ['submitted', 'pending_admin_review', 'under_review', 'approved']);
+        .in('status', ['approved', 'enrolled']);
     })(),
   ]);
 

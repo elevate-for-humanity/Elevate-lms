@@ -1,31 +1,13 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { logAdminAudit, AdminAction, BULK_ENTITY_ID } from '@/lib/admin/audit-log';
 
 export async function createProgram(formData: FormData) {
-  const supabase = await createClient();
+  const { user } = await requireRole(['admin']);
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login');
-  }
-
-  const { data: profile } = await db
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (profile?.role !== 'admin' && profile?.role !== 'admin') {
-    redirect('/unauthorized');
-  }
 
   const name = formData.get('name') as string;
   const slug = formData.get('slug') as string;
@@ -40,6 +22,7 @@ export async function createProgram(formData: FormData) {
 
   const { error } = await db.from('programs').insert({
     name,
+    title: name,
     slug,
     description,
     category,
@@ -64,23 +47,11 @@ export async function createProgram(formData: FormData) {
   });
 
   revalidatePath('/programs');
-  redirect('/programs');
 }
 
 export async function updateProgram(id: string, formData: FormData) {
-  const supabase = await createClient();
+  const { user } = await requireRole(['admin']);
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-
-  const { data: profile } = await db
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-  if (profile?.role !== 'admin' && profile?.role !== 'admin') redirect('/unauthorized');
 
   const { data: existing } = await db.from('programs').select('id').eq('id', id).maybeSingle();
   if (!existing) throw new Error('Program not found');
@@ -100,6 +71,7 @@ export async function updateProgram(id: string, formData: FormData) {
     .from('programs')
     .update({
       name,
+      title: name,
       slug,
       description,
       category,
@@ -126,24 +98,11 @@ export async function updateProgram(id: string, formData: FormData) {
   });
 
   revalidatePath('/programs');
-  redirect('/programs');
 }
 
 export async function deleteProgram(id: string) {
-  const supabase = await createClient();
+  const { user } = await requireRole(['admin']);
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) throw new Error('Unauthorized');
-
-  const { data: profile } = await db
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-  if (profile?.role !== 'admin' && profile?.role !== 'admin') throw new Error('Unauthorized');
 
   const { data: existing } = await db.from('programs').select('id').eq('id', id).maybeSingle();
   if (!existing) throw new Error('Program not found');

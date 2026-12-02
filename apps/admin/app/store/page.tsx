@@ -26,17 +26,24 @@ export default async function AdminStorePage() {
   const supabase = await requireAdminClient();
 
   const [
-    { data: rawStoreProducts, count: productCount, error: productError },
+    { data: storeProducts, count: productCount, error: productError },
+    { count: activeProductCount, error: activeProductError },
+    { data: cartOrders, count: cartOrderCount, error: cartOrderError },
+    { data: paidCartOrders, count: paidCartOrderCount, error: paidCartError },
     { data: purchases, count: purchaseCount, error: purchaseError },
     { data: licensePurchases, count: licenseCount, error: licenseError },
     { data: recentPurchases, error: recentPurchaseError },
     { data: recentLicenses, error: recentLicenseError },
   ] = await Promise.all([
     supabase
-      .from('store_products')
-      .select('id, name, status, products(price, is_active, type)', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .limit(20),
+      .from('products')
+      .select('id, name, slug, price, price_cents, currency, is_active, type, billing_type, recurring_interval, catalog_group', { count: 'exact' })
+      .order('name')
+      .order('id'),
+    supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('store_orders').select('id, total_cents, status, created_at, items', { count: 'exact' })
+      .order('created_at', { ascending: false }).limit(10),
+    supabase.from('store_orders').select('total_cents', { count: 'exact' }).eq('status', 'paid').limit(500),
     supabase
       .from('purchases')
       .select('id, amount_cents, status, created_at', { count: 'exact' })
@@ -57,26 +64,24 @@ export default async function AdminStorePage() {
       .limit(10),
   ]);
 
-  const storeProducts = (rawStoreProducts || []).map((row) => {
-    const product = Array.isArray(row.products) ? row.products[0] : row.products;
-    return {
-      ...row,
-      price: product?.price ?? null,
-      is_active: product?.is_active ?? row.status === 'active',
-      product_type: product?.type ?? null,
-    };
-  });
+  const catalogTruncated = productCount != null && productCount > (storeProducts?.length ?? 0);
+  const revenueIncomplete =
+    Boolean(purchaseError || licenseError || paidCartError) ||
+    (purchaseCount ?? 0) > (purchases?.length ?? 0) ||
+    (licenseCount ?? 0) > (licensePurchases?.length ?? 0) ||
+    (paidCartOrderCount ?? 0) > (paidCartOrders?.length ?? 0);
   const inventoryUnavailable = Boolean(
-    productError || purchaseError || licenseError || recentPurchaseError || recentLicenseError,
+    productError || activeProductError || cartOrderError || catalogTruncated ||
+    revenueIncomplete || recentPurchaseError || recentLicenseError,
   );
-
-  const totalRevenue = [...(purchases || []), ...(licensePurchases || [])]
-    .filter((p: any) => p.status === 'completed' || p.status === 'succeeded')
-    .reduce((sum: number, p: any) => sum + Number(p.amount_cents || 0) / 100, 0);
-
-  const activeProducts = (storeProducts || []).filter((p: any) => p.is_active).length;
+  const legacyRevenueCents = [...(purchases ?? []), ...(licensePurchases ?? [])]
+    .filter((order) => ['completed', 'succeeded'].includes(order.status))
+    .reduce((sum, order) => sum + Number(order.amount_cents ?? 0), 0);
+  const totalRevenue = (legacyRevenueCents +
+    (paidCartOrders ?? []).reduce((sum, order) => sum + Number(order.total_cents ?? 0), 0)) / 100;
 
   const purchaseStatusBadge: Record<string, string> = {
+    paid: 'bg-green-100 text-green-700',
     completed: 'bg-green-100 text-green-700',
     succeeded: 'bg-green-100 text-green-700',
     pending: 'bg-yellow-100 text-yellow-700',
@@ -103,7 +108,7 @@ export default async function AdminStorePage() {
             </div>
             <div className="flex gap-3">
               <Link
-                href="https://www.elevateforhumanity.org/store"
+                href="https://store.elevateforhumanity.org/store"
                 target="_blank"
                 className="flex items-center gap-2 border border-slate-300 text-slate-900 px-4 py-2 rounded-lg hover:bg-slate-50 text-sm"
               >
@@ -138,14 +143,14 @@ export default async function AdminStorePage() {
               {productError ? 'Unavailable' : (productCount ?? 0)}
             </p>
             <p className="text-sm text-slate-700 mt-1">Total Products</p>
-            <p className="text-xs text-slate-700 mt-0.5">{activeProducts} active</p>
+            <p className="text-xs text-slate-700 mt-0.5">{activeProductError ? 'Active count unavailable' : `${activeProductCount ?? 0} active`}</p>
           </div>
           <div className="bg-white rounded-xl shadow-sm border p-5">
             <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center mb-3">
               <DollarSign className="w-5 h-5 text-green-600" />
             </div>
             <p className="text-2xl font-bold text-slate-900">
-              {purchaseError || licenseError ? 'Unavailable' : `$${totalRevenue.toLocaleString()}`}
+              {revenueIncomplete ? 'Unavailable' : `$${totalRevenue.toLocaleString()}`}
             </p>
             <p className="text-sm text-slate-700 mt-1">Total Revenue</p>
             <p className="text-xs text-slate-700 mt-0.5">Completed orders</p>
@@ -155,9 +160,9 @@ export default async function AdminStorePage() {
               <ShoppingBag className="w-5 h-5 text-brand-orange-600" />
             </div>
             <p className="text-2xl font-bold text-slate-900">
-              {purchaseError ? 'Unavailable' : (purchaseCount ?? 0)}
+              {cartOrderError ? 'Unavailable' : (cartOrderCount ?? 0)}
             </p>
-            <p className="text-sm text-slate-700 mt-1">Store Orders</p>
+            <p className="text-sm text-slate-700 mt-1">Cart Orders</p>
           </div>
           <div className="bg-white rounded-xl shadow-sm border p-5">
             <div className="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center mb-3">
@@ -176,7 +181,7 @@ export default async function AdminStorePage() {
             <div className="p-5 border-b flex justify-between items-center">
               <h2 className="text-base font-semibold text-slate-900">Products</h2>
               <Link
-                href="https://www.elevateforhumanity.org/store"
+                href="https://store.elevateforhumanity.org/store"
                 className="text-sm text-brand-blue-600 hover:text-brand-blue-800 flex items-center gap-1"
               >
                 View store <ArrowRight size={14} />
@@ -184,7 +189,10 @@ export default async function AdminStorePage() {
             </div>
             <div className="divide-y">
               {storeProducts && storeProducts.length > 0 ? (
-                storeProducts.map((prod: any) => (
+                storeProducts.map((prod) => {
+                  const cents = Number(prod.price_cents) > 0 ? Number(prod.price_cents) :
+                    prod.price == null ? prod.price_cents : Math.round(Number(prod.price) * 100);
+                  return (
                   <div key={prod.id} className="px-5 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center">
@@ -193,17 +201,18 @@ export default async function AdminStorePage() {
                       <div>
                         <p className="text-sm font-medium text-slate-900">{prod.name}</p>
                         <p className="text-xs text-slate-700">
-                          {prod.price === null
-                            ? 'Price not configured'
-                            : `$${Number(prod.price).toLocaleString()}`}
+                          {cents == null ? 'Price not configured' : cents === 0 ? 'Free' :
+                            new Intl.NumberFormat('en-US', { style: 'currency', currency: prod.currency || 'USD' }).format(cents / 100)}
+                          {cents != null && cents > 0 && prod.recurring_interval ? ` / ${prod.recurring_interval}` : ''}
+                          {' · '}{prod.slug}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-xs px-2 py-0.5 rounded-full capitalize ${productTypeBadge[prod.product_type] || 'bg-slate-100 text-slate-700'}`}
+                        className={`text-xs px-2 py-0.5 rounded-full capitalize ${productTypeBadge[prod.type] || 'bg-slate-100 text-slate-700'}`}
                       >
-                        {prod.product_type || 'product'}
+                        {prod.type || 'product'}
                       </span>
                       <span
                         className={`text-xs px-2 py-0.5 rounded-full ${prod.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}`}
@@ -212,9 +221,10 @@ export default async function AdminStorePage() {
                       </span>
                     </div>
                   </div>
-                ))
+                  );
+                })
               ) : (
-                <div className="p-8 text-center text-slate-700 text-sm">No products yet</div>
+                <div className="p-8 text-center text-slate-700 text-sm">{productError ? 'Catalog unavailable' : 'No products yet'}</div>
               )}
             </div>
           </div>
@@ -222,7 +232,7 @@ export default async function AdminStorePage() {
           {/* Recent Purchases */}
           <div className="bg-white rounded-xl shadow-sm border">
             <div className="p-5 border-b flex justify-between items-center">
-              <h2 className="text-base font-semibold text-slate-900">Recent Orders</h2>
+              <h2 className="text-base font-semibold text-slate-900">Recent Cart Orders</h2>
               <Link
                 href="/licenses"
                 className="text-sm text-brand-blue-600 hover:text-brand-blue-800 flex items-center gap-1"
@@ -231,6 +241,26 @@ export default async function AdminStorePage() {
               </Link>
             </div>
             <div className="divide-y">
+              {(cartOrders ?? []).map((order) => (
+                <div key={order.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
+                  <div>
+                    <p className="font-medium text-slate-900">
+                      {(Array.isArray(order.items) ? order.items.map((item) => item?.name).filter(Boolean).join(', ') : '') || 'Cart order'}
+                    </p>
+                    <p className="text-xs text-slate-600">{order.id}</p>
+                  </div>
+                  <div className="text-right">
+                    <p>${(Number(order.total_cents) / 100).toFixed(2)}</p>
+                    <span className="capitalize">{order.status}</span>
+                  </div>
+                </div>
+              ))}
+              {!cartOrders?.length && (
+                <p className="px-5 py-3 text-sm text-slate-700">{cartOrderError ? 'Cart orders unavailable' : 'No cart orders recorded'}</p>
+              )}
+              {recentPurchases && recentPurchases.length > 0 && (
+                <h3 className="bg-slate-50 px-5 py-3 text-sm font-semibold">Legacy purchase records</h3>
+              )}
               {recentPurchases && recentPurchases.length > 0 ? (
                 recentPurchases.map((p: any) => (
                   <div key={p.id} className="px-5 py-3 flex items-center justify-between">
@@ -251,13 +281,13 @@ export default async function AdminStorePage() {
                       <span
                         className={`text-xs px-2 py-0.5 rounded-full capitalize ${purchaseStatusBadge[p.status] || 'bg-slate-100 text-slate-700'}`}
                       >
-                        {p.status || 'pending'}
+                        {p.status || 'Unrecorded'}
                       </span>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="p-8 text-center text-slate-700 text-sm">No orders yet</div>
+                null
               )}
             </div>
           </div>

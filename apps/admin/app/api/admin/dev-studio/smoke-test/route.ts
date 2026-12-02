@@ -4,6 +4,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getSecret } from '@/lib/secrets';
 import { getGoogleService, getGoogleServices } from '@/lib/google/runtime';
+import { readAIHealthSecrets, resolveAIRuntimeState } from '@/lib/ai/provider-runtime';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -74,13 +75,14 @@ export async function GET(request: NextRequest) {
       }
 
       results.push(
-        await check('OpenHands engineering', async () => {
-          const apiKey = await resolveSecret('OPENHANDS_API_KEY');
-          if (!apiKey) throw new Error('OpenHands authorization missing');
-          return 'authorized credential configured';
+        await check('Elevate-owned engineering', async () => {
+          const ai = await resolveAIRuntimeState({ secrets: readAIHealthSecrets(), ownedModelTimeoutMs: 8000 });
+          if (!ai.elevate) throw new Error('Selected Elevate-owned model discovery failed');
+          return 'Authenticated model discovery passed; execution acceptance remains separate';
         }),
       );
       write(fmt(results.at(-1)!));
+      write('OpenHands engineering is retired; historical task and authorization records are retained.');
 
       results.push(
         await check('Supabase database', async () => {

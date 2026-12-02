@@ -5,7 +5,6 @@
  * Only authenticated admins can read or write.
  */
 import { NextResponse } from 'next/server';
-import { probeOpenHandsReadiness } from '@/lib/devstudio/paris-openhands-readiness';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireRoles } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -108,6 +107,12 @@ async function _PATCH(request: Request) {
     const body = await request.json().catch(() => null);
     const { key } = body ?? {};
     if (!key) return safeError('key is required', 400);
+    if (key === 'OPENHANDS_API_KEY') {
+      // Preserve the credential and the last real test evidence. The retired
+      // provider is not a dependency and must not receive diagnostic traffic.
+      return NextResponse.json({ success: true, status: 'retired',
+        message: 'OpenHands is retired. Saved credentials and historical test evidence are unchanged.' });
+    }
 
     const db = await requireAdminClient();
     const { data: secret } = await db
@@ -148,12 +153,6 @@ async function _PATCH(request: Request) {
         });
         status = r.ok ? 'ok' : 'error';
         message = `HTTP ${r.status}`;
-      } else if (key === 'OPENHANDS_API_KEY') {
-        // Live, read-only probe (PR3, #2524): one bounded Cloud read, no
-        // agent started. The update below records test_status/last_tested.
-        const probe = await probeOpenHandsReadiness();
-        status = probe.verified ? 'ok' : 'error';
-        message = `OpenHands readiness: ${probe.status}`;
       } else if (key === 'STRIPE_SECRET_KEY') {
         const r = await fetch('https://api.stripe.com/v1/balance', {
           headers: { Authorization: `Bearer ${value}` },

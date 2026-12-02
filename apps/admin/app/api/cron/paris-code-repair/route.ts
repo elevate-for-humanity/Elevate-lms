@@ -19,8 +19,8 @@ export async function POST(request:NextRequest){
  if(deploymentDiagnosticOnly && !['app-auth-diagnostic','auth-diagnostic'].includes(body.phase))return NextResponse.json({error:'Unauthorized'},{status:401});
  try{
   if(body.phase==='openhands-auth-diagnostic'){
-   // The original signed PARIS workflows may inspect readiness without a
-   // repair ID, queue mutation, workflow-token override or provider start.
+   // Compatibility receipt proves retirement on this exact revision without
+   // reading credentials, contacting the provider or changing repair records.
    return NextResponse.json(await probeOpenHandsReadiness(),{headers:{'Cache-Control':'no-store'}});
   }
   if(body.phase==='app-auth-diagnostic'){

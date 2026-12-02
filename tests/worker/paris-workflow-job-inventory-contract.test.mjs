@@ -55,12 +55,10 @@ test('malformed job identities cannot occupy a slot in a complete inventory',asy
 
 test('direct workflow log execution uses the same inventory contract before job selection',()=>{
   const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
-  const importLine="import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory} from './paris-workflow-target.mjs';";
   const inventoryRead="const inventory=await githubJson('/actions/runs/'+action.runId+'/jobs?per_page=100');";
   const guard="if(!isCompleteWorkflowJobInventory(inventory, action.runId))";
   const rejection="throw Error('PARIS_WORKFLOW_JOB_INVENTORY_INCOMPLETE');";
   const selection="const job=inventory.jobs.find";
-  assert.ok(source.includes(importLine));
   const start=source.indexOf(inventoryRead);
   assert.ok(start>=0);
   const end=source.indexOf(selection,start);

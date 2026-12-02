@@ -49,7 +49,7 @@ overrides:
   joi@>=18.0.0 <18.3.1: 18.3.1
   js-yaml@3: 4.3.2
   js-yaml@>=4.0.0 <5.0.0: 4.3.2
-  minimatch@>=7.0.0 <11.0.1: 11.0.1
+  minimatch@>=7.0.0 <11.0.10: 11.0.10
   nanoid: ^3.3.18
   next@>=15.0.0 <15.5.29: 15.5.29
   onnxruntime-node>adm-zip: 0.6.1
@@ -71,9 +71,12 @@ overrides:
   sharp: 0.35.5
   socket.io-parser: ^4.2.7
   source-map-js: 1.2.2
+  terser@>=5.0.0 <5.51.3: 5.51.3
   undici: 7.30.1
   uuid: ^11.0.0
   vite: 6.4.5
+  ws@>=7.0.0 <7.5.14: 7.5.14
+  ws@>=8.0.0 <8.23.0: 8.23.0
   yaml: ^2.8.3
   zod@>=4.0.0 <4.6.6: 4.6.6
 
@@ -425,7 +428,7 @@ importers:
         version: 2.2.6
       openai:
         specifier: 6.42.0
-        version: 6.42.0(ws@8.21.3)(zod@4.6.6)
+        version: 6.42.0(ws@8.23.0)(zod@4.6.6)
       passport-google-oauth20:
         specifier: 2.0.0
         version: 2.0.0
@@ -515,7 +518,7 @@ importers:
         version: 1.0.7(tailwindcss@3.4.18(tsx@4.23.13)(yaml@2.9.1))
       telnyx:
         specifier: ^7.21.0
-        version: 7.21.0(ws@8.21.3)
+        version: 7.21.0(ws@8.23.0)
       tesseract.js:
         specifier: 7.0.0
         version: 7.0.0
@@ -711,10 +714,10 @@ importers:
         version: 8.61.0(eslint@10.5.0(jiti@1.21.7))(typescript@5.9.3)
       vite:
         specifier: 6.4.5
-        version: 6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
+        version: 6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1)
       vitest:
         specifier: ^4.0.17
-        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@25.9.3)(happy-dom@21.0.4)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@25.9.3)(happy-dom@21.0.4)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1))
       web-vitals:
         specifier: 5.3.0
         version: 5.3.0
@@ -746,8 +749,8 @@ importers:
         specifier: 0.35.5
         version: 0.35.5(@types/node@25.9.3)
       ws:
-        specifier: ^8.18.0
-        version: 8.21.3
+        specifier: 8.23.0
+        version: 8.23.0
     devDependencies:
       '@types/node':
         specifier: 25.9.3
@@ -883,7 +886,7 @@ importers:
         version: 1.2.1(@types/node@25.9.3)
       openai:
         specifier: 6.42.0
-        version: 6.42.0(ws@8.21.3)(zod@4.6.6)
+        version: 6.42.0(ws@8.23.0)(zod@4.6.6)
       remotion:
         specifier: ^4.0.454
         version: 4.0.525(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -7887,10 +7890,6 @@ packages:
   minimalistic-assert@1.0.1:
     resolution: {integrity: sha512-UtJcAD4yEaGtjPezWuO9wC4nwUnVH/8/Im3yEHQP4b67cXlD/Qr9hdITCU1xDbSEXg2XKNaP8jsReV7vQd00/A==}
 
-  minimatch@11.0.1:
-    resolution: {integrity: sha512-t+Vn6DX4wPCxS23y03C0uhF7S1jpi1GfqPrnlEipCJaA2ykiNbMkVlDutZtmvLfRcUN6R8AYVlzTsQrT4RZoLQ==}
-    engines: {node: 18 || 20 || >=22}
-
   minimatch@11.0.10:
     resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
@@ -8173,7 +8172,7 @@ packages:
   openai@6.42.0:
     resolution: {integrity: sha512-1WFEt/uXMXOLhYRNkgJWo08Y2YNvNwpVU72K7ibrWgWpNOXd4VojXLbe6SQ4bLiUQ3Y8jz4IiyVkylJCL1DtZg==}
     peerDependencies:
-      ws: ^8.18.0
+      ws: 8.23.0
       zod: 4.6.6
     peerDependenciesMeta:
       ws:
@@ -9558,7 +9557,7 @@ packages:
   telnyx@7.21.0:
     resolution: {integrity: sha512-qRzvhFnkdYH+ijbQNIgMLYGhHfH7T+1CSMuSNaIcXy8nprEwaJ35XK+2Hg8lTkJWKbsYzY46wbXwLgNlC4qWww==}
     peerDependencies:
-      ws: ^8.18.0
+      ws: 8.23.0
     peerDependenciesMeta:
       ws:
         optional: true
@@ -9606,8 +9605,8 @@ packages:
       uglify-js:
         optional: true
 
-  terser@5.51.2:
-    resolution: {integrity: sha512-bWnjSNscmuI+GJze6ZupnHP8G/cTcsJF+bXCeQknk2SHQsgbNJnLrqiH9jZ2W4STPVXH2mDKKRX3iwPhc9Cn/Q==}
+  terser@5.51.3:
+    resolution: {integrity: sha512-j5jPZZ6Sz0Eg2unusKhdRzUhUlHXJ3Bw2AkIXyJ6AqajWwihUlZOdJS+KSnZzmtVk6mFGdm3hHg0+M2sgyEz5Q==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -10017,7 +10016,7 @@ packages:
       sass-embedded: '*'
       stylus: '*'
       sugarss: '*'
-      terser: ^5.16.0
+      terser: 5.51.3
       tsx: ^4.8.1
       yaml: ^2.8.3
     peerDependenciesMeta:
@@ -10253,8 +10252,8 @@ packages:
     resolution: {integrity: sha512-OTIk8iR8/aCRWBqvxrzxR0hgxWpnYBblY1S5hDWBQfk/VFmJwzmJgQFN3WsoUKHISv2eAwe+PpbUzyL1CKTLXg==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  ws@7.5.13:
-    resolution: {integrity: sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA==}
+  ws@7.5.14:
+    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -10265,20 +10264,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -11194,7 +11181,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3(supports-color@11.0.0)
-      minimatch: 11.0.1
+      minimatch: 11.0.10
     transitivePeerDependencies:
       - supports-color
 
@@ -13314,7 +13301,7 @@ snapshots:
       react-dom: 19.2.7(react@19.2.7)
       remotion: 4.0.525(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       source-map: 0.8.0
-      ws: 8.21.0
+      ws: 8.23.0
     optionalDependencies:
       '@remotion/compositor-darwin-arm64': 4.0.525
       '@remotion/compositor-darwin-x64': 4.0.525
@@ -13935,7 +13922,7 @@ snapshots:
       '@types/phoenix': 1.6.7
       '@types/ws': 8.18.1
       tslib: 2.8.1
-      ws: 8.21.3
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -14706,7 +14693,7 @@ snapshots:
       '@typescript-eslint/types': 8.61.0
       '@typescript-eslint/visitor-keys': 8.61.0
       debug: 4.4.3(supports-color@11.0.0)
-      minimatch: 11.0.1
+      minimatch: 11.0.10
       semver: 7.8.5
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@5.9.3)
@@ -14788,14 +14775,14 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@5.0.5(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))':
+  '@vitest/mocker@5.0.5(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.0.5
       estree-walker: 3.0.3
       magic-string: 1.4.3
     optionalDependencies:
-      vite: 6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
+      vite: 6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.11':
     dependencies:
@@ -15914,7 +15901,7 @@ snapshots:
   edge-tts@1.0.1(typescript@5.9.3):
     dependencies:
       typescript: 5.9.3
-      ws: 8.21.3
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -15949,7 +15936,7 @@ snapshots:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@11.0.0)
       engine.io-parser: 5.2.3
-      ws: 8.21.3
+      ws: 8.23.0
       xmlhttprequest-ssl: 2.1.2
     transitivePeerDependencies:
       - bufferutil
@@ -16320,7 +16307,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.1
+      minimatch: 11.0.10
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -16893,7 +16880,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.21.3
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -18115,11 +18102,6 @@ snapshots:
 
   minimalistic-assert@1.0.1: {}
 
-  minimatch@11.0.1:
-    dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.0.12
-
   minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
@@ -18399,9 +18381,9 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@6.42.0(ws@8.21.3)(zod@4.6.6):
+  openai@6.42.0(ws@8.23.0)(zod@4.6.6):
     optionalDependencies:
-      ws: 8.21.3
+      ws: 8.23.0
       zod: 4.6.6
 
   opencollective-postinstall@2.0.3: {}
@@ -20041,16 +20023,16 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  telnyx@7.21.0(ws@8.21.3):
+  telnyx@7.21.0(ws@8.23.0):
     optionalDependencies:
-      ws: 8.21.3
+      ws: 8.23.0
 
   terser-webpack-plugin@5.6.1(esbuild@0.28.1)(postcss@8.5.28)(webpack@5.105.0(postcss@8.5.28)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.5.0
-      terser: 5.51.2
+      terser: 5.51.3
       webpack: 5.105.0(esbuild@0.28.1)(postcss@8.5.28)
     optionalDependencies:
       esbuild: 0.28.1
@@ -20061,13 +20043,13 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.5.0
-      terser: 5.51.2
+      terser: 5.51.3
       webpack: 5.105.0(esbuild@0.28.1)(postcss@8.5.29)
     optionalDependencies:
       esbuild: 0.28.1
       postcss: 8.5.29
 
-  terser@5.51.2:
+  terser@5.51.3:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.18.0
@@ -20504,7 +20486,7 @@ snapshots:
       string_decoder: 1.3.0
       util-deprecate: 1.0.2
 
-  vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1):
+  vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(@elevate/bounded-picomatch-4@file:packages/bounded-picomatch-4)
@@ -20516,14 +20498,14 @@ snapshots:
       '@types/node': 25.9.3
       fsevents: 2.3.3
       jiti: 1.21.7
-      terser: 5.51.2
+      terser: 5.51.3
       tsx: 4.23.13
       yaml: 2.9.1
 
-  vitest@4.1.11(@opentelemetry/api@1.9.1)(@types/node@25.9.3)(happy-dom@21.0.4)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)):
+  vitest@4.1.11(@opentelemetry/api@1.9.1)(@types/node@25.9.3)(happy-dom@21.0.4)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.11
-      '@vitest/mocker': 5.0.5(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
+      '@vitest/mocker': 5.0.5(vite@6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.11
       '@vitest/runner': 4.1.11
       '@vitest/snapshot': 4.1.11
@@ -20540,7 +20522,7 @@ snapshots:
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)
+      vite: 6.4.5(@types/node@25.9.3)(jiti@1.21.7)(terser@5.51.3)(tsx@4.23.13)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
@@ -20598,7 +20580,7 @@ snapshots:
       opener: 1.5.2
       picocolors: 1.1.1
       sirv: 2.0.4
-      ws: 7.5.13
+      ws: 7.5.14
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -20839,11 +20821,9 @@ snapshots:
     dependencies:
       signal-exit: 4.1.0
 
-  ws@7.5.13: {}
+  ws@7.5.14: {}
 
-  ws@8.21.0: {}
-
-  ws@8.21.3: {}
+  ws@8.23.0: {}
 
   wsl-utils@1.0.1:
     dependencies:

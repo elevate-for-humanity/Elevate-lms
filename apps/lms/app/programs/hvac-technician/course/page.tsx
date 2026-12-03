@@ -15,6 +15,7 @@ import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+import { HVAC_TEACHING_PATH } from '@/lib/lms/hvac-teaching-presentation';
 
 const INSTRUCTOR_LICENSE_DENIALS: Record<string, string> = {
   unsigned:
@@ -104,7 +105,6 @@ export default async function HvacCoursePage() {
 
   const accessStatuses = ['active', 'enrolled', 'in_progress', 'confirmed', 'completed'];
   const enrollment = await resolveCourseEnrollment(user.id, course.id);
-  let instructorLicenseRef: string | null = null;
   if (!enrollment || !accessStatuses.includes(enrollment.status)) {
     // The paid digital bundle grants access to this course on its own.
     const { data: directEnrollment, error: directEnrollmentError } = await db
@@ -138,7 +138,7 @@ export default async function HvacCoursePage() {
           />
         );
       }
-      instructorLicenseRef = licenseStatus.licenseReference;
+      redirect(HVAC_TEACHING_PATH);
     }
   }
 
@@ -236,7 +236,6 @@ export default async function HvacCoursePage() {
       completedLessonIds={completedLessonIds}
       totalTimeSeconds={totalTimeSeconds}
       savedActivity={savedActivity}
-      instructorLicenseRef={instructorLicenseRef}
     />
   );
 }

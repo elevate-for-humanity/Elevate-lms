@@ -112,7 +112,6 @@ export default async function ApprenticePortalPage({
   if (!subject.userId) redirect('/login?redirect=/apprentice');
   const invoiceAccess = await getApprenticeBillingAccess(db, subject.userId);
   const billingRequirement = await loadLearnerBillingRequirement(db, subject.userId);
-  const documentScope = await loadLearnerDocumentScope(db, subject.userId);
   const { data: subjectProfile } = await db
     .from('profiles')
     .select('role')
@@ -352,11 +351,12 @@ export default async function ApprenticePortalPage({
     ),
   ).length;
   const totalDocs = docs?.length ?? 0;
+  const documentScope = await loadLearnerDocumentScope(db, subject.userId, { enrollmentId: runtime.enrollment.id });
   const documentChecklist = apprenticeDocumentChecklist(
     documentRequirements || [],
     docs || [],
     Boolean(apprenticeshipAgreement?.accepted_at),
-    { fundingDocumentsApply: documentScope.fundingDocumentsApply },
+    { programSlug, fundingDocumentsApply: documentScope.fundingDocumentsApply },
   );
   const missingDocumentCount = documentChecklist.missingCount;
 

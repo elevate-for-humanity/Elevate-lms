@@ -14,6 +14,12 @@ export const metadata: Metadata = {
   },
 };
 
+function employerDocumentType(type: string | null | undefined) {
+  if (type === 'ein_letter') return 'ein_verification';
+  if (type === 'workers_comp_insurance') return 'coi_workers_comp';
+  return type;
+}
+
 export default async function EmployerDocumentsPage() {
   const { user } = await requireRole(['employer', 'admin']);
   const supabase = await createClient();
@@ -24,13 +30,25 @@ export default async function EmployerDocumentsPage() {
     .eq('user_id', user.id)
     .order('created_at', { ascending: false });
 
-  const { data: requirements } = await supabase
+  const { data: configuredRequirements, error: requirementError } = await supabase
     .from('document_requirements')
     .select('*')
     .eq('role', 'employer')
-    .order('is_required', { ascending: false });
+    .is('program_id', null)
+    .eq('is_required', true)
+    .order('document_type');
 
   if (documentError) throw new Error('Your documents could not be loaded. Please retry.');
+
+  const requirementsByType = new Map<string, NonNullable<typeof configuredRequirements>[number]>();
+  for (const requirement of configuredRequirements || []) {
+    const type = employerDocumentType(requirement.document_type);
+    if (!type || requirement.required === false) continue;
+    if (!requirementsByType.has(type) || requirement.document_type === type) {
+      requirementsByType.set(type, requirement);
+    }
+  }
+  const requirements = [...requirementsByType.values()];
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -81,12 +99,21 @@ export default async function EmployerDocumentsPage() {
           </p>
         </div>
 
-        {requirements && requirements.length > 0 && (
+        {requirementError && (
+          <p role="status" className="mb-6 text-slate-700">Required employer records could not be loaded.</p>
+        )}
+        {requirements.length > 0 && (
           <div className="bg-white rounded-lg shadow-sm border p-6 mb-8">
             <h2 className="text-2xl font-bold text-black mb-4">Required Documents</h2>
             <div className="space-y-3">
               {requirements.map((req) => {
-                const uploaded = documents?.find((d) => (d.metadata?.original_type || d.document_type) === req.document_type);
+                const documentsForRequirement = documents?.filter((doc) =>
+                  employerDocumentType(doc.metadata?.original_type || doc.document_type) ===
+                  employerDocumentType(req.document_type),
+                );
+                const uploaded = documentsForRequirement?.find((doc) =>
+                  ['approved', 'verified', 'accepted'].includes(doc.status),
+                ) || documentsForRequirement?.[0];
                 return (
                   <div
                     key={req.id}
@@ -100,8 +127,7 @@ export default async function EmployerDocumentsPage() {
                       )}
                       <div>
                         <h3 className="font-semibold text-black">
-                          {req.description}
-                          {req.is_required && <span className="text-brand-red-600 ml-1">*</span>}
+                          {req.name || req.description || req.document_type.replace(/_/g, " ")}
                         </h3>
                         <p className="text-sm text-black">{req.instructions}</p>
                       </div>

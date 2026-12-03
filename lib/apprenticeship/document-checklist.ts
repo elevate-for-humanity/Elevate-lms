@@ -1,3 +1,40 @@
+const BEAUTY_APPRENTICESHIPS = new Set([
+  'barber-apprenticeship',
+  'cosmetology-apprenticeship',
+  'esthetician-apprenticeship',
+  'nail-technician-apprenticeship',
+]);
+
+const BEAUTY_UNRELATED_DOCUMENTS = new Set([
+  'social_security_card', 'ssn_card',
+  'drug_screen', 'drug_test', 'drug_screening',
+  'background_check', 'cpr_card', 'immunizations', 'physical', 'physical_exam',
+]);
+
+export type DocumentChecklistScope = {
+  programSlug?: string | null;
+  fundingDocumentsApply?: boolean;
+};
+
+export function isBeautyApprenticeship(programSlug: unknown) {
+  return BEAUTY_APPRENTICESHIPS.has(String(programSlug || '').trim().toLowerCase());
+}
+
+export function learnerDocumentApplies(documentType: unknown, scope: DocumentChecklistScope) {
+  const type = String(documentType || '').trim().toLowerCase();
+  return type !== 'itin_documentation' &&
+    !(isBeautyApprenticeship(scope.programSlug) && BEAUTY_UNRELATED_DOCUMENTS.has(type)) &&
+    (scope.fundingDocumentsApply !== false || !isFundingFamilyDocumentType(type));
+}
+
+export function scopeApprenticeUploadTypes<
+  T extends { document_type?: string | null; is_required?: boolean | null },
+>(requirements: T[], scope: DocumentChecklistScope) {
+  return requirements
+    .filter((item) => isLearnerUploadRequirement(item) && learnerDocumentApplies(item.document_type, scope))
+    .map((item) => isConditionalDocumentType(item.document_type) ? { ...item, is_required: false } : item);
+}
+
 /** Shared read-only checklist for the apprentice home, records and Documents page. */
 export function isLearnerUploadRequirement(item: { document_type?: string | null }) {
   return !['apprenticeship_agreement', 'employer_verification', 'offer_letter'].includes(
@@ -21,6 +58,7 @@ export const FUNDING_FAMILY_DOCUMENT_TYPES = [
   'voucher',
   'funding_authorization',
   'income_verification',
+  'proof_of_income',
   'eligibility',
 ] as const;
 
@@ -32,8 +70,8 @@ export function isFundingFamilyDocumentType(documentType: unknown): boolean {
 
 /**
  * Conditional document types: the requirement only exists when its
- * condition holds (ITIN documentation only when the learner has no SSN;
- * transfer-hours documentation only when claiming transfer hours). The
+ * condition holds. Transfer documentation is only relevant to a transfer
+ * claim. Legacy ITIN records may exist in document history. The
  * checklist has no way to evaluate the condition, so absent conditional
  * records are omitted and submitted evidence remains in optional history —
  * previously they were demanded unconditionally, including from learners
@@ -71,7 +109,7 @@ export function apprenticeDocumentChecklist<
   requirements: R[],
   documents: D[],
   agreementSigned: boolean,
-  scope?: { fundingDocumentsApply?: boolean },
+  scope?: DocumentChecklistScope,
 ) {
   const uploads = requirements.filter(
     (item) =>
@@ -82,7 +120,9 @@ export function apprenticeDocumentChecklist<
       (scope?.fundingDocumentsApply !== false || !isFundingFamilyDocumentType(item.document_type)),
   );
   const rows = uploads.map((requirement) => {
-    const required = Boolean(requirement.is_required) && !isConditionalDocumentType(requirement.document_type);
+    const required = Boolean(requirement.is_required) &&
+      !isConditionalDocumentType(requirement.document_type) &&
+      (!scope?.programSlug || learnerDocumentApplies(requirement.document_type, scope));
     const matching = documents.filter((doc) => doc.document_type === requirement.document_type);
     // Approved evidence is immutable in the upload API. A later pending copy
     // must not hide the accepted evidence or ask the learner to replace it.

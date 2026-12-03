@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { autoExtract } from '@/lib/ocr/tesseract-ocr';
 import { setAuditContext } from '@/lib/audit-context';
+import { learnerDocumentApplies } from '@/lib/apprenticeship/document-checklist';
 
 const ALLOWED = new Set(['application/pdf','image/jpeg','image/png','image/webp']);
 export async function POST(req: NextRequest) {
@@ -21,13 +22,17 @@ export async function POST(req: NextRequest) {
   if (!requirement) return NextResponse.json({ error: 'Requirement not found' }, { status: 404 });
   const { data: ownedEnrollment, error: enrollmentError } = await supabase
     .from('program_enrollments')
-    .select('id')
+    .select('id,program_slug,programs(slug)')
     .eq('id', requirement.enrollment_id)
     .is('revoked_at', null)
     .or(`user_id.eq.${user.id},student_id.eq.${user.id}`)
     .maybeSingle();
   if (enrollmentError) return NextResponse.json({ error: 'Document service unavailable' }, { status: 503 });
   if (!ownedEnrollment) return NextResponse.json({ error: 'Requirement not found' }, { status: 404 });
+  const program = Array.isArray(ownedEnrollment.programs) ? ownedEnrollment.programs[0] : ownedEnrollment.programs;
+  if (requirement.status === 'not_applicable' || !learnerDocumentApplies(requirement.requirement_type, {
+    programSlug: program?.slug || ownedEnrollment.program_slug, fundingDocumentsApply: false,
+  })) return NextResponse.json({ error: 'This document is not an upload for your enrollment' }, { status: 400 });
   if (requirement.status === 'verified') return NextResponse.json({ error: 'This requirement is already verified. Contact staff to replace it.' }, { status: 409 });
   if (!new Set(['government_id','high_school_diploma','identity','proof_of_address','proof_of_age','social_security_card','eligibility','funding','program']).has(requirement.requirement_type)) return NextResponse.json({ error: 'This requirement does not accept document uploads' }, { status: 400 });
   const admin = await requireAdminClient();
@@ -40,7 +45,7 @@ export async function POST(req: NextRequest) {
   const path = `${user.id}/${requirementId}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await admin.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false });
   if (uploadError) return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
-  const { data: savedRequirement, error: updateError } = await admin.from('enrollment_requirements').update({ evidence_url: path, status: 'completed', verified_by: null, updated_at: new Date().toISOString() }).eq('id', requirementId).eq('enrollment_id', requirement.enrollment_id).neq('status', 'verified').select('id').maybeSingle();
+  const { data: savedRequirement, error: updateError } = await admin.from('enrollment_requirements').update({ evidence_url: path, status: 'completed', verified_by: null, updated_at: new Date().toISOString() }).eq('id', requirementId).eq('enrollment_id', requirement.enrollment_id).not('status', 'in', '(verified,not_applicable)').select('id').maybeSingle();
   if (updateError || !savedRequirement) { await admin.storage.from('documents').remove([path]); return NextResponse.json({ error: 'Document record could not be saved or has already been verified' }, { status: updateError ? 500 : 409 }); }
   // The existing enrollment workspace treats 'completed' as submitted/pending
   // verification and only 'verified' as approved. Keep that distinction intact.

@@ -11,6 +11,10 @@ const repair = readFileSync(
   'supabase/migrations/20261202183139_conditional_beauty_transfer_document_gate.sql',
   'utf8',
 );
+const paperworkRepair = readFileSync(
+  'supabase/migrations/20261203120000_retire_unrelated_beauty_enrollment_paperwork.sql',
+  'utf8',
+);
 const originalTrigger = readFileSync(
   'supabase/migrations/20260220200001_onboarding_approval_policy.sql',
   'utf8',
@@ -119,6 +123,14 @@ beforeAll(async () => {
     ALTER FUNCTION public.trg_check_enrollment_approval() SET search_path=pg_catalog,public;
   `);
   await db.exec(repair);
+  await db.exec(`
+    CREATE TABLE public.programs (id uuid PRIMARY KEY, slug text);
+    ALTER TABLE public.program_enrollments ADD COLUMN id uuid, ADD COLUMN program_id uuid;
+    CREATE TABLE public.apprentice_document_types (program_slug text, document_type text, is_required boolean);
+    CREATE TABLE public.enrollment_requirements (
+      enrollment_id uuid, requirement_type text, status text, evidence_url text, updated_at timestamptz
+    );
+  `);
 });
 
 afterAll(async () => {
@@ -375,5 +387,48 @@ describe('conditional beauty transfer evidence in PostgreSQL', () => {
       service_role: true,
       trigger_authenticated: false,
     });
+  });
+});
+
+
+describe('beauty enrollment paperwork in PostgreSQL', () => {
+  it('reproduces the old SSN blocker, then approves the valid beauty onboarding without it', async () => {
+    await db.exec("DELETE FROM public.documents WHERE document_type = 'social_security_card'");
+    expect(completion(await verify())?.verified).toBe(false);
+    await db.exec(paperworkRepair);
+    const result = await verify();
+    expect(result.some((row) => row.requirement === 'Social Security card uploaded')).toBe(false);
+    expect(completion(result)?.verified).toBe(true);
+  });
+
+  it('keeps an independent non-beauty enrollment from bypassing its verification', async () => {
+    await db.exec("DELETE FROM public.documents WHERE document_type = 'social_security_card'");
+    await db.query(`INSERT INTO public.program_enrollments
+      (user_id, program_slug, transfer_hours, enrollment_state, status)
+      VALUES ($1,'medical-assistant',0,'onboarding','pending')`, [learnerId]);
+    await db.exec(paperworkRepair);
+    expect(completion(await verify())?.verified).toBe(false);
+  });
+
+  it('retires stale and newly assigned beauty paperwork while preserving submitted evidence and clinical scopes', async () => {
+    await db.query('UPDATE public.program_enrollments SET id=$1', [learnerId]);
+    await db.query(`INSERT INTO public.enrollment_requirements
+      (enrollment_id, requirement_type, status, evidence_url)
+      VALUES ($1,'social_security_card','pending',NULL),
+             ($1,'drug_screen','verified','retained-evidence')`, [learnerId]);
+    await db.exec(paperworkRepair);
+    await db.query(`INSERT INTO public.enrollment_requirements
+      (enrollment_id, requirement_type, status)
+      VALUES ($1,'drug_test','pending'),($1,'government_id','pending')`, [learnerId]);
+    const rows = (await db.query(`SELECT requirement_type,status,evidence_url
+      FROM enrollment_requirements ORDER BY requirement_type`)).rows;
+    expect(rows).toEqual([
+      { requirement_type: 'drug_screen', status: 'verified', evidence_url: 'retained-evidence' },
+      { requirement_type: 'drug_test', status: 'not_applicable', evidence_url: null },
+      { requirement_type: 'government_id', status: 'pending', evidence_url: null },
+      { requirement_type: 'social_security_card', status: 'not_applicable', evidence_url: null },
+    ]);
+    expect((await db.query(`SELECT public.is_unrelated_learner_enrollment_document(
+      'medical-assistant', 'drug_screen') AS retired`)).rows[0]).toEqual({ retired: false });
   });
 });

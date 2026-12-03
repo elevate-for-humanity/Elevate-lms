@@ -3,6 +3,7 @@ import {
   apprenticeDocumentChecklist,
   isConditionalDocumentType,
   isFundingFamilyDocumentType,
+  scopeApprenticeUploadTypes,
 } from '@/lib/apprenticeship/document-checklist';
 import {
   isWorkforceAgencyFunding,
@@ -187,4 +188,30 @@ describe('resolveLearnerDocumentScope', () => {
     ]);
     expect(scope.fundingDocumentsApply).toBe(false);
   });
+});
+
+
+it('uses the same beauty scope for tasks and upload choices, with transfer evidence optional', () => {
+  const requirements = [
+    ...barberRequirements,
+    { document_type: 'drug_screen', is_required: true },
+    { document_type: 'physical_exam', is_required: true },
+    { document_type: 'cpr_card', is_required: true },
+  ];
+  const scope = { programSlug: 'barber-apprenticeship', fundingDocumentsApply: false };
+  expect(scopeApprenticeUploadTypes(requirements, scope)).toEqual([
+    { document_type: 'government_id', is_required: true },
+    { document_type: 'transfer_hours_documentation', is_required: false },
+  ]);
+  expect(apprenticeDocumentChecklist(requirements, uploadedCore, true, scope).missingCount).toBe(0);
+  expect(scopeApprenticeUploadTypes(requirements, {
+    programSlug: 'medical-assistant', fundingDocumentsApply: true,
+  })).toContainEqual({ document_type: 'drug_screen', is_required: true });
+});
+
+it('does not borrow an agency funding requirement from a different paid enrollment', () => {
+  expect(resolveLearnerDocumentScope([
+    { id: 'beauty', status: 'active', funding_source: 'self_pay', total_program_fee: 100, balance_remaining: 50 },
+    { id: 'health', status: 'active', funding_source: 'wioa', total_program_fee: 100, balance_remaining: 0 },
+  ]).fundingDocumentsApply).toBe(false);
 });

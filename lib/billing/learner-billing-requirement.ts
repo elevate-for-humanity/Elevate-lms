@@ -133,21 +133,27 @@ export function resolveLearnerDocumentScope(
   return {
     workforceFunded,
     paidInFull,
-    fundingDocumentsApply: workforceFunded && !paidInFull,
+    fundingDocumentsApply: active.some((row) =>
+      isWorkforceAgencyFunding(row.funding_source || row.funding_pathway) && !isPaidInFull(row),
+    ),
   };
 }
 
 export async function loadLearnerDocumentScope(
   db: Database,
   userId: string,
+  selected?: { enrollmentId?: string; programSlug?: string },
 ): Promise<LearnerDocumentScope> {
-  const { data, error } = await db
+  const query = db
     .from('program_enrollments')
     .select(
       'id,status,enrollment_state,funding_source,funding_pathway,program_slug,total_program_fee,balance_remaining,amount_paid,amount_paid_cents',
     )
     .or(`user_id.eq.${userId},student_id.eq.${userId}`)
     .order('created_at', { ascending: false });
+  const { data, error } = await (selected?.enrollmentId
+    ? query.eq('id', selected.enrollmentId)
+    : selected?.programSlug ? query.eq('program_slug', selected.programSlug) : query);
   if (error) {
     throw new Error(`Could not load learner document scope: ${error.message}`);
   }

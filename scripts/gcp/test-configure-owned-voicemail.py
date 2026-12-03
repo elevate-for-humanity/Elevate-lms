@@ -34,6 +34,35 @@ class Registration(unittest.TestCase):
   self.assertNotIn('elevate-owner-accept',offline)
   self.assertLess(offline.index('Dial(PJSIP/'),offline.index('VoiceMail(100@elevate,u)'))
   self.assertEqual(v.operator_route(system,{**owner,'admin_external_fallback':False}),v.operator_template('100'))
+ def test_prior_route_for_previous_admin_extension_is_recognized(self):
+  # The live file was rendered when Elizabeth was extension 100; the
+  # settings now say extension 0. Recognition must render candidates
+  # for the extension the prior file itself references.
+  system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'0'}
+  owner={'profile_id':v.OWNER,'extension':'0','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}
+  prior_system={**system,'admin_extension':'100'}
+  prior_owner={**owner,'extension':'100'}
+  legacy_prior=v.legacy_press_one_operator_route(prior_system,prior_owner)
+  self.assertIn(legacy_prior,v.recognized_prior_operator_routes(system,owner,legacy_prior))
+  direct_prior=v.operator_route(prior_system,prior_owner)
+  self.assertIn(direct_prior,v.recognized_prior_operator_routes(system,owner,direct_prior))
+  base_prior=v.operator_template('100')
+  self.assertIn(base_prior,v.recognized_prior_operator_routes(system,owner,base_prior))
+  # Without the prior file, candidates for 100 are not rendered.
+  self.assertNotIn(legacy_prior,v.recognized_prior_operator_routes(system,owner))
+  self.assertEqual(v.prior_operator_route_admin_extension(legacy_prior),'100')
+ def test_unreviewed_prior_route_is_still_refused(self):
+  system={'id':'341f59a3-b1d6-4360-8463-0ce0402f86fe','tenant_id':None,'status':'active','admin_extension':'0'}
+  owner={'profile_id':v.OWNER,'extension':'0','enabled':True,'admin_external_fallback':True,'external_fallback_number':v.FORWARD_NUMBER,'ring_mode':'ring'}
+  garbage='[elevate-operator]\nexten => s,1,NoOp(unreviewed)\n same => n,VoiceMail(100@elevate,u)\n'
+  self.assertNotIn(garbage,v.recognized_prior_operator_routes(system,owner,garbage))
+  prior_system={**system,'admin_extension':'100'}
+  prior_owner={**owner,'extension':'100'}
+  tampered=v.legacy_press_one_operator_route(prior_system,prior_owner).replace(',20,U(elevate-owner-accept))',',99,U(elevate-owner-accept))')
+  self.assertNotIn(tampered,v.recognized_prior_operator_routes(system,owner,tampered))
+  disagreeing=v.operator_template('100').replace('elevate-pwa-extensions,100,1','elevate-pwa-extensions,0,1')
+  self.assertIsNone(v.prior_operator_route_admin_extension(disagreeing))
+  self.assertNotIn(disagreeing,v.recognized_prior_operator_routes(system,owner,disagreeing))
  def test_activation_receipt_records_the_verified_route(self):
   receipt=v.activation_receipt('100',True,'2026-11-29T17:30:00Z','2026-11-29T17:00:00Z')
   self.assertEqual(receipt,{'forwarding_activation_state':'verified','forwarding_activation_admin_extension':'100','forwarding_activation_cellular':True,'forwarding_activation_verified_at':'2026-11-29T17:30:00Z','forwarding_activation_settings_changed_at':'2026-11-29T17:00:00Z'})

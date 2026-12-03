@@ -117,3 +117,28 @@ test('a recognized compiler command reestablishes scope after a dollar-prefixed 
  assert.deepEqual(workflowLogSourcePaths(evidence,tree),[lms]);
  assert.equal(rankSourcePaths(evidence,tree)[0],lms);
 });
+
+test('workspace-local compiler diagnostics never point to a same-named repository-root file',()=>{
+ const paths=['lib/auth.ts','apps/admin/lib/auth.ts','apps/marketing/lib/platform-access-registry.ts','remotion-src/index.ts','apps/admin/remotion-src/index.ts'];
+ const inventory=paths.map(path=>({type:'blob',path}));
+ const evidence=excerpt([command('admin'),'lib/auth.ts(12,4): error TS2304: missing','./remotion-src/index.ts:25:2 - error TS2322: mismatch',command('marketing'),'lib/platform-access-registry.ts(3,4): error TS2304: missing']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory),[paths[1],paths[4],paths[2]]);
+ assert.deepEqual(workflowLogSourcePaths(evidence,[inventory[0],inventory[3]]),[]);
+ assert.ok(rankSourcePaths(evidence,inventory).slice(0,3).includes(paths[1]));
+});
+
+test('compiler diagnostics cover existing workspace entrypoints, pages and declarations',()=>{
+ const paths=['apps/admin/instrumentation-node.ts','apps/marketing/instrumentation-client.ts','apps/marketing/pages/_error.tsx','apps/lms/types/supabase-global.d.ts'];
+ const inventory=paths.map(path=>({type:'blob',path}));
+ const evidence=excerpt([command('admin'),'instrumentation-node.ts(1,1): error TS2304: missing',command('marketing'),'instrumentation-client.ts(2,1): error TS2304: missing','pages/_error.tsx(3,1): error TS2304: missing',command('lms'),'types/supabase-global.d.ts(4,1): error TS2304: missing']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory),paths);
+});
+
+test('workspace-local normalization preserves shared imports and rejects traversal and unknown scope',()=>{
+ const paths=['lib/auth.ts','apps/admin/lib/auth.ts','apps/admin/components/security/guard.ts'];
+ const inventory=paths.map(path=>({type:'blob',path}));
+ assert.deepEqual(workflowLogSourcePaths(excerpt([command('admin'),'../../lib/auth.ts(1,1): error TS2304: missing','components/security/guard.ts(2,1): error TS2304: missing']),inventory),[paths[0],paths[2]]);
+ for(const lines of [[command('other'),'lib/auth.ts(1,1): error TS2304: missing'],[command('admin'),'lib/../lib/auth.ts(1,1): error TS2304: missing'],[command('admin'),'$ other command','lib/auth.ts(1,1): error TS2304: missing']]){
+  assert.deepEqual(workflowLogSourcePaths(excerpt(lines),inventory.slice(1)),[]);
+ }
+});

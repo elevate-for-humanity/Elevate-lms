@@ -160,3 +160,32 @@ describe('explicit execution constraints', () => {
     expect(shouldOrchestrateMessage('Do not deploy, but fix the routing code.')).toBe(true);
   });
 });
+
+describe('requested outcome is not replaced with QuickBooks readiness', () => {
+  it.each([
+    'Create a QuickBooks invoice for the approved customer and return the invoice number.',
+    'Execute these two POST calls and return invoice numbers.\nPOST https://admin.elevateforhumanity.org/api/admin/billing/invoices, Content-Type: application/json',
+    'Send the invoice and do not check the QuickBooks connection first.',
+  ])('preserves an unsupported invoice action for blocking: %s', (command) => {
+    const [step] = decomposePlan(command).steps;
+    expect(step.title).toBe('Execute requested invoice operation');
+    expect(step.command).toBe(command);
+    expect(planAIToolFromCommand(command)).toBeNull();
+    expect(planAIToolFromCommand(command, { toolName: 'quickbooks.status' })).toBeNull();
+  });
+
+  it('leaves supported sync work on the governed execution path', () => {
+    const command = 'Sync QuickBooks expenses';
+    expect(decomposePlan(command).steps[0]?.command).toBe(command);
+    expect(planAIToolFromCommand(command)).toEqual({
+      name: 'quickbooks.syncExpenses',
+      input: { action: 'sync_expenses' },
+    });
+  });
+
+  it('does not substitute connection evidence for a request to retrieve invoices', () => {
+    const command = 'Get the last five QuickBooks invoices';
+    expect(decomposePlan(command).steps.some(step => step.command === 'Check QuickBooks connection status')).toBe(false);
+    expect(planAIToolFromCommand(command)?.name).not.toBe('quickbooks.status');
+  });
+});

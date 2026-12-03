@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import { executeRegisteredAITool, type AIToolExecutionContext } from '@/lib/ai/tools/executor';
 import { getAITool, getAIToolCatalogForPrompt, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
+import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { communicationsKnowledgeFor } from '@/lib/paris/communications-knowledge';
 
 export type AICommandExecutionContext = Omit<AIToolExecutionContext, 'agent'> & {
@@ -102,6 +103,15 @@ export async function executeAICommand(
 }
 
 async function executeCombinedCommand(command: string, context: AICommandExecutionContext): Promise<AICommandExecutionResult> {
+  if (isUnregisteredInvoiceExecution(command)) {
+    return {
+      ok: false,
+      executed: false,
+      status: 'blocked',
+      message: 'PARIS cannot execute this invoice operation: no registered invoice action is available. No invoice was changed or sent.',
+      traceId: context.correlationId ?? null,
+    };
+  }
   const plannedTool = planAIToolFromCommand(command, context.commandContext ?? {});
 
   if (plannedTool) {

@@ -1,0 +1,32 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { executeAICommand } from '@/lib/ai/runtime/command-executor';
+
+const { registered, advisory, observe } = vi.hoisted(() => ({
+  registered: vi.fn(),
+  advisory: vi.fn(),
+  observe: vi.fn(),
+}));
+vi.mock('@/lib/ai/tools/executor', () => ({ executeRegisteredAITool: registered }));
+vi.mock('@/lib/ai/execute-ai-task', () => ({ executeAiTask: advisory }));
+vi.mock('@/lib/ai/runtime/supervision', () => ({ recordParisObservation: observe }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('PARIS invoice execution boundary', () => {
+  it('reports blocked even for an old task with the wrong saved status tool', async () => {
+    const result = await executeAICommand(
+      'Execute the POST calls exactly once.\nPOST https://admin.elevateforhumanity.org/api/admin/billing/invoices',
+      {
+        agent: 'PARIS', actorId: 'fixture-admin', actorRoles: ['admin'],
+        adminOrigin: 'https://admin.example.test', commandContext: { toolName: 'quickbooks.status' },
+      },
+    );
+    expect(result).toMatchObject({ ok: false, executed: false, status: 'blocked' });
+    expect(result.message).toContain('no registered invoice action');
+    expect(registered).not.toHaveBeenCalled();
+    expect(advisory).not.toHaveBeenCalled();
+    expect(observe).toHaveBeenCalledWith(expect.objectContaining({ status: 'blocked' }));
+  });
+});

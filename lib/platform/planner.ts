@@ -10,7 +10,7 @@
  */
 
 import { buildUnifiedEngineeringStages } from '@/lib/devstudio/engineering-runner/plan';
-import { affirmativeActionText, isReadOnlyRequest, isRepositoryRevisionInspection, prohibitsToolUse } from '@/lib/ai/command-intent';
+import { affirmativeActionText, isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, prohibitsToolUse, quickBooksCommandIntent } from '@/lib/ai/command-intent';
 
 export type StepStatus =
   | 'pending'
@@ -413,6 +413,7 @@ export function decomposePlan(goal: string, params: Record<string, string> = {})
     try { return JSON.parse(line)?.workspace !== 'course'; } catch { return true; }
   }).join('\n');
   const g = affirmativeActionText(instruction).toLowerCase();
+  const quickBooksIntent = quickBooksCommandIntent(instruction);
   const requestedPrograms = [...new Set(instruction.toLowerCase().match(/\b[a-z0-9]+(?:-[a-z0-9]+)*-apprenticeship\b/g) ?? [])];
   const explicitReadOnly = isReadOnlyRequest(goal);
   const explicitReadOnlyStudioDiagnostic =
@@ -436,7 +437,12 @@ export function decomposePlan(goal: string, params: Record<string, string> = {})
       ? /\b(audit|inspect|diagnostic|status|health)\b/.test(g)
       : /\b(audit|inspect|diagnose)\b/.test(g) &&
         !/\b(fix|repair|start|resume|publish|generate|create|build)\b/.test(g));
-  if (!explicitReadOnly && requestedPrograms.length > 1 &&
+  if (isUnregisteredInvoiceExecution(instruction)) {
+    steps = [{
+      id: 's1', order: 1, title: 'Execute requested invoice operation', command: goal,
+      status: 'pending', expected_output: 'Invoice execution receipt or explicit block', max_attempts: 1,
+    }];
+  } else if (!explicitReadOnly && requestedPrograms.length > 1 &&
       /\b(build|create|generate|start|resume|complete|finish)\b/.test(g)) {
     // Each explicit program receives its own durable result. Never send a
     // multi-course request to the one-course adapter or inherit sidebar IDs.
@@ -457,10 +463,15 @@ export function decomposePlan(goal: string, params: Record<string, string> = {})
   } else if (explicitReadOnly) {
     steps = [{ id: 's1', order: 1, title: 'Inspect requested state', command: goal,
       status: 'pending', expected_output: 'Read-only evidence for the requested scope', max_attempts: 1 }];
-  } else if (g.includes('quickbooks') && !compoundEngineeringExecution) {
-    steps = /\b(fix|repair|connect|reconnect|configure)\b/.test(g)
-      ? GOAL_TEMPLATES.quickbooks_repair!({})
-      : GOAL_TEMPLATES.quickbooks_connection!({});
+  } else if (quickBooksIntent === 'authorize') {
+    steps = GOAL_TEMPLATES.quickbooks_repair!({});
+  } else if (quickBooksIntent === 'status') {
+    steps = GOAL_TEMPLATES.quickbooks_connection!({});
+  } else if (/\bquickbooks\b/.test(g) && !compoundEngineeringExecution) {
+    steps = [{
+      id: 's1', order: 1, title: 'Execute requested QuickBooks operation', command: goal,
+      status: 'pending', expected_output: 'Evidence for the requested QuickBooks operation', max_attempts: 1,
+    }];
   } else if ((g.includes('enrollment') || g.includes('enroll')) && !compoundEngineeringExecution) {
     steps = GOAL_TEMPLATES.fix_enrollment_failures!({});
   } else if (compoundEngineeringExecution) {

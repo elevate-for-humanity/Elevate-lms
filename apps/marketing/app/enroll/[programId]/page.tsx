@@ -41,6 +41,7 @@ export default function EnrollPage() {
   const [program, setProgram] = useState<Program | null>(null);
   const [licenseKey, setLicenseKey] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [enrolling, setEnrolling] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'quickbooks' | 'affirm'>(() =>
     getClientSearchParam('payment_method') === 'affirm' ? 'affirm' : 'quickbooks',
@@ -84,8 +85,12 @@ export default function EnrollPage() {
 
   const loadProgram = async () => {
     setLoading(true);
+    setLoadError('');
     try {
-      const response = await fetch(`/api/enroll/program/${encodeURIComponent(programId)}`);
+      const response = await fetch(`/api/enroll/program/${encodeURIComponent(programId)}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
       const result = await response.json();
       if (!response.ok || !result.program)
         throw new Error(result.error || 'Unable to load program.');
@@ -98,10 +103,13 @@ export default function EnrollPage() {
       setProgram(data);
       if (!/apprentice/i.test(data.slug || '') && !getClientSearchParam('payment_plan')) setPaymentPlan('full');
 
-      await checkEligibility(data.id);
+      // Public program details must not wait for a separate authenticated RPC.
+      // Checkout retains its server-side eligibility and payment enforcement.
+      void checkEligibility(data.id);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
-      setMessage(`Error: ${errorMessage}`);
+      logger.error('Enrollment program load failed:', errorMessage);
+      setLoadError('Program details could not be loaded. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -314,13 +322,15 @@ export default function EnrollPage() {
     );
   }
 
-  if (!program) {
+  if (loadError || !program) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
           <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Program Not Found</h2>
-          <p className="text-slate-600">The program you're looking for doesn't exist.</p>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Program details unavailable</h2>
+          <p role="alert" className="text-slate-600">{loadError || 'This program is currently unavailable.'}</p>
+          <button type="button" onClick={() => void loadProgram()} className="mt-4 rounded-lg bg-blue-700 px-5 py-3 font-bold text-white">Try again</button>
+          <a href="/apply/student/form" className="mt-4 block font-bold text-blue-800 underline">Open the standard intake application</a>
         </div>
       </div>
     );

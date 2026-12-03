@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export type LearningMaterial = { id: string; title: string; href: string };
+export type LearningMaterial = { id: string; title: string; href: string; actionLabel?: string; accessNotice?: string; hideAction?: boolean };
 
 /** Links are supplied by the account-scoped workspace loader. */
 export default function AssignedLearningMaterials({ courses = [], workbooks = [], error, courseRecoveryHref = "/lms/courses" }: {
@@ -31,7 +31,10 @@ export default function AssignedLearningMaterials({ courses = [], workbooks = []
         {workbooks.map(workbook => (
           <article key={workbook.id} className="rounded-xl border bg-white p-5">
             <h3 className="text-lg font-bold text-slate-950">{workbook.title}</h3>
-            <Link href={workbook.href} className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-blue-800 px-4 py-3 font-bold text-white">Open interactive workbook</Link>
+            {workbook.accessNotice ? <p className="mt-2 text-sm text-slate-700">{workbook.accessNotice}</p> : null}
+            {!workbook.hideAction ? (
+              <Link href={workbook.href} className="mt-4 inline-flex min-h-12 items-center rounded-lg bg-blue-800 px-4 py-3 font-bold text-white">{workbook.actionLabel || 'Open interactive workbook'}</Link>
+            ) : null}
           </article>
         ))}
       </div>

@@ -64,6 +64,7 @@ on:
       - 'pnpm-workspace.yaml'
       - 'scripts/gcp/activate-tested-public-revision.mjs'
       - '.github/workflows/deploy-google-marketing-trigger.yml'
+      - 'scripts/gcp/prune-web-release-requests.*'
       - '.deploy-google-marketing'
   workflow_dispatch:
 

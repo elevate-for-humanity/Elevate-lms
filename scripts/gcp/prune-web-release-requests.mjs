@@ -55,27 +55,11 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
   // The dispatch, branch and unfiltered views can lag independently.
   // Preserve every observed newer eligible request before authorizing a build
   // or rollout. A direct run detail proves identity, not ordering.
-  const filtered = await readRuns('?event=workflow_dispatch&branch=main&per_page=100');
-  let runs = filtered;
-  let current = filtered.find(r => String(r.id) === String(runId));
-  if (!current) {
-    // A dispatch can appear in the branch index first. Preserve newer runs
-    // from either list for the build and rollout ordering checks.
-    const recent = await readRuns('?branch=main&per_page=100');
-    runs = [...new Map([...runs, ...recent].map(run => [run.id, run])).values()];
-    current = runs.find(r => String(r.id) === String(runId));
-    if (!current) {
-      // The unfiltered workflow index is independent of the branch/event
-      // filters. Still require the exact main dispatch in a workflow list;
-      // a direct run lookup alone cannot establish release ordering.
-      const unfiltered = await readRuns('?per_page=100');
-      runs = [...new Map([...runs, ...unfiltered].map(run => [run.id, run])).values()];
-      current = runs.find(r => String(r.id) === String(runId));
-    }
-    if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
-  }
-  const recent = await readRuns('?branch=main&per_page=100');
-  const unfiltered = await readRuns('?per_page=100');
+  const [filtered, recent, unfiltered] = await Promise.all([
+    readRuns('?event=workflow_dispatch&branch=main&per_page=100'),
+    readRuns('?branch=main&per_page=100'),
+    readRuns('?per_page=100'),
+  ]);
   const runs = [...new Map([...filtered, ...recent, ...unfiltered].map(run => [run.id, run])).values()];
   const current = runs.find(r => String(r.id) === String(runId));
   if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);

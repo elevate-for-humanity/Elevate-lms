@@ -41,7 +41,7 @@ on conflict(idempotency_key) do nothing returning id into notice_id;
 if notice_id is not null then
 select np.sms_phone into sms_destination from public.notification_preferences np where np.user_id=owner_id;
 if sms_destination is not null and btrim(sms_destination)<>'' then
-email_body:=coalesce(nullif(btrim(new.text_body),''),nullif(btrim(regexp_replace(regexp_replace(coalesce(new.html_body,''),'<[^>]*>',' ','g'),'\\s+',' ','g')),''));
+email_body:=coalesce(nullif(btrim(new.text_body),''),nullif(btrim(regexp_replace(regexp_replace(coalesce(new.html_body,''),'<[^>]*>',' ','g'),'\s+',' ','g')),''));
 sms_message:=left(
   (case when new.direction='outbound' then 'PARIS email copy' else 'New interoffice email' end)
   || E'\nFrom: ' || coalesce(nullif(btrim(new.sender_name),''),'') || case when nullif(btrim(new.sender_name),'') is not null and new.sender_email is not null then ' <'||new.sender_email||'>' else coalesce(new.sender_email,'Unknown sender') end

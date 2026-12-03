@@ -94,6 +94,13 @@ export async function signAgreement(data: {
 
     const addendum = paymentAddendum(holder.features, holderId);
     signingPaymentAddendum = Boolean(signingMou && addendum && data.agreementVersion === addendum.version);
+    if (!signingPaymentAddendum && (
+      (data.method !== 'typed' && data.method !== 'drawn') ||
+      (data.typedName?.trim().length ?? 0) < 2 ||
+      (data.method === 'drawn' && !data.signature?.startsWith('data:image/png;base64,'))
+    )) {
+      return { success: false, error: 'Type or draw your electronic signature before submitting.' };
+    }
     if (holderId === ACHIEVE_HOLDER_ID && !signingPaymentAddendum) {
       if (!holder.approved_at || !['active', 'approved', 'approved_pending_mou'].includes(holder.status)) {
         return { success: false, error: 'Your agreement will be available after approval.' };
@@ -104,11 +111,6 @@ export async function signAgreement(data: {
       if (!approved?.signingArtifactComplete || !revisionId ||
           data.agreementVersion !== achieveDocumentVersion(kind, approved.digest, revisionId)) {
         return { success: false, error: 'The finalized CNA agreement is unavailable or changed. Open the current agreement before signing.' };
-      }
-      if (!['checkbox', 'typed', 'drawn'].includes(data.method) ||
-          (data.method === 'typed' && (data.typedName?.trim().length ?? 0) < 2) ||
-          (data.method === 'drawn' && !data.signature?.startsWith('data:image/png;base64,'))) {
-        return { success: false, error: 'Enter a valid signature for the current agreement.' };
       }
       achieveSignature = {
         kind,

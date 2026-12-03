@@ -39,4 +39,17 @@ describe('PARIS requested execution boundary', () => {
     expect(registered).not.toHaveBeenCalled();
     expect(advisory).not.toHaveBeenCalled();
   });
+  it('does not count a successful fetch of QuickBooks records as a completed sync', async () => {
+    registered.mockResolvedValue({
+      tool: 'quickbooks.syncExpenses', status: 'completed', ok: true,
+      classification: 'write', payload: { ok: true, synced: 4 },
+    });
+    const result = await executeAICommand('Sync QuickBooks expenses', {
+      agent: 'PARIS', actorId: 'fixture-admin', actorRoles: ['admin'],
+      adminOrigin: 'https://admin.example.test', approvalGranted: true,
+    });
+    expect(result).toMatchObject({ ok: false, executed: true, status: 'blocked' });
+    expect(result.message).toContain('not a persisted synchronization receipt');
+    expect(registered).toHaveBeenCalledOnce();
+  });
 });

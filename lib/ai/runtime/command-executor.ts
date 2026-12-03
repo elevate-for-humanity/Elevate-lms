@@ -8,6 +8,7 @@ import { executeRegisteredAITool, type AIToolExecutionContext } from '@/lib/ai/t
 import { getAITool, getAIToolCatalogForPrompt, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution, requestsOperationalWrite } from '@/lib/ai/command-intent';
+import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
 import { communicationsKnowledgeFor } from '@/lib/paris/communications-knowledge';
 
 export type AICommandExecutionContext = Omit<AIToolExecutionContext, 'agent'> & {
@@ -178,6 +179,22 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
         payload: toolResult.payload,
         traceId: toolResult.traceId,
       };
+    }
+
+    if (toolResult.tool === 'quickbooks.syncPayroll' || toolResult.tool === 'quickbooks.syncExpenses') {
+      const verification = evaluateExecution({ tool: toolResult.tool, result: toolResult.payload });
+      if (verification.status !== 'PASS') {
+        return {
+          ok: false,
+          executed: true,
+          status: 'blocked',
+          message: 'QuickBooks returned a lookup result, not a persisted synchronization receipt.',
+          tool: toolResult.tool,
+          risk: toolResult.risk,
+          payload: toolResult.payload,
+          traceId: toolResult.traceId,
+        };
+      }
     }
 
     let message = `${context.agentLabel ?? context.agent} executed ${toolResult.tool}.`;

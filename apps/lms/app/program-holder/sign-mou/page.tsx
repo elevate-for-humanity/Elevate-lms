@@ -45,7 +45,12 @@ export default async function SignMouPage() {
         <p className="text-sm font-black uppercase tracking-[0.16em] text-blue-800">
           Program Holder onboarding
         </p>
-        <h1 className="mt-3 text-3xl font-black sm:text-4xl">Sign the Program Holder MOU</h1><PrintDocumentControl />
+        <h1 className="mt-3 text-3xl font-black sm:text-4xl">Sign the Program Holder MOU</h1>
+        {isAchieve ? (
+          <p className="mt-4 rounded-lg bg-teal-50 p-3 font-semibold text-teal-950">
+            Sign online by typing or drawing your signature. There is nothing to print, save, or upload to sign.
+          </p>
+        ) : <PrintDocumentControl />}
         <p className="mt-4 text-base leading-7 text-slate-700">
           Review the assigned terms for <strong>{holder.organization_name}</strong>. Your existing signature remains on record if you have already signed. New signatures become available after Elevate approves your application.
         </p>
@@ -98,8 +103,11 @@ export default async function SignMouPage() {
         </section>}
         {signed ? (
           <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-950">
-            Your Program Holder MOU is recorded as signed. {executedUrl ? "Open the recorded document above to review your agreement." : "The executed document has not been attached to this record. Ask Elevate through Office Mail to attach the original; the general terms above are not a copy of your executed agreement."}
-            <Link href="/program-holder/documents" className="mt-3 block font-bold underline">
+            Your Program Holder MOU is recorded as signed. {isAchieve
+              ? 'Your electronic signature was saved with this agreement. No file needs to be uploaded.'
+              : executedUrl ? 'Open the recorded document above to review your agreement.'
+              : 'The executed document has not been attached to this record. Ask Elevate through Office Mail to attach the original; the general terms above are not a copy of your executed agreement.'}
+            <Link href={isAchieve ? '/program-holder/agreements' : '/program-holder/documents'} className="mt-3 block font-bold underline">
               View other required documents and acknowledgements
             </Link>
           </div>

@@ -11,12 +11,14 @@ const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 function compile(path,names=[],values=[]){
  let source=readFileSync(new URL('../../'+path,import.meta.url),'utf8');
  source=stripTypeScriptTypes(source).replace(/^import .*;\n/gm,'').replace(/export /g,'');
- return new Function(...names,source+';return typeof planAIToolFromCommand!=="undefined"?planAIToolFromCommand:typeof decomposePlan!=="undefined"?decomposePlan:{isReadOnlyRequest,affirmativeActionText,prohibitsToolUse,isRepositoryRevisionInspection};')(...values);
+ return new Function(...names,source+';return typeof planAIToolFromCommand!=="undefined"?planAIToolFromCommand:typeof decomposePlan!=="undefined"?decomposePlan:{isReadOnlyRequest,affirmativeActionText,prohibitsToolUse,isRepositoryRevisionInspection,isUnregisteredInvoiceExecution,quickBooksCommandIntent};')(...values);
 }
 const intent=compile('lib/ai/command-intent.ts');
-const plan=compile('lib/ai/tools/planner.ts',['getAITool','isReadOnlyRequest','isRepositoryRevisionInspection'],[()=>null,intent.isReadOnlyRequest,intent.isRepositoryRevisionInspection]);
-const decompose=compile('lib/platform/planner.ts',['buildUnifiedEngineeringStages','affirmativeActionText','isReadOnlyRequest','prohibitsToolUse','isRepositoryRevisionInspection'],[
- ()=>[{id:'engineering',title:'Engineering',command:'code work',runner:'OPENHANDS',dependsOn:[],maxAttempts:1}],intent.affirmativeActionText,intent.isReadOnlyRequest,intent.prohibitsToolUse,intent.isRepositoryRevisionInspection]);
+const intentNames=Object.keys(intent);
+const intentValues=Object.values(intent);
+const plan=compile('lib/ai/tools/planner.ts',['getAITool',...intentNames],[()=>null,...intentValues]);
+const decompose=compile('lib/platform/planner.ts',['buildUnifiedEngineeringStages',...intentNames],[
+ ()=>[{id:'engineering',title:'Engineering',command:'code work',runner:'OPENHANDS',dependsOn:[],maxAttempts:1}],...intentValues]);
 const context=JSON.stringify({workspace:'course',courseId:id(1),lessonId:id(2),buildId:id(3),title:'Complete Lesson Build'});
 test('lesson edits route to the scoped editor with exact selected identities',()=>{
  const result=plan('Rewrite the introduction to explain sanitation.\n\n'+context);

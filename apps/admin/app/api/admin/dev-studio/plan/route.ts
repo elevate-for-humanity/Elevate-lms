@@ -12,7 +12,7 @@ import { NextRequest } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { hydrateProcessEnv } from '@/lib/secrets';
-import { canExecuteStep, type Plan } from '@/lib/platform/planner';
+import { canExecuteStep, type Plan, type PlanStep } from '@/lib/platform/planner';
 import { prepareMasterStudioPlan } from '@/lib/studio/master-runtime';
 import { emitEvent } from '@/lib/platform/events';
 import { requireAdminClient } from '@/lib/supabase/admin';

@@ -51,7 +51,7 @@ export function quickBooksCommandIntent(
  * requests without a QuickBooks keyword. These are not registered actions. */
 export function isUnregisteredInvoiceExecution(command: string): boolean {
   const action = affirmativeActionText(command);
-  return /\b(?:post|put|patch|delete)\s+(?:https?:\/\/[^\s/]+)?\/api\/admin\/billing\/invoices(?:[\/?#\s,.;]|$)/i.test(action) ||
+  return /\b(?:post|put|patch|delete)\s+(?:https?:\/\/[^\s/]+)?\/api\/admin\/billing\/invoices(?:[/?#\s,.;]|$)/i.test(action) ||
     /^\s*(?:please\s+)?(?:create|issue|send|void|delete|update|pay)\s+(?:(?:a|an|the|this|these|those|\d+|two|manual|new|draft|quickbooks)\s+)*invoices?\b/i.test(action);
 }
 

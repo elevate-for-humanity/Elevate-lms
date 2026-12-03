@@ -190,4 +190,24 @@ describe('Studio execution receipt verification', () => {
     expect(evaluateExecution(input).status).toBe('PASS');
     expect(evaluateExecution({ ...input, result: { ok: true } }).status).toBe('FAIL_BLOCKING');
   });
+
+  it('accepts a terminal certified owned repair but not its original admission receipt', () => {
+    const input = {
+      tool: 'studio.engineering.execute', requiresWrite: true, toolClassification: 'write' as const,
+      executionReceipt: { status: 'completed', executed: true },
+      result: {
+        repairId: 'fixture-repair', status: 'completed', executed: true,
+        release: { sha: 'a'.repeat(40), verifiedLive: true, exactRuntimeSha: true,
+          tests: 'passed', deployments: 'passed', runtimeVerifiedAt: '2026-12-03T18:00:00Z' },
+      },
+    };
+    expect(evaluateExecution(input).status).toBe('PASS');
+    expect(evaluateExecution({
+      ...input, result: { ...input.result, release: { ...input.result.release, exactRuntimeSha: false } },
+    }).status).toBe('FAIL_BLOCKING');
+    expect(evaluateExecution({
+      ...input, executionReceipt: { status: 'running', executed: true },
+      result: { repairId: 'fixture-repair', status: 'queued', executed: false },
+    }).status).toBe('REQUIRES_HUMAN_REVIEW');
+  });
 });

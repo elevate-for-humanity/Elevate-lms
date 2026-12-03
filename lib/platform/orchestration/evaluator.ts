@@ -65,6 +65,17 @@ function hasDurableToolEvidence(tool: string, result: unknown): string | null {
   if (!record) return null;
 
   if (tool === 'studio.engineering.execute') {
+    const release = asRecord(record.release);
+    if (
+      typeof record.repairId === 'string' && record.repairId.length > 0 &&
+      record.status === 'completed' && record.executed === true &&
+      typeof release?.sha === 'string' && /^[a-f0-9]{40}$/.test(release.sha) &&
+      release.verifiedLive === true && release.exactRuntimeSha === true &&
+      release.tests === 'passed' && release.deployments === 'passed' &&
+      typeof release.runtimeVerifiedAt === 'string' && Number.isFinite(Date.parse(release.runtimeVerifiedAt))
+    ) {
+      return 'Owned PARIS repair completed with passing checks and an exact live production release.';
+    }
     const branch = asRecord(record.branch);
     const pullRequest = asRecord(record.pull_request ?? record.pullRequest);
     const rawChangedFiles = record.changed_files ?? record.changedFiles;

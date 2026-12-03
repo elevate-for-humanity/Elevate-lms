@@ -5,9 +5,11 @@ import { ENCHANTED_HEARTS, formatUsd } from '@/lib/partners/enchanted-hearts';
 export function ProgramHolderAcknowledgements({
   requiresEnchantedHeartsTerms = false,
   requiresSeparateNda = false,
+  cnaSigningHub = false,
 }: {
   requiresEnchantedHeartsTerms?: boolean;
   requiresSeparateNda?: boolean;
+  cnaSigningHub?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -54,16 +56,14 @@ export function ProgramHolderAcknowledgements({
         <a href="/program-holder/rights-responsibilities" target="_blank" rel="noreferrer">
           Read Rights and Responsibilities
         </a>
-        <a href="/program-holder/non-compete" target="_blank" rel="noreferrer">
+        <a href={requiresSeparateNda ? '/program-holder/sign-mou' : '/program-holder/non-compete'} target="_blank" rel="noreferrer">
           Read Non-Compete Terms
         </a>
-        <a
-          href="https://www.elevateforhumanity.org/legal/program-host-agreement"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Read Full Program Holder Agreement
-        </a>
+        {!requiresSeparateNda && (
+          <a href="https://www.elevateforhumanity.org/legal/program-host-agreement" target="_blank" rel="noreferrer">
+            Read Full Program Holder Agreement
+          </a>
+        )}
       </div>
       <div className="mt-4 space-y-3">
         <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
@@ -75,9 +75,11 @@ export function ProgramHolderAcknowledgements({
           and accept the rights and responsibilities.
         </label>
         {requiresSeparateNda ? (
-          <a href="/program-holder/agreements" className="block text-sm font-bold text-blue-700 underline">
-            Review and sign the separate CNA NDA
-          </a>
+          cnaSigningHub ? null : (
+            <a href="/program-holder/agreements" className="block text-sm font-bold text-blue-700 underline">
+              Review and sign the separate CNA NDA
+            </a>
+          )
         ) : (
           <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
             <input name="nda" value="yes" type="checkbox" required className="mt-1" />

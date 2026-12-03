@@ -9,6 +9,7 @@ import { GET } from '@/apps/admin/app/api/admin/dev-studio/courses/health/route'
 
 type QueuedJob = { id: string; attempts: number; max_attempts: number };
 function database(rows: QueuedJob[], options: {
+  currentJobs?: number; archivedJobs?: number;
   pageLimit?: number; failAt?: number; truncateAt?: number;
   reportedCount?: (page: number) => number | null;
 } = {}) {
@@ -18,14 +19,20 @@ function database(rows: QueuedJob[], options: {
     let scan = false, range: [number, number] = [0, 0];
     const filters: unknown[] = [], order: unknown[] = [];
     const query = {
-      select: (columns: string) => { scan = columns === 'id,attempts,max_attempts'; return query; },
+      select: (columns: string) => { scan = columns.startsWith('id,attempts,max_attempts,'); return query; },
       eq: (...args: unknown[]) => { filters.push(args); return query; },
-      in: () => query, or: () => query, gte: () => query, limit: () => query,
+      neq: (...args: unknown[]) => { filters.push(['neq', ...args]); return query; },
+      in: (...args: unknown[]) => { filters.push(args); return query; }, or: () => query, gte: () => query, limit: () => query,
       order: (...args: unknown[]) => { order.push(args); return query; },
       range: (start: number, end: number) => { range = [start, end]; return query; },
       update: mutate, insert: mutate, delete: mutate, upsert: mutate,
       then: (resolve: (result: unknown) => unknown) => {
-        if (!scan) return resolve({ data: [], error: null, count: 0 });
+        if (!scan) {
+          const stateFilter = filters.find(filter => Array.isArray(filter) && Array.isArray(filter[1]));
+          const archived = filters.some(filter => JSON.stringify(filter) === '["build.status","archived"]');
+          const count = stateFilter ? (archived ? options.archivedJobs ?? 0 : options.currentJobs ?? 0) : 0;
+          return resolve({ data: [], error: null, count });
+        }
         const page = pages.length;
         pages.push({ from: range[0], to: range[1], filters, order });
         const end = Math.min(range[1] + 1, range[0] + (options.pageLimit ?? 500), options.truncateAt ?? rows.length);
@@ -74,6 +81,15 @@ describe('Dev Studio queued course retry budgets', () => {
     expect(db.mutate).not.toHaveBeenCalled();
   });
 
+  it('reports archived jobs separately from current work', async () => {
+    database(jobs(29), { currentJobs: 29, archivedJobs: 41 });
+    const body = await (await GET(request())).json();
+    expect(body.checks.find((check: { name: string }) => check.name === 'job-queue')).toMatchObject({
+      passed: true,
+      message: '29 job(s) queued or running on current builds; 41 on archived builds. Queued jobs still require dependency checks.',
+    });
+  });
+
   it('finds an exhausted queued job beyond the first API page without resetting it', async () => {
     const rows = jobs(1101);
     rows[1100].attempts = 3;
@@ -83,7 +99,7 @@ describe('Dev Studio queued course retry budgets', () => {
     expect(budgetCheck(body)).toMatchObject({ passed: false, required: false, message: expect.stringContaining('1 queued course build job(s) cannot be claimed') });
     expect(db.pages.length).toBe(9);
     expect(db.pages[1].from).toBe(137);
-    expect(db.pages.every(page => page.filters.length === 1 && JSON.stringify(page.filters[0]) === '["status","queued"]')).toBe(true);
+    expect(db.pages.every(page => JSON.stringify(page.filters) === '[["status","queued"],["neq","build.status","archived"]]')).toBe(true);
     expect(db.pages.every(page => JSON.stringify(page.order) === '[["id",{"ascending":true}]]')).toBe(true);
     expect(db.mutate).not.toHaveBeenCalled();
   });

@@ -35,9 +35,15 @@ try {
   assert.deepEqual((await readdir(dir)).sort(), before.map(filename).sort());
   assert.deepEqual(history(), before, 'fetch must not alter the database ledger');
   // These are deliberately harmless synthetic statements, not the production SQL.
-  // The first version is older than the remote head; the second is newer.
-  await writeFile(join(dir, filename(reviewedMigrations[0])), 'CREATE TABLE public.reviewed_cli_probe (id integer PRIMARY KEY);\n');
-  await writeFile(join(dir, filename(reviewedMigrations[1])), 'INSERT INTO public.reviewed_cli_probe VALUES (1);\n');
+  // The first version is older than the remote head; the rest are newer.
+  // One probe file per reviewed manifest entry, so the dry run below must
+  // list the full reviewed set.
+  for (const [index, item] of reviewedMigrations.entries()) {
+    const statement = index === 0
+      ? 'CREATE TABLE public.reviewed_cli_probe (id integer PRIMARY KEY);\n'
+      : `INSERT INTO public.reviewed_cli_probe VALUES (${index});\n`;
+    await writeFile(join(dir, filename(item)), statement);
+  }
   const args = ['db','push','--remote='+target,'--skip-vault','--include-all'];
   validateReviewedDryRun(cli([...args,'--dry-run']), reviewedMigrations);
   assert.deepEqual(history(), before, 'dry run must not alter applied history');

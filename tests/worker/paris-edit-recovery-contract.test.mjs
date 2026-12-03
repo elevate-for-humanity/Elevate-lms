@@ -34,3 +34,11 @@ test('blocked-edit history is checkpointed and restored', () => {
   assert.match(engineer, /editHistory:editHistory\.slice\(-30\)/);
   assert.match(engineer, /saved\?\.editHistory/);
 });
+
+test('invalid edit operands cannot consume the source-anchor repetition budget', () => {
+  const invalid = engineer.indexOf("if (edit.reason === 'INVALID_EXACT_EDIT')");
+  const remember = engineer.indexOf('if (budget.key) editHistory.push(budget.key);');
+  assert.ok(invalid >= 0 && invalid < remember);
+  assert.match(engineer.slice(invalid, remember), /provide valid literal source and replacement text/);
+  assert.match(engineer.slice(invalid, remember), /continue;\s*\}/);
+});

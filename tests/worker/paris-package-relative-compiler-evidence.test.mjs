@@ -104,3 +104,16 @@ test('root entrypoint normalization does not infer unknown workspace, generated 
   assert.deepEqual(workflowLogSourcePaths(excerpt(lines),inventory),[]);
  }
 });
+
+test('dollar-prefixed unrelated commands clear stale compiler workspace attribution',()=>{
+ for(const scope of ['admin','lms','marketing']){
+  const evidence=excerpt([command(scope),'$ pnpm --filter @elevate/other exec tsc',colored]);
+  assert.deepEqual(workflowLogSourcePaths(evidence,tree),[]);
+  assert.match(evidence,/error TS2304/);
+ }
+});
+test('a recognized compiler command reestablishes scope after a dollar-prefixed command',()=>{
+ const evidence=excerpt([command('admin'),'$ unrelated command',colored,command('lms').replace('> ','$ '),relative+'(12,3): error TS2322: mismatch']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,tree),[lms]);
+ assert.equal(rankSourcePaths(evidence,tree)[0],lms);
+});

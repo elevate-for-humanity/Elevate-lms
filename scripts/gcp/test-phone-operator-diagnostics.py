@@ -166,6 +166,19 @@ class OperatorPreflightTests(unittest.TestCase):
         fixture.fallback = fixture.fallback.replace('VoiceMail(100@', 'VoiceMail(0@')
         self.assertFalse(fixture.inspect_preflight()['operatorVoicemailFallbackVerified'])
 
+    def test_cellular_fallback_requires_direct_25_second_bridge(self):
+        direct = (
+            "[ Context 'elevate-operator' created by 'pbx_config' ]\n"
+            "  's' => 1. Gosub(elevate-pwa-extensions,100,1) [extensions.conf:10]\n"
+            "        2. Dial(PJSIP/+13179562748@twilio,25) [extensions.conf:11]\n"
+            "        3. VoiceMail(100@elevate,u) [extensions.conf:12]\n"
+        )
+        self.assertTrue(PbxFixture(fallback=direct).inspect_preflight()['adminCellularFallbackConfigured'])
+        legacy = direct.replace(
+            'Dial(PJSIP/+13179562748@twilio,25)',
+            'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))')
+        self.assertFalse(PbxFixture(fallback=legacy).inspect_preflight()['adminCellularFallbackConfigured'])
+
     def test_admin_digit_prompt_is_required_but_legacy_zero_does_not_need_it(self):
         self.assertFalse(PbxFixture('100', missing_prompt='digits/1').inspect_preflight()['operatorVoicemailPromptsReady'])
         self.assertTrue(PbxFixture('0', missing_prompt='digits/1').inspect_preflight()['operatorVoicemailPromptsReady'])

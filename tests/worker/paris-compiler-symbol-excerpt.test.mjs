@@ -41,3 +41,31 @@ test('ordinary quoted prose and absent diagnostic identifiers retain the origina
   assert.equal(focusedSourceExcerpt(source, "TS2304: Cannot find name 'notPresent'."), fallback);
   assert.equal(focusedSourceExcerpt('small', diagnostic), 'small');
 });
+
+
+test('head declaration cannot hide a diagnostic use in the middle', () => {
+  const source = 'const programCourseMap = {};\n' + prefix + '\n' + failingBlock + '\n' + suffix;
+  const excerpt = focusedSourceExcerpt(source, diagnostic);
+  assert.ok(excerpt.includes(failingBlock));
+  assert.ok(excerpt.length <= 16000);
+});
+test('visible compiler hint cannot suppress a middle error-code anchor', () => {
+  const actual = 'throw new Error("SOURCE_DEPENDENCY_EVIDENCE_REQUIRED");';
+  const source = 'const programCourseMap = {};\n' + prefix + '\n' + actual + '\n' + suffix;
+  const excerpt = focusedSourceExcerpt(source, diagnostic + ' SOURCE_DEPENDENCY_EVIDENCE_REQUIRED');
+  assert.ok(excerpt.includes(actual));
+  assert.ok(excerpt.length <= 16000);
+});
+test('compiler hints are bounded to sixteen unique identifiers', () => {
+  const extra = 'return seventeenthHint;';
+  const source = prefix + '\n' + extra + '\n' + suffix;
+  const task = Array.from({length: 16}, (_, i) => "TS2304: Cannot find name 'absentHint" + i + "'.")
+    .concat("TS2304: Cannot find name 'seventeenthHint'.").join('\n');
+  assert.equal(focusedSourceExcerpt(source, task), focusedSourceExcerpt(source, ''));
+});
+test('a hint crossing the compact head boundary remains in a focused excerpt', () => {
+  const marker = '\n…[source excerpt omitted]…\n';
+  const boundary = 8000 - marker.length;
+  const source = ' '.repeat(boundary-3) + 'programCourseMap;\n' + suffix + suffix;
+  assert.ok(focusedSourceExcerpt(source, diagnostic).includes('programCourseMap'));
+});

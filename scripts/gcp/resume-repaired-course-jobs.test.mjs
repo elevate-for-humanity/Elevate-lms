@@ -3,8 +3,10 @@ import {resumeRepairedCourseJobs} from './resume-repaired-course-jobs.mjs';
 const imageSha='a'.repeat(40),imageDigest='sha256:'+'b'.repeat(64),env={SUPABASE_SERVICE_ROLE_KEY:'test'};
 const base={id:'job',build_id:'build',payload:{nextCompetencyIndex:18,autopilot:{competencyId:'lesson'}},status:'failed',attempts:1,max_attempts:5,execution_generation:8,lease_expires_at:null,last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:lesson:SELECTED_COURSE_SOURCE_DURATION_REQUIRED',
  monitor:{enabled:true},build:{course_id:'a6b0b712-1cf0-475a-ba79-ee2023dea8ec',status:'blocked',profile:{ownerPaused:false,canonicalLessonIds:{lesson:'11111111-1111-4111-8111-111111111111'}}}};
-async function run(job,conflict=false,mediaAvailable=true,runEnv=env,activeJobs=[],repairStatus='blocked',queuedJobs=[]){const writes=[];const result=await resumeRepairedCourseJobs({imageSha,imageDigest,env:runEnv,request:async(url,options)=>{
+async function run(job,conflict=false,mediaAvailable=true,runEnv=env,activeJobs=[],repairStatus='blocked',queuedJobs=[],caption=null){const writes=[];const result=await resumeRepairedCourseJobs({imageSha,imageDigest,env:runEnv,request:async(url,options)=>{
  if(options.method==='PATCH'){writes.push({url:String(url),body:JSON.parse(options.body)});return {ok:true,json:async()=>conflict?[]:[{id:'job',status:'queued',execution_generation:9}]};}
+ if(String(url).includes('/ultimate_lesson_builds'))return {ok:true,json:async()=>caption?.rows??[]};
+ if(String(url).includes('/rpc/ultimate_autopilot_ready_jobs'))return {ok:true,json:async()=>caption?.ready??[]};
  if(String(url).includes('/paris_code_repairs'))return {ok:true,json:async()=>[{
   id:new URL(url).searchParams.get('id').slice(3),status:repairStatus,source_job_id:job.id
  }]};
@@ -242,4 +244,22 @@ test('a queued job whose retry budget is exhausted is normalized to failed for r
  const live={id:'live',status:'queued',attempts:1,max_attempts:5,execution_generation:3,lease_owner:null,lease_expires_at:null};
  const {writes:second}=await run(base,false,true,env,[],[], [live]);
  assert.equal(second.filter(w=>w.body.status==='failed'&&/live/.test(w.url)).length,0);
+});
+
+test('a verified image resumes a saved caption inspection only with canonical readiness',async()=>{
+ const job={...base,payload:{autopilot:{version:'three-role-v1',role:'media',competencyId:'lesson'}},
+  last_error:'ULTIMATE_AUTOPILOT_STAGE_NOT_COMPLETE:synchronization',
+  monitor:{enabled:true,recoveries:3,repairId:'11111111-1111-4111-8111-111111111111'}};
+ const repair={status:'diagnosed',directive:{version:'verified-repair-v1',target:'finished_media_qa',
+  failedStep:'finished_media_qa',previousTarget:'synchronization'}};
+ for(const [rows,ready,owner,expected] of [
+  [[{repair}],['job'],'blocked',1],
+  [[{repair}],[],'blocked',0],
+  [[],['job'],'blocked',0],
+  [[{repair}],['job'],'queued',0],
+ ]){
+  const {writes}=await run(job,false,true,env,[],owner,[],{rows,ready});
+  assert.equal(writes.length,expected);
+  if(expected)assert.equal(writes[0].body.attempts,undefined);
+ }
 });

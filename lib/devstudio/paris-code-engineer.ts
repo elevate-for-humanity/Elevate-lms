@@ -1,5 +1,5 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
-import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath} from './paris-edit-recovery.mjs';
+import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
@@ -769,6 +769,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         let current = file;
         let edit = applyExactRepairEdit(file.content, action.old, action.replacement);
         let recovered = false;
+        let unescaped = false;
         if (!edit.ok && edit.reason === 'SOURCE_BLOCK_NOT_FOUND') {
           // Edit-tool fallback (2026-12-02): the proposed block was most
           // likely copied from a stale or re-indented excerpt. Re-read
@@ -779,10 +780,43 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           file = current;
           edit = applyAnchoredRepairEdit(current.content, action.old, action.replacement);
           recovered = edit.ok;
+          if (!edit.ok && edit.reason === 'SOURCE_BLOCK_NOT_FOUND') {
+            // Proposal-fidelity recovery (2026-12-03): proof attempt 2
+            // showed the planner emitting blocks whose line breaks are
+            // literal "\n" escape sequences transcribed from the
+            // JSON-serialized prompt. A decoded candidate is accepted
+            // only when it then matches the re-read source uniquely
+            // (exact or anchored) — decoding alone never grants a match,
+            // and a failed candidate leaves the raw failure untouched.
+            for (const candidate of literalEscapeCandidates(action)) {
+              let candidateEdit = applyExactRepairEdit(current.content, candidate.old, candidate.replacement);
+              if (!candidateEdit.ok && candidateEdit.reason === 'SOURCE_BLOCK_NOT_FOUND')
+                candidateEdit = applyAnchoredRepairEdit(current.content, candidate.old, candidate.replacement);
+              if (candidateEdit.ok) {
+                edit = candidateEdit;
+                unescaped = true;
+                recovered = recovered || candidateEdit.via === 'anchored';
+                break;
+              }
+            }
+          }
         }
         if (!edit.ok) {
           if (budget.key) editHistory.push(budget.key);
-          observations.push(`REPLACE BLOCKED ${current.path}: ${edit.reason}; inspect the file and choose a unique exact block.` +
+          let blockedFeedback = `REPLACE BLOCKED ${current.path}: ${edit.reason}; inspect the file and choose a unique exact block.`;
+          if (edit.reason === 'SOURCE_BLOCK_NOT_FOUND') {
+            // Corrective observation (2026-12-03): a bare NOT_FOUND left
+            // the attempt-2 planner regenerating the same reconstructed
+            // block for 39 turns. Show the file's actual current bytes
+            // around the proposal's most distinctive line, so the next
+            // proposal can be copied from real text; when no distinctive
+            // line can be located, say exactly that instead.
+            const span = correctiveSourceSpan(current.content, normalizeEscapedProposal(action.old));
+            blockedFeedback += span
+              ? ` ACTUAL CURRENT TEXT of ${current.path} around line ${span.anchorLine} (the proposed block does not appear verbatim in the file; copy the old block from these exact bytes):\n${span.text}`
+              : ' NONE of the proposed block\'s distinctive lines could be located verbatim in the current file; re-read the file and copy the old block from the current source text.';
+          }
+          observations.push(blockedFeedback +
             (budget.decision === 'redirect'
               ? ' STRATEGY CHANGE REQUIRED: this identical edit has now been blocked twice. Do not submit the same old block again; re-read the file and anchor on the current exact text, or choose a different repair approach.'
               : ''));
@@ -808,6 +842,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         changedFiles.add(current.path);
         if (written.commitSha) commits.push(written.commitSha);
         observations.push(`UPDATED ${current.path}; commit ${written.commitSha || 'created'}` +
+          (unescaped ? ' (the proposed block was emitted with literal \\n escape sequences instead of real line breaks; it was decoded and then matched uniquely against the re-read source — copy source text with real line breaks)' : '') +
           (recovered ? ' (anchored line-range replace, after the exact block was not found in the re-read source)' : ''));
         continue;
       }

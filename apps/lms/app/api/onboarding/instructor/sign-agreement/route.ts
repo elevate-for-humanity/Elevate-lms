@@ -9,12 +9,11 @@ import {
 } from '@/lib/legal/recordAgreementAcceptance';
 import {
   INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE,
-  INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES,
-  getCurrentInstructorCurriculumAgreement,
   issueInstructorCurriculumLicense,
   canSignInstructorCurriculumLicense,
   logInstructorLicenseEvent,
 } from '@/lib/legal/instructorCurriculumLicense';
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,15 +49,10 @@ async function signCurriculumIpAgreement(
         : signerName
       : undefined;
 
-  const current = await getCurrentInstructorCurriculumAgreement(db);
+  const current = await getApprovedInstructorCurriculumAgreement(db);
+  if (!current) return safeError('The approved instructor license agreement is not available to sign.', 409);
   if (body.agreement_version !== current.version) return safeError('Reload and review the current agreement before signing.', 409);
-  const expectedHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[current.version];
-  if (!expectedHash) {
-    return safeError('Agreement version is not published in this release', 503);
-  }
-  if (current.hash && current.hash !== expectedHash) {
-    return safeError('Agreement text changed under its version; re-publication required', 503);
-  }
+  const expectedHash = current.hash;
 
   const { ipAddress, userAgent } = extractRequestMetadata(req.headers);
   const recorded = await recordAgreementAcceptance({

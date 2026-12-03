@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   assigned: new Set<string>(),
   recordCalls: [] as Row[],
   recordSuccess: true,
+  published: true,
   upserts: [] as Row[],
   rate: null as NextResponse | null,
 }));
@@ -22,6 +23,11 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/lms/instructor-course-access', () => ({
   isAssignedCourseInstructor: async (_db: unknown, userId: string, courseId: string) =>
     m.assigned.has(`${userId}:${courseId}`),
+}));
+vi.mock('@/lib/legal/instructorCurriculumAgreementPublication', () => ({
+  getApprovedInstructorCurriculumAgreement: async () => m.published
+    ? { version: '2.0', hash: 'c'.repeat(64), text: 'Synthetic approved fixture', approvalReference: 'test-only', approvedAt: '2026-12-03T12:00:00Z' }
+    : null,
 }));
 vi.mock('@/lib/legal/recordAgreementAcceptance', () => ({
   extractRequestMetadata: () => ({ ipAddress: '127.0.0.1', userAgent: 'test-agent' }),
@@ -53,7 +59,7 @@ import {
 const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const adminId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
-const hash = '46afcab2d33b33cb81804815176d064c898c1c060012f8c016ec1fbbf5742889';
+const hash = 'c'.repeat(64);
 const url = 'https://app.elevateforhumanity.org/api/onboarding/instructor';
 
 function database() {
@@ -143,8 +149,8 @@ function seed() {
     agreement_versions: [
       {
         agreement_type: 'instructor_curriculum_ip',
-        version: '1.0',
-        current_version: '1.0',
+        version: '2.0',
+        current_version: '2.0',
         is_current: true,
         document_hash: hash,
         created_at: '2026-11-25T00:00:00Z',
@@ -163,7 +169,7 @@ function sign(body: Record<string, unknown>) {
     new NextRequest(`${url}/sign-agreement`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ agreement_version: '1.0', ...body }),
+      body: JSON.stringify({ agreement_version: '2.0', ...body }),
     }),
   );
 }
@@ -173,6 +179,7 @@ beforeEach(() => {
   m.auth = { id: userId, user: { email: 'david@example.com' }, error: null };
   m.recordCalls = [];
   m.recordSuccess = true;
+  m.published = true;
   m.upserts = [];
   m.rate = null;
   m.assigned = new Set();
@@ -180,7 +187,7 @@ beforeEach(() => {
 });
 
 describe('instructor IP agreement signing route', () => {
-  it('signs the current IP agreement and issues a license with a reference', async () => {
+  it('signs the approved current IP agreement and issues a license with a reference', async () => {
     const response = await sign({
       agreement_type: 'instructor_curriculum_ip',
       signer_name: 'David Nazario',
@@ -191,13 +198,13 @@ describe('instructor IP agreement signing route', () => {
     expect(payload).toMatchObject({
       ok: true,
       agreement_type: 'instructor_curriculum_ip',
-      version: '1.0',
+      version: '2.0',
     });
     expect(payload.license_reference).toMatch(/^ELV-INST-[0-9A-F]{8}$/);
     expect(m.recordCalls).toHaveLength(1);
     expect(m.recordCalls[0]).toMatchObject({
       agreementType: 'instructor_curriculum_ip',
-      documentVersion: '1.0',
+      documentVersion: '2.0',
       signerName: 'David Nazario',
       userId,
     });
@@ -221,6 +228,17 @@ describe('instructor IP agreement signing route', () => {
     expect(m.tables.instructor_curriculum_licenses).toHaveLength(2);
     expect(m.tables.instructor_curriculum_licenses[1].signature_receipt).toMatchObject({ renewalLicenseId: first.id });
   });
+  it('does not record or issue a license when the database points at the unapproved draft', async () => {
+    m.published = false;
+    m.tables.agreement_versions[0].version = '1.0';
+    m.tables.agreement_versions[0].current_version = '1.0';
+    const result = await sign({ agreement_type: 'instructor_curriculum_ip', agreement_version: '1.0', signer_name: 'QA' });
+    expect(result.status).toBe(409);
+    expect(m.recordCalls).toHaveLength(0);
+    expect(m.tables.instructor_curriculum_licenses).toHaveLength(0);
+    expect(m.tables.license_audit_log).toHaveLength(0);
+  });
+
   it('rejects an old agreement-version submission before recording or issuing', async () => {
     expect((await sign({ agreement_type: 'instructor_curriculum_ip', agreement_version: '0.9', signer_name: 'QA' })).status).toBe(409);
     expect(m.recordCalls).toEqual([]);
@@ -275,7 +293,7 @@ describe('instructor curriculum license status and revocation route', () => {
     expect(await after.json()).toMatchObject({
       authorized: true,
       reason: 'ok',
-      agreement_version: '1.0',
+      agreement_version: '2.0',
     });
 
     m.auth = { id: adminId, user: { email: 'admin@example.com' }, error: null };

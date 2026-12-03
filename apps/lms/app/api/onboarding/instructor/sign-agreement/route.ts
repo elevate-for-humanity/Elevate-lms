@@ -12,6 +12,7 @@ import {
   INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES,
   getCurrentInstructorCurriculumAgreement,
   issueInstructorCurriculumLicense,
+  canSignInstructorCurriculumLicense,
   logInstructorLicenseEvent,
 } from '@/lib/legal/instructorCurriculumLicense';
 
@@ -31,7 +32,7 @@ async function signCurriculumIpAgreement(
     .select('role')
     .eq('id', auth.id)
     .maybeSingle();
-  if (!profile || profile.role !== 'instructor') {
+  if (!profile || !(await canSignInstructorCurriculumLicense(db, auth.id, profile.role))) {
     return safeError('Forbidden', 403);
   }
   const userEmail = auth.user?.email ?? null;
@@ -64,7 +65,7 @@ async function signCurriculumIpAgreement(
     supabase: db,
     userId: auth.id,
     userEmail,
-    userRole: 'instructor',
+    userRole: profile.role,
     agreementType: INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE,
     documentVersion: current.version,
     signerName,
@@ -152,7 +153,7 @@ export async function POST(req: NextRequest) {
     .eq('id', auth.id)
     .maybeSingle();
 
-  if (!profile || !['instructor', 'admin', 'super_admin', 'staff'].includes(profile.role)) {
+  if (!profile || !['instructor', 'program_holder', 'admin', 'super_admin', 'staff'].includes(profile.role)) {
     return safeError('Forbidden', 403);
   }
 
@@ -170,6 +171,8 @@ export async function POST(req: NextRequest) {
   if (body.agreement_type === INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE) {
     return signCurriculumIpAgreement(req, auth, db, body);
   }
+
+  if (profile.role === 'program_holder') return safeError('Forbidden', 403);
 
   // Idempotent — upsert so double-clicks don't error
   const { error } = await db.from('license_agreement_acceptances').upsert(

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runMonitor} from '../helpers/paris-monitor-harness.mjs';
 
 const runtime=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
 const endpoint=readFileSync(new URL('../../apps/admin/app/api/cron/paris-code-repair/route.ts',import.meta.url),'utf8');
-const workflow=readFileSync(new URL('../../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
 
 test('unconfirmed dispatch is recorded without clearing retry attempts',()=>{
  const handler=runtime.slice(runtime.indexOf('export async function reportParisDispatchFailure'),
@@ -24,8 +24,14 @@ test('failure receipt accepts signed workflow authority, not anonymous requests'
  assert.match(endpoint,/reportParisDispatchFailure\(body.repairId\)/);
 });
 
-test('monitor reports failed GitHub dispatch and does not replay the POST',()=>{
- assert.match(workflow,/except subprocess\.CalledProcessError:/);
- assert.match(workflow,/'phase':'dispatch-failure'/);
- assert.match(workflow,/urllib\.request\.urlopen\(failure_req,timeout=30\)/);
+test('monitor records one failed dispatch receipt using its configured timeout and never replays an ambiguous POST',()=>{
+ const result=runMonitor({
+  health:{ready:true,agenticExecutorReady:true,commit:'a'.repeat(40)},
+  dispatch_required:true,dispatch_error:true,
+ });
+ assert.equal(result.failure,'CalledProcessError');
+ assert.equal(result.dispatches.length,1);
+ assert.deepEqual(result.phases,['auth-diagnostic','tick','dispatch-failure']);
+ assert.equal(result.timeouts.at(-1),17);
+ assert.ok(result.dispatches[0].includes('inputs[repair_id]=fixture-repair'));
 });

@@ -35,6 +35,8 @@ on:
       - 'components/program-holder/ProgramHolderPhone*'
       - 'supabase/migrations/*independent_pbx_device_registration.sql'
       - 'supabase/migrations/*notification_delivery_claims.sql'
+      - 'supabase/migrations/*notification_delivery_claim_budget.sql'
+      - 'tests/worker/notification-claim-budget.test.mjs'
       - 'supabase/migrations/*phone_message_delivery_evidence.sql'
       - 'supabase/migrations/*durable_telnyx_event_processing.sql'
       - 'tests/integration/phone-delivery/**'
@@ -56,6 +58,7 @@ jobs:
         with:
           version: 10.28.2
       - run: pnpm install --frozen-lockfile
+      - run: node --test tests/worker/notification-claim-budget.test.mjs
       - run: node --test scripts/utilities/phone-config.test.cjs scripts/gcp/bind-twilio-runtime.test.mjs scripts/gcp/retired-phone-runtime.test.mjs
       - run: python3 scripts/gcp/test-stage-twilio-trunk.py
       - run: node --test lib/communications/meeting-calendar.test.mjs
@@ -104,6 +107,7 @@ jobs:
             -f tests/integration/phone-delivery/schema.sql \
             -f supabase/migrations/20261010065054_independent_pbx_device_registration.sql \
             -f supabase/migrations/20261010065105_notification_delivery_claims.sql \
+            -f supabase/migrations/20261202185840_notification_delivery_claim_budget.sql \
             -f supabase/migrations/20261010071559_phone_message_delivery_evidence.sql \
             -f supabase/migrations/20261010075456_durable_telnyx_event_processing.sql \
             -f tests/integration/phone-delivery/assertions.sql \

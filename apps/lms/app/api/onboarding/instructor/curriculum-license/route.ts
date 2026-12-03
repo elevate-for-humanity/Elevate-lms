@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   if (!db) return safeError('Database unavailable', 503);
 
   const role = await callerRole(db, auth.id);
-  if (!role || !['instructor', 'admin', 'super_admin', 'staff'].includes(role)) {
+  if (!role || !['instructor', 'program_holder', 'admin', 'super_admin', 'staff'].includes(role)) {
     return safeError('Forbidden', 403);
   }
   const isAdmin = ['admin', 'super_admin'].includes(role);

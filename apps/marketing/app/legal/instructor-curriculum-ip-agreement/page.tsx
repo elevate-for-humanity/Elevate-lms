@@ -2,6 +2,9 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getInstructorLicenseRenewalTarget, INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION } from '@/lib/legal/instructorCurriculumLicense';
 import { Metadata } from 'next';
+import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { DocumentPage, DocumentSection, DocumentSignatureBlock } from '@/components/documents';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
@@ -17,6 +20,7 @@ export default async function InstructorCurriculumIpAgreementPage() {
   const { data: { user } } = await db.auth.getUser();
   const renewalLicenseId = user ? await getInstructorLicenseRenewalTarget(
     await requireAdminClient(), user.id, INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION) : null;
+  const assignedHvac = user ? await isAssignedCourseInstructor(await requireAdminClient(), user.id, HVAC_COURSE_ID) : false;
   return (
     <>
       <div className="max-w-4xl mx-auto px-4 py-4">
@@ -114,7 +118,7 @@ export default async function InstructorCurriculumIpAgreementPage() {
           agreementType="instructor_curriculum_ip"
           agreementVersion="1.0"
           buttonLabel="Sign Instructor License Agreement"
-          nextUrl="/onboarding/instructor"
+          nextUrl={assignedHvac ? `${siteUrls.lms}/workbooks/hvac-epa608-guided-practice` : `${siteUrls.site}/onboarding/instructor`}
         />
       </DocumentPage>
     </>

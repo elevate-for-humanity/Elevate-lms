@@ -1,9 +1,6 @@
 name: Import runtime configuration into Google ownership
-# Reconcile source secret groups into Google-owned configuration on the current workflow.
+# Historical migration recovery. Run manually for an explicitly authorized transfer.
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/import-google-runtime-config.yml']
   workflow_dispatch:
     inputs:
       component:
@@ -12,18 +9,8 @@ on:
         options: [all, marketing, admin, lms, store, ultimate-worker, studio-browser]
 permissions:
   contents: read
-  actions: write
   id-token: write
 jobs:
-  dispatch:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Start requested one-time Google configuration transfer
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/import-google-runtime-config.yml/dispatches" -f ref=main -f 'inputs[component]=all'
   import:
     concurrency:
       group: google-runtime-configuration-import

@@ -126,7 +126,7 @@ export default async function HvacCoursePage() {
         .select('role')
         .eq('id', user.id)
         .maybeSingle();
-      if (instructorProfile?.role !== 'instructor') notFound();
+      if (!['instructor', 'program_holder'].includes(instructorProfile?.role || '')) notFound();
       const licenseStatus = await getInstructorCurriculumLicenseStatus(db, user.id, {
         courseId: course.id,
       });

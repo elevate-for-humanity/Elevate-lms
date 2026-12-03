@@ -33,6 +33,7 @@ export default async function ApprenticeHomePanel({
   supportPanels?: ReactNode;
 }) {
   const db = await requireAdminClient();
+  const courseId = runtime.enrollment.course_id;
   const results = await Promise.all([
     db.from('profiles').select('first_name,full_name').eq('id', userId).maybeSingle(),
     db
@@ -77,6 +78,17 @@ export default async function ApprenticeHomePanel({
       .eq('subject_type', 'apprentice')
       .eq('subject_id', userId)
       .in('agreement_key', Object.values(APPRENTICE_POLICY_KEYS)),
+    courseId
+      ? db
+          .from('apprenticeship_theory_schedules')
+          .select('learner_confirmed_at')
+          .eq('user_id', userId)
+          .eq('course_id', courseId)
+          .eq('active', true)
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
   const failed = results.some((result) => result.error);
   const [
@@ -88,6 +100,7 @@ export default async function ApprenticeHomePanel({
     requirements,
     agreement,
     policies,
+    schedule,
   ] = results.map((result) => result.data);
   // Keep announcements in one expandable area; setup tasks below use current records.
   const seenNotices = new Set<string>();
@@ -106,9 +119,8 @@ export default async function ApprenticeHomePanel({
     (documents || []) as any[],
     Boolean(verification),
   );
-  const courseId = runtime.enrollment.course_id;
   const learning = courseId ? await loadPublishedLessonProgress(db, courseId, userId) : null;
-  const paidInFull = runtime.enrollment.payment_status === 'paid_in_full';
+  const needsStudyTimes = Boolean(schedule && !Array.isArray(schedule) && !schedule.learner_confirmed_at);
   const learningTools = [
     {
       title: 'Assignments',
@@ -148,6 +160,7 @@ export default async function ApprenticeHomePanel({
   ];
   const actions: Array<{ title: string; text: string; href: string }> = [];
   const documentScope = await loadLearnerDocumentScope(db, userId);
+  const paidInFull = documentScope.paidInFull || runtime.enrollment.payment_status === 'paid_in_full';
   const checklist = apprenticeDocumentChecklist(
     (requirements || []) as any[],
     (documents || []) as any[],
@@ -272,15 +285,24 @@ export default async function ApprenticeHomePanel({
                   · {learning.percent}%
                 </p>
               </div>
-              <Link
-                href={courseOverviewPath(courseId)}
-                className="inline-flex min-h-12 items-center rounded-xl bg-teal-800 px-5 py-3 font-bold text-white"
-              >
-                {learning.totalLessons > 0 && learning.completedLessons === learning.totalLessons
-                  ? 'Review course'
-                  : 'Continue Learning'}{' '}
-                →
-              </Link>
+              {needsStudyTimes ? (
+                <Link
+                  href="/apprentice/theory-schedule"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-teal-800 px-5 py-3 font-bold text-white"
+                >
+                  Set my study times →
+                </Link>
+              ) : (
+                <Link
+                  href={courseOverviewPath(courseId)}
+                  className="inline-flex min-h-12 items-center rounded-xl bg-teal-800 px-5 py-3 font-bold text-white"
+                >
+                  {learning.totalLessons > 0 && learning.completedLessons === learning.totalLessons
+                    ? 'Review course'
+                    : 'Continue Learning'}{' '}
+                  →
+                </Link>
+              )}
               <Link
                 href="/apprentice/workbook"
                 className="inline-flex min-h-12 items-center rounded-xl border border-teal-800 bg-white px-5 py-3 font-bold text-teal-900"
@@ -295,9 +317,15 @@ export default async function ApprenticeHomePanel({
               aria-label="Published lesson completion"
             />
             <p className="mt-3 text-sm leading-6 text-slate-700">
-              Open the course outline to choose your available lesson. Required assessments and
-              practical approvals still apply.
+              {needsStudyTimes
+                ? 'Choose and save your study times to open theory lessons during those hours.'
+                : 'Open the course outline to choose your available lesson. Required assessments and practical approvals still apply.'}
             </p>
+            {needsStudyTimes ? (
+              <Link href={courseOverviewPath(courseId)} className="inline-flex min-h-11 items-center font-semibold underline">
+                View course outline
+              </Link>
+            ) : null}
           </div>
         ) : (
           <p className="mt-5 rounded-xl bg-slate-50 p-4 text-slate-700">
@@ -326,9 +354,11 @@ export default async function ApprenticeHomePanel({
             Theory can be completed from any location; no geofence is required for theory.
             Host Shop work uses its separate OJL timeclock. Clock out of OJL before starting theory.
           </p>
-          <Link href="/apprentice/theory-schedule" className="mt-3 inline-flex min-h-12 items-center font-bold underline">
-            View or confirm my theory days and times →
-          </Link>
+          {!needsStudyTimes ? (
+            <Link href="/apprentice/theory-schedule" className="mt-3 inline-flex min-h-12 items-center font-bold underline">
+              View or confirm my theory days and times →
+            </Link>
+          ) : null}
         </section>
         <details className="mt-5 rounded-xl border border-slate-200 p-4">
           <summary className="cursor-pointer font-bold text-slate-900">

@@ -20,13 +20,16 @@ vi.mock('@/lib/supabase/admin', () => ({
     },
   }),
 }));
+vi.mock('@/lib/apprenticeship/published-lesson-progress', () => ({
+  loadPublishedLessonProgress: async () => ({ totalLessons: 14, completedLessons: 0, percent: 0 }),
+}));
 import ApprenticeHomePanel from '@/components/apprenticeship/ApprenticeHomePanel';
-const home = (supportPanels?: React.ReactNode) =>
+const home = (supportPanels?: React.ReactNode, courseId?: string) =>
   ApprenticeHomePanel({
     userId: 'learner',
     programSlug: 'cosmetology-apprenticeship',
     runtime: {
-      enrollment: { orientation_completed_at: '2026-01-01' },
+      enrollment: { course_id: courseId, orientation_completed_at: '2026-01-01' },
       placement: { supervisor_user_id: 'supervisor' },
     } as any,
     billing: { required: false } as any,
@@ -80,4 +83,22 @@ it('does not claim the dashboard is clear when its data failed to load', async (
 it('renders the support cards in the default dashboard view', async () => {
   const html = renderToStaticMarkup(await home(<section>Practical services and refund information</section>));
   expect(html).toContain('Practical services and refund information');
+});
+
+it('offers schedule setup first for a paid learner with unconfirmed study times', async () => {
+  state.tables.program_enrollments = [
+    { status: 'active', amount_paid_cents: 498000, total_program_fee: 4980, balance_remaining: 0 },
+  ];
+  state.tables.apprenticeship_theory_schedules = [{ learner_confirmed_at: null }];
+  const html = renderToStaticMarkup(await home(undefined, 'assigned-course'));
+  expect(html).toContain('Set my study times');
+  expect(html).toContain('View course outline');
+  expect(html).toContain('My Workbook');
+  expect(html).toContain('Tuition paid in full.');
+  expect(html).not.toContain('Continue Learning');
+
+  state.tables.apprenticeship_theory_schedules = [{ learner_confirmed_at: '2026-12-03T12:00:00Z' }];
+  const confirmedHtml = renderToStaticMarkup(await home(undefined, 'assigned-course'));
+  expect(confirmedHtml).toContain('Continue Learning');
+  expect(confirmedHtml).not.toContain('Set my study times');
 });

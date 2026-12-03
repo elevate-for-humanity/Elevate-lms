@@ -46,6 +46,29 @@ export function resolveDocumentStorageLocator(
 
 export const pendingDocumentStatuses = ['pending', 'pending_review', 'submitted', 'uploaded'];
 
+/**
+ * Document types that are system-generated outputs, not learner uploads
+ * awaiting verification. The SAM/minority-certification prefill routes and
+ * the admin Document Center write these rows into the same `documents`
+ * table with status 'active' (the Document Center's "current file"
+ * semantic). They must never surface in the learner review queue as
+ * "Unknown" — staff cannot approve a generated grant PDF as a learner
+ * identity document, and the rows have no review workflow.
+ */
+export const SYSTEM_GENERATED_DOCUMENT_TYPES = new Set([
+  'grant_prefill_docx',
+  'grant_prefill_pdf',
+  'minority_certification_docx',
+  'minority_certification_pdf',
+  'admin-documents',
+]);
+
+export function isNonReviewDocumentRecord(doc: { document_type?: string | null }): boolean {
+  return typeof doc.document_type === 'string'
+    ? SYSTEM_GENERATED_DOCUMENT_TYPES.has(doc.document_type.trim().toLowerCase())
+    : false;
+}
+
 export function normalizeDocumentReviewStatus(
   status: unknown,
 ): 'pending' | 'approved' | 'rejected' | 'unknown' {

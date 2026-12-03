@@ -33,7 +33,7 @@ export default async function AdminBillingSubscriptionsPage() {
     db
       .from('billing_migration_authorizations')
       .select(
-        'id,customer_name,customer_email,product_name,amount_cents,cadence,status,document_path,document_name',
+        'id,customer_name,customer_email,product_name,amount_cents,cadence,status,document_path,document_name,billing_schedule_id,submitted_at',
       )
       .order('created_at', { ascending: false })
       .limit(250),
@@ -141,12 +141,25 @@ export default async function AdminBillingSubscriptionsPage() {
                   {a.document_name || 'Not uploaded'}
                   <br />
                   <span className="text-xs capitalize">{a.status}</span>
+                  {a.submitted_at ? (
+                    <>
+                      <br />
+                      <span className="text-xs text-slate-500">
+                        Submitted {new Date(a.submitted_at).toLocaleDateString()}
+                      </span>
+                    </>
+                  ) : null}
+                  <br />
+                  <span className="text-xs text-slate-500">
+                    {a.billing_schedule_id ? 'Schedule linked' : 'No schedule linked'}
+                  </span>
                 </td>
                 <td className="px-4 py-3">
                   <AuthorizationActions
                     id={a.id}
                     status={a.status}
                     hasDocument={Boolean(a.document_path)}
+                    hasSchedule={Boolean(a.billing_schedule_id)}
                   />
                 </td>
               </tr>

@@ -7,14 +7,34 @@ export function AuthorizationActions({
   id,
   status,
   hasDocument,
+  hasSchedule,
 }: {
   id: string;
   status: string;
   hasDocument: boolean;
+  hasSchedule: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  async function viewDocument() {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/admin/billing/authorizations/${id}`);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.url) {
+        setError(body.error || 'The signed release could not be opened.');
+        setBusy(false);
+        return;
+      }
+      window.open(body.url, '_blank', 'noopener,noreferrer');
+    } catch {
+      setError('The signed release could not be opened. Please retry.');
+    } finally {
+      setBusy(false);
+    }
+  }
   async function review(action: 'approve' | 'reject') {
     const reason =
       action === 'reject' ? window.prompt('Why does this document need correction?') : null;
@@ -48,6 +68,13 @@ export function AuthorizationActions({
       <div className="flex gap-2">
         <button
           disabled={busy}
+          onClick={() => void viewDocument()}
+          className="rounded-lg bg-slate-700 px-3 py-2 text-xs font-black text-white"
+        >
+          View release
+        </button>
+        <button
+          disabled={busy}
           onClick={() => void review('approve')}
           className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-black text-white"
         >
@@ -61,6 +88,12 @@ export function AuthorizationActions({
           Reject
         </button>
       </div>
+      {!hasSchedule ? (
+        <p className="text-xs text-slate-500">
+          No schedule linked — approving will link the learner&apos;s matching schedule
+          automatically, or fail if none matches.
+        </p>
+      ) : null}
       {error ? <p className="text-xs font-bold text-red-700">{error}</p> : null}
     </div>
   );

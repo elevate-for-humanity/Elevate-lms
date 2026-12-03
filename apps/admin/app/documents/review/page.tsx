@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 import { FileText, XCircle, Clock, Eye } from 'lucide-react';
 import {
+  isNonReviewDocumentRecord,
   isQaDocumentRecord,
   normalizeDocumentReviewStatus,
   resolveDocumentStorageLocator,
@@ -27,7 +28,9 @@ export default async function AdminDocumentReviewPage({
   const resolvedSearchParams = await searchParams;
   const requestedStatus = resolvedSearchParams.status;
   const includeQa = resolvedSearchParams.includeQa === '1';
-  const activeStatus = ['pending', 'approved', 'rejected'].includes(requestedStatus ?? '')
+  const activeStatus = ['pending', 'approved', 'rejected', 'unknown'].includes(
+    requestedStatus ?? '',
+  )
     ? requestedStatus
     : 'all';
 
@@ -37,6 +40,15 @@ export default async function AdminDocumentReviewPage({
     .select('*')
     .order('created_at', { ascending: false });
   if (documentsError) throw new Error('Document review data is unavailable.');
+
+  // Recurring-payment releases are reviewed on the billing page, not here —
+  // but staff land on Document Review first, so surface the pending count
+  // and a link instead of leaving the queue invisible. A failed count must
+  // never break this page — the releases card simply stays hidden.
+  const { count: pendingReleaseCount } = await supabase
+    .from('billing_migration_authorizations')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'submitted');
 
   // Hydrate profiles separately (user_id has no FK to profiles)
   const docUserIds = [...new Set((rawDocuments ?? []).map((d: any) => d.user_id).filter(Boolean))];
@@ -52,7 +64,10 @@ export default async function AdminDocumentReviewPage({
     has_storage_locator: Boolean(resolveDocumentStorageLocator(d)),
   }));
   const qaDocuments = hydratedDocuments.filter(isQaDocumentRecord);
-  const documents = hydratedDocuments.filter((doc) => includeQa || !isQaDocumentRecord(doc));
+  const systemDocuments = hydratedDocuments.filter(isNonReviewDocumentRecord);
+  const documents = hydratedDocuments.filter(
+    (doc) => (includeQa || !isQaDocumentRecord(doc)) && !isNonReviewDocumentRecord(doc),
+  );
 
   // Document viewing is handled on-demand via SecureDocumentLink,
   // which routes through /api/admin/documents/signed-url with audit logging.
@@ -65,6 +80,7 @@ export default async function AdminDocumentReviewPage({
   const pendingDocs = docsWithUrls.filter((d) => d.review_status === 'pending') || [];
   const approvedDocs = docsWithUrls.filter((d) => d.review_status === 'approved') || [];
   const rejectedDocs = docsWithUrls.filter((d) => d.review_status === 'rejected') || [];
+  const unknownDocs = docsWithUrls.filter((d) => d.review_status === 'unknown') || [];
   const visibleDocuments =
     activeStatus === 'all'
       ? docsWithUrls
@@ -145,7 +161,7 @@ export default async function AdminDocumentReviewPage({
           </Link>
         </div>
         {/* Stats */}
-        <div className="grid md:grid-cols-5 gap-6 mb-8">
+        <div className="grid md:grid-cols-6 gap-6 mb-8">
           <div className="bg-white rounded-lg shadow-sm border p-6">
             <div className="flex items-center justify-between mb-2">
               <FileText className="w-8 h-8 text-brand-blue-600" />
@@ -184,7 +200,39 @@ export default async function AdminDocumentReviewPage({
             </div>
             <div className="text-sm text-slate-700">QA/test uploads excluded</div>
           </div>
+          <div className="rounded-lg border bg-slate-50 p-6">
+            <div className="mb-2 flex items-center justify-between">
+              <FileText className="h-8 w-8 text-slate-500" />
+              <span className="text-3xl font-bold text-slate-800">{systemDocuments.length}</span>
+            </div>
+            <div className="text-sm text-slate-700">System files excluded</div>
+          </div>
         </div>
+
+        {/* Recurring-payment releases live on the billing page, not in this
+            queue — surface them here so a submitted release is never missed. */}
+        {(pendingReleaseCount ?? 0) > 0 && (
+          <div className="mb-8 rounded-lg border-2 border-brand-blue-300 bg-brand-blue-50 p-6">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="text-xl font-bold text-black">
+                  Recurring-payment releases awaiting review ({pendingReleaseCount})
+                </h2>
+                <p className="mt-1 text-sm text-black">
+                  Learners see these as &ldquo;submitted and awaiting staff approval&rdquo; on
+                  their billing page. Review the signed release on the billing page — approving
+                  it lets the learner approve the PayPal billing agreement.
+                </p>
+              </div>
+              <Link
+                href="/billing/subscriptions"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-brand-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-brand-blue-700"
+              >
+                Review releases
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Pending Documents */}
         {pendingDocs.length > 0 && (activeStatus === 'all' || activeStatus === 'pending') && (
@@ -236,6 +284,64 @@ export default async function AdminDocumentReviewPage({
           </div>
         )}
 
+        {/* Unknown-status documents — arrived with a status the review
+            workflow does not recognise (or no status at all). They are
+            reviewable from their detail page; rows with no stored file can
+            only be rejected, not approved. */}
+        {unknownDocs.length > 0 && (activeStatus === 'all' || activeStatus === 'unknown') && (
+          <div className="bg-white rounded-lg shadow-sm border p-6 mb-8">
+            <h2 className="text-2xl font-bold text-black mb-4">
+              Needs Attention — Unknown Status ({unknownDocs.length})
+            </h2>
+            <div className="space-y-3">
+              {unknownDocs.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="flex flex-col items-stretch gap-4 rounded-lg border border-slate-300 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    {getStatusIcon(doc.review_status)}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="break-words font-semibold text-black">{doc.file_name}</h3>
+                      <p className="mt-1 break-words text-sm text-black">
+                        {documentTypeLabel(doc.document_type)} •{' '}
+                        {doc.profiles?.full_name ||
+                          (doc.owner_type
+                            ? doc.owner_type.replaceAll('_', ' ')
+                            : 'Owner not linked')}
+                        {doc.profiles?.role && ` (${doc.profiles.role})`} • Uploaded{' '}
+                        {new Date(doc.created_at).toLocaleDateString()}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {doc.has_storage_locator
+                          ? 'Stored file available — open the detail page to approve or reject.'
+                          : 'No file stored for this record — it can only be rejected.'}
+                      </p>
+                      {doc.application_id && (
+                        <Link
+                          href={`/applications/review/${doc.application_id}`}
+                          className="text-sm text-brand-blue-700 underline"
+                        >
+                          Open linked application
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:shrink-0">
+                    <Link
+                      href={`/documents/review/${doc.id}`}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-blue-600 px-4 py-2 font-semibold text-white transition hover:bg-brand-blue-700 sm:w-auto"
+                    >
+                      <Eye className="w-4 h-4" />
+                      {doc.has_storage_locator ? 'Review' : 'Review · file missing'}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* All Documents */}
         <div className="bg-white rounded-lg shadow-sm border p-6">
           <h2 className="text-2xl font-bold text-black mb-4">All Documents</h2>
@@ -247,6 +353,7 @@ export default async function AdminDocumentReviewPage({
               ['pending', 'Pending', pendingDocs.length],
               ['approved', 'Approved', approvedDocs.length],
               ['rejected', 'Rejected', rejectedDocs.length],
+              ['unknown', 'Unknown', unknownDocs.length],
             ].map(([status, label, count]) => (
               <Link
                 key={String(status)}

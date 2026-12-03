@@ -31,16 +31,22 @@ async function _POST(request: NextRequest) {
       return NextResponse.json({ error: 'A rejection reason is required' }, { status: 400 });
     }
 
-    const file = await getAdminDocumentUrl({
-      adminId: auth.id,
-      documentId,
-      context: 'review_preflight',
-    });
-    if (!file) {
-      return NextResponse.json(
-        { error: 'The stored file is unavailable for review.' },
-        { status: 409 },
-      );
+    // Approving requires a stored file the reviewer can actually open.
+    // Rejecting does not: a record with no file (e.g. an 'unknown' row whose
+    // upload never landed) still needs a disposition, and the rejection
+    // reason records why it was cleared.
+    if (action === 'approve') {
+      const file = await getAdminDocumentUrl({
+        adminId: auth.id,
+        documentId,
+        context: 'review_preflight',
+      });
+      if (!file) {
+        return NextResponse.json(
+          { error: 'The stored file is unavailable for review.' },
+          { status: 409 },
+        );
+      }
     }
 
     const status = action === 'approve' ? 'approved' : 'rejected';

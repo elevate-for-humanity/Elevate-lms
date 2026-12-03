@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const publishedProgramSlugs = await loadPublishedProgramSlugs();
   const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTE_REGISTRY
+    .filter((route) => route.path !== '/host-shops')
     .filter((route) => !NON_INDEXABLE_PROGRAM_PATHS.has(route.path) && !isStoreHostPath(route.path))
     .filter((route) => {
       const slug = /^\/programs\/([^/]+)$/.exec(route.path)?.[1];

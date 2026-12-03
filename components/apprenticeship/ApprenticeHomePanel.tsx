@@ -108,7 +108,6 @@ export default async function ApprenticeHomePanel({
   );
   const courseId = runtime.enrollment.course_id;
   const learning = courseId ? await loadPublishedLessonProgress(db, courseId, userId) : null;
-  const paidInFull = runtime.enrollment.payment_status === 'paid_in_full';
   const learningTools = [
     {
       title: 'Assignments',
@@ -148,6 +147,7 @@ export default async function ApprenticeHomePanel({
   ];
   const actions: Array<{ title: string; text: string; href: string }> = [];
   const documentScope = await loadLearnerDocumentScope(db, userId);
+  const paidInFull = documentScope.paidInFull || runtime.enrollment.payment_status === 'paid_in_full';
   const checklist = apprenticeDocumentChecklist(
     (requirements || []) as any[],
     (documents || []) as any[],
@@ -309,7 +309,7 @@ export default async function ApprenticeHomePanel({
           <h3 className="text-lg font-bold">When to study and how to record theory hours</h3>
           <p className="mt-2 leading-7">
             Current and new apprentices follow their individual theory schedule. Study on your
-            saved days and times and complete lessons in order. Future lessons remain locked
+            assigned days and times and complete lessons in order. Future lessons remain locked
             until their release date and earlier required work is complete, so the full course
             cannot be completed all at once.
           </p>
@@ -327,7 +327,7 @@ export default async function ApprenticeHomePanel({
             Host Shop work uses its separate OJL timeclock. Clock out of OJL before starting theory.
           </p>
           <Link href="/apprentice/theory-schedule" className="mt-3 inline-flex min-h-12 items-center font-bold underline">
-            View or confirm my theory days and times →
+            View or reschedule my theory times →
           </Link>
         </section>
         <details className="mt-5 rounded-xl border border-slate-200 p-4">

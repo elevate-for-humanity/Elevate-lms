@@ -3,7 +3,7 @@ export function TheoryWindowNotice({ access }: { access: any }) {
   if (!access) return null;
   const reason =
     access.reason === 'SCHEDULE_REQUIRED'
-      ? 'Choose your available study times before starting theory.'
+      ? 'Your study schedule is being assigned. Contact program staff if you need help.'
       : access.reason === 'WEEKLY_THEORY_LIMIT_REACHED'
         ? 'Your weekly theory allowance is complete. Return during your next eligible week.'
         : access.reason === 'OJL_OVERLAP'
@@ -25,7 +25,7 @@ export function TheoryWindowNotice({ access }: { access: any }) {
       <p className="mt-2">
         {!access.allowed
           ? reason
-          : 'Follow your saved study windows and assigned lesson releases. Do not try to complete the full course in one sitting.'}
+          : 'Follow your assigned study times and lesson releases.'}
       </p>
       <p className="mt-2">
         Finish assigned weekly work by Sunday at 11:59 PM ({access.timezone}). Theory and OJL hours

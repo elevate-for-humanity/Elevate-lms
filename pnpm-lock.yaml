@@ -54,6 +54,7 @@ overrides:
   nanoid: ^3.3.18
   next@>=15.0.0 <15.5.29: 15.5.29
   onnxruntime-node>adm-zip: 0.6.1
+  onnxruntime-node>tar: 8.1.0
   onnxruntime-web>protobufjs: 7.6.5
   path-to-regexp: ^8.4.2
   picomatch@2: file:./packages/bounded-picomatch-2

@@ -59,7 +59,7 @@ def preflight():
   'operatorAdminExtension':admin_extension,
   'operatorDeviceRouteVerified':device_route_verified,
   'operatorVoicemailFallbackVerified':bool(admin_extension) and ('VoiceMail('+admin_extension+'@elevate,u)' in fallback),
-  'adminCellularFallbackConfigured':'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))' in fallback,
+  'adminCellularFallbackConfigured':'Dial(PJSIP/+13179562748@twilio,25)' in fallback and not any(token in fallback for token in ['elevate-owner-accept','ELEVATE_OWNER_ACCEPTED','custom/elevate-owner-call']),
   'adminBrandCallerIdConfigured':'CALLERID(name)=Elevate for Humanity' in fallback,
   'operatorRegisteredContacts':contacts,'operatorLeasedEndpointCount':len(targets),
   'operatorVoicemailPromptsReady':all(subprocess.run(['docker','exec','--user','asterisk','pbx_asterisk_1','test','-r','/var/lib/asterisk/sounds/en/'+name],capture_output=True,timeout=10).returncode==0 for name in ['beep.ulaw','vm-intro.ulaw','vm-theperson.ulaw','vm-isunavail.ulaw']+['digits/'+digit+'.ulaw' for digit in sorted(set(admin_extension))]),

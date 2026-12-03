@@ -10,8 +10,6 @@ import shutil
 import subprocess
 import time
 import urllib.request
-import io
-import wave
 OPERATOR_TEMPLATE="; Managed Elevate operator fallback\n[internal]\nexten => 0,1,Gosub(elevate-operator,s,1)\n same => n,Hangup()\n[elevate-operator]\nexten => s,1,GotoIf($[${DIALPLAN_EXISTS(elevate-pwa-extensions,{admin},1)}=0]?voicemail)\n same => n,Gosub(elevate-pwa-extensions,{admin},1)\n same => n,GotoIf($[\"${DIALSTATUS}\"=\"ANSWER\"]?done)\n same => n(voicemail),VoiceMail({admin}@elevate,u)\n same => n(done),Return()\n"
 def operator_template(admin_extension):
     # The caller-facing operator entry stays digit 0 in [internal]; the ring
@@ -19,10 +17,10 @@ def operator_template(admin_extension):
     return OPERATOR_TEMPLATE.replace('{admin}',admin_extension)
 OPERATOR=operator_template('0')
 FORWARD_NUMBER='+13179562748'
+FORWARD_RING_SECONDS=25
 OWNER='964dc85a-bce8-4e67-92eb-198ffafb2384'
-ANNOUNCEMENT='Elevate for Humanity. Press 1 to accept this call.'
 
-def operator_route(system,owner):
+def _operator_route(system,owner,*,direct_bridge):
     admin=system.get('admin_extension')
     if system.get('id')!='341f59a3-b1d6-4360-8463-0ce0402f86fe' or system.get('tenant_id','missing') is not None or system.get('status')!='active' or not isinstance(admin,str) or not re.fullmatch('(0|[1-9][0-9]{2})',admin):
         raise ValueError('operator_system_unverified')
@@ -37,18 +35,39 @@ def operator_route(system,owner):
     # only explicit Do Not Disturb goes straight to voicemail.
     if owner.get('ring_mode')=='do_not_disturb':
         return base
-    return base.replace('?voicemail)', '?cellular)').replace(
-        ' same => n(voicemail),VoiceMail('+admin+'@elevate,u)',
+    cellular=(
         ' same => n(cellular),Set(ELEVATE_ORIGINAL_NAME=${CALLERID(name)})\n'
         ' same => n,Set(ELEVATE_ORIGINAL_NUMBER=${CALLERID(num)})\n'
         ' same => n,Set(CALLERID(name)=Elevate for Humanity)\n'
-        ' same => n,Set(CALLERID(num)=+14632401404)\n'
-        ' same => n,Set(ELEVATE_OWNER_ACCEPTED=0)\n'
-        ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,20,U(elevate-owner-accept))\n'
-        ' same => n,Set(CALLERID(name)=${ELEVATE_ORIGINAL_NAME})\n'
-        ' same => n,Set(CALLERID(num)=${ELEVATE_ORIGINAL_NUMBER})\n'
-        ' same => n,GotoIf($["${ELEVATE_OWNER_ACCEPTED}"="1"]?done)\n'
-        ' same => n(voicemail),VoiceMail('+admin+'@elevate,u)') + (
+        ' same => n,Set(CALLERID(num)=+14632401404)\n')
+    if direct_bridge:
+        # A plain Dial cannot distinguish Elizabeth answering from her
+        # carrier voicemail answering, and this stack has no answering-
+        # machine-detection hook for the Twilio leg. Her instruction is
+        # that a pickup is the answer, so bridge directly: no whisper, no
+        # keypress, and no acceptance flag. The 25-second timeout matches
+        # the app-device answer window; no configuration or call evidence
+        # in this repository establishes a shorter carrier-voicemail
+        # pickup time. If the carrier voicemail does answer inside the
+        # window, Asterisk necessarily treats it as an answered bridge.
+        cellular+=(
+            ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+')\n'
+            ' same => n,Set(CALLERID(name)=${ELEVATE_ORIGINAL_NAME})\n'
+            ' same => n,Set(CALLERID(num)=${ELEVATE_ORIGINAL_NUMBER})\n'
+            ' same => n,GotoIf($["${DIALSTATUS}"="ANSWER"]?done)\n')
+    else:
+        cellular+=(
+            ' same => n,Set(ELEVATE_OWNER_ACCEPTED=0)\n'
+            ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,20,U(elevate-owner-accept))\n'
+            ' same => n,Set(CALLERID(name)=${ELEVATE_ORIGINAL_NAME})\n'
+            ' same => n,Set(CALLERID(num)=${ELEVATE_ORIGINAL_NUMBER})\n'
+            ' same => n,GotoIf($["${ELEVATE_OWNER_ACCEPTED}"="1"]?done)\n')
+    route=base.replace('?voicemail)', '?cellular)').replace(
+        ' same => n(voicemail),VoiceMail('+admin+'@elevate,u)',
+        cellular+' same => n(voicemail),VoiceMail('+admin+'@elevate,u)')
+    if direct_bridge:
+        return route
+    return route + (
         '[elevate-owner-accept]\n'
         'exten => s,1,Read(ELEVATE_ACCEPT,custom/elevate-owner-call,1,,1,15)\n'
         ' same => n,GotoIf($["${ELEVATE_ACCEPT}"="1"]?accepted)\n'
@@ -57,16 +76,27 @@ def operator_route(system,owner):
         ' same => n(accepted),Set(MASTER_CHANNEL(ELEVATE_OWNER_ACCEPTED)=1)\n'
         ' same => n,Return()\n')
 
-def announcement_audio():
-    identity=get('http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token',{'Metadata-Flavor':'Google'})
-    body={'input':{'text':ANNOUNCEMENT},'voice':{'languageCode':'en-US','name':'en-US-Neural2-F'},'audioConfig':{'audioEncoding':'LINEAR16','sampleRateHertz':8000}}
-    request=urllib.request.Request('https://texttospeech.googleapis.com/v1/text:synthesize',data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+identity['access_token'],'Content-Type':'application/json'})
-    with urllib.request.urlopen(request,timeout=30) as response: reply=json.load(response)
-    audio=base64.b64decode(reply['audioContent'],validate=True)
-    with wave.open(io.BytesIO(audio)) as wav:
-        if wav.getframerate()!=8000 or wav.getnchannels()!=1 or wav.getsampwidth()!=2 or not 8000<wav.getnframes()<160000:
-            raise ValueError('operator_announcement_audio_invalid')
-    return audio
+def operator_route(system,owner):
+    return _operator_route(system,owner,direct_bridge=True)
+
+def legacy_press_one_operator_route(system,owner):
+    # Recognized only so a configuration run can replace the exact route
+    # that was live before the direct-bridge fix. It is never generated
+    # as the desired route.
+    return _operator_route(system,owner,direct_bridge=False)
+
+def recognized_prior_operator_routes(system,owner):
+    admin=system.get('admin_extension')
+    base=operator_template(admin) if isinstance(admin,str) else None
+    routes=[]
+    for candidate in [base]:
+        if candidate is not None and candidate not in routes: routes.append(candidate)
+    forced={**owner,'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'}
+    for builder in [operator_route,legacy_press_one_operator_route]:
+        try: candidate=builder(system,forced)
+        except ValueError: continue
+        if candidate not in routes: routes.append(candidate)
+    return routes
 ROOT=Path('/opt/elevate-pbx/repo/infra/pbx/asterisk')
 MARKER='; Managed Elevate voicemail configuration'
 def run(args):
@@ -199,7 +229,6 @@ def configure():
     if len(owners)!=1:raise ValueError('operator_owner_unverified')
     settings_revision=owners[0].get('forwarding_settings_changed_at')
     route=operator_route(systems[0],owners[0])
-    enhanced=operator_route(systems[0],{**owners[0],'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'})
     rows=[row for row in rows if row['extension']==admin_extension or 'prestige' not in (str(row.get('display_name',''))+' '+str(row.get('department',''))).lower()]
     if not rows or not any(row['extension']==admin_extension for row in rows) or any(not re.fullmatch('(0|[1-9][0-9]{2})',row['extension']) for row in rows):
         raise ValueError('assigned_operator_and_mailboxes_required')
@@ -223,18 +252,7 @@ def configure():
     destination=ROOT/'elevate-operator.conf'
     if destination.is_symlink():raise ValueError('existing_operator_route_requires_review')
     prior_operator=destination.read_text() if destination.exists() else None
-    if prior_operator is not None and prior_operator not in [base,enhanced]: raise ValueError('existing_operator_route_requires_review')
-    prompt=None;prior_prompt=None
-    if route!=base:
-        container=json.loads(run(['docker','inspect','pbx_asterisk_1']))[0]
-        if container['Config']['Image']!='mlan/asterisk:xtra-1.1.13':raise ValueError('operator_container_unverified')
-        mounts=[m for m in container['Mounts'] if m['Destination']=='/var/lib/asterisk' and m.get('RW')]
-        if len(mounts)!=1:raise ValueError('operator_sound_volume_unverified')
-        sound_root=Path(mounts[0]['Source'])
-        prompt=sound_root/'sounds/en/custom/elevate-owner-call.wav'
-        if not sound_root.is_absolute() or not sound_root.is_dir() or any(p.is_symlink() for p in [prompt,*prompt.parents]):raise ValueError('operator_sound_volume_unverified')
-        prior_prompt=prompt.read_bytes() if prompt.exists() else None
-        audio=announcement_audio()
+    if prior_operator is not None and prior_operator not in recognized_prior_operator_routes(systems[0],owners[0]): raise ValueError('existing_operator_route_requires_review')
     gid=run(['docker','exec','pbx_asterisk_1','id','-g','asterisk']).strip()
     if not gid.isdigit(): raise ValueError('asterisk_group_unverified')
     backup=Path('/var/lib/elevate-pbx/voicemail-backup')
@@ -246,10 +264,6 @@ def configure():
         evidence=backup/('operator-before-forwarding-'+str(time.time_ns())+'.conf')
         evidence.write_text(prior_operator);os.chmod(evidence,0o600)
     try:
-        if prompt is not None:
-            prompt.parent.mkdir(parents=True,exist_ok=True,mode=0o755)
-            prompt.write_bytes(audio);os.chmod(prompt,0o644)
-            run(['docker','exec','--user','asterisk','pbx_asterisk_1','test','-r','/var/lib/asterisk/sounds/en/custom/elevate-owner-call.wav'])
         # Recheck idleness immediately before changing the serving dialplan.
         active=run(['docker','exec','pbx_asterisk_1','asterisk','-rx','core show channels count'])
         if not all(re.search(r'^0 active '+kind+r's?$',active,re.M) for kind in ['call','channel']):raise ValueError('active_call_or_unverified_state')
@@ -268,16 +282,12 @@ def configure():
             raise ValueError('operator_or_mailbox_verification_failed')
         if route!=base:
             forwarding=operator_plan
-            whisper=run(['docker','exec','pbx_asterisk_1','asterisk','-rx','dialplan show s@elevate-owner-accept'])
-            if 'Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,20,U(elevate-owner-accept))' not in forwarding or 'custom/elevate-owner-call' not in whisper or 'MASTER_CHANNEL(ELEVATE_OWNER_ACCEPTED)' not in whisper:
+            if 'Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+')' not in forwarding or any(token in forwarding for token in ['elevate-owner-accept','ELEVATE_OWNER_ACCEPTED','custom/elevate-owner-call']):
                 raise ValueError('operator_forwarding_readback_failed')
     except Exception:
         main.write_text(prior);modules.write_text(prior_modules)
         if prior_operator is None:destination.unlink(missing_ok=True)
         else:destination.write_text(prior_operator)
-        if prompt is not None:
-            if prior_prompt is None:prompt.unlink(missing_ok=True)
-            else:prompt.write_bytes(prior_prompt)
         if previous: mailbox.write_text(previous)
         else: mailbox.unlink(missing_ok=True)
         run(['docker','exec','pbx_asterisk_1','asterisk','-rx','module reload app_voicemail.so'])
@@ -297,7 +307,7 @@ def configure():
         activation=record_activation(values['SUPABASE_URL'],headers,system,admin_extension,route!=base,settings_revision)
     else:
         activation={'forwardingActivationReceiptRecorded':False,'forwardingNumberActivated':False,'forwardingNumberDeactivated':False,'forwardingSettingsChangedDuringRun':True}
-    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'spokenAnnouncementConfigured':prompt is not None,'pressOneAcceptanceRequired':prompt is not None,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**activation}
+    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'cellularRingSeconds':FORWARD_RING_SECONDS if route!=base else None,'directCellularBridge':route!=base,'pressOneAcceptanceRequired':False,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**activation}
 if __name__=='__main__':
     try: result=configure()
     except Exception as error:

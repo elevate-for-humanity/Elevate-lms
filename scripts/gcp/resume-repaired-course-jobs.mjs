@@ -86,6 +86,30 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
   availableMedia.set(key,available);
   return available;
  }
+ async function canResumeCaptionInspection(job) {
+  const competency = job.payload.autopilot.competencyId;
+  if(typeof competency !== 'string' || !competency)return false;
+  const checkpointUrl=new URL('https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/ultimate_lesson_builds');
+  checkpointUrl.searchParams.set('select','repair:artifacts->__repairState');
+  checkpointUrl.searchParams.set('build_id','eq.'+job.build_id);
+  checkpointUrl.searchParams.set('competency_id','eq.'+competency);
+  checkpointUrl.searchParams.set('limit','2');
+  const checkpoint=await request(checkpointUrl,{headers,signal:AbortSignal.timeout(15000)});
+  if(!checkpoint.ok)throw Error('REPAIR_CAPTION_CHECKPOINT_HTTP_'+checkpoint.status);
+  const rows=await checkpoint.json();
+  if(!Array.isArray(rows)||rows.length!==1)return false;
+  const repair=rows[0].repair, directive=repair?.directive;
+  if(repair?.status!=='diagnosed'||directive?.version!=='verified-repair-v1'||
+    directive.target!=='finished_media_qa'||directive.failedStep!=='finished_media_qa'||
+    directive.previousTarget!=='synchronization')return false;
+  const readiness=await request(
+   'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/rpc/ultimate_autopilot_ready_jobs',
+   {method:'POST',headers:{...headers,'Content-Type':'application/json'},
+    body:JSON.stringify({p_jobs:[job.id]}),signal:AbortSignal.timeout(15000)});
+  if(!readiness.ok)throw Error('REPAIR_CAPTION_READINESS_HTTP_'+readiness.status);
+  const ready=await readiness.json();
+  return Array.isArray(ready)&&ready.length===1&&ready[0]===job.id;
+ }
  const repairOwnerCache=new Map();
  async function hasUnfinishedCodeRepair(job) {
   const id=job.monitor?.repairId;
@@ -174,7 +198,10 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
   if(pool&&job.payload.autopilot.role==='quality'&&error.startsWith('ULTIMATE_PROGRESS_STALLED:')){
    try { repairedPlaybackTimeout=JSON.parse(error.slice('ULTIMATE_PROGRESS_STALLED:'.length)).phase==='autopilot:quality:learner_runthrough'; } catch {}
   }
-  if((!error.startsWith('ULTIMATE_INTERNAL_REPAIR_REQUIRED:')&&!repairedPlaybackTimeout)||durableExternalBlocker)continue;
+  const captionInspection=pool&&job.payload.autopilot.role==='media'&&
+   error==='ULTIMATE_AUTOPILOT_STAGE_NOT_COMPLETE:synchronization'&&
+   await canResumeCaptionInspection(job);
+  if((!error.startsWith('ULTIMATE_INTERNAL_REPAIR_REQUIRED:')&&!repairedPlaybackTimeout&&!captionInspection)||durableExternalBlocker)continue;
   // Do not spend another execution generation on scenes with no licensed source.
   // An eligible image still requires normal scene-specific relevance validation.
   if(/ULTIMATE_SCENE_LICENSE_RELEVANCE_ASSIGNMENT_REQUIRED|licensed third-party scenes are missing entitlement\/license evidence/i.test(error) &&

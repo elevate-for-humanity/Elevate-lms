@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+
+const workflow=readFileSync(new URL('../../.github/workflows/paris-code-repair.yml',import.meta.url),'utf8');
+const block=workflow.match(/python - <<'PYCODE'\n([\s\S]*?)\n          PYCODE/)[1];
+const source=block.split('\n').map(line=>line.slice(10)).join('\n');
+
+// Run the actual monitor with isolated settings and intercepted external I/O.
+// A missing fixture setting must not masquerade as a source-compatibility pass.
+const harness=String.raw`
+import contextlib,io,json,os,sys,tempfile,urllib.request,urllib.error,subprocess
+from unittest.mock import patch
+case=json.load(sys.stdin); urls=[]; phases=[]; dispatches=[]; timeouts=[]; failure=None
+def respond(req,timeout=None):
+ url=req.full_url; urls.append(url); timeouts.append(timeout)
+ if url.endswith('/api/ready'): data=case['health']
+ elif '/compare/' in url: data=case.get('comparison',{})
+ elif '/actions/runs?' in url:
+  if case.get('receipt_error'): raise urllib.error.HTTPError(url,403,'Forbidden',{},None)
+  data={'workflow_runs':case.get('runs',[])}
+ elif url.endswith('/api/cron/paris-code-repair'):
+  phase=json.loads(req.data)['phase']; phases.append(phase)
+  if phase=='auth-diagnostic':
+   data={'workflowAuthorization':'temporary-job-v1','diagnosticVersion':2,'plannerContinuation':'durable-turn-v1',
+    'repository':{'ok':True},'contents':{'ok':True},'workflow':{'ok':True}}
+  elif phase=='tick': data={'dispatchRequired':case.get('dispatch_required',False),'repairId':'fixture-repair'}
+  elif phase=='dispatch-failure': data={'recorded':True}
+  else: raise AssertionError('Unexpected phase: '+phase)
+ else: raise AssertionError('Unexpected HTTP request: '+url)
+ return io.BytesIO(json.dumps(data).encode())
+def dispatch(args,**kwargs):
+ dispatches.append(args)
+ if case.get('dispatch_error'): raise subprocess.CalledProcessError(1,args)
+ return subprocess.CompletedProcess(args,0)
+with tempfile.NamedTemporaryFile() as output:
+ env={'GITHUB_SHA':case['expected'],'GITHUB_REPOSITORY':'elevate-for-humanity/Elevate-lms',
+  'GH_TOKEN':'test-only','PARIS_ID_TOKEN':'test-only','GITHUB_OUTPUT':output.name,
+  'PARIS_ADMIN_ORIGIN':'https://admin.fixture.invalid',
+  'PARIS_HEALTH_TIMEOUT_SECONDS':'15','PARIS_GITHUB_TIMEOUT_SECONDS':'20',
+  'PARIS_PREFLIGHT_TIMEOUT_SECONDS':'30','PARIS_TICK_TIMEOUT_SECONDS':'60',
+  'PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS':'17'}
+ env.update(case.get('env',{}))
+ with patch.dict(os.environ,env,clear=True),patch('urllib.request.urlopen',respond),patch('subprocess.run',dispatch),contextlib.redirect_stdout(io.StringIO()):
+  try: exec(compile(case['source'],'monitor-workflow','exec'),{})
+  except SystemExit as error:
+   if error.code not in [None,0]: failure=str(error.code)
+  except Exception as error: failure=type(error).__name__
+ output.seek(0); result=output.read().decode()
+print(json.dumps({'outputs':result,'urls':urls,'phases':phases,'dispatches':dispatches,'timeouts':timeouts,'failure':failure}))
+`;
+
+export function runMonitor(options={}) {
+ const expected='a'.repeat(40),runtime='b'.repeat(40);
+ const data={source,expected,health:{ready:true,agenticExecutorReady:true,commit:runtime},...options};
+ const p=spawnSync('python3',['-c',harness],{input:JSON.stringify(data),encoding:'utf8'});
+ assert.equal(p.status,0,p.stderr);
+ return JSON.parse(p.stdout);
+}

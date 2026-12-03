@@ -239,18 +239,23 @@ jobs:
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
       - name: Install Chromium and WebKit
         run: pnpm exec playwright install chromium webkit --with-deps
+      - name: Verify identity validation contracts
+        id: identity-contract
+        run: node --test scripts/qa/require-portal-e2e-identities.test.mjs scripts/qa/write-private-state.test.mjs
       - name: Require all nine roles so authenticated tests cannot silently skip
         id: portal-identities
-        run: |
-          node --test scripts/qa/require-portal-e2e-identities.test.mjs scripts/qa/write-private-state.test.mjs
-          node scripts/qa/require-portal-e2e-identities.mjs
+        run: node scripts/qa/require-portal-e2e-identities.mjs
+      - name: Require dedicated HVAC learner identity independently of full portal acceptance
+        id: hvac-learner-identity
+        if: ${{ !cancelled() && steps.identity-contract.outcome == 'success' && !inputs.employer_only && github.event_name == 'workflow_dispatch' && inputs.component == 'lms' && inputs.deployed_sha != '' && inputs.deployment_run_id != '' }}
+        run: node scripts/qa/require-portal-e2e-identities.mjs --hvac-learner
       # LMS lesson media and public Marketing films are different acceptance
       # surfaces. The marketing-only hvac-public-playback matrix is deliberately
       # skipped on LMS releases; this independent test certifies REAL authenticated
       # playback of the published LMS video and learner full-screen layout.
       # Dedicated production test identities are mandatory: missing data FAILS, never skips.
       - name: Verify authenticated HVAC course video playback and full-screen layout on devices
-        if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only && ((github.event_name == 'workflow_dispatch' && inputs.component == 'lms' && inputs.deployed_sha != '' && inputs.deployment_run_id != '') || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy LMS automatically on Google' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main')) }}
+        if: ${{ !cancelled() && steps.hvac-learner-identity.outcome == 'success' && !inputs.employer_only && github.event_name == 'workflow_dispatch' && inputs.component == 'lms' && inputs.deployed_sha != '' && inputs.deployment_run_id != '' }}
         env:
           PLAYWRIGHT_BASE_URL: https://lms.elevateforhumanity.org
           EXPECTED_LMS_SHA: ${{ inputs.deployed_sha || github.event.workflow_run.head_sha }}

@@ -1,5 +1,15 @@
 import { load } from 'cheerio';
 import assert from 'node:assert/strict';
+import { isWithdrawnProgramRequest } from '../../lib/programs/withdrawn-programs.mjs';
+
+/** PR #3034 authorizes discovery of the informational spotlight, not admission. */
+export function assertBookkeepingNavigationContract(html) {
+  const page = load(html);
+  page('script,style,template').remove();
+  const links = page('a[href="/programs/bookkeeping"]').filter((_, node) =>
+    /Bookkeeping\s*&\s*Financial Literacy/i.test(page(node).text()));
+  assert.ok(links.length, 'Approved Bookkeeping & Financial Literacy navigation is missing');
+}
 
 /** The approved spotlight is public; closed enrollment must stay closed. */
 export function assertBookkeepingVideoContract(html) {
@@ -11,6 +21,17 @@ export function assertBookkeepingVideoContract(html) {
   const enrollmentLinks = page('main a[href]').filter((_, node) =>
     /^\/(?:apply|enroll|checkout)(?:[/?#]|$)/i.test(page(node).attr('href') || ''));
   assert.equal(enrollmentLinks.length, 0, 'Closed bookkeeping page must not offer enrollment');
+  // Shared page facts may render outside main; do not allow targeted withdrawn
+  // enrollment links there either. Unrelated global navigation stays available.
+  const origin = 'https://www.elevateforhumanity.org';
+  const withdrawnLinks = page('a[href]').filter((_, node) => {
+    try {
+      const url = new URL(page(node).attr('href'), origin);
+      if (url.origin !== origin) return false;
+      return isWithdrawnProgramRequest(url.pathname, url.searchParams.get('program'));
+    } catch { return false; }
+  });
+  assert.equal(withdrawnLinks.length, 0, 'Closed bookkeeping spotlight must not link to withdrawn program entry');
 }
 /** Read page content, excluding scripts and treating discretionary hyphens as layout. */
 export function normalizeHomepageText(html) {

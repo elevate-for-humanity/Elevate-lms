@@ -1,3 +1,4 @@
+import { pauseVisibleSlideshows } from './helpers/pause-visible-slideshows';
 import { registerPublicNavigationAudit } from './helpers/public-navigation-audit';
 import { expect, test } from '@playwright/test';
 import { observeDocumentStability } from './helpers/document-stability';
@@ -143,3 +144,22 @@ test('password recovery confirmation preserves its origin and reports an invalid
 });
 
 registerPublicNavigationAudit();
+
+
+test('slideshow audit pauses presented controls while preserving hidden responsive markup', async ({ page }) => {
+  await page.setContent(`<main>
+    <div style="display:none"><button disabled aria-label="Pause slideshow">Hidden desktop gallery</button></div>
+    <button aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow')">Visible gallery one</button>
+    <button aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow')">Visible gallery two</button>
+  </main>`);
+  await pauseVisibleSlideshows(page);
+  await expect(page.getByRole('button', { name: 'Play slideshow', exact: true })).toHaveCount(2);
+  await expect(page.locator('button[disabled][aria-label="Pause slideshow"]')).toHaveCount(1);
+});
+
+
+test('slideshow audit rejects a presented disabled control', async ({ page }) => {
+  await page.setContent('<main><button disabled aria-label="Pause slideshow">Visible broken gallery</button></main>');
+  page.setDefaultTimeout(200);
+  await expect(pauseVisibleSlideshows(page)).rejects.toThrow(/Timeout/);
+});

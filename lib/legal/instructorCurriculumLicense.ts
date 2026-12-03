@@ -101,6 +101,13 @@ async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculum
   };
 }
 
+/** Program holders teach only through an active course assignment. */
+export async function canSignInstructorCurriculumLicense(db: any, userId: string, role: string): Promise<boolean> {
+  if (role === 'instructor') return true;
+  if (role !== 'program_holder') return false;
+  return isAssignedCourseInstructor(db, userId, 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201');
+}
+
 /**
  * Full authorization check for instructor-capacity access to proprietary
  * curriculum content. Fails closed on any database error.
@@ -128,7 +135,7 @@ export async function getInstructorCurriculumLicenseStatus(
       .select('role')
       .eq('id', userId)
       .maybeSingle();
-    if (profileError || !profile || profile.role !== 'instructor') {
+    if (profileError || !profile || !(await canSignInstructorCurriculumLicense(db, userId, profile.role))) {
       return denied(
         profileError ? 'unavailable' : 'not_instructor',
         INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION,

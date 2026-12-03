@@ -48,7 +48,8 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     : course ? 'enrollment'
     : requestedItem ? 'other'
     : employerTraining ? 'employer-partnership'
-    : program ? 'enrollment' : '';
+    : program ? 'enrollment'
+    : params.type === 'employer-partnership' ? 'employer-partnership' : '';
   const emtInquiry = isEmtInquiryOnly(params.program);
   const defaultMessage = emtInquiry
     ? 'I would like an update on future EMT training, the training provider and certification requirements.'

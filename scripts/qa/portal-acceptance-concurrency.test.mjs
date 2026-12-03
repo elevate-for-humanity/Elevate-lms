@@ -149,7 +149,7 @@ test('LMS course playback is not skipped by the Marketing-film admission gate', 
   assert.ok(section, 'Missing independent LMS playback step');
   const condition = section.match(/^        if: \$\{\{ (.+) \}\}$/m)?.[1];
   assert.ok(condition, 'Missing signed-release admission condition');
-  const check = (inputs, passed = true) => Function('inputs', 'github', 'steps', 'cancelled', 'return (' + condition.replaceAll('steps.portal-identities', "steps['portal-identities']") + ');')({deployment_run_id:'123', deployed_sha:'a'.repeat(40), ...inputs}, {event_name:'workflow_dispatch'}, {'portal-identities': {outcome: passed ? 'success' : 'failure'}}, () => false);
+  const check = (inputs, passed = true) => Function('inputs', 'github', 'steps', 'cancelled', 'return (' + condition.replaceAll('steps.hvac-learner-identity', "steps['hvac-learner-identity']") + ');')({deployment_run_id:'123', deployed_sha:'a'.repeat(40), ...inputs}, {event_name:'workflow_dispatch'}, {'portal-identities': {outcome:'failure'}, 'hvac-learner-identity': {outcome: passed ? 'success' : 'failure'}}, () => false);
   assert.equal(check({component: 'lms'}), true);
   assert.equal(check({component: 'lms', employer_only: true}), false);
   assert.equal(check({component: 'marketing'}), false);
@@ -239,12 +239,32 @@ test('production browsers require successful identity preflight and never run af
   for (const section of sections) {
     const expression = section.match(/^        if: \$\{\{ (.+) \}\}$/m)?.[1];
     assert.ok(expression);
-    const evaluate = Function('inputs', 'github', 'steps', 'cancelled', 'return (' + expression.replaceAll('steps.portal-identities', "steps['portal-identities']") + ');');
+    const gate = section.includes('hvac-live-lesson-playback.spec.ts') ? 'hvac-learner-identity' : 'portal-identities';
+    const evaluate = Function('inputs', 'github', 'steps', 'cancelled', 'return (' + expression.replaceAll('steps.' + gate, "steps['" + gate + "']") + ');');
     const inputs = {component:'lms', deployed_sha:'a'.repeat(40), deployment_run_id:'123', employer_only:false};
     const github = {event_name:'workflow_dispatch', event:{workflow_run:{}}};
     for (const outcome of ['skipped', 'failure', 'cancelled', 'success']) {
-      assert.equal(Boolean(evaluate(inputs, github, {'portal-identities':{outcome}}, () => false)), outcome === 'success');
+      assert.equal(Boolean(evaluate(inputs, github, {[gate]:{outcome}}, () => false)), outcome === 'success');
     }
-    assert.equal(Boolean(evaluate(inputs, github, {'portal-identities':{outcome:'success'}}, () => true)), false);
+    assert.equal(Boolean(evaluate(inputs, github, {[gate]:{outcome:'success'}}, () => true)), false);
   }
+});
+
+test('HVAC learner preflight requires tested contracts and exact LMS receipt even when full portal credentials fail', () => {
+  const section = job.split('- name: Require dedicated HVAC learner identity independently of full portal acceptance')[1]?.split('\n      - name:')[0];
+  assert.ok(section);
+  assert.match(section, /--hvac-learner/);
+  const expression = section.match(/^        if: \$\{\{ (.+) \}\}$/m)?.[1];
+  assert.ok(expression);
+  const eligible = Function('inputs','github','steps','cancelled','return (' + expression.replaceAll('steps.identity-contract', "steps['identity-contract']") + ');');
+  const inputs = {component:'lms',deployed_sha:'a'.repeat(40),deployment_run_id:'123',employer_only:false};
+  const github = {event_name:'workflow_dispatch'};
+  const steps = {'identity-contract':{outcome:'success'},'portal-identities':{outcome:'failure'}};
+  assert.equal(eligible(inputs,github,steps,()=>false),true);
+  for (const key of ['deployed_sha','deployment_run_id','component']) assert.equal(eligible({...inputs,[key]:''},github,steps,()=>false),false);
+  assert.equal(eligible({...inputs,employer_only:true},github,steps,()=>false),false);
+  assert.equal(eligible(inputs,{event_name:'pull_request'},steps,()=>false),false);
+  assert.equal(eligible(inputs,github,{'identity-contract':{outcome:'failure'}},()=>false),false);
+  assert.equal(eligible(inputs,github,steps,()=>true),false);
+  assert.doesNotMatch(job,/continue-on-error:/);
 });

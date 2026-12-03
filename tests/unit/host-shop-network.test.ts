@@ -8,7 +8,7 @@ describe('host shop network architecture', () => {
     expect(source).toContain('getApprovedShops()');
     expect(source).toContain('uniqueHostShops(operational)');
     expect(page).toContain('BEAUTY_TRADES.map');
-    expect(page).toContain('matchesHostShopPresentationProgram');
+    expect(page).toContain('matchesHostShopProgram');
   });
 
   it('gives approved shops a profile before optional media exists', () => {
@@ -25,9 +25,12 @@ describe('host shop network architecture', () => {
     expect(home).not.toContain('<HostShopShowcase');
     expect(hub).not.toContain('<HostShopShowcase');
     expect(hub).not.toContain('<HostShopNetworkDirectory');
+    const filters = readFileSync('components/partners/HostShopNetworkDirectory.tsx', 'utf8');
+    expect(filters).toContain('matchesHostShopProgram(shop, program)');
+    expect(filters).toContain('shopGalleryForProgram(shop.slug, shop.gallery ?? [], program, shop.logo)');
     expect(hub).toContain('BEAUTY_TRADES.map');
     expect(directory).toContain('<HostShopNetworkDirectory shops={shops} programSlug={trade.programSlug} />');
-    expect(directory).toContain('matchesHostShopPresentationProgram');
+    expect(directory).toContain('matchesHostShopProgram');
   });
 
   it('moves the narrated program showcase from the homepage to the All Programs hero', () => {

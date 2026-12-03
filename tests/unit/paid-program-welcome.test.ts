@@ -9,7 +9,9 @@ it.each([true,false])('queues dashboard welcome for paid program, apprenticeship
  const {db,mail}=fixture(apprentice);await queuePaidProgramWelcome(db,'e');await queuePaidProgramWelcome(db,'e');
  expect(mail[0].row.notification_key).toBe(mail[1].row.notification_key);
  expect(mail[0].opts).toEqual({onConflict:'notification_key',ignoreDuplicates:true});
- expect(mail[0].row.template_data.dashboard_url).toContain(apprentice?'/apprentice':'/learner/dashboard');
+ expect(mail[0].row.template_data.dashboard_url).toBe(`https://app.elevateforhumanity.org${apprentice?'/apprentice':'/lms/dashboard'}`);
+ expect(mail[0].row.template_data.login_url).toBe('https://app.elevateforhumanity.org/login');
+ expect(mail[0].row.template_data.password_setup_url).toBe('https://app.elevateforhumanity.org/reset-password');
 });
 it('does not welcome an inactive enrollment',async()=>{
  const {db,mail}=fixture(true,'pending');await expect(queuePaidProgramWelcome(db,'e')).rejects.toThrow('Active paid');expect(mail).toEqual([]);

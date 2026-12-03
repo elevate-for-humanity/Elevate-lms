@@ -70,7 +70,7 @@ test('superseded browser aggregates can stop while every fixture cleanup and art
   assert.equal(browserWorkflow.concurrency['cancel-in-progress'], true);
   assert.equal(browserGate.name, 'E2E desktop-chrome');
   assert.deepEqual(browserGate.needs, ['desktop-chrome-shard', 'e2e-apprenticeship-authenticated']);
-  assert.equal(browserGate.if, '${{ !cancelled() }}');
+  assert.equal(browserGate.if, "${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'closed') }}");
   const shard = browserWorkflow.jobs['desktop-chrome-shard'];
   assert.equal(shard.strategy['fail-fast'], false);
   for (const script of [

@@ -2,8 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { resolveOpenHandsCorrelationId } from '@/lib/devstudio/openhands/correlation';
 import { openHandsProbeTestStatus } from '@/lib/devstudio/openhands/probe-status';
 
-// PR3 (#2524): dispatch must carry a correlation id (the unique claim only
-// fires when one exists) and a live probe must be recorded as test_status.
+// Preserve historical correlation and receipt interpretation after retirement.
 
 it('keeps a supplied correlation id and generates a fresh UUID when missing', () => {
   expect(resolveOpenHandsCorrelationId('  abc-123  ')).toBe('abc-123');
@@ -39,7 +38,7 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: () => ({ update: h.update }),
   }),
 }));
-import { probeAndRecordOpenHandsReadiness } from '@/lib/devstudio/paris-openhands-readiness';
+import { probeAndRecordOpenHandsReadiness, recordOpenHandsProbeResult } from '@/lib/devstudio/paris-openhands-readiness';
 
 beforeEach(() => {
   h.config.mockReset();
@@ -61,31 +60,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('records a verified probe as test_status ok with last_tested', async () => {
+it('retirement does not overwrite the last actual credential test or contact the provider', async () => {
   const result = await probeAndRecordOpenHandsReadiness();
-  expect(result).toMatchObject({
-    verified: true,
-    status: 'read_authorization_verified',
-    probeRecorded: true,
-    probeTestStatus: 'ok',
-  });
+  expect(result).toMatchObject({ verified: false, status: 'retired', retired: true,
+    probeRecorded: false, probeTestStatus: 'not_tested', credentialRead: false, providerRequestMade: false });
+  expect(h.config).not.toHaveBeenCalled();
+  expect(h.update).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('retains the explicit historical receipt writer without changing the encrypted value', async () => {
+  expect(await recordOpenHandsProbeResult({ verified: true, status: 'read_authorization_verified' }))
+    .toEqual({ recorded: true, testStatus: 'ok' });
   expect(h.update).toHaveBeenCalledOnce();
-  const [values] = h.update.mock.calls[0];
-  expect(values.test_status).toBe('ok');
-  expect(typeof values.last_tested).toBe('string');
+  expect(h.update.mock.calls[0][0]).toEqual({ test_status: 'ok', last_tested: expect.any(String) });
   expect(h.eq).toHaveBeenCalledWith('key', 'OPENHANDS_API_KEY');
-  expect(JSON.stringify(result)).not.toContain('private-fixture-key');
+  expect(fetch).not.toHaveBeenCalled();
 });
 
-it('records a failed probe as test_status error without masking the probe', async () => {
-  vi.mocked(fetch).mockResolvedValueOnce(new Response('private upstream', { status: 401 }));
-  const result = await probeAndRecordOpenHandsReadiness();
-  expect(result).toMatchObject({ verified: false, status: 'authorization_failed', probeRecorded: true, probeTestStatus: 'error' });
-  expect(h.update.mock.calls[0][0].test_status).toBe('error');
-});
-
-it('reports probeRecorded false when the recording write fails, probe result intact', async () => {
+it('explicit historical receipt failures remain visible', async () => {
   h.eq.mockResolvedValueOnce({ error: { message: 'db down' } });
-  const result = await probeAndRecordOpenHandsReadiness();
-  expect(result).toMatchObject({ verified: true, probeRecorded: false, probeTestStatus: 'ok' });
+  expect(await recordOpenHandsProbeResult({ verified: false, status: 'authorization_failed' }))
+    .toEqual({ recorded: false, testStatus: 'error' });
+  expect(fetch).not.toHaveBeenCalled();
 });

@@ -1,23 +1,26 @@
 name: Start parallel course workers in second region
 on:
-  push:
-    branches: [main]
-    paths: ['scripts/gcp/start-parallel-course-region.mjs', '.github/workflows/start-parallel-course-region.yml']
+  pull_request:
+    paths: ['scripts/gcp/start-parallel-course-region*', '.github/workflows/start-parallel-course-region.yml']
   workflow_dispatch:
 permissions:
   contents: read
-  actions: write
-  id-token: write
 jobs:
-  dispatch:
-    if: github.event_name == 'push'
+  verify:
     runs-on: ubuntu-24.04
     steps:
-      - env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/start-parallel-course-region.yml/dispatches" -f ref=main
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/start-parallel-course-region.test.mjs
   start:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     environment: production
     timeout-minutes: 15
     concurrency:

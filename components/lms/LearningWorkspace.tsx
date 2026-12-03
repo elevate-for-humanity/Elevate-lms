@@ -22,6 +22,7 @@ export default function LearningWorkspace({
   initialView = 'split',
   activityFragment,
   completionFragment,
+  workbookFragment,
   videoFirst = false,
 }: {
   instructions: ReactNode;
@@ -31,6 +32,7 @@ export default function LearningWorkspace({
   initialView?: 'split' | 'instructions' | 'preview';
   activityFragment?: string;
   completionFragment?: string;
+  workbookFragment?: string;
   videoFirst?: boolean;
 }) {
   const id = useId();
@@ -39,7 +41,7 @@ export default function LearningWorkspace({
   useEffect(() => {
     const reveal = () => {
       const fragment = window.location.hash.slice(1);
-      if (fragment && (fragment === activityFragment || fragment === completionFragment)) {
+      if (fragment && (fragment === activityFragment || fragment === completionFragment || fragment === workbookFragment)) {
         setView('instructions');
         if (fragment === completionFragment) setExpanded(false);
       }
@@ -47,13 +49,13 @@ export default function LearningWorkspace({
     reveal();
     window.addEventListener('hashchange', reveal);
     return () => window.removeEventListener('hashchange', reveal);
-  }, [activityFragment, completionFragment]);
+  }, [activityFragment, completionFragment, workbookFragment]);
   useEffect(() => {
     const fragment = window.location.hash.slice(1);
-    if (view === 'instructions' && fragment && (fragment === activityFragment || fragment === completionFragment)) {
+    if (view === 'instructions' && fragment && (fragment === activityFragment || fragment === completionFragment || fragment === workbookFragment)) {
       document.getElementById(fragment)?.scrollIntoView?.({ block: 'start' });
     }
-  }, [activityFragment, completionFragment, view]);
+  }, [activityFragment, completionFragment, view, workbookFragment]);
   useEffect(() => {
     if (!expanded) return;
     const close = (event: KeyboardEvent) => {

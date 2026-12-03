@@ -60,15 +60,6 @@ export default async function FullOnboardingFormsPage() {
         {ndaSigned && <p className="font-semibold">Your signature for this NDA is recorded.</p>}
         {hasPublishedPacket && packet && revisionId && !ndaSigned && context.mode === 'holder' && (
           <div id="sign-cna-nda" className="scroll-mt-24 space-y-3">
-            <div aria-labelledby="cna-nda-signing-steps" className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-              <h3 id="cna-nda-signing-steps" className="font-bold">How to sign the CNA NDA</h3>
-              <ol className="mt-2 list-decimal space-y-1 pl-5">
-                <li>Review the agreement, then enter your full legal name in the form below.</li>
-                <li>Select <strong>Type signature</strong> and type your name again in the signature field.</li>
-                <li>Check the box to consent to signing electronically.</li>
-                <li>Select <strong>Sign the CNA NDA</strong>. The button stays gray until the required fields and consent are complete.</li>
-              </ol>
-            </div>
             <DocumentSignatureBlock agreementType="nda" agreementVersion={achieveDocumentVersion('nda', packet.digest, revisionId)}
               requireTypedOrDrawn buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/agreements" />
           </div>

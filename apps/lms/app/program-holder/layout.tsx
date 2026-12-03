@@ -37,13 +37,21 @@ export default async function ProgramHolderPortalLayout({
         .eq('id', context.holderId)
         .maybeSingle()
     : { data: null };
-  const licenseDb = await requireAdminClient();
-  const teaching =
-    context.mode === 'holder' &&
-    (await canSignInstructorCurriculumLicense(licenseDb, context.profile.id, context.profile.role));
-  const license = teaching
-    ? await getInstructorCurriculumLicenseStatus(licenseDb, context.profile.id)
-    : null;
+  let license: Awaited<ReturnType<typeof getInstructorCurriculumLicenseStatus>> | null = null;
+  let licenseUnavailable = false;
+  if (context.mode === 'holder') {
+    try {
+      const licenseDb = await requireAdminClient();
+      if (await canSignInstructorCurriculumLicense(licenseDb, context.profile.id, context.profile.role)) {
+        license = await getInstructorCurriculumLicenseStatus(licenseDb, context.profile.id);
+      }
+    } catch {
+      // A notification lookup must not take down the partner workspace.
+      licenseUnavailable = true;
+    }
+  }
+  const needsSignature = license && ['unsigned', 'no_license', 'revoked'].includes(license.reason);
+  const needsSupport = licenseUnavailable || (license && !license.authorized && !needsSignature);
   return (
     <PlatformShell
       recruitingEnabled={hasRecruitingAssignment(assignment.data?.features)}
@@ -65,7 +73,7 @@ export default async function ProgramHolderPortalLayout({
             Start here: PARIS onboarding, forms and signatures
           </Link>
         </nav>
-        {license && !license.authorized && (
+        {needsSignature && (
           <section
             role="alert"
             className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-400 bg-amber-50 p-4"
@@ -83,6 +91,7 @@ export default async function ProgramHolderPortalLayout({
             </Link>
           </section>
         )}
+        {needsSupport && <p role="status" className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-300 bg-amber-50 p-4">Curriculum access could not be confirmed. Your saved signatures are preserved. Reload to retry; contact Elevate if this continues.</p>}
         {children}
       </div>
     </PlatformShell>

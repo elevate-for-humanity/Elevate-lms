@@ -168,6 +168,19 @@ describe('instructor license gate on the HVAC course page', () => {
     };
   }
 
+  it('opens HVAC for a licensed program holder with an active teaching assignment and no learner enrollment', async () => {
+    seedLicensedInstructor();
+    state.profile!.role = 'program_holder';
+    state.courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
+    state.assignment!.course_id = state.courseId;
+    const course = await HvacCoursePage();
+    expect(course.props.courseId).toBe(state.courseId);
+    expect(course.props.instructorLicenseRef).toBe('ELV-INST-TEST1234');
+    state.assignment!.active = false;
+    const denied = await HvacCoursePage();
+    expect(denied.props.reason).toBe('not_instructor');
+  });
+
   it('opens the course for a licensed, assigned instructor with no learner enrollment', async () => {
     seedLicensedInstructor();
     const course = await HvacCoursePage();

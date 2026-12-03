@@ -1,4 +1,5 @@
-import { PrintDocumentControl } from '@/components/program-holder/PrintDocumentControl';
+import { ProgramHolderHandbookSignature } from '@/components/program-holder/ProgramHolderHandbookSignature';
+import { ACHIEVE_HOLDER_ID } from '@/lib/program-holder/achieve-holder';
 import { PartnerStandards } from '@/components/program-holder/PartnerStandards';
 import Link from 'next/link';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
@@ -10,7 +11,13 @@ export const metadata = {
 };
 
 export default async function ProgramHolderHandbookPage() {
-  await requireProgramHolder({ allowPendingApproval: true });
+  const context = await requireProgramHolder({ allowPendingApproval: true });
+  const signingState = context.mode === 'holder'
+    ? await context.db.from('program_holder_acknowledgements').select('acknowledged_at')
+        .eq('user_id', context.user.id).eq('document_type', 'handbook_signature_v1')
+        .order('acknowledged_at', { ascending: false }).limit(1).maybeSingle()
+    : null;
+  const isAchieve = context.mode !== 'admin' && context.holderId === ACHIEVE_HOLDER_ID;
   const sections = [
     [
       'Assigned applicants',
@@ -69,13 +76,18 @@ export default async function ProgramHolderHandbookPage() {
         </Link>
         <div className="mt-5 rounded-3xl bg-slate-950 p-6 text-white sm:p-9">
           <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-300">
-            Required reading
+            Required reading and signature
           </p>
-          <h1 className="mt-2 text-3xl font-black">Program Holder Handbook</h1><PrintDocumentControl />
+          <h1 className="mt-2 text-3xl font-black">Program Holder Handbook</h1>
           <p className="mt-3 max-w-2xl text-slate-300">
             Operational guidelines for authorized Program Holders delivering Elevate for Humanity
             workforce training.
           </p>
+          {context.mode === 'holder' && !signingState?.error && (
+            <a href="#sign-handbook" className="mt-3 inline-flex min-h-11 items-center font-bold text-blue-200 underline">
+              {signingState?.data?.acknowledged_at ? 'View signature status' : 'Jump to electronic signature'}
+            </a>
+          )}
         </div>
         <div className="mt-6"><PartnerStandards /></div>
         <div className="mt-6 grid gap-4">
@@ -92,7 +104,7 @@ export default async function ProgramHolderHandbookPage() {
             </section>
           ))}
         </div>
-        <section className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5">
+        {!isAchieve && <section className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5">
           <h2 className="font-black text-amber-950">Non-compete and non-solicitation</h2>
           <p className="mt-2 text-sm leading-6 text-amber-900">
             The Program Holder agrees not to use Elevate confidential information, student
@@ -108,7 +120,12 @@ export default async function ProgramHolderHandbookPage() {
             The signed acknowledgement records the version reviewed, signer, timestamp, IP address,
             and user agent.
           </p>
-        </section>
+        </section>}
+        {context.mode === 'holder' ? signingState?.error ? (
+          <p role="alert" className="mt-6 rounded-xl bg-amber-50 p-4">Signature status could not load. Reload this page to retry.</p>
+        ) : <ProgramHolderHandbookSignature existingSignedAt={signingState?.data?.acknowledged_at ?? null} /> : (
+          <p className="mt-6 rounded-xl bg-blue-50 p-4">This view is read only. Sign from your own Program Holder account.</p>
+        )}
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/program-holder/inbox" className="rounded-xl border border-blue-300 bg-white px-5 py-3 text-sm font-black text-blue-800">Contact Elevate via Office Mail</Link>
           <Link href="/program-holder/meetings" className="rounded-xl border border-blue-300 bg-white px-5 py-3 text-sm font-black text-blue-800">Open calendar</Link>
@@ -116,16 +133,16 @@ export default async function ProgramHolderHandbookPage() {
             href="/program-holder/documents"
             className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white"
           >
-            Return to sign acknowledgements
+            Return to documents and signatures
           </Link>
-          <a
+          {isAchieve ? <Link className="rounded-xl border px-5 py-3 text-sm font-bold" href="/program-holder/agreements">Review your CNA agreements</Link> : <a
             href="https://www.elevateforhumanity.org/legal/program-host-agreement"
             target="_blank"
             rel="noreferrer"
             className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-black text-slate-900"
           >
             Read full Program Holder Agreement
-          </a>
+          </a>}
         </div>
       </div>
     </main>

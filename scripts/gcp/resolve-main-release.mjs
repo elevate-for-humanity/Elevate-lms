@@ -30,9 +30,10 @@ export function hasPendingSuccessor(inventory, sha) {
 export function run(env = process.env, execute = execFileSync) {
   const repository = env.GITHUB_REPOSITORY;
   const workflow = env.RELEASE_WORKFLOW;
+  const controller = workflow === 'release-approved-google-web.yml';
   if (
     repository !== 'elevate-for-humanity/Elevate-lms' ||
-    !['deploy-google-lms-trigger.yml', 'deploy-google-store-runtime.yml'].includes(workflow)
+    !controller && !['deploy-google-lms-trigger.yml', 'deploy-google-store-runtime.yml'].includes(workflow)
   ) {
     throw new Error('Unsupported release handoff');
   }
@@ -64,8 +65,7 @@ export function run(env = process.env, execute = execFileSync) {
         `repos/${repository}/actions/workflows/${workflow}/dispatches`,
         '-f',
         'ref=main',
-        '-f',
-        `inputs[requested_sha]=${result.successor}`,
+        ...(controller ? [] : ['-f', `inputs[requested_sha]=${result.successor}`]),
       ]);
     console.log(
       `Superseded release handed off to main ${result.successor}; this run will not deploy.`,

@@ -67,6 +67,7 @@ on:
       - '.github/workflows/deploy-google-marketing-trigger.yml'
       - 'scripts/gcp/prune-web-release-requests.*'
       - '.deploy-google-marketing'
+      - 'scripts/gcp/resolve-main-release*'
   workflow_dispatch:
 
 permissions:
@@ -393,7 +394,16 @@ jobs:
           # image updates alone preserve a previously pinned traffic target.
           REVISION="elevate-marketing-migration-$SUFFIX"
           CANDIDATE_REVISION="$REVISION" node scripts/gcp/wait-ready-public-revision.mjs
-          CANDIDATE_REVISION="$REVISION" IMAGE_SHA="$GITHUB_SHA" node scripts/gcp/activate-tested-public-revision.mjs
+          ACTIVATION_LOG="$(mktemp)"
+          trap 'rm -f "$ACTIVATION_LOG"' EXIT
+          if ! CANDIDATE_REVISION="$REVISION" IMAGE_SHA="$GITHUB_SHA" node scripts/gcp/activate-tested-public-revision.mjs 2>&1 | tee "$ACTIVATION_LOG"; then
+            if grep -Fxq 'Error: SCHEMA_RELEASE_MAIN_CHANGED' "$ACTIVATION_LOG"; then
+              # A newer commit needs its own CI and schema receipt, even if its
+              # changed paths do not start a standalone Marketing release.
+              RELEASE_WORKFLOW=release-approved-google-web.yml node scripts/gcp/resolve-main-release.mjs
+            fi
+            exit 1
+          fi
 
       - name: Collect exact failed revision diagnostics
         if: ${{ failure() && steps.deploy.outcome == 'failure' }}

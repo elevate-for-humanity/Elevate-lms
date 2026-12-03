@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { canReadQwikStudyCode, loadQwikStudyCode } from '@/lib/learner/qwik-study-access';
 import HvacStartHere from '@/components/learner/HvacStartHere';
+import { HVAC_PRACTICE_PASS, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 
 const enrollment = {
   user_id: 'student-one', student_id: 'student-one', program_id: 'hvac-program',
@@ -37,6 +38,20 @@ describe('QwikStudy shared download access', () => {
     expect(html).toContain('https://ww2.epatest.com/software/');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('requires Windows');
+  });
+  it('leads with the real course, workbook, study guide, and practice links', () => {
+    const html = renderToStaticMarkup(<HvacStartHere />);
+    const essentials = html.split('<details')[0];
+    expect(essentials).toContain('href="/programs/hvac-technician/course"');
+    expect(essentials).toContain(`href="/workbooks/${HVAC_WORKBOOK_SLUG}"`);
+    expect(essentials).toContain('/programs/hvac-technician/study-guide');
+    expect(essentials).toContain('href="/programs/hvac-technician/practice"');
+    expect(essentials).toContain('Mark lesson complete');
+    expect(essentials).toContain(`${HVAC_PRACTICE_PASS}% or higher`);
+    expect(essentials).toContain('official certification exam is separate');
+    expect(essentials).not.toContain('https://ww2.epatest.com/software/');
+    expect(html).toContain('Optional: QwikStudy external study materials');
+    expect(html).toContain('Onboarding, documents, email, and hands-on attendance');
   });
   it('does not invent a code if access is missing', () => {
     const html = renderToStaticMarkup(<HvacStartHere />);

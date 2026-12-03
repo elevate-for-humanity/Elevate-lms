@@ -59,6 +59,11 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
   const filtered = await readRuns('?event=workflow_dispatch&branch=main&per_page=100');
   const recent = await readRuns('?branch=main&per_page=100');
   const unfiltered = await readRuns('?per_page=100');
+  const [filtered, recent, unfiltered] = await Promise.all([
+    readRuns('?event=workflow_dispatch&branch=main&per_page=100'),
+    readRuns('?branch=main&per_page=100'),
+    readRuns('?per_page=100'),
+  ]);
   const runs = [...new Map([...filtered, ...recent, ...unfiltered].map(run => [run.id, run])).values()];
   const current = runs.find(r => String(r.id) === String(runId));
   if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);

@@ -12,7 +12,7 @@ export function EnrollmentFunnel({ data }: {data: AdminDashboardData}) {
   const steps = [
     {label:'Pending applications', value:count('Pending Applications'), href:APPLICATION_REVIEW_URL},
     {label:'Enrollment records', value:data.enrollmentSummary?.available ? data.enrollmentSummary.totalRecords.toLocaleString() : 'Unavailable', href:'/enrollments'},
-    {label:'Active enrollments', value:count('Active Enrollments'), href:'/students?status=active'},
+    {label:'Active students', value:count('Active Students'), href:'/students?status=active'},
     {label:'Certificates issued', value:count('Certificates Issued'), href:'/certificates'},
   ];
   return <section className="overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Enrollment snapshot">

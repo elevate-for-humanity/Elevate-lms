@@ -47,8 +47,12 @@ async function verify() {
   const sitemaps = await Promise.allSettled(endpoints.map(async (endpoint) => {
     const paths = await readSitemap(endpoint);
     const missing = [...expected, hostShops].filter((path) => !paths.has(path));
-    const unexpected = [...programPaths.filter((path) => !expected.includes(path)), '/host-shops']
-      .filter((path) => paths.has(path));
+    const disallowed = new Set([
+      ...programPaths.filter((path) => !expected.includes(path)),
+      `/programs/${knownDraft}`,
+      '/host-shops',
+    ]);
+    const unexpected = [...disallowed].filter((path) => paths.has(path));
     assert.ok(
       missing.length === 0 && unexpected.length === 0,
       `${endpoint}: missing [${missing.join(', ')}]; unexpected [${unexpected.join(', ')}]`,

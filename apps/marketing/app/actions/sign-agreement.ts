@@ -19,12 +19,11 @@ import {
 import { paymentAddendum } from '@/lib/program-holder/payment-addendum';
 import {
   INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE,
-  INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES,
-  getCurrentInstructorCurriculumAgreement,
   issueInstructorCurriculumLicense,
   canSignInstructorCurriculumLicense,
   logInstructorLicenseEvent,
 } from '@/lib/legal/instructorCurriculumLicense';
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 
 export async function signAgreement(data: {
   agreementType: string;
@@ -58,20 +57,14 @@ export async function signAgreement(data: {
   if (signingCurriculumIp && !(await canSignInstructorCurriculumLicense(await requireAdminClient(), user.id, profile?.role || ''))) {
     return { success: false, error: 'Only instructors can sign the instructor license agreement.' };
   }
-  let curriculumIpCurrent: { version: string; hash: string | null } | null = null;
-  if (signingCurriculumIp) {
-    const adminDb = await requireAdminClient();
-    curriculumIpCurrent = await getCurrentInstructorCurriculumAgreement(adminDb);
-    const expectedHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[curriculumIpCurrent.version];
-    if (!expectedHash) {
-      return { success: false, error: 'The instructor license agreement is not published in this release.' };
-    }
-    if (data.agreementVersion !== curriculumIpCurrent.version) {
-      return { success: false, error: 'The agreement changed. Reload and review the current terms before signing.' };
-    }
-    if (curriculumIpCurrent.hash && curriculumIpCurrent.hash !== expectedHash) {
-      return { success: false, error: 'The agreement text changed under its version. Reload and review the current terms before signing.' };
-    }
+  const curriculumIpCurrent = signingCurriculumIp
+    ? await getApprovedInstructorCurriculumAgreement(await requireAdminClient())
+    : null;
+  if (signingCurriculumIp && !curriculumIpCurrent) {
+    return { success: false, error: 'The approved instructor license agreement is not available to sign.' };
+  }
+  if (curriculumIpCurrent && data.agreementVersion !== curriculumIpCurrent.version) {
+    return { success: false, error: 'The agreement changed. Reload and review the current terms before signing.' };
   }
   let signingPaymentAddendum = false;
   let holderId: string | undefined;
@@ -131,7 +124,7 @@ export async function signAgreement(data: {
   const signerName = String(data.typedName || profile?.full_name || user.email).trim();
 
   const result = await recordAgreementAcceptance({
-    supabase: achieveSignature ? await requireAdminClient() : supabase,
+    supabase: achieveSignature || signingCurriculumIp ? await requireAdminClient() : supabase,
     userId: user.id,
     userEmail: user.email,
     userRole: String(profile?.role || 'student'),
@@ -157,7 +150,7 @@ export async function signAgreement(data: {
 
   if (signingCurriculumIp && curriculumIpCurrent) {
     const adminDb = await requireAdminClient();
-    const expectedHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[curriculumIpCurrent.version];
+    const expectedHash = curriculumIpCurrent.hash;
     const { data: assignments } = await adminDb
       .from('instructor_assignments')
       .select('course_id,program_id')

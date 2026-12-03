@@ -56,7 +56,7 @@ jobs:
               body: `BUSINESS DRAFT BOOTSTRAP STARTED\n\nExact checked-out main SHA: ${process.env.TESTED_SHA}`,
             });
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
 

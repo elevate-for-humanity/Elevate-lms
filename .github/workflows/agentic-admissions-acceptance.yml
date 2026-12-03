@@ -60,7 +60,7 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
             -d "{\"state\":\"pending\",\"context\":\"Agentic Admissions Acceptance\",\"description\":\"Validating PARIS admissions authority, Marketing/LMS types and production builds\",\"target_url\":\"${RUN_URL}\"}" >/dev/null
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
 

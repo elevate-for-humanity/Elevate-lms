@@ -48,7 +48,7 @@ test('deposit and regular fulfillment share one welcome key and correct dashboar
   if(apprentice)await queueApprenticeshipWelcome(f.db,{enrollmentId:'e',email:'ignored@example.invalid',name:'Ignored',programName:'Ignored'});
   await queuePaidProgramWelcome(f.db,'e');
   assert.equal(f.rows.size,1);
-  assert.equal([...f.rows.values()][0].template_data.dashboard_url,'https://app.elevateforhumanity.org/'+(apprentice?'apprentice':'learner/dashboard'));
+  assert.equal([...f.rows.values()][0].template_data.dashboard_url,'https://app.elevateforhumanity.org/'+(apprentice?'apprentice':'lms/dashboard'));
   assert.deepEqual(f.writes[0].options,{onConflict:'notification_key',ignoreDuplicates:true});
  }
 });

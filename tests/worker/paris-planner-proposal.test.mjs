@@ -204,3 +204,29 @@ test('a still-blocked edit answers with the actual current text, not a bare NOT_
   assert.match(engineer, /ACTUAL CURRENT TEXT of /);
   assert.match(engineer, /correctiveSourceSpan\(current\.content, normalizeEscapedProposal\(action\.old\)\)/);
 });
+
+test('corrective span recovers actual text when the longest proposed line is stale', () => {
+  const stale = CORRECT_BLOCK.replace(
+    'export async function processClaimedVideoJob(job: VideoJob): Promise<void> {',
+    'export async function processClaimedVideoJob(job: VideoJob, inventedOptions: NeverExisted): Promise<void> {');
+  assert.equal(applyExactRepairEdit(FILE_TAIL, stale, 'x').reason, 'SOURCE_BLOCK_NOT_FOUND');
+  assert.equal(applyAnchoredRepairEdit(FILE_TAIL, stale, 'x').reason, 'SOURCE_BLOCK_NOT_FOUND');
+  const span = correctiveSourceSpan(FILE_TAIL, stale);
+  assert.ok(span);
+  assert.ok(span.text.includes('export async function processClaimedVideoJob(job: VideoJob): Promise<void> {'));
+  assert.equal(span.text.includes('inventedOptions'), false);
+});
+
+test('corrective span skips absent lines but still refuses an ambiguous present anchor', () => {
+  const source = 'first();\n  processCurrentEnrollment();\nsecond();\n  processCurrentEnrollment();\n';
+  const proposal = 'an invented much longer line with no matching source whatsoever\nprocessCurrentEnrollment();\nfirst();';
+  assert.equal(correctiveSourceSpan(source, proposal), null);
+});
+
+test('corrective span preserves actual bytes and line offsets with a stale longest line', () => {
+  const source = 'before();\r\n  resolveCourse();\r\nafter();\r\n';
+  const proposal = 'a longer line that the planner incorrectly reconstructed\nresolveCourse();';
+  assert.deepEqual(correctiveSourceSpan(source, proposal), {
+    anchorLine: 2, fromLine: 1, toLine: 4, text: source,
+  });
+});

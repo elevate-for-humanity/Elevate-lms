@@ -23,6 +23,22 @@ test('live acceptance names the exact missing GitHub secret', () => {
  assert.throws(() => requirePortalIdentities(env), /E2E_FIXTURES_MISSING:PRODUCTION_E2E_EMPLOYER_PASSWORD$/);
 });
 
+test('focused production employer refuses an address assigned to another configured role', () => {
+ const env = {
+   EMPLOYER_ONLY: 'true',
+   PORTAL_E2E_SECRET_SCOPE: 'production',
+   NEXT_PUBLIC_SUPABASE_URL: 'https://cuxzzpsyufcewtmicszk.supabase.co',
+   E2E_EMPLOYER_EMAIL: 'employer@qa.invalid',
+   E2E_EMPLOYER_PASSWORD: 'fixture',
+   E2E_ADMIN_EMAIL: ' EMPLOYER@qa.invalid ',
+ };
+ assert.throws(() => requirePortalIdentities(env), /^Error: PRODUCTION_E2E_ROLE_IDENTITIES_MUST_BE_DISTINCT$/);
+ assert.deepEqual(
+   requirePortalIdentities({...env, E2E_ADMIN_EMAIL: 'other@qa.invalid', E2E_STAFF_EMAIL: 'other@qa.invalid'}),
+   {roles:1,credentialsComplete:true},
+ );
+});
+
 test('live acceptance requires its own database and distinct role accounts', () => {
  const env = {
    PORTAL_E2E_SECRET_SCOPE: 'production',

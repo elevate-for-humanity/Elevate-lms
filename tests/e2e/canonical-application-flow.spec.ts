@@ -117,4 +117,48 @@ test.describe('Canonical application flow', () => {
     const tracking = await request.get('/apply/track', { failOnStatusCode: false });
     expect(tracking.status()).not.toBe(404);
   });
+
+  // Exercise the real entry routes, not just the links on the program pages.
+  // No application is submitted and no checkout provider is called.
+  for (const [slug, title] of [
+    ['barber-apprenticeship', /barber/i],
+    ['cosmetology-apprenticeship', /cosmetology/i],
+    ['esthetician-apprenticeship', /esthetician/i],
+    ['nail-technician-apprenticeship', /nail/i],
+  ] as const) {
+    test(`${slug} intake becomes interactive`, async ({ page }) => {
+      await page.goto(`/apply/student?program=${slug}&intent=inquiry`);
+      await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 50_000 });
+      await expect(page.getByText('Preparing PARIS…', { exact: true })).toHaveCount(0);
+    });
+
+    test(`${slug} installment entry becomes interactive`, async ({ page }) => {
+      await page.goto(`/enroll/${slug}?payment_plan=installments&funding=self_pay`);
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole('radio', { name: /Deposit \+ payment plan/i })).toBeChecked();
+      await expect(page.getByRole('button', { name: 'Continue to Secure Payment' })).toBeVisible();
+      await expect(page.getByText('Loading program details...', { exact: true })).toHaveCount(0);
+    });
+  }
+
+  test('enrollment metadata failure is recoverable without starting checkout', async ({ page }) => {
+    const slug = 'nail-technician-apprenticeship';
+    const pattern = '**/api/enroll/program/' + slug;
+    await page.route(pattern, route => route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } }));
+    await page.goto(`/enroll/${slug}?payment_plan=installments`);
+    await expect(page.getByRole('heading', { name: 'Program details unavailable' })).toBeVisible();
+    await page.unroute(pattern);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /nail/i })).toBeVisible({ timeout: 20_000 });
+  });
+
+  test('unavailable PARIS session offers standard intake recovery', async ({ page }) => {
+    await page.route('**/api/paris/application-interview', route => route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } }));
+    await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry');
+    const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');
+    await fallback.click();
+    await expect(page.getByRole('textbox', { name: 'First Name', exact: true })).toBeVisible();
+  });
 });

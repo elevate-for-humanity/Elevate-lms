@@ -2,6 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { learnerPaperworkQuery } from '../../scripts/supabase/reviewed-stabilization-migrations.mjs';
 
 const original = readFileSync(
   'supabase/migrations/20261025134303_repair_onboarding_document_table_reference.sql',
@@ -438,5 +439,45 @@ describe('beauty enrollment paperwork in PostgreSQL', () => {
     ]);
     expect((await db.query(`SELECT public.is_unrelated_learner_enrollment_document(
       'medical-assistant', 'drug_screen') AS retired`)).rows[0]).toEqual({ retired: false });
+  });
+});
+
+
+describe('reviewed learner paperwork release readback in PostgreSQL', () => {
+  async function readback() {
+    return (await db.query(learnerPaperworkQuery)).rows[0].learner_paperwork_state;
+  }
+  it('accepts the exact installed migration', async () => {
+    await db.exec(paperworkRepair);
+    expect(await readback()).toEqual({
+      learner_document_guard_enabled: true, learner_document_guard_matches: true,
+      learner_document_classifier_matches: true, learner_document_verifier_matches: true,
+    });
+  });
+  it('detects a no-op guard even when the enabled trigger keeps its name', async () => {
+    await db.exec(paperworkRepair);
+    await db.exec(`CREATE OR REPLACE FUNCTION public.retire_unrelated_learner_enrollment_document()
+      RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$`);
+    expect(await readback()).toMatchObject({learner_document_guard_enabled:true,learner_document_guard_matches:false});
+  });
+  it('detects a classifier that stops retiring irrelevant requirements', async () => {
+    await db.exec(paperworkRepair);
+    await db.exec(`CREATE OR REPLACE FUNCTION public.is_unrelated_learner_enrollment_document(enrollment_program text,document_type text)
+      RETURNS boolean LANGUAGE sql AS $$ SELECT false $$`);
+    expect(await readback()).toMatchObject({learner_document_classifier_matches:false});
+  });
+  it.each([
+    ['AFTER INSERT OR UPDATE', ''],
+    ['BEFORE INSERT', ''],
+    ['BEFORE UPDATE', ''],
+    ['BEFORE INSERT OR UPDATE OF status', ''],
+    ['BEFORE INSERT OR UPDATE OF enrollment_id, requirement_type, status', "WHEN (NEW.status = 'never')"],
+  ])('rejects drifted trigger events, timing, columns or conditions: %s', async (events, condition) => {
+    await db.exec(paperworkRepair);
+    await db.exec(`DROP TRIGGER retire_unrelated_learner_enrollment_document ON public.enrollment_requirements;
+      CREATE TRIGGER retire_unrelated_learner_enrollment_document ${events} ON public.enrollment_requirements
+      FOR EACH ROW ${condition}
+      EXECUTE FUNCTION public.retire_unrelated_learner_enrollment_document()`);
+    expect(await readback()).toMatchObject({learner_document_guard_enabled:false});
   });
 });

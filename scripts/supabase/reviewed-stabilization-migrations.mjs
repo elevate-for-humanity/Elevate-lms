@@ -41,12 +41,25 @@ export const stateQuery = `select jsonb_build_object(
   'barber_discrepancy',(select count(*) from public.programs where id='5ff21fcb-1968-41fd-99d3-37d69a31bd5c' and slug='barber-apprenticeship'
     and price=4980 and tuition=4980 and total_cost=0 and is_free=false and published=true and is_active=true)
 ) as reviewed_release_state`;
-const learnerPaperworkQuery = `select jsonb_build_object(
+export const learnerPaperworkQuery = `select jsonb_build_object(
   'learner_document_guard_enabled',exists (
     select 1 from pg_trigger where tgrelid=to_regclass('public.enrollment_requirements')
       and not tgisinternal and tgenabled='O'
       and tgfoid=to_regprocedure('public.retire_unrelated_learner_enrollment_document()')
       and tgname='retire_unrelated_learner_enrollment_document'
+      and tgtype=23 and tgnargs=0 and tgqual is null
+      and ARRAY(select unnest(tgattr) order by 1)=ARRAY(
+        select attnum from pg_attribute where attrelid=to_regclass('public.enrollment_requirements')
+          and attname in ('enrollment_id','requirement_type','status') and not attisdropped order by attnum
+      )
+  ),
+  'learner_document_guard_matches',(
+    select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='40c9eca9a3f79a82304a529e875af4d406f98805ccf3886aebb299e1a910549c'
+    from pg_proc where oid=to_regprocedure('public.retire_unrelated_learner_enrollment_document()')
+  ),
+  'learner_document_classifier_matches',(
+    select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='0f3d1c809d1b07ee2c4ad31d482ce10d4cdc03fcfdde473d230e2923b1097e19'
+    from pg_proc where oid=to_regprocedure('public.is_unrelated_learner_enrollment_document(text,text)')
   ),
   'learner_document_verifier_matches',(
     select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='8bb71a54ccde1bd1a0ded77a0042aa7a9911082d9cbd2cd68c29116c3b696960'
@@ -259,6 +272,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       validateReviewedSchema(rows[0].reviewed_release_state,coverage[0]?.missing_publication_snapshots);
       const [paperwork] = await query(learnerPaperworkQuery);
       if (paperwork?.learner_paperwork_state?.learner_document_guard_enabled !== true ||
+          paperwork?.learner_paperwork_state?.learner_document_guard_matches !== true ||
+          paperwork?.learner_paperwork_state?.learner_document_classifier_matches !== true ||
           paperwork?.learner_paperwork_state?.learner_document_verifier_matches !== true) {
         throw Error('REVIEWED_MIGRATION_LEARNER_PAPERWORK_READBACK_FAILED');
       }

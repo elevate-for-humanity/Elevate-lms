@@ -84,3 +84,24 @@ test('large workflow inventories are projected by gh before stdout buffering', a
     assert.equal(readFileSync(join(dir, 'output'), 'utf8'), 'ready=false\n');
   } finally { rmSync(dir, {recursive:true,force:true}); }
 });
+
+test('superseded Marketing activation requests the schema controller without unsupported inputs', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'schema-release-handoff-'));
+  const dispatches = [];
+  try {
+    run({ GITHUB_REPOSITORY: 'elevate-for-humanity/Elevate-lms',
+      RELEASE_WORKFLOW: 'release-approved-google-web.yml', GITHUB_REF: 'refs/heads/main',
+      GITHUB_SHA: current, GITHUB_OUTPUT: join(dir, 'output') }, (_command, args) => {
+      if (args.includes('.object.sha')) return latest;
+      if (args.some(value => value.includes('/runs?'))) return '{"workflow_runs":[]}';
+      dispatches.push(args);
+      return '';
+    });
+    assert.deepEqual(dispatches, [['api', '--method', 'POST',
+      'repos/elevate-for-humanity/Elevate-lms/actions/workflows/release-approved-google-web.yml/dispatches',
+      '-f', 'ref=main']]);
+  } finally { rmSync(dir, {recursive:true,force:true}); }
+});

@@ -29,12 +29,15 @@ vi.mock('@/lib/supabase/admin', () => ({
   requireAdminClient: async () => ({
     from: (table: string) => {
       const filters: Array<[string, unknown]> = [];
+      let enrollmentUserId: string | null = null;
       const rows = () => {
         const source =
           table === 'apprentice_document_types'
             ? state.requirements
             : table === 'documents'
               ? state.documents
+              : table === 'program_enrollments'
+                ? [{ user_id: 'learner', status: 'active', funding_source: 'self_pay' }]
               : [
                   {
                     user_id: 'learner',
@@ -43,11 +46,20 @@ vi.mock('@/lib/supabase/admin', () => ({
                     accepted_at: '2026-11-01T12:00:00Z',
                   },
                 ];
-        return source.filter((row) => filters.every(([key, value]) => row[key] === value));
+        return source.filter((row) =>
+          filters.every(([key, value]) => row[key] === value) &&
+          (enrollmentUserId === null || row.user_id === enrollmentUserId || row.student_id === enrollmentUserId),
+        );
       };
       const query: any = {
         select: () => query,
         order: () => query,
+        or: (expression: string) => {
+          expect(table).toBe('program_enrollments');
+          expect(expression).toBe('user_id.eq.learner,student_id.eq.learner');
+          enrollmentUserId = 'learner';
+          return query;
+        },
         eq: (key: string, value: unknown) => {
           filters.push([key, value]);
           return query;

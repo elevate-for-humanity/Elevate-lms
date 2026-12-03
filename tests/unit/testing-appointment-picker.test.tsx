@@ -34,11 +34,12 @@ describe('testing appointment calendar', () => {
     render(<Picker quantity={2} />);
     expect(screen.getByRole('button', { name: 'Next available month' })).toBeDisabled();
   });
-  it('shows a calendar and clear empty state without fabricating availability', () => {
+  it('shows a clear empty state without fabricating calendar dates or availability', () => {
     render(<Picker appointments={[]} />);
     expect(screen.getByText(/No published appointments/)).toBeVisible();
     expect(screen.queryByLabelText('Appointment time')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button').every((button) => button.hasAttribute('disabled'))).toBe(true);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByLabelText('Selected slot')).toBeEmptyDOMElement();
   });
   it('shows loading without claiming there are no appointments', () => {
     render(<Picker appointments={[]} loading />);

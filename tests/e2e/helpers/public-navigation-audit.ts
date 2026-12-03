@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NAV_ITEMS } from '../../../lib/navigation';
+import { pauseVisibleSlideshows } from './pause-visible-slideshows';
 import { BEAUTY_TRADES } from '../../../lib/programs/beauty-trade-navigation';
 
 const origin = 'https://www.elevateforhumanity.org';
@@ -56,14 +57,7 @@ export function registerPublicNavigationAudit() {
       // Freeze visible slide shows before the scroll audit. Otherwise a
       // carousel swaps image nodes while Playwright is iterating nth() locators.
       // Do not suppress failed visible images or change application state.
-      const playingCarousels = page.locator('main button[aria-label="Pause slideshow"]');
-      const initialPlayingCount = await playingCarousels.count();
-      for (let i = 0; i < initialPlayingCount; i++) {
-        await playingCarousels.first().click();
-        // The locator intentionally re-resolves after React changes the
-        // clicked button's accessible name from Pause to Play.
-        await expect(playingCarousels).toHaveCount(initialPlayingCount - i - 1);
-      }
+      await pauseVisibleSlideshows(page);
       const imageSelector = await page.locator('main').count() ? 'main img' : 'body img';
       // Inactive gallery preload frames use aria-hidden=true and opacity:0.
       // Playwright isVisible() intentionally treats opacity:0 as visible, so

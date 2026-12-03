@@ -12,6 +12,7 @@ on:
       - 'scripts/qa/require-portal-e2e-identities.mjs'
       - 'scripts/gcp/production-acceptance.*'
       - 'scripts/gcp/verify-public-entry.*'
+      - 'scripts/gcp/verify-live-sitemaps.ts'
       - 'scripts/gcp/apprenticeship-payment-contract.*'
       - 'scripts/build-memory-policy.*'
       - 'scripts/check-build-memory-policy.mjs'
@@ -488,6 +489,10 @@ jobs:
           throw new Error('Public website failed exact-revision/homepage acceptance: '+last);
           NODE
           node scripts/gcp/verify-public-entry.mjs
+
+      - name: Verify both live XML sitemaps against the public database
+        timeout-minutes: 4
+        run: node --import tsx scripts/gcp/verify-live-sitemaps.ts
 
       - name: Verify live Supersonic entry and authenticated tax boundaries
         run: |

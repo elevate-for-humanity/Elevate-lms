@@ -75,11 +75,21 @@ test.describe('Authenticated live HVAC lesson media', () => {
     expect(initial.duration).toBeGreaterThan(1);
     expect(initial.source).toBe(true);
 
-    const expand = workspace.getByRole('button', { name: 'Full screen lesson' });
-    await expand.click();
-    await expect(workspace).toHaveAttribute('data-expanded', 'true');
+    const videoFirst = (await workspace.getAttribute('data-video-first')) === 'true';
+    const surface = workspace.locator('[data-lesson-video-surface]');
+    if (videoFirst) {
+      await expect(workspace).toHaveAttribute('data-view', 'preview');
+      await workspace.getByRole('button', { name: 'Open lesson video fullscreen', exact: true }).click();
+      await expect.poll(() => surface.evaluate((element) =>
+        document.fullscreenElement === element || element.getAttribute('data-expanded-player') === 'true',
+      )).toBe(true);
+    } else {
+      // The acceptance workflow can also target the previously deployed LMS revision.
+      await workspace.getByRole('button', { name: 'Full screen lesson', exact: true }).click();
+      await expect(workspace).toHaveAttribute('data-expanded', 'true');
+    }
     await expect(video).toBeVisible();
-    const frame = await workspace.boundingBox();
+    const frame = await (videoFirst ? surface : workspace).boundingBox();
     const viewport = page.viewportSize();
     expect(
       frame && viewport && Math.abs(frame.width - viewport.width) <= 2,
@@ -182,13 +192,24 @@ test.describe('Authenticated live HVAC lesson media', () => {
       contentType: 'image/png',
     });
 
-    await workspace.getByRole('button', { name: 'Exit full screen' }).click();
-    await expect(workspace).toHaveAttribute('data-expanded', 'false');
-    await workspace.getByRole('button', { name: 'Split view' }).click();
     const panels = workspace.locator(':scope > div:last-child > section');
     await expect(panels).toHaveCount(2);
-    await expect(panels.nth(0)).toBeVisible();
-    await expect(panels.nth(1)).toBeVisible();
+    if (videoFirst) {
+      await workspace.getByRole('button', { name: 'Exit lesson video fullscreen', exact: true }).click();
+      await expect.poll(() => surface.evaluate((element) =>
+        document.fullscreenElement === element || element.getAttribute('data-expanded-player') === 'true',
+      )).toBe(false);
+      await workspace.getByRole('button', { name: 'Workbook & lesson activities', exact: true }).click();
+      await expect(workspace).toHaveAttribute('data-view', 'instructions');
+      await expect(panels.nth(0)).toBeVisible();
+      await expect(panels.nth(1)).toBeHidden();
+    } else {
+      await workspace.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+      await expect(workspace).toHaveAttribute('data-expanded', 'false');
+      await workspace.getByRole('button', { name: 'Split view', exact: true }).click();
+      await expect(panels.nth(0)).toBeVisible();
+      await expect(panels.nth(1)).toBeVisible();
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(overflow, 'Lesson must not overflow the device width').toBeLessThanOrEqual(2);
     expect(errors, 'No unhandled browser exceptions during playback').toEqual([]);

@@ -1,5 +1,6 @@
 import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
 import { resolveSlug } from '@/lib/program-registry';
+import { isWithdrawnProgram } from '@/lib/programs/withdrawn-programs.mjs';
 import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
 export type PublicPageFact = { question: string; answer: string; href: string; link: string };
 export type PublicPageFacts = { title: string; imageProgram?: string; facts: PublicPageFact[] };
@@ -15,6 +16,11 @@ export function getPublicPageFacts(pathname: string): PublicPageFacts {
   const programPath = pathname.match(/^\/programs\/(?:(healthcare|healthcare-training)\/)?([^/]+)\/?$/);
   const programSlug = programPath?.[2];
   const applicationSlug = programSlug ? resolveSlug(programSlug) : undefined;
+  // The public spotlight is informational; do not append an admission CTA
+  // for a withdrawn program even if its slug still resolves in the registry.
+  if (isWithdrawnProgram(programSlug) || isWithdrawnProgram(applicationSlug)) {
+    return { title: '', facts: [] };
+  }
   const contract = programSlug ? getRegisteredProgramStandard(programSlug) : null;
   if (contract || /^\/apprenticeships(?:\/|$)/.test(pathname) || (programSlug?.endsWith('-apprenticeship') ?? false)) {
     const facts = contract ? [...apprenticeshipFacts.slice(0, 3), { question: 'What are the completion requirements for this occupation?', answer: `${contract.standard.occupationTitle} requires ${contract.completion.competencyCount} verified occupational competencies and ${contract.completion.requiredRtiHours} hours of related technical instruction, with supervised Host Shop practice. Work hours are training evidence, not a fixed graduation denominator. Apprenticeship completion and Indiana licensing requirements are separate steps.`, href: pathname, link: 'Review the complete occupation requirements' }] : apprenticeshipFacts;

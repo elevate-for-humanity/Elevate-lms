@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {load} from 'js-yaml';
-import {normalizeHomepageText, assertHomepageHostShopContract, assertBookkeepingVideoContract} from './homepage-content.mjs';
+import {normalizeHomepageText, assertHomepageHostShopContract, assertBookkeepingVideoContract, assertBookkeepingNavigationContract} from './homepage-content.mjs';
 
 test('approved bookkeeping video remains public with enrollment closed', () => {
  const html = '<main><h2>Meet Michael Hoover of Regions Bank</h2><iframe src="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l?utm_source=generator"></iframe><p>New enrollment for this offering is currently closed.</p><a href="https://app.elevateforhumanity.org/learner/dashboard">Open student dashboard</a></main>';
@@ -15,6 +15,17 @@ test('approved bookkeeping video remains public with enrollment closed', () => {
  const acceptance = jobs.deploy.steps.find(row => row.name === 'Verify public website serves exact commit and requested homepage').run;
  assert.ok(acceptance.includes('assertBookkeepingVideoContract(await spotlight.text())'));
  assert.ok(acceptance.includes("'/programs/bookkeeping/apply'"));
+ assert.ok(acceptance.includes("'/enroll/bookkeeping'"));
+ assert.ok(acceptance.includes('assertBookkeepingNavigationContract(html)'));
+ assert.throws(() => assertBookkeepingVideoContract(html + '<section><a href="/apply/student?program=bookkeeping">Apply for this program</a></section>'));
+ assert.throws(() => assertBookkeepingVideoContract(html + '<section><a href="/programs/bookkeeping/apply">Apply</a></section>'));
+ assert.doesNotThrow(() => assertBookkeepingVideoContract(html + '<nav><a href="/programs/bookkeeping">Bookkeeping &amp; Financial Literacy</a></nav>'));
+});
+test('approved informational navigation must actually render', () => {
+ const link = '<nav><a href="/programs/bookkeeping">Bookkeeping &amp; Financial Literacy</a></nav>';
+ assert.doesNotThrow(() => assertBookkeepingNavigationContract(link));
+ assert.throws(() => assertBookkeepingNavigationContract('<script>' + JSON.stringify(link) + '</script>'));
+ assert.throws(() => assertBookkeepingNavigationContract(link.replace('/programs/bookkeeping', '/programs/bookkeeping/apply')));
 });
 test('finds the business heading across responsive spans and soft hyphens',()=>{
  const html='<h3>Business &amp; <span class="sm:hidden">Entrepre&shy;neurship</span><span class="hidden sm:inline">Entrepreneurship</span></h3>';

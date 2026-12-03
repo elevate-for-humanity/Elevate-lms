@@ -43,7 +43,8 @@ export default function AdminNav({ userName = 'Admin', notifs = [], navSections 
   const section = NAV.find((item) => item.label === selectedSection) ?? currentSection ?? NAV[0];
   const visibleRoutes = new Set(NAV.flatMap((group) => group.items.map((item) => item.href)));
   const shortcuts = [
-    ['/dashboard', 'Dashboard'], ['/portals', 'All dashboards'],
+    ['/dashboard', 'Dashboard'], ['/program-holders', 'Program Holders'],
+    ['/portals', 'All dashboards'],
     ['/applications', 'Applications'], ['/students', 'Students'],
     ['/programs', 'Programs'], ['/documents/review', 'Documents'],
     ['/mou', 'Agreements'], ['/store', 'Store'],

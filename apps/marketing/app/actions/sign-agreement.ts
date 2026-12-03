@@ -22,6 +22,7 @@ import {
   INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES,
   getCurrentInstructorCurriculumAgreement,
   issueInstructorCurriculumLicense,
+  canSignInstructorCurriculumLicense,
   logInstructorLicenseEvent,
 } from '@/lib/legal/instructorCurriculumLicense';
 
@@ -54,7 +55,7 @@ export async function signAgreement(data: {
   // version-scoped license row (acceptance alone does not authorize access).
   const signingCurriculumIp =
     data.agreementType === INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE;
-  if (signingCurriculumIp && profile?.role !== 'instructor') {
+  if (signingCurriculumIp && !(await canSignInstructorCurriculumLicense(await requireAdminClient(), user.id, profile?.role || ''))) {
     return { success: false, error: 'Only instructors can sign the instructor license agreement.' };
   }
   let curriculumIpCurrent: { version: string; hash: string | null } | null = null;

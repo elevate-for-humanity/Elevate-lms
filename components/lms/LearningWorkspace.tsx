@@ -21,6 +21,7 @@ export default function LearningWorkspace({
   previewLabel = 'Lesson preview',
   initialView = 'split',
   activityFragment,
+  videoFirst = false,
 }: {
   instructions: ReactNode;
   preview: ReactNode;
@@ -28,6 +29,7 @@ export default function LearningWorkspace({
   previewLabel?: string;
   initialView?: 'split' | 'instructions' | 'preview';
   activityFragment?: string;
+  videoFirst?: boolean;
 }) {
   const id = useId();
   const [view, setView] = useState(initialView);
@@ -75,7 +77,7 @@ export default function LearningWorkspace({
           role="group"
           aria-label="Learning workspace view"
         >
-          {(['split', 'instructions', 'preview'] as const).map((panel) => (
+          {(['split', 'instructions', 'preview'] as const).filter(panel => !videoFirst || panel !== 'split').map((panel) => (
             <button
               key={panel}
               type="button"
@@ -93,7 +95,7 @@ export default function LearningWorkspace({
                   : previewLabel}
             </button>
           ))}
-          <button
+          {!videoFirst && <button
             type="button"
             aria-pressed={expanded}
             onClick={() => {
@@ -105,7 +107,7 @@ export default function LearningWorkspace({
             className="min-h-12 rounded-xl border border-teal-700 bg-white px-4 py-3 text-sm font-bold text-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-800"
           >
             {expanded ? 'Exit full screen' : 'Full screen lesson'}
-          </button>
+          </button>}
         </div>
         <div className={`${styles.panels} grid min-w-0 items-start gap-6`}>
           <section

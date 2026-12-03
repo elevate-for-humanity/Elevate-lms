@@ -87,3 +87,8 @@
 @media (max-width: 639px) {
   .workspace[data-expanded='true'] { padding: 0.5rem; }
 }
+
+/* A player fallback must use the viewport, not the size-query container. */
+.workspace:has([data-expanded-player='true']) {
+  container-type: normal;
+}

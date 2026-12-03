@@ -471,8 +471,10 @@ export default async function LessonPage({
           ) : null}
           <LearningWorkspace
             activityFragment={hasHvacSimulation ? 'hvac-simulation' : undefined}
+            videoFirst={course.id === HVAC_COURSE_ID && Boolean(lesson.video_url)}
             initialView={
-              handsOnClockOnly || course.id === BOOKKEEPING_COURSE_ID ? 'preview' : 'split'
+              handsOnClockOnly || course.id === BOOKKEEPING_COURSE_ID ||
+              (course.id === HVAC_COURSE_ID && lesson.video_url) ? 'preview' : 'split'
             }
             instructionLabel={
               course.id === BOOKKEEPING_COURSE_ID
@@ -717,8 +719,9 @@ export default async function LessonPage({
                     aria-label="Instructional lesson video"
                     className="overflow-hidden rounded-3xl border border-neutral-700 bg-neutral-900 shadow-lg"
                   >
-                    <div className="p-3">
+                    <div className={course.id === HVAC_COURSE_ID ? 'min-w-0' : 'p-3'}>
                       <InteractiveVideoPlayer
+                        simpleControls={course.id === HVAC_COURSE_ID}
                         videoUrl={managedLessonPlaybackUrl(lesson.video_url, course.id, lesson.id)}
                         title={lesson.title}
                         lessonId={lesson.id}

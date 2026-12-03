@@ -7,7 +7,7 @@ const steps = [
   },
   {
     title: 'Watch the video on a bigger screen',
-    text: 'Select Theory lesson & video to watch. If the video looks small or short, select Full screen lesson or Focus Mode, or use the full-screen button on the player. Split view shows the video and workbook side by side, which makes the video smaller.',
+    text: 'Select Theory lesson & video to watch. If the video looks small, select Full screen on the player. Some lessons also have a Full screen lesson button above it. If Split view is available, it makes the video smaller to fit the workbook beside it.',
   },
   {
     title: 'Answer the workbook activities',

@@ -9,12 +9,14 @@ import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is the pinned set of reviewed releases (PR 2912 stabilization plus the
-// 2026-12-02 Phase 3.2/dashboard pair), not an authorization to execute future SQL.
+// 2026-12-02 Phase 3.2/dashboard pair and the 2026-12-03 interoffice SMS alerts
+// migration), not an authorization to execute future SQL.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
   { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
   { version: '20261202150000', name: 'inquiries_allow_program_and_website_types', sha256: '3cd7d74582002b478e603d97e61ab9b16204bc993856fe28b23808c6d2558128' },
   { version: '20261202150100', name: 'dashboard_requirement_scoping_repair', sha256: '51509965d2164d0c00bec2b89317bf5f5e8895fb0038e669aeb8408851bb1dd6' },
+  { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');

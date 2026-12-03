@@ -15,7 +15,7 @@ describe('NAV_ITEMS structure', () => {
   it('has no duplicate leaf hrefs across top-level sections', () => {
     const dupes = findDuplicateNavHrefs(NAV_ITEMS);
     if (dupes.length > 0) {
-      console.log('Duplicate nav hrefs:', dupes);
+      console.info('Duplicate nav hrefs:', dupes);
     }
     expect(dupes).toEqual([]);
   });
@@ -24,8 +24,9 @@ describe('NAV_ITEMS structure', () => {
     const programs = NAV_ITEMS.find(i => i.id === 'programs');
     expect(programs?.subItems?.some(item => item.name === 'Healthcare')).toBe(true);
     expect(programs?.subItems?.some(item => item.isHeader)).toBe(false);
-    // Four independent beauty trades are intentionally visible alongside existing program hubs.
-    expect(programs?.subItems?.length).toBeLessThanOrEqual(10);
+    // The section landing link is separate from the ten flat program choices.
+    expect(programs?.subItems?.filter(item => item.isSectionLink)).toHaveLength(1);
+    expect(programs?.subItems?.filter(item => !item.isSectionLink).length).toBeLessThanOrEqual(10);
     for (const href of ['/programs/barber-apprenticeship', '/programs/cosmetology-apprenticeship', '/programs/esthetician-apprenticeship', '/programs/nail-technician-apprenticeship']) {
       expect(programs?.subItems?.some(item => item.href === href)).toBe(true);
     }

@@ -31,7 +31,8 @@ async function loadApplicationPrograms() {
       .eq('published', true)
       .in('enrollment_state', ['open', 'waitlist'])
       .order('display_order', { ascending: true, nullsFirst: false })
-      .order('title', { ascending: true });
+      .order('title', { ascending: true })
+      .abortSignal(AbortSignal.timeout(10000));
     if (error) throw error;
     if (data?.length) {
       return data

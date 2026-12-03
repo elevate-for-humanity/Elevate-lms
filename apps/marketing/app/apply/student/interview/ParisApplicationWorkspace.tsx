@@ -119,6 +119,7 @@ async function requestInterview(body: Record<string, unknown>): Promise<Intervie
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store',
+    signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
   const data = (await response.json().catch(() => ({}))) as InterviewResponse;
@@ -206,7 +207,7 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
-        const resume = await fetch('/api/paris/application-interview', { cache: 'no-store' });
+        const resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
         if (resume.ok) {
           const data = (await resume.json()) as InterviewResponse;
           if (data.ok) {
@@ -216,7 +217,7 @@ export default function ParisApplicationWorkspace({
           // No resumable session (first visit): fall through and start a new
           // interview instead of returning with no session.
         }
-        const data = await callInterview({ action: 'start', locale: 'en' });
+        const data = await requestInterview({ action: 'start', locale: 'en' });
         if (alive) setSession(data);
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Unable to start the application interview.');
@@ -456,7 +457,12 @@ export default function ParisApplicationWorkspace({
   }
 
   if (!session) {
-    return <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">{error || 'Unable to start the application interview.'}</div>;
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
+        <p role="alert">{error || 'Unable to start the application interview.'}</p>
+        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={`/apply/student/form?${new URLSearchParams({ ...(initialProgram ? { program: initialProgram } : {}), intent: applicationIntent, ...(paymentSessionId ? { billing_invoice_id: paymentSessionId } : {}) })}`}>Continue with the standard application</Link>
+      </div>
+    );
   }
 
   const pending = session.state.pendingConfirmation;

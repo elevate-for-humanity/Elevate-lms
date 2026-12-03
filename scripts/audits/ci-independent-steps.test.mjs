@@ -7,7 +7,19 @@ test('CI does not skip independent preflight tests after an earlier failure',()=
  assert.match(preflight,/name: Install dependencies\n        id: dependencies/);
  const chunks=preflight.split(/(?=^      - name: )/m).filter(x=>x.startsWith('      - name: '));
  let checked=0;
+ let admissionChecked=0;
  for(const section of chunks){
+  if(section.startsWith('      - name: Check web release admission before installing dependencies\n')){
+   // Dependency-free release admission is intentionally an early, mandatory
+   // syntax and behavior gate. It must not depend on a successful install.
+   assert.match(section,/^        run: node --test scripts\/gcp\/prune-web-release-requests\.test\.mjs$/m);
+   assert.doesNotMatch(section,/^        (?:if|continue-on-error):/m);
+   assert.ok(preflight.indexOf('      - uses: actions/setup-node@v6')>=0);
+   assert.ok(preflight.indexOf(section)>preflight.indexOf('      - uses: actions/setup-node@v6'));
+   assert.ok(preflight.indexOf(section)<preflight.indexOf('      - name: Install dependencies'));
+   admissionChecked++;
+   continue;
+  }
   if(section.startsWith('      - name: Install dependencies'))continue;
   if(section.startsWith('      - name: Verify requested CI commit')){
    // Release identity is checked before checkout and dependency installation.
@@ -27,6 +39,7 @@ test('CI does not skip independent preflight tests after an earlier failure',()=
     'Dependency outcome checked before installation: '+section.split('\n')[0]);
   checked++;
  }
+ assert.equal(admissionChecked,1,'Expected exactly one mandatory early release admission gate');
  assert.ok(checked>=40,'Expected comprehensive preflight coverage');
 });
 test('CI retains event and origin constraints for live database checks',()=>{

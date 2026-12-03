@@ -79,7 +79,7 @@ export default async function SignMouPage() {
           W-9, required business documents, program-specific credentials, and training plan have all been approved.
         </section>
 
-        {packet?.signingArtifactComplete && <section className="mt-6 space-y-3 rounded-xl border p-5">
+        {packet?.signingArtifactComplete && revisionId && (approvalReady || signed) && <section className="mt-6 space-y-3 rounded-xl border p-5">
           <h2 className="text-lg font-bold">Final CNA MOU and Schedule A</h2>
           <p className="whitespace-pre-wrap">{packet.mou}</p>
           <div>

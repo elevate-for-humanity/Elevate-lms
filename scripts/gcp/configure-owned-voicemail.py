@@ -85,17 +85,42 @@ def legacy_press_one_operator_route(system,owner):
     # as the desired route.
     return _operator_route(system,owner,direct_bridge=False)
 
-def recognized_prior_operator_routes(system,owner):
+def prior_operator_route_admin_extension(prior_operator):
+    # The admin extension a prior on-disk route was rendered for, taken
+    # from the route itself: its PWA ring target and its voicemail box
+    # must reference the same extension. Anything else (no reference, or
+    # disagreeing references) yields None, so recognition stays
+    # fail-closed for files that do not identify their own admin.
+    if not isinstance(prior_operator,str): return None
+    referenced=set(re.findall(r'Gosub\(elevate-pwa-extensions,(0|[1-9][0-9]{2}),1\)',prior_operator))
+    referenced.update(re.findall(r'VoiceMail\((0|[1-9][0-9]{2})@elevate',prior_operator))
+    if len(referenced)!=1: return None
+    return referenced.pop()
+
+def recognized_prior_operator_routes(system,owner,prior_operator=None):
+    admins=[]
     admin=system.get('admin_extension')
-    base=operator_template(admin) if isinstance(admin,str) else None
+    if isinstance(admin,str) and admin not in admins: admins.append(admin)
+    # A renumbered admin (e.g. 100 -> 0) leaves the live file rendered
+    # for the previous extension; no candidate rendered from the current
+    # admin can ever match it. Also render candidates for the extension
+    # the prior file itself references, so that exact prior file can be
+    # recognized and replaced. This only widens recognition to routes
+    # this script itself could have rendered for that extension: a prior
+    # file matching no candidate for either extension is still refused.
+    prior_admin=prior_operator_route_admin_extension(prior_operator)
+    if prior_admin is not None and prior_admin not in admins: admins.append(prior_admin)
     routes=[]
-    for candidate in [base]:
-        if candidate is not None and candidate not in routes: routes.append(candidate)
-    forced={**owner,'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'}
-    for builder in [operator_route,legacy_press_one_operator_route]:
-        try: candidate=builder(system,forced)
-        except ValueError: continue
-        if candidate not in routes: routes.append(candidate)
+    for candidate_admin in admins:
+        base=operator_template(candidate_admin)
+        if base not in routes: routes.append(base)
+        candidate_system={**system,'admin_extension':candidate_admin}
+        forced={**owner,'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'}
+        if candidate_admin!=admin: forced['extension']=candidate_admin
+        for builder in [operator_route,legacy_press_one_operator_route]:
+            try: candidate=builder(candidate_system,forced)
+            except ValueError: continue
+            if candidate not in routes: routes.append(candidate)
     return routes
 ROOT=Path('/opt/elevate-pbx/repo/infra/pbx/asterisk')
 MARKER='; Managed Elevate voicemail configuration'
@@ -252,7 +277,7 @@ def configure():
     destination=ROOT/'elevate-operator.conf'
     if destination.is_symlink():raise ValueError('existing_operator_route_requires_review')
     prior_operator=destination.read_text() if destination.exists() else None
-    if prior_operator is not None and prior_operator not in recognized_prior_operator_routes(systems[0],owners[0]): raise ValueError('existing_operator_route_requires_review')
+    if prior_operator is not None and prior_operator not in recognized_prior_operator_routes(systems[0],owners[0],prior_operator): raise ValueError('existing_operator_route_requires_review')
     gid=run(['docker','exec','pbx_asterisk_1','id','-g','asterisk']).strip()
     if not gid.isdigit(): raise ValueError('asterisk_group_unverified')
     backup=Path('/var/lib/elevate-pbx/voicemail-backup')

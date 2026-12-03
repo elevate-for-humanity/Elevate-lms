@@ -42,6 +42,12 @@ describe('NAV_ITEMS structure', () => {
     expect(names).toContain('About');
   });
 
+  it('does not promote withdrawn bookkeeping or financial-literacy enrollment in public menus', () => {
+    const hrefs = NAV_ITEMS.flatMap(item => [item.href, ...(item.subItems ?? []).map(child => child.href)]);
+    expect(hrefs).not.toContain('/programs/bookkeeping');
+    expect(hrefs).not.toContain('/programs/financial-literacy');
+  });
+
   it('includes support resources in the Resources dropdown', () => {
     const resources = NAV_ITEMS.find((i) => i.id === 'resources');
     const hrefs = (resources?.subItems ?? []).filter((s) => !s.isHeader).map((s) => s.href);

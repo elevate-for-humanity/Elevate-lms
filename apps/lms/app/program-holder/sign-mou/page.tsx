@@ -114,7 +114,7 @@ export default async function SignMouPage() {
             agreementType="program_holder_mou"
             agreementVersion={packet?.signingArtifactComplete && revisionId ? achieveDocumentVersion('mou', packet.digest, revisionId) : `3.0-${holder.id}`}
             buttonLabel="Sign Program Holder MOU & Continue"
-            nextUrl="/program-holder/dashboard"
+            nextUrl={isAchieve ? '/program-holder/agreements' : '/program-holder/dashboard'}
           />
         )}
       </div>

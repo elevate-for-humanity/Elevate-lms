@@ -18,8 +18,9 @@ import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {infrastructureRepairPath,openInfrastructureRepair,infrastructureMergeEvidence,STORE_REPAIR_DEPLOYMENT} from '@/lib/devstudio/infrastructure-repair.mjs';
 import {verifyProtectedParisMerge} from '@/lib/devstudio/openhands/paris-protected-merge.mjs';
 import {currentWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
+import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,nextRepairDeployment,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,nextRepairDeployment,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -415,11 +416,26 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  let githubAppRecoveryHealth: boolean | undefined;
  let githubAppWriteHealth: boolean | undefined;
  const ownedTier=resolveOwnedModelConnection().tier;
+ // Elizabeth's 2026-12-03 gate: a zero-write planner resume may stage only
+ // when the serving build descends from the planner-proposal fix merge
+ // (PR #3064). This tick executes in the Admin serving build — the same
+ // engine that would execute the resumed attempt — so the build identity is
+ // this app's own version provenance and descent is proven by GitHub
+ // compare, the same ancestry idiom as reconcileParisNewerMain. Fail
+ // closed: an unestablished serving build never resumes.
+ let zeroWriteServingBuild:{sha:string;comparisonStatus:string|null}={sha:'',comparisonStatus:null};
+ try{
+  const servingSha=getAppVersion();
+  if(/^[a-f0-9]{40}$/.test(servingSha)){
+   const comparison=await gh('/compare/'+PLANNER_PROPOSAL_FIX_MERGE_SHA+'...'+servingSha);
+   zeroWriteServingBuild={sha:servingSha,comparisonStatus:typeof comparison?.status==='string'?comparison.status:null};
+  }
+ }catch{/* Fail closed: the proof stays empty and no resume stages. */}
  for(const repair of blocked.data??[]){
   // The observation may have updated this row since the blocked snapshot.
   // One post-fix replay for a source-free planner with an immutable zero-write
   // checkpoint. Do not reset attempts or override an existing source approval.
-  if(!recoveredProviderThisTick && parisRepairEngine(repair.candidate)==='internal' && canResumeZeroWritePlannerRepair(repair)){
+  if(!recoveredProviderThisTick && parisRepairEngine(repair.candidate)==='internal' && canResumeZeroWritePlannerRepair(repair,zeroWriteServingBuild)){
    const checkpoint=repair.candidate.checkpoint;
    const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
    if(providerRecoveryHealth===undefined){
@@ -440,7 +456,11 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     }],
     verification:{...repair.verification,zeroWriteRecoveryPreflight:{
      ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
-     checkpointHeadSha:checkpoint.headSha,checkedAt:new Date().toISOString()
+     checkpointHeadSha:checkpoint.headSha,
+     servingBuildSha:zeroWriteServingBuild.sha,
+     plannerFixMergeSha:PLANNER_PROPOSAL_FIX_MERGE_SHA,
+     servingBuildComparison:zeroWriteServingBuild.comparisonStatus,
+     checkedAt:new Date().toISOString()
     }},
     updated_at:new Date().toISOString(),
    }).eq('id',repair.id).eq('status','blocked')

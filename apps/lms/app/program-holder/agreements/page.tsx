@@ -55,13 +55,13 @@ export default async function FullOnboardingFormsPage() {
         {ndaSigned && <p className="font-semibold">Your signature for this NDA is recorded.</p>}
         {hasPublishedPacket && packet && revisionId && !ndaSigned && context.mode === 'holder' && (
           <DocumentSignatureBlock agreementType="nda" agreementVersion={achieveDocumentVersion('nda', packet.digest, revisionId)}
-            buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/agreements" />
+            requireTypedOrDrawn buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/agreements" />
         )}
       </section>
       {hasPublishedPacket && context.mode === 'holder' && (
         <section className="space-y-2">
           <h2 className="text-xl font-bold">3. Record onboarding acknowledgements online</h2>
-          <ProgramHolderAcknowledgements requiresSeparateNda cnaSigningHub />
+          <ProgramHolderAcknowledgements requiresSeparateNda cnaRevisionId={revisionId} />
         </section>
       )}
     </main>

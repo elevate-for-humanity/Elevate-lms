@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { STATIC_PROGRAM_MAP } from '@/data/programs';
+import {
+  NON_INDEXABLE_PROGRAM_PATHS,
+  readPublishedProgramSlugs,
+} from '@/lib/programs/published-program-slugs';
+
+const origin = 'https://www.elevateforhumanity.org';
+const endpoints = ['/sitemap.xml', '/image-sitemap.xml'];
+const knownPublished = 'hvac-technician';
+const knownDraft = 'ai-engineering';
+const hostShops = '/partners/host-shops';
+
+async function readSitemap(endpoint: string) {
+  const response = await fetch(new URL(endpoint, origin), {
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(20_000),
+  });
+  assert.equal(response.status, 200, endpoint);
+  assert.match(response.headers.get('content-type') ?? '', /(?:application|text)\/xml/i, endpoint);
+  const xml = await response.text();
+  assert.match(xml, /<urlset\b/, endpoint);
+  assert.match(xml, /<\/urlset>\s*$/, endpoint);
+  const paths = new Set<string>();
+  for (const [, entry] of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const loc = entry.match(/<loc>([^<]+)<\/loc>/)?.[1];
+    assert.ok(loc, `${endpoint}: URL entry has no location`);
+    const url = new URL(loc.replaceAll('&amp;', '&'));
+    assert.equal(url.origin, origin, `${endpoint}: noncanonical URL`);
+    paths.add(url.pathname);
+  }
+  return paths;
+}
+
+async function verify() {
+  const published = await readPublishedProgramSlugs();
+  assert.ok(published.has(knownPublished), 'Public Supabase query cannot see published HVAC');
+  assert.ok(!published.has(knownDraft), 'Public Supabase query included the known draft');
+
+  const programPaths = [...STATIC_PROGRAM_MAP.keys()].map((slug) => `/programs/${slug}`);
+  const expected = programPaths.filter((path) =>
+    !NON_INDEXABLE_PROGRAM_PATHS.has(path) && published.has(path.slice('/programs/'.length)),
+  );
+  assert.ok(expected.includes(`/programs/${knownPublished}`), 'Published HVAC is missing from the public route catalog');
+
+  const sitemaps = await Promise.allSettled(endpoints.map(async (endpoint) => {
+    const paths = await readSitemap(endpoint);
+    const missing = [...expected, hostShops].filter((path) => !paths.has(path));
+    const disallowed = new Set([
+      ...programPaths.filter((path) => !expected.includes(path)),
+      `/programs/${knownDraft}`,
+      '/host-shops',
+    ]);
+    const unexpected = [...disallowed].filter((path) => paths.has(path));
+    assert.ok(
+      missing.length === 0 && unexpected.length === 0,
+      `${endpoint}: missing [${missing.join(', ')}]; unexpected [${unexpected.join(', ')}]`,
+    );
+    console.log(`${endpoint}: verified ${expected.length} published program paths and the canonical Host Shops page`);
+  }));
+  const failures = sitemaps.flatMap((result) => result.status === 'rejected' ? [result.reason] : []);
+  if (failures.length) throw new AggregateError(failures, 'Live sitemap verification failed');
+}
+
+void verify().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

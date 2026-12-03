@@ -11,6 +11,7 @@ on:
         'scripts/build-next-app.*',
         'scripts/container-build-policy.mjs',
         '.github/workflows/deploy-google-store-runtime.yml',
+        'scripts/gcp/prune-web-release-requests.*',
         'scripts/gcp/smoke-marketing-container.mjs',
         'scripts/gcp/store-page-contract.mjs',
         'scripts/gcp/test_store_preflight_admission.py',
@@ -99,7 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_WORKFLOW: deploy-google-store-runtime.yml
         run: node scripts/gcp/prune-web-release-requests.mjs --assert-latest
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with: { version: 10.28.2 }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -251,6 +252,8 @@ jobs:
           node scripts/gcp/activate-tested-public-revision.mjs
       - name: Verify Store identity, dependencies, storefront and traffic
         timeout-minutes: 5
+        env:
+          EXPECTED_REVISION: ${{ steps.deploy.outputs.revision }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
@@ -272,6 +275,8 @@ jobs:
           assert.equal(page.status,200);
           const service=JSON.parse(execFileSync('gcloud',['run','services','describe','elevate-store-migration','--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',timeout:20000}));
           const latest=service.status.latestReadyRevisionName;
+          assert.ok(process.env.EXPECTED_REVISION, 'Expected Store candidate revision is missing');
+          assert.equal(latest, process.env.EXPECTED_REVISION);
           assert.equal((service.status.traffic||[]).filter(x=>x.revisionName===latest).reduce((n,x)=>n+Number(x.percent||0),0),100);
           console.log(JSON.stringify({revision:latest,traffic:service.status.traffic,storefrontStatus:page.status}));
           const marketing=await fetch('https://www.elevateforhumanity.org/api/health',{signal:AbortSignal.timeout(20000)});
@@ -313,3 +318,30 @@ jobs:
         run: |
           node --test scripts/gcp/production-acceptance.test.mjs
           node scripts/gcp/production-acceptance.mjs dispatch
+
+  release-result:
+    name: Confirm Store release jobs completed
+    needs: [validate, preflight-store, build-store, deploy, acceptance]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (needs.validate.result != 'success' || needs.validate.outputs.ready == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require build, deployment and acceptance handoff
+        env:
+          RELEASE_JOBS: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ['RELEASE_JOBS'])
+          incomplete = {name: job['result'] for name, job in jobs.items() if job['result'] != 'success'}
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('## Store release execution\n')
+              summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
+              for name, job in jobs.items():
+                  summary.write('- ' + name + ': ' + job['result'] + '\n')
+              summary.write('\nAcceptance handoff is a separate request; inspect its downstream run for final production acceptance.\n')
+          if incomplete:
+              raise SystemExit('Release incomplete; required jobs failed or were skipped: ' + json.dumps(incomplete))
+          PY

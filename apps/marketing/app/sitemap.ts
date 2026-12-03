@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { PUBLIC_ROUTE_REGISTRY, PUBLIC_SITE_ORIGIN } from '@/lib/navigation/public-route-registry';
 import { getApprovedShops } from '@/lib/programs/host-shops';
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
+import { loadPublishedProgramSlugs, NON_INDEXABLE_PROGRAM_PATHS } from '@/lib/programs/published-program-slugs';
 import { STATIC_POSTS } from '@/content/blog/posts';
 import { getDb } from '@/lib/lms/api';
 import { HOST_SHOP_REGIONS } from '@/lib/marketing/host-shop-regions';
@@ -20,21 +21,17 @@ import {
  * are intentionally excluded.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Legacy static copy for entrepreneurship still exists, but its public detail
-  // route renders Program Not Found. Only advertise the published programs.
-  const excludedPaths = new Set([
-    '/programs/technology',
-    '/programs/business',
-    '/programs/entrepreneurship',
-    // Permanently redirects to the canonical trades catalog.
-    '/programs/skilled-trades',
-  ]);
   // Storefront pages are served and indexed on store.elevateforhumanity.org;
   // www only redirects them, so they belong to the Store sitemap.
   const isStoreHostPath = (path: string) => path === '/store' || path.startsWith('/store/');
 
+  const publishedProgramSlugs = await loadPublishedProgramSlugs();
   const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTE_REGISTRY
-    .filter((route) => !excludedPaths.has(route.path) && !isStoreHostPath(route.path))
+    .filter((route) => !NON_INDEXABLE_PROGRAM_PATHS.has(route.path) && !isStoreHostPath(route.path))
+    .filter((route) => {
+      const slug = /^\/programs\/([^/]+)$/.exec(route.path)?.[1];
+      return !slug || !STATIC_PROGRAM_MAP.has(slug) || publishedProgramSlugs.has(slug);
+    })
     .map((route) => ({
     url: `${PUBLIC_SITE_ORIGIN}${route.path === '/' ? '' : route.path}`,
     lastModified: new Date(route.lastModified),
@@ -61,8 +58,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const programRoutes: MetadataRoute.Sitemap = [...STATIC_PROGRAM_MAP.keys()]
+    .filter((slug) => publishedProgramSlugs.has(slug))
     .map((slug) => `/programs/${slug}`)
-    .filter((path) => !excludedPaths.has(path))
+    .filter((path) => !NON_INDEXABLE_PROGRAM_PATHS.has(path))
     .map((path) => ({
       url: `${PUBLIC_SITE_ORIGIN}${path}`,
       changeFrequency: 'weekly',

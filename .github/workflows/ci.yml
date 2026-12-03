@@ -35,7 +35,7 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]]
           [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6
@@ -43,6 +43,8 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+      - name: Check web release admission before installing dependencies
+        run: node --test scripts/gcp/prune-web-release-requests.test.mjs
       - name: Install dependencies
         id: dependencies
         run: node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
@@ -82,7 +84,7 @@ jobs:
           node --experimental-strip-types --test lib/testing/native-exam-policy.test.mjs
       - name: Isolated QA database security regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs
+        run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs tests/worker/active-workbook-sections-postgres.test.mjs
       - name: Verify authenticated canonical SCORM tracking
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test cloudflare-workers/scorm-player-worker.test.mjs
@@ -243,7 +245,6 @@ jobs:
           node --test scripts/gcp/require-marketing-reader.test.mjs scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-reviewed-schema-release.test.mjs
           node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs scripts/supabase/verify-reviewed-publication-qa.test.mjs
           node --test scripts/test-studio-workflow-inspection.mjs
-          node --test scripts/gcp/prune-web-release-requests.test.mjs
           node --test scripts/validation/tenant-isolation-proof.test.mjs
           node --test lib/ultimate-course-builder/media/progressive-segments.test.mjs
           pnpm exec vitest run tests/unit/progressive-lesson-video.test.tsx tests/unit/course-progressive-preview-route.test.ts
@@ -319,7 +320,7 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6
@@ -342,7 +343,7 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6
@@ -368,7 +369,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6
@@ -415,7 +416,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6

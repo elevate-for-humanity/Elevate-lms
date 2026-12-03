@@ -12,6 +12,7 @@ jobs:
   dispatch-after-deployment:
     if: (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Require successful real Admin deployment for automatic acceptance
         if: github.event_name == 'workflow_run'
@@ -31,6 +32,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: production
+    timeout-minutes: 10
+    concurrency:
+      group: google-live-voicemail-speech-main
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,7 +49,20 @@ jobs:
         with:
           skip_install: true
       - name: Install audio decoder from the runner's official Ubuntu repository
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Ubuntu hosted images normally include ffmpeg. Avoid a redundant
+          # package-index refresh that can occupy a runner for hours.
+          if command -v ffmpeg >/dev/null 2>&1 && ffmpeg -version >/dev/null 2>&1; then
+            echo 'Using the working runner-provided audio decoder'
+            exit 0
+          fi
+          export DEBIAN_FRONTEND=noninteractive
+          timeout --kill-after=10s 120s sudo -n apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o DPkg::Lock::Timeout=30 update
+          timeout --kill-after=10s 180s sudo -n apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o DPkg::Lock::Timeout=30 install -y --no-install-recommends ffmpeg
+          ffmpeg -version
       - name: Prepare public narration sample as telephone WAV
         run: ffmpeg -v error -y -i public/audio/narration/salon-saloon-host-tour.mp3 -t 10 -ar 8000 -ac 1 -c:a pcm_s16le /tmp/voicemail-speech-probe.wav
       - name: Prove live speech without storing calls or sending messages

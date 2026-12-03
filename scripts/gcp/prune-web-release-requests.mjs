@@ -52,17 +52,21 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
       throw Error('RELEASE_INVENTORY_INVALID');
     return runs;
   };
+  // The dispatch, branch and unfiltered views can lag independently.
+  // Preserve every observed newer eligible request before authorizing a build
+  // or rollout. A direct run detail proves identity, not ordering.
+  // Merge independent indexes because their filtered views can lag each other.
   const filtered = await readRuns('?event=workflow_dispatch&branch=main&per_page=100');
-  let runs = filtered;
-  let current = filtered.find(r => String(r.id) === String(runId));
-  if (!current) {
-    // A dispatch can appear in the branch index first. Preserve newer runs
-    // from either list for the build and rollout ordering checks.
-    const recent = await readRuns('?branch=main&per_page=10');
-    current = recent.find(r => String(r.id) === String(runId));
-    if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
-    runs = [...new Map([...filtered, ...recent].map(run => [run.id, run])).values()];
-  }
+  const recent = await readRuns('?branch=main&per_page=100');
+  const unfiltered = await readRuns('?per_page=100');
+  const [filtered, recent, unfiltered] = await Promise.all([
+    readRuns('?event=workflow_dispatch&branch=main&per_page=100'),
+    readRuns('?branch=main&per_page=100'),
+    readRuns('?per_page=100'),
+  ]);
+  const runs = [...new Map([...filtered, ...recent, ...unfiltered].map(run => [run.id, run])).values()];
+  const current = runs.find(r => String(r.id) === String(runId));
+  if (!current) throw Error('RELEASE_REQUEST_NOT_VISIBLE_IN_INVENTORY:' + runId);
   return { current, runs };
 }
 

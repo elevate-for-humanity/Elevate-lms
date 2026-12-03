@@ -7,6 +7,7 @@ import { loadCareerPlan } from '@/lib/career/plan';
 import ProgramGuideResources from '@/components/resources/ProgramGuideResources';
 import CourseSyllabus, { type CourseSyllabusRecord } from '@/components/learner/CourseSyllabus';
 import { StudentCompletionTasks } from '@/components/learner/StudentCompletionTasks';
+import { GrantFundedChecklist } from '@/components/learner/GrantFundedChecklist';
 import { DashboardOrientationPanel } from '@/components/learner/DashboardOrientation';
 import HvacHandsOnClock from '@/components/learner/HvacHandsOnClock';
 import HvacStartHere from '@/components/learner/HvacStartHere';
@@ -554,6 +555,7 @@ export default async function StudentDashboard() {
       </div>
 
       <div className="w-full max-w-none space-y-6 px-4 py-6 sm:px-6">
+        {!subject.previewing && <GrantFundedChecklist orientationHref="/lms/orientation" />}
         {activeWorkspaceEnrollment ? (
           <section className="overflow-hidden rounded-3xl bg-slate-950 text-white shadow-xl">
             <div className="relative aspect-video">

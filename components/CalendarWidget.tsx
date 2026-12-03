@@ -77,9 +77,7 @@ export function CalendarWidget({
           ) {
             savedEvents.push({
               id: `theory-${localDate}`,
-              title: schedule.learner_confirmed_at
-                ? 'My theory study time'
-                : 'Assigned theory time — confirm in My Study Times',
+              title: 'My theory study time',
               date: localDate,
               type: 'class',
               time: `${String(schedule.start_time).slice(0, 5)}–${String(schedule.end_time).slice(0, 5)} (${schedule.timezone})`,

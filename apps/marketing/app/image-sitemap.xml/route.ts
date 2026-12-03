@@ -1,6 +1,6 @@
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
-import { loadPublishedProgramSlugs } from '@/lib/programs/published-program-slugs';
-import { PROGRAM_IMAGES } from '@/lib/images/programImages';
+import { loadPublishedProgramSlugs, NON_INDEXABLE_PROGRAM_PATHS } from '@/lib/programs/published-program-slugs';
+import { getProgramHeroImage, PROGRAM_IMAGES } from '@/lib/images/programImages';
 import pageImages from '@/lib/marketing/public-page-images.json';
 
 export const dynamic = 'force-dynamic';
@@ -18,15 +18,15 @@ export async function GET() {
   for (const page of pageImages)
     pages.set(page.path, [{ image: page.image, description: page.description }]);
   const publishedProgramSlugs = await loadPublishedProgramSlugs();
-  for (const slug of STATIC_PROGRAM_MAP.keys()) {
-    if (!publishedProgramSlugs.has(slug)) continue;
+  for (const [slug, program] of STATIC_PROGRAM_MAP) {
+    if (!publishedProgramSlugs.has(slug) || NON_INDEXABLE_PROGRAM_PATHS.has(`/programs/${slug}`)) continue;
     const entry = PROGRAM_IMAGES[slug];
-    if (!entry) continue;
+    const images = [...new Set([entry?.hero, entry?.card, program.heroImage])]
+      .filter((image): image is string => Boolean(image?.startsWith('/images/')));
+    if (images.length === 0) images.push(getProgramHeroImage(slug));
     pages.set(
       `/programs/${slug}`,
-      [...new Set([entry.hero, entry.card])]
-        .filter((image) => image.startsWith('/images/'))
-        .map((image) => ({ image, description: entry.alt })),
+      images.map((image) => ({ image, description: entry?.alt ?? program.heroImageAlt })),
     );
   }
   const entries = [...pages]

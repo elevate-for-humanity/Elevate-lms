@@ -297,7 +297,7 @@ export default async function ApprenticePortalPage({
     (db as any)
       .from('apprenticeship_theory_schedules')
       .select(
-        'id,course_id,timezone,days_of_week,start_time,end_time,starts_on,weekly_target_minutes,weekly_max_minutes,active,learner_confirmed_at',
+        'id,course_id,timezone,days_of_week,start_time,end_time,starts_on,weekly_target_minutes,weekly_max_minutes,active',
       )
       .eq('user_id', subject.userId)
       .eq('program_slug', programSlug)
@@ -1234,78 +1234,6 @@ function TheorySchedulePanel({
         </p>
       </section>
     );
-  if (!schedule.learner_confirmed_at)
-    return (
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="grid md:grid-cols-[1.4fr_1fr]">
-          <div className="p-6 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">
-              Your next step
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
-              Make time for your goals.
-            </h2>
-            <p className="mt-3 max-w-lg text-slate-600">
-              Choose study times outside your shop hours to open your online training.
-            </p>
-            <div className="mt-5 grid grid-cols-3 gap-3 text-sm">
-              <div>
-                <p className="text-2xl font-semibold text-slate-950">
-                  {(schedule.weekly_target_minutes / 60).toLocaleString('en-US')}h
-                </p>
-                <p className="mt-1 text-slate-500">Weekly target</p>
-              </div>
-              <div>
-                <p className="text-2xl font-semibold text-slate-950">
-                  {(Math.min(schedule.weekly_max_minutes, 600) / 60).toLocaleString('en-US')}h
-                </p>
-                <p className="mt-1 text-slate-500">Weekly limit</p>
-              </div>
-              <div>
-                <p className="text-2xl font-semibold text-slate-950">
-                  {completedLessons}/{totalLessons}
-                </p>
-                <p className="mt-1 text-slate-500">Lessons complete</p>
-              </div>
-            </div>
-            <Link
-              href="/apprentice/theory-schedule"
-              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-teal-800 px-5 py-3 font-semibold text-white hover:bg-teal-900"
-            >
-              Set my study times →
-            </Link>
-            <details className="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">
-              <summary className="cursor-pointer font-semibold text-slate-800">
-                Plan details &amp; syllabus
-              </summary>
-              <p className="mt-3 leading-6">
-                Your schedule needs your confirmation before theory opens. Save your available days
-                and times to activate study windows and reminders. Recorded OJL:{' '}
-                {recordedOjlHours.toLocaleString('en-US')} hours.
-              </p>
-              <a
-                href={syllabusHref}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-flex min-h-11 items-center font-semibold text-teal-800 underline"
-              >
-                Open syllabus
-              </a>
-            </details>
-          </div>
-          <div className="relative min-h-56 bg-slate-100">
-            <Image
-              src="https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/images/images/pages/cosmetology-apprenticeship-hero.webp"
-              alt="Cosmetology professional preparing a salon workstation"
-              fill
-              sizes="(max-width: 768px) 100vw, 40vw"
-              className="object-cover object-top"
-            />
-          </div>
-        </div>
-      </section>
-    );
-
   const days = (schedule.days_of_week || [])
     .map((day: number) => THEORY_DAY_LABELS[day])
     .filter(Boolean)
@@ -1338,7 +1266,7 @@ function TheorySchedulePanel({
             <strong>
               {Math.min(schedule.weekly_max_minutes, 600) / 60} theory hours in a full week
             </strong>
-            . You will receive automatic alerts when each scheduled block starts and stops.
+            . Your assigned study times take effect automatically.
           </p>
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800">
             <p className="font-semibold">Theory schedule and eligibility</p>
@@ -1365,7 +1293,7 @@ function TheorySchedulePanel({
             href="/apprentice/theory-schedule"
             className="inline-flex min-h-12 items-center rounded-xl border border-teal-800 bg-white px-5 py-3 font-semibold text-slate-950"
           >
-            Choose my theory study times
+            Reschedule my theory study times
           </Link>
           <Link
             href={courseHref}

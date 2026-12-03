@@ -14,7 +14,7 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
-describe('PARIS invoice execution boundary', () => {
+describe('PARIS requested execution boundary', () => {
   it('reports blocked even for an old task with the wrong saved status tool', async () => {
     const result = await executeAICommand(
       'Execute the POST calls exactly once.\nPOST https://admin.elevateforhumanity.org/api/admin/billing/invoices',
@@ -28,5 +28,15 @@ describe('PARIS invoice execution boundary', () => {
     expect(registered).not.toHaveBeenCalled();
     expect(advisory).not.toHaveBeenCalled();
     expect(observe).toHaveBeenCalledWith(expect.objectContaining({ status: 'blocked' }));
+  });
+
+  it('does not execute a read tool or generate advisory output for a requested write', async () => {
+    const result = await executeAICommand('Update the live record now', {
+      agent: 'PARIS', actorId: 'fixture-admin', actorRoles: ['admin'],
+      adminOrigin: 'https://admin.example.test', commandContext: { toolName: 'quickbooks.status' },
+    });
+    expect(result).toMatchObject({ ok: false, executed: false, status: 'blocked' });
+    expect(registered).not.toHaveBeenCalled();
+    expect(advisory).not.toHaveBeenCalled();
   });
 });

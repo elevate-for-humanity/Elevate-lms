@@ -7,7 +7,7 @@ import { logger } from '@/lib/logger';
 import { executeRegisteredAITool, type AIToolExecutionContext } from '@/lib/ai/tools/executor';
 import { getAITool, getAIToolCatalogForPrompt, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
-import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
+import { isUnregisteredInvoiceExecution, requestsOperationalWrite } from '@/lib/ai/command-intent';
 import { communicationsKnowledgeFor } from '@/lib/paris/communications-knowledge';
 
 export type AICommandExecutionContext = Omit<AIToolExecutionContext, 'agent'> & {
@@ -114,8 +114,18 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
   }
   const plannedTool = planAIToolFromCommand(command, context.commandContext ?? {});
 
+  const tool = plannedTool ? getAITool(plannedTool.name) : null;
+  if (requestsOperationalWrite(command) && tool?.classification !== 'write') {
+    return {
+      ok: false,
+      executed: false,
+      status: 'blocked',
+      message: 'PARIS has no registered write action for this request. No work was performed.',
+      traceId: context.correlationId ?? null,
+    };
+  }
+
   if (plannedTool) {
-    const tool = getAITool(plannedTool.name);
     const executionContext: AIToolExecutionContext = {
       ...context,
       confirmationText:

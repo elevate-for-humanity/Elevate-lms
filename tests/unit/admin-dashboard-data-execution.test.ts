@@ -192,7 +192,24 @@ it('marks the student total unavailable when the shared directory source fails',
  state.fail.add('profiles');
  const data=await getAdminDashboardData();
  expect(data.totalStudentsAvailable).toBe(false);
+  expect(data.kpis.find(k=>k.label==='Active Students')?.unavailable).toBe(true);
  expect(data.degradedSections).toContain('dashboard_data');
+});
+
+it('matches the active student drill-down while preserving enrollment row counts', async () => {
+ const email='learner@school.org';
+ state.rows.profiles=[{id:'learner',role:'learner',email}];
+ state.rows.program_enrollments=[
+  {id:'one',user_id:'learner',status:'active',email},
+  {id:'legacy',student_id:'learner',status:'confirmed',email},
+  {id:'ownerless',status:'active'},
+  {id:'paused',user_id:'learner',status:'active',paused_at:'2026-12-01'},
+ ];
+ const data=await getAdminDashboardData();
+ expect(data.counts.activeEnrollments).toBe(3);
+ expect(data.kpis.find(k=>k.label==='Active Students')).toMatchObject({
+  value:1,unavailable:false,href:'/students?status=active',
+ });
 });
 
 it('links recent legacy learners by student ID and ownerless records by enrollment ID', async () => {

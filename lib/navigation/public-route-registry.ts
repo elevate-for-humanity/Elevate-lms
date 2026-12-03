@@ -182,15 +182,6 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
     index: true,
   },
   {
-    path: '/host-shops',
-    label: 'Host Shops',
-    category: 'Apprenticeships',
-    changeFrequency: 'weekly',
-    priority: 0.9,
-    lastModified: changed,
-    index: true,
-  },
-  {
     path: ROUTES.apprenticeshipSponsor,
     label: 'Apprenticeship Sponsor',
     category: 'Apprenticeships',

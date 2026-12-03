@@ -120,10 +120,10 @@ BEGIN
 
   SELECT EXISTS (
     SELECT 1 FROM public.program_enrollments pe
+    LEFT JOIN public.programs p ON p.id = pe.program_id
     WHERE (pe.user_id = p_user_id OR pe.student_id = p_user_id)
-      AND pe.program_slug IN (
-        'barber-apprenticeship', 'cosmetology-apprenticeship',
-        'esthetician-apprenticeship', 'nail-technician-apprenticeship'
+      AND public.is_unrelated_learner_enrollment_document(
+        coalesce(p.slug, pe.program_slug), 'social_security_card'
       )
   ) INTO v_beauty_enrollment;
 
@@ -131,10 +131,11 @@ BEGIN
   -- concurrent non-beauty onboarding enrollment retains its own existing rule.
   v_ssn_required := NOT v_beauty_enrollment OR EXISTS (
     SELECT 1 FROM public.program_enrollments pe
+    LEFT JOIN public.programs p ON p.id = pe.program_id
     WHERE (pe.user_id = p_user_id OR pe.student_id = p_user_id)
       AND pe.enrollment_state = 'onboarding'
       AND NOT public.is_unrelated_learner_enrollment_document(
-        pe.program_slug, 'social_security_card'
+        coalesce(p.slug, pe.program_slug), 'social_security_card'
       )
   );
 

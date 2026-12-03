@@ -9,14 +9,15 @@ import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is the pinned set of reviewed releases (PR 2912 stabilization plus the
-// 2026-12-02 Phase 3.2/dashboard pair and the 2026-12-03 interoffice SMS alerts
-// migration), not an authorization to execute future SQL.
+// 2026-12-02 Phase 3.2/dashboard pair and the 2026-12-03 SMS and learner
+// paperwork migrations). Future SQL requires an individually reviewed entry.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
   { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
   { version: '20261202150000', name: 'inquiries_allow_program_and_website_types', sha256: '3cd7d74582002b478e603d97e61ab9b16204bc993856fe28b23808c6d2558128' },
   { version: '20261202150100', name: 'dashboard_requirement_scoping_repair', sha256: '51509965d2164d0c00bec2b89317bf5f5e8895fb0038e669aeb8408851bb1dd6' },
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
+  { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -40,6 +41,18 @@ export const stateQuery = `select jsonb_build_object(
   'barber_discrepancy',(select count(*) from public.programs where id='5ff21fcb-1968-41fd-99d3-37d69a31bd5c' and slug='barber-apprenticeship'
     and price=4980 and tuition=4980 and total_cost=0 and is_free=false and published=true and is_active=true)
 ) as reviewed_release_state`;
+const learnerPaperworkQuery = `select jsonb_build_object(
+  'learner_document_guard_enabled',exists (
+    select 1 from pg_trigger where tgrelid=to_regclass('public.enrollment_requirements')
+      and not tgisinternal and tgenabled='O'
+      and tgfoid=to_regprocedure('public.retire_unrelated_learner_enrollment_document()')
+      and tgname='retire_unrelated_learner_enrollment_document'
+  ),
+  'learner_document_verifier_matches',(
+    select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='8bb71a54ccde1bd1a0ded77a0042aa7a9911082d9cbd2cd68c29116c3b696960'
+    from pg_proc where oid=to_regprocedure('public.verify_enrollment_complete_internal(uuid)')
+  )
+) as learner_paperwork_state`;
 const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
   where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
 
@@ -244,6 +257,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
       const coverage = await query(coverageQuery);
       validateReviewedSchema(rows[0].reviewed_release_state,coverage[0]?.missing_publication_snapshots);
+      const [paperwork] = await query(learnerPaperworkQuery);
+      if (paperwork?.learner_paperwork_state?.learner_document_guard_enabled !== true ||
+          paperwork?.learner_paperwork_state?.learner_document_verifier_matches !== true) {
+        throw Error('REVIEWED_MIGRATION_LEARNER_PAPERWORK_READBACK_FAILED');
+      }
       await verifyCI();
     }
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',

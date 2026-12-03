@@ -9,10 +9,11 @@ const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
+const goodPaperwork={learner_document_guard_enabled:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,paperwork=goodPaperwork,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];let applied=false;let historyReads=0;let temporary;
  const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -27,6 +28,7 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   assert.match(query,/^select /);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
+  if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
   throw Error('Unexpected metadata query');
  };
@@ -52,6 +54,7 @@ test('identity requires exact current trusted main, reviewed confirmation and ex
  assert.throws(()=>validateReviewedIdentity(env,'b'.repeat(40)),/IDENTITY/);
 });
 test('only canonical missing versions can be selected and applied history is retained',()=>{
+ assert.equal(new Set(canonical.map(item=>item.version)).size,canonical.length);
  assert.deepEqual(reviewedPending(canonical),[]);
  assert.deepEqual(reviewedPending([]),reviewedMigrations);
  assert.throws(()=>reviewedPending([{version:canonical[0].version,name:'different_sql'}]),/COLLISION/);
@@ -69,7 +72,7 @@ test('schema readback requires actual publication coverage, protected RPC and co
  for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_required:false},{draft_generation_function_match:false},{publication_cutover_guard:false},{publication_functions_match:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
  assert.throws(()=>validateReviewedSchema(goodState,1),/READBACK_FAILED/);
 });
-test('official fetch retains history including legacy long versions and applies only five reviewed canonical files',async()=>{
+test('official fetch retains history including legacy long versions and applies only the reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
  assert.deepEqual(result.migrations,canonical.map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
@@ -82,6 +85,13 @@ test('already-applied canonical history never replays SQL and still requires act
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
  const broken=setup({initial:canonical,state:{...goodState,publication_table:false}});
  await assert.rejects(broken.run(),/SCHEMA_READBACK_FAILED/);
+});
+test('production readback requires the installed learner paperwork guard and exact verifier',async()=>{
+ for (const field of Object.keys(goodPaperwork)) {
+  const s=setup({initial:canonical,paperwork:{...goodPaperwork,[field]:false}});
+  await assert.rejects(s.run(),/LEARNER_PAPERWORK_READBACK_FAILED/);
+  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
+ }
 });
 test('reviewed audit mode never applies pending SQL and does not claim schema verification',async()=>{
  const s=setup();const result=await s.run({APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:''});assert.equal(result.schemaVerified,false);

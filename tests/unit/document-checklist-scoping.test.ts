@@ -215,3 +215,14 @@ it('does not borrow an agency funding requirement from a different paid enrollme
     { id: 'health', status: 'active', funding_source: 'wioa', total_program_fee: 100, balance_remaining: 0 },
   ]).fundingDocumentsApply).toBe(false);
 });
+
+it('offers applicable grant paperwork during onboarding and excludes a withdrawn enrollment', () => {
+  const enrollment = { id: 'grant', funding_source: 'workforce_ready_grant', total_program_fee: 100 };
+  const activeScope = resolveLearnerDocumentScope([{ ...enrollment, enrollment_state: 'onboarding' }]);
+  const types = scopeApprenticeUploadTypes(
+    [{ document_type: 'income_verification', is_required: true }],
+    { programSlug: 'barber-apprenticeship', fundingDocumentsApply: activeScope.fundingDocumentsApply },
+  );
+  expect(types).toEqual([{ document_type: 'income_verification', is_required: true }]);
+  expect(resolveLearnerDocumentScope([{ ...enrollment, enrollment_state: 'withdrawn' }]).fundingDocumentsApply).toBe(false);
+});

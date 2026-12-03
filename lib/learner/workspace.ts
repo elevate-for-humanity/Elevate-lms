@@ -110,7 +110,8 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   // 'eligibility' and 'income_verification' leak into the learner view.
   // Agency items stay staff-tracked in Admin for funded enrollments; they
   // are hidden from learners on every funding path.
-  const requirements = ((requirementResult.data ?? []) as LearnerRequirement[]).filter(
+  const configuredRequirements = (requirementResult.data ?? []) as LearnerRequirement[];
+  const requirements = configuredRequirements.filter(
     (row) => row.status !== 'not_applicable' && learnerDocumentApplies(row.requirement_type, {
       programSlug: primaryEnrollment?.program_slug, fundingDocumentsApply: false,
     }) &&
@@ -122,12 +123,13 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   );
   const pendingRequirements = requirements.filter((row) => row.status === 'completed');
   const documentsUnavailable = !primaryEnrollment || Boolean(requirementResult.error);
+  const documentsUnconfigured = configuredRequirements.length === 0;
   const profileComplete = Boolean(progress?.profile_completed || (profileResult.data?.full_name && profileResult.data?.phone));
   const orientationComplete = Boolean(profileResult.data?.orientation_completed || progress?.status === 'completed' || progress?.completed_at);
 
   const onboardingSteps: LearnerOnboardingStep[] = [
     { id: 'profile', title: 'Complete your profile', description: 'Confirm your name and contact information.', href: '/lms/profile', status: profileComplete ? 'complete' : 'missing', completedAt: progress?.profile_completed_at ?? null, blocking: true },
-    { id: 'documents', title: 'Submit required documents', description: documentsUnavailable ? 'Required documents could not be determined for this enrollment.' : `${missingRequirements.length} requirement${missingRequirements.length === 1 ? '' : 's'} still need attention.`, href: '/lms/documents', status: documentsUnavailable ? 'blocked' : missingRequirements.length > 0 ? 'missing' : pendingRequirements.length > 0 ? 'pending_review' : 'complete', completedAt: progress?.documents_uploaded_at ?? null, blocking: true },
+    { id: 'documents', title: 'Submit required documents', description: documentsUnavailable ? 'Required documents could not be determined for this enrollment.' : documentsUnconfigured ? 'Program staff are setting up the document checklist.' : `${missingRequirements.length} requirement${missingRequirements.length === 1 ? '' : 's'} still need attention.`, href: '/lms/documents', status: documentsUnavailable || documentsUnconfigured ? 'blocked' : missingRequirements.length > 0 ? 'missing' : pendingRequirements.length > 0 ? 'pending_review' : 'complete', completedAt: progress?.documents_uploaded_at ?? null, blocking: true },
     ...agreements.map((agreement) => ({ id: `agreement:${agreement.type}`, title: agreement.title, description: agreement.description, href: agreement.type === 'handbook' ? '/lms/handbook' : '/lms/agreements', status: agreement.signed ? 'complete' as const : 'missing' as const, completedAt: agreement.acceptedAt, blocking: true })),
     { id: 'orientation', title: 'Complete learner orientation', description: 'Review how training, support, progress, and credentials work.', href: '/lms/orientation', status: orientationComplete ? 'complete' : 'missing', completedAt: progress?.completed_at ?? null, blocking: true },
     { id: 'course_assignment', title: 'Confirm course assignment', description: trainingEnrollment ? 'Your program or course assignment is recorded.' : 'A course or external-provider assignment has not been connected yet.', href: '/lms/courses', status: trainingEnrollment ? 'complete' : 'blocked', completedAt: null, blocking: true },

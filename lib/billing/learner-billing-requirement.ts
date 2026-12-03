@@ -88,6 +88,11 @@ const WORKFORCE_AGENCY_FUNDING_VALUES = new Set([
   'grant',
   'agency_funding',
   'funded',
+  'workforce_ready_grant',
+  'workforce ready grant',
+  'workforce-ready-grant',
+  'workforce',
+  'wrp',
 ]);
 
 /**
@@ -120,22 +125,26 @@ export type LearnerDocumentScope = {
   fundingDocumentsApply: boolean;
 };
 
+const DOCUMENT_INTAKE_STATES = new Set(['onboarding', 'pending', 'pending_review', 'confirmed']);
+
 export function resolveLearnerDocumentScope(
   enrollments: EnrollmentRow[],
 ): LearnerDocumentScope {
   const active = enrollments.filter((row) =>
     ACTIVE_ENROLLMENT_STATES.has(normalized(row.enrollment_state || row.status)),
   );
-  const workforceFunded = active.some((row) =>
+  const fundingIntake = enrollments.filter((row) => {
+    const state = normalized(row.enrollment_state || row.status);
+    return ACTIVE_ENROLLMENT_STATES.has(state) || DOCUMENT_INTAKE_STATES.has(state);
+  }).filter((row) =>
     isWorkforceAgencyFunding(row.funding_source || row.funding_pathway),
   );
+  const workforceFunded = fundingIntake.length > 0;
   const paidInFull = active.length > 0 && active.every((row) => isPaidInFull(row));
   return {
     workforceFunded,
     paidInFull,
-    fundingDocumentsApply: active.some((row) =>
-      isWorkforceAgencyFunding(row.funding_source || row.funding_pathway) && !isPaidInFull(row),
-    ),
+    fundingDocumentsApply: fundingIntake.some((row) => !isPaidInFull(row)),
   };
 }
 

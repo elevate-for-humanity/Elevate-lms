@@ -60,18 +60,18 @@ export function ProgramHolderAcknowledgements({
         Sign the handbook separately, then review the remaining acknowledgements below.
       </p>
       <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-blue-700">
-        <a href="/program-holder/handbook" target="_blank" rel="noreferrer">
+        <a href="/program-holder/handbook">
           Read and sign the Program Holder Handbook
         </a>
-        <a href="/program-holder/rights-responsibilities" target="_blank" rel="noreferrer">
+        <a href="/program-holder/rights-responsibilities">
           Read Rights and Responsibilities
         </a>
         {!requiresSeparateNda && (
-          <a href="/program-holder/non-compete" target="_blank" rel="noreferrer">Read Non-Compete Terms</a>
+          <a href="/program-holder/non-compete">Read Non-Compete Terms</a>
         )}
         {!requiresSeparateNda && (
-          <a href="https://www.elevateforhumanity.org/legal/program-host-agreement" target="_blank" rel="noreferrer">
-            Read Full Program Holder Agreement
+          <a href="/program-holder/agreements">
+            Review your assigned Program Holder agreement
           </a>
         )}
       </div>

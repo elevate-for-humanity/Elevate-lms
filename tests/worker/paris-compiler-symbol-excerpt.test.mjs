@@ -69,3 +69,32 @@ test('a hint crossing the compact head boundary remains in a focused excerpt', (
   const source = ' '.repeat(boundary-3) + 'programCourseMap;\n' + suffix + suffix;
   assert.ok(focusedSourceExcerpt(source, diagnostic).includes('programCourseMap'));
 });
+
+test('missing exported member survives initial source and CPU prompt budgets', () => {
+  const block = 'import { resolveEnrollment } from "./enrollment";';
+  const source = prefix + '\n' + block + '\n' + suffix;
+  const task = "error TS2305: Module '\"./enrollment\"' has no exported member 'resolveEnrollment'.";
+  const excerpt = focusedSourceExcerpt(source, task);
+  assert.ok(excerpt.includes(block));
+  const input = {task, observations: ['READ lib/enrollment/route.ts:\n' + excerpt]};
+  const messages = budgetRepairMessages([{role:'system',content:'rule '.repeat(300)},
+    {role:'user',content:JSON.stringify(input)}], 8192, 768, 'cpu');
+  assert.ok(JSON.parse(messages[1].content).observations.join('\n').includes(block));
+});
+test('suggested exported member uses the missing exact identifier', () => {
+  const block = 'return resolveEnrollment(row);';
+  const source = 'const resolveEnrollmentSuffix = 1;\n' + prefix + '\n' + block + '\n' + suffix;
+  assert.ok(focusedSourceExcerpt(source, "error TS2724: Module '\"./enrollment\"' has no exported member 'resolveEnrollment'. Did you mean 'resolveEnrollments'?").includes(block));
+});
+test('non-exported local declaration survives source budgeting', () => {
+  const block = 'const $resolveEnrollment = () => null;';
+  const source = prefix + '\n' + block + '\n' + suffix;
+  const task = "error TS2459: Module '\"./enrollment\"' declares '$resolveEnrollment' locally, but it is not exported.";
+  const excerpt = focusedSourceExcerpt(source, task);
+  assert.ok(excerpt.includes(block));
+  assert.ok(excerpt.length <= 16000);
+});
+test('unrecognized export prose does not change fallback', () => {
+  const source = prefix + '\nconst resolveEnrollment = 1;\n' + suffix;
+  assert.equal(focusedSourceExcerpt(source, "Module './enrollment' has no exported member 'resolveEnrollment'."), focusedSourceExcerpt(source, ''));
+});

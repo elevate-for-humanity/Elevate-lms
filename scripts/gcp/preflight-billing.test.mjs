@@ -3,27 +3,42 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { verifyBilling } from './preflight-billing.mjs';
 const project = 'elegant-racer-299721';
-test('active billing passes without revealing the billing account', () => {
-  const result = verifyBilling(project, (cmd, args, opts) => {
-    assert.equal(cmd, 'gcloud');
-    assert.deepEqual(args, ['billing', 'projects', 'describe', project, '--format=json']);
-    assert.equal(opts.timeout, 30000);
-    return JSON.stringify({ projectId: project, billingEnabled: true, billingAccountName: 'billingAccounts/private' });
-  });
+const active = { projectId: project, billingEnabled: true, billingAccountName: 'billingAccounts/private' };
+const options = request => ({ token: () => 'test-token', request });
+
+test('active billing passes over the exact read-only API without exposing the account', async () => {
+  const result = await verifyBilling(project, options(async (url, init) => {
+    assert.equal(url, `https://cloudbilling.googleapis.com/v1/projects/${project}/billingInfo`);
+    assert.equal(init.method, 'GET');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.headers.authorization, 'Bearer test-token');
+    return Response.json(active);
+  }));
   assert.deepEqual(result, { project, billingEnabled: true });
 });
-test('disabled, unlinked, malformed, or wrong-project billing blocks the build', () => {
-  for (const info of [
-    { projectId: project, billingEnabled: false, billingAccountName: 'billingAccounts/private' },
-    { projectId: project, billingEnabled: true },
-    { projectId: 'another-project', billingEnabled: true, billingAccountName: 'billingAccounts/private' }, {},
-  ]) assert.throws(() => verifyBilling(project, () => JSON.stringify(info)), /not confirmed active/);
-  assert.throws(() => verifyBilling(project, () => 'invalid'), /Cannot verify/);
+
+test('disabled, unlinked, malformed, and wrong-project billing fail closed', async () => {
+  for (const body of [{ ...active, billingEnabled: false }, { ...active, billingAccountName: '' }]) {
+    await assert.rejects(verifyBilling(project, options(async () => Response.json(body))), /BILLING_DISABLED_OR_UNLINKED/);
+  }
+  for (const body of [{ ...active, projectId: 'another-project' }, {}]) {
+    await assert.rejects(verifyBilling(project, options(async () => Response.json(body))), /BILLING_READ_INVALID_RESPONSE/);
+  }
+  await assert.rejects(verifyBilling(project, options(async () => new Response('invalid'))), /BILLING_READ_INVALID_RESPONSE/);
 });
-test('CLI failures are redacted and invalid project IDs never run commands', () => {
-  assert.throws(() => verifyBilling(project, () => { throw new Error('secret credential'); }), /Cannot verify/);
-  assert.throws(() => verifyBilling('$(unsafe)', () => assert.fail('must not execute')), /valid Google project/);
+
+test('Google ErrorInfo is classified without logging provider messages or metadata', async () => {
+  for (const reason of ['PERMISSION_DENIED', 'SERVICE_DISABLED', 'PRIVATE_PROVIDER_DETAIL']) {
+    const response = Response.json({ error: { status: 'PERMISSION_DENIED', message: 'private', details: [
+      { '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason, metadata: { account: 'private' } },
+    ] } }, { status: 403 });
+    await assert.rejects(verifyBilling(project, options(async () => response)), {
+      message: `BILLING_READ_HTTP_403:${reason === 'SERVICE_DISABLED' ? reason : 'PERMISSION_DENIED'}`,
+    });
+  }
+  await assert.rejects(verifyBilling('$(unsafe)', { token: () => assert.fail('must not get token') }), /valid Google project/);
 });
+
 test('Google uploads require billing and identity while independent builds stay outside Google admission', () => {
   for (const [file, build, uploadName, independent = false] of [
     ['build-google-migration-images.yml', 'Build existing Dockerfile', 'Upload versioned image', true],

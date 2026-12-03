@@ -52,11 +52,17 @@ describe('program publication in public sitemaps', () => {
     source.filters = [];
     const urls = (await sitemap()).map(({ url }) => new URL(url).pathname);
     const images = await (await imageSitemap()).text();
+    // Compare page <loc> pathnames exactly, as with `urls` above: a raw
+    // substring check for '/host-shops</loc>' also matches the required
+    // '/partners/host-shops' entry and contradicts the assertion below.
+    const imagePaths = [...images.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) =>
+      new URL(match[1]).pathname,
+    );
 
     expect(urls).toContain('/partners/host-shops');
     for (const path of ['/host-shops', '/programs/commercial-cleaning', '/programs/ai-engineering']) {
       expect(urls).not.toContain(path);
-      expect(images).not.toContain(`${path}</loc>`);
+      expect(imagePaths).not.toContain(path);
     }
     expect(urls).toContain('/programs/bookkeeping');
     expect(images).toContain('/programs/bookkeeping</loc>');

@@ -13,7 +13,7 @@ describe('separate workspace apps', () => {
       'org.elevateforhumanity.course-builder',
     ]);
     const entries = [
-      ['/studio', '/studio/', '/install/dev-studio.html'],
+      ['/studio', '/studio', '/install/dev-studio.html'],
       ['/studio/courses', '/studio/courses/', '/install/course-builder.html'],
     ];
     for (const [index, manifest] of manifests.entries()) {
@@ -22,6 +22,11 @@ describe('separate workspace apps', () => {
       // launcher under /install/ is never the installed app.
       expect(manifest.start_url).toBe(appPath);
       expect(manifest.scope).toBe(scope);
+      if (index === 0) {
+        expect(new URL(manifest.start_url, 'https://studio.elevateforhumanity.org').pathname.startsWith(manifest.scope)).toBe(true);
+        expect('/studio/install'.startsWith(manifest.scope)).toBe(true);
+        expect('/dashboard'.startsWith(manifest.scope)).toBe(false);
+      }
       expect(manifest.start_url).not.toBe(launcher);
       expect(manifest.scope).not.toBe(launcher);
       expect(manifest.display).toBe('standalone');

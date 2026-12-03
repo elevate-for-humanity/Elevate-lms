@@ -46,6 +46,7 @@ on:
       - 'scripts/gcp/cleanup-unused-candidate-tags.mjs'
       - 'scripts/test-public-revision-activation.mjs'
       - '.github/workflows/deploy-admin.yml'
+      - 'scripts/gcp/prune-web-release-requests.*'
   workflow_dispatch:
     inputs:
       requested_sha:

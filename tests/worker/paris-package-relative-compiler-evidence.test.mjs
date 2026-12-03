@@ -72,9 +72,35 @@ test('Remotion diagnostic normalization retains workspace and traversal boundari
  const inventory=[{type:'blob',path:source}];
  for(const lines of [['../../'+source+'(1,1): error TS2322: fixture'],[command('other'),'../../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'../../../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'../../remotion-src/../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'##[group]Run unrelated','../../'+source+'(1,1): error TS2322: fixture']]){
   assert.deepEqual(workflowLogSourcePaths(excerpt(lines),inventory),[]);
+ }
+});
 test('validation mode preserves package-relative compiler evidence with both pnpm command prefixes',()=>{
  for(const prefix of ['>','$']) {
   const invocation=command('admin').replace('> ',prefix+' ').replace('run-bounded-build.mjs --','run-bounded-build.mjs --validation --');
   assert.deepEqual(workflowLogSourcePaths(excerpt([invocation,colored]),tree),[admin]);
+ }
+});
+
+test('workspace root middleware diagnostics map only to the active app',()=>{
+ const paths=['apps/admin/middleware.ts','apps/lms/middleware.ts','lib/middleware.ts'];
+ const inventory=paths.map(path=>({type:'blob',path}));
+ const evidence=excerpt([command('admin'),...filler,'middleware.ts(12,4): error TS2304: missing',command('lms'),'./middleware.ts:25:2 - error TS2322: mismatch']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory),paths.slice(0,2));
+ assert.deepEqual(rankSourcePaths(evidence,inventory).slice(0,2).sort(),paths.slice(0,2).sort());
+ assert.deepEqual(workflowLogSourcePaths(evidence,[inventory[2]]),[]);
+});
+test('workspace root instrumentation diagnostic survives cleanup and redaction',()=>{
+ const source='apps/admin/instrumentation.ts';
+ const inventory=[{type:'blob',path:source}];
+ const evidence=excerpt([command('admin'),...filler,'instrumentation.ts:9:2 - error TS2322: token=fixture-secret']);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory),[source]);
+ assert.deepEqual(rememberSourcePaths([],workflowLogSourcePaths(evidence,inventory)),[source]);
+ assert.doesNotMatch(evidence,/fixture-secret/);
+ assert.ok(evidence.length<=3600);
+});
+test('root entrypoint normalization does not infer unknown workspace, generated or traversing files',()=>{
+ const inventory=['apps/admin/middleware.ts','apps/admin/instrumentation.ts','apps/admin/next-env.d.ts','apps/admin/.next/types/validator.ts','apps/admin/unrelated.ts'].map(path=>({type:'blob',path}));
+ for(const lines of [['middleware.ts(1,1): error TS2304: missing'],[command('other'),'middleware.ts(1,1): error TS2304: missing'],[command('admin'),'##[group]Run unrelated','middleware.ts(1,1): error TS2304: missing'],[command('admin'),'../middleware.ts(1,1): error TS2304: missing'],[command('admin'),'.next/types/validator.ts(1,1): error TS2304: missing'],[command('admin'),'next-env.d.ts(1,1): error TS2304: missing'],[command('admin'),'unrelated.ts(1,1): error TS2304: missing']]){
+  assert.deepEqual(workflowLogSourcePaths(excerpt(lines),inventory),[]);
  }
 });

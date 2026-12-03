@@ -166,5 +166,4 @@ jobs:
           cd "$FETCH_DIR"
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase migration fetch --remote
-          supabase db push --remote --skip-vault --dry-run
-        
+          supabase db push --remote --skip-vault --dry-run        

@@ -11,6 +11,7 @@ on:
         'scripts/build-next-app.*',
         'scripts/container-build-policy.mjs',
         '.github/workflows/deploy-google-store-runtime.yml',
+        'scripts/gcp/prune-web-release-requests.*',
         'scripts/gcp/smoke-marketing-container.mjs',
         'scripts/gcp/store-page-contract.mjs',
         'scripts/gcp/test_store_preflight_admission.py',

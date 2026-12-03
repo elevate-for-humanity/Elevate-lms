@@ -1,8 +1,9 @@
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
+import { loadPublishedProgramSlugs } from '@/lib/programs/published-program-slugs';
 import { PROGRAM_IMAGES } from '@/lib/images/programImages';
 import pageImages from '@/lib/marketing/public-page-images.json';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 const origin = 'https://www.elevateforhumanity.org';
 function escapeXml(value: string) {
   return value
@@ -12,11 +13,13 @@ function escapeXml(value: string) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 }
-export function GET() {
+export async function GET() {
   const pages = new Map<string, { image: string; description: string }[]>();
   for (const page of pageImages)
     pages.set(page.path, [{ image: page.image, description: page.description }]);
+  const publishedProgramSlugs = await loadPublishedProgramSlugs();
   for (const slug of STATIC_PROGRAM_MAP.keys()) {
+    if (!publishedProgramSlugs.has(slug)) continue;
     const entry = PROGRAM_IMAGES[slug];
     if (!entry) continue;
     pages.set(

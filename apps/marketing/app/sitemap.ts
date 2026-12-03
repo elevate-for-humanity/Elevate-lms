@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { PUBLIC_ROUTE_REGISTRY, PUBLIC_SITE_ORIGIN } from '@/lib/navigation/public-route-registry';
 import { getApprovedShops } from '@/lib/programs/host-shops';
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
+import { loadPublishedProgramSlugs } from '@/lib/programs/published-program-slugs';
 import { STATIC_POSTS } from '@/content/blog/posts';
 import { getDb } from '@/lib/lms/api';
 import { HOST_SHOP_REGIONS } from '@/lib/marketing/host-shop-regions';
@@ -60,7 +61,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const publishedProgramSlugs = await loadPublishedProgramSlugs();
   const programRoutes: MetadataRoute.Sitemap = [...STATIC_PROGRAM_MAP.keys()]
+    .filter((slug) => publishedProgramSlugs.has(slug))
     .map((slug) => `/programs/${slug}`)
     .filter((path) => !excludedPaths.has(path))
     .map((path) => ({

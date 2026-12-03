@@ -16,9 +16,9 @@ export default function TheoryScheduleEditor() {
         if (!r.ok) throw new Error(d.error);
         if (!active) return;
         setData(d);
-        setDays(d.schedule.learner_confirmed_at ? d.schedule.days_of_week : []);
-        setStart(d.schedule.learner_confirmed_at ? d.schedule.start_time.slice(0, 5) : '');
-        setEnd(d.schedule.learner_confirmed_at ? d.schedule.end_time.slice(0, 5) : '');
+        setDays(d.schedule.days_of_week);
+        setStart(d.schedule.start_time.slice(0, 5));
+        setEnd(d.schedule.end_time.slice(0, 5));
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -51,8 +51,8 @@ export default function TheoryScheduleEditor() {
   return (
     <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">Build your study week</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">When works for you?</h1>
-      <p className="mt-3 text-slate-600">Pick downtime outside your shop hours. You can study during these saved windows.</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">My study times</h1>
+      <p className="mt-3 text-slate-600">Theory opens during your assigned study times. To reschedule, choose days and times outside your shop hours and save your changes.</p>
       {error ? (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-red-900">
           {error}
@@ -127,7 +127,7 @@ export default function TheoryScheduleEditor() {
               disabled={data.readOnly || !days.length || !startTime || !endTime}
               className="min-h-12 w-full rounded-xl bg-teal-800 px-5 py-3 font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              Save my theory schedule
+                Save schedule changes
             </button>
             {saved ? (
               <p role="status" className="font-bold text-emerald-800">

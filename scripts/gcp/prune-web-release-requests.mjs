@@ -55,6 +55,7 @@ async function readReleaseRequest({ api, repository, workflow, runId }) {
   // The dispatch, branch and unfiltered views can lag independently.
   // Preserve every observed newer eligible request before authorizing a build
   // or rollout. A direct run detail proves identity, not ordering.
+  // Merge independent indexes because their filtered views can lag each other.
   const [filtered, recent, unfiltered] = await Promise.all([
     readRuns('?event=workflow_dispatch&branch=main&per_page=100'),
     readRuns('?branch=main&per_page=100'),

@@ -73,9 +73,11 @@ test.describe('Application Flow', () => {
     const nextStep = new URL(result.nextStepUrl, page.url());
     expect(nextStep.pathname).toBe('/apply/success');
     expect(nextStep.searchParams.get('ref')).toBe(result.referenceNumber);
+    // A cold Next dev server can compile the confirmation route after the
+    // durable receipt arrives; still require the exact reference and program.
     await expect(page).toHaveURL((url) => url.pathname === '/apply/confirmation' &&
       url.searchParams.get('ref') === result.referenceNumber &&
-      url.searchParams.get('program') === 'hvac-technician');
+      url.searchParams.get('program') === 'hvac-technician', { timeout: 20_000 });
   });
 });
 

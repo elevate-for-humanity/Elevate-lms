@@ -80,3 +80,37 @@ test('bounded excerpt never splits a surrogate pair at either cut', () => {
   assert.ok(tailSaved.excerpt.length <= 2400);
   assert.equal(hasLoneSurrogate(JSON.stringify(tailSaved)), false);
 });
+
+test('committed writes invalidate rolling READ excerpts without rewriting the checkpoint', () => {
+  const prior = `READ ${path} (sha ${sha}):\nold source`;
+  const other = `READ lib/Example.ts (sha ${sha}):\ncase-distinct source`;
+  const updated = `UPDATED ${path}; commit ${'b'.repeat(40)}`;
+  const checkpoint = JSON.parse(JSON.stringify({
+    observations: [prior, other, updated, 'SEARCH related'],
+    evidence: discardChangedRepairSource(rememberVerifiedRepairSource([], entry), path),
+  }));
+  const before = JSON.stringify(checkpoint);
+  assert.deepEqual(repairPlannerObservations(checkpoint.observations, checkpoint.evidence),
+    [other, updated, 'SEARCH related']);
+  assert.equal(JSON.stringify(checkpoint), before);
+});
+
+test('a fresh read after an anchored write remains visible but an older read does not', () => {
+  const prior = `READ ${path} (sha ${sha}):\nold source`;
+  const updated = `UPDATED ${path}; commit ${'b'.repeat(40)} (anchored line-range replace, after the exact block was not found in the re-read source)`;
+  const fresh = {...entry, sha: 'c'.repeat(40), excerpt: 'new source'};
+  const current = `READ ${path} (sha ${fresh.sha}):\n${fresh.excerpt}`;
+  const rendered = repairPlannerObservations([prior, updated, current], rememberVerifiedRepairSource([], fresh));
+  assert.equal(rendered.length, 3);
+  assert.deepEqual(rendered.slice(0, 2), [updated, current]);
+  assert.ok(rendered[2].endsWith(fresh.excerpt));
+});
+
+test('created commit fallback invalidates only the corresponding read; failed edits do not', () => {
+  const prior = `READ ${path} (sha ${sha}):\nsource still valid`;
+  const rejected = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND`;
+  const unrelated = 'UPDATED lib/other.ts; commit created';
+  assert.deepEqual(repairPlannerObservations([prior, rejected, unrelated]), [prior, rejected, unrelated]);
+  const updated = `UPDATED ${path}; commit created`;
+  assert.deepEqual(repairPlannerObservations([prior, rejected, updated]), [rejected, updated]);
+});

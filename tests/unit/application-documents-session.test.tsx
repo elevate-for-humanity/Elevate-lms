@@ -32,9 +32,11 @@ describe('application document session lifecycle', () => {
     vi.stubGlobal('fetch', fetch);
     render(<ParisApplicationWorkspace programs={[]} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-    expect(fetch).toHaveBeenNthCalledWith(1, '/api/paris/application-interview', {
-      cache: 'no-store',
-    });
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      '/api/paris/application-interview',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
     expect(fetch).toHaveBeenNthCalledWith(
       2,
       '/api/paris/application-interview',

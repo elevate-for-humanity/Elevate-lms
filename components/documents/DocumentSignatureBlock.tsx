@@ -14,6 +14,7 @@ type Props = {
   nextUrl?: string;
   buttonLabel?: string;
   renewalLicenseId?: string | null;
+  requireTypedOrDrawn?: boolean;
 };
 
 export function DocumentSignatureBlock({
@@ -22,11 +23,12 @@ export function DocumentSignatureBlock({
   nextUrl = '/lms/dashboard',
   buttonLabel = 'Sign & Continue',
   renewalLicenseId,
+  requireTypedOrDrawn = false,
 }: Props) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePad | null>(null);
-  const [method, setMethod] = useState<Method>('checkbox');
+  const [method, setMethod] = useState<Method>(requireTypedOrDrawn ? 'typed' : 'checkbox');
   const [legalName, setLegalName] = useState('');
   const [typedName, setTypedName] = useState('');
   const [drawnSignature, setDrawnSignature] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function DocumentSignatureBlock({
   const valid =
     legalName.trim().length > 1 &&
     acknowledged &&
-    (method === 'checkbox' ||
+    ((!requireTypedOrDrawn && method === 'checkbox') ||
       (method === 'typed' && typedName.trim().length > 1) ||
       (method === 'drawn' && Boolean(drawnSignature)));
 
@@ -111,10 +113,11 @@ export function DocumentSignatureBlock({
         </label>
 
         <div className="flex flex-wrap gap-2">
-          {(['checkbox', 'typed', 'drawn'] as Method[]).map((option) => (
+          {(['checkbox', 'typed', 'drawn'] as Method[]).filter(option => !requireTypedOrDrawn || option !== 'checkbox').map((option) => (
             <button
               key={option}
               type="button"
+              aria-pressed={method === option}
               onClick={() => {
                 setMethod(option);
                 setDrawnSignature(null);

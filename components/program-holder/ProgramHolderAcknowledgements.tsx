@@ -21,7 +21,6 @@ export function ProgramHolderAcknowledgements({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        handbook: formData.get('handbook') === 'yes',
         rights: formData.get('rights') === 'yes',
         nda: formData.get('nda') === 'yes',
         non_compete: formData.get('non_compete') === 'yes',
@@ -58,19 +57,18 @@ export function ProgramHolderAcknowledgements({
     <form action={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-black">Required onboarding acknowledgements</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Review the Program Holder handbook, rights and responsibilities, and non-compete terms
-        before accepting.
+        Sign the handbook separately, then review the remaining acknowledgements below.
       </p>
       <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold text-blue-700">
         <a href="/program-holder/handbook" target="_blank" rel="noreferrer">
-          Read Program Holder Handbook
+          Read and sign the Program Holder Handbook
         </a>
         <a href="/program-holder/rights-responsibilities" target="_blank" rel="noreferrer">
           Read Rights and Responsibilities
         </a>
-        <a href={requiresSeparateNda ? '/program-holder/sign-mou' : '/program-holder/non-compete'} target="_blank" rel="noreferrer">
-          Read Non-Compete Terms
-        </a>
+        {!requiresSeparateNda && (
+          <a href="/program-holder/non-compete" target="_blank" rel="noreferrer">Read Non-Compete Terms</a>
+        )}
         {!requiresSeparateNda && (
           <a href="https://www.elevateforhumanity.org/legal/program-host-agreement" target="_blank" rel="noreferrer">
             Read Full Program Holder Agreement
@@ -78,10 +76,6 @@ export function ProgramHolderAcknowledgements({
         )}
       </div>
       <div className="mt-4 space-y-3">
-        <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
-          <input name="handbook" value="yes" type="checkbox" required className="mt-1" /> I reviewed
-          and accept the Program Holder handbook.
-        </label>
         <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
           <input name="rights" value="yes" type="checkbox" required className="mt-1" /> I reviewed
           and accept the rights and responsibilities.
@@ -92,10 +86,12 @@ export function ProgramHolderAcknowledgements({
             I reviewed and accept the confidentiality and student privacy obligations in the full Program Holder agreement linked above.
           </label>
         )}
-        <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
-          <input name="non_compete" value="yes" type="checkbox" required className="mt-1" /> I
-          reviewed and agree to the Program Holder non-compete and non-solicitation terms.
-        </label>
+        {!requiresSeparateNda && (
+          <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
+            <input name="non_compete" value="yes" type="checkbox" required className="mt-1" /> I
+            reviewed and agree to the Program Holder non-compete and non-solicitation terms.
+          </label>
+        )}
         {requiresEnchantedHeartsTerms ? (
           <div className="rounded-xl border-2 border-fuchsia-200 bg-fuchsia-50 p-4 text-sm text-slate-800">
             <h3 className="font-black text-slate-950">

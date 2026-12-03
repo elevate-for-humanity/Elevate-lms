@@ -36,8 +36,11 @@ function absoluteVideoSource(source: unknown) {
 }
 
 export function teacherVideoSource(row: MediaRow) {
-  return absoluteVideoSource(renderMediaUrl({ mediaUrl: row.film_media_url, videoUrl: row.film_video_url, playbackUrl: row.film_playback_url }))
-    ?? absoluteVideoSource(row.video_url);
+  return absoluteVideoSource(renderMediaUrl({
+    mediaUrl: typeof row.film_media_url === 'string' ? row.film_media_url : undefined,
+    videoUrl: typeof row.film_video_url === 'string' ? row.film_video_url : undefined,
+    playbackUrl: typeof row.film_playback_url === 'string' ? row.film_playback_url : undefined,
+  })) ?? absoluteVideoSource(row.video_url);
 }
 
 export function teacherCaptionSource(row: MediaRow) {

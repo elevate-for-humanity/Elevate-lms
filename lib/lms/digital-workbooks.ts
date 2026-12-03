@@ -114,18 +114,9 @@ export async function loadMyDigitalWorkbook(slug: string) {
     .order('section_number');
   if (error) throw new Error('Workbook sections could not be loaded. Please try again.');
   let typedSections = (sections ?? []) as WorkbookSection[];
-  // Administrator previews may inspect the assigned workbook, including future sections.
-  // Learner reads use workbook RLS; study-window restrictions belong to video/time credit.
-  if (previewing) {
-    const linked = typedSections.map((section) => section.lesson_id).filter(Boolean) as string[];
-    if (linked.length) {
-      const published = await db.from('course_lessons').select('id')
-        .in('id', linked).eq('is_published', true).eq('status', 'published');
-      if (published.error) throw new Error('Workbook publication could not be verified.');
-      const publishedIds = new Set((published.data || []).map((lesson) => lesson.id));
-      typedSections = typedSections.filter((section) => !section.lesson_id || publishedIds.has(section.lesson_id));
-    }
-  }
+  // Active workbook publication is independent of linked video publication.
+  // Both real accounts and scoped administrator previews receive the complete
+  // authorized book; lesson queries retain their own access policies below.
   const lessonIds = typedSections.map((section) => section.lesson_id).filter(Boolean) as string[];
   if (lessonIds.length) {
     const lessons = await db.from('course_lessons').select('id,course_id').in('id', lessonIds);

@@ -82,7 +82,7 @@ jobs:
           node --experimental-strip-types --test lib/testing/native-exam-policy.test.mjs
       - name: Isolated QA database security regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs
+        run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs tests/worker/active-workbook-sections-postgres.test.mjs
       - name: Verify authenticated canonical SCORM tracking
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test cloudflare-workers/scorm-player-worker.test.mjs

@@ -13,6 +13,8 @@ on:
         default: false
   pull_request:
     branches: [main]
+    # Closing or merging a PR cancels its obsolete browser run without using a runner.
+    types: [opened, synchronize, reopened, closed]
 
 concurrency:
   group: e2e-desktop-chrome-${{ github.head_ref || github.ref_name }}
@@ -23,6 +25,12 @@ permissions:
 
 jobs:
   desktop-chrome-shard:
+    # Share a bounded browser slot across PRs; retain every queued current check.
+    concurrency:
+      group: desktop-browser-shard-${{ matrix.shard }}
+      cancel-in-progress: false
+      queue: max
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
     name: E2E desktop-chrome shard ${{ matrix.shard }}/4
     strategy:
       fail-fast: false
@@ -224,6 +232,12 @@ jobs:
   # desktop-chrome shards, provisioning only the required role groups. The shard pool excludes this spec with
   # --grep-invert, so it runs exactly once across this workflow.
   e2e-apprenticeship-authenticated:
+    # Share a bounded browser slot across PRs; retain every queued current check.
+    concurrency:
+      group: desktop-browser-apprenticeship
+      cancel-in-progress: false
+      queue: max
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
     name: E2E apprenticeship authenticated
     runs-on: ubuntu-24.04
     container:
@@ -328,7 +342,7 @@ jobs:
     name: E2E desktop-chrome
     runs-on: ubuntu-24.04
     needs: [desktop-chrome-shard, e2e-apprenticeship-authenticated]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'closed') }}
     steps:
       - name: Require successful desktop results from the full matrix
         env:
@@ -340,6 +354,12 @@ jobs:
   # cross-app E2E suite runs into unrelated Course Builder/Program Holder failures.
   # Keep the full E2E job intact: this supplements, never bypasses, its result.
   public-host-shop-category:
+    # Share a bounded browser slot across PRs; retain every queued current check.
+    concurrency:
+      group: desktop-browser-public-host-shop
+      cancel-in-progress: false
+      queue: max
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
     name: Public Host Shop navigation and application (five devices)
     runs-on: ubuntu-24.04
     container:
@@ -372,7 +392,7 @@ jobs:
           pnpm exec playwright test
           tests/e2e/public-runtime-acceptance.spec.ts
           tests/e2e/canonical-application-flow.spec.ts
-          --grep 'navigation destination /partners/host-shops(?:/[^:]+)?:|Host Shop application provides resume access'
+          --grep 'navigation destination /partners/host-shops(?:/[^:]+)?:|Host Shop application provides resume access|slideshow audit '
           --project=desktop-chrome --project=laptop-chrome
           --project=tablet-chrome --project=android-chrome --project=iphone-webkit
       - name: Upload focused Host Shop browser evidence
@@ -386,6 +406,12 @@ jobs:
           retention-days: 14
 
   email-device-browsers:
+    # Share a bounded browser slot across PRs; retain every queued current check.
+    concurrency:
+      group: desktop-browser-email
+      cancel-in-progress: false
+      queue: max
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
     name: Email device browsers
     runs-on: ubuntu-24.04
     container:

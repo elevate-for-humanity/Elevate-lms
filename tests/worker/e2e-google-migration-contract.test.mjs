@@ -50,7 +50,7 @@ test('broad gate stops bounded failures without marking the suite successful',()
 });
 test('superseded workflows can cancel and the aggregate admits only a passing matrix',()=>{
   const aggregate=jobs['desktop-chrome'];
-  assert.equal(aggregate.if,'${{ !cancelled() }}');
+  assert.equal(aggregate.if,"${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'closed') }}");
   assert.deepEqual(aggregate.needs,['desktop-chrome-shard','e2e-apprenticeship-authenticated']);
   const check=aggregate.steps.find(step=>step.env?.SHARD_RESULT==='${{ needs.desktop-chrome-shard.result }}');
   assert.ok(check,'The gate needs the matrix result');

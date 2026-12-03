@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
 import { BEAUTY_TRADES, getBeautyTrade } from '@/lib/programs/beauty-trade-navigation';
 import { matchesHostShopPresentationProgram, matchesHostShopProgram, PROGRAM_SLUGS } from '@/lib/programs/host-shop-programs';
 
@@ -54,5 +55,19 @@ describe('distinct public beauty programs and Host Shop navigation', () => {
     expect(matchesHostShopPresentationProgram(barber, PROGRAM_SLUGS.barber)).toBe(true);
     expect(matchesHostShopPresentationProgram(barber, PROGRAM_SLUGS.cosmetology)).toBe(false);
     expect(matchesHostShopPresentationProgram(salon, PROGRAM_SLUGS.nail)).toBe(false);
+  });
+
+  it('uses registered competency completion, not the operational OJL estimate, in the Barber public summary', () => {
+    const registration = getRegisteredProgramStandard('barber-apprenticeship');
+    expect(registration?.completion).toMatchObject({
+      basis: 'competency',
+      competencyCount: 14,
+      requiredRtiHours: 260,
+      fixedOjlCompletionHours: null,
+    });
+    const page = readFileSync('apps/marketing/app/programs/barber-apprenticeship/page.tsx', 'utf8');
+    expect(page).toContain('{BARBER_STANDARD.competencyCount} verified competencies');
+    expect(page).toContain('Supervised practice and verified competencies');
+    expect(page).not.toContain('BARBER_STANDARD.totalOjlHours');
   });
 });

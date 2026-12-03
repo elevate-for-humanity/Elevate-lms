@@ -72,5 +72,9 @@ test('Remotion diagnostic normalization retains workspace and traversal boundari
  const inventory=[{type:'blob',path:source}];
  for(const lines of [['../../'+source+'(1,1): error TS2322: fixture'],[command('other'),'../../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'../../../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'../../remotion-src/../'+source+'(1,1): error TS2322: fixture'],[command('admin'),'##[group]Run unrelated','../../'+source+'(1,1): error TS2322: fixture']]){
   assert.deepEqual(workflowLogSourcePaths(excerpt(lines),inventory),[]);
+test('validation mode preserves package-relative compiler evidence with both pnpm command prefixes',()=>{
+ for(const prefix of ['>','$']) {
+  const invocation=command('admin').replace('> ',prefix+' ').replace('run-bounded-build.mjs --','run-bounded-build.mjs --validation --');
+  assert.deepEqual(workflowLogSourcePaths(excerpt([invocation,colored]),tree),[admin]);
  }
 });

@@ -34,6 +34,10 @@ describe('application document session lifecycle', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(fetch).toHaveBeenNthCalledWith(1, '/api/paris/application-interview', {
       cache: 'no-store',
+      // The workspace bounds the resume request with a 15s timeout signal
+      // (ParisApplicationWorkspace); the ordering contract this test guards
+      // is unchanged.
+      signal: expect.any(AbortSignal),
     });
     expect(fetch).toHaveBeenNthCalledWith(
       2,

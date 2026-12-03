@@ -146,13 +146,13 @@ export default async function ApprenticeHomePanel({
     },
   ];
   const actions: Array<{ title: string; text: string; href: string }> = [];
-  const documentScope = await loadLearnerDocumentScope(db, userId);
+  const documentScope = await loadLearnerDocumentScope(db, userId, { enrollmentId: runtime.enrollment.id });
   const paidInFull = documentScope.paidInFull || runtime.enrollment.payment_status === 'paid_in_full';
   const checklist = apprenticeDocumentChecklist(
     (requirements || []) as any[],
     (documents || []) as any[],
     Boolean((agreement as any)?.accepted_at),
-    { fundingDocumentsApply: documentScope.fundingDocumentsApply },
+    { programSlug, fundingDocumentsApply: documentScope.fundingDocumentsApply },
   );
   const missing = checklist.missingCount;
   if (!failed && missing)

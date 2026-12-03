@@ -1,4 +1,5 @@
-import { isLearnerUploadRequirement } from '@/lib/apprenticeship/document-checklist';
+import { scopeApprenticeUploadTypes } from '@/lib/apprenticeship/document-checklist';
+import { loadLearnerDocumentScope } from '@/lib/billing/learner-billing-requirement';
 import { logger } from '@/lib/logger';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { auditLog, AuditAction, AuditEntity } from '@/lib/logging/auditLog';
@@ -71,9 +72,10 @@ async function _GET(request: NextRequest) {
     if (typesError) throw typesError;
     if (docsError) throw docsError;
 
+    const { fundingDocumentsApply } = await loadLearnerDocumentScope(db, user.id, { enrollmentId: enrollment.id });
     return NextResponse.json({
       enrollmentId: enrollment.id,
-      documentTypes: (documentTypes || []).filter(isLearnerUploadRequirement),
+      documentTypes: scopeApprenticeUploadTypes(documentTypes || [], { programSlug, fundingDocumentsApply }),
       uploadedDocuments: uploadedDocuments || [],
     });
   } catch (error) {
@@ -125,11 +127,12 @@ async function _POST(request: NextRequest) {
         { status: 400 },
       );
 
-    if (!isLearnerUploadRequirement(docType)) {
+    const { fundingDocumentsApply } = await loadLearnerDocumentScope(db, user.id, { enrollmentId: enrollment.id });
+    if (!scopeApprenticeUploadTypes([docType], { programSlug, fundingDocumentsApply }).length) {
       return NextResponse.json(
         {
           error:
-            'This item is completed electronically or by the employer; it is not a learner upload.',
+            'This document is not an upload for your enrollment.',
         },
         { status: 400 },
       );

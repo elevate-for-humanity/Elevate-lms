@@ -132,10 +132,11 @@ describe.each([
 
     expect(screen.getByRole('heading', { name: 'Government ID' })).toBeInTheDocument();
     expect(
-      screen.getByText(/All 2 required uploads and the apprenticeship agreement are complete/),
+      screen.getByText(/The required upload and the apprenticeship agreement are complete/),
     ).toBeInTheDocument();
     expect(screen.queryByText('Transfer Hours Documentation (if applicable)')).toBeNull();
     expect(screen.queryByText('ITIN Documentation (if no SSN)')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Upload Social Security Card or ITIN Letter' })).toBeNull();
     expect(screen.queryByText('Missing — upload')).toBeNull();
     expect(screen.getByRole('link', { name: 'Return to dashboard' })).toHaveAttribute(
       'href',
@@ -166,9 +167,10 @@ describe.each([
     expect(history).not.toHaveAttribute('open');
     expect(screen.queryByText(/new-copy\.pdf/)).toBeNull();
     expect(screen.queryByText('Transfer Hours Documentation (if applicable)')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Upload Social Security Card or ITIN Letter' })).toBeNull();
     expect(screen.queryByText('Missing — upload')).toBeNull();
     expect(
-      screen.getByText(/All 2 required uploads and the apprenticeship agreement are complete/),
+      screen.getByText(/The required upload and the apprenticeship agreement are complete/),
     ).toBeInTheDocument();
   });
 

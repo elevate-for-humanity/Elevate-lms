@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { setAuditContext } from '../../audit-context';
+import { isBeautyApprenticeship, scopeApprenticeUploadTypes } from '../../apprenticeship/document-checklist';
 import type {
   InterviewSession,
   InterviewScore,
@@ -34,15 +35,6 @@ const PROGRAM_DOCUMENT_REQUIREMENTS: Record<string, string[]> = {
     'Proof of address (utility bill from last 30 days)',
     'High school diploma or GED',
     'Employment authorization',
-  ],
-  'barber-apprenticeship': [
-    'Government-issued photo ID',
-    'Social Security card or proof of SSN',
-    'Proof of address (utility bill from last 30 days)',
-    'High school diploma or GED',
-    'Completion of barber theory exam',
-    'Background check authorization',
-    'Two professional references',
   ],
   'cdl-training': [
     'Government-issued photo ID',
@@ -136,7 +128,7 @@ const PROGRAM_ONBOARDING_TASKS: Record<
     },
     {
       title: 'Upload required documents',
-      description: 'Submit all required enrollment documents including background check',
+      description: 'Submit the documents listed for your apprenticeship',
       day: 1,
     },
     {
@@ -420,8 +412,20 @@ async function createDigitalBinder(
   enrollmentId: string,
   programSlug: string,
 ): Promise<string> {
-  const requiredDocuments =
-    PROGRAM_DOCUMENT_REQUIREMENTS[programSlug] || PROGRAM_DOCUMENT_REQUIREMENTS.default;
+  let requiredDocuments = PROGRAM_DOCUMENT_REQUIREMENTS[programSlug] || PROGRAM_DOCUMENT_REQUIREMENTS.default;
+  if (isBeautyApprenticeship(programSlug)) {
+    const { data, error } = await supabase
+      .from('apprentice_document_types')
+      .select('document_type,name,is_required')
+      .eq('program_slug', programSlug)
+      .order('display_order', { ascending: true });
+    if (error) throw new Error(`Could not load apprenticeship document requirements: ${error.message}`);
+    // Funding authorization belongs to the agency/staff workflow. Interview
+    // provisioning does not yet establish an applicable learner funding request.
+    requiredDocuments = scopeApprenticeUploadTypes(data || [], { programSlug, fundingDocumentsApply: false })
+      .filter((item) => item.is_required)
+      .map((item) => item.name || item.document_type);
+  }
 
   const binderDocuments = requiredDocuments.map((doc, index) => ({
     student_id: studentId,

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { learnerDocumentApplies } from '@/lib/apprenticeship/document-checklist';
+import { isWorkforceAgencyFunding } from '@/lib/billing/learner-billing-requirement';
 import { requireSavedRow, requireQuerySuccess } from './database-receipt';
 
 export type ParisApplicationDecision = {
@@ -93,12 +95,22 @@ export async function evaluateAndAdvanceApplication(
 
   const { data: requirements, error: requirementsError } = await supabase
     .from('document_requirements')
-    .select('id, document_type, name, required, is_required, due_stage')
+    .select('id, program_id, document_type, name, required, is_required, due_stage')
     .or(`program_id.eq.${application.program_id},program_id.is.null`)
     .eq('role', 'student');
   requireQuerySuccess({error: requirementsError}, 'read_application_requirements');
 
-  const requiredDocuments = (requirements || []).filter((row: any) => row.required !== false && row.is_required !== false);
+  const scope = {
+    programSlug: application.program_slug,
+    fundingDocumentsApply: isWorkforceAgencyFunding(normalizeFunding(application)),
+  };
+  const requiredDocuments = (requirements || []).filter((row) =>
+    row.required !== false && row.is_required !== false &&
+    learnerDocumentApplies(row.document_type, scope) &&
+    // Program-specific admissions can require evidence. Generic records
+    // assigned to later enrollment stages are not application blockers.
+    (row.program_id || !row.due_stage || row.due_stage === 'application'),
+  );
   const { data: documents, error: documentsError } = await supabase
     .from('documents')
     .select('id, document_type, requirement_id, status, verification_status, verified, reviewed_at, verified_at')

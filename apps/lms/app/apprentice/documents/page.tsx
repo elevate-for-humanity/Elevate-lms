@@ -69,8 +69,9 @@ export default async function ApprenticeDocumentsPage() {
   // funding-family paperwork (ITA/voucher, income verification) is only
   // demanded while agency funding applies — never of self-pay or
   // paid-in-full learners (dashboard scoping fix, 2026-12-02).
-  const documentScope = await loadLearnerDocumentScope(admin, subject.userId);
+  const documentScope = await loadLearnerDocumentScope(admin, subject.userId, { programSlug });
   const checklist = apprenticeDocumentChecklist(configuredRequirements, docs, agreementSigned, {
+    programSlug,
     fundingDocumentsApply: documentScope.fundingDocumentsApply,
   });
   const rows = checklist.rows;
@@ -116,8 +117,9 @@ export default async function ApprenticeDocumentsPage() {
               <div className="flex gap-3">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
                 <p className="font-black">
-                  All {required.length} required uploads and the apprenticeship agreement are
-                  complete.
+                  {required.length === 1
+                    ? 'The required upload and the apprenticeship agreement are complete.'
+                    : `All ${required.length} required uploads and the apprenticeship agreement are complete.`}
                 </p>
               </div>
             )}

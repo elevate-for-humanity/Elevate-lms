@@ -98,3 +98,22 @@ test('unrecognized export prose does not change fallback', () => {
   const source = prefix + '\nconst resolveEnrollment = 1;\n' + suffix;
   assert.equal(focusedSourceExcerpt(source, "Module './enrollment' has no exported member 'resolveEnrollment'."), focusedSourceExcerpt(source, ''));
 });
+
+test('actual TypeScript TS2724 named-member diagnostic retains exact source', () => {
+  const block = 'import { resolveEnrollment } from "./enrollment";';
+  const source = 'const resolveEnrollmentSuffix = 1;\n' + prefix + '\n' + block + '\n' + suffix;
+  const task = "route.ts(1,10): error TS2724: '\"./enrollment\"' has no exported member named 'resolveEnrollment'. Did you mean 'resolveEnrollments'?";
+  const excerpt = focusedSourceExcerpt(source, task);
+  assert.ok(excerpt.includes(block));
+  assert.ok(excerpt.length <= 16000);
+});
+test('actual TS2724 diagnostic survives the independent CPU prompt reduction', () => {
+  const block = 'import { resolveEnrollment } from "./enrollment";';
+  const source = prefix + '\n' + block + '\n' + suffix;
+  const task = "error TS2724: '\"./enrollment\"' has no exported member named 'resolveEnrollment'. Did you mean 'resolveEnrollments'?";
+  const input = {task, observations: ['READ lib/enrollment/route.ts:\n' + source]};
+  const messages = budgetRepairMessages([{role:'system',content:'rule '.repeat(300)},
+    {role:'user',content:JSON.stringify(input)}], 8192, 768, 'cpu');
+  assert.ok(JSON.parse(messages[1].content).observations.join('\n').includes(block));
+  assert.equal(JSON.parse(messages[1].content).task, task);
+});

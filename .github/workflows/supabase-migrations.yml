@@ -154,4 +154,16 @@ jobs:
         if: inputs.scope == 'audit-all'
         run: |
           supabase migration list --remote
-          supabase db push --remote --skip-vault --dry-run
+          # The repo does not hold the 581 out-of-band migrations (applied
+          # Aug-Sep 2026), so a dry-run from the repo dir fails with
+          # ErrMissingLocal. Fetch the recorded history into a disposable
+          # temp dir and run the dry-run there instead. Fetched SQL can
+          # contain sensitive literals — never commit it; the repo is public.
+          FETCH_DIR="$(mktemp -d)"
+          trap 'rm -rf "$FETCH_DIR"' EXIT
+          mkdir -p "$FETCH_DIR/supabase/migrations"
+          printf 'project_id = "%s"\n' "$SUPABASE_PROJECT_REF" > "$FETCH_DIR/supabase/config.toml"
+          cd "$FETCH_DIR"
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase migration fetch --remote
+          supabase db push --remote --skip-vault --dry-run        

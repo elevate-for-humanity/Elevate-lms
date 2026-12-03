@@ -18,6 +18,7 @@ import {
   INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES,
   getInstructorCurriculumLicenseStatus,
   issueInstructorCurriculumLicense,
+  canSignInstructorCurriculumLicense,
 } from '@/lib/legal/instructorCurriculumLicense';
 
 const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -114,6 +115,19 @@ beforeEach(() => {
 });
 
 describe('instructor curriculum license status', () => {
+  it('allows an assigned program holder to sign and use a current license', async () => {
+    seedAuthorized();
+    m.tables.profiles[0].role = 'program_holder';
+    expect(await canSignInstructorCurriculumLicense(database(), userId, 'program_holder')).toBe(true);
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId })).toMatchObject({ authorized: true });
+    m.tables.license_agreement_acceptances = [];
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId })).toMatchObject({ authorized: false, reason: 'unsigned' });
+  });
+  it('denies unassigned program holders and student self-licensing', async () => {
+    expect(await canSignInstructorCurriculumLicense(database(), userId, 'program_holder')).toBe(false);
+    expect(await canSignInstructorCurriculumLicense(database(), userId, 'student')).toBe(false);
+  });
+
   it('authorizes a licensed, assigned instructor for the HVAC course', async () => {
     seedAuthorized();
     const status = await getInstructorCurriculumLicenseStatus(database(), userId, { courseId });

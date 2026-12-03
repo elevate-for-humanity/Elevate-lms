@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, mkdtempSync, writeFileSync, rmSync, existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {load} from 'js-yaml';
 test('automatic voicemail acceptance requires the actual successful Admin deployment job, never its dispatcher',()=>{
  const deployment=load(readFileSync('.github/workflows/deploy-admin.yml','utf8'));
@@ -32,4 +35,46 @@ test('the speech probe validates only against the owned operator mailbox, not me
  assert.ok(!probe.includes("extension:'0'"));
  assert.ok(probe.includes('validateOnly:true'));
  assert.ok(probe.includes("includes('body.validateOnly===true')"));
+});
+
+test('Ubuntu decoder preparation reuses a working binary and fails closed on installation errors',()=>{
+ const workflow=load(readFileSync('.github/workflows/verify-owned-voicemail-speech.yml','utf8'));
+ const job=workflow.jobs.verify;
+ assert.equal(job['runs-on'],'ubuntu-24.04');
+ assert.equal(job['timeout-minutes'],10);
+ assert.equal(job.concurrency.group,'google-live-voicemail-speech-main');
+ assert.equal(job.concurrency['cancel-in-progress'],false);
+ const step=job.steps.find(s=>s.name==="Install audio decoder from the runner's official Ubuntu repository");
+ assert.equal(step['timeout-minutes'],6);
+ assert.match(step.run,/timeout --kill-after=10s 120s sudo -n apt-get/);
+ assert.match(step.run,/timeout --kill-after=10s 180s sudo -n apt-get/);
+ for(const mode of ['present','install','failure']) {
+  const dir=mkdtempSync(join(tmpdir(),'voicemail-decoder-'));
+  try {
+   const ready=join(dir,'ready'), log=join(dir,'apt.log');
+   writeFileSync(join(dir,'ffmpeg'),'#!/bin/bash\n[[ -f "$DECODER_READY" ]]\n',{mode:0o755});
+   // No real package manager, privilege elevation or network is used.
+   writeFileSync(join(dir,'sudo'),'#!/bin/bash\necho "$*" >> "$DECODER_LOG"\n[[ "$DECODER_MODE" != failure ]] || exit 42\nif [[ " $* " == *" install "* ]]; then /usr/bin/touch "$DECODER_READY"; fi\n',{mode:0o755});
+   if(mode==='present') writeFileSync(ready,'');
+   const result=spawnSync('/bin/bash',['-c',step.run],{
+    encoding:'utf8',timeout:3000,
+    env:{...process.env,PATH:dir+':/usr/bin:/bin',DECODER_READY:ready,DECODER_LOG:log,DECODER_MODE:mode},
+   });
+   if(mode==='present') {
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(existsSync(log),false,'installed decoder must not invoke apt');
+   } else if(mode==='install') {
+    assert.equal(result.status,0,result.stderr);
+    const calls=readFileSync(log,'utf8').trim().split('\n');
+    assert.equal(calls.length,2);
+    assert.match(calls[0],/Acquire::Retries=1.*Acquire::http::Timeout=15.*Acquire::https::Timeout=15.*DPkg::Lock::Timeout=30 update/);
+    assert.match(calls[1],/install -y --no-install-recommends ffmpeg/);
+    assert.equal(existsSync(ready),true);
+   } else {
+    assert.equal(result.status,42);
+    assert.equal(readFileSync(log,'utf8').trim().split('\n').length,1,'failed update must not continue to install or acceptance');
+    assert.equal(existsSync(ready),false);
+   }
+  } finally {rmSync(dir,{recursive:true,force:true});}
+ }
 });

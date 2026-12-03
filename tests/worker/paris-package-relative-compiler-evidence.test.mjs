@@ -57,3 +57,10 @@ test('shared normalization requires known compiler scope and exact two-level pre
   assert.deepEqual(workflowLogSourcePaths(excerpt(lines),sharedTree),[]);
  }
 });
+
+test('validation mode preserves package-relative compiler evidence with both pnpm command prefixes',()=>{
+ for(const prefix of ['>','$']) {
+  const invocation=command('admin').replace('> ',prefix+' ').replace('run-bounded-build.mjs --','run-bounded-build.mjs --validation --');
+  assert.deepEqual(workflowLogSourcePaths(excerpt([invocation,colored]),tree),[admin]);
+ }
+});

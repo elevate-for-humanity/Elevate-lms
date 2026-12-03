@@ -54,3 +54,15 @@ export function isUnregisteredInvoiceExecution(command: string): boolean {
   return /\b(?:post|put|patch|delete)\s+(?:https?:\/\/[^\s/]+)?\/api\/admin\/billing\/invoices(?:[\/?#\s,.;]|$)/i.test(action) ||
     /^\s*(?:please\s+)?(?:create|issue|send|void|delete|update|pay)\s+(?:(?:a|an|the|this|these|those|\d+|two|manual|new|draft|quickbooks)\s+)*invoices?\b/i.test(action);
 }
+
+
+/** Recognize explicit action requests for the completion gate only. This is
+ * never an authorization or a reason to select a mutation tool. */
+export function requestsOperationalWrite(command: string): boolean {
+  if (isReadOnlyRequest(command) || prohibitsToolUse(command)) return false;
+  if (quickBooksCommandIntent(command) === 'authorize') return false;
+  const action = affirmativeActionText(command).trim();
+  if (isUnregisteredInvoiceExecution(action)) return true;
+  return /^(?:(?:please|now|actually|then)\s+)*(?:(?:go ahead and|can you|could you|i need you to|i want you to)\s+)?(?:apply|approve|assign|build|change|complete|configure|create|deploy|edit|enroll|execute|finish|fix|generate|implement|issue|publish|push|remove|repair|resume|rollback|send|start|sync|update|write)\b/i.test(action) &&
+    !/^(?:please\s+)?(?:can you\s+)?(?:create|write|generate)\s+(?:a\s+)?(?:draft|summary|report|outline|plan)\b/i.test(action);
+}

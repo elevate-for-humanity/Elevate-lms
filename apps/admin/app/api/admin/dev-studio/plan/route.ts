@@ -1,4 +1,4 @@
-import { prohibitsToolUse } from '@/lib/ai/command-intent';
+import { isUnregisteredInvoiceExecution, prohibitsToolUse, requestsOperationalWrite } from '@/lib/ai/command-intent';
 /**
  * POST /api/admin/dev-studio/plan
  *
@@ -138,6 +138,22 @@ function taskEvidence(task: Record<string, any> | null): unknown {
   return task.result_json ?? task.result ?? null;
 }
 
+function evaluatePlanTask(task: Record<string, any>, step: PlanStep) {
+  const tool = String(task.tool_name ?? 'advisory');
+  return evaluateExecution({
+    tool,
+    result: taskEvidence(task),
+    error: task.error_message ?? null,
+    attempts: Number(task.attempts ?? 1),
+    maxAttempts: step.max_attempts ?? 2,
+    expectedOutput: step.expected_output,
+    verificationRule: step.verification_rule,
+    executionReceipt: task.result_json ?? task.result ?? { status: task.status },
+    requiresWrite: requestsOperationalWrite(step.command),
+    toolClassification: getAITool(tool)?.classification,
+  });
+}
+
 function safeEvidenceSummary(value: unknown): string | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
@@ -243,6 +259,15 @@ export async function POST(req: NextRequest) {
           write('', { checkpoint: { planId: plan.id, taskId: '', status: 'failed' } });
           return;
         }
+        if (plan && isUnregisteredInvoiceExecution(plan.goal) &&
+            plan.steps.some(step => !isUnregisteredInvoiceExecution(step.command))) {
+          // Old plans may have substituted a connection check for the actual
+          // requested write. Preserve those historical receipts; never resume
+          // or present them as proof of the invoice action.
+          write('This saved plan did not contain the requested invoice action. Its connection check is not completion evidence. No work was resumed.');
+          write('', { checkpoint: { planId: plan.id, taskId: '', status: 'failed' } });
+          return;
+        }
         if (!plan) {
           plan = prepareMasterStudioPlan(effectiveGoal, params);
           const shared = await loadSharedContext({
@@ -269,15 +294,7 @@ export async function POST(req: NextRequest) {
             if (step.status !== 'awaiting_approval' || !step.task_id) continue;
             const approvedTask = await currentTask(db, step.task_id);
             if (!approvedTask || approvedTask.status === 'awaiting_approval') continue;
-            const approvalEvaluation = evaluateExecution({
-              tool: String(approvedTask.tool_name ?? 'advisory'),
-              result: taskEvidence(approvedTask),
-              error: approvedTask.error_message ?? null,
-              attempts: Number(approvedTask.attempts ?? 1),
-              maxAttempts: step.max_attempts ?? 2,
-              expectedOutput: step.expected_output,
-              verificationRule: step.verification_rule,
-            });
+            const approvalEvaluation = evaluatePlanTask(approvedTask, step);
             step.evaluation = approvalEvaluation.status;
             step.output = JSON.stringify({
               task_id: step.task_id,
@@ -306,15 +323,7 @@ export async function POST(req: NextRequest) {
               continue;
             }
 
-            const runningEvaluation = evaluateExecution({
-              tool: String(runningTask.tool_name ?? 'advisory'),
-              result: taskEvidence(runningTask),
-              error: runningTask.error_message ?? null,
-              attempts: Number(runningTask.attempts ?? 1),
-              maxAttempts: step.max_attempts ?? 2,
-              expectedOutput: step.expected_output,
-              verificationRule: step.verification_rule,
-            });
+            const runningEvaluation = evaluatePlanTask(runningTask, step);
             step.evaluation = runningEvaluation.status;
             step.output = JSON.stringify({
               task_id: step.task_id,
@@ -463,15 +472,7 @@ export async function POST(req: NextRequest) {
                 continue;
               }
 
-              let evaluation = evaluateExecution({
-                tool: String(task.tool_name ?? 'advisory'),
-                result: taskEvidence(task),
-                error: task.error_message ?? null,
-                attempts: Number(task.attempts ?? 1),
-                maxAttempts: step.max_attempts ?? 2,
-                expectedOutput: step.expected_output,
-                verificationRule: step.verification_rule,
-              });
+              let evaluation = evaluatePlanTask(task, step);
 
               const retryTool = task.tool_name ? getAITool(String(task.tool_name)) : null;
               // Retry the canonical task only when its registered tool is idempotent.
@@ -500,15 +501,7 @@ export async function POST(req: NextRequest) {
                 }
                 recoveryAttempts = recordedAttempts;
                 if (task.status === 'running' || task.status === 'awaiting_approval') break;
-                evaluation = evaluateExecution({
-                  tool: String(task?.tool_name ?? 'advisory'),
-                  result: taskEvidence(task),
-                  error: task?.error_message ?? null,
-                  attempts: Number(task?.attempts ?? 2),
-                  maxAttempts: step.max_attempts ?? 2,
-                  expectedOutput: step.expected_output,
-                  verificationRule: step.verification_rule,
-                });
+                evaluation = evaluatePlanTask(task, step);
               }
 
               // A retry may start asynchronous work or require approval. Preserve
@@ -608,8 +601,14 @@ export async function POST(req: NextRequest) {
         if (waitingCount > 0) plan.status = 'awaiting_approval';
         else if (failedSteps > 0 || plan.steps.some((step) => step.status === 'failed'))
           plan.status = 'failed';
-        else if (plan.steps.every((step) => step.status === 'done' || step.status === 'skipped'))
-          plan.status = 'done';
+        else if (plan.steps.length > 0 && plan.steps.every((step) => step.status === 'done')) {
+          if (requestsOperationalWrite(plan.goal) && !plan.steps.some((step) => requestsOperationalWrite(step.command))) {
+            plan.status = 'failed';
+            write(`${FAIL} The plan only verified prerequisites; the requested action did not execute.`);
+          } else {
+            plan.status = 'done';
+          }
+        }
 
         await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan);
         await persistPlan(db, plan, auth.id, tenantId);

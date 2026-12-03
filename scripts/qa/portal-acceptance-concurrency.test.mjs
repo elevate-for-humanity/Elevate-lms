@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {portalRoles} from './require-portal-e2e-identities.mjs';
 
 const workflow = readFileSync(new URL('../../.github/workflows/registered-apprenticeship-e2e.yml', import.meta.url), 'utf8');
 const job = workflow.slice(workflow.indexOf('\n  production-authenticated-e2e:'));
@@ -51,8 +52,16 @@ test('live checks are serialized and require an explicit deployment receipt', ()
 
 test('live checks use dedicated accounts and never provision database fixtures', () => {
   assert.doesNotMatch(job, /SUPABASE_SERVICE_ROLE_KEY|provision-(?:remaining|learner|apprenticeship)/);
-  assert.match(job, /E2E_EMPLOYER_EMAIL: \$\{\{ secrets\.PRODUCTION_E2E_EMPLOYER_EMAIL \}\}/);
-  assert.match(job, /E2E_ADMIN_PASSWORD: \$\{\{ secrets\.PRODUCTION_E2E_ADMIN_PASSWORD \}\}/);
+  assert.match(job, /^    environment: production$/m);
+  const credentialBindings = job.split('\n').flatMap(line => {
+    const match = line.match(/^      (E2E_[A-Z_]+_(?:EMAIL|PASSWORD)): (.+)$/);
+    return match ? [[match[1], match[2]]] : [];
+  });
+  const requiredBindings = portalRoles.flatMap(role => ['EMAIL', 'PASSWORD'].map(field => {
+    const name = `E2E_${role}_${field}`;
+    return [name, '${{ secrets.PRODUCTION_' + name + ' }}'];
+  }));
+  assert.deepEqual(credentialBindings.sort(), requiredBindings.sort());
   const receipt = job.indexOf('node scripts/gcp/production-acceptance.mjs verify');
   const identity = job.indexOf('node scripts/qa/require-portal-e2e-identities.mjs');
   assert.ok(receipt >= 0 && receipt < identity && identity < job.indexOf('Verify employer onboarding persistence'));

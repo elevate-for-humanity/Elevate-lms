@@ -135,14 +135,9 @@ export default async function ProgramHolderHandbookPage() {
           >
             Return to documents and signatures
           </Link>
-          {isAchieve ? <Link className="rounded-xl border px-5 py-3 text-sm font-bold" href="/program-holder/agreements">Review your CNA agreements</Link> : <a
-            href="https://www.elevateforhumanity.org/legal/program-host-agreement"
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-black text-slate-900"
-          >
-            Read full Program Holder Agreement
-          </a>}
+          <Link href="/program-holder/agreements" className="rounded-xl border px-5 py-3 text-sm font-bold">
+            Review your assigned agreements
+          </Link>
         </div>
       </div>
     </main>

@@ -488,7 +488,12 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     !recordedOutcomes.has(`${row.user_id}:${row.program_slug || programSlugById.get(row.program_id)}`));
 
   const activeEnrollments = enrollments.filter(isDirectoryActiveEnrollment);
-  const directoryStudentIds = new Set((studentsRes.data ?? []).map((student) => student.id));
+  const directoryStudentIds = new Set<string>();
+  let invalidDirectoryStudentId = false;
+  for (const student of studentsRes.data ?? []) {
+    if (typeof student?.id === 'string' && student.id) directoryStudentIds.add(student.id);
+    else invalidDirectoryStudentId = true;
+  }
   const { activeEnrollments: activeStudents } = countDirectoryActiveAccess(
     enrollmentsRes.data ?? [],
     directoryStudentIds,
@@ -765,7 +770,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   ).length;
   const newLeadsToday = leadRows.filter((row: any) => (row.created_at ?? '') >= todayIso).length;
   const countResponses = [certificatesRes, holdersRes, holderDocsRes, wioaDocsRes];
-  if (studentsRes.error || !Array.isArray(studentsRes.data) ||
+  if (invalidDirectoryStudentId || studentsRes.error || !Array.isArray(studentsRes.data) ||
       countResponses.some((result) => result.error || typeof result.count !== 'number')) {
     if (!degradedSections.includes('dashboard_data')) degradedSections.push('dashboard_data');
   }
@@ -801,7 +806,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     },
     {
       label: 'Active Students',
-      unavailable: Boolean(studentsRes.error || enrollmentsRes.error),
+      unavailable: Boolean(invalidDirectoryStudentId || studentsRes.error || enrollmentsRes.error),
       value: activeStudents,
       delta: 0,
       deltaLabel: 'Current student directory',

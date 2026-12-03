@@ -5,7 +5,12 @@ import { hasUnavailableInvoiceTotals } from './dashboard/data-availability.mjs';
 import { APPLICATION_REVIEW_STATUSES } from './application-filters';
 import { SUBMISSION_REVIEW_STATUSES } from '@/lib/lms/submission-review';
 import { excludeQaProfiles, isTestOrAuditProfile } from './operational-profile-query';
-import { directoryEnrollmentState, isDirectoryActiveEnrollment, loadStudentDirectoryProfiles } from './student-directory-enrollments';
+import {
+  countDirectoryActiveAccess,
+  directoryEnrollmentState,
+  isDirectoryActiveEnrollment,
+  loadStudentDirectoryProfiles,
+} from './student-directory-enrollments';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -483,6 +488,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     !recordedOutcomes.has(`${row.user_id}:${row.program_slug || programSlugById.get(row.program_id)}`));
 
   const activeEnrollments = enrollments.filter(isDirectoryActiveEnrollment);
+  const directoryStudentIds = new Set((studentsRes.data ?? []).map((student) => student.id));
+  const { activeEnrollments: activeStudents } = countDirectoryActiveAccess(
+    enrollmentsRes.data ?? [],
+    directoryStudentIds,
+  );
 
   const programTitleById = new Map(
     programRows.map((row: any) => [row.id, row.title || row.slug || 'Program']),
@@ -785,9 +795,19 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       value: counts.activeEnrollments,
       delta: 0,
       deltaLabel: 'Live active count',
-      href: '/students?status=active',
+      href: '/enrollments',
       urgent: inactiveLearners.length > 0,
       sub: `${inactiveLearners.length} inactive 7+ days`,
+    },
+    {
+      label: 'Active Students',
+      unavailable: Boolean(studentsRes.error || enrollmentsRes.error),
+      value: activeStudents,
+      delta: 0,
+      deltaLabel: 'Current student directory',
+      href: '/students?status=active',
+      urgent: false,
+      sub: 'with an active enrollment',
     },
     {
       label: 'Paid Invoices This Month',

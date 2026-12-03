@@ -7,9 +7,10 @@ import {normalizeAdminDashboardData} from '../../lib/admin/normalize-dashboard-d
 afterEach(cleanup);
 it('shows actual enrollment rows independently of certificates without manufactured conversion rates',()=>{
  const data:any={enrollmentSummary:{totalRecords:10,available:true},kpis:[
- {label:'Pending Applications',value:100},{label:'Active Enrollments',value:5},{label:'Certificates Issued',value:12}]};
+ {label:'Pending Applications',value:100},{label:'Active Enrollments',value:5},{label:'Active Students',value:3},{label:'Certificates Issued',value:12}]};
  render(<EnrollmentFunnel data={data}/>);
  expect(screen.getByRole('link',{name:'10 Enrollment records'})).toBeInTheDocument();
+ expect(screen.getByRole('link',{name:'3 Active students'})).toHaveAttribute('href','/students?status=active');
  expect(screen.getByRole('link',{name:'12 Certificates issued'})).toBeInTheDocument();
  expect(screen.queryByText(/17/)).not.toBeInTheDocument();
  expect(screen.getByRole('region')).not.toHaveTextContent('%');

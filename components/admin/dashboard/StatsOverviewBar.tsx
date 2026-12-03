@@ -65,13 +65,13 @@ function fmt(cents: number) {
 export function StatsOverviewBar({ data }: Props) {
   const counts = data.counts ?? {
     pendingApplications: 0,
-    activeEnrollments: 0,
     revenueThisMonthCents: 0,
     certificatesIssued: 0,
     pendingProgramHolders: 0,
     pendingDocuments: 0,
   };
   const unavailable = (label: string) => data.kpis?.find(card => card.label === label)?.unavailable ?? true;
+  const activeStudents = data.kpis?.find(card => card.label === 'Active Students');
   const totalStudents = data.totalStudents ?? 0;
   const revenueAllTimeCents = data.revenueAllTimeCents ?? 0;
   const operational = data.operational ?? EMPTY_OPERATIONAL;
@@ -89,9 +89,9 @@ export function StatsOverviewBar({ data }: Props) {
         />
         <StatCard
           icon={<BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
-          label="Active Enrollments"
-          value={unavailable('Active Enrollments') ? 'Unavailable' : counts.activeEnrollments.toLocaleString()}
-          sub="currently enrolled"
+          label="Active Students"
+          value={!activeStudents || activeStudents.unavailable ? 'Unavailable' : activeStudents.value.toLocaleString()}
+          sub="with an active enrollment"
           href="/students?status=active"
         />
         <StatCard

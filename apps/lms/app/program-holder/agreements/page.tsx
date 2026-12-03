@@ -31,7 +31,12 @@ export default async function FullOnboardingFormsPage() {
       <div className="print:hidden">
         <Link href="/program-holder/dashboard" className="font-bold text-blue-700 underline">Back to dashboard</Link>
         <h1 className="mt-4 text-3xl font-bold">Sign your CNA agreements online</h1>
-        <p className="mt-3 leading-7">No printing, scanning, or uploads are needed to sign. Viewing a document does not record a signature.</p>
+        <p className="mt-3 leading-7">Sign here in your portal. Opening or replying to the email does not sign either document. No printing, scanning, or uploads are needed.</p>
+        {hasPublishedPacket && !ndaSigned && context.mode === 'holder' && (
+          <a href="#sign-cna-nda" className="mt-3 inline-flex min-h-11 items-center font-bold text-blue-800 underline">
+            Jump to NDA signature steps
+          </a>
+        )}
         {context.mode === 'preview' && (
           <p className="mt-3 font-semibold">Administrator preview is read only. The Program Holder signs from their own account.</p>
         )}
@@ -54,8 +59,19 @@ export default async function FullOnboardingFormsPage() {
         )}
         {ndaSigned && <p className="font-semibold">Your signature for this NDA is recorded.</p>}
         {hasPublishedPacket && packet && revisionId && !ndaSigned && context.mode === 'holder' && (
-          <DocumentSignatureBlock agreementType="nda" agreementVersion={achieveDocumentVersion('nda', packet.digest, revisionId)}
-            requireTypedOrDrawn buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/agreements" />
+          <div id="sign-cna-nda" className="scroll-mt-24 space-y-3">
+            <div aria-labelledby="cna-nda-signing-steps" className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <h3 id="cna-nda-signing-steps" className="font-bold">How to sign the CNA NDA</h3>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>Review the agreement, then enter your full legal name in the form below.</li>
+                <li>Select <strong>Type signature</strong> and type your name again in the signature field.</li>
+                <li>Check the box to consent to signing electronically.</li>
+                <li>Select <strong>Sign the CNA NDA</strong>. The button stays gray until the required fields and consent are complete.</li>
+              </ol>
+            </div>
+            <DocumentSignatureBlock agreementType="nda" agreementVersion={achieveDocumentVersion('nda', packet.digest, revisionId)}
+              requireTypedOrDrawn buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/agreements" />
+          </div>
         )}
       </section>
       {hasPublishedPacket && context.mode === 'holder' && (

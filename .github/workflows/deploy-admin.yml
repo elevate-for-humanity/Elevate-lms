@@ -78,7 +78,43 @@ jobs:
           # current main containing them; the build retains exact-SHA checks.
           [[ "$latest" =~ ^[a-f0-9]{40}$ ]]
           gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-admin.yml/dispatches" -f ref=main -f "inputs[requested_sha]=$latest"
+  release-admission:
+    name: Verify Admin release prerequisites before cloud work
+    if: vars.GOOGLE_RELEASE_HOLD != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Require green exact-main CI and the reviewed schema receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        run: |
+          set -euo pipefail
+          if test -n "$REQUESTED_SHA" && test "$REQUESTED_SHA" != "$GITHUB_SHA"; then
+            echo "::error::Requested Admin release differs from the checked-out commit."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
+            import { waitForReviewedSchemaRelease } from "./scripts/gcp/require-reviewed-schema-release.mjs";
+            const ci = await requireExactLmsCI(process.env, { attempts: 90, intervalMs: 10000 });
+            const schema = await waitForReviewedSchemaRelease(
+              { sha: ci.sha, token: process.env.GH_TOKEN }, { attempts: 60, intervalMs: 15000 }
+            );
+            console.log(JSON.stringify({ ci, schema }));
+          '
+
   build-admin:
+    needs: release-admission
     concurrency:
       group: google-admin-build-main
       # Finish an active tested image; do not restart it on every main update.

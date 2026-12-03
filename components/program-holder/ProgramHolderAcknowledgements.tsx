@@ -5,11 +5,11 @@ import { ENCHANTED_HEARTS, formatUsd } from '@/lib/partners/enchanted-hearts';
 export function ProgramHolderAcknowledgements({
   requiresEnchantedHeartsTerms = false,
   requiresSeparateNda = false,
-  cnaSigningHub = false,
+  cnaRevisionId,
 }: {
   requiresEnchantedHeartsTerms?: boolean;
   requiresSeparateNda?: boolean;
-  cnaSigningHub?: boolean;
+  cnaRevisionId?: string | null;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -25,6 +25,11 @@ export function ProgramHolderAcknowledgements({
         rights: formData.get('rights') === 'yes',
         nda: formData.get('nda') === 'yes',
         non_compete: formData.get('non_compete') === 'yes',
+        ...(cnaRevisionId ? {
+          cnaRevisionId,
+          typedSignature: formData.get('typedSignature'),
+          electronicConsent: formData.get('electronicConsent') === 'yes',
+        } : {}),
         enchanted_hearts_referral_terms: formData.get('enchanted_hearts_referral_terms') === 'yes',
       }),
     });
@@ -41,6 +46,13 @@ export function ProgramHolderAcknowledgements({
     } finally {
       setBusy(false);
     }
+  }
+  if (requiresSeparateNda && !cnaRevisionId) {
+    return (
+      <a href="/program-holder/agreements" className="inline-flex min-h-11 items-center font-bold text-blue-700 underline">
+        Open your CNA digital signing checklist
+      </a>
+    );
   }
   return (
     <form action={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -74,13 +86,7 @@ export function ProgramHolderAcknowledgements({
           <input name="rights" value="yes" type="checkbox" required className="mt-1" /> I reviewed
           and accept the rights and responsibilities.
         </label>
-        {requiresSeparateNda ? (
-          cnaSigningHub ? null : (
-            <a href="/program-holder/agreements" className="block text-sm font-bold text-blue-700 underline">
-              Review and sign the separate CNA NDA
-            </a>
-          )
-        ) : (
+        {!requiresSeparateNda && (
           <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
             <input name="nda" value="yes" type="checkbox" required className="mt-1" />
             I reviewed and accept the confidentiality and student privacy obligations in the full Program Holder agreement linked above.
@@ -150,11 +156,24 @@ export function ProgramHolderAcknowledgements({
           </div>
         ) : null}
       </div>
+      {cnaRevisionId && (
+        <div className="mt-4 space-y-3">
+          <label className="block text-sm font-semibold">
+            Type your full name as your electronic signature
+            <input name="typedSignature" type="text" autoComplete="name" minLength={2} maxLength={160}
+              required className="mt-1 block w-full max-w-md rounded-lg border px-3 py-2" />
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
+            <input name="electronicConsent" value="yes" type="checkbox" required className="mt-1" />
+            I consent to use my typed name to sign the selected acknowledgements electronically.
+          </label>
+        </div>
+      )}
       <button
         disabled={busy}
         className="mt-4 rounded-lg bg-slate-950 px-5 py-3 text-sm font-black text-white disabled:opacity-50"
       >
-        {busy ? 'Saving…' : 'Record acknowledgements'}
+        {busy ? 'Saving…' : cnaRevisionId ? 'Sign acknowledgements online' : 'Record acknowledgements'}
       </button>
       {message && (
         <p role="status" className="mt-3 text-sm font-bold">

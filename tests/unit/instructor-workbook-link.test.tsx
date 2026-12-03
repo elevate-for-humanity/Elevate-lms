@@ -10,23 +10,27 @@ describe('instructor workbook access cards', () => {
     const html = renderToStaticMarkup(<AssignedLearningMaterials workbooks={[book]} />);
     expect(html).toContain('Open interactive workbook');
     expect(html).toContain(book.href);
+    expect(html).not.toMatch(/<button[^>]+disabled/);
   });
 
-  it('shows the agreement path instead of sending an unsigned instructor to a 404', () => {
+  it('shows the workbook with a disabled button before signature, not a link to a draft or 404', () => {
     const html = renderToStaticMarkup(<AssignedLearningMaterials workbooks={[{
-      ...book, href: '/program-holder/curriculum-license', actionLabel: 'Review instructor agreement',
-      accessNotice: 'Your current agreement is required.',
+      ...book, locked: true, accessNotice: 'Your current agreement is required.',
     }]} />);
-    expect(html).toContain('Review instructor agreement');
-    expect(html).toContain('/program-holder/curriculum-license');
+    expect(html).toContain(book.title);
+    expect(html).toMatch(/<button[^>]+disabled/);
+    expect(html).toContain('Open interactive workbook');
+    expect(html).toContain('Your current agreement is required');
     expect(html).not.toContain(book.href);
+    expect(html).not.toContain('/program-holder/curriculum-license');
   });
 
   it('shows the blocked reason without exposing an unverified workbook link', () => {
     const html = renderToStaticMarkup(<AssignedLearningMaterials workbooks={[{
-      ...book, hideAction: true, accessNotice: 'Workbook access could not be verified.',
+      ...book, locked: true, accessNotice: 'Workbook access could not be verified.',
     }]} />);
     expect(html).toContain('Workbook access could not be verified.');
+    expect(html).toMatch(/<button[^>]+disabled/);
     expect(html).not.toContain(book.href);
   });
 });

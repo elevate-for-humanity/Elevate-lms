@@ -606,12 +606,12 @@ async function buildProgramHolderWorkspace(
       if (row.slug !== HVAC_WORKBOOK_SLUG || hvacLicense?.authorized) return material;
       if (hvacLicense && ['unsigned', 'no_license', 'revoked'].includes(hvacLicense.reason)) {
         return {
-          ...material, href: '/program-holder/curriculum-license', actionLabel: 'Review instructor agreement',
-          accessNotice: 'This workbook requires your current signed curriculum agreement and active instructor license.',
+          ...material, locked: true,
+          accessNotice: 'The workbook unlocks after you sign the approved HVAC curriculum agreement and your instructor license is active. The signing link appears on your dashboard when the agreement is available.',
         };
       }
       return {
-        ...material, hideAction: true,
+        ...material, locked: true,
         accessNotice: 'Workbook access could not be verified for this teaching assignment. Contact Elevate support.',
       };
     });

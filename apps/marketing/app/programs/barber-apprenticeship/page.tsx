@@ -136,7 +136,7 @@ export default async function BarberApprenticeshipPage() {
             </div>
             <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6">
               <p className="font-black">
-                {BARBER_STANDARD.totalOjlHours.toLocaleString()} OJL hours + {BARBER_RTI_HOURS} RTI
+                {BARBER_STANDARD.competencyCount} verified competencies + {BARBER_RTI_HOURS} RTI
                 hours · Self-pay only
               </p>
               <p>
@@ -195,7 +195,7 @@ export default async function BarberApprenticeshipPage() {
           <Fact
             icon={Shield}
             label="On-the-job learning"
-            value={`${BARBER_STANDARD.totalOjlHours.toLocaleString()} OJL hours`}
+            value="Supervised practice and verified competencies"
           />
           <Fact icon={BookOpen} label="Required RTI" value={`${BARBER_RTI_HOURS} verified hours`} />
           <Fact icon={Scissors} label="Training setting" value="Approved host shop" />

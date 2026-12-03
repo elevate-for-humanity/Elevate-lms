@@ -4,6 +4,12 @@ export type PhoneDeliveryResult = {
   accepted: boolean;
   providerMessageId?: string;
   acceptedDeviceCount?: number;
+  /** Set only when the provider call's outcome could not be confirmed:
+   * the message may already have been accepted, so the claim must stay
+   * in reconciliation and never be reclaimed for an automatic resend.
+   * A resolved not-accepted result WITHOUT this flag is a provable
+   * non-send (refusal/configuration) and stays reclaimable. */
+  unconfirmed?: boolean;
 };
 
 /** Durable claim precedes any send. Duplicate webhooks cannot resend a message.
@@ -47,7 +53,7 @@ export async function deliverPhoneNotification(
     if (saveError || !saved?.id) throw new Error('Phone notification outcome unavailable');
     return 'accepted';
   } catch {
-    const notAccepted = sendResult !== null && !sendResult.accepted;
+    const notAccepted = sendResult !== null && !sendResult.accepted && !sendResult.unconfirmed;
     const { error: reviewError } = await db.from('phone_notification_deliveries').update({
       status: 'review_required',
       outcome_code: notAccepted ? 'send_not_accepted' : 'acceptance_requires_reconciliation',

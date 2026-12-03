@@ -52,6 +52,11 @@ describe('phone delivery evidence', () => {
     expect(await deliverPhoneNotification(db,identity,async()=>({accepted:false}))).toBe('review_required');
     expect(writes.at(-1)).toMatchObject({status:'review_required',outcome_code:'send_not_accepted'});
   });
+  it('holds an unconfirmed send outcome for reconciliation, never reclaim',async () => {
+    const {db,writes}=database();
+    expect(await deliverPhoneNotification(db,identity,async()=>({accepted:false,unconfirmed:true}))).toBe('review_required');
+    expect(writes.at(-1)).toMatchObject({status:'review_required',outcome_code:'acceptance_requires_reconciliation'});
+  });
   it('never sends if the durable claim fails',async () => {
     const {db}=database({error:{code:'unavailable'}}); const send=vi.fn();
     await expect(deliverPhoneNotification(db,identity,send)).rejects.toThrow();

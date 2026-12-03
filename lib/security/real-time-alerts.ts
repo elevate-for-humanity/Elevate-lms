@@ -104,7 +104,7 @@ function getAlertChannels(severity: AlertSeverity): AlertChannel {
           'admin@www.elevateforhumanity.org',
           'cto@www.elevateforhumanity.org',
         ],
-        sms: [process.env.SECURITY_PHONE || '+13173143757'],
+        sms: process.env.SECURITY_PHONE ? [process.env.SECURITY_PHONE] : [],
         slack: process.env.SLACK_SECURITY_WEBHOOK,
         webhook: process.env.SECURITY_WEBHOOK_URL,
       };

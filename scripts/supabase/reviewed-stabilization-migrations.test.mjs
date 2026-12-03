@@ -69,7 +69,7 @@ test('schema readback requires actual publication coverage, protected RPC and co
  for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_required:false},{draft_generation_function_match:false},{publication_cutover_guard:false},{publication_functions_match:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
  assert.throws(()=>validateReviewedSchema(goodState,1),/READBACK_FAILED/);
 });
-test('official fetch retains history including legacy long versions and applies only four reviewed canonical files',async()=>{
+test('official fetch retains history including legacy long versions and applies only five reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
  assert.deepEqual(result.migrations,canonical.map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);

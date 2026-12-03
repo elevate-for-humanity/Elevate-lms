@@ -132,7 +132,14 @@ async function notifyRecipient(
   if (preferences?.sms_missed_calls === true && preferences?.sms_phone) {
     deliveries.push(deliverPhoneNotification(db, { ...identity, channel: 'sms' }, async () => {
       const result = await sendSMS(preferences.sms_phone, phoneSmsBody(input, url));
-      return { accepted: result.success, providerMessageId: result.messageId };
+      return {
+        accepted: result.success,
+        providerMessageId: result.messageId,
+        // 'SMS send outcome could not be confirmed' means the provider call
+        // threw and the message may already have been accepted: hold the
+        // claim for reconciliation instead of marking it reclaimable.
+        unconfirmed: !result.success && result.error === 'SMS send outcome could not be confirmed',
+      };
     }));
   }
   if (profile?.email && preferences?.email_missed_calls !== false) {

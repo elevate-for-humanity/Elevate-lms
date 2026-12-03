@@ -124,7 +124,7 @@
     "marked": "17.0.1",
     "motion": "^12.34.3",
     "multer": "^2.5.0",
-    "next": "catalog:",
+    "next": "15.5.23",
     "nodemailer": "^10.1.4",
     "oauth-1.0a": "^2.2.6",
     "openai": "6.42.0",
@@ -420,6 +420,3 @@
     "inflight": "npm:lru-cache@^10.0.0"
   }
 }
-
-
-

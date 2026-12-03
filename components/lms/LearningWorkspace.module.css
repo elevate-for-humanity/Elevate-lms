@@ -10,6 +10,18 @@
 
 .panel {
   display: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.panels {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container learning-workspace (max-width: 899px) {
+  .workspace[data-video-first][data-view='split'] > .panels > .preview {
+    order: -1;
+  }
 }
 
 /* A narrow screen stacks both course panels in Split view rather than
@@ -24,7 +36,7 @@
 /* Use the available workspace width, including when the portal sidebar is open. */
 @container learning-workspace (min-width: 900px) {
   .panels {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .panel {

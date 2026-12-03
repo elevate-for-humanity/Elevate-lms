@@ -444,6 +444,14 @@ export default async function LessonPage({
         ];
   if (savedAssessment.error || savedCompletion.error)
     throw new Error('Saved lesson progress could not be loaded.');
+  const hvacLearner = course.id === HVAC_COURSE_ID && !preview.active && !instructorDemoRef && Boolean(user);
+  const completedProgress = hvacLearner && user && lessonList.length
+    ? await db.from('lesson_progress').select('lesson_id')
+      .eq('course_id', course.id).eq('user_id', user.id).eq('completed', true)
+      .in('lesson_id', lessonList.map(item => item.id))
+    : null;
+  const completedCount = completedProgress && !completedProgress.error
+    ? new Set((completedProgress.data ?? []).map(row => row.lesson_id)).size : null;
   return (
     <LessonFocusShell header={lessonHeader}>
       <TheoryWindowBoundary courseId={course.id} readOnly={preview.active}>
@@ -469,7 +477,13 @@ export default async function LessonPage({
               can switch views without losing your writing.
             </p>
           ) : null}
+          {completedCount !== null && (
+            <p role="status" className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm font-semibold text-teal-950">
+              Course progress: {completedCount} of {lessonList.length} lessons complete ({Math.round((completedCount / lessonList.length) * 100)}%).
+            </p>
+          )}
           <LearningWorkspace
+            completionFragment={hvacLearner ? 'lesson-completion' : undefined}
             activityFragment={hasHvacSimulation ? 'hvac-simulation' : undefined}
             videoFirst={course.id === HVAC_COURSE_ID && Boolean(lesson.video_url)}
             initialView={
@@ -657,6 +671,10 @@ export default async function LessonPage({
                         key={lesson.id}
                         savedPassingScore={savedAssessment.data?.score ?? null}
                         initiallyCompleted={savedCompletion.data?.completed === true}
+                        continueAfterSave={hvacLearner ? {
+                          href: next ? `/lms/courses/${course.id}/lessons/${next.id}` : `/lms/courses/${course.id}`,
+                          label: next ? 'Next lesson' : 'Return to course',
+                        } : undefined}
                         theoryClockEnabled={theoryClockApplies}
                         courseId={course.id}
                         lessonId={lesson.id}
@@ -683,7 +701,7 @@ export default async function LessonPage({
                   ) : (
                     <span />
                   )}
-                  {next ? (
+                  {hvacLearner ? null : next ? (
                     <Link
                       href={`/lms/courses/${course.id}/lessons/${next.id}`}
                       className="rounded-lg bg-cyan-700 px-5 py-3 text-right font-bold text-white hover:bg-cyan-800"
@@ -742,6 +760,11 @@ export default async function LessonPage({
                     </div>
                   </section>
                 ) : null}
+                {hvacLearner && (
+                  <a href="#lesson-completion" className="inline-flex min-h-12 items-center rounded-xl border border-teal-700 px-4 py-3 font-semibold text-teal-950 underline">
+                    {savedCompletion.data?.completed === true ? 'View saved progress and continue' : 'Go to Save & continue'}
+                  </a>
+                )}
                 {lessonVisual?.media_type === 'image' ? (
                   <details className="rounded-xl border border-slate-200 bg-white p-3">
                     <summary className="cursor-pointer font-bold">Lesson reference image</summary>

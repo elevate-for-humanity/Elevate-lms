@@ -22,6 +22,7 @@ type QuizQuestion = {
 interface Props {
   savedPassingScore?: number | null;
   initiallyCompleted?: boolean;
+  continueAfterSave?: { href: string; label: string };
   theoryClockEnabled?: boolean;
   courseId: string;
   lessonId: string;
@@ -34,6 +35,7 @@ interface Props {
 export default function LessonProgressClient({
   savedPassingScore = null,
   initiallyCompleted = false,
+  continueAfterSave,
   theoryClockEnabled = true,
   courseId,
   lessonId,
@@ -79,12 +81,16 @@ export default function LessonProgressClient({
       body: JSON.stringify({ timeSpentSeconds: elapsed }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.message || data.error || 'Unable to mark lesson complete.');
+    if (!response.ok || (continueAfterSave && (data.completed !== true || data.lessonId !== lessonId))) {
+      throw new Error(data.message || data.error || 'Unable to verify that this lesson was saved.');
     }
     setCompleted(true);
-    // Invalidate prefetched locked lesson pages after server-confirmed completion.
-    router.refresh();
+    if (continueAfterSave) {
+      // A fresh request reads the saved completion and rechecks the next lesson's release/access rules.
+      window.location.assign(continueAfterSave.href);
+    } else {
+      router.refresh();
+    }
     return data;
   }
 
@@ -185,7 +191,7 @@ export default function LessonProgressClient({
                 disabled={saving}
                 className="mt-3 min-h-11 rounded-lg bg-cyan-700 px-4 py-3 font-bold text-white disabled:opacity-60"
               >
-                {saving ? 'Saving…' : 'Finish assessment completion'}
+                {saving ? 'Saving…' : continueAfterSave ? 'Save & continue' : 'Finish assessment completion'}
               </button>
             )}
           </div>
@@ -261,8 +267,9 @@ export default function LessonProgressClient({
           <>
             <h2 className="mt-6 text-xl font-extrabold text-slate-950">Lesson progress</h2>
             <p className="mt-2 text-sm font-medium leading-6 text-slate-700">
-              Finish the lesson content and video before saving completion. The LMS server enforces
-              enrollment, sequencing, and minimum engagement requirements.
+              {continueAfterSave
+                ? 'Finish any required video, assessment, and workbook review. When your workbook says “Saved to your account,” select Save & continue.'
+                : 'Finish the lesson content and video before saving completion. The LMS server enforces enrollment, sequencing, and minimum engagement requirements.'}
             </p>
             <button
               type="button"
@@ -275,9 +282,15 @@ export default function LessonProgressClient({
               ) : completed ? (
                 <CheckCircle2 className="mr-2 h-4 w-4" />
               ) : null}
-              {completed ? 'Completed' : 'Mark lesson complete'}
+              {completed ? 'Completed' : continueAfterSave ? 'Save & continue' : 'Mark lesson complete'}
             </button>
           </>
+        )}
+
+        {completed && continueAfterSave && (
+          <a href={continueAfterSave.href} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-cyan-800 px-5 py-3 font-bold text-white">
+            {continueAfterSave.label}
+          </a>
         )}
 
         {feedback.length > 0 && (

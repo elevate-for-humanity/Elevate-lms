@@ -25,8 +25,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // www only redirects them, so they belong to the Store sitemap.
   const isStoreHostPath = (path: string) => path === '/store' || path.startsWith('/store/');
 
+  const publishedProgramSlugs = await loadPublishedProgramSlugs();
   const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTE_REGISTRY
     .filter((route) => !NON_INDEXABLE_PROGRAM_PATHS.has(route.path) && !isStoreHostPath(route.path))
+    .filter((route) => {
+      const slug = /^\/programs\/([^/]+)$/.exec(route.path)?.[1];
+      return !slug || !STATIC_PROGRAM_MAP.has(slug) || publishedProgramSlugs.has(slug);
+    })
     .map((route) => ({
     url: `${PUBLIC_SITE_ORIGIN}${route.path === '/' ? '' : route.path}`,
     lastModified: new Date(route.lastModified),
@@ -52,7 +57,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const publishedProgramSlugs = await loadPublishedProgramSlugs();
   const programRoutes: MetadataRoute.Sitemap = [...STATIC_PROGRAM_MAP.keys()]
     .filter((slug) => publishedProgramSlugs.has(slug))
     .map((slug) => `/programs/${slug}`)

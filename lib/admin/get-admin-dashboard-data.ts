@@ -488,7 +488,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     !recordedOutcomes.has(`${row.user_id}:${row.program_slug || programSlugById.get(row.program_id)}`));
 
   const activeEnrollments = enrollments.filter(isDirectoryActiveEnrollment);
-  const directoryStudentIds = new Set((studentsRes.data ?? []).map((student) => student.id));
+  const directoryStudentIds = new Set<string>();
+  for (const student of studentsRes.data ?? []) {
+    if (typeof student.id === 'string' && student.id) directoryStudentIds.add(student.id);
+  }
   const { activeEnrollments: activeStudents } = countDirectoryActiveAccess(
     enrollmentsRes.data ?? [],
     directoryStudentIds,

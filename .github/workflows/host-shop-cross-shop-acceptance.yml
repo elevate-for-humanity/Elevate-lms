@@ -61,7 +61,7 @@ jobs:
       QA_CROSS_SHOP_PREFIX: .qa-host-shop-cross
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6

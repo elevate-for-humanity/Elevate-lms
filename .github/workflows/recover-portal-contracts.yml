@@ -92,7 +92,7 @@ jobs:
           for path in copied:
             print(f'RECOVERED {path}')
           PY
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
       - uses: actions/setup-node@v6

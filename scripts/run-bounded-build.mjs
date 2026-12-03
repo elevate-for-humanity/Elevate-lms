@@ -13,13 +13,16 @@ export function verifyBuildDisk({ availableBytes, requiredBytes = 4 * 1024 ** 3 
 
 export function runBoundedBuild(argv = process.argv.slice(2)) {
   const args = [...argv];
+  const validation = args[0] === '--validation';
+  if (validation) args.shift();
   const insideSlot = args[0] === '--inside-slot';
   if (insideSlot || args[0] === '--') args.shift();
   if (!args.length) throw new Error('A build or validation command is required.');
   let child;
   if (insideSlot) {
     const disk = statfsSync(process.cwd());
-    verifyBuildDisk({ availableBytes: disk.bavail * disk.bsize });
+    verifyBuildDisk({ availableBytes: disk.bavail * disk.bsize,
+      ...(validation ? { requiredBytes: 512 * 1024 ** 2 } : {}) });
     console.log('[build-memory] shared validation slot acquired; disk capacity verified');
     child = spawn(args[0], args.slice(1), { env: process.env, stdio: 'inherit' });
   } else {
@@ -30,7 +33,7 @@ export function runBoundedBuild(argv = process.argv.slice(2)) {
     // Kernel ownership survives PID namespaces and releases on crashes. The
     // same script runs under flock so Docker needs no additional copied helper.
     child = spawn('flock', ['--exclusive', '--timeout', '1800', '--conflict-exit-code', '75',
-      join(directory, 'memory-intensive.lock'), process.execPath, fileURLToPath(import.meta.url), '--inside-slot', ...args],
+      join(directory, 'memory-intensive.lock'), process.execPath, fileURLToPath(import.meta.url), ...(validation ? ['--validation'] : []), '--inside-slot', ...args],
     { env: budget.env, stdio: 'inherit', detached: true });
   }
   const forward = signal => {

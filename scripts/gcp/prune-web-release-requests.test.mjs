@@ -440,6 +440,8 @@ test('tested rollout still verifies image and newer rollout when unfiltered inde
   await assert.rejects(check('in_progress', 'success'), /ROLLOUT_STARTED/);
   await assert.rejects(check('queued', 'failure'), /TESTED_IMAGE_REQUIRED/);
   await assert.rejects(check('queued', 'success', 'b'.repeat(40)), /COMMIT_MISMATCH/);
+});
+
 test('all workflow inventories contribute ordering evidence and direct identity alone fails closed', async () => {
   const workflow = WEB_RELEASE_WORKFLOWS[0];
   const check = (filtered, recent, unfiltered) => assertLatestWebReleaseRequest({

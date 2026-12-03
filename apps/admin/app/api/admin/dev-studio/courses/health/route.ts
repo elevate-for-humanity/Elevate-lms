@@ -22,8 +22,8 @@ async function queuedRetryBudgetCheck(db: Awaited<ReturnType<typeof requireAdmin
   try {
     for (let page = 0; page < 20; page++) {
       const { data, error, count } = await db.from('ultimate_build_jobs')
-        .select(`id,attempts,max_attempts,${BUILD_RELATION}`, { count: 'exact' })
-        .eq('status', 'queued').neq('build.status', 'archived')
+        .select('id,attempts,max_attempts', { count: 'exact' })
+        .eq('status', 'queued')
         .order('id', { ascending: true }).range(seen.size, seen.size + 499);
       if (error || !Array.isArray(data) || typeof count !== 'number' || !Number.isInteger(count) || count < 0 ||
           (total !== null && count !== total)) return unverified;
@@ -79,6 +79,8 @@ export async function GET(request: NextRequest) {
     try {
       const db = await requireAdminClient();
       const now = Date.now();
+      // Split counts for display only. Claim paths can still pick up jobs on
+      // archived builds, so operational probes must cover those rows as well.
       const [coursesResult, modulesResult, lessonsResult, queueResult, archivedResult, stuckResult, failedResult, exhaustedQueued] = await Promise.all([
         db.from('courses').select('id').limit(1),
         db.from('course_modules').select('id').limit(1),
@@ -87,11 +89,11 @@ export async function GET(request: NextRequest) {
           .in('status', ['queued', 'running']).neq('build.status', 'archived'),
         db.from('ultimate_build_jobs').select(`id,${BUILD_RELATION}`, { head: true, count: 'exact' })
           .in('status', ['queued', 'running']).eq('build.status', 'archived'),
-        db.from('ultimate_build_jobs').select(`id,${BUILD_RELATION}`, { head: true, count: 'exact' })
-          .neq('build.status', 'archived').eq('status', 'running')
+        db.from('ultimate_build_jobs').select('id', { head: true, count: 'exact' })
+          .eq('status', 'running')
           .or(`heartbeat_at.is.null,heartbeat_at.lt.${new Date(now - STUCK_HEARTBEAT_MS).toISOString()}`),
-        db.from('ultimate_build_jobs').select(`id,${BUILD_RELATION}`, { head: true, count: 'exact' })
-          .neq('build.status', 'archived').eq('status', 'failed')
+        db.from('ultimate_build_jobs').select('id', { head: true, count: 'exact' })
+          .eq('status', 'failed')
           .gte('updated_at', new Date(now - FAILURE_WINDOW_MS).toISOString()),
         queuedRetryBudgetCheck(db),
       ]);
@@ -116,15 +118,17 @@ export async function GET(request: NextRequest) {
         checks.jobQueue.message = `${queueResult.count} job(s) queued or running on current builds; ${archivedResult.count} on archived builds. Queued jobs still require dependency checks.`;
       }
       checks.stuckJobs = {
-        passed: !stuckResult.error && (stuckResult.count ?? 0) === 0,
+        passed: !stuckResult.error && stuckResult.count === 0,
         message: stuckResult.error ? 'Running job heartbeat query failed.'
-          : (stuckResult.count ?? 0) === 0 ? 'No running job has a heartbeat older than 30 minutes.'
+          : stuckResult.count == null ? 'Running job heartbeat count could not be verified.'
+          : stuckResult.count === 0 ? 'No running job has a heartbeat older than 30 minutes.'
           : `${stuckResult.count} running job(s) have no heartbeat in 30 minutes.`,
       };
       checks.failedJobs = {
-        passed: !failedResult.error && (failedResult.count ?? 0) === 0,
+        passed: !failedResult.error && failedResult.count === 0,
         message: failedResult.error ? 'Recent job failure query failed.'
-          : (failedResult.count ?? 0) === 0 ? 'No course build job failed in the last 24 hours.'
+          : failedResult.count == null ? 'Recent job failure count could not be verified.'
+          : failedResult.count === 0 ? 'No course build job failed in the last 24 hours.'
           : `${failedResult.count} course build job(s) failed in the last 24 hours.`,
       };
       checks.exhaustedQueued = exhaustedQueued;

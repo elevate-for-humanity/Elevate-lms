@@ -1,4 +1,5 @@
 // pre-auth-registry: exempt - requireProgramHolder verifies the authenticated user and active holder relationship before any acknowledgement write.
+import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
@@ -10,9 +11,37 @@ export async function POST(request: Request) {
   if (ctx.mode !== 'holder')
     return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403 });
   const body = await request.json().catch(() => ({}));
-  const allowedTypes = ['handbook', 'rights', 'nda', 'non_compete', 'enchanted_hearts_referral_terms'];
+  if (body?.handbook === true) {
+    const fullName = typeof body.typedSignature === 'string' ? body.typedSignature.trim() : '';
+    if (body.handbookVersion !== 'v1' || body.electronicConsent !== true ||
+        fullName.length < 2 || fullName.length > 160 || /[\u0000-\u001f\u007f]/.test(fullName)) {
+      return NextResponse.json({ error: 'Open the Handbook, type your full legal name, and check the electronic consent box.' }, { status: 400 });
+    }
+    const requestHeaders = await headers();
+    // A stable receipt ID makes double-clicks and retries idempotent without modifying old acknowledgements.
+    const hash = createHash('sha256').update(`program-holder-handbook:v1:${ctx.user.id}`).digest('hex');
+    const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+    const { error: recordError } = await ctx.db.from('program_holder_acknowledgements').insert({
+      id, user_id: ctx.user.id, document_type: 'handbook_signature_v1', full_name: fullName,
+      title: 'Program Holder Handbook v1 — typed electronic signature with consent',
+      ip_address: requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || '0.0.0.0',
+      user_agent: requestHeaders.get('user-agent') || 'unknown',
+    });
+    if (recordError && recordError.code !== '23505') {
+      return NextResponse.json({ error: 'Your handbook signature could not be saved. Please try again.' }, { status: 500 });
+    }
+    const { data: receipt, error: receiptError } = await ctx.db.from('program_holder_acknowledgements')
+      .select('id, acknowledged_at').eq('id', id).eq('user_id', ctx.user.id)
+      .eq('document_type', 'handbook_signature_v1').maybeSingle();
+    if (receiptError || !receipt?.acknowledged_at) {
+      return NextResponse.json({ error: 'Your signature could not be verified. Reload to check its status.' }, { status: 503 });
+    }
+    return NextResponse.json({ ok: true, signedAt: receipt.acknowledged_at });
+  }
+  const allowedTypes = ['rights', 'nda', 'non_compete', 'enchanted_hearts_referral_terms'];
   const requiresSeparateNda = ctx.holderId === ACHIEVE_HOLDER_ID;
-  const types = allowedTypes.filter((type) => body?.[type] === true && !(requiresSeparateNda && type === 'nda'));
+  const types = allowedTypes.filter((type) => body?.[type] === true &&
+    !(requiresSeparateNda && (type === 'nda' || type === 'non_compete')));
   if (requiresSeparateNda && body?.nda === true && !types.length) {
     return NextResponse.json({ error: 'Sign your separate CNA NDA on the Agreements page.' }, { status: 409 });
   }

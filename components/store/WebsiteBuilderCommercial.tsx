@@ -626,8 +626,7 @@ export default function WebsiteBuilderCommercial() {
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-3xl text-xs font-bold leading-5 text-slate-600">
-            This is a public interactive product demonstration. It applies PARIS-generated demo actions to the preview;
-            the authenticated Website Builder is the production workspace that saves and publishes customer sites.
+            Try changes in the preview. Sign in to save and publish your own site.
           </p>
           <button
             type="button"
@@ -639,7 +638,7 @@ export default function WebsiteBuilderCommercial() {
             }}
             className="shrink-0 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-black text-slate-800 hover:bg-slate-50"
           >
-            Play commercial narration
+            Play demo audio
           </button>
         </div>
 

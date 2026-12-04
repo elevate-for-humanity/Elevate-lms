@@ -224,3 +224,20 @@ test('distinct Vitest failed suites survive repeated summary annotations and ear
  assert.ok(evidence.length<=3600);
  assert.ok(!workflowLogSourcePaths(evidence,inventory.filter(entry=>entry.path===files[0])).includes(files[1]));
 });
+
+test('oversized assertion payloads do not erase reserved failed-suite headers',()=>{
+ const files=['tests/unit/host-shop-content-agreement.test.tsx','tests/unit/program-holder-full-forms-acknowledgements.test.ts','tests/unit/program-holder-full-forms-signature.test.ts'];
+ const inventory=[...passing,...files].map(path=>({type:'blob',path}));
+ const log=[...files.flatMap(path=>[stamp+'FAIL '+path+' > case',
+  stamp+'AssertionError: token=private-fixture '+('large context 😀 '.repeat(120)),
+  stamp+'at '+path+':1:2',...Array.from({length:10},()=>stamp+'cleanup')]),
+  stamp+'##[error]Process completed with exit code 1.'].join('\n');
+ const evidence=failedWorkflowLogExcerpt(log);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory).slice(0,3),files);
+ assert.deepEqual(rankSourcePaths(evidence,inventory).slice(0,3),files);
+ assert.ok(files.every(path=>evidence.includes('FAIL '+path)));
+ assert.ok(evidence.includes('Process completed with exit code 1'));
+ assert.ok(!evidence.includes('private-fixture'));
+ assert.ok(!/[\uD800-\uDFFF]/u.test(evidence));
+ assert.ok(evidence.length<=3600);
+});

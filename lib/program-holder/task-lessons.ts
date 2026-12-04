@@ -359,5 +359,8 @@ export const holderTaskLessons: HolderTaskLesson[] = [
 /** Match the most specific tab. Live room and career detail pages keep their own workspace. */
 export function getHolderTaskLesson(pathname: string): HolderTaskLesson | undefined {
   const relative = pathname.replace(/^\/program-holder\/?/, '').replace(/\/$/, '');
+  // Operational mailboxes must open as inboxes, not mandatory student assignments.
+  // Mailbox-specific help remains available from the EmailWorkspace help link.
+  if (relative === 'email' || relative === 'inbox') return undefined;
   return holderTaskLessons.find((lesson) => lesson.path === relative);
 }

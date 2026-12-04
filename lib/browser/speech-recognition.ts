@@ -60,3 +60,38 @@ export function appendEmailDictation(value: string, phrases: string[], field: 's
   }
   return value;
 }
+
+/** Email uses final results only; avoid repeating cumulative results from one session. */
+export function finalEmailSpeechPhrases(
+  event: { resultIndex?: number; results: BrowserSpeechRecognitionResultList },
+  acceptedFinals: Set<number>,
+): string[] {
+  const finalPhrases: string[] = [];
+  for (let i = Math.max(0, event.resultIndex ?? 0); i < event.results.length; i++) {
+    const result = event.results[i];
+    if (!result || result.isFinal === false || acceptedFinals.has(i)) continue;
+    const phrase = result[0]?.transcript?.trim();
+    if (!phrase) continue;
+    acceptedFinals.add(i);
+    finalPhrases.push(phrase);
+  }
+  return finalPhrases;
+}
+
+export function emailDictationError(error?: string): string {
+  switch (error) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Microphone or speech access is blocked. Allow microphone access for this site, or use the microphone on your device keyboard.';
+    case 'audio-capture':
+      return 'No microphone was detected. Connect a microphone or use the microphone on your device keyboard.';
+    case 'no-speech':
+      return 'No speech was detected. Tap Start dictation, then speak a short phrase.';
+    case 'network':
+      return 'The browser speech service is unavailable. Use the microphone on your device keyboard or type your message.';
+    case 'unsupported':
+      return 'This browser does not support the app’s dictation button. Use the microphone on your device keyboard or type your message.';
+    default:
+      return 'Dictation could not start. Check your browser microphone settings, or use the microphone on your device keyboard.';
+  }
+}

@@ -101,6 +101,7 @@ interface InteractiveVideoPlayerProps {
   validationErrors?: string[];
   readOnly?: boolean;
   adminReview?: boolean;
+  simpleControls?: boolean;
   learnerId?: string;
   onProgress?: (progress: number) => void;
   onComplete?: () => void;
@@ -120,10 +121,14 @@ export default function InteractiveVideoPlayer({
   validationErrors = [],
   readOnly = false,
   adminReview = false,
+  simpleControls = false,
   onProgress,
   onComplete,
 }: InteractiveVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const [expandedPlayer, setExpandedPlayer] = useState(false);
+  const [nativePlayerFullscreen, setNativePlayerFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -449,6 +454,25 @@ export default function InteractiveVideoPlayer({
     }
   }, [captionsUrl, showCaptions]);
 
+  useEffect(() => {
+    if (simpleControls) setShowCaptions(false);
+  }, [simpleControls, videoUrl]);
+
+  useEffect(() => {
+    if (!simpleControls) return;
+    const syncFullscreen = () =>
+      setNativePlayerFullscreen(document.fullscreenElement === surfaceRef.current);
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpandedPlayer(false);
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('keydown', close);
+    };
+  }, [simpleControls]);
+
   // Store callbacks in refs to avoid re-render churn
   const onProgressRef = useRef(onProgress);
   const onCompleteRef = useRef(onComplete);
@@ -554,6 +578,13 @@ export default function InteractiveVideoPlayer({
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration);
+      if (simpleControls) {
+        for (const track of Array.from(videoRef.current.textTracks ?? [])) {
+          if (track.kind === 'captions' || track.kind === 'subtitles') {
+            track.mode = showCaptions ? 'showing' : 'disabled';
+          }
+        }
+      }
       // Metadata is not playback evidence. The resume controller observes a
       // completed seek before time updates may persist progress.
       syncAudioOutput();
@@ -602,19 +633,26 @@ export default function InteractiveVideoPlayer({
   };
 
   const toggleFullscreen = async () => {
-    const surface = videoRef.current?.closest<HTMLElement>('[data-lesson-video-surface]');
+    const surface = surfaceRef.current;
     if (!surface) return;
     setFullscreenError(null);
+    if (expandedPlayer) {
+      setExpandedPlayer(false);
+      return;
+    }
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
       } else if (surface.requestFullscreen) {
         await surface.requestFullscreen();
+      } else if (simpleControls) {
+        setExpandedPlayer(true);
       } else {
         setFullscreenError('Use “Full screen lesson” above the player to expand this lesson on your device.');
       }
     } catch {
-      setFullscreenError('Full-screen video could not open. Use “Full screen lesson” above the player instead.');
+      if (simpleControls) setExpandedPlayer(true);
+      else setFullscreenError('Full-screen video could not open. Use “Full screen lesson” above the player instead.');
     }
   };
 
@@ -772,6 +810,7 @@ export default function InteractiveVideoPlayer({
   };
 
   const showPlayerChrome = !loadError;
+  const ExtraControls = simpleControls ? 'details' : 'div';
 
   return (
     <div className="bg-black rounded-lg overflow-hidden shadow-2xl">
@@ -800,7 +839,22 @@ export default function InteractiveVideoPlayer({
           {persistenceError}
         </div>
       )}
-      <div className={styles.surface} data-lesson-video-surface>
+      <div ref={surfaceRef} className={styles.surface} data-lesson-video-surface data-expanded-player={expandedPlayer || undefined}>
+        {simpleControls && !isAudioOnly && (!loadError || expandedPlayer) ? (
+          <div data-lesson-playback-controls className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-3 py-2 text-white">
+            {learnerId ? <span aria-label="Licensed learner" className="break-all text-xs">Elevate for Humanity · Licensed learner {learnerId}</span> : null}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/50 px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              aria-label={expandedPlayer || nativePlayerFullscreen ? 'Exit lesson video fullscreen' : LMS_VIDEO_CONTROL_LABELS.fullscreen}
+              aria-pressed={expandedPlayer || nativePlayerFullscreen}
+            >
+              <Maximize aria-hidden="true" className="h-4 w-4" />
+              {expandedPlayer || nativePlayerFullscreen ? 'Exit full screen' : 'Full screen'}
+            </button>
+          </div>
+        ) : null}
         {/* Media Element — video or audio with graceful fallback */}
         {loadError ? (
           <div className="w-full aspect-video flex items-center justify-center bg-slate-900 text-white">
@@ -886,7 +940,7 @@ export default function InteractiveVideoPlayer({
             crossOrigin={captionsUrl ? 'anonymous' : undefined}
             aria-label={title}
             className="w-full aspect-video object-contain bg-black"
-            controls
+            controls={!simpleControls}
             preload="metadata"
             playsInline
             onTimeUpdate={handleTimeUpdate}
@@ -942,7 +996,7 @@ export default function InteractiveVideoPlayer({
           </video>
         )}
 
-        {learnerId && <div aria-label="Licensed learner" className="pointer-events-none absolute right-3 top-3 z-10 rounded bg-black/60 px-2 py-1 text-xs text-white">
+        {learnerId && (!simpleControls || isAudioOnly) && <div aria-label="Licensed learner" className="pointer-events-none absolute right-3 top-3 z-10 rounded bg-black/60 px-2 py-1 text-xs text-white">
           Elevate for Humanity · Licensed learner {learnerId}
         </div>}
 
@@ -1174,6 +1228,7 @@ export default function InteractiveVideoPlayer({
                   {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
                 </button>
 
+                {!simpleControls && <>
                 <button
                   onClick={() => skip(-10)}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
@@ -1189,6 +1244,7 @@ export default function InteractiveVideoPlayer({
                 >
                   <SkipForward className="w-5 h-5" />
                 </button>
+                </>}
 
                 <div className="flex items-center gap-2">
                   <button
@@ -1200,6 +1256,7 @@ export default function InteractiveVideoPlayer({
                   >
                     {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                   </button>
+                  {!simpleControls && (
                   <input
                     type="range"
                     aria-label={LMS_VIDEO_CONTROL_LABELS.volume}
@@ -1210,6 +1267,7 @@ export default function InteractiveVideoPlayer({
                     onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
                     className="hidden h-5 w-20 sm:block"
                   />
+                  )}
                 </div>
 
                 <span className="whitespace-nowrap text-xs sm:text-sm">
@@ -1218,6 +1276,7 @@ export default function InteractiveVideoPlayer({
               </div>
 
               <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
+                {!simpleControls && (
                 <select
                   aria-label={LMS_VIDEO_CONTROL_LABELS.playbackSpeed}
                   value={playbackRate}
@@ -1235,6 +1294,7 @@ export default function InteractiveVideoPlayer({
                   <option value="1.5">1.5x</option>
                   <option value="2">2x</option>
                 </select>
+                )}
 
                 <button
                   onClick={() => setShowCaptions(!showCaptions)}
@@ -1246,9 +1306,10 @@ export default function InteractiveVideoPlayer({
                   }
                   aria-pressed={showCaptions}
                 >
-                  <MessageSquare className="w-5 h-5" />
+                  {simpleControls ? <span className="text-sm font-bold">CC</span> : <MessageSquare className="w-5 h-5" />}
                 </button>
 
+                {(!simpleControls || isAudioOnly) && (
                 <button
                   onClick={toggleFullscreen}
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
@@ -1256,6 +1317,7 @@ export default function InteractiveVideoPlayer({
                 >
                   <Maximize className="w-5 h-5" />
                 </button>
+                )}
               </div>
             </div>
           </div>
@@ -1264,7 +1326,8 @@ export default function InteractiveVideoPlayer({
 
       {/* Tabs Section */}
       {showPlayerChrome && (
-        <div className="bg-slate-900 text-white">
+        <ExtraControls className="bg-slate-900 text-white">
+          {simpleControls && <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Transcript and notes</summary>}
           <div className="flex border-b border-slate-700">
             <button
               onClick={() => setActiveTab('transcript')}
@@ -1369,7 +1432,7 @@ export default function InteractiveVideoPlayer({
               </div>
             )}
           </div>
-        </div>
+        </ExtraControls>
       )}
     </div>
   );

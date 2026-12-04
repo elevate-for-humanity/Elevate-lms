@@ -99,6 +99,17 @@ try {
       assert.equal(await panes.count(), 2);
       assert(await panes.nth(0).isVisible() && await panes.nth(1).isVisible(),
         'Split mode must show both instruction and video panels on narrow screens');
+      const split = await workspace.evaluate(el => {
+        const [left, right] = el.querySelectorAll(':scope > div:last-child > section');
+        const a = left.getBoundingClientRect();
+        const b = right.getBoundingClientRect();
+        return { container: el.clientWidth, first: a.width, second: b.width,
+          firstTop: a.top, secondTop: b.top, scroll: document.documentElement.scrollWidth };
+      });
+      assert(Math.abs(split.first - split.second) <= 2, 'Split panels must have equal widths: ' + JSON.stringify(split));
+      assert(split.container >= 900 ? Math.abs(split.firstTop - split.secondTop) <= 2 : split.secondTop > split.firstTop,
+        'Split panels should stack only in a narrow workspace: ' + JSON.stringify(split));
+      assert(split.scroll <= width + 2, 'Split layout must not overflow the viewport: ' + JSON.stringify(split));
       await controls.getByRole('button', { name: 'Full screen lesson' }).click();
       const fullscreen = await workspace.boundingBox();
       assert(fullscreen && Math.abs(fullscreen.width - width) <= 1 && Math.abs(fullscreen.x) <= 1,

@@ -21,6 +21,8 @@ export default function LearningWorkspace({
   previewLabel = 'Lesson preview',
   initialView = 'split',
   activityFragment,
+  completionFragment,
+  videoFirst = false,
 }: {
   instructions: ReactNode;
   preview: ReactNode;
@@ -28,28 +30,30 @@ export default function LearningWorkspace({
   previewLabel?: string;
   initialView?: 'split' | 'instructions' | 'preview';
   activityFragment?: string;
+  completionFragment?: string;
+  videoFirst?: boolean;
 }) {
   const id = useId();
   const [view, setView] = useState(initialView);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
-    if (!activityFragment) return;
     const reveal = () => {
-      if (window.location.hash === `#${activityFragment}`) setView('instructions');
+      const fragment = window.location.hash.slice(1);
+      if (fragment && (fragment === activityFragment || fragment === completionFragment)) {
+        setView('instructions');
+        if (fragment === completionFragment) setExpanded(false);
+      }
     };
     reveal();
     window.addEventListener('hashchange', reveal);
     return () => window.removeEventListener('hashchange', reveal);
-  }, [activityFragment]);
+  }, [activityFragment, completionFragment]);
   useEffect(() => {
-    if (
-      activityFragment &&
-      view === 'instructions' &&
-      window.location.hash === `#${activityFragment}`
-    ) {
-      document.getElementById(activityFragment)?.scrollIntoView?.({ block: 'start' });
+    const fragment = window.location.hash.slice(1);
+    if (view === 'instructions' && fragment && (fragment === activityFragment || fragment === completionFragment)) {
+      document.getElementById(fragment)?.scrollIntoView?.({ block: 'start' });
     }
-  }, [activityFragment, view]);
+  }, [activityFragment, completionFragment, view]);
   useEffect(() => {
     if (!expanded) return;
     const close = (event: KeyboardEvent) => {
@@ -68,6 +72,7 @@ export default function LearningWorkspace({
         className={`${styles.workspace} min-w-0`}
         data-learning-workspace
         data-view={view}
+        data-video-first={videoFirst || undefined}
         data-expanded={expanded ? 'true' : 'false'}
       >
         <div
@@ -75,7 +80,7 @@ export default function LearningWorkspace({
           role="group"
           aria-label="Learning workspace view"
         >
-          {(['split', 'instructions', 'preview'] as const).map((panel) => (
+          {(['split', 'instructions', 'preview'] as const).filter(panel => !videoFirst || panel !== 'split').map((panel) => (
             <button
               key={panel}
               type="button"
@@ -93,7 +98,14 @@ export default function LearningWorkspace({
                   : previewLabel}
             </button>
           ))}
-          <button
+          {videoFirst && (
+            <details className="min-w-0 self-center">
+              <summary className="min-h-11 cursor-pointer rounded-lg px-3 py-3 text-sm font-semibold">More views</summary>
+              <button type="button" aria-pressed={view === 'split'} aria-controls={`${id}-instructions ${id}-preview`}
+                onClick={() => setView('split')} className="min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold">Split view</button>
+            </details>
+          )}
+          {!videoFirst && <button
             type="button"
             aria-pressed={expanded}
             onClick={() => {
@@ -105,7 +117,7 @@ export default function LearningWorkspace({
             className="min-h-12 rounded-xl border border-teal-700 bg-white px-4 py-3 text-sm font-bold text-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-800"
           >
             {expanded ? 'Exit full screen' : 'Full screen lesson'}
-          </button>
+          </button>}
         </div>
         <div className={`${styles.panels} grid min-w-0 items-start gap-6`}>
           <section

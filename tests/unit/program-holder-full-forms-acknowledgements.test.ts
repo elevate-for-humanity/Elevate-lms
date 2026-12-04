@@ -1,18 +1,28 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   insert: vi.fn(async () => ({ error: null })), complete: vi.fn(), error: null as unknown,
+  receipt: null as { acknowledged_at: string } | null,
 }));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/lib/auth/require-program-holder', () => ({ requireProgramHolder: async () => ({ mode: 'holder', user: { id: 'holder-user', full_name: 'Holder Signer' }, holderId: 'holder-id', profile: { full_name: 'Holder Signer' }, db: {
   from: () => ({
-    select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: mocks.error }) }) }) }),
+    select: (columns: string) => {
+      const query = {
+        eq: () => query,
+        maybeSingle: async () => ({
+          data: columns === 'id, acknowledged_at' ? mocks.receipt : null,
+          error: mocks.error,
+        }),
+      };
+      return query;
+    },
     insert: mocks.insert,
   }),
 } }) }));
 vi.mock('@/lib/program-holder/onboarding-complete', () => ({ checkAndSendOnboardingCompleteEmail: mocks.complete }));
 import { POST } from '@/apps/lms/app/api/program-holder/acknowledgements/route';
-const post = (body: Record<string, boolean>) => POST(new Request('https://app.test/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }));
-beforeEach(() => { vi.clearAllMocks(); mocks.error = null; });
+const post = (body: Record<string, boolean | string>) => POST(new Request('https://app.test/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }));
+beforeEach(() => { vi.clearAllMocks(); mocks.error = null; mocks.receipt = null; });
 it('records an NDA acknowledgement and marks it received', async () => {
   const response = await post({ nda: true });
   expect(response.status).toBe(200);
@@ -30,9 +40,9 @@ it('records NDA and non-compete together even while full contract details are pe
   expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ document_type: 'non_compete' }));
 });
 it('records only the requested acknowledgements and skips the rest', async () => {
-  await post({ handbook: true });
+  expect((await post({ rights: true })).status).toBe(200);
   expect(mocks.insert).toHaveBeenCalledTimes(1);
-  expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ document_type: 'handbook' }));
+  expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ document_type: 'rights' }));
 });
 it('rejects requests without any acknowledgement checked', async () => {
   expect((await post({})).status).toBe(400);
@@ -42,4 +52,28 @@ it('fails closed when the acknowledgement lookup fails', async () => {
   const response = await post({ nda: true });
   expect(response.status).toBe(503);
   expect(mocks.insert).not.toHaveBeenCalled();
+});
+
+it('rejects a checkbox-only handbook acknowledgement without writing a signature', async () => {
+  expect((await post({ handbook: true })).status).toBe(400);
+  expect(mocks.insert).not.toHaveBeenCalled();
+});
+it('records the signed handbook version and verifies the persisted receipt', async () => {
+  mocks.receipt = { acknowledged_at: '2026-12-01T00:00:00Z' };
+  const response = await post({
+    handbook: true, handbookVersion: 'v1', electronicConsent: true, typedSignature: 'Holder Signer',
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ ok: true, signedAt: mocks.receipt.acknowledged_at });
+  expect(mocks.insert).toHaveBeenCalledOnce();
+  expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({
+    document_type: 'handbook_signature_v1', user_id: 'holder-user', full_name: 'Holder Signer',
+  }));
+});
+it('does not report handbook success without a verified receipt', async () => {
+  const response = await post({
+    handbook: true, handbookVersion: 'v1', electronicConsent: true, typedSignature: 'Holder Signer',
+  });
+  expect(response.status).toBe(503);
+  expect(mocks.insert).toHaveBeenCalledOnce();
 });

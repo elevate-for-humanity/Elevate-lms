@@ -1,23 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import {markerWitnessFixture} from './release-marker-origin-fixture.mjs';
 import { requireReviewedSchemaRelease,waitForReviewedSchemaRelease } from './require-reviewed-schema-release.mjs';
 const sha='a'.repeat(40),token='test-token';
 const run={id:123,run_attempt:2,head_sha:sha,event:'workflow_dispatch',head_branch:'main',path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},status:'in_progress'};
 const schema={id:456,name:'schema / supabase-migrations',status:'completed',conclusion:'success'};
-function fixture({runs=[run],jobs=[schema],head=sha,denied=false,oldSource=false,sourceMismatch=false,source403=false}={}){
+function fixture({runs=[run],jobs=[schema],head=sha,denied=false,oldSource=false,sourceMismatch=false,source403=false,
+ claimOwner=null,claimedRun=run,markerSource=false}={}){
  const calls=[];
+ const witness=claimOwner===null?null:markerWitnessFixture({sha,tagObjectSha:'c'.repeat(40),runId:claimOwner,currentAttempt:2});
  const request=async(url,options)=>{
   calls.push(url);assert.equal(options.method,'GET');assert.equal(options.headers.Authorization,'Bearer test-token');
   if(denied)return new Response('{}',{status:403});
+  const evidence=witness?.request(url);if(evidence)return evidence;
   if(url.includes('/commits/'))return Response.json({sha});
   if(url.includes('/contents/')){
    if(source403)return new Response('{}',{status:403});
    if(oldSource)return new Response('{}',{status:404});
+   if(url.includes('claim-approved-release.mjs'))return markerSource?Response.json({type:'file'}):new Response('{}',{status:404});
    if(url.includes('published-website-snapshot.ts'))return Response.json({type:'file'});
    return Response.json({type:'file',encoding:'base64',content:(sourceMismatch?Buffer.from('unreviewed'):readFileSync(new URL('../../supabase/migrations/20261129131432_isolate_website_published_snapshots.sql',import.meta.url))).toString('base64')});
   }
+  if(url.includes('/git/ref/tags/efh-approved-release-claim-'))return claimOwner===null?new Response('{}',{status:404}):
+   Response.json({ref:'refs/tags/efh-approved-release-claim-'+sha,object:{type:'tag',sha:'c'.repeat(40)}});
   if(url.endsWith('git/ref/heads/main'))return Response.json({object:{sha:head}});
+  if(url.endsWith('/runs/'+claimOwner))return claimedRun?Response.json(claimedRun):new Response('{}',{status:404});
   if(url.includes('/runs?'))return Response.json({workflow_runs:runs});
   if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({jobs,total_count:jobs.length});
   throw Error('Unexpected path');
@@ -75,23 +83,63 @@ test('release-only rerun retains the successful schema prerequisite in the same 
 });
 test('a newer schema execution supersedes old success, independent of response ordering',async()=>{
  for(const status of ['queued','in_progress']){
-  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:999,status,conclusion:null},schema]}).request}),/RECEIPT_PENDING/);
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:999,run_attempt:2,status,conclusion:null},schema]}).request}),/RECEIPT_PENDING/);
  }
  for(const conclusion of ['failure','cancelled','skipped']){
-  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:999,conclusion},schema]}).request}),/REQUIRED_JOB_FAILED/);
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:999,run_attempt:2,conclusion},schema]}).request}),/REQUIRED_JOB_FAILED/);
  }
 });
 test('schema executions cannot be borrowed from another controller run or malformed identity',async()=>{
  for(const patch of [{run_id:124},{id:0},{id:undefined}])
-  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,...patch}]}).request}),/JOB_IDENTITY_REQUIRED/);
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,...patch}]}).request}),/JOB_(?:IDENTITY_REQUIRED|INVENTORY_INCOMPLETE)/);
 });
 
 test('latest attempt takes precedence over job response order and old job IDs',async()=>{
  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[{...schema,id:900,run_attempt:1},{...schema,id:800,run_attempt:2,conclusion:'failure'}]}).request}),/REQUIRED_JOB_FAILED/);
+});
+test('two schema jobs in the same attempt cannot validate ambiguous evidence',async()=>{
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({jobs:[
+  {...schema,id:900,run_attempt:2}, {...schema,id:800,run_attempt:2,conclusion:'failure'},
+ ]}).request}),/JOB_IDENTITY_AMBIGUOUS/);
 });
 
 test('truncated all-attempt job evidence cannot be accepted',async()=>{
  const s=fixture();
  const request=async(url,options)=>url.includes('/runs/123/jobs?')?Response.json({jobs:[schema],total_count:2}):s.request(url,options);
  await assert.rejects(requireReviewedSchemaRelease({sha,token,request}),/JOB_INVENTORY_INCOMPLETE/);
+});
+
+test('the admitted controller owns schema evidence even if a newer duplicate is visible',async()=>{
+ const newer={...run,id:999,status:'completed',conclusion:'failure'};
+ const f=fixture({runs:[newer],claimOwner:123});
+ assert.equal((await requireReviewedSchemaRelease({sha,token,request:f.request})).controllerRunId,123);
+ assert.equal(f.calls.some(url=>url.includes('/runs?')),false);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({runs:[newer],claimOwner:123}).request,expectedControllerId:999}),/NOT_OWNER/);
+});
+
+test('claim-enabled source cannot borrow a historical or same-SHA duplicate schema receipt',async()=>{
+ for(const options of [{markerSource:true},{claimOwner:123,claimedRun:null}]){
+  const f=fixture(options);
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:f.request}),/RECEIPT_PENDING/);
+  assert.equal(f.calls.some(url=>url.includes('/runs/123/jobs?')||url.includes('/runs?')),false);
+ }
+ const f=fixture();
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:f.request,expectedControllerId:123}),/RECEIPT_PENDING/);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({claimOwner:123,
+  claimedRun:{...run,id:124}}).request}),/CONTROLLER_IDENTITY_MISMATCH/);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({runs:[run,{...run,id:124}]}).request}),
+  /CONTROLLER_AMBIGUOUS/);
+});
+
+test('a rerun with more than 100 jobs reads the original parent’s newer schema attempt on page two',async()=>{
+ const f=fixture();
+ const old=[{...schema,id:400,run_attempt:1},...Array.from({length:99},(_,i)=>({id:500+i,name:'unrelated '+i}))];
+ const request=async(url,init)=>{
+  if(url.includes('/runs/123/jobs?')){
+   const page=new URL(url).searchParams.get('page');
+   return Response.json({total_count:101,jobs:page==='1'?old:[{...schema,id:999,run_attempt:2}]});
+  }
+  return f.request(url,init);
+ };
+ assert.equal((await requireReviewedSchemaRelease({sha,token,request})).schemaJobId,999);
 });

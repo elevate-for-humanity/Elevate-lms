@@ -4,18 +4,26 @@ import { pathToFileURL } from 'node:url';
 export async function courseReleasePending({request = fetch, env = process.env} = {}) {
   if (env.GITHUB_REPOSITORY !== 'elevate-for-humanity/Elevate-lms' || !env.GH_TOKEN)
     throw new Error('COURSE_RELEASE_CHECK_AUTHORITY_REQUIRED');
-  const response = await request('https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/workflows/deploy-google-course-worker.yml/runs?branch=main&per_page=30', {
+  const flows=['release-approved-google-web.yml','deploy-google-course-worker.yml'];
+  const active=new Map();
+  for(const workflow of flows){
+  const response = await request('https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/workflows/'+workflow+'/runs?branch=main&per_page=30', {
     headers: {Authorization: `Bearer ${env.GH_TOKEN}`, Accept:'application/vnd.github+json'}, signal:AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error('COURSE_RELEASE_CHECK_HTTP_' + response.status);
   const data = await response.json();
   if (!Array.isArray(data.workflow_runs)) throw new Error('COURSE_RELEASE_INVENTORY_INVALID');
+  for(const run of data.workflow_runs.filter(run=>run.head_branch==='main'&&run.status==='in_progress')){
+    if (!Number.isSafeInteger(run.id) || run.id<=0) throw Error('COURSE_RELEASE_RUN_INVALID');
+    active.set(run.id,run);
+  }
+  }
   // Image builds and authoring-access checks may run for a long time. They do
   // not own the runtime lane and must not strand saved lessons. Only the
   // actual deployment job can ask this coordinator to yield. Once its image
   // build succeeds, a queued deploy also needs this shared lane; waiting for
   // it to be in_progress while holding the lane would deadlock the handoff.
-  for (const run of data.workflow_runs.filter(run => run.head_branch === 'main' && run.status === 'in_progress')) {
+  for (const run of active.values()) {
     if (!Number.isSafeInteger(run.id) || run.id <= 0) throw new Error('COURSE_RELEASE_RUN_INVALID');
     const jobsResponse = await request(`https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/runs/${run.id}/jobs?per_page=100`, {
       headers: {Authorization: `Bearer ${env.GH_TOKEN}`, Accept:'application/vnd.github+json'}, signal:AbortSignal.timeout(15000),
@@ -23,8 +31,8 @@ export async function courseReleasePending({request = fetch, env = process.env} 
     if (!jobsResponse.ok) throw new Error('COURSE_RELEASE_JOBS_HTTP_' + jobsResponse.status);
     const jobs = await jobsResponse.json();
     if (!Array.isArray(jobs.jobs)) throw new Error('COURSE_RELEASE_JOBS_INVALID');
-    const imageReady = jobs.jobs.some(job => job.name === 'build' && job.status === 'completed' && job.conclusion === 'success');
-    if (jobs.jobs.some(job => job.name === 'deploy' &&
+    const imageReady = jobs.jobs.some(job => ['build','course / build'].includes(job.name) && job.status === 'completed' && job.conclusion === 'success');
+    if (jobs.jobs.some(job => ['deploy','course / deploy'].includes(job.name) &&
       (job.status === 'in_progress' || imageReady && ['queued', 'pending', 'waiting'].includes(job.status)))) return true;
   }
   return false;

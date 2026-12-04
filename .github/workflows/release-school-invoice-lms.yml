@@ -1,18 +1,18 @@
-name: Release verified school invoice LMS image
+name: Check school invoice LMS image provenance
 on:
   push:
     branches: [main]
     paths: ['config/school-invoice-lms-release.json']
 permissions:
   contents: read
-  actions: write
+  actions: read
 jobs:
   dispatch:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Verify build and dispatch existing guarded Google deployment
+      - name: Verify build and leave production to the existing controller
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -29,7 +29,5 @@ jobs:
           if(!['ahead','identical'].includes(changes.status) || changes.files.length>=300) throw new Error('Cannot prove release ancestry');
           const runtime=/^(apps\/lms\/|lib\/|components\/|packages\/|Dockerfile\.google-lms$|next\.config|package\.json$|pnpm-lock\.yaml$)/;
           if(changes.files.some(file=>runtime.test(file.filename))) throw new Error('LMS source changed after the build; build current main before releasing');
-          execFileSync('gh',['api','--method','POST',`repos/${repository}/actions/workflows/deploy-google-repaired.yml/dispatches`,'--input','-'],{
-            input:JSON.stringify({ref:'main',inputs:{component:'lms',image_sha:release.image_sha}}),stdio:['pipe','inherit','inherit']});
-          console.log('Requested existing Google LMS deployment; runtime success must be verified separately.');
+          console.log('Verified LMS source ancestry. This workflow cannot deploy an image.');
           NODE

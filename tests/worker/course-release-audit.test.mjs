@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const workflow=readFileSync(new URL('../../.github/workflows/deploy-google-course-worker.yml',import.meta.url),'utf8');
-const job=name=>workflow.split('\n  '+name+':\n')[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
+const dispatcher=readFileSync(new URL('../../.github/workflows/dispatch-google-course-job.yml',import.meta.url),'utf8');
+const controller=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
+const job=(name, source=workflow)=>source.split('\n  '+name+':\n')[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
 test('historical media recovery audit runs beside release without replacing required worker acceptance',()=>{
  const build=job('build'),deploy=job('deploy'),audit=job('media-recovery-audit');
  assert.ok(build&&deploy&&audit);
@@ -12,22 +14,29 @@ test('historical media recovery audit runs beside release without replacing requ
  assert.match(deploy,/needs: build/);
  assert.doesNotMatch(deploy,/needs:.*media-recovery-audit/);
  assert.match(deploy,/Deploy three lesson autopilot roles and verify immutable configurations/);
- assert.match(deploy,/Resume repaired saved lessons after verified image deployment/);
+ assert.match(deploy,/Verify all five deployed worker image digests and runtime identities/);
+ assert.match(deploy,/General rollout never resets or resubmits saved course records/);
  assert.match(audit,/needs: build/);
  assert.match(audit,/COURSE_MEDIA_DEEP_AUDIT=true/);
  assert.match(audit,/audit-course-storage\.ts/);
  assert.doesNotMatch(audit,/continue-on-error/);
 });
 
-test('verified course image deploy gates the only direct dispatch job',()=>{
- const deploy=job('deploy'),dispatch=job('dispatch');
- assert.ok(deploy&&dispatch);
+test('the protected controller deploys exact workers; the existing dispatcher alone starts course work',()=>{
+ const deploy=job('deploy'),dispatch=job('dispatch',dispatcher),request=job('request-dispatch',dispatcher);
+ const release=job('course',controller);
+ assert.ok(deploy&&dispatch&&request&&release);
  assert.match(deploy,/Verify all five deployed worker image digests and runtime identities/);
- assert.match(dispatch,/needs: deploy/);
- assert.match(dispatch,/needs\.deploy\.result == 'success'/);
- assert.match(dispatch,/actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);
- assert.doesNotMatch(dispatch,/deploy-google-course-worker\.yml\/dispatches|&& false/);
- assert.doesNotMatch(deploy,/actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);
+ assert.match(deploy,/run: node scripts\/gcp\/require-approved-course-release\.mjs/);
+ assert.match(release,/needs: \[schema, release\]/);
+ assert.match(release,/needs\.release\.outputs\.course_approved_sha == github\.sha/);
+ assert.match(release,/uses: \.\/\.github\/workflows\/deploy-google-course-worker\.yml/);
+ assert.match(release,/requested_sha: \$\{\{ needs\.release\.outputs\.course_approved_sha \}\}/);
+ assert.match(request,/actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);
+ assert.match(dispatch,/if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
+ for(const service of [deploy,dispatch])assert.match(service,/group: google-course-runtime-operations\n\s+cancel-in-progress: false/);
+ assert.match(dispatch,/node scripts\/gcp\/continue-approved-regional-courses\.mjs/);
+ assert.doesNotMatch(workflow,/\n  dispatch:\n|actions\/workflows\/dispatch-google-course-job\.yml\/dispatches|node scripts\/gcp\/(?:dispatch-course-job|continue-course-queue|continue-approved-regional-courses)\.mjs/);
 });
 
 import { stripTypeScriptTypes } from 'node:module';

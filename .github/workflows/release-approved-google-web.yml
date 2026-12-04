@@ -6,19 +6,20 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/release-approved-google-web.yml'
-      - 'scripts/gcp/release-approved-web.mjs'
-      - 'scripts/gcp/require-marketing-reader*'
+  # Automatic web releases are owned by the approved CI-completion path.
   workflow_dispatch:
+    inputs:
+      requested_sha:
+        description: Exact trusted main commit whose CI completed
+        required: true
+        type: string
 permissions:
   contents: read
   actions: write
 concurrency:
   group: google-approved-web-release-controller
   cancel-in-progress: false
+  queue: max
 jobs:
   ci-complete:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
@@ -30,21 +31,18 @@ jobs:
         with: { ref: main, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
+      - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs scripts/gcp/release-marker-origin.test.mjs
       - name: Hand successful current-main CI to the existing release controller
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
         run: node scripts/gcp/release-approved-web.mjs --completed-ci
-  dispatch:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Dispatch through trusted main identity
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/release-approved-google-web.yml/dispatches" -f ref=main
   schema-admission:
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      owner: ${{ steps.claim.outputs.owner }}
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -57,15 +55,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
           test "$GOOGLE_RELEASE_HOLD" = 'false'
           node --input-type=module -e '
             import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
             await requireExactLmsCI(process.env, { attempts: 90, intervalMs: 10000 });
           '
+      - name: Claim exactly one release controller run for this commit
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        run: node scripts/gcp/claim-approved-release.mjs
+      - name: Publish exact release marker witness
+        id: marker-witness
+        if: steps.claim.outputs.witness_path != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.claim.outputs.witness_path }}
+          archive: false
+          overwrite: false
+          if-no-files-found: error
+      - name: Confirm exact uploaded release marker witness
+        if: steps.claim.outputs.witness_path != ''
+        env:
+          EXPECTED_WITNESS_DIGEST: ${{ steps.claim.outputs.witness_digest }}
+          UPLOADED_WITNESS_DIGEST: ${{ steps.marker-witness.outputs.artifact-digest }}
+          UPLOADED_WITNESS_ID: ${{ steps.marker-witness.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_WITNESS_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$UPLOADED_WITNESS_ID" =~ ^[1-9][0-9]{0,14}$ ]]
+          test "$UPLOADED_WITNESS_DIGEST" = "$EXPECTED_WITNESS_DIGEST"
   schema:
     needs: [schema-admission]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema-admission.result == 'success' && needs.schema-admission.outputs.owner == 'true'
     uses: ./.github/workflows/supabase-migrations.yml
     with:
       scope: reviewed-2912
@@ -82,9 +110,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      studio_required: ${{ steps.studio_plan.outputs.required }}
+      studio_approved_sha: ${{ steps.studio_plan.outputs.approved_sha }}
+      course_required: ${{ steps.course_plan.outputs.required }}
+      course_approved_sha: ${{ steps.course_plan.outputs.approved_sha }}
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { fetch-depth: 0, persist-credentials: false }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
       - name: Wait for required CI on this exact commit
         id: ci
@@ -109,9 +142,187 @@ jobs:
         with: { skip_install: true }
       - name: Verify runner-supplied Google SDK compatibility
         run: node scripts/gcp/verify-sdk.mjs
-      - name: Dispatch existing guarded web releases using this workflow identity
+      - name: Decide whether Studio Browser sources differ from the serving revision
+        id: studio_plan
         if: steps.ci.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
-        run: node scripts/gcp/release-approved-web.mjs
+          STUDIO_CANDIDATE_ONLY: 'false'
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        run: node scripts/gcp/plan-approved-studio-release.mjs
+      - name: Decide whether worker sources differ from the live immutable workforce image
+        id: course_plan
+        if: steps.ci.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        run: |
+          node scripts/gcp/plan-approved-course-release.mjs
+
+  course:
+    # GitHub schedules this exact-source child inside this controller run.
+    # No REST dispatch, mutable-ref lookup, or lost response to replay.
+    needs: [schema, release]
+    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'true' && needs.release.outputs.course_approved_sha == github.sha
+    uses: ./.github/workflows/deploy-google-course-worker.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    with:
+      requested_sha: ${{ needs.release.outputs.course_approved_sha }}
+    secrets: inherit
+
+  course-source-compatible:
+    needs: [schema, release]
+    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.course_required == 'false' && needs.release.outputs.course_approved_sha == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Record exact source compatibility without a worker rebuild
+        run: echo 'Verified all live worker images and found no worker source delta from the approved commit.'
+
+  studio-browser:
+    needs: [schema, release]
+    if: github.event_name == 'workflow_dispatch' && needs.release.outputs.studio_required == 'true' && needs.release.outputs.studio_approved_sha == github.sha
+    uses: ./.github/workflows/repair-google-studio-browser.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    with:
+      requested_sha: ${{ needs.release.outputs.studio_approved_sha }}
+      candidate_only: false
+    secrets: inherit
+
+
+  # Native children are scheduled by GitHub inside this exact parent. There
+  # is no per-service REST submission or reservation to lose on a crash.
+  admin:
+    needs: [schema, marketing-reader]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-admin.yml
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+    with:
+      requested_sha: ${{ github.sha }}
+      controller_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+  marketing:
+    needs: [schema]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-google-marketing-trigger.yml
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+      deployments: write
+    with:
+      requested_sha: ${{ github.sha }}
+      controller_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+  lms:
+    needs: [schema, marketing-reader]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-google-lms-trigger.yml
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+    with:
+      requested_sha: ${{ github.sha }}
+      controller_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+  store:
+    needs: [schema, marketing-reader]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-google-store-runtime.yml
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+    with:
+      requested_sha: ${{ github.sha }}
+      controller_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+
+  marketing-acceptance:
+    needs: [marketing]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      component: marketing
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+  marketing-reader:
+    needs: [marketing]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: { skip_install: true }
+      - name: Verify the original nested Marketing rollout completed at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_COMPONENT: marketing
+          ACCEPTANCE_SHA: ${{ github.sha }}
+          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
+        run: node scripts/gcp/production-acceptance.mjs verify
+      - name: Independently verify Marketing reader before other services
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module -e '
+            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
+            import { waitForMarketingReader } from "./scripts/gcp/require-marketing-reader.mjs";
+            const assertCurrentMain = () => requireExactLmsCI(process.env, {attempts: 1});
+            await waitForMarketingReader({sha:process.env.GITHUB_SHA,assertCurrentMain});
+          '
+
+  independent-cutover:
+    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser]
+    if: >-
+      ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' && needs.admin.result == 'success' &&
+          needs.marketing.result == 'success' && needs.marketing-acceptance.result == 'success' && needs.lms.result == 'success' &&
+          needs.store.result == 'success' && needs.release.result == 'success' &&
+          ((needs.release.outputs.studio_required == 'true' && needs.studio-browser.result == 'success') ||
+           (needs.release.outputs.studio_required == 'false' && needs.studio-browser.result == 'skipped')) }}
+    uses: ./.github/workflows/verify-google-cutover.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    with:
+      expected_component: all
+      expected_commit: ${{ github.sha }}
+    secrets: inherit

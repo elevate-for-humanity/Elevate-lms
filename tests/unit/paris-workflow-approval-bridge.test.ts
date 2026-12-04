@@ -51,7 +51,8 @@ function database() {
   return {db, tables, writes};
 }
 
-const certifiedEvidence = {tests: 'passed', deployments: 'passed', exactRuntimeSha: true, runtimeVerifiedAt: '2026-12-01T22:00:00Z'};
+const certifiedEvidence = {tests: 'passed', deployments: 'passed', exactRuntimeSha: true, runtimeVerifiedAt: '2026-12-01T22:00:00Z',
+  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(host=>({origin:'https://'+host+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
 
 const context = {actorId: 'administrator-1', actorRoles: ['admin'], tenantId: 'tenant-1'};
 beforeEach(() => vi.clearAllMocks());

@@ -76,80 +76,36 @@ function evidenceForTask(task: TaskState) {
 export async function reconcileStudioRunFromTask(db: SupabaseClient, task: TaskState) {
   if (!task.studio_run_id || !task.studio_run_step_id) return;
 
-  const now = new Date().toISOString();
-  if (task.status === 'completed') {
-    const evaluation = evaluateCompletedStudioTask(task);
-    const verified = evaluation.status === 'PASS';
-    const { error } = await db
-      .from('studio_run_steps')
-      .update({
-        status: verified ? 'verified' : 'failed',
-        output: task.result_json ?? {},
-        evidence: evidenceForTask(task),
-        error: verified ? null : { message: evaluation.reasons.join(' | ') },
-        completed_at: now,
-        updated_at: now,
-      })
-      .eq('id', task.studio_run_step_id)
-      .eq('run_id', task.studio_run_id);
-    if (error) throw new Error(`Unable to verify Studio step: ${error.message}`);
-  } else if (['failed', 'canceled', 'cancelled', 'rolled_back'].includes(task.status)) {
-    const { error } = await db
-      .from('studio_run_steps')
-      .update({
-        status: 'failed',
-        error: { message: task.error_message || `Task ${task.status}` },
-        output: task.result_json ?? {},
-        completed_at: now,
-        updated_at: now,
-      })
-      .eq('id', task.studio_run_step_id)
-      .eq('run_id', task.studio_run_id);
-    if (error) throw new Error(`Unable to fail Studio step: ${error.message}`);
-  } else if (task.status === 'awaiting_approval' || task.status === 'blocked') {
-    const { error } = await db
-      .from('studio_run_steps')
-      .update({
-        status: 'blocked',
-        output: {
-          reason:
-            task.error_message ||
-            (task.status === 'awaiting_approval'
-              ? 'Human approval required'
-              : 'Required execution capability is unavailable'),
-          task_id: task.id,
-        },
-        updated_at: now,
-      })
-      .eq('id', task.studio_run_step_id)
-      .eq('run_id', task.studio_run_id);
-    if (error) throw new Error(`Unable to block Studio step: ${error.message}`);
-  } else if (task.status === 'running') {
-    const { error } = await db
-      .from('studio_run_steps')
-      .update({ status: 'running', started_at: now, updated_at: now })
-      .eq('id', task.studio_run_step_id)
-      .eq('run_id', task.studio_run_id)
-      .in('status', ['pending', 'ready', 'blocked']);
-    if (error) throw new Error(`Unable to start Studio step: ${error.message}`);
+  // The hint can have arrived late. Read the authoritative task, then have
+  // Postgres compare that exact revision while atomically projecting it.
+  const { data: current, error: lookupError } = await db.from('ai_tasks')
+    .select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message,attempts,execution_token,updated_at')
+    .eq('id', task.id).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (!current?.studio_run_id || !current.studio_run_step_id) return;
+  let stepStatus: string | undefined;
+  let failure: { message: string } | null = null;
+  if (current.status === 'completed') {
+    const evaluation = evaluateCompletedStudioTask(current);
+    stepStatus = evaluation.status === 'PASS' ? 'verified' : 'failed';
+    if (stepStatus === 'failed') failure = { message: evaluation.reasons.join(' | ') };
+  } else if (['failed','canceled','cancelled','rolled_back'].includes(current.status)) {
+    stepStatus = 'failed';
+    failure = { message: current.error_message || `Task ${current.status}` };
+  } else if (current.status === 'awaiting_approval' || current.status === 'blocked') {
+    stepStatus = 'blocked';
+    failure = { message: current.error_message || (current.status === 'awaiting_approval'
+      ? 'Human approval required' : 'Required execution capability is unavailable') };
+  } else if (current.status === 'running') {
+    stepStatus = 'running';
   }
-
-  const { data: steps, error: stepsError } = await db
-    .from('studio_run_steps')
-    .select('status,required,error')
-    .eq('run_id', task.studio_run_id);
-  if (stepsError) throw new Error(`Unable to reconcile Studio run: ${stepsError.message}`);
-
-  const { status, failure } = deriveStudioRunState(steps ?? []);
-
-  const { error: runError } = await db
-    .from('studio_runs')
-    .update({
-      status,
-      failure,
-      completed_at: ['completed', 'failed'].includes(status) ? now : null,
-      updated_at: now,
-    })
-    .eq('id', task.studio_run_id);
-  if (runError) throw new Error(`Unable to update Studio run: ${runError.message}`);
+  if (!stepStatus) return;
+  const { error } = await db.rpc('reconcile_studio_task_snapshot_v1', {
+    p_task_id: current.id, p_expected_status: current.status,
+    p_expected_attempt: current.attempts ?? null, p_expected_token: current.execution_token ?? null,
+    p_expected_updated_at: current.updated_at ?? null, p_step_status: stepStatus,
+    p_evidence: stepStatus === 'verified' ? evidenceForTask(current) : [],
+    p_error: failure,
+  });
+  if (error) throw error;
 }

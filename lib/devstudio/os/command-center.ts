@@ -15,11 +15,45 @@ async function countByStatus(db: SupabaseClient, table: string, status: string):
   return count ?? 0;
 }
 
+export type AgentActivityScope =
+  | { kind: 'global' }
+  | { kind: 'tenant'; tenantId: string }
+  | { kind: 'actor'; actorId: string };
+
+export async function resolveStudioAgentActivityScope(
+  authority: { id: string; effectiveRoles: readonly string[] },
+  resolveTenant: (actorId: string) => Promise<string | null>,
+): Promise<AgentActivityScope> {
+  if (!authority.id) throw Error('STUDIO_AGENT_ACTIVITY_SCOPE_REQUIRED');
+  if (authority.effectiveRoles.includes('super_admin')) return { kind: 'global' };
+  const tenantId = await resolveTenant(authority.id);
+  return tenantId ? { kind: 'tenant', tenantId } : { kind: 'actor', actorId: authority.id };
+}
+
+/** Count parent agent rows, not child tasks; never use the cached agent status. */
+export async function countActiveStudioAgents(
+  db: SupabaseClient,
+  scope: AgentActivityScope,
+): Promise<number> {
+  let query = db.from('ai_agents')
+    .select('id, active_tasks:ai_tasks!ai_tasks_agent_id_fkey!inner(id)', { count: 'exact', head: true })
+    .in('active_tasks.status', ['planning', 'running']);
+  if (scope.kind === 'tenant') query = query.eq('active_tasks.tenant_id', scope.tenantId);
+  if (scope.kind === 'actor') {
+    query = query.is('active_tasks.tenant_id', null).eq('active_tasks.user_id', scope.actorId);
+  }
+  const { count, error } = await query;
+  if (error || count === null || !Number.isSafeInteger(count) || count < 0) {
+    throw Error('STUDIO_AGENT_ACTIVITY_UNVERIFIED');
+  }
+  return count;
+}
+
 export async function buildCommandCenterSnapshot(
   db: SupabaseClient,
-  options?: { health?: Record<string, unknown> | null },
+  options: { health?: Record<string, unknown> | null; activityScope: AgentActivityScope },
 ): Promise<CommandCenterSnapshot> {
-  const health = options?.health ?? null;
+  const health = options.health ?? null;
 
   const [
     activeTasks,
@@ -33,7 +67,7 @@ export async function buildCommandCenterSnapshot(
     countByStatus(db, 'ai_tasks', 'running'),
     countByStatus(db, 'ai_tasks', 'failed'),
     countByStatus(db, 'ai_tasks', 'awaiting_approval'),
-    countByStatus(db, 'ai_agents', 'busy'),
+    countActiveStudioAgents(db, options.activityScope),
     db
       .from('ai_deployments')
       .select('id, service_name, status, created_at, health_status')

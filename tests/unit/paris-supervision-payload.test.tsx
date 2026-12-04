@@ -63,7 +63,8 @@ it('does not certify a recorded verified status that has no acceptance receipt',
   expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
 });
 
-const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-02T05:00:00Z'};
+const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-02T05:00:00Z',
+  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
 
 it('recognizes a certified receipt only with the shared test, deployment and runtime evidence',async()=>{
   showRepair({release_sha:'a'.repeat(40),verification:acceptedEvidence});

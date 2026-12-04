@@ -1,4 +1,5 @@
 name: PARIS protected merge
+run-name: PARIS merge ${{ inputs.repair_id }} PR ${{ inputs.pr_number }} ${{ inputs.expected_head_sha }} ${{ inputs.request_nonce }}
 # Merges a validated PARIS repair under the actual protected-branch policy.
 # A positive review requirement retains the independent verifier identity;
 # an explicit zero-review policy never causes an approval submission.
@@ -19,6 +20,10 @@ on:
       expected_head_sha:
         description: Exact validated PR head SHA that must be merged
         required: true
+        type: string
+      request_nonce:
+        description: Diagnostic correlation for a reserved dispatch; not authorization
+        required: false
         type: string
       check_only:
         description: Verify exact-head readiness without GitHub writes
@@ -73,5 +78,6 @@ jobs:
           EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
           REPAIR_REPOSITORY: ${{ github.repository }}
           ADMIN_URL: https://admin.elevateforhumanity.org
+          PARIS_MERGE_REQUEST_NONCE: ${{ inputs.request_nonce }}
           PARIS_MERGE_CHECK_ONLY: ${{ inputs.check_only }}
         run: node scripts/paris-protected-merge.mjs

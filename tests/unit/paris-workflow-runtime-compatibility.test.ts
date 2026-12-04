@@ -15,7 +15,32 @@ if (!python || finish < 0) throw new Error('PARIS monitor Python compatibility b
 const guard = python.slice(0, finish);
 function check(fixture: unknown) {
   const program =
-    `import os,json,re,urllib.request,io,sys\nf=json.load(sys.stdin)\nos.environ.update({'GITHUB_SHA':'a'*40,'GITHUB_REPOSITORY':'elevate-for-humanity/Elevate-lms','GH_TOKEN':'fixture','PARIS_ADMIN_ORIGIN':'https://admin.example','PARIS_HEALTH_TIMEOUT_SECONDS':'10','PARIS_GITHUB_TIMEOUT_SECONDS':'10'})\nos.environ.pop('GITHUB_OUTPUT',None)\ndef response(req,timeout):\n return io.StringIO(json.dumps(f['health'] if req.full_url.endswith('/api/ready') else f['releases'] if '/actions/runs?' in req.full_url else f['comparison']))\nurllib.request.urlopen=response\n` +
+    `import os,json,re,urllib.request,urllib.error,io,sys
+f=json.load(sys.stdin)
+os.environ.update({'GITHUB_SHA':'a'*40,'GITHUB_REPOSITORY':'elevate-for-humanity/Elevate-lms','GH_TOKEN':'fixture','PARIS_ADMIN_ORIGIN':'https://admin.example','PARIS_HEALTH_TIMEOUT_SECONDS':'10','PARIS_GITHUB_TIMEOUT_SECONDS':'10'})
+os.environ.pop('GITHUB_OUTPUT',None)
+def response(req,timeout):
+ url=req.full_url
+ sha=f['health'].get('commit')
+ def missing():
+  raise urllib.error.HTTPError(url,404,'Not Found',{},None)
+ if url.endswith('/api/ready'): data=f['health']
+ elif url.endswith('/git/ref/tags/efh-approved-release-claim-'+sha):
+  if 'ref' not in f: missing()
+  data=f['ref']
+ elif '/git/tags/' in url: data=f['tag']
+ elif url.endswith('/contents/scripts/gcp/claim-approved-release.mjs?ref='+sha):
+  if 'source' not in f: missing()
+  data=f['source']
+ elif url.endswith('/actions/runs?head_sha='+sha+'&event=workflow_dispatch&per_page=100'):
+  data={'workflow_runs':f['releases'],'total_count':len(f['releases'])}
+ elif '/jobs?' in url: data=f['jobs']
+ elif '/actions/runs/' in url: data=f['runs_by_id'][url.rsplit('/',1)[1]]
+ elif '/compare/' in url: data=f['comparison']
+ else: raise AssertionError('Unexpected request: '+url)
+ return io.StringIO(json.dumps(data))
+urllib.request.urlopen=response
+` +
     guard +
     "\nprint('COMPATIBLE')\n";
   return execFileSync('python3', ['-c', program], {
@@ -60,18 +85,21 @@ it('defers unhealthy, divergent, renamed server code and incomplete comparison e
 
 it('accepts a newer runtime only with its exact successful main Admin release', () => {
   const health = { ready: true, agenticExecutorReady: true, commit: 'b'.repeat(40) };
-  const release = { head_sha: health.commit, head_branch: 'main',
+  const release = { id:55,head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},head_sha: health.commit, head_branch: 'main',
     path: '.github/workflows/deploy-admin.yml', event: 'workflow_dispatch',
     status: 'completed', conclusion: 'success' };
-  const fixture = { health, comparison: { status: 'behind', files: [] } };
-  expect(check({ ...fixture, releases: { workflow_runs: [release] } })).toContain('COMPATIBLE');
+  const fixture = { health, comparison: { status: 'behind', files: [] },jobs:{total_count:1,jobs:[{id:99,name:'Deploy and verify Admin on Google',status:'completed',conclusion:'success'}]} };
+  expect(check({ ...fixture, releases: [release] })).toContain('COMPATIBLE');
   for (const changed of [
     { head_sha: 'c'.repeat(40) }, { head_branch: 'work' },
     { path: '.github/workflows/deploy-lms.yml' }, { event: 'push' },
     { status: 'queued' }, { conclusion: 'failure' },
-  ]) expect(check({ ...fixture, releases: { workflow_runs: [{ ...release, ...changed }] } }))
+  ]) expect(check({ ...fixture, releases: [{ ...release, ...changed }] }))
     .not.toContain('COMPATIBLE');
-  expect(check({ ...fixture, releases: { workflow_runs: [] } })).not.toContain('COMPATIBLE');
+  expect(check({ ...fixture, releases: [] })).not.toContain('COMPATIBLE');
+  expect(check({ ...fixture, releases: [release], source: { type: 'file' } })).not.toContain(
+    'COMPATIBLE',
+  );
 });
 
 it('does not starve unchanged repairs behind the two public-only routing modules', () => {
@@ -163,4 +191,19 @@ it('requires executor readiness even when configuration and source identity are 
     { ready: true, agenticExecutorReady: true, commit: 'invalid' },
   ])
     expect(check({ health })).not.toContain('COMPATIBLE');
+});
+
+
+it('accepts only the original native Admin jobs from the marker’s exact run ID',()=>{
+ const sha='b'.repeat(40),object='c'.repeat(40),name='efh-approved-release-claim-'+sha;
+ const run={id:55,path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',head_branch:'main',
+  head_sha:sha,status:'completed',conclusion:'success',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'}};
+ const jobs=['ownership','Build and upload Admin image','Deploy and verify Admin on Google','acceptance / Full portal authenticated persistence and responsive design','employer-acceptance / Full portal authenticated persistence and responsive design','voicemail-acceptance / verify'].map((name,index)=>({id:300+index,name:'admin / '+name,status:'completed',conclusion:'success'}));
+ const fixture={health:{ready:true,agenticExecutorReady:true,commit:sha},comparison:{status:'behind',files:[]},
+  runs_by_id:{55:run},
+  ref:{ref:'refs/tags/'+name,object:{sha:object,type:'tag'}},
+  tag:{tag:name,sha:object,message:'elevate-approved-release:v1:55',object:{sha,type:'commit'}},jobs:{jobs,total_count:jobs.length}};
+ expect(check(fixture)).toContain('COMPATIBLE');
+ expect(check({...fixture,runs_by_id:{55:{...run,id:56}}})).not.toContain('COMPATIBLE');
+ expect(check({...fixture,jobs:{jobs:jobs.slice(0,-1),total_count:jobs.length-1}})).not.toContain('COMPATIBLE');
 });

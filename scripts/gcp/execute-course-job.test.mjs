@@ -49,10 +49,13 @@ test('verified capacity permits exactly one finite task', async () => {
   assert.ok(launches[0].includes('--wait'));
 });
 test('execution and deployment workflows share the worker lane; the delegator cannot deadlock it', () => {
-  for(const file of ['dispatch-google-course-job.yml','execute-google-course-job.yml','deploy-google-course-job.yml']) {
+  for(const file of ['dispatch-google-course-job.yml','execute-google-course-job.yml','deploy-google-course-worker.yml']) {
     const source=readFileSync(new URL('../../.github/workflows/'+file,import.meta.url),'utf8');
     assert.match(source,/group: google-course-runtime-operations\s+cancel-in-progress: false/);
   }
+  const retired=readFileSync(new URL('../../.github/workflows/deploy-google-course-job.yml',import.meta.url),'utf8');
+  assert.doesNotMatch(retired,/id-token: write|google-github-actions\/auth|node scripts\/gcp\/deploy-course-job/);
+  assert.match(retired,/requireReviewedSchemaRelease/);
   const delegator = readFileSync(new URL('../../.github/workflows/dispatch-google-course-queue.yml', import.meta.url), 'utf8');
   assert.match(delegator, /group: google-course-queue-dispatch-request\s+cancel-in-progress: false/);
   assert.match(delegator, /actions: write/);

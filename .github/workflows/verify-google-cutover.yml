@@ -2,17 +2,14 @@ name: Verify Google public cutover prerequisites
 # Durable manages the authoritative DNS. Verify the Google load balancer,
 # public certificates and application routing without changing email records.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/verify-google-cutover.yml'
-      - 'scripts/gcp/verify-google-cutover.mjs'
-      - 'scripts/gcp/verify-cutover-state.mjs'
-      - 'scripts/gcp/verify-production-dns.mjs'
-      - 'scripts/gcp/verify-migrated-domains.mjs'
-  workflow_run:
-    workflows: ['Deploy Admin', 'Deploy Google Marketing on trigger', 'Deploy LMS automatically on Google', 'Deploy repaired Google services', 'Deploy Google Store subscription delivery']
-    types: [completed]
+  workflow_call:
+    inputs:
+      expected_component:
+        type: string
+        required: true
+      expected_commit:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       expected_component:
@@ -25,35 +22,12 @@ on:
         type: string
         default: ''
 permissions:
-  actions: write
+  actions: read
   contents: read
   id-token: write
 jobs:
-  dispatch:
-    # A successful dispatch-only push job is not a successful deployment.
-    if: github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Dispatch trusted production acceptance
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_NAME: ${{ github.event.workflow_run.name }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          component=''
-          case "$SOURCE_NAME" in
-            'Deploy Admin') component=admin ;;
-            'Deploy Google Marketing on trigger') component=marketing ;;
-            'Deploy LMS automatically on Google') component=lms ;;
-          esac
-          if test -n "$component"; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/verify-google-cutover.yml/dispatches" -f ref=main -f "inputs[expected_component]=$component" -f "inputs[expected_commit]=$SOURCE_SHA"
-          else
-            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/verify-google-cutover.yml/dispatches" -f ref=main
-          fi
   inspect:
+    name: Verify exact production ${{ matrix.component }}
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: production
@@ -86,14 +60,14 @@ jobs:
         env:
           COMPONENT: ${{ matrix.component }}
           TOKEN: ${{ steps.auth.outputs.id_token }}
-          EXPECTED_COMPONENT: ${{ inputs.expected_component }}
+          EXPECTED_COMPONENT: ${{ (inputs.expected_component == 'all' && matrix.component) || inputs.expected_component }}
           EXPECTED_COMMIT: ${{ inputs.expected_commit }}
         run: node scripts/gcp/verify-google-cutover.mjs
       - name: Preserve sanitized live verification evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: google-cutover-${{ matrix.component }}-${{ github.run_id }}
+          name: google-cutover-${{ matrix.component }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: google-cutover-${{ matrix.component }}.json
           if-no-files-found: error
           retention-days: 30
@@ -121,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: migrated-domains-${{ github.run_id }}
+          name: migrated-domains-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: migrated-domains-verification.json
           if-no-files-found: warn
           retention-days: 30

@@ -11,16 +11,22 @@ const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
 const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_matches:true,learner_document_classifier_matches:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
+const parisBaseline=canonical.filter(({version})=>version>='20261204112000'&&version<='20261204115500');
+const oldBody='9e3d771f4718d205322dbac28aa2e3d905b7c714c07b3c39a74ecf2730d57b1a';
+const newBody='e2c96a54d7e6acebcb3a4ab77943bf814b02bf111f376cc894d4e7eb0128f08f';
+const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c96421ae';
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,paperwork=goodPaperwork,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
- const commands=[];let applied=false;let historyReads=0;let temporary;
- const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
+const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+ const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
+ const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
   if(url.startsWith('https://api.github.com/')){
    assert.equal(options.headers.Authorization,'Bearer github-test-token');
    if(url.includes('/git/ref/heads/main'))return Response.json({object:{sha}});
    if(url.includes('/ci.yml/runs?'))return Response.json({workflow_runs:[{id:1,name:'CI',path:'.github/workflows/ci.yml',event:'push',status:'completed',conclusion:failCI?'failure':'success',head_sha:sha,head_branch:'main',head_repository:{full_name:env.GITHUB_REPOSITORY}}]});
+   if(url.includes('/actions/workflows/paris-')&&url.includes('/runs?'))return Response.json(fenceActive?{total_count:1,workflow_runs:[{id:42}]}:{total_count:0,workflow_runs:[]});
    if(url.includes('/actions/runs/1/jobs?'))return Response.json({jobs:[{name:'CI Required Gate',status:'completed',conclusion:'success'}]});
   }
   assert.equal(options.headers.Authorization,'Bearer management-test-token');
@@ -28,6 +34,15 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   assert.match(query,/^select /);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
+  assert.equal(JSON.parse(options.body).read_only,true);
+  if(query.includes('as paris_policy_state'))return Response.json([{paris_policy_state:policyReads++===0?goodPolicies:installed.length?policyAfter:policyBeforePush}]);
+  if(query.includes('as paris_merge_fence_preflight'))return Response.json([{paris_merge_fence_preflight:{paused:fencePaused,active_intents:0}}]);
+  if(query.includes('as paris_schema_state')){
+   assert.notEqual(query.includes(oldBody),query.includes(newBody));
+   const phase=query.includes(mergeFenceBody)?'merge-fence':query.includes(newBody)?'checkpoint':'baseline';
+   phases.push(phase);
+   return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
+  }
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
   throw Error('Unexpected metadata query');
@@ -37,16 +52,25 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   if(failCLI)throw Error('REVIEWED_MIGRATION_CLI_FAILED:link');
   if(failClassified&&args[0]==='migration')throw Error('REVIEWED_MIGRATION_CLI_FAILED:migration_fetch:AUTH_FAILED');
   if(args[0]==='migration')for(const item of initial)await writeFile(join(temporary,'supabase','migrations',filename(item)),'-- authoritative applied history fixture\n');
-  if(args[0]==='db'){
-   if(strictOrder&&reviewedPending(initial).some(item=>initial.some(row=>row.version>item.version))&&!args.includes('--include-all'))throw Error('Found local migration files to be inserted before the last migration on remote database.');
-   assert.deepEqual((await readdir(join(temporary,'supabase','migrations'))).sort(),[...initial,...reviewedPending(initial)].map(filename).sort());
-  }
   if(injectFile&&args[0]==='migration')await writeFile(join(temporary,'supabase','migrations','20261129170000_unreviewed.sql'),'select 1;');
-  if(args.includes('--dry-run'))return reviewedPending(initial).map(item=>' • '+filename(item)).join('\n')+(badDryRun?'\n • 20261129170000_unreviewed.sql':'');
-  if(args[0]==='db'&&args[1]==='push')applied=true;
+  if(args[0]==='db'){
+   const files=await readdir(join(temporary,'supabase','migrations'));
+   const actual=history();
+   const batch=reviewedPending(actual).filter(item=>files.includes(filename(item)));
+   assert.deepEqual(files.sort(),[...actual,...batch].map(filename).sort());
+   assert.ok(batch.length);
+   if(strictOrder&&batch.some(item=>actual.some(row=>row.version>item.version))&&!args.includes('--include-all'))throw Error('Found local migration files to be inserted before the last migration on remote database.');
+   if(args.includes('--dry-run')){
+    dryBatches.push(batch.map(item=>item.version));
+    return batch.map(item=>' • '+filename(item)).join('\n')+(badDryRun?'\n • 20261129180000_unreviewed.sql':'');
+   }
+   applyBatches.push(batch.map(item=>item.version));
+   if(failApply)throw Error('REVIEWED_MIGRATION_CLI_FAILED:db_push_terminated');
+   installed.push(...batch.map(({version,name})=>({version,name})));
+  }
   return '';
  };
- return {commands,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha})};
+ return {commands,phases,dryBatches,applyBatches,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha})};
 }
 test('identity requires exact current trusted main, reviewed confirmation and exact Elevate project',()=>{
  validateReviewedIdentity(env,sha);
@@ -74,10 +98,12 @@ test('schema readback requires actual publication coverage, protected RPC and co
 });
 test('official fetch retains history including legacy long versions and applies only the reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
- assert.deepEqual(result.migrations,canonical.map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
+ assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,3);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
- assert.ok(s.commands.every(args=>!args.includes('--include-all')&&!args.includes('repair')));
+ assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
+ assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
+ assert.ok(s.commands.every(args=>!args.includes('repair')));
  assert.throws(()=>readFileSync(join(s.temporary(),'supabase','config.toml')),/ENOENT/);
 });
 test('already-applied canonical history never replays SQL and still requires actual schema readback',async()=>{
@@ -133,13 +159,14 @@ test('same production workflow is a dependency before guarded web release, with 
 test('CLI out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
  // CLI v3.4.0 reconciles local files in lexical version order and requires
  // include-all for older gaps. The actual executable is also tested on isolated PostgreSQL.
- const initial=[{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
+ const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.schemaVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,2);
- assert.ok(pushes.every(args=>args.includes('--include-all')&&args.includes('--remote')&&args.includes('--skip-vault')));
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,6);
+ assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
- assert.deepEqual(result.migrations,canonical.map(item=>item.version));
+ assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
 });
 test('unexpected fetched files prevent isolated push rather than widening include-all scope',async()=>{
@@ -238,4 +265,96 @@ test('legacy destructive history repair confirmation fails closed even for audit
   for(const apply of ['false','true']) {
     assert.throws(()=>validateReviewedIdentity({...env,APPLY_REVIEWED_MIGRATIONS:apply,MIGRATION_CONFIRM:'REPAIR_MISSING_581'},sha),/REVIEWED_MIGRATION_HISTORY_REPAIR_FORBIDDEN/);
   }
+});
+
+test('a successful ledger without the required PARIS catalog evidence fails closed',async()=>{
+ for(const paris of [null,{functions:false,columns:true,ledger_trigger:true},{functions:true,columns:false,ledger_trigger:true},{functions:true,columns:true,ledger_trigger:false}]) {
+  const s=setup({initial:canonical,paris});
+  await assert.rejects(s.run(),/PARIS_SCHEMA_READBACK_FAILED/);
+  assert.equal(s.commands.some(args=>args[0]==='db'&&!args.includes('--dry-run')),false);
+ }
+});
+
+test('the exact approved commit does not bypass interrupted migration or policy drift',async()=>{
+ const interrupted=setup({failApply:true});
+ await assert.rejects(interrupted.run(),/db_push_terminated/);
+ assert.equal(interrupted.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
+ const drift=setup({policyAfter:goodPolicies.map((row,i)=>i?row:{...row,policies:[{using:'changed'}]})});
+ await assert.rejects(drift.run(),/PARIS_POLICY_READBACK_FAILED/);
+ assert.equal(drift.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
+});
+
+
+const checkpointVersion='20261204120000', mergeFenceVersion='20261204120500';
+const priorOther=canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)&&![checkpointVersion,mergeFenceVersion].includes(item.version));
+const versions=rows=>rows.map(row=>row.version);
+
+test('fresh and partial original-eight prefixes are separate exact phases before ninth',async()=>{
+ for(const prefixLength of [0,3]){
+  const first=parisBaseline.slice(prefixLength);
+  const s=setup({initial:[...priorOther,...parisBaseline.slice(0,prefixLength)]});
+  const result=await s.run();
+  assert.equal(result.schemaVerified,true);
+  assert.deepEqual(s.dryBatches,[versions(first),[checkpointVersion],[mergeFenceVersion]]);
+  assert.deepEqual(s.applyBatches,s.dryBatches);
+  assert.deepEqual(s.phases,['baseline','baseline','baseline','checkpoint','checkpoint','checkpoint','merge-fence','merge-fence']);
+ }
+});
+
+test('fully applied v10 history reads only the exact new profile and does not replay',async()=>{
+ const s=setup({initial:canonical});
+ assert.equal((await s.run()).schemaVerified,true);
+ assert.deepEqual(s.dryBatches,[]);
+ assert.deepEqual(s.applyBatches,[]);
+ assert.deepEqual(s.phases,['merge-fence','merge-fence']);
+});
+
+test('phase-one failure or bad baseline readback never stages ninth',async()=>{
+ for(const failApply of [true,false]){
+  const s=setup({initial:priorOther,failApply,parisBefore:{functions:false,columns:true,ledger_trigger:true}});
+  await assert.rejects(s.run(),failApply?/CLI_FAILED/:/PARIS_SCHEMA_READBACK_FAILED/);
+  assert.deepEqual(s.dryBatches,[versions(parisBaseline)]);
+  assert.deepEqual(s.applyBatches,[versions(parisBaseline)]);
+ }
+});
+
+test('non-prefix or ninth without all original rows fails before any CLI operation',async()=>{
+ for(const initial of [parisBaseline.slice(1),[...parisBaseline.slice(0,3),canonical.find(x=>x.version===checkpointVersion)]]){
+  const s=setup({initial});
+  await assert.rejects(s.run(),/PARIS_BASELINE_HISTORY_INVALID/);
+  assert.deepEqual(s.commands,[]);
+ }
+});
+
+test('read-only audit does not apply or claim a ninth dry-run if baseline is incomplete',async()=>{
+ const s=setup({initial:priorOther});
+ const result=await s.run({APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:''});
+ assert.equal(result.schemaVerified,false);
+ assert.deepEqual(result.dryRunMigrations,versions(parisBaseline));
+ assert.deepEqual(s.applyBatches,[]);
+});
+
+
+test('v10 requires verified paused policy and drained workflow runs before even staging SQL',async()=>{
+ const throughNinth=canonical.filter(item=>item.version!==mergeFenceVersion);
+ for(const policy of [{fencePaused:false},{fenceActive:true}]){
+  const s=setup({initial:throughNinth,...policy});
+  await assert.rejects(s.run(),/PARIS_MERGE_FENCE_(?:NOT_QUIESCENT|RUNS_NOT_DRAINED)/);
+  assert.deepEqual(s.dryBatches,[]);
+  assert.deepEqual(s.applyBatches,[]);
+ }
+ const s=setup({initial:throughNinth});
+ assert.equal((await s.run()).schemaVerified,true);
+ assert.deepEqual(s.dryBatches,[[mergeFenceVersion]]);
+ assert.deepEqual(s.applyBatches,[[mergeFenceVersion]]);
+});
+
+test('a combined production apply does not write earlier phases when v10 is not quiescent',async()=>{
+ for (const blocked of [{fencePaused:false},{fenceActive:true}]) {
+   const s=setup({initial:priorOther,...blocked});
+   await assert.rejects(s.run(),/PARIS_MERGE_FENCE_(?:NOT_QUIESCENT|RUNS_NOT_DRAINED)/);
+   assert.deepEqual(s.commands,[]);
+   assert.deepEqual(s.dryBatches,[]);
+   assert.deepEqual(s.applyBatches,[]);
+ }
 });

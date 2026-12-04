@@ -18,18 +18,21 @@ import { emitEvent } from '@/lib/platform/events';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createAiTask, runTaskExecution } from '@/lib/devstudio/os/task-runner';
 import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
+import { hasOriginalDispatchProof, plannerTaskPhase } from '@/lib/platform/orchestration/planner-task-state';
 import { loadSharedContext } from '@/lib/platform/orchestration/context-service';
 import { getAITool } from '@/lib/ai/tools/registry';
 import { getAdminUrl } from '@/lib/utils/siteUrl';
 import { logger } from '@/lib/logger';
 import {
-  bindCanonicalTask,
   ensureCanonicalStudioRun,
   failCanonicalStudioStep,
   startCanonicalStudioStep,
+  readOwnedStudioCheckpoint,
+  refreshCanonicalStudioTaskCheckpoint,
   syncCanonicalStudioRunCheckpoint,
   verifyCanonicalStudioStep,
 } from '@/lib/devstudio/studio-run';
+import { restoreCheckpointGraph } from '@/lib/devstudio/studio-checkpoint-snapshot';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -80,54 +83,37 @@ async function persistPlan(
     updated_at: new Date().toISOString(),
   };
 
-  // The live uniqueness rule uses COALESCE(agent_id, nil_uuid), which cannot be
-  // targeted by PostgREST's column-list onConflict option. Resolve then write
-  // explicitly so approval checkpoints are never silently lost.
-  const { data: existing, error: lookupError } = await db
-    .from('ai_memory')
-    .select('id')
-    .eq('scope', 'plan')
-    .eq('key', key)
-    .is('agent_id', null)
-    .maybeSingle();
-  if (lookupError) throw lookupError;
-
-  const writeResult = existing?.id
-    ? await db.from('ai_memory').update(payload).eq('id', existing.id)
-    : await db.from('ai_memory').insert(payload);
-  if (writeResult.error) throw writeResult.error;
+  // Bootstrap is insert-only. Every subsequent checkpoint is versioned.
+  const { error } = await db.from('ai_memory').insert(payload);
+  if (error) throw error;
 }
 
 async function loadPlan(
   db: Awaited<ReturnType<typeof requireAdminClient>>,
   planId: string,
   actorId: string,
-): Promise<Plan | null> {
-  const { data } = await db
-    .from('ai_memory')
-    .select('content')
-    .eq('scope', 'plan')
-    .eq('key', `plan:${planId}`)
-    .eq('user_id', actorId)
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (!data?.content) return null;
+  tenantId?: string,
+) {
+  const snapshot = await readOwnedStudioCheckpoint(db, planId, actorId, tenantId ?? null);
+  if (!snapshot?.content) return null;
   try {
-    return parsePlan(JSON.parse(String(data.content)));
+    const plan = parsePlan(JSON.parse(snapshot.content));
+    return plan?.id === planId ? { plan, snapshot } : null;
   } catch {
     return null;
   }
 }
 
-async function currentTask(db: Awaited<ReturnType<typeof requireAdminClient>>, taskId: string) {
-  const { data } = await db
+async function currentTask(db: Awaited<ReturnType<typeof requireAdminClient>>, taskId: string, actorId: string) {
+  const { data, error } = await db
     .from('ai_tasks')
     .select(
-      'id,status,attempts,result,result_json,tool_output,error_message,approval_reason,approval_status,tool_name,requires_approval',
+      'id,status,attempts,result,result_json,tool_output,error_message,approval_reason,approval_status,tool_name,requires_approval,tool_input,dispatch_recovery,execution_token,updated_at',
     )
     .eq('id', taskId)
-    .single();
+    .eq('user_id', actorId)
+    .maybeSingle();
+  if (error) throw error;
   return data as Record<string, any> | null;
 }
 
@@ -140,10 +126,11 @@ function taskEvidence(task: Record<string, any> | null): unknown {
 
 function evaluatePlanTask(task: Record<string, any>, step: PlanStep) {
   const tool = String(task.tool_name ?? 'advisory');
-  return evaluateExecution({
+  const evaluation = evaluateExecution({
     tool,
     result: taskEvidence(task),
-    error: task.error_message ?? null,
+    error: task.error_message ??
+      (plannerTaskPhase(task.status) === 'failed' ? 'The canonical task ended without verified execution.' : null),
     attempts: Number(task.attempts ?? 1),
     maxAttempts: step.max_attempts ?? 2,
     expectedOutput: step.expected_output,
@@ -152,6 +139,16 @@ function evaluatePlanTask(task: Record<string, any>, step: PlanStep) {
     requiresWrite: requestsOperationalWrite(step.command),
     toolClassification: getAITool(tool)?.classification,
   });
+  // Verification can fail after execution has already completed. Only a
+  // canonical failed task can enter the executor's guarded retry path.
+  if (evaluation.status === 'FAIL_RETRYABLE' && task.status !== 'failed') {
+    return {
+      ...evaluation,
+      status: 'FAIL_BLOCKING' as const,
+      reasons: [...evaluation.reasons, 'The task is not in a retryable execution state.'],
+    };
+  }
+  return evaluation;
 }
 
 function safeEvidenceSummary(value: unknown): string | null {
@@ -253,7 +250,13 @@ export async function POST(req: NextRequest) {
       let plan: Plan | null = null;
       let canonicalRun: Awaited<ReturnType<typeof ensureCanonicalStudioRun>> | null = null;
       try {
-        plan = resumePlanId ? await loadPlan(db, resumePlanId, auth.id) : null;
+        const saved = resumePlanId ? await loadPlan(db, resumePlanId, auth.id, tenantId) : null;
+        plan = saved?.plan ?? null;
+        if (resumePlanId && !plan) {
+          write('The saved plan could not be resumed. No new work was started.');
+          write('', { checkpoint: { planId: resumePlanId, taskId: '', status: 'failed' } });
+          return;
+        }
         if (plan && prohibitsToolUse(plan.goal)) {
           write('This saved plan cannot run because its request prohibits tool execution. Start a conversational reply or a new explicitly authorized task.');
           write('', { checkpoint: { planId: plan.id, taskId: '', status: 'failed' } });
@@ -288,56 +291,12 @@ export async function POST(req: NextRequest) {
           write(`\x1b[1mAI Planner — resuming checkpoint\x1b[0m`);
           write(`${DIM}Plan ID: ${plan.id}${RST}`);
 
-          // Approval executes the canonical task. Reconcile that result into the
-          // persisted plan before scheduling dependent steps.
-          for (const step of plan.steps) {
-            if (step.status !== 'awaiting_approval' || !step.task_id) continue;
-            const approvedTask = await currentTask(db, step.task_id);
-            if (!approvedTask || approvedTask.status === 'awaiting_approval') continue;
-            const approvalEvaluation = evaluatePlanTask(approvedTask, step);
-            step.evaluation = approvalEvaluation.status;
-            step.output = JSON.stringify({
-              task_id: step.task_id,
-              tool: approvedTask.tool_name ?? null,
-              result: taskEvidence(approvedTask),
-              evaluation: approvalEvaluation,
-            });
-            step.status = approvalEvaluation.status === 'PASS' ? 'done' : 'failed';
-            if (step.status === 'done') write(`${PASS} Approved step verified: ${step.title}`);
-            else write(`${FAIL} Approved step failed verification: ${step.title}`);
-          }
-
-          // External engineering work is asynchronous. Reconcile the durable
-          // task state into the plan without dispatching the mutation-capable
-          // tool again. The OpenHands reconciler owns provider polling and
-          // changes the canonical task only after repository evidence exists.
-          for (const step of plan.steps) {
-            if (step.status !== 'running' || !step.task_id) continue;
-            const runningTask = await currentTask(db, step.task_id);
-            if (!runningTask || runningTask.status === 'running') continue;
-
-            if (runningTask.status === 'awaiting_approval') {
-              step.status = 'awaiting_approval';
-              step.evaluation = 'REQUIRES_HUMAN_REVIEW';
-              step.output = String(runningTask.approval_reason ?? 'Human approval required');
-              continue;
-            }
-
-            const runningEvaluation = evaluatePlanTask(runningTask, step);
-            step.evaluation = runningEvaluation.status;
-            step.output = JSON.stringify({
-              task_id: step.task_id,
-              tool: runningTask.tool_name ?? null,
-              result: taskEvidence(runningTask),
-              evaluation: runningEvaluation,
-            });
-            step.status = runningEvaluation.status === 'PASS' ? 'done' : 'failed';
-            if (step.status === 'done') write(`${PASS} Running step verified: ${step.title}`);
-            else write(`${FAIL} Running step failed verification: ${step.title}`);
-          }
-          await persistPlan(db, plan, auth.id, tenantId);
         }
 
+        if (saved && !saved.snapshot.run_id &&
+            plan.steps.some(step => step.status !== 'pending' || step.task_id)) {
+          throw new Error('STUDIO_ORIGINAL_GRAPH_UNVERIFIED');
+        }
         canonicalRun = await ensureCanonicalStudioRun(db, {
           actorId: auth.id,
           conversationId,
@@ -346,10 +305,113 @@ export async function POST(req: NextRequest) {
           command: goal || plan.goal,
           plan,
         });
+        if (saved?.snapshot.run_id) {
+          if (canonicalRun.checkpointVersion !== saved.snapshot.graph_revision) {
+            throw new Error('STUDIO_CHECKPOINT_STALE');
+          }
+          canonicalRun.contentVersion = saved.snapshot.content_revision;
+          restoreCheckpointGraph(plan, canonicalRun, saved.snapshot);
+        }
+        const resumedReservations = new Set<string>();
+        const dispatchOriginal = async (task: Record<string, any>) => {
+          if (!hasOriginalDispatchProof(task)) return;
+          await runTaskExecution(db, String(task.id), auth.id, {
+            actorRoles: auth.effectiveRoles,
+            tenantId: tenantId ?? null,
+            requestHeaders: req.headers,
+            adminOrigin,
+            appOrigin,
+            approvalGranted: task.approval_status === 'approved',
+          });
+        };
+        if (resumePlanId) {
+          // Look up the original by the saved run, step, owner and stable
+          // correlation before any dispatch. Never infer provider delivery.
+          for (const step of plan.steps) {
+            if (!['pending', 'running', 'awaiting_approval'].includes(step.status)) continue;
+            const stepId = canonicalRun.stepIds.get(step.id);
+            if (!stepId) throw new Error('Original canonical step missing');
+            const scoped = db.from('ai_tasks')
+              .select('id').eq('user_id', auth.id).eq('studio_run_id', canonicalRun.id)
+              .eq('studio_run_step_id', stepId).eq('correlation_id', `${plan.id}:${step.id}`);
+            const { data: original, error: originalError } = await (tenantId
+              ? scoped.eq('tenant_id', tenantId)
+              : scoped.is('tenant_id', null)).maybeSingle();
+            if (originalError) throw originalError;
+            if (step.task_id && (!original || String(original.id) !== step.task_id)) {
+              throw new Error('Stored task is not the exact original for this run, step and tenant');
+            }
+            if (original) step.task_id = String(original.id);
+            if (!step.task_id) {
+              const { data: stored, error: storedError } = await db.from('studio_run_steps')
+                .select('status,output').eq('run_id', canonicalRun.id).eq('id', stepId).maybeSingle();
+              if (storedError || !stored) throw storedError ?? new Error('Canonical step unavailable');
+              if (stored.status === 'running' && stored.output?.dispatch_state === 'reserved') {
+                step.status = 'pending';
+                resumedReservations.add(step.id);
+              } else if (step.status !== 'pending' || !['pending', 'ready'].includes(stored.status)) {
+                throw new Error('Original task could not be proven. No replacement started.');
+              }
+              continue;
+            }
+            let task = await currentTask(db, step.task_id, auth.id);
+            if (!task) throw new Error('Saved original task could not be reloaded');
+            if (step.runner === 'studio-engineering' && task.tool_name !== 'studio.engineering.execute') {
+              throw new Error('STUDIO_ENGINEERING_ROUTING_MISMATCH');
+            }
+            if (original) await dispatchOriginal(task);
+            task = await currentTask(db, step.task_id, auth.id);
+            if (!task) throw new Error('Original task disappeared after dispatch check');
+            await refreshCanonicalStudioTaskCheckpoint(db, canonicalRun, plan, step, task);
+            const phase = plannerTaskPhase(task.status);
+            if (phase === 'awaiting_approval') {
+              step.status = 'awaiting_approval';
+              step.evaluation = 'REQUIRES_HUMAN_REVIEW';
+              step.output = String(task.approval_reason ?? 'Human approval required');
+              continue;
+            }
+            if (phase === 'running') {
+              step.status = 'running';
+              step.evaluation = undefined;
+              const recovery = task.dispatch_recovery;
+              step.output = JSON.stringify({
+                task_id: step.task_id, tool: task.tool_name ?? null, status: 'running',
+                ...(recovery ? { dispatch_recovery: recovery } : {}),
+              });
+              if (recovery?.state === 'awaiting_original_receipt') {
+                write(`${WAIT} Dispatch outcome is unverified; waiting for the original receipt without replay.`);
+              } else if (recovery?.state === 'original_receipt_found') {
+                write(`${WAIT} Recovered the original provider receipt; no second dispatch was made.`);
+              }
+              continue;
+            }
+            const evaluation = evaluatePlanTask(task, step);
+            step.evaluation = evaluation.status;
+            step.output = JSON.stringify({
+              task_id: step.task_id,
+              tool: task.tool_name ?? null,
+              result: taskEvidence(task),
+              evaluation,
+            });
+            step.status = evaluation.status === 'PASS' ? 'done' : 'failed';
+            step.error = step.status === 'failed' ? evaluation.reasons.join(' | ') : undefined;
+            if (step.status === 'done') {
+              await verifyCanonicalStudioStep(db, canonicalRun, step, {
+                source: 'original_task_resume', task_id: step.task_id, evaluation: evaluation.status,
+                tool: task.tool_name ?? null,
+              }, task);
+              write(`${PASS} Saved step verified: ${step.title}`);
+            } else {
+              await failCanonicalStudioStep(db, canonicalRun, step, step.error ?? 'Saved task failed verification', task);
+              write(`${FAIL} Saved step failed verification: ${step.title}`);
+            }
+          }
+        }
+
         write(`${DIM}Run ID: ${canonicalRun.id}${RST}`, { runId: canonicalRun.id });
 
         plan.status = 'running';
-        await persistPlan(db, plan, auth.id, tenantId);
+        if (!resumePlanId) await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
 
         await emitEvent('planner.started', 'ai', {
           actor_id: auth.id,
@@ -379,15 +441,25 @@ export async function POST(req: NextRequest) {
           for (const step of plan.steps) {
             if (step.status !== 'pending') continue;
             if (!canExecuteStep(step, plan.steps)) continue;
+            const claimedStep = resumedReservations.has(step.id)
+              ? canonicalRun.stepIds.get(step.id)
+              : await startCanonicalStudioStep(db, canonicalRun, step);
+            if (!claimedStep) {
+              // Do not overwrite the winning request's checkpoint from this
+              // stale snapshot. Reopening the saved plan observes its result.
+              write(`${WAIT} This step was already claimed. No duplicate task was started.`);
+              write('', { checkpoint: { planId: plan.id, runId: canonicalRun.id, taskId: '', status: 'running' } });
+              return;
+            }
             progressed = true;
             step.status = 'running';
-            await startCanonicalStudioStep(db, canonicalRun, step);
-            await persistPlan(db, plan, auth.id, tenantId);
+            await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
 
             write(`${RUN} Step ${step.order}/${plan.steps.length}: ${step.title}`);
             if (step.runner) write(`${DIM}Runner: ${step.runner}${RST}`);
             write(`${DIM}${step.command}${RST}`);
 
+            let initialReceiptObserved = false;
             try {
               const created = await createAiTask(
                 db,
@@ -420,16 +492,16 @@ export async function POST(req: NextRequest) {
               if (step.runner === 'studio-engineering' && created.tool_name !== 'studio.engineering.execute') {
                 throw new Error('STUDIO_ENGINEERING_ROUTING_MISMATCH');
               }
+              // The transaction already bound the ID in the canonical step;
+              // the optional plan projection must not be another dispatch gate.
               step.task_id = String(created.id);
-              await bindCanonicalTask(
-                db,
-                canonicalRun,
-                step,
-                step.task_id,
-                created.tool_name ? String(created.tool_name) : null,
-              );
-              let task = await currentTask(db, step.task_id);
-              if (!task) throw new Error('Planner task record could not be reloaded');
+              let task = await currentTask(db, step.task_id, auth.id);
+              if (!task) throw new Error('Planner original task record could not be reloaded');
+              await dispatchOriginal(task);
+              task = await currentTask(db, step.task_id, auth.id);
+              if (!task) throw new Error('Planner original task disappeared after dispatch check');
+              initialReceiptObserved = true;
+              await refreshCanonicalStudioTaskCheckpoint(db, canonicalRun, plan, step, task);
 
               if (task.status === 'awaiting_approval') {
                 step.status = 'awaiting_approval';
@@ -447,11 +519,11 @@ export async function POST(req: NextRequest) {
                   },
                 });
                 write(`${DIM}Task ID: ${step.task_id}${RST}`);
-                await persistPlan(db, plan, auth.id, tenantId);
+                await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
                 break;
               }
 
-              if (task.status === 'running') {
+              if (plannerTaskPhase(task.status) === 'running') {
                 step.status = 'running';
                 step.output = JSON.stringify({
                   task_id: step.task_id,
@@ -468,7 +540,7 @@ export async function POST(req: NextRequest) {
                   },
                 });
                 write(`${DIM}Task ID: ${step.task_id}${RST}`);
-                await persistPlan(db, plan, auth.id, tenantId);
+                await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
                 continue;
               }
 
@@ -480,6 +552,7 @@ export async function POST(req: NextRequest) {
               let recoveryAttempts = Number(task.attempts ?? 1);
               while (
                 evaluation.status === 'FAIL_RETRYABLE' &&
+                task.tool_input?.__studioBoundBeforeDispatch !== true &&
                 retryTool?.idempotent === true &&
                 recoveryAttempts < (step.max_attempts ?? 2)
               ) {
@@ -488,25 +561,27 @@ export async function POST(req: NextRequest) {
                 );
                 await runTaskExecution(db, step.task_id, auth.id, {
                   actorRoles: auth.effectiveRoles,
+                  expectedRetryAttempt: recoveryAttempts,
                   tenantId: tenantId ?? null,
                   requestHeaders: req.headers,
                   adminOrigin,
                   appOrigin,
                 });
-                task = await currentTask(db, step.task_id);
+                task = await currentTask(db, step.task_id, auth.id);
                 if (!task) throw new Error('Recovery task record could not be reloaded');
+                await refreshCanonicalStudioTaskCheckpoint(db, canonicalRun, plan, step, task);
                 const recordedAttempts = Number(task.attempts ?? recoveryAttempts);
                 if (recordedAttempts <= recoveryAttempts) {
                   throw new Error('Recovery did not advance the durable attempt counter');
                 }
                 recoveryAttempts = recordedAttempts;
-                if (task.status === 'running' || task.status === 'awaiting_approval') break;
+                if (plannerTaskPhase(task.status) === 'running' || task.status === 'awaiting_approval') break;
                 evaluation = evaluatePlanTask(task, step);
               }
 
               // A retry may start asynchronous work or require approval. Preserve
               // that checkpoint instead of treating its acceptance as a failure.
-              if (task?.status === 'running' || task?.status === 'awaiting_approval') {
+              if (task && (plannerTaskPhase(task.status) === 'running' || task.status === 'awaiting_approval')) {
                 const approvalPending = task.status === 'awaiting_approval';
                 step.status = approvalPending ? 'awaiting_approval' : 'running';
                 step.evaluation = approvalPending ? 'REQUIRES_HUMAN_REVIEW' : undefined;
@@ -517,7 +592,7 @@ export async function POST(req: NextRequest) {
                 });
                 plan.status = approvalPending ? 'awaiting_approval' : 'running';
                 awaitingApproval = approvalPending;
-                await persistPlan(db, plan, auth.id, tenantId);
+                await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
                 if (approvalPending) break;
                 continue;
               }
@@ -537,7 +612,7 @@ export async function POST(req: NextRequest) {
                   task_id: step.task_id,
                   evaluation: evaluation.status,
                   tool: task?.tool_name ?? null,
-                });
+                }, task!);
                 write(`${PASS} Step ${step.order} verified: ${step.title}`);
                 const evidence = safeEvidenceSummary(taskEvidence(task));
                 write(
@@ -550,12 +625,12 @@ export async function POST(req: NextRequest) {
                 plan.status = 'awaiting_approval';
                 awaitingApproval = true;
                 write(`${WAIT} Step ${step.order} requires human review.`);
-                await persistPlan(db, plan, auth.id, tenantId);
+                await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
                 break;
               } else {
                 step.status = 'failed';
                 step.error = evaluation.reasons.join(' | ');
-                await failCanonicalStudioStep(db, canonicalRun, step, step.error);
+                await failCanonicalStudioStep(db, canonicalRun, step, step.error, task!);
                 failedSteps += 1;
                 write(`${FAIL} Step ${step.order} failed verification: ${step.title}`);
                 for (const dependent of plan.steps) {
@@ -565,27 +640,21 @@ export async function POST(req: NextRequest) {
                 }
               }
 
-              await persistPlan(db, plan, auth.id, tenantId);
+              await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan, false);
             } catch (error) {
               logger.error('[dev-studio/plan] step execution failed', error, {
                 planId: plan.id,
                 stepId: step.id,
               });
-              // A checkpoint failure after verification must not be relabeled as
-              // failed tool execution, or encourage retrying a completed write.
-              if (step.status === 'done') throw error;
-              step.status = 'failed';
-              step.evaluation = 'FAIL_BLOCKING';
-              step.error = 'Plan step execution failed';
-              await failCanonicalStudioStep(db, canonicalRun, step, step.error);
-              failedSteps += 1;
-              write(`${FAIL} Step ${step.order} failed: ${step.title}`);
-              for (const dependent of plan.steps) {
-                if (dependent.depends_on?.includes(step.id) && dependent.status === 'pending') {
-                  dependent.status = 'skipped';
-                }
+              if (!initialReceiptObserved && !(error instanceof Error && error.message === 'STUDIO_ENGINEERING_ROUTING_MISMATCH')) {
+                // A lost response may be on either side of provider dispatch.
+                // Preserve the durable reservation or original task for recovery.
+                write(`${WAIT} Original task receipt is unresolved. No replacement will be started.`);
+                write('', { checkpoint: { planId: plan.id, runId: canonicalRun.id, taskId: step.task_id ?? '', status: 'running' } });
+                return;
               }
-              await persistPlan(db, plan, auth.id, tenantId);
+              // Exceptions in projection are not new task outcomes.
+              throw error;
             }
           }
 
@@ -611,7 +680,6 @@ export async function POST(req: NextRequest) {
         }
 
         await syncCanonicalStudioRunCheckpoint(db, canonicalRun, plan);
-        await persistPlan(db, plan, auth.id, tenantId);
 
         write('\x1b[1m── Plan Summary ─────────────────────────\x1b[0m');
         write(`${PASS} Completed and verified: ${doneCount}/${plan.steps.length}`);
@@ -654,15 +722,16 @@ export async function POST(req: NextRequest) {
         });
       } catch (error) {
         logger.error('[dev-studio/plan] planner execution failed', error);
+        if (canonicalRun && (resumePlanId || (error instanceof Error && error.message === 'STUDIO_CHECKPOINT_STALE'))) {
+          // A stale or incomplete read on resume cannot declare a newer
+          // canonical run failed. Leave its recorded state unchanged.
+          write(`${WAIT} The saved task could not be confirmed. No replacement was started or recorded.`);
+          write('', { checkpoint: { planId: plan?.id ?? resumePlanId, runId: canonicalRun.id, status: 'running' } });
+          return;
+        }
         if (canonicalRun) {
-          // Task completion triggers may have projected 100% before the plan
-          // evaluator or durable checkpoint failed. Never leave that as success.
-          const { error: statusError } = await db.from('studio_runs').update({
-            status: 'failed', active_step_id: null,
-            completed_at: null,
-            failure: { message: 'Planner execution or checkpoint persistence failed. Review saved task evidence before retrying.' },
-          }).eq('id', canonicalRun.id);
-          if (statusError) logger.error('[dev-studio/plan] failure checkpoint could not be saved', statusError);
+          // A failed projection is not a signed task outcome. Leave the
+          // authoritative graph untouched and report the request failure.
           write('', { checkpoint: { planId: plan?.id ?? '', runId: canonicalRun.id, status: 'failed' } });
         }
         write(`${FAIL} Planner execution or checkpoint save failed. Review saved task evidence before retrying.`);

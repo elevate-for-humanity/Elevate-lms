@@ -1,5 +1,26 @@
 import { pathToFileURL } from 'node:url';
 
+import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
+import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
+import {assertNativeWebBuild,readOriginalJobInventory} from './verified-service-release.mjs';
+
+const nativeCaller='elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main';
+export async function nativeWebGuard(env,{workflow,requireBuild=false,request=fetch,verifyCI=requireExactLmsCI,readClaim=readApprovedReleaseClaim,api=releaseApi}={}){
+ const sha=env.GITHUB_SHA,parentRunId=Number(env.GITHUB_RUN_ID),token=env.GH_TOKEN;
+ if(env.GITHUB_WORKFLOW_REF!==nativeCaller||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
+    env.GITHUB_REPOSITORY!=='elevate-for-humanity/Elevate-lms'||env.GITHUB_REF!=='refs/heads/main'||
+    !WEB_RELEASE_WORKFLOWS.includes(workflow)||!(/^[a-f0-9]{40}$/.test(sha||''))||
+    !Number.isSafeInteger(parentRunId)||parentRunId<1||!token?.trim())throw Error('WEB_NATIVE_ROLLOUT_IDENTITY_REQUIRED');
+ const claim=await readClaim({sha,token,request});
+ if(claim?.runId!==parentRunId)throw Error('WEB_NATIVE_ROLLOUT_NOT_OWNER');
+ // A separate newer parent cannot cut across this run; the shared controller
+ // is serialized. A changed main still makes this older task ineligible.
+ await verifyCI(env,{request,attempts:1});
+ if(!requireBuild)return {sha,parentRunId,status:'owned_exact_main'};
+ const inventory=await readOriginalJobInventory({api:(path)=>api(path,'GET',{token,request}),runId:parentRunId,prefix:`repos/${env.GITHUB_REPOSITORY}/actions/`});
+ return assertNativeWebBuild({inventory,workflow,sha,parentRunId});
+}
+
 export const WEB_RELEASE_WORKFLOWS = [
   'deploy-admin.yml',
   'deploy-google-marketing-trigger.yml',
@@ -222,7 +243,12 @@ export async function pruneWebReleaseRequests({ api, repository, execute = false
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const api = (path, method = 'GET') => releaseApi(path, method);
   const repository = process.env.GITHUB_REPOSITORY;
-  const result = process.argv.includes('--assert-tested-web-rollout')
+  const nativeGuard = process.env.GITHUB_WORKFLOW_REF===nativeCaller &&
+    process.argv.some(arg=>['--assert-latest','--assert-tested-admin-rollout','--assert-tested-web-rollout'].includes(arg));
+  const result = nativeGuard ? await nativeWebGuard(process.env,{
+    workflow:process.argv.includes('--assert-tested-admin-rollout')?'deploy-admin.yml':process.env.RELEASE_WORKFLOW,
+    requireBuild:!process.argv.includes('--assert-latest'),
+  }) : process.argv.includes('--assert-tested-web-rollout')
     ? await assertTestedWebRollout({
         api,
         repository,

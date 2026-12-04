@@ -4,6 +4,7 @@
 Run: python3 scripts/gcp/test-deploy-phone-app-site.py
 """
 import hashlib
+from unittest.mock import Mock, patch
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
@@ -39,6 +40,93 @@ def expect_refusal(text, code):
     raise AssertionError(f'expected refusal {code}')
 
 
+
+def expect_failure(action, code):
+    try:
+        action()
+    except ValueError as error:
+        assert str(error) == code, f'expected {code}, got {error}'
+        return
+    raise AssertionError(f'expected refusal {code}')
+
+
+def verify_gateway_fixtures():
+    expected = [
+        {'Type': 'bind', 'Source': str(deploy.FILE), 'Destination': deploy.CONTAINER_FILE},
+        {'Type': 'bind', 'Source': str(deploy.CONFIG_MOUNT), 'Destination': '/config'},
+        {'Type': 'bind', 'Source': '/var/lib/elevate-pbx-tls/data', 'Destination': '/data'},
+    ]
+    deploy.verify_mount_mapping(expected)
+    expect_failure(lambda: deploy.verify_mount_mapping(expected[:1]),
+                   'tls_gateway_mount_mapping_unverified')
+    expect_failure(lambda: deploy.verify_mount_mapping(
+        [expected[0], {**expected[1], 'Source': '/unexpected/config'}]),
+        'tls_gateway_mount_mapping_unverified')
+    expect_failure(lambda: deploy.verify_mount_mapping(
+        [{**expected[0], 'Type': 'volume'}, *expected[1:]]),
+        'tls_gateway_mount_mapping_unverified')
+    expect_failure(lambda: deploy.verify_mount_mapping(
+        [*expected, {'Type': 'bind', 'Source': '/tmp/x',
+                     'Destination': deploy.CONTAINER_LANDING_FILE}]),
+        'phone_app_landing_mount_shadowed')
+
+    gateway_id = 'a' * 64
+    inspection = {'id': gateway_id, 'running': True, 'mounts': expected}
+    with patch.object(deploy, 'trusted_path'), patch.object(deploy, 'run', return_value=deploy.json.dumps(inspection)):
+        assert deploy.require_gateway_mounts() == gateway_id
+        expect_failure(lambda: deploy.require_gateway_mounts('b' * 64),
+                       'tls_gateway_container_identity_changed')
+    with patch.object(deploy, 'run', return_value=(
+            deploy.LANDING_SHA256 + '  ' + deploy.CONTAINER_LANDING_FILE + '\n')) as run:
+        deploy.require_landing_in_container(gateway_id)
+        run.assert_called_once_with(
+            ['docker', 'exec', gateway_id, 'sha256sum', deploy.CONTAINER_LANDING_FILE])
+    with patch.object(deploy, 'run', return_value='wrong content'):
+        expect_failure(lambda: deploy.require_landing_in_container(gateway_id),
+                       'phone_app_landing_mount_checksum_mismatch')
+
+
+def verify_roll_back_and_positive_receipts(page_bytes):
+    # A similarly named page or captive response cannot stand in for the exact asset.
+    with patch.object(deploy, 'https', side_effect=[
+        (200, page_bytes), (200, b'Elevate Phone'), (200, b'ok'), (401, b''),
+    ]) as probes:
+        deploy.post_checks()
+        assert [call.args[:2] for call in probes.call_args_list] == [
+            ('GET', '/'), ('GET', '/manifest-phone.json'), ('GET', '/healthz'),
+            ('POST', '/internal/pbx/devices'),
+        ]
+    with patch.object(deploy, 'https', return_value=(200, b'<title>Install Elevate Phone</title>')):
+        expect_failure(deploy.post_checks, 'phone_app_landing_not_verified')
+
+    for failure_phase in ('mount', 'https'):
+        candidate, original = Mock(), FIXTURE.encode()
+        candidate.read_bytes.return_value = page_bytes
+        config = Mock()
+        config.read_bytes.return_value = original
+        asset = Mock()
+        with patch.multiple(
+            deploy, Path=Mock(return_value=candidate), FILE=config, LANDING_FILE=asset,
+            trusted_path=Mock(), require_gateway_mounts=Mock(return_value='a' * 64),
+            check_no_active_calls=Mock(),
+            prepare_backup=Mock(), install_landing=Mock(return_value=True), run=Mock(),
+            require_landing_in_container=Mock(
+                side_effect=ValueError('mount') if failure_phase == 'mount' else None),
+            post_checks=Mock(
+                side_effect=ValueError('https') if failure_phase == 'https' else None),
+        ):
+            expect_failure(lambda: deploy.deploy('staged fixture'), failure_phase)
+            if failure_phase == 'mount':
+                config.write_bytes.assert_not_called()
+                deploy.run.assert_not_called()
+            else:
+                assert config.write_bytes.call_count == 2
+                assert config.write_bytes.call_args_list[-1].args == (original,)
+                caddy = [call.args[0][3:5] for call in deploy.run.call_args_list]
+                assert caddy == [['caddy', 'validate'], ['caddy', 'reload'], ['caddy', 'reload']]
+            asset.unlink.assert_called_once_with()
+
+
 def main():
     # Happy path: block inserted once, before the healthz anchor, and the
     # pre-existing SIP + provisioner handlers are untouched.
@@ -52,13 +140,23 @@ def main():
     assert '/ws' not in deploy.BLOCK.split('@phoneApp path')[1].split('\n')[0]
     assert '/internal/' not in deploy.BLOCK
 
+    # Another virtual host's matching health anchor is unchanged.
+    sibling = FIXTURE.replace('phone.elevateforhumanity.org', 'sibling.example')
+    both, _ = deploy.apply_block(sibling + FIXTURE)
+    assert both.startswith(sibling) and both[len(sibling):] == updated
+    legacy = FIXTURE.replace(deploy.ANCHOR, deploy.LEGACY_BLOCK + deploy.ANCHOR)
+    assert deploy.apply_block(legacy) == (updated, True)
+    expect_refusal(legacy.replace('/opt/elevate-pbx/phone-app', '/unexpected/path'),
+                   'phone_app_block_requires_review')
+    expect_refusal(FIXTURE + FIXTURE, 'phone_app_site_block_not_found')
+
     # Idempotent: a second application changes nothing.
     again, changed_again = deploy.apply_block(updated)
     assert changed_again is False and again == updated
 
     # Refusals: drifted block, missing anchor, missing site block, and a
     # pre-existing root route all fail closed.
-    drifted = updated.replace('/opt/elevate-pbx/phone-app', '/tmp/elsewhere')
+    drifted = updated.replace(deploy.CONTAINER_LANDING_DIR, '/tmp/elsewhere')
     expect_refusal(drifted, 'phone_app_block_requires_review')
     expect_refusal(FIXTURE.replace(deploy.ANCHOR, '  respond /healthz "ok" 201'),
                    'existing_tls_routes_require_review')
@@ -76,8 +174,10 @@ def main():
     fragment = (HERE.parent.parent / 'infra' / 'pbx' / 'phone-app'
                 / 'Caddyfile.fragment').read_text()
     assert deploy.BLOCK in fragment
+    verify_gateway_fixtures()
+    verify_roll_back_and_positive_receipts(page.read_bytes())
 
-    print('PASS deploy-phone-app-site insertion tests')
+    print('PASS deploy-phone-app-site scoped insertion, mounts, checksum, and rollback tests')
 
 
 if __name__ == '__main__':

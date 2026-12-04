@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {planApprovedCourseRelease} from './plan-approved-course-release.mjs';
+const approved='a'.repeat(40), baseline='b'.repeat(40);
+const env={GITHUB_SHA:approved,REQUESTED_SHA:approved,GOOGLE_RELEASE_HOLD:'false'};
+const registry='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker';
+const digest='sha256:'+'c'.repeat(64), other='sha256:'+'d'.repeat(64);
+function setup({split=false,tags=[baseline],required=false,badIdentity=false}={}){
+ let reads=0,ci=0;
+ const deps={
+  google:args=>{
+   if(args[0]==='auth')return 'fixture token';
+   assert.deepEqual(args.slice(0,3),['run','jobs','describe']);
+   const binding=split&&reads===2?other:digest;reads++;
+   return JSON.stringify({spec:{template:{spec:{template:{spec:{containers:[{image:registry+'@'+binding}],serviceAccountName:badIdentity?'other':'elevate-worker-runtime@elegant-racer-299721.iam.gserviceaccount.com'}}}}}});
+  },
+  listImages:async token=>{assert.equal(token,'fixture token');return [{package:registry,version:digest,tags}]},
+  verifyCI:async()=>{ci++},
+  scope:({lastVerifiedWorkerSha,approvedSha})=>{assert.equal(lastVerifiedWorkerSha,baseline);return {required,lastVerifiedWorkerSha,approvedSha}},
+ };
+ return {deps,counts:()=>({reads,ci})};
+}
+test('scope is tied to five live worker digests before and after exact CI readback',async()=>{
+ for(const required of [false,true]){
+  const f=setup({required});
+  assert.deepEqual(await planApprovedCourseRelease(env,f.deps),
+   {required,approvedSha:approved,lastVerifiedWorkerSha:baseline,liveDigest:digest});
+  assert.deepEqual(f.counts(),{reads:5,ci:2});
+ }
+});
+test('unknown, split or ambiguous live worker state fails closed without any build request',async()=>{
+ for(const [patch,code] of [[{split:true},/INCONSISTENT/],[{tags:[]},/AMBIGUOUS/],[{tags:[baseline,approved]},/AMBIGUOUS/],[{badIdentity:true},/UNVERIFIED/]]){
+  const f=setup(patch);
+  await assert.rejects(planApprovedCourseRelease(env,f.deps),code);
+ }
+ const f=setup();
+ await assert.rejects(planApprovedCourseRelease({...env,REQUESTED_SHA:baseline},f.deps),/APPROVED_SHA_REQUIRED/);
+ assert.deepEqual(f.counts(),{reads:0,ci:0});
+});

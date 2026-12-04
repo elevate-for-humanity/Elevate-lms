@@ -1,4 +1,4 @@
-import { hasCertifiedRepair } from './repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {parisRepairEngine} from '@/lib/devstudio/paris-openhands-repair.mjs';
@@ -6,7 +6,7 @@ import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
-import {failedCurrentReleases,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,formatFailedReleaseChecks} from './deployment-repair-events.mjs';
+import {failedCurrentReleases,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch} from './repair-workflow-reconciliation.mjs';
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -20,7 +20,9 @@ import {verifyProtectedParisMerge} from '@/lib/devstudio/openhands/paris-protect
 import {currentWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,nextRepairDeployment,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES} from './code-repair-policy.mjs';
+import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
+import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -65,9 +67,30 @@ async function gh(path:string,init:RequestInit={}) {
  if(!response.ok)throw Error(`PARIS_GITHUB_HTTP_${response.status}`);
  return response.status===204?{}:response.json();
 }
-async function update(id:string,values:Record<string,unknown>){
- const db=await requireAdminClient();const {error}=await db.from('paris_code_repairs').update({...values,updated_at:new Date().toISOString()}).eq('id',id);
+async function update(
+ snapshot:{id:string;status:string;ledger_revision:number},values:Record<string,unknown>,
+){
+ if (!Number.isSafeInteger(snapshot.ledger_revision)) throw Error('PARIS_REPAIR_REVISION_REQUIRED');
+ const db=await requireAdminClient();
+ const {data,error}=await db.from('paris_code_repairs')
+  .update({...values,updated_at:new Date().toISOString()})
+  .eq('id',snapshot.id).eq('status',snapshot.status).eq('ledger_revision',snapshot.ledger_revision)
+  .select('id,status,ledger_revision,updated_at,verification,release_sha,error_code').maybeSingle();
  if(error)throw error;
+ if(!data)throw Error('PARIS_REPAIR_SNAPSHOT_STALE');
+ Object.assign(snapshot,data);
+}
+async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
+ const verified={...verification,acceptedReleaseSha:acceptedSha};
+ if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
+  throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
+ await update(snapshot,{status:'verified',verification:verified});
+ const db=await requireAdminClient();
+ const {data,error}=await db.from('paris_code_repairs')
+  .select('id,status,release_sha,verification,source_job_id,ledger_revision')
+  .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
+ if(error)throw error;
+ if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
 }
 /** Transitions originating in a signed repair run must retain that run's
  * ownership and expected state. A stale worker can never overwrite a newer
@@ -230,42 +253,57 @@ export async function prepareParisRepair(id:string,runId:number){
  * The signed merge workflow must not trust its own inputs: it proves the PR it
  * was asked to merge is the exact pull request this repair recorded, at the
  * exact head that was validated, while the repair is still awaiting merge. */
-export async function authorizeParisProtectedMerge(id:string,prNumber:number,expectedHeadSha:string){
+type MergeWorkflowIdentity={runId:number;runAttempt:number};
+async function assertExactMergeWorkflowRun(identity:MergeWorkflowIdentity,title:string){
+ const run=await gh('/actions/runs/'+identity.runId);
+ if(run.id!==identity.runId||run.run_attempt!==identity.runAttempt||
+   run.path?.split('@')[0]!=='.github/workflows/paris-protected-merge.yml'||
+   run.event!=='workflow_dispatch'||run.head_branch!=='main'||run.head_repository?.full_name!==REPAIR_REPOSITORY||
+   run.display_title!==title||run.status!=='in_progress')throw Error('PARIS_MERGE_CALLBACK_WORKFLOW_MISMATCH');
+}
+export async function authorizeParisProtectedMerge(
+ id:string,prNumber:number,expectedHeadSha:string,identity:MergeWorkflowIdentity,nonce:string,checkOnly:boolean,
+){
  const db=await requireAdminClient();
- const {data:row,error}=await db.from('paris_code_repairs').select('id,status,verification').eq('id',id).single();
+ const {data:row,error}=await db.from('paris_code_repairs').select('id,status,verification,ledger_revision').eq('id',id).single();
  if(error)throw error;
  const recorded=row?.verification?.pullRequest;
- const reasons:string[]=[];
- if(!Number.isInteger(prNumber)||prNumber<1)reasons.push('Requested pull request number is invalid');
- if(!/^[a-f0-9]{40}$/.test(expectedHeadSha??''))reasons.push('Requested head SHA is invalid');
- if(!recorded||typeof recorded!=='object')reasons.push('Repair has no recorded pull request');
- else{
-  if(Number(recorded.number)!==prNumber)reasons.push('Requested pull request is not the one this repair recorded');
-  if(String(recorded.headSha)!==expectedHeadSha)reasons.push('Requested head SHA is not the one this repair validated');
- }
- if(row?.status!=='validating')reasons.push('Repair is not awaiting a protected merge');
- return {authorized:reasons.length===0,reasons,recordedPrNumber:Number(recorded?.number)||null,recordedHeadSha:String(recorded?.headSha??'')||null};
+ if(row?.status!=='validating'||Number(recorded?.number)!==prNumber||recorded?.headSha!==expectedHeadSha)
+  return {authorized:false,reasons:['The exact PR and head are not in the active validation phase.']};
+ if(checkOnly)return {authorized:true,reasons:[]};
+ const title=protectedMergeObservationTitle(id,prNumber,expectedHeadSha,nonce);
+ if(!title||!Number.isSafeInteger(row.ledger_revision))return {authorized:false,reasons:['A current reserved merge intent is required.']};
+ await assertExactMergeWorkflowRun(identity,title);
+ const result=await db.rpc('claim_exact_paris_merge_owner_v2',{p_id:id,p_revision:row.ledger_revision,p_pr:prNumber,
+  p_head:expectedHeadSha,p_run:identity.runId,p_attempt:identity.runAttempt,p_nonce:nonce});
+ if(result.error)throw result.error;
+ return Number.isSafeInteger(result.data)&&result.data>=0
+  ? {authorized:true,reasons:[],ledgerRevision:result.data}
+  : {authorized:false,reasons:['The merge intent is not owned by this workflow attempt.']};
 }
-/** Persist the signed protected-merge workflow outcome. A successful merge is
- * not completion: the reconciler independently re-reads the merged PR and
- * requires protected acceptance before deployment. A failed merge is recorded
- * so the reconciler can retry the request after its stale window. */
-export async function recordParisMergeResult(id:string,result:{merged:boolean;mergeCommitSha?:string|null;reason?:string|null;reasons?:string[];runId?:number}){
+// A signed worker may annotate only its exact, current, active merge receipt.
+export async function recordParisMergeResult(id:string,result:{
+ merged:boolean;mergeCommitSha?:string|null;reason?:string|null;reasons?:string[];ciIntent?:boolean;
+ identity:MergeWorkflowIdentity;prNumber:number;expectedHeadSha:string;nonce:string;ledgerRevision:number;
+}){
+ const title=protectedMergeObservationTitle(id,result.prNumber,result.expectedHeadSha,result.nonce);
+ if(!title)throw Error('PARIS_MERGE_CALLBACK_INTENT_MISMATCH');
+ await assertExactMergeWorkflowRun(result.identity,title);
+ let mergeCommitSha:string|null=null;
+ if(result.merged){
+  const pr=await gh('/pulls/'+result.prNumber);
+  mergeCommitSha=infrastructureMergeEvidence(pr,result.expectedHeadSha);
+  if(!mergeCommitSha||mergeCommitSha!==result.mergeCommitSha)throw Error('PARIS_MERGE_CALLBACK_EVIDENCE_MISMATCH');
+ }
  const db=await requireAdminClient();
- const {data:row,error}=await db.from('paris_code_repairs').select('id,verification').eq('id',id).single();
+ const {data,error}=await db.rpc('record_exact_paris_merge_receipt_v2',{
+  p_id:id,p_revision:result.ledgerRevision,p_pr:result.prNumber,p_head:result.expectedHeadSha,
+  p_run:result.identity.runId,p_attempt:result.identity.runAttempt,p_nonce:result.nonce,
+  p_receipt:{merged:result.merged,mergeCommitSha,reason:result.reason??null,reasons:result.reasons??null,ciIntent:result.ciIntent===true},
+ });
  if(error)throw error;
- const prior=row?.verification??{};
- const protectedMergeResult={
-  merged:result.merged===true,
-  mergeCommitSha:/^[a-f0-9]{40}$/.test(result.mergeCommitSha??'')?result.mergeCommitSha:null,
-  reason:result.reason??null,
-  reasons:Array.isArray(result.reasons)?result.reasons.slice(0,8):undefined,
-  runId:Number.isSafeInteger(result.runId)?result.runId:null,
-  at:new Date().toISOString(),
- };
- const {error:writeError}=await db.from('paris_code_repairs').update({verification:{...prior,protectedMergeResult},updated_at:new Date().toISOString()}).eq('id',id);
- if(writeError)throw writeError;
- return {recorded:true};
+ if(!Number.isSafeInteger(data)||data<0)throw Error('PARIS_MERGE_CALLBACK_INTENT_MISMATCH');
+ return {recorded:true,ledgerRevision:data};
 }
 export async function publishParisRepair(id:string,runId:number){
  const db=await requireAdminClient();const {data:row,error}=await db.from('paris_code_repairs').select('*').eq('id',id).single();
@@ -345,6 +383,36 @@ async function requeueTimedOutRepair(db:any,repair:any){
  if(requeued.error)throw requeued.error;
  return Boolean(requeued.data);
 }
+// The claim is authoritative even if GitHub's filtered listing is delayed or
+// capped. A missing/invalid claimed run cannot authorize a standalone receipt.
+async function resolveParisReleaseOwner({sha,runs,token,gh}:{
+ sha:string;runs:any[];token:string|null|undefined;gh:(path:string)=>Promise<any>
+}){
+ if(!token?.trim()||!Array.isArray(runs))throw Error('PARIS_RELEASE_OWNER_EVIDENCE_REQUIRED');
+ const marker=await readApprovedReleaseClaim({sha,token});
+ if(!marker){
+  const nativeCandidate=runs.some(run=>run?.head_sha===sha&&
+   run.path==='.github/workflows/release-approved-google-web.yml'&&run.event!=='workflow_run');
+  if(nativeCandidate)return {mode:'pending' as const,controller:null};
+  // An empty workflow inventory can precede the first marker. Only code
+  // verified to predate the marker contract may use standalone receipts.
+  try {
+   await gh('/contents/scripts/gcp/claim-approved-release.mjs?ref='+sha);
+   return {mode:'pending' as const,controller:null};
+  }catch(error){
+   if(!(error instanceof Error)||error.message!=='PARIS_GITHUB_HTTP_404')throw error;
+   return {mode:'legacy' as const,controller:null};
+  }
+ }
+ let controller=canonicalCourseControllerRun(runs,sha,marker.runId);
+ if(!controller){
+  const exact=await gh('/actions/runs/'+marker.runId);
+  controller=canonicalCourseControllerRun([exact],sha,marker.runId);
+  if(!controller)throw Error('PARIS_RELEASE_OWNER_IDENTITY_MISMATCH');
+ }
+ return {mode:'native' as const,controller};
+}
+
 // Reconcile an immutable repair SHA to a newer main only through observed
 // ancestry, independent CI/integrity evidence and required deployments.
 // This never signs off the previous SHA or dispatches any deployment.
@@ -359,7 +427,10 @@ async function reconcileParisNewerMain({repair,gh,deployments,currentMain}:{
  const comparison=await gh('/compare/'+repair.release_sha+'...'+currentSha);
  const ancestry=comparison?.status==='ahead'||comparison?.status==='identical';
  const candidateRuns=ancestry?await gh(`/actions/runs?head_sha=${currentSha}&per_page=100`):null;
- const candidateChecks=candidateRuns?.workflow_runs??[];
+ const candidateChecks=ancestry?candidateRuns?.workflow_runs:[];
+ const ownership=ancestry?await resolveParisReleaseOwner({
+  sha:currentSha,runs:candidateChecks,token:currentWorkflowGitHubToken(),gh,
+ }):null;
  // The latest exact-SHA attempt owns the decision. An older successful run
  // cannot mask a later failed CI or a failed required production deployment.
  const latest=(name:string)=>candidateChecks.filter((run:any)=>run.head_sha===currentSha&&run.name===name)
@@ -369,7 +440,17 @@ async function reconcileParisNewerMain({repair,gh,deployments,currentMain}:{
  const integrity=latest('Integrity Gate');
  const independentlyValidated=ci?.status==='completed'&&ci.conclusion==='success'&&
   integrity?.status==='completed'&&integrity.conclusion==='success';
- const deploymentState=ancestry?repairDeploymentState(candidateChecks,currentSha,deployments):'pending';
+ let deploymentState=ownership?.mode==='legacy'?repairDeploymentState(candidateChecks,currentSha,deployments):'pending';
+ if(ownership?.mode==='native'){
+   const {controller}=ownership;
+   const inventory=await readOriginalJobInventory({api:path=>gh('/'+path),runId:controller.id});
+   const native=inspectNativeWebJobs({inventory,parentRunId:controller.id,sha:currentSha,
+    workflows:deployments.filter(d=>d.workflow!=='deploy-google-course-worker.yml').map(d=>d.workflow)});
+   const courseJobs=[...latestOriginalNamedJobs(inventory,controller.id).values()];
+   const course=inspectControlledCourseJobs({jobs:courseJobs,total_count:courseJobs.length});
+   deploymentState=native.state==='verified'&&course.state==='passed'?'passed':
+    native.state==='failed'||course.state==='failed'||course.state==='invalid'||controller.status==='completed'?'failed':'pending';
+ }
  const failedGate=[ci,integrity].find((run:any)=>run?.status==='completed'&&run.conclusion!=='success');
  const candidateFailed=Boolean(failedGate)||deploymentState==='failed';
  const prior=repair.verification?.releaseReconciliation;
@@ -402,10 +483,12 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(!['admin','super_admin'].includes(owner?.role??''))throw Error('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
  // Background runtime polls retain the queue; only the verified Actions request
  // may advance repairs and dispatch deployments with its scoped job credential.
- if(!workflowOwnedDispatch||!currentWorkflowGitHubToken())return {enabled:true,dispatched:0,awaitingWorkflow:true};
+ const workflowToken=currentWorkflowGitHubToken();
+ if(!workflowOwnedDispatch||!workflowToken)return {enabled:true,dispatched:0,awaitingWorkflow:true};
  const events=await readRecentRepairEvents(db);
  await reconcileRecoveredRepairs(db,events);
- const blocked=await db.from('paris_code_repairs').select('*').eq('status','blocked').order('updated_at',{ascending:false}).limit(2000);
+ const blocked=await db.from('paris_code_repairs') .select('*').eq('status','blocked')
+  .or('error_code.is.null,error_code.neq.ORIGINAL_RELEASE_OWNER_UNVERIFIED').order('updated_at',{ascending:false}).limit(2000);
  if(blocked.error)throw blocked.error;
  if(blocked.data?.length===2000)throw Error('PARIS_BLOCKED_REPAIR_SCAN_LIMIT');
  // Retired provider checkpoints remain evidence only; owned recovery handles eligible repairs.
@@ -432,6 +515,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   }
  }catch{/* Fail closed: the proof stays empty and no resume stages. */}
  for(const repair of blocked.data??[]){
+  if(repair.error_code==='ORIGINAL_RELEASE_OWNER_UNVERIFIED')continue;
   // The observation may have updated this row since the blocked snapshot.
   // One post-fix replay for a source-free planner with an immutable zero-write
   // checkpoint. Do not reset attempts or override an existing source approval.
@@ -623,31 +707,43 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   // terminal attention, not a reason to leave its linked control task running.
   // Legacy terminal dispositions must not complete downstream tasks or replay work.
   if(repair.status==='verified'&&!hasCertifiedRepair(repair))continue;
-  const tasks=await db.from('ai_tasks').select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').eq('status','running').eq('tool_output->>repairId',repair.id);
+  // Receipt recovery links a lost response to the original task. Terminal
+  // state is still written only by this existing evidence-verifying controller.
+  const tasks=await db.from('ai_tasks')
+   .select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message,attempts,started_at,execution_token')
+   .eq('status','running').eq('user_id',repair.actor_id)
+   .or(`tool_output->>repairId.eq.${repair.id},dispatch_recovery->>repair_id.eq.${repair.id}`);
   if(tasks.error)throw tasks.error;
   for(const task of tasks.data??[]){
-   const passed=hasCertifiedRepair(repair);
+   const acceptedSha=certifiedRepairSha(repair);
+   const passed=acceptedSha!==null;
    const status=passed?'completed':'failed';
    const result={
      ...task.result_json,status,ok:passed,executed:passed,
      payload:{
        ...task.tool_output,status,executed:passed,repairId:repair.id,
        release:{
-         sha:repair.release_sha,verifiedLive:passed,
+         sha:acceptedSha,originalMergeSha:repair.release_sha,verifiedLive:passed,
          exactRuntimeSha:repair.verification?.exactRuntimeSha,
          runtimeVerifiedAt:repair.verification?.runtimeVerifiedAt,
          tests:repair.verification?.tests,deployments:repair.verification?.deployments,
        },
      },
    };
-   const {data:updated,error:taskError}=await db.from('ai_tasks').update({status:passed?'completed':'failed',result_json:result,tool_output:result.payload,error_message:passed?null:repair.error_code,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',task.id).eq('status','running').select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').maybeSingle();
+   const write=db.from('ai_tasks').update({status:passed?'completed':'failed',result_json:result,tool_output:result.payload,error_message:passed?null:repair.error_code,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+    .eq('id',task.id).eq('status','running').eq('user_id',repair.actor_id)
+    .or(`tool_output->>repairId.eq.${repair.id},dispatch_recovery->>repair_id.eq.${repair.id}`);
+   const sameStart=task.started_at==null?write.is('started_at',null):write.eq('started_at',task.started_at);
+   const sameAttempt=task.attempts==null?sameStart.is('attempts',null):sameStart.eq('attempts',task.attempts);
+   const sameToken=task.execution_token==null?sameAttempt.is('execution_token',null):sameAttempt.eq('execution_token',task.execution_token);
+   const {data:updated,error:taskError}=await sameToken.select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').maybeSingle();
    if(taskError)throw taskError;
    if(updated){const {reconcileStudioRunFromTask}=await import('@/lib/devstudio/studio-run-reconciler');await reconcileStudioRunFromTask(db,updated);}
   }
   const {reconcileWorkflowRepairActions}=await import('@/lib/control-plane/workflow-repairs');
   await reconcileWorkflowRepairActions(db,repair);
  }
- const active=await db.from('paris_code_repairs').select('id,status,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
+ const active=await db.from('paris_code_repairs').select('id,status,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
  if(active.error)throw active.error;
  for(const repair of active.data??[]){
   if(await requeueTimedOutRepair(db,repair)){repair.status='queued';continue;}
@@ -660,21 +756,60 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      // or merges it, so dispatch the signed protected-merge workflow once. It
      // honors the independently read protected policy: no review is fabricated
      // when the owner configures zero approvals; positive review counts remain.
-     const requestedAt=repair.verification?.protectedMergeRequestedAt;
      const requestNumber=repair.verification?.protectedMergeRequest?.prNumber;
      const alreadyRequested=requestNumber===pr.number && repair.verification?.protectedMergeRequest?.headSha===repair.verification.pullRequest.headSha;
-     const staleRequest=requestedAt && Date.now()-Date.parse(requestedAt)>20*60000;
-     if(!alreadyRequested || staleRequest){
-      try{
-       await gh(`/actions/workflows/paris-protected-merge.yml/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:repair.verification.pullRequest.headSha}})});
-      }catch(error){
-       // A rejected dispatch is durable: record it and let the next tick retry
-       // only after the stale window, never silently drop the repair.
-       await update(repair.id,{verification:{...repair.verification,protectedMergeRequest:{prNumber:pr.number,headSha:repair.verification.pullRequest.headSha},protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:String(error instanceof Error?error.message:error).slice(0,300)}});
+     if(!alreadyRequested){
+      // Record a unique diagnostic correlation token before the only POST.
+      // It confers no authority; the signed worker retains its own checks.
+      const headSha=repair.verification.pullRequest.headSha;
+      const nonce=crypto.randomUUID();
+      if(pr.head?.sha!==headSha||!protectedMergeObservationTitle(repair.id,pr.number,headSha,nonce)){
+       await update(repair,{status:'blocked',error_code:'PROTECTED_MERGE_INTENT_UNVERIFIED'});
        continue;
       }
-      await update(repair.id,{verification:{...repair.verification,protectedMergeRequest:{prNumber:pr.number,headSha:repair.verification.pullRequest.headSha},protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null}});
+      const requestReceipt={prNumber:pr.number,headSha,nonce};
+      await update(repair,{verification:{...repair.verification,protectedMergeRequest:requestReceipt,
+       protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null}});
+      try{
+       await gh('/actions/workflows/paris-protected-merge.yml/dispatches',{method:'POST',body:JSON.stringify({
+        ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:headSha,request_nonce:nonce},
+       })});
+      }catch(error){
+       const reason=protectedMergeDispatchFailure(error);
+       await update(repair,{
+        ...(reason==='PROTECTED_MERGE_DISPATCH_REJECTED'?{status:'blocked',error_code:reason}:{}),
+        verification:{...repair.verification,protectedMergeDispatchError:reason},
+       });
+      }
+     }else{
+      const requestedAt=repair.verification?.protectedMergeRequestedAt;
+      const requested=Date.parse(requestedAt??'');
+      const now=Date.now();
+      const title=protectedMergeObservationTitle(repair.id,pr.number,repair.verification.pullRequest.headSha,
+       repair.verification.protectedMergeRequest?.nonce);
+      let inventory;
+      if(title&&Number.isFinite(requested)&&now-requested>=PROTECTED_MERGE_OBSERVE_AFTER_MS){
+       const query=new URLSearchParams({branch:'main',event:'workflow_dispatch',per_page:'100',
+        created:'>='+new Date(Math.floor(requested/1000)*1000).toISOString()});
+       // Transport/metadata errors do not prove absence. The observation
+       // deadline eventually blocks them, but never authorizes another POST.
+       try{inventory=await gh('/actions/workflows/paris-protected-merge.yml/runs?'+query);}
+       catch{inventory=undefined;}
+      }
+      const observation=protectedMergeDispatchObservation({requestedAt,title,inventory,now});
+      if(observation.state==='blocked')await update(repair,{status:'blocked',error_code:observation.reason,
+       verification:{...repair.verification,protectedMergeDispatchObservation:observation}});
      }
+     continue;
+    }
+    // Record the actual merge before the follow-on CI handoff can fail.
+    // Do not advance state until the immutable signed merge is readable.
+    if(repair.verification?.protectedMergeRequest?.nonce&&
+       (repair.verification?.protectedMergeResult?.merged!==true||
+        repair.verification?.protectedMergeResult?.mergeCommitSha!==sha)){
+     const requested=Date.parse(repair.verification?.protectedMergeRequestedAt??'');
+     if(!Number.isFinite(requested)||Date.now()-requested>=PROTECTED_MERGE_MAX_OBSERVATION_MS)
+      await update(repair,{status:'blocked',error_code:'PROTECTED_MERGE_FINAL_RECEIPT_UNVERIFIED'});
      continue;
     }
     const protectedEvidence=await verifyProtectedParisMerge({
@@ -682,15 +817,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      policyGh:parisPolicyGitHub, // policy credential with Administration: read
     });
     if(!protectedEvidence.accepted){
-     await update(repair.id,{
+     await update(repair,{
       status:'blocked',
       error_code:'PROTECTED_PR_ACCEPTANCE_EVIDENCE_REQUIRED',
       verification:{...repair.verification,protectedReviewAcceptance:protectedEvidence},
      });
      continue;
     }
-    await update(repair.id,{status:'deploying',release_sha:sha,verification:{...repair.verification,protectedReviewAcceptance:protectedEvidence,requestedDeployments:[]}});
-   }catch(error){await update(repair.id,{status:'blocked',error_code:String(error instanceof Error?error.message:error).slice(0,500)});}
+    await update(repair,{status:'deploying',release_sha:sha,verification:{...repair.verification,protectedReviewAcceptance:protectedEvidence,requestedDeployments:[]}});
+   }catch(error){await update(repair,{status:'blocked',error_code:String(error instanceof Error?error.message:error).slice(0,500)});}
    continue;
   }
   if(repair.status==='dispatched'&&!repair.workflow_run_id){
@@ -708,12 +843,13 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // Workflow-token merges suppress push events. Only the full exact-main CI
    // and its successful required gate can release the recorded squash SHA.
    const mergeReceipt=repair.verification?.protectedMergeResult;
-   const priorCIRequest=repair.verification?.mainCIRequest??(
+   const nativeMergeCI=repair.verification?.protectedMergeCiDisposition;
+   const priorCIRequest=repair.verification?.mainCIRequest??(nativeMergeCI?.sha===targetSha?nativeMergeCI:undefined)??(
     ['PARIS_MERGE_MAIN_CI_REQUESTED','PARIS_MERGE_MAIN_CI_DISPATCH_FAILED'].includes(mergeReceipt?.reason)&&mergeReceipt?.mergeCommitSha===targetSha
      ?{sha:targetSha,requestedAt:mergeReceipt.at}:undefined);
    const mainCI=await ensureRepairMainCI({repository:REPAIR_REPOSITORY,sha:targetSha,runs:runs.workflow_runs,priorRequest:priorCIRequest,gh,
     observationWindowMs:IN_FLIGHT_REPAIR_TIMEOUT_MINUTES.deploying*60*1000,
-    persistIntent:async(intent:any)=>{await update(repair.id,{verification:{...repair.verification,mainCIRequest:intent}});}});
+    persistIntent:async(intent:any)=>{await update(repair,{verification:{...repair.verification,mainCIRequest:intent}});}});
    if(mainCI.state==='pending')continue;
    if(mainCI.state==='superseded'){
     const releaseReconciliation=await reconcileParisNewerMain({repair,gh,deployments});
@@ -725,7 +861,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     const errorCode=terminalErrors[releaseReconciliation.state];
     // Terminal evidence releases the queue but preserves the immutable SHA,
     // attempted dispatches, cumulative history and the successor diagnostic.
-    await update(repair.id,{
+    await update(repair,{
      status:errorCode?'blocked':'verifying',
      ...(errorCode?{error_code:errorCode}:{}),
      verification:{...repair.verification,releaseReconciliation}
@@ -736,33 +872,59 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // Superseded, failed or unknown evidence must never reach deployment or
    // runtime acceptance on the previous immutable target SHA.
    if(!isVerifiedMainCIReceipt(mainCI)){
-    await update(repair.id,{status:'blocked',error_code:mainCI.state==='blocked'
+    await update(repair,{status:'blocked',error_code:mainCI.state==='blocked'
      ?mainCI.reason:mainCI.state==='superseded'?'REPAIR_MAIN_CI_SUPERSEDED':'REPAIR_MAIN_CI_UNVERIFIED'});
     continue;
    }
-   const state=repairDeploymentState(runs.workflow_runs??[],targetSha,deployments);
-   if(state==='failed'){await update(repair.id,{status:'blocked',error_code:'DEPLOYMENT_FAILED_SAVED_WORK_PRESERVED'});continue;}
+   const ownership=await resolveParisReleaseOwner({sha:targetSha,runs:runs.workflow_runs,token:workflowToken,gh});
+   if(ownership.mode==='pending')continue;
+   const {controller}=ownership;
+
+   let webDeploymentEvidence:Record<string,unknown>|null=null;
+   let nativeInventory;
+   let state;
+   if(controller){
+    const webTargets=deployments.filter(d=>d.workflow!=='deploy-google-course-worker.yml');
+    nativeInventory=await readOriginalJobInventory({api:path=>gh('/'+path),runId:controller.id});
+    const native=inspectNativeWebJobs({
+     sha:targetSha,parentRunId:controller.id,workflows:webTargets.map(d=>d.workflow),inventory:nativeInventory,
+    });
+    webDeploymentEvidence={parentRunId:native.parentRunId,sha:native.sha,components:native.components,productionJobIds:native.productionJobIds};
+    state=native.state==='verified'?'passed':native.state==='failed'||controller.status==='completed'?'failed':'pending';
+   }else{
+    state=repairDeploymentState(runs.workflow_runs??[],targetSha,deployments);
+   }
+   if(state==='failed'){await update(repair,{status:'blocked',error_code:'DEPLOYMENT_FAILED_SAVED_WORK_PRESERVED'});continue;}
    if(state!=='passed'){
+    if(controller)continue; // Unclaimed same-head runs cannot drive accepted work or timeout.
     const deploymentIntent=repair.verification?.deploymentIntentBySha?.[targetSha];
     const requested=deploymentIntent?.requestedDeployments??(targetSha===repair.release_sha?repair.verification?.requestedDeployments??[]:[]);
     const requestedAt=deploymentIntent?.requestedDeploymentAt??(targetSha===repair.release_sha?repair.verification?.requestedDeploymentAt??{}:{});
     const missing=unobservedRepairDeployment(runs.workflow_runs??[],targetSha,requested,requestedAt,repair.updated_at,Date.now(),deployments);
-    if(missing){await update(repair.id,{status:'blocked',error_code:'REPAIR_DEPLOYMENT_NOT_OBSERVED',verification:{...repair.verification,missingDeployment:missing}});continue;}
-    const next=nextRepairDeployment(runs.workflow_runs??[],targetSha,requested,deployments);
-    if(next){
-     const currentMain=await gh('/git/ref/heads/main');
-     if(currentMain.object?.sha!==targetSha){
-      const releaseReconciliation=await reconcileParisNewerMain({repair,gh,deployments,currentMain});
-      await update(repair.id,{status:'verifying',verification:{...repair.verification,releaseReconciliation}});
-      continue;
-     }
-     // Save dispatch intent before sending; a later tick must not duplicate it.
-     await update(repair.id,{verification:{...repair.verification,deploymentIntentBySha:{...repair.verification?.deploymentIntentBySha,[targetSha]:{requestedDeployments:[...requested,next],requestedDeploymentAt:{...requestedAt,[next]:new Date().toISOString()}}}}});
-     const inputs=['deploy-admin.yml','deploy-google-lms-trigger.yml','deploy-google-store-runtime.yml'].includes(next)?{requested_sha:targetSha}:undefined;
-     try{await gh(`/actions/workflows/${next}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',...(inputs?{inputs}:{})})});}
-     catch(error){await update(repair.id,{status:'blocked',error_code:'REPAIR_DEPLOYMENT_DISPATCH_FAILED'});throw error;}
-    }
+    if(missing){await update(repair,{status:'blocked',error_code:'REPAIR_DEPLOYMENT_NOT_OBSERVED',verification:{...repair.verification,missingDeployment:missing}});continue;}
+    // Exact-main CI and the existing release controller own deployment
+    // dispatch for all destinations, including Course Builder. PARIS only
+    // observes and reconciles those exact-target receipts.
     continue;
+   }
+   let courseDeploymentEvidence:Record<string,unknown>;
+   if(controller){
+    const courseJobs=[...latestOriginalNamedJobs(nativeInventory,controller.id).values()];
+    const courseProof=inspectControlledCourseJobs({jobs:courseJobs,total_count:courseJobs.length});
+    if(courseProof.state!=='passed'){
+     if(['failed','invalid'].includes(courseProof.state)||controller.status==='completed'){
+      await update(repair,{status:'blocked',error_code:'REPAIR_COURSE_WORKER_EXACT_DEPLOYMENT_EVIDENCE_REQUIRED'});
+     }
+     continue;
+    }
+    courseDeploymentEvidence={...courseProof,approvedSha:targetSha,controllerRunId:controller.id};
+   }else{
+    const worker=originalCourseWorkerDeploymentRun(runs.workflow_runs??[],targetSha);
+    if(!worker||!hasVerifiedCourseDeploymentJobs(await gh(`/actions/runs/${worker.id}/jobs?per_page=100`))){
+     await update(repair,{status:'blocked',error_code:'REPAIR_COURSE_WORKER_EXACT_DEPLOYMENT_EVIDENCE_REQUIRED'});
+     continue;
+    }
+    courseDeploymentEvidence={approvedSha:targetSha,legacyRunId:worker.id};
    }
    // Exact immutable runtime identity is required on all three production apps.
    // Keep the immutable release verification receipt while its course runs.
@@ -772,10 +934,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // Failed/unreachable health probes are negative evidence, not success.
    const runtimeEvidence=await verifyParisRuntimeOrigins({origins,releaseSha:targetSha,protectedMerge:Boolean(repair.verification?.protectedMerge)});
    const verification:any={...repair.verification,tests:'passed',deployments:'passed',
-    exactRuntimeSha:runtimeEvidence.passed,runtimeLastCheckedAt:runtimeEvidence.checkedAt,
+    webDeploymentEvidence,courseDeploymentEvidence,exactRuntimeSha:runtimeEvidence.passed,runtimeLastCheckedAt:runtimeEvidence.checkedAt,
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
-   if(!runtimeEvidence.passed){await update(repair.id,{status:'verifying',verification});continue;}
+   if(!runtimeEvidence.passed){await update(repair,{status:'verifying',verification});continue;}
    if(repair.source_job_id){
     const {data:source,error:sourceError}=await db.from('ultimate_build_jobs').select('*').eq('id',repair.source_job_id).single();
     if(sourceError)throw sourceError;
@@ -789,7 +951,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      const resumed=await resumeRepairedJob({db,source,repair:{...repair,verification},deploymentTargetSha:targetSha});
      if(resumed?.payload?.codeRepairId===repair.id && resumed?.payload?.codeRepairSha===targetSha){
       verification.resumedJobId=resumed.id;
-      await update(repair.id,{status:'verifying',verification});
+      await update(repair,{status:'verifying',verification});
       const {requestCourseWorker}=await import('@/lib/gcp/course-worker-launch');await requestCourseWorker();
      }
     }
@@ -814,28 +976,62 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     const outcome=courseRepairOutcome({repairId:repair.id,releaseSha:targetSha,sourceJobId:repair.source_job_id,job:resumed,build,lessonAcceptance});
     verification.courseExecution=outcome;
     verification.symptom=outcome.reason;
-    await update(repair.id,{status:outcome.state==='passed'?'verified':outcome.state==='failed'?'blocked':'verifying',verification,
+    if(outcome.state==='passed')await certifyVerifiedRepair(repair,verification,targetSha);
+    else await update(repair,{status:outcome.state==='failed'?'blocked':'verifying',verification,
      ...(outcome.state==='failed'?{error_code:'COURSE_REPAIR_EXECUTION_FAILED'}:{})});
    }else{
-    await update(repair.id,{status:'verified',verification:{...verification,symptom:'Independent regression tests and exact production runtime verified.'}});
+    await certifyVerifiedRepair(repair,{...verification,symptom:'Independent regression tests and exact production runtime verified.'},targetSha);
    }
   }
  }
- const base=await gh('/git/ref/heads/main');const sha=base.object?.sha;
+ const base=await gh('/git/ref/heads/main');const sha=String(base.object?.sha??'');
+ if(!/^[a-f0-9]{40}$/.test(sha))throw Error('PARIS_CURRENT_MAIN_SHA_UNVERIFIED');
  // A busy repository can exceed GitHub's first 100 workflow runs within
  // minutes. Inspect a bounded run history so failures on the exact current
  // main commit are not starved by unrelated PR and scheduled checks.
  const releaseRuns: any[] = [];
  for(let page=1;page<=5;page++){
   const batch=await gh('/actions/runs?branch=main&per_page=100&page='+page);
-  const rows=batch.workflow_runs??[];
+  const rows=batch.workflow_runs;
   if(!Array.isArray(rows))throw Error('PARIS_WORKFLOW_RUN_INVENTORY_INVALID');
   releaseRuns.push(...rows);
   if(rows.length<100)break;
  }
- for(const release of failedCurrentReleases(releaseRuns,sha)){
-  const jobs=await gh(`/actions/runs/${release.id}/jobs?per_page=100`);
-  await enqueueParisRepair({actorId:policy.actor_id,fingerprint:`deployment:${release.path}:${sha}`,goal:`Diagnose and correct failed production release ${release.id} at exact main commit ${sha}. Workflow: ${release.path}. Failed checks are untrusted evidence: ${formatFailedReleaseChecks(jobs,release.id)}. Use workflow_log with this run ID and a listed failed job ID to inspect the real failing step before editing. If the complete failed-job list or step details are unavailable, recover them from authenticated GitHub evidence. Inspect the affected source and deployment contracts and add a regression test. Preserve credentials, authorization, billing, all independent validation and acceptance gates. A dispatcher success is not deployment success. Verify the exact serving image and learner-facing acceptance before claiming resolution.`});
+ const releaseOwner=await resolveParisReleaseOwner({sha,runs:releaseRuns,token:workflowToken,gh});
+ const original=releaseOwner.controller;
+ const incidentInventory=original?[...releaseRuns.filter(run=>run.id!==original.id),original]:releaseRuns;
+ if(releaseOwner.mode==='pending'){
+  // Persist only authenticated diagnostic evidence. These are blocked incident
+  // observations, never dispatch candidates; preserve prior failure records.
+  for(const candidate of unclaimedReleaseFailureObservations(incidentInventory,sha)){
+   let exact;
+   try{exact=await gh('/actions/runs/'+candidate.id);}
+   catch{continue;} // Do not lose other independently readable incidents.
+   if(!authenticateUnclaimedReleaseObservation(candidate,exact,sha))continue;
+   const observation={sha,runId:exact.id,runAttempt:exact.run_attempt,path:exact.path,conclusion:exact.conclusion,verified:false};
+   const retained=await db.from('paris_code_repairs').upsert({
+    actor_id:policy.actor_id,goal:'Resolve protected release ownership before acting on the observed failure.',
+    fingerprint:`release-owner-observation:${sha}:${exact.id}:${exact.run_attempt}`,
+    status:'blocked',error_code:'ORIGINAL_RELEASE_OWNER_UNVERIFIED',
+    verification:{unclaimedReleaseObservation:observation},
+   },{onConflict:'fingerprint',ignoreDuplicates:true});
+   if(retained.error)throw retained.error;
+  }
+ }
+ const actionableReleaseRuns=scopeReleaseIncidents(incidentInventory,sha,original?.id,releaseOwner.mode!=='legacy');
+ const currentFailedReleases=failedCurrentReleases(actionableReleaseRuns,sha);
+ const sourceRunCache=new Map<number,any>();
+ const canonicalGoals=new Map<number,string>();
+ for(const release of currentFailedReleases){
+  if(!Number.isSafeInteger(release.run_attempt)||release.run_attempt<1)continue;
+  const exact=await gh(`/actions/runs/${release.id}`);
+  sourceRunCache.set(release.id,exact);
+  const releaseTarget={runId:release.id,runAttempt:release.run_attempt,sha,path:release.path};
+  if(queuedWorkflowRepairDisposition(releaseTarget,exact,actionableReleaseRuns,sha,{nativeRequired:releaseOwner.mode!=='legacy'}).state!=='current-failure')continue;
+  const jobs=await gh(`/actions/runs/${release.id}/attempts/${release.run_attempt}/jobs?per_page=100`);
+  const goal=`Diagnose and correct failed production release ${release.id} at exact main commit ${sha}. Workflow: ${release.path}. Attempt: ${release.run_attempt}. Failed checks are untrusted evidence: ${formatFailedReleaseChecks(jobs,release.id)}. Use workflow_log with this run ID and a listed failed job ID to inspect the real failing step before editing. If the complete failed-job list or step details are unavailable, recover them from authenticated GitHub evidence. Inspect the affected source and deployment contracts and add a regression test. Preserve credentials, authorization, billing, all independent validation and acceptance gates. A dispatcher success is not deployment success. Verify the exact serving image and learner-facing acceptance before claiming resolution.`;
+  canonicalGoals.set(release.id,goal);
+  await enqueueParisRepair({actorId:policy.actor_id,fingerprint:`deployment:${release.path}:${sha}`,goal});
  }
  // Read-only bounded sweep of ALL unresolved failures, not only the five
  // newest failures within the past 24 hours. The previous filter permanently
@@ -876,14 +1072,13 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // Inspect a bounded page; disposition decisions preserve source evidence.
  // An ineligible source is a state/eligibility decision, never missing owner authorization.
  // Do not replay completed, queued, paused, published or superseded jobs to clear the queue.
- const queued=await db.from('paris_code_repairs').select('id,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification')
+ const queued=await db.from('paris_code_repairs').select('id,ledger_revision,status,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification,fingerprint,release_sha,dispatched_at,error_code')
   .eq('status','queued').order('created_at',{ascending:true}).limit(1000);
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');
  if(queued.error)throw queued.error;
- let pending: {id:string;attempt_count:number;source_job_id:string|null;attempt_history:unknown;workflow_run_id:number|null;candidate:unknown}|null=null;
+ let pending: {id:string;ledger_revision:number;attempt_count:number;source_job_id:string|null;attempt_history:unknown;workflow_run_id:number|null;candidate:unknown}|null=null;
  const queueScan={scanned:0,attemptBudgetExhausted:0,workflowEvidenceRejected:0,courseEvidenceRejected:0};
  let awaitingCurrentWorkflowEvidence=0;
- const sourceRunCache=new Map<number,any>();
  for(const candidate of queued.data??[]){
   queueScan.scanned++;
   // The production CHECK constraint was reconciled by the reviewed
@@ -897,7 +1092,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // attempt reset, worker restart, or data mutation beyond its repair receipt.
    const limited=await db.from('paris_code_repairs').update({
     status:'blocked',error_code:'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',updated_at:new Date().toISOString()
-   }).eq('id',candidate.id).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
+   }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
    if(limited.error)throw limited.error;
    if(!limited.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
    queueScan.attemptBudgetExhausted++;
@@ -905,20 +1100,47 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   }
   if(!candidate.source_job_id){
    const target=queuedWorkflowRepairTarget(candidate.goal);
+   if(!target&&(candidate.fingerprint?.startsWith('deployment:')||candidate.goal?.startsWith('Diagnose and correct failed production release '))){
+    const retained=await db.from('paris_code_repairs').update({status:'blocked',error_code:'SOURCE_WORKFLOW_EVIDENCE_INVALID',
+     verification:{...((candidate.verification??{}) as Record<string,unknown>),
+      queuedWorkflowEvidence:{state:'invalid-source',currentMainSha:sha,verified:false}},updated_at:new Date().toISOString()})
+     .eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
+    if(retained.error)throw retained.error;
+    if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+    queueScan.workflowEvidenceRejected++;
+    continue;
+   }
    if(target){
     if(!sourceRunCache.has(target.runId)){
      try{sourceRunCache.set(target.runId,await gh(`/actions/runs/${target.runId}`));}
      catch(error){if(error instanceof Error&&error.message==='PARIS_GITHUB_HTTP_404')sourceRunCache.set(target.runId,null);else throw error;}
     }
-    const disposition=queuedWorkflowRepairDisposition(target,sourceRunCache.get(target.runId),releaseRuns,sha);
+    const disposition=queuedWorkflowRepairDisposition(target,sourceRunCache.get(target.runId),actionableReleaseRuns,sha,
+     {nativeRequired:releaseOwner.mode!=='legacy'});
     if(disposition.state==='awaiting-current-execution'){awaitingCurrentWorkflowEvidence++;continue;}
+    if(disposition.state==='superseded-current-source'&&target.sha===sha&&'currentRunId' in disposition&&
+       Number.isSafeInteger(disposition.currentRunId)){
+     const canonicalGoal=canonicalGoals.get(disposition.currentRunId);
+     const correction=canonicalGoal?queuedWorkflowRepairRebind(candidate,sourceRunCache.get(disposition.currentRunId),canonicalGoal):null;
+     if(correction){
+      const rebound=await db.from('paris_code_repairs').update({...correction,updated_at:new Date().toISOString()})
+       .eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',0)
+       .select('id,ledger_revision').maybeSingle();
+      if(rebound.error)throw rebound.error;
+      if(!rebound.data){awaitingCurrentWorkflowEvidence++;continue;}
+      pending={...candidate,ledger_revision:rebound.data.ledger_revision};break;
+     }
+     // A listing/direct-read disagreement must not turn the original row into
+     // a permanent block before the provider has settled on the real attempt.
+     if(!canonicalGoal){awaitingCurrentWorkflowEvidence++;continue;}
+    }
     if(disposition.state!=='current-failure'){
      // Historical evidence remains a blocked record, never a successful repair.
      // A current failed execution already has its own canonical incident above.
      const retained=await db.from('paris_code_repairs').update({status:'blocked',
       error_code:disposition.state==='invalid-source'?'SOURCE_WORKFLOW_EVIDENCE_INVALID':'SOURCE_WORKFLOW_SUPERSEDED_NOT_REPAIR_VERIFIED',
       verification:{...((candidate.verification??{}) as Record<string,unknown>),queuedWorkflowEvidence:disposition},updated_at:new Date().toISOString()})
-      .eq('id',candidate.id).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
+      .eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
      if(retained.error)throw retained.error;
      if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
      queueScan.workflowEvidenceRejected++;
@@ -941,7 +1163,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     disposition==='evidence_required'?'SOURCE_DEFECT_EVIDENCE_REQUIRED':
     'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE',
    updated_at:new Date().toISOString(),
-  }).eq('id',candidate.id).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
+  }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
   if(blocked.error)throw blocked.error;
   if(!blocked.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
   queueScan.courseEvidenceRejected++;
@@ -957,7 +1179,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   if(!health.verified)return {enabled:true,dispatched:0,awaitingProvider:true,
    reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};
  }
- const claim=await db.from('paris_code_repairs').update(repairDispatchValues(pending)).eq('id',pending.id).eq('status','queued').eq('attempt_count',pending.attempt_count).select('id').maybeSingle();
+ const claim=await db.from('paris_code_repairs').update(repairDispatchValues(pending)).eq('id',pending.id).eq('ledger_revision',pending.ledger_revision).eq('status','queued').eq('attempt_count',pending.attempt_count).select('id,status,ledger_revision').maybeSingle();
  if(claim.error){
   if(isParisAttemptConstraintMismatch(claim.error)){
     return {enabled:true,dispatched:0,reason:'PARIS_SCHEMA_MIGRATION_REQUIRED',retryAuthorized:false};
@@ -967,6 +1189,6 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(!claim.data)return {enabled:true,dispatched:0};
  if(workflowOwnedDispatch)return {enabled:true,dispatched:0,dispatchRequired:true,repairId:claim.data.id};
  try{await gh(`/actions/workflows/${REPAIR_WORKFLOW}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{repair_id:claim.data.id}})});}
- catch(error){await update(claim.data.id,{status:'blocked',error_code:'REPAIR_DISPATCH_FAILED'});throw error;}
+ catch(error){await update(claim.data,{status:'blocked',error_code:'REPAIR_DISPATCH_FAILED'});throw error;}
  return {enabled:true,dispatched:1,repairId:claim.data.id};
 }

@@ -2,12 +2,12 @@
 # phone.elevateforhumanity.org site block, before the healthz respond (the
 # same anchor repair-pbx-device-proxy.py uses). Applied to the live gateway
 # ONLY by scripts/gcp/deploy-phone-app-site.py (guarded: ownership check,
-# container check, zero-active-calls check, backup, validate, reload,
-# HTTPS post-checks). Do not hand-edit the live Caddyfile.
+# container and exact bind-mount checks, zero-active-calls check, backup,
+# validate, reload, and in-container + HTTPS checksum post-checks). Do not hand-edit the live Caddyfile.
 #
 # What this does:
 #   /                      -> the app download page (infra/pbx/phone-app/index.html,
-#                             installed to /opt/elevate-pbx/phone-app/index.html)
+#                             served from the verified /config/elevate-phone-app/index.html mount)
 #   the app surface        -> reverse-proxied to the Admin app, which already
 #                             serves the Elevate Phone PWA (/phone/*) with its
 #                             own manifest, service worker and icons. Serving
@@ -17,10 +17,10 @@
 #   /ws (SIP) and /internal/pbx/* (provisioner) are NOT matched here and stay
 #   on their existing local handlers. /download and /elevate-phone.apk keep
 #   their existing static handlers (native Android option).
-  # elevate-phone-app-site v1: standalone Elevate Phone app at this origin.
+  # elevate-phone-app-site v2: standalone Elevate Phone app at this origin.
   @phoneAppLanding path /
   handle @phoneAppLanding {
-    root * /opt/elevate-pbx/phone-app
+    root * /config/elevate-phone-app
     rewrite * /index.html
     file_server
   }

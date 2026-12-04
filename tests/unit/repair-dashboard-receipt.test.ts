@@ -35,9 +35,14 @@ it('a status and SHA alone cannot advertise verified production',()=>{
  expect(repairDashboardReceipt({...repair(),status:'verified',release_sha:'a'.repeat(40)},task(),'owner').verifiedLive).toBe(false);
 });
 it('requires original course acceptance as well as test/deployment/runtime evidence',()=>{
- const row={...repair(),status:'verified',release_sha:'a'.repeat(40),verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-11-14T01:00:00Z'}};
+ const sha='a'.repeat(40);
+ const row={...repair(),status:'verified',release_sha:sha,verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-11-14T01:00:00Z',acceptedReleaseSha:sha,
+  runtimeOrigins:['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'].map(origin=>({origin,commit:sha,verified:true}))}};
  expect(repairDashboardReceipt(row,task(),'owner').verifiedLive).toBe(false);
- expect(repairDashboardReceipt({...row,verification:{...row.verification,courseExecution:{state:'passed'}}},task(),'owner').verifiedLive).toBe(true);
+ const verified={...row,verification:{...row.verification,courseExecution:{state:'passed'}}};
+ expect(repairDashboardReceipt(verified,task(),'owner').verifiedLive).toBe(true);
+ expect(repairDashboardReceipt({...verified,verification:{...verified.verification,acceptedReleaseSha:undefined}},task(),'owner').verifiedLive).toBe(false);
+ expect(repairDashboardReceipt({...verified,verification:{...verified.verification,runtimeOrigins:verified.verification.runtimeOrigins.slice(0,2)}},task(),'owner').verifiedLive).toBe(false);
 });
 it('does not turn arbitrary diagnostics or malformed links into browser evidence',()=>{
  const row={...repair(),error_code:'error token=SECRET',workflow_run_id:-1,candidate:{changed_files:['lib/safe.ts','lib/../../secret','https://evil.test/key','lib/private?token=SECRET']},verification:{pullRequest:{number:-1,url:'https://evil.test'}}};

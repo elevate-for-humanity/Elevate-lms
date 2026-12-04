@@ -2,7 +2,7 @@ import {withWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {describeParisPhaseFailure} from '@/lib/devstudio/paris-phase-error.mjs';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
-import {authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic} from '@/lib/paris-workflow-identity';
+import {authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
 import {prepareParisRepair,publishParisRepair,reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
 export const runtime='nodejs';
@@ -55,7 +55,11 @@ export async function POST(request:NextRequest){
    return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await (body.phase==='prepare'?prepareParisRepair:publishParisRepair)(body.repairId,body.runId)));
   }
   if(body.phase==='failure'){return NextResponse.json(await reportParisRepairFailure(body.repairId,body.runId));}
-  if(body.phase==='merge-authorize'){
+  const mergeIdentity=body.phase==='merge-authorize'||body.phase==='merge-result'
+   ?await readParisProtectedMergeWorkflow(authorization):null;
+  if((body.phase==='merge-authorize'||body.phase==='merge-result')&&mergeIdentity?.runId!==body.runId)
+   return NextResponse.json({error:'Unauthorized merge workflow identity'},{status:401});
+  if(body.phase==='merge-authorize'&&mergeIdentity){
    // The signed protected-merge workflow must not trust its own inputs. It
    // proves the PR and head it was asked to merge match the durable repair
    // record before approving or merging anything.
@@ -65,21 +69,27 @@ export async function POST(request:NextRequest){
    const prNumber=Number(body.prNumber);
    if(!Number.isInteger(prNumber)||prNumber<1)return NextResponse.json({error:'Pull request number required'},{status:400});
    if(!/^[a-f0-9]{40}$/.test(body.expectedHeadSha??''))return NextResponse.json({error:'Expected head SHA required'},{status:400});
-   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await authorizeParisProtectedMerge(body.repairId,prNumber,body.expectedHeadSha)));
+   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await authorizeParisProtectedMerge(body.repairId,prNumber,body.expectedHeadSha,mergeIdentity,
+    typeof body.nonce==='string'?body.nonce:'',body.checkOnly===true)));
   }
-  if(body.phase==='merge-result'){
+  if(body.phase==='merge-result'&&mergeIdentity){
    // The signed protected-merge workflow reports its outcome. A merge failure is
    // recorded for the reconciler but never blocks the durable repair receipt.
    const token=request.headers.get('x-paris-github-token');
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
    if((typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId)))return NextResponse.json({error:'Repair ID required'},{status:400});
    if((!Number.isSafeInteger(body.runId)||body.runId<1))return NextResponse.json({error:'Workflow run required'},{status:400});
+   const prNumber=Number(body.prNumber);
+   if(!Number.isSafeInteger(prNumber)||prNumber<1||!/^[a-f0-9]{40}$/.test(body.expectedHeadSha??''))
+    return NextResponse.json({error:'Exact pull request and head required'}, {status:400});
+   if(!Number.isSafeInteger(body.ledgerRevision)||body.ledgerRevision<0||typeof body.nonce!=='string')
+    return NextResponse.json({error:'Exact ledger revision and merge reservation required'},{status:400});
    return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await recordParisMergeResult(body.repairId,{
-    merged:body.merged===true,
+    merged:body.merged===true,prNumber,expectedHeadSha:body.expectedHeadSha,ciIntent:body.ciIntent===true,
     mergeCommitSha:typeof body.mergeCommitSha==='string'?body.mergeCommitSha:null,
     reason:typeof body.reason==='string'?body.reason:null,
     reasons:Array.isArray(body.reasons)?body.reasons.slice(0,8).map(String):undefined,
-    runId:body.runId,
+    identity:mergeIdentity,nonce:body.nonce,ledgerRevision:body.ledgerRevision,
    })));
   }
   return NextResponse.json({error:'Unsupported phase'},{status:400});

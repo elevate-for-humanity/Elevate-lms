@@ -47,29 +47,9 @@ export function run(env = process.env, execute = execFileSync) {
     latest,
   });
   if (result.successor) {
-    const inventory = JSON.parse(
-      api([
-        `repos/${repository}/actions/workflows/${workflow}/runs?event=workflow_dispatch&branch=main&head_sha=${result.successor}&per_page=100`,
-        // Project in gh before buffering stdout: full run metadata exceeds
-        // execFileSync's buffer in repositories with a large workflow history.
-        '--jq',
-        '{workflow_runs: [.workflow_runs[] | {head_branch, event, head_sha, status}]}',
-      ]),
-    );
-    // A docs-only main update may not trigger a replacement build. Explicitly
-    // hand off once. Older queued validations must not fan out duplicate builds.
-    if (!hasPendingSuccessor(inventory, result.successor))
-      api([
-        '--method',
-        'POST',
-        `repos/${repository}/actions/workflows/${workflow}/dispatches`,
-        '-f',
-        'ref=main',
-        ...(controller ? [] : ['-f', `inputs[requested_sha]=${result.successor}`]),
-      ]);
-    console.log(
-      `Superseded release handed off to main ${result.successor}; this run will not deploy.`,
-    );
+    // The successor's exact-main CI owns its release request. A stale child
+    // must never try to replace itself or nominate a new approved commit.
+    console.log(`Superseded by main ${result.successor}; waiting for the existing CI release controller.`);
   }
   appendFileSync(env.GITHUB_OUTPUT, `ready=${result.ready}\n`);
   return result;

@@ -18,7 +18,23 @@ def respond(req,timeout=None):
  elif '/compare/' in url: data=case.get('comparison',{})
  elif '/actions/runs?' in url:
   if case.get('receipt_error'): raise urllib.error.HTTPError(url,403,'Forbidden',{},None)
-  data={'workflow_runs':case.get('runs',[])}
+  data={'workflow_runs':case.get('runs',[]),'total_count':case.get('runs_count',len(case.get('runs',[])))}
+ elif '/contents/scripts/gcp/claim-approved-release.mjs?ref=' in url:
+  source_status=case.get('source_status',404)
+  if source_status!=200: raise urllib.error.HTTPError(url,source_status,'Source Lookup',{},None)
+  data={'type':'file','path':'scripts/gcp/claim-approved-release.mjs'}
+ elif '/git/ref/tags/' in url:
+  if case.get('ref_error'): raise urllib.error.HTTPError(url,case['ref_error'],'Marker Error',{},None)
+  if case.get('ref') is None: raise urllib.error.HTTPError(url,404,'Not Found',{},None)
+  data=case['ref']
+ elif '/git/tags/' in url:
+  data=case['annotated']
+ elif '/actions/runs/' in url and '/jobs?' in url:
+  data=case['jobs_by_url'][url.split('/actions/runs/',1)[1]]
+ elif '/actions/runs/' in url:
+  run_id=url.rsplit('/',1)[1]
+  if run_id not in case.get('run_by_id',{}): raise urllib.error.HTTPError(url,404,'Not Found',{},None)
+  data=case['run_by_id'][run_id]
  elif url.endswith('/api/cron/paris-code-repair'):
   phase=json.loads(req.data)['phase']; phases.append(phase)
   if phase=='auth-diagnostic':

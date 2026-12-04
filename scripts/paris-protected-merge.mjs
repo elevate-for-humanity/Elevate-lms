@@ -77,7 +77,10 @@ async function optionalPolicy(path, token) {
   }
 }
 
+let ledgerRevision;
+const requestNonce=process.env.PARIS_MERGE_REQUEST_NONCE||'';
 async function report(phase, payload) {
+  if(phase==='merge-result'&&process.env.PARIS_MERGE_CHECK_ONLY==='true')return {};
   const token = requireEnv('PARIS_ID_TOKEN');
   const response = await fetch(`${ADMIN_URL}/api/cron/paris-code-repair`, {
     method: 'POST',
@@ -86,20 +89,30 @@ async function report(phase, payload) {
       'X-Paris-GitHub-Token': process.env.GH_TOKEN || '',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ phase, repairId: REPAIR_ID, ...payload }),
+    body: JSON.stringify({ phase, repairId: REPAIR_ID, ...payload,
+      ...(phase === 'merge-result' ? { prNumber: PR_NUMBER, expectedHeadSha: EXPECTED_HEAD_SHA, ledgerRevision, nonce: requestNonce } : {}) }),
     signal: AbortSignal.timeout(60_000),
   });
   const text = await response.text().catch(() => '');
   if (!response.ok) throw Error(`PARIS_MERGE_REPORT_REJECTED_${response.status}: ${text.slice(0, 200)}`);
-  return text ? JSON.parse(text) : {};
+  const result=text?JSON.parse(text):{};
+  if(phase==='merge-result'){
+    if(result.recorded!==true||!Number.isSafeInteger(result.ledgerRevision))throw Error('PARIS_MERGE_RECEIPT_NOT_RECORDED');
+    ledgerRevision=result.ledgerRevision;
+  }
+  return result;
 }
 
 /** The Admin authority must confirm this PR and head are the ones the durable
  * repair record validated. Workflow inputs alone are never sufficient. */
-async function authorizeMerge() {
-  const result = await report('merge-authorize', { runId: RUN_ID, prNumber: PR_NUMBER, expectedHeadSha: EXPECTED_HEAD_SHA });
+async function authorizeMerge(checkOnly) {
+  const result = await report('merge-authorize', { runId: RUN_ID, prNumber: PR_NUMBER, expectedHeadSha: EXPECTED_HEAD_SHA, nonce:requestNonce, checkOnly });
   if (result?.authorized !== true) {
     throw Error('PARIS_MERGE_NOT_AUTHORIZED: ' + (Array.isArray(result?.reasons) ? result.reasons.join('; ') : 'denied'));
+  }
+  if(!checkOnly){
+    if(!Number.isSafeInteger(result.ledgerRevision))throw Error('PARIS_MERGE_OWNER_REVISION_REQUIRED');
+    ledgerRevision=result.ledgerRevision;
   }
   return result;
 }
@@ -141,7 +154,7 @@ async function main() {
 
   // Fail closed before any GitHub read or write: the repair record is the only
   // authority for which PR may be merged.
-  await authorizeMerge();
+  await authorizeMerge(checkOnly);
 
   const pr = await ghJson(`/repos/${REPOSITORY}/pulls/${PR_NUMBER}`, { token: mergeToken });
   // Independently re-confirm the PR GitHub actually returned is the recorded one.
@@ -274,6 +287,7 @@ async function main() {
   await verifyCurrentMainAncestor(mergeToken);
   await verifyExactHeadE2E(mergeToken);
 
+  await authorizeMerge(false);
   const merged = await gh(`/repos/${REPOSITORY}/pulls/${PR_NUMBER}/merge`, {
     token: mergeToken, method: 'PUT',
     body: { sha: EXPECTED_HEAD_SHA, merge_method: 'squash', commit_title: `PARIS verified repair ${REPAIR_ID.slice(0, 8)}` },
@@ -284,7 +298,7 @@ async function main() {
     throw Error(`PARIS_MERGE_FAILED_${merged.status}: ${detail}`);
   }
   const result = await merged.json();
-  await report('merge-result', { merged: true, runId: Number.isSafeInteger(RUN_ID) ? RUN_ID : undefined, mergeCommitSha: result.sha, prNumber: PR_NUMBER });
+  await report('merge-result', { merged: true, runId: RUN_ID, mergeCommitSha: result.sha });
   // GITHUB_TOKEN merges do not emit push-triggered runs. Explicitly request
   // the real full CI at this exact new main before the existing release chain
   // dispatches Google deployments. A moved main must never validate this SHA.
@@ -292,16 +306,13 @@ async function main() {
   if (!/^[a-f0-9]{40}$/.test(result.sha ?? '') || mergedMain.object?.sha !== result.sha) {
     throw Error('PARIS_MERGE_POST_MERGE_MAIN_CHANGED');
   }
-  await report('merge-result', { merged: true, runId: Number.isSafeInteger(RUN_ID) ? RUN_ID : undefined, mergeCommitSha: result.sha, reason: 'PARIS_MERGE_MAIN_CI_REQUESTED' });
-  try {
-    await ghJson(`/repos/${REPOSITORY}/actions/workflows/ci.yml/dispatches`, {
-      token: process.env.GH_TOKEN?.trim() || mergeToken, method: 'POST',
-      body: { ref: 'main', inputs: { requested_sha: result.sha } },
-    });
-  } catch (error) {
-    await report('merge-result', { merged: true, runId: Number.isSafeInteger(RUN_ID) ? RUN_ID : undefined, mergeCommitSha: result.sha, reason: 'PARIS_MERGE_MAIN_CI_DISPATCH_FAILED' });
-    throw error;
-  }
+  // Reserve CI on the same active revision before the only POST. If a
+  // reconciler advanced instead, the callback is denied and must not dispatch.
+  await report('merge-result', { merged: true, runId: RUN_ID, mergeCommitSha: result.sha, ciIntent: true });
+  await ghJson(`/repos/${REPOSITORY}/actions/workflows/ci.yml/dispatches`, {
+    token: process.env.GH_TOKEN?.trim() || mergeToken, method: 'POST',
+    body: { ref: 'main', inputs: { requested_sha: result.sha } },
+  });
   process.stdout.write(JSON.stringify({ merged: true, mergeCommitSha: result.sha }) + '\n');
 }
 

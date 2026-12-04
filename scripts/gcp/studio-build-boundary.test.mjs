@@ -31,3 +31,27 @@ test('only the tested-image runtime rollout holds the shared lock and retains cu
   const script = readFileSync(new URL('./repair-studio-browser-cloud-run.mjs', import.meta.url), 'utf8');
   assert.ok(script.indexOf('TESTED_IMAGE_DIGEST!==digest') < script.indexOf("command(['run','deploy'"));
 });
+
+test('each Studio production or candidate entry point is pinned to the CI-approved exact commit',async()=>{
+ const {requireApprovedStudioRelease}=await import('./require-approved-studio-release.mjs');
+ const repo='elevate-for-humanity/Elevate-lms',sha='b'.repeat(40);
+ const base={GITHUB_REPOSITORY:repo,GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
+  REQUESTED_SHA:sha,GOOGLE_RELEASE_HOLD:'false',STUDIO_CANDIDATE_ONLY:'true',
+  GITHUB_WORKFLOW_REF:repo+'/.github/workflows/repair-google-studio-browser.yml@refs/heads/main'};
+ let verifies=0;
+ const verifyCI=async()=>{verifies++};
+ const controller={STUDIO_CANDIDATE_ONLY:'false',GITHUB_WORKFLOW_REF:repo+'/.github/workflows/release-approved-google-web.yml@refs/heads/main'};
+ assert.equal((await requireApprovedStudioRelease(base,{verifyCI})).candidateOnly,true);
+ assert.equal((await requireApprovedStudioRelease({...base,...controller},{verifyCI})).candidateOnly,false);
+ for(const patch of [{REQUESTED_SHA:'a'.repeat(40)},{GOOGLE_RELEASE_HOLD:'true'},
+   {STUDIO_CANDIDATE_ONLY:'false'},{...controller,STUDIO_CANDIDATE_ONLY:'true'},
+   {GITHUB_WORKFLOW_REF:repo+'/.github/workflows/release-canonical-studio-workspace.yml@refs/heads/main'}]){
+  await assert.rejects(requireApprovedStudioRelease({...base,...patch},{verifyCI}),/STUDIO_APPROVED_SOURCE_REQUIRED/);
+ }
+ assert.equal(verifies,2);
+ const legacy=readFileSync(new URL('../../.github/workflows/release-canonical-studio-workspace.yml',import.meta.url),'utf8');
+ assert.doesNotMatch(workflow,/\n  push:|\/dispatches/);
+ assert.doesNotMatch(legacy,/\n  push:|\/dispatches|\/cancel/);
+ assert.match(legacy,/requested_sha/);
+ assert.match(workflow,/node scripts\/gcp\/require-approved-studio-release.mjs\n\s+node scripts\/gcp\/repair-studio-browser-cloud-run.mjs/);
+});

@@ -36,6 +36,9 @@ test('malformed attempt history is never erased to launch a new attempt',()=>{
 });
 test('the production compare-and-swap uses the new dispatch payload and reads the prior association',()=>{
  const code=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
- assert.match(code,/select\('id,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification'\)/);
- assert.match(code,/update\(repairDispatchValues\(pending\)\)\.eq\('id',pending.id\)\.eq\('status','queued'\)\.eq\('attempt_count',pending.attempt_count\)/);
+ const queued=code.slice(code.indexOf("const queued=await db.from('paris_code_repairs')"));
+ const fields=queued.match(/\.select\('([^']+)'\)/)?.[1].split(',')??[];
+ for(const required of ['id','ledger_revision','attempt_count','source_job_id','attempt_history','workflow_run_id','candidate','goal','verification'])
+  assert.ok(fields.includes(required),'missing prior association field: '+required);
+ assert.match(queued,/update\(repairDispatchValues\(pending\)\)\.eq\('id',pending.id\)\.eq\('ledger_revision',pending.ledger_revision\)\.eq\('status','queued'\)\.eq\('attempt_count',pending.attempt_count\)/);
 });

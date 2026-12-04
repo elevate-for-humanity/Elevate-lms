@@ -28,7 +28,7 @@ it('counts only certified repairs and does not hide a stall behind legacy verifi
  const response=await GET(new NextRequest('https://admin.example/api/paris/supervision'));
  expect(response.status).toBe(200);
  expect((await response.json()).codeRepair.summary).toMatchObject({verified:0,recordedVerified:1,uncertifiedVerified:1,stalled:true});
- h.receipts.push({id:'certified',status:'verified',release_sha:'a'.repeat(40),verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-01T22:00:00Z'}});
+ h.receipts.push({id:'certified',status:'verified',release_sha:'a'.repeat(40),verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-01T22:00:00Z',acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(host=>({origin:'https://'+host+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))}});
  const second=await GET(new NextRequest('https://admin.example/api/paris/supervision'));
  expect((await second.json()).codeRepair.summary).toMatchObject({verified:1,recordedVerified:2,uncertifiedVerified:1});
 });

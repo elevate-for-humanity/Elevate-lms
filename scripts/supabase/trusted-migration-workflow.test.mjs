@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 // installation. Inspect checked-in workflow sections using built-in modules;
 // execute the actual inline verifier below rather than importing repo code.
 const workflow=readFileSync(new URL('../../.github/workflows/supabase-migrations.yml',import.meta.url),'utf8');
-const preflight=workflow.split('  verify-trusted-source:\n')[1]?.split('\n  supabase-migrations:')[0];
+const preflight=workflow.split('  verify-trusted-source:\n')[1]?.split('\n  paris-schema-qa:')[0];
 const production=workflow.split('\n  supabase-migrations:\n')[1];
 assert.ok(preflight && production,'Both trusted-source and credential-bearing jobs must exist');
 const source=preflight.split("node <<'NODE'\n")[1]?.split('\n          NODE')[0]?.replace(/^          /gm,'');
@@ -25,7 +25,7 @@ async function check({patch={},main=sha,status=200}={}){
 test('production credentials and executable source are unreachable until trusted source preflight succeeds',()=>{
  assert.doesNotMatch(preflight,/^    (?:environment|env):/m);
  assert.doesNotMatch(preflight,/\buses:|secrets\./);
- assert.match(production,/^    needs: verify-trusted-source$/m);
+ assert.match(production,/^    needs: \[verify-trusted-source, paris-schema-qa\]$/m);
  assert.match(production,/^    environment: production$/m);
  assert.match(production,/EXPECTED_MIGRATION_SHA: \$\{\{ needs\.verify-trusted-source\.outputs\.sha \}\}/);
  const checkout=production.split('      - name: Checkout exact trusted source\n')[1]?.split('\n      - name:')[0];
@@ -88,4 +88,15 @@ test('QA gate runs only trusted source after checks with existing scoped runtime
  assert.match(production,/node --test [^\n]*scripts\/supabase\/verify-reviewed-publication-qa\.test\.mjs/);
  const tests=production.split('      - name: Lint reviewed source and migration history\n')[1]?.split('\n      - name:')[0];
  assert.doesNotMatch(tests,/pnpm|npm |yarn|install/,'Standalone production checks must not install repository dependencies');
+});
+
+test('native PARIS QA applies the exact source without access to production credentials',()=>{
+ const qa=workflow.split('  paris-schema-qa:\n')[1]?.split('\n  supabase-migrations:')[0];
+ assert.ok(qa);
+ assert.match(qa,/^    needs: verify-trusted-source$/m);
+ assert.doesNotMatch(qa,/environment: production|secrets\./);
+ assert.match(qa,/ref: \$\{\{ needs\.verify-trusted-source\.outputs\.sha \}\}/);
+ assert.match(qa,/image: postgres:17-alpine/);
+ assert.match(qa,/PGHOST: 127\.0\.0\.1/);
+ assert.match(qa,/run: node scripts\/supabase\/verify-paris-schema-qa.mjs/);
 });

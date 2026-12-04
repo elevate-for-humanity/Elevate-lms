@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/host-shop-cross-shop-acceptance.yml'
       - 'scripts/gcp/production-acceptance.*'
+      - 'scripts/qa/native-web-acceptance-workflows.test.mjs'
   workflow_dispatch:
     inputs:
       deployed_sha:
@@ -16,6 +17,17 @@ on:
         type: string
       deployment_run_id:
         description: Trusted source LMS deployment workflow run ID
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      deployed_sha:
+        required: true
+        type: string
+      deployment_run_id:
+        required: true
+        type: string
+      component:
         required: true
         type: string
   workflow_run:
@@ -44,7 +56,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: node --test scripts/gcp/production-acceptance.test.mjs scripts/qa/qa-host-shop-alert-cleanup.test.mjs
+      - run: node --test scripts/gcp/production-acceptance.test.mjs scripts/qa/qa-host-shop-alert-cleanup.test.mjs scripts/qa/native-web-acceptance-workflows.test.mjs
   authenticated-cross-shop:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'workflow_dispatch') }}
     name: Authenticated cross-shop isolation (production)
@@ -81,16 +93,17 @@ jobs:
             *) echo "::error::Refusing to provision against an unexpected database"; exit 1 ;;
           esac
           test "${PLAYWRIGHT_LMS_URL}" = "https://lms.elevateforhumanity.org"
-      - name: Verify source release completed before dispatched security acceptance
+      - name: Verify exact source deployment before security acceptance
         if: ${{ github.event_name == 'workflow_dispatch' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          ACCEPTANCE_COMPONENT: lms
+          ACCEPTANCE_COMPONENT: ${{ inputs.component || 'lms' }}
           ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
           ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
         run: |
           set -euo pipefail
+          test "$ACCEPTANCE_COMPONENT" = lms
           test -n "$ACCEPTANCE_SHA"
           test -n "$ACCEPTANCE_RUN_ID"
           node scripts/gcp/production-acceptance.mjs verify
@@ -180,6 +193,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: host-shop-cross-shop-qa-failure
+          name: host-shop-cross-shop-qa-failure-${{ github.run_attempt }}
           path: qa-safe-failure/summary.txt
           retention-days: 7

@@ -35,25 +35,27 @@ jobs:
         run: |
           node --test scripts/gcp/prune-web-release-requests.test.mjs
           node scripts/gcp/prune-web-release-requests.mjs
-      - name: Verify each production service has its own automatic trigger
+      - name: Verify existing controller owns web dispatch
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          services = {
-              'admin': '.github/workflows/deploy-admin.yml',
-              'marketing': '.github/workflows/deploy-google-marketing-trigger.yml',
-              'lms': '.github/workflows/deploy-google-lms-trigger.yml',
-              'store': '.github/workflows/deploy-google-store-runtime.yml',
-              'studio': '.github/workflows/repair-google-studio-browser.yml',
-              'course': '.github/workflows/deploy-google-course-worker.yml',
-          }
-          for name, file in services.items():
-              content = Path(file).read_text()
-              if 'push:' not in content or 'workflow_dispatch:' not in content or 'main' not in content:
-                  raise SystemExit(f'{name}: automatic main trigger missing in {file}')
-              print(f'{name}: automatic main trigger verified ({file})')
+          workflows = Path('.github/workflows')
+          ci = (workflows / 'ci.yml').read_text()
+          controller = (workflows / 'release-approved-google-web.yml').read_text()
+          if 'branches: [main' not in ci or 'workflows: [CI]' not in controller or 'types: [completed]' not in controller or '\n  push:' in controller:
+              raise SystemExit('Web release controller is not bound to successful main CI completion')
+          for name in ['deploy-admin.yml', 'deploy-google-marketing-trigger.yml', 'deploy-google-lms-trigger.yml', 'deploy-google-store-runtime.yml']:
+              child = (workflows / name).read_text()
+              if '\n  push:' in child or '\n  dispatch:' in child or 'workflow_dispatch:' in child or 'workflow_call:' not in child or 'requested_sha' not in child or f'uses: ./.github/workflows/{name}' not in controller:
+                  raise SystemExit(f'{name}: expected exact-SHA reusable web service')
+          course = (workflows / 'deploy-google-course-worker.yml').read_text()
+          if 'workflow_call:' not in course or 'workflow_dispatch:' in course or '\n  push:' in course or 'uses: ./.github/workflows/deploy-google-course-worker.yml' not in controller:
+              raise SystemExit('Course Builder must be bound to the existing controller without a dispatch API')
+          studio = (workflows / 'repair-google-studio-browser.yml').read_text()
+          if '\n  push:' in studio or 'workflow_call:' not in studio or 'requested_sha:' not in studio or 'uses: ./.github/workflows/repair-google-studio-browser.yml' not in controller:
+              raise SystemExit('Studio Browser must use exact-source controller or direct candidate-only admission')
           PY
       - name: Record deployment boundaries
         run: |

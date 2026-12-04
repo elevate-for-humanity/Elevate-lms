@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCommandCenterSnapshot } from '@/lib/devstudio/os/command-center';
+import { buildCommandCenterSnapshot, countActiveStudioAgents, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
 
 function mockDb(responses: Record<string, unknown>) {
   const from = (table: string) => {
@@ -17,6 +17,8 @@ function mockDb(responses: Record<string, unknown>) {
         if (opts?.head) {
           return {
             eq: () =>
+              Promise.resolve({ count: (result as { count?: number }).count ?? 0, error: null }),
+            in: () =>
               Promise.resolve({ count: (result as { count?: number }).count ?? 0, error: null }),
           };
         }
@@ -52,6 +54,7 @@ describe('buildCommandCenterSnapshot', () => {
 
     const snapshot = await buildCommandCenterSnapshot(db, {
       health: { hasGitHub: true, supabaseUrlPresent: true, supabaseServiceKeyPresent: true },
+      activityScope: { kind: 'global' },
     });
 
     expect(snapshot.health.website).toBe(true);
@@ -60,4 +63,74 @@ describe('buildCommandCenterSnapshot', () => {
     expect(snapshot.activeAgents).toBe(1);
     expect(Array.isArray(snapshot.integrationPending)).toBe(true);
   });
+});
+
+
+it('scopes tenant admins, root actors and super admins from verified authority only', async () => {
+  const ordinary = { id: 'actor-a', effectiveRoles: ['admin'] };
+  expect(await resolveStudioAgentActivityScope(ordinary, async (actor) => {
+    expect(actor).toBe('actor-a');
+    return 'tenant-a';
+  })).toEqual({ kind: 'tenant', tenantId: 'tenant-a' });
+  expect(await resolveStudioAgentActivityScope(ordinary, async () => null))
+    .toEqual({ kind: 'actor', actorId: 'actor-a' });
+  expect(await resolveStudioAgentActivityScope({ id: 'owner', effectiveRoles: ['super_admin'] }, async () => {
+    throw Error('Super admin must not depend on tenant lookup');
+  })).toEqual({ kind: 'global' });
+  await expect(resolveStudioAgentActivityScope(ordinary, async () => {
+    throw Error('Tenant lookup is unavailable');
+  })).rejects.toThrow(/unavailable/);
+});
+
+it('counts parent agents with scoped active tasks, never cached status or duplicated task totals', async () => {
+  const base = { user_id: 'actor-a', tenant_id: 'tenant-a', status: 'running' };
+  const tasks = [
+    { ...base, agent_id: 'shared' },
+    { ...base, agent_id: 'shared', status: 'planning' },
+    { ...base, agent_id: 'other', tenant_id: 'tenant-b' },
+    { ...base, agent_id: 'historical', status: 'failed' },
+    { ...base, agent_id: 'own-root', tenant_id: null },
+    { ...base, agent_id: 'another-root', tenant_id: null, user_id: 'actor-b' },
+  ];
+  const db = {
+    from(table: string) {
+      expect(table).toBe('ai_agents');
+      return { select(columns: string, options: unknown) {
+        expect(columns).toBe('id, active_tasks:ai_tasks!ai_tasks_agent_id_fkey!inner(id)');
+        expect(options).toEqual({ count: 'exact', head: true });
+        const filters: ((row: (typeof tasks)[number]) => boolean)[] = [];
+        const chain = {
+          in(path: string, statuses: string[]) {
+            expect(path).toBe('active_tasks.status');
+            filters.push(task => statuses.includes(task.status));
+            return chain;
+          },
+          eq(path: string, id: string) {
+            expect(['active_tasks.tenant_id', 'active_tasks.user_id']).toContain(path);
+            filters.push(task => path.endsWith('.tenant_id') ? task.tenant_id === id : task.user_id === id);
+            return chain;
+          },
+          is(path: string, expected: null) {
+            expect([path, expected]).toEqual(['active_tasks.tenant_id', null]);
+            filters.push(task => task.tenant_id === null);
+            return chain;
+          },
+          then(resolve: (value: object) => void) {
+            const count = new Set(tasks.filter(task => filters.every(filter => filter(task))).map(task => task.agent_id)).size;
+            resolve({ count, error: null });
+          },
+        };
+        return chain;
+      } };
+    },
+  } as never;
+
+  expect(await countActiveStudioAgents(db, { kind: 'tenant', tenantId: 'tenant-a' })).toBe(1);
+  expect(await countActiveStudioAgents(db, { kind: 'actor', actorId: 'actor-a' })).toBe(1);
+  expect(await countActiveStudioAgents(db, { kind: 'global' })).toBe(4);
+});
+
+it('reports unavailable activity rather than a fabricated zero', async () => {
+  const db = { from: () => ({ select: () => ({ in: () => Promise.resolve({ count: null, error: { code: 'PGRST200' } }) }) }) } as never;
+  await expect(countActiveStudioAgents(db, { kind: 'global' })).rejects.toThrow('STUDIO_AGENT_ACTIVITY_UNVERIFIED');
 });

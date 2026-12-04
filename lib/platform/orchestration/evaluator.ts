@@ -16,6 +16,9 @@ export type EvaluationInput = {
   maxAttempts?: number;
   approvalRequired?: boolean;
   approvedBy?: string | null;
+  executionReceipt?: { status?: unknown; executed?: unknown };
+  requiresWrite?: boolean;
+  toolClassification?: 'read' | 'write';
 };
 
 export type EvaluationResult = {
@@ -62,6 +65,17 @@ function hasDurableToolEvidence(tool: string, result: unknown): string | null {
   if (!record) return null;
 
   if (tool === 'studio.engineering.execute') {
+    const release = asRecord(record.release);
+    if (
+      typeof record.repairId === 'string' && record.repairId.length > 0 &&
+      record.status === 'completed' && record.executed === true &&
+      typeof release?.sha === 'string' && /^[a-f0-9]{40}$/.test(release.sha) &&
+      release.verifiedLive === true && release.exactRuntimeSha === true &&
+      release.tests === 'passed' && release.deployments === 'passed' &&
+      typeof release.runtimeVerifiedAt === 'string' && Number.isFinite(Date.parse(release.runtimeVerifiedAt))
+    ) {
+      return 'Owned PARIS repair completed with passing checks and an exact live production release.';
+    }
     const branch = asRecord(record.branch);
     const pullRequest = asRecord(record.pull_request ?? record.pullRequest);
     const rawChangedFiles = record.changed_files ?? record.changedFiles;
@@ -125,6 +139,23 @@ function hasDurableToolEvidence(tool: string, result: unknown): string | null {
       : null;
   }
 
+  if (tool === 'quickbooks.status') {
+    return typeof record.connected === 'boolean'
+      ? 'QuickBooks returned the requested connection state.'
+      : null;
+  }
+
+  if (tool === 'quickbooks.syncPayroll' || tool === 'quickbooks.syncExpenses') {
+    // The current endpoints can return fetched counts without synchronizing
+    // payroll runs or persisting expenses. Counts and HTTP success are not
+    // receipts for the requested write.
+    return record.persisted === true &&
+      typeof record.syncRunId === 'string' && record.syncRunId.trim().length > 0 &&
+      typeof record.synced === 'number' && Number.isSafeInteger(record.synced) && record.synced >= 0
+      ? 'QuickBooks returned a persisted synchronization receipt.'
+      : null;
+  }
+
   if (tool === 'system.health') {
     // A platform-state read is verified when it returns a per-service snapshot.
     // An "unknown" or "degraded" overall (for example, unverifiable billing)
@@ -163,6 +194,26 @@ export function evaluateExecution(input: EvaluationInput): EvaluationResult {
       status: retryable ? 'FAIL_RETRYABLE' : 'FAIL_BLOCKING',
       reasons,
       evidence: { tool: input.tool, attempts, max_attempts: maxAttempts, error: input.error },
+    };
+  }
+
+  const executionStatus = String(input.executionReceipt?.status ?? '').toLowerCase();
+  if (['accepted', 'pending', 'queued', 'running', 'in_progress', 'awaiting_approval'].includes(executionStatus)) {
+    return {
+      status: 'REQUIRES_HUMAN_REVIEW',
+      reasons: ['The execution receipt is not terminal.'],
+      evidence: { tool: input.tool, execution_status: executionStatus },
+    };
+  }
+  if ((input.executionReceipt && (input.executionReceipt.executed === false ||
+      ['advisory', 'failed', 'blocked', 'canceled', 'cancelled'].includes(executionStatus))) ||
+      (input.requiresWrite && (input.toolClassification !== 'write' || input.executionReceipt?.executed !== true))) {
+    return {
+      status: 'FAIL_BLOCKING',
+      reasons: [input.requiresWrite
+        ? 'The requested action has no receipt from a completed registered write. A prerequisite check is not execution.'
+        : 'The task did not execute a registered operation. Advisory output is not verification.'],
+      evidence: { tool: input.tool, execution_status: executionStatus, executed: input.executionReceipt?.executed ?? null },
     };
   }
 
@@ -236,7 +287,7 @@ export function evaluateExecution(input: EvaluationInput): EvaluationResult {
       evidence: { tool: input.tool, status: reportedStatus, overall: reportedOverall },
     };
   }
-  if (['pending', 'queued', 'running', 'in_progress', 'awaiting_approval'].includes(reportedStatus)) {
+  if (['accepted', 'pending', 'queued', 'running', 'processing', 'submitted', 'in_progress', 'awaiting_approval'].includes(reportedStatus)) {
     return {
       status: 'REQUIRES_HUMAN_REVIEW',
       reasons: ['The operation has not returned terminal verification evidence.'],

@@ -145,3 +145,69 @@ describe('semantic execution failures', () => {
     expect(evaluateExecution({ tool: 'system.health', result: {overall: 'healthy', timestamp: new Date().toISOString()}}).status).toBe('PASS');
   });
 });
+
+describe('Studio execution receipt verification', () => {
+  it('does not verify polished advisory output', () => {
+    expect(evaluateExecution({
+      tool: 'advisory', result: { ok: true, message: 'I made a plan' },
+      executionReceipt: { status: 'advisory', executed: false },
+    }).status).toBe('FAIL_BLOCKING');
+  });
+
+  it('does not let an accepted dispatch verify even with plausible output', () => {
+    expect(evaluateExecution({
+      tool: 'deployments.autopilot', result: { id: 'fixture', status: 'ready' },
+      executionReceipt: { status: 'accepted', executed: true }, requiresWrite: true, toolClassification: 'write',
+    }).status).toBe('REQUIRES_HUMAN_REVIEW');
+  });
+
+  it('distinguishes successful prerequisite and requested read', () => {
+    const input = {
+      tool: 'quickbooks.status', result: { connected: true },
+      executionReceipt: { status: 'completed', executed: true }, toolClassification: 'read' as const,
+    };
+    expect(evaluateExecution({ ...input, requiresWrite: true }).status).toBe('FAIL_BLOCKING');
+    expect(evaluateExecution(input).status).toBe('PASS');
+  });
+
+  it.each(['quickbooks.syncPayroll', 'quickbooks.syncExpenses'])(
+    'does not count fetched-only records as persisted %s',
+    (tool) => {
+      expect(evaluateExecution({
+        tool, result: { ok: true, synced: 5 },
+        executionReceipt: { status: 'completed', executed: true },
+        requiresWrite: true, toolClassification: 'write',
+      }).status).toBe('FAIL_BLOCKING');
+    },
+  );
+
+  it('accepts real terminal evidence from the requested execution capability', () => {
+    const input = {
+      tool: 'deployments.autopilot', result: { deploymentId: 'fixture', status: 'ready' },
+      executionReceipt: { status: 'completed', executed: true }, requiresWrite: true,
+      toolClassification: 'write' as const,
+    };
+    expect(evaluateExecution(input).status).toBe('PASS');
+    expect(evaluateExecution({ ...input, result: { ok: true } }).status).toBe('FAIL_BLOCKING');
+  });
+
+  it('accepts a terminal certified owned repair but not its original admission receipt', () => {
+    const input = {
+      tool: 'studio.engineering.execute', requiresWrite: true, toolClassification: 'write' as const,
+      executionReceipt: { status: 'completed', executed: true },
+      result: {
+        repairId: 'fixture-repair', status: 'completed', executed: true,
+        release: { sha: 'a'.repeat(40), verifiedLive: true, exactRuntimeSha: true,
+          tests: 'passed', deployments: 'passed', runtimeVerifiedAt: '2026-12-03T18:00:00Z' },
+      },
+    };
+    expect(evaluateExecution(input).status).toBe('PASS');
+    expect(evaluateExecution({
+      ...input, result: { ...input.result, release: { ...input.result.release, exactRuntimeSha: false } },
+    }).status).toBe('FAIL_BLOCKING');
+    expect(evaluateExecution({
+      ...input, executionReceipt: { status: 'running', executed: true },
+      result: { repairId: 'fixture-repair', status: 'queued', executed: false },
+    }).status).toBe('REQUIRES_HUMAN_REVIEW');
+  });
+});

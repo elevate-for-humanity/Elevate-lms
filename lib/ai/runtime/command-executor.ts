@@ -7,6 +7,8 @@ import { logger } from '@/lib/logger';
 import { executeRegisteredAITool, type AIToolExecutionContext } from '@/lib/ai/tools/executor';
 import { getAITool, getAIToolCatalogForPrompt, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
+import { isUnregisteredInvoiceExecution, requestsOperationalWrite } from '@/lib/ai/command-intent';
+import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
 import { communicationsKnowledgeFor } from '@/lib/paris/communications-knowledge';
 
 export type AICommandExecutionContext = Omit<AIToolExecutionContext, 'agent'> & {
@@ -102,10 +104,29 @@ export async function executeAICommand(
 }
 
 async function executeCombinedCommand(command: string, context: AICommandExecutionContext): Promise<AICommandExecutionResult> {
+  if (isUnregisteredInvoiceExecution(command)) {
+    return {
+      ok: false,
+      executed: false,
+      status: 'blocked',
+      message: 'PARIS cannot execute this invoice operation: no registered invoice action is available. No invoice was changed or sent.',
+      traceId: context.correlationId ?? null,
+    };
+  }
   const plannedTool = planAIToolFromCommand(command, context.commandContext ?? {});
 
+  const tool = plannedTool ? getAITool(plannedTool.name) : null;
+  if (requestsOperationalWrite(command) && tool?.classification !== 'write') {
+    return {
+      ok: false,
+      executed: false,
+      status: 'blocked',
+      message: 'PARIS has no registered write action for this request. No work was performed.',
+      traceId: context.correlationId ?? null,
+    };
+  }
+
   if (plannedTool) {
-    const tool = getAITool(plannedTool.name);
     const executionContext: AIToolExecutionContext = {
       ...context,
       confirmationText:
@@ -158,6 +179,22 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
         payload: toolResult.payload,
         traceId: toolResult.traceId,
       };
+    }
+
+    if (toolResult.tool === 'quickbooks.syncPayroll' || toolResult.tool === 'quickbooks.syncExpenses') {
+      const verification = evaluateExecution({ tool: toolResult.tool, result: toolResult.payload });
+      if (verification.status !== 'PASS') {
+        return {
+          ok: false,
+          executed: true,
+          status: 'blocked',
+          message: 'QuickBooks returned a lookup result, not a persisted synchronization receipt.',
+          tool: toolResult.tool,
+          risk: toolResult.risk,
+          payload: toolResult.payload,
+          traceId: toolResult.traceId,
+        };
+      }
     }
 
     let message = `${context.agentLabel ?? context.agent} executed ${toolResult.tool}.`;

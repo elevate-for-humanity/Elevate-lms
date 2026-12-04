@@ -627,7 +627,19 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   if(tasks.error)throw tasks.error;
   for(const task of tasks.data??[]){
    const passed=hasCertifiedRepair(repair);
-   const result={...task.result_json,status:passed?'completed':'failed',ok:passed,payload:{...task.tool_output,status:passed?'completed':'failed',release:{sha:repair.release_sha,verifiedLive:passed},repairId:repair.id}};
+   const status=passed?'completed':'failed';
+   const result={
+     ...task.result_json,status,ok:passed,executed:passed,
+     payload:{
+       ...task.tool_output,status,executed:passed,repairId:repair.id,
+       release:{
+         sha:repair.release_sha,verifiedLive:passed,
+         exactRuntimeSha:repair.verification?.exactRuntimeSha,
+         runtimeVerifiedAt:repair.verification?.runtimeVerifiedAt,
+         tests:repair.verification?.tests,deployments:repair.verification?.deployments,
+       },
+     },
+   };
    const {data:updated,error:taskError}=await db.from('ai_tasks').update({status:passed?'completed':'failed',result_json:result,tool_output:result.payload,error_message:passed?null:repair.error_code,completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',task.id).eq('status','running').select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').maybeSingle();
    if(taskError)throw taskError;
    if(updated){const {reconcileStudioRunFromTask}=await import('@/lib/devstudio/studio-run-reconciler');await reconcileStudioRunFromTask(db,updated);}

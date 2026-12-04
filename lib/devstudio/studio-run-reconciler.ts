@@ -50,7 +50,7 @@ export function evaluateCompletedStudioTask(task: TaskState) {
   const envelope = task.result_json && typeof task.result_json === 'object'
     ? task.result_json as Record<string, unknown> : null;
   const result = task.tool_output ?? envelope?.payload ?? task.result_json;
-  return evaluateExecution({ tool: task.tool_name ?? 'advisory', result, error: task.error_message });
+  return evaluateExecution({ tool: task.tool_name ?? 'advisory', result, error: task.error_message, executionReceipt: envelope ?? undefined });
 }
 
 function evidenceForTask(task: TaskState) {

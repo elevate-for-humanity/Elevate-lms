@@ -206,3 +206,21 @@ test('Windows lint headers retain exact source priority after long warning block
   assert.equal(workflowLogSourcePaths(excerpt,lintInventory)[0],lintSource);
   assert.equal(rankSourcePaths(excerpt,lintInventory)[0],lintSource);
 });
+
+test('distinct Vitest failed suites survive repeated summary annotations and earlier incidental paths',()=>{
+ const files=['tests/unit/host-shop-content-agreement.test.tsx','tests/unit/program-holder-full-forms-acknowledgements.test.ts','tests/unit/program-holder-full-forms-signature.test.ts'];
+ const inventory=[...passing,...files].map(path=>({type:'blob',path}));
+ // Diagnostic sequence observed in CI job 144897127916: repeated suite
+ // failures, then five generic runner error annotations.
+ const log=[stamp+'previous paths '+passing.join(' '),stamp+'Error: earlier expected fixture exception',
+  ...files.flatMap((path,i)=>Array.from({length:i===1?1:2},(_,j)=>[stamp+'FAIL '+path+' > case '+j,
+    stamp+'AssertionError: expected result',...Array.from({length:10},()=>stamp+'assertion context')]).flat()),
+  ...Array.from({length:5},(_,i)=>stamp+'##[error]AssertionError: summary '+i),
+  stamp+'##[error]Process completed with exit code 1.'].join('\n');
+ const evidence=failedWorkflowLogExcerpt(log);
+ assert.deepEqual(workflowLogSourcePaths(evidence,inventory).slice(0,3),files);
+ assert.deepEqual(rankSourcePaths(evidence,inventory).slice(0,3),files);
+ assert.ok(evidence.includes('Process completed with exit code 1'));
+ assert.ok(evidence.length<=3600);
+ assert.ok(!workflowLogSourcePaths(evidence,inventory.filter(entry=>entry.path===files[0])).includes(files[1]));
+});

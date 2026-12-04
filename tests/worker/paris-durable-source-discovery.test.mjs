@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// The existing explicit native CI entrypoint must also execute these regressions.
+import './paris-tap-failure-source-priority.test.mjs';
+import './paris-compiler-failure-source-priority.test.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt} from '../../lib/devstudio/paris-source-discovery.mjs';
 import {recoverRepeatedInspection} from '../../lib/devstudio/paris-inspection-budget.mjs';
 import {budgetRepairMessages} from '../../lib/devstudio/repair-inference-budget.mjs';

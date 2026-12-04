@@ -22,6 +22,7 @@ interface PwaInstallButtonProps {
   className?: string;
   /** Show only when canInstall=true. Default: always show */
   showOnlyInstallable?: boolean;
+  standaloneIsInstallationEvidence?: boolean;
   /** Render as a different element (reserved for compatibility) */
   as?: 'button' | 'a' | 'div';
 }
@@ -31,8 +32,9 @@ export function PwaInstallButton({
   installedLabel = 'Installed',
   className = '',
   showOnlyInstallable = false,
+  standaloneIsInstallationEvidence = true,
 }: PwaInstallButtonProps) {
-  const { canInstall, isInstalled, promptInstall, platform, desktopBrowser } = usePwaInstall();
+  const { canInstall, isInstalled, promptInstall, platform, desktopBrowser } = usePwaInstall(standaloneIsInstallationEvidence);
   const [showHelp, setShowHelp] = useState(false);
   const [installing, setInstalling] = useState(false);
   const helpId = useId();

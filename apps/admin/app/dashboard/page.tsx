@@ -52,6 +52,7 @@ export default async function AdminDashboardPage() {
           <EmailAccountNotice href="/phone/email" userId={user.id} personalOnly />
         </Suspense>
         <div className="mt-3 flex flex-wrap gap-3">
+          <a href="/phone/install" target="_blank" rel="noopener noreferrer" className="rounded-lg bg-blue-700 px-4 py-3 font-bold text-white">Install Phone · (463) 240-1404</a>
           <Link href="/calendar" className="rounded-lg bg-blue-700 px-4 py-3 font-bold text-white">Calendar and Google appointments</Link>
           <Link href="/settings/notifications" className="rounded-lg border bg-white px-4 py-3 font-bold">Cellphone email alerts</Link>
         </div>

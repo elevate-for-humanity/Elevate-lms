@@ -3,7 +3,7 @@
 
 Adds exactly two handlers to the existing TLS gateway site block:
   /              -> the app download page (installed from the staged,
-                    hash-pinned index.html)
+                    hash-pinned index.html in the existing /config bind mount)
   the app surface -> reverse-proxied to the Admin app, which already serves
                     the Elevate Phone PWA. Serving it from this origin is
                     what makes Elevate Phone installable as its own
@@ -13,27 +13,39 @@ Adds exactly two handlers to the existing TLS gateway site block:
 Guarded exactly like repair-pbx-device-proxy.py: config ownership check,
 gateway container check, zero-active-calls check, byte backup, in-place
 write (the container bind-mounts this inode), caddy validate + reload,
-and HTTPS post-checks. Any refusal raises before a single byte changes.
+and HTTPS post-checks. Config or mount drift fails closed; any later failure restores the original.
 """
 import hashlib
 import http.client
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
+import tempfile
 
+GATEWAY = 'elevate-pbx-wss-proxy'
 FILE = Path('/opt/elevate-pbx/tls-proxy/Caddyfile')
-LANDING_DIR = Path('/opt/elevate-pbx/phone-app')
+CONTAINER_FILE = '/etc/caddy/Caddyfile'
+CONFIG_MOUNT = Path('/var/lib/elevate-pbx-tls/config')
+CONTAINER_CONFIG = '/config'
+LANDING_NAME = 'elevate-phone-app'
+LANDING_DIR = CONFIG_MOUNT / LANDING_NAME
 LANDING_FILE = LANDING_DIR / 'index.html'
+CONTAINER_LANDING_DIR = f'{CONTAINER_CONFIG}/{LANDING_NAME}'
+CONTAINER_LANDING_FILE = f'{CONTAINER_LANDING_DIR}/index.html'
 # sha256 of infra/pbx/phone-app/index.html in this repository. The workflow
 # stages that exact file; a different page is never installed.
 LANDING_SHA256 = '1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5'
-MARKER = '# elevate-phone-app-site v1'
-BLOCK = '''  # elevate-phone-app-site v1: standalone Elevate Phone app at this origin.
+MARKER = '# elevate-phone-app-site v2'
+LEGACY_MARKER = '# elevate-phone-app-site v1'
+SITE = 'phone.elevateforhumanity.org {'
+BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at this origin.
   @phoneAppLanding path /
   handle @phoneAppLanding {
-    root * /opt/elevate-pbx/phone-app
+    root * /config/elevate-phone-app
     rewrite * /index.html
     file_server
   }
@@ -42,23 +54,141 @@ BLOCK = '''  # elevate-phone-app-site v1: standalone Elevate Phone app at this o
     reverse_proxy https://admin.elevateforhumanity.org
   }
 '''
+LEGACY_BLOCK = BLOCK.replace(MARKER, LEGACY_MARKER).replace(
+    CONTAINER_LANDING_DIR, '/opt/elevate-pbx/phone-app')
 ANCHOR = '  respond /healthz "ok" 200'
+ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v2.original')
 
 
 def apply_block(original):
-    """Pure insertion. Returns (updated_text, changed). Raises ValueError
-    with a fixed diagnostic class on anything unreviewed."""
-    if 'phone.elevateforhumanity.org {' not in original:
+    """Make a scoped edit only in the known phone host and against exact known blocks."""
+    phone_sites = list(re.finditer(r'^' + re.escape(SITE) + r'[ \t]*$', original, re.M))
+    if len(phone_sites) != 1:
         raise ValueError('phone_app_site_block_not_found')
-    if ANCHOR not in original:
+    start = phone_sites[0].end()
+    end_match = re.search(r'^}[ \t]*$', original[start:], re.M)
+    if not end_match:
+        raise ValueError('phone_app_site_block_not_found')
+    end = start + end_match.start()
+    body = original[start:end]
+    if len(re.findall(r'^' + re.escape(ANCHOR) + r'[ \t]*$', body, re.M)) != 1:
         raise ValueError('existing_tls_routes_require_review')
-    if MARKER in original:
-        if BLOCK in original:
+    def unreviewed(excluding):
+        return '@phoneApp' in excluding or 'handle / ' in excluding or 'path /)' in excluding
+
+    if MARKER in body:
+        if (body.count(BLOCK) == 1 and body.count(MARKER) == 1
+                and LEGACY_MARKER not in body and not unreviewed(body.replace(BLOCK, '', 1))):
             return original, False
         raise ValueError('phone_app_block_requires_review')
-    if '@phoneApp' in original or 'handle / ' in original or 'path /)' in original:
+    if LEGACY_MARKER in body:
+        if (body.count(LEGACY_BLOCK) != 1 or body.count(LEGACY_MARKER) != 1
+                or unreviewed(body.replace(LEGACY_BLOCK, '', 1))):
+            raise ValueError('phone_app_block_requires_review')
+        return original[:start] + body.replace(LEGACY_BLOCK, BLOCK, 1) + original[end:], True
+    if unreviewed(body):
         raise ValueError('existing_root_route_requires_review')
-    return original.replace(ANCHOR, BLOCK + ANCHOR, 1), True
+    updated = re.sub(r'^' + re.escape(ANCHOR) + r'(?=[ \t]*$)', BLOCK + ANCHOR, body,
+                     count=1, flags=re.M)
+    return original[:start] + updated + original[end:], True
+
+
+def verify_mount_mapping(mounts, config_path=FILE, asset_mount=CONFIG_MOUNT):
+    """Verify the checked-in bind recipe against the exact running container."""
+    if not isinstance(mounts, list) or any(
+        not isinstance(item, dict) or not isinstance(item.get('Destination'), str)
+        for item in mounts
+    ):
+        raise ValueError('tls_gateway_mount_mapping_unverified')
+    for destination, source in [(CONTAINER_FILE, config_path), (CONTAINER_CONFIG, asset_mount)]:
+        found = [item for item in mounts if item['Destination'] == destination]
+        if (len(found) != 1 or found[0].get('Type') != 'bind'
+                or found[0].get('Source') != str(source)):
+            raise ValueError('tls_gateway_mount_mapping_unverified')
+    for item in mounts:
+        destination = item['Destination'].rstrip('/')
+        if destination != CONTAINER_CONFIG and (
+            destination == CONTAINER_LANDING_DIR
+            or destination.startswith(CONTAINER_LANDING_DIR + '/')
+            or CONTAINER_LANDING_DIR.startswith(destination + '/')
+        ):
+            raise ValueError('phone_app_landing_mount_shadowed')
+
+
+def trusted_path(path, kind, error):
+    """Require an absolute, non-symlink path with root-owned, unwritable ancestors."""
+    try:
+        if not path.is_absolute() or path.resolve(strict=True) != path:
+            raise ValueError(error)
+        for entry in (*path.parents, path):
+            metadata = entry.lstat()
+            predicate = stat.S_ISREG if entry == path and kind == 'file' else stat.S_ISDIR
+            if metadata.st_uid != 0 or metadata.st_mode & 0o022 or not predicate(metadata.st_mode):
+                raise ValueError(error)
+    except (OSError, RuntimeError) as exc:
+        raise ValueError(error) from exc
+
+
+def require_gateway_mounts(expected_id=None):
+    # No Env or provider data enters the receipt. Pin the real container ID
+    # so a different container reusing the familiar name cannot receive writes.
+    output = run(['docker', 'inspect', GATEWAY, '--format',
+                  '{"id":"{{.Id}}","running":{{.State.Running}},"mounts":{{json .Mounts}}}'])
+    try:
+        inspection = json.loads(output)
+    except json.JSONDecodeError as exc:
+        raise ValueError('tls_gateway_mount_mapping_unverified') from exc
+    if not isinstance(inspection, dict):
+        raise ValueError('tls_gateway_mount_mapping_unverified')
+    gateway_id = inspection.get('id')
+    if not isinstance(gateway_id, str) or not re.fullmatch(r'[a-f0-9]{64}', gateway_id):
+        raise ValueError('tls_gateway_container_identity_unverified')
+    if expected_id is not None and gateway_id != expected_id:
+        raise ValueError('tls_gateway_container_identity_changed')
+    if inspection.get('running') is not True:
+        raise ValueError('existing_tls_gateway_not_running')
+    verify_mount_mapping(inspection.get('mounts'))
+    trusted_path(CONFIG_MOUNT, 'directory', 'tls_gateway_asset_mount_ownership_unverified')
+    return gateway_id
+
+
+def require_landing_in_container(gateway_id):
+    output = run(['docker', 'exec', gateway_id, 'sha256sum', CONTAINER_LANDING_FILE])
+    expected = f'{LANDING_SHA256}  {CONTAINER_LANDING_FILE}'
+    if output.strip() != expected:
+        raise ValueError('phone_app_landing_mount_checksum_mismatch')
+
+
+def install_landing(data):
+    trusted_path(CONFIG_MOUNT, 'directory', 'tls_gateway_asset_mount_ownership_unverified')
+    LANDING_DIR.mkdir(mode=0o755, exist_ok=True)
+    trusted_path(LANDING_DIR, 'directory', 'phone_app_landing_ownership_unverified')
+    if os.path.lexists(LANDING_FILE):
+        trusted_path(LANDING_FILE, 'file', 'phone_app_landing_ownership_unverified')
+        if hashlib.sha256(LANDING_FILE.read_bytes()).hexdigest() != LANDING_SHA256:
+            raise ValueError('existing_phone_app_landing_requires_review')
+        return False
+    # Stage atomically within the existing mount, without replacing a
+    # concurrent owner's file or following a symlink.
+    with tempfile.NamedTemporaryFile(dir=LANDING_DIR) as temp:
+        temp.write(data)
+        temp.flush()
+        os.fchmod(temp.fileno(), 0o644)
+        os.fsync(temp.fileno())
+        os.link(temp.name, LANDING_FILE)
+    return True
+
+
+def prepare_backup(original):
+    ROLLBACK.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    trusted_path(ROLLBACK.parent, 'directory', 'tls_gateway_backup_ownership_unverified')
+    if not os.path.lexists(ROLLBACK):
+        fd = os.open(ROLLBACK, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as backup:
+            backup.write(original)
+    trusted_path(ROLLBACK, 'file', 'tls_gateway_backup_ownership_unverified')
+    if ROLLBACK.read_bytes() != original:
+        raise ValueError('existing_proxy_backup_requires_review')
 
 
 def run(args):
@@ -81,7 +211,7 @@ def https(method, path, body=None):
 
 def post_checks():
     status, body = https('GET', '/')
-    if status != 200 or b'Install Elevate Phone' not in body:
+    if status != 200 or hashlib.sha256(body).hexdigest() != LANDING_SHA256:
         raise ValueError('phone_app_landing_not_verified')
     status, body = https('GET', '/manifest-phone.json')
     if status != 200 or b'Elevate Phone' not in body:
@@ -94,56 +224,57 @@ def post_checks():
         raise ValueError('existing_provisioning_proxy_not_healthy')
 
 
-def deploy(staged_landing):
-    staged = Path(staged_landing)
-    digest = hashlib.sha256(staged.read_bytes()).hexdigest()
-    if digest != LANDING_SHA256:
-        raise ValueError('phone_app_landing_hash_mismatch')
-    if FILE.is_symlink() or FILE.stat().st_uid != 0 or FILE.stat().st_mode & 0o022:
-        raise ValueError('tls_gateway_config_ownership_unverified')
-    running = run(['docker', 'inspect', 'elevate-pbx-wss-proxy',
-                   '--format', '{{.State.Running}}']).strip()
-    if running != 'true':
-        raise ValueError('existing_tls_gateway_not_running')
+def check_no_active_calls():
     if not re.search(r'^0 active calls?$',
                      run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx',
                           'core show channels count']), re.M):
         raise ValueError('active_call_or_unverified_state')
-    original = FILE.read_text()
-    updated, changed = apply_block(original)
-    landing_current = (LANDING_FILE.is_file()
-                       and hashlib.sha256(LANDING_FILE.read_bytes()).hexdigest() == LANDING_SHA256)
+
+
+def deploy(staged_landing):
+    data = Path(staged_landing).read_bytes()
+    if hashlib.sha256(data).hexdigest() != LANDING_SHA256:
+        raise ValueError('phone_app_landing_hash_mismatch')
+    trusted_path(FILE, 'file', 'tls_gateway_config_ownership_unverified')
+    gateway_id = require_gateway_mounts()
+    check_no_active_calls()
+    original = FILE.read_bytes()
+    updated, changed = apply_block(original.decode('utf-8'))
     if not changed:
-        if not landing_current:
-            raise ValueError('phone_app_landing_missing_after_block')
+        trusted_path(LANDING_FILE, 'file', 'phone_app_landing_ownership_unverified')
+        require_landing_in_container(gateway_id)
         post_checks()
-        return {'result': 'PASS', 'changed': False, 'scope': 'phone_app_site_only'}
-    backup = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.original')
-    backup.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if backup.exists() and backup.read_text() != original:
-        raise ValueError('existing_proxy_backup_requires_review')
-    if not backup.exists():
-        backup.write_text(original)
-        backup.chmod(0o600)
-    LANDING_DIR.mkdir(mode=0o755, parents=True, exist_ok=True)
-    landing_tmp = LANDING_DIR / 'index.html.new'
-    landing_tmp.write_bytes(staged.read_bytes())
-    landing_tmp.chmod(0o644)
-    landing_tmp.replace(LANDING_FILE)
+        return {'result': 'PASS', 'changed': False, 'scope': 'phone_app_site_only',
+                'landing_sha256': LANDING_SHA256}
+    prepare_backup(original)
+    created = False
+    config_written = False
     try:
-        # Keep the inode: the established container bind-mounts this exact file.
-        FILE.write_text(updated)
-        run(['docker', 'exec', 'elevate-pbx-wss-proxy', 'caddy', 'validate',
-             '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
-        run(['docker', 'exec', 'elevate-pbx-wss-proxy', 'caddy', 'reload',
-             '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
+        created = install_landing(data)
+        require_landing_in_container()
+        require_gateway_mounts()
+        check_no_active_calls()
+        # Do not overwrite another release's concurrent config change. Keep
+        # the inode because the running container binds this exact file.
+        if FILE.read_bytes() != original:
+            raise ValueError('tls_gateway_config_changed_before_reload')
+        config_written = True
+        FILE.write_bytes(updated.encode('utf-8'))
+        run(['docker', 'exec', gateway_id, 'caddy', 'validate',
+             '--config', CONTAINER_FILE, '--adapter', 'caddyfile'])
+        run(['docker', 'exec', gateway_id, 'caddy', 'reload',
+             '--config', CONTAINER_FILE, '--adapter', 'caddyfile'])
         post_checks()
     except Exception:
-        FILE.write_text(original)
-        run(['docker', 'exec', 'elevate-pbx-wss-proxy', 'caddy', 'reload',
-             '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
+        if config_written:
+            FILE.write_bytes(original)
+            run(['docker', 'exec', gateway_id, 'caddy', 'reload',
+                 '--config', CONTAINER_FILE, '--adapter', 'caddyfile'])
+        if created:
+            LANDING_FILE.unlink()
         raise
-    return {'result': 'PASS', 'changed': True, 'scope': 'phone_app_site_only'}
+    return {'result': 'PASS', 'changed': True, 'scope': 'phone_app_site_only',
+            'landing_sha256': LANDING_SHA256}
 
 
 if __name__ == '__main__':

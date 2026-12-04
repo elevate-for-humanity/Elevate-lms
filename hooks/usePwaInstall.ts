@@ -36,7 +36,7 @@ export interface UsePwaInstallReturn {
   desktopBrowser: 'chrome' | 'edge' | 'safari' | 'firefox' | 'other';
 }
 
-export function usePwaInstall(): UsePwaInstallReturn {
+export function usePwaInstall(standaloneIsInstallationEvidence = true): UsePwaInstallReturn {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -66,8 +66,10 @@ export function usePwaInstall(): UsePwaInstallReturn {
     // Already installed
     setIsStandalone(window.matchMedia('(display-mode: standalone)').matches);
     setIsInstalled(
-      window.matchMedia('(display-mode: standalone)').matches ||
+      standaloneIsInstallationEvidence && (
+        window.matchMedia('(display-mode: standalone)').matches ||
         (navigator as unknown as { standalone?: boolean }).standalone === true
+      )
     );
 
     const onAppInstalled = () => {
@@ -90,7 +92,7 @@ export function usePwaInstall(): UsePwaInstallReturn {
       window.removeEventListener('appinstalled', onAppInstalled);
       unsubscribe();
     };
-  }, []);
+  }, [standaloneIsInstallationEvidence]);
 
   const promptInstall = useCallback(async (): Promise<boolean> => {
     const event = consumePwaInstallPrompt();

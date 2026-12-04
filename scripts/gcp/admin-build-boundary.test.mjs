@@ -124,3 +124,19 @@ for (const [component, filename, buildLabel] of [
       }
     },
   );
+
+test('Admin proves exact-main CI and reviewed schema before cloud work without the shared runtime lock', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/deploy-admin.yml', import.meta.url), 'utf8');
+  const admission = workflow.split('  release-admission:\n')[1].split('  build-admin:\n')[0];
+  const build = workflow.split('  build-admin:\n')[1].split('  deploy-admin:\n')[0];
+  const deploy = workflow.split('  deploy-admin:\n')[1];
+  assert.match(admission, /actions: read/);
+  assert.match(admission, /Requested Admin release differs from the checked-out commit/);
+  assert.ok(admission.indexOf('const ci = await requireExactLmsCI') >= 0);
+  assert.ok(admission.indexOf('const ci = await requireExactLmsCI') < admission.indexOf('const schema = await waitForReviewedSchemaRelease'));
+  assert.match(admission, /sha: ci\.sha/);
+  assert.doesNotMatch(admission, /google-runtime-us-central1|google-github-actions\/auth|gcloud run/);
+  assert.match(build, /needs: release-admission/);
+  assert.match(deploy, /needs: build-admin/);
+  assert.match(deploy, /activate-tested-public-revision\.mjs/);
+});

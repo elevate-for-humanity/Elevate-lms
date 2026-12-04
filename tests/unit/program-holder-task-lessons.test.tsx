@@ -73,3 +73,13 @@ it('renders one shell in the parent and retains section approval gates', () => {
     expect(source).toContain('await requireProgramHolder()');
   }
 });
+
+for (const route of ['email', 'inbox']) {
+  it(`opens the operational ${route} without a student assignment or narration`, () => {
+    mock.pathname = `/program-holder/${route}`;
+    expect(getHolderTaskLesson(mock.pathname)).toBeUndefined();
+    const { container } = render(<ProgramHolderTaskGuide />);
+    expect(container).toBeEmptyDOMElement();
+    expect(mock.play).not.toHaveBeenCalled();
+  });
+}

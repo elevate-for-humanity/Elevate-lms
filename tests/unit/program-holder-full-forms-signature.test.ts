@@ -40,13 +40,16 @@ beforeEach(() => {
   mocks.holder = { features: { full_forms_status: 'review_pending' } };
   mocks.savedHolder.mockResolvedValue({ data: { id: 'holder-id' }, error: null });
 });
-it.each(['checkbox','typed','drawn'] as const)('records %s MOU acceptance even while full contract details are pending review', async method => {
+it.each(['typed','drawn'] as const)('records %s MOU acceptance even while full contract details are pending review', async method => {
   // Program holders do not pay: there is no payment schedule for a program holder,
   // and Schedule A payment terms are completed as part of the signed agreement,
   // not a precondition to signing. A pending full-forms review must not block
   // the MOU signature.
   mocks.record.mockResolvedValue({ success: true, id: 'mou-acceptance' });
-  const result = await signAgreement({ agreementType: 'program_holder_mou', agreementVersion: '3.0-holder-id', method, typedName: 'Holder Signer' });
+  const result = await signAgreement({
+    agreementType: 'program_holder_mou', agreementVersion: '3.0-holder-id', method, typedName: 'Holder Signer',
+    ...(method === 'drawn' ? { signature: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jH1sAAAAASUVORK5CYII=' } : {}),
+  });
   expect(result).toMatchObject({ success: true, id: 'mou-acceptance' });
   expect(mocks.record).toHaveBeenCalledWith(expect.objectContaining({
     documentVersion: '3.0-holder-id', userId: 'holder-user', signatureMethod: method,
@@ -84,4 +87,13 @@ it('rejects an addendum signature for stale terms', async () => {
   mocks.holder = { features: {} };
   expect(await signAgreement({ agreementType: 'program_holder_mou', agreementVersion: 'payment-addendum-old', method: 'typed' })).toMatchObject({ success: false });
   expect(mocks.record).not.toHaveBeenCalled();
+});
+
+it.each(['checkbox', 'drawn'] as const)('rejects %s MOU acceptance without a valid signature', async method => {
+  const result = await signAgreement({
+    agreementType: 'program_holder_mou', agreementVersion: '3.0-holder-id', method, typedName: 'Holder Signer',
+  });
+  expect(result).toMatchObject({ success: false });
+  expect(mocks.record).not.toHaveBeenCalled();
+  expect(mocks.update).not.toHaveBeenCalled();
 });

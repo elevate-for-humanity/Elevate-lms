@@ -90,12 +90,18 @@ it('does not display a signing form to administrators', async () => {
 it('rechecks admin identity at submission time', async () => {
   const sign = await action();
   state.admin = true;
-  await expect(sign(form())).rejects.toThrow('owner_required');
+  await expect(sign(form())).rejects.toThrow('?error=preview');
   expect(state.insert).not.toHaveBeenCalled();
 });
-it('rejects a member without signing authority', async () => {
+it('does not display a signing form to a member without signing authority', async () => {
   state.member = false;
-  await expect((await action())(form())).rejects.toThrow('owner_required');
+  expect(await action()).toBeUndefined();
+  expect(state.insert).not.toHaveBeenCalled();
+});
+it('rechecks signing authority when an existing form is submitted', async () => {
+  const sign = await action();
+  state.member = false;
+  await expect(sign(form())).rejects.toThrow('?error=owner_required');
   expect(state.insert).not.toHaveBeenCalled();
 });
 it.each(['authority', 'agreed', 'version'])(

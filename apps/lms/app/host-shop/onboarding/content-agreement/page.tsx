@@ -19,10 +19,23 @@ const hash = () =>
   createHash('sha256')
     .update(VERSION + '\n' + TEXT)
     .digest('hex');
+async function agreementSignerStatus(ctx: Awaited<ReturnType<typeof requireCurrentHostShopPartner>>) {
+  if (ctx.isPlatformAdmin) return 'preview';
+  const { data: member, error } = await ctx.db
+    .from('partner_users')
+    .select('role')
+    .eq('partner_id', ctx.partner.id)
+    .eq('user_id', ctx.user.id)
+    .eq('status', 'active')
+    .in('role', ['owner', 'partner_admin', 'admin'])
+    .maybeSingle();
+  return error ? 'unavailable' : member ? 'authorized' : 'owner_required';
+}
 async function sign(form: FormData) {
   'use server';
   const ctx = await requireCurrentHostShopPartner({ allowPendingOnboarding: true });
-  if (ctx.isPlatformAdmin) redirect(path + '?error=owner_required');
+  const status = await agreementSignerStatus(ctx);
+  if (status !== 'authorized') redirect(path + '?error=' + status);
   const name = String(form.get('signerName') || '').trim();
   const title = String(form.get('signerTitle') || '').trim();
   if (
@@ -35,15 +48,7 @@ async function sign(form: FormData) {
     form.get('version') !== VERSION
   )
     redirect(path + '?error=signature_required');
-  const { data: member, error: memberError } = await ctx.db
-    .from('partner_users')
-    .select('role')
-    .eq('partner_id', ctx.partner.id)
-    .eq('user_id', ctx.user.id)
-    .eq('status', 'active')
-    .in('role', ['owner', 'partner_admin', 'admin'])
-    .maybeSingle();
-  if (memberError || !member) redirect(path + '?error=owner_required');
+
   const h = await headers();
   const { error } = await ctx.db.from('host_shop_content_agreements').insert({
     partner_id: ctx.partner.id,
@@ -74,6 +79,7 @@ export default async function Page({
     .eq('version', VERSION)
     .maybeSingle();
   if (error) throw new Error('HOST_SHOP_CONTENT_AGREEMENT_LOAD_FAILED');
+  const signerStatus = receipt ? null : await agreementSignerStatus(ctx);
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 text-slate-900">
       <Link href="/host-shop/dashboard/resources" className="font-bold underline">
@@ -88,11 +94,9 @@ export default async function Page({
           Read every section. The shop’s authorized signer must sign using their own account.
         </p>
       </header>
-      {params.error && (
+      {params.error === 'signature_required' && signerStatus === 'authorized' && (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          {params.error === 'owner_required'
-            ? 'An authorized shop owner or partner administrator must sign. Administrative previews cannot sign for a shop.'
-            : 'Enter your name and title, confirm your authority, and acknowledge the agreement.'}
+          Enter your name and title, confirm your authority, and acknowledge the agreement.
         </p>
       )}
       {receipt ? (
@@ -122,11 +126,21 @@ export default async function Page({
             Use your browser’s Print command to keep a copy of these terms and this receipt.
           </p>
         </section>
-      ) : ctx.isPlatformAdmin ? (
-        <p className="rounded-xl bg-amber-50 p-5">
-          Awaiting the shop’s authorized signer. This preview cannot sign or accept terms for the
-          shop.
-        </p>
+      ) : signerStatus !== 'authorized' ? (
+        <section className="rounded-xl bg-amber-50 p-5" aria-label="Signing access">
+          {signerStatus === 'preview' ? (
+            <p>This is an administrative preview. The shop’s authorized signer must sign from their own account.</p>
+          ) : signerStatus === 'unavailable' ? (
+            <p>Signing access could not be verified. Refresh this page or contact Elevate support.</p>
+          ) : (
+            <>
+              <p>This login can review the agreement but cannot sign. Sign out, then sign in with the shop owner or partner administrator account.</p>
+              <Link href="/host-shop/login" className="mt-3 inline-block font-bold underline">
+                Go to Host Shop sign-in
+              </Link>
+            </>
+          )}
+        </section>
       ) : (
         <form action={sign} className="space-y-4 rounded-2xl border border-slate-300 bg-white p-6">
           <input type="hidden" name="version" value={VERSION} />

@@ -24,12 +24,14 @@ export default async function ApprenticeHomePanel({
   programSlug,
   runtime,
   billing,
+  requiredTraining,
   supportPanels,
 }: {
   userId: string;
   programSlug: string;
   runtime: ApprenticeshipRuntimeContext;
   billing: LearnerBillingRequirement;
+  requiredTraining?: ReactNode;
   supportPanels?: ReactNode;
 }) {
   const db = await requireAdminClient();
@@ -241,6 +243,7 @@ export default async function ApprenticeHomePanel({
           </div>
         </div>
       </section>
+      {requiredTraining}
       <section
         aria-labelledby="apprentice-learning-title"
         className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"

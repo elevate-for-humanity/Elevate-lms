@@ -1,6 +1,7 @@
 import { isAuthRetryableFetchError } from '@/lib/supabase/auth-errors';
 import { NextResponse, type NextRequest } from 'next/server';
 import { sessionCookieOptions } from '@/lib/auth/session-cookie-options';
+import { studioHostRedirect } from '@/lib/pwa/studio-host';
 import { checkAdminIP } from '@/lib/api/admin-ip-guard';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { PRIVILEGED_MFA_ROLES, privilegedMfaEnforcementEnabled } from '@/lib/auth/privileged-mfa';
@@ -163,6 +164,13 @@ type PendingCookie = {
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  const studioRedirect = studioHostRedirect(req.headers.get('host') || req.nextUrl.hostname, pathname, search, req.method);
+  if (studioRedirect) {
+    const response = NextResponse.redirect(studioRedirect, 307);
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('X-Robots-Tag', 'noindex');
+    return response;
+  }
 
   // These two member pages belong to the LMS. Never send a member through Admin login.
   if ((req.method === 'GET' || req.method === 'HEAD') &&

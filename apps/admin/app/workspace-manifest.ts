@@ -25,7 +25,9 @@ export function workspaceManifest(key: keyof typeof ADMIN_WORKSPACE_PWAS) {
     name: `Elevate ${app.name}`,
     short_name: app.name,
     start_url: app.openPath,
-    scope: `${app.openPath}/`,
+    // Include the canonical slashless Studio URL as well as its subroutes.
+    // With `/studio/`, browsers treat start_url `/studio` as outside scope.
+    scope: key === 'dev-studio' ? app.openPath : `${app.openPath}/`,
     display: 'standalone',
     background_color: '#ffffff',
     theme_color: '#153052',

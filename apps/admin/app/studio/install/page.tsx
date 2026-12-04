@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // The install surface for Dev Studio lives inside the app itself: this route
 // sits under /studio, links the Dev Studio manifest (start_url /studio,
-// scope /studio/), and is covered by the Admin service worker registered at
+// scope /studio), and is covered by the Admin service worker registered at
 // scope '/' by the root layout. That pairing is what lets Chrome fire
 // beforeinstallprompt here — the static launcher at /install/dev-studio.html
 // is only an offline draft pad and is not the installable app

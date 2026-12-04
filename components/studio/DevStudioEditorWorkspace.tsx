@@ -98,9 +98,13 @@ export default function DevStudioEditorWorkspace({
       });
       const result = await response.json();
       if (!response.ok || !result.ok)
-        throw new Error(result.error || 'Repository synchronization failed');
+        throw new Error(result.message || result.error || 'Repository synchronization failed');
       if (!(await refreshFiles())) return;
-      setStatus('Container synchronized. Reopen a file to read its latest content.');
+      setStatus(
+        result.checkpoint === 'not_configured'
+          ? 'Container synchronized, but durable recovery is not configured. Reopen a file to read its latest content.'
+          : 'Container synchronized. Reopen a file to read its latest content.',
+      );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Repository synchronization failed');
     } finally {

@@ -18,7 +18,7 @@ import { pushWorkspaceRepository } from './repository-push.mjs';
 import { commandArguments } from './command-arguments.mjs';
 import { ProviderSessionStore } from './provider-session-store.mjs';
 import {WorkspaceCheckpoint} from './workspace-checkpoint.mjs';
-import {syncWorkspaceRepository} from './repository-sync.mjs';
+import {synchronizeWorkspaceWithCheckpoint,syncWorkspaceRepository} from './repository-sync.mjs';
 import {BrowserFileStore} from './browser-file-store.mjs';
 import {GcsWorkspaceObjects} from './gcs-workspace-objects.mjs';
 import {BrowserWorkspaceStore} from './browser-workspace-store.mjs';
@@ -160,9 +160,11 @@ async function ensureRepository(body = {}) {
   const repoUrl = String(body.repoUrl || process.env.STUDIO_REPOSITORY_URL || '');
   const branch = String(body.branch || process.env.STUDIO_REPOSITORY_BRANCH || 'main');
   if (!repoUrl) throw new BrowserServiceError('repository_not_configured', 503);
-  const result = await syncWorkspaceRepository({ root: workspaceRoot, repoUrl, branch });
-  await checkpointWorkspace();
-  return result;
+  return synchronizeWorkspaceWithCheckpoint({
+    checkout: () => syncWorkspaceRepository({ root: workspaceRoot, repoUrl, branch }),
+    checkpoint: checkpointWorkspace,
+    log: entry => console.error(JSON.stringify(entry)),
+  });
 }
 
 async function executeWorkspaceCommand(body, owner = 'legacy') {
@@ -1636,7 +1638,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/workspace/repository/sync' && req.method === 'POST') {
       if (!authorizedService(req)) return json(res, 401, { error: 'unauthorized' });
-      return json(res, 200, await ensureRepository(await readBody(req)));
+      const result = await ensureRepository(await readBody(req));
+      return json(res, result.status, result.payload);
     }
     if (url.pathname === '/workspace/terminal' && req.method === 'POST') {
       if (!authorizedService(req)) return json(res, 401, { error: 'unauthorized' });

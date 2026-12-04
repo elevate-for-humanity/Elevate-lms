@@ -49,3 +49,47 @@ export async function syncWorkspaceRepository({ root, repoUrl, branch = 'main' }
   const { stdout } = await run(['rev-parse', 'HEAD']);
   return { ok: true, branch, sha: stdout.trim(), changed: true };
 }
+
+/** Report checkout and durable persistence separately. Neither phase is replayed on error. */
+export async function synchronizeWorkspaceWithCheckpoint({ checkout, checkpoint, log }) {
+  let result;
+  try {
+    result = await checkout();
+    if (!result?.ok || !/^[a-f0-9]{40,64}$/.test(result.sha || '')) {
+      throw Error('repository_checkout_unverified');
+    }
+  } catch (error) {
+    const blocked = ['workspace_not_empty', 'repository_origin_mismatch'].includes(error?.message);
+    const code = blocked ? error.message : 'repository_checkout_failed';
+    log({ event: 'workspace_repository_sync_failed', stage: 'checkout', code });
+    return {
+      status: blocked ? 409 : 502,
+      payload: {
+        ok: false, stage: 'checkout', error: code, retryable: false,
+        message: blocked
+          ? 'The checkout does not match the requested repository. Existing workspace files were preserved.'
+          : 'The repository checkout was not verified. Inspect the current workspace before retrying.',
+      },
+    };
+  }
+
+  let saved;
+  try {
+    saved = await checkpoint();
+  } catch {
+    const code = 'repository_checkpoint_failed';
+    log({ event: 'workspace_repository_sync_failed', stage: 'checkpoint', code });
+    return {
+      status: 503,
+      payload: {
+        ok: false, stage: 'checkpoint', error: code, retryable: false,
+        checkoutCompleted: true, checkoutSha: result.sha,
+        message: 'Checkout completed, but its recovery checkpoint could not be saved. Inspect the workspace before attempting another sync.',
+      },
+    };
+  }
+  return {
+    status: 200,
+    payload: { ...result, checkoutCompleted: true, checkpoint: saved?.persistent ? 'saved' : 'not_configured' },
+  };
+}

@@ -148,7 +148,12 @@ export default function RealRepoWorkspace({
         signal: AbortSignal.timeout(body.operation === 'repository-sync' ? 120000 : 30000),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(
+          (body.operation === 'repository-sync' ? result.message : undefined) ||
+            result.error ||
+            `HTTP ${response.status}`,
+        );
       return result;
     };
     const read = async (sessionId: string) => {

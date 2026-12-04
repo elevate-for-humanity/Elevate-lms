@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workflowLogSourcePaths} from '../../lib/devstudio/paris-source-discovery.mjs';
+import {workflowLogSourcePaths, rankSourcePaths} from '../../lib/devstudio/paris-source-discovery.mjs';
 import {failedWorkflowLogExcerpt} from '../../lib/devstudio/paris-workflow-evidence.mjs';
 
 const passing = Array.from({length:12}, (_, i)=>'tests/unit/pass-'+i+'.test.ts');
@@ -102,4 +102,21 @@ test('only complete, unique error file properties receive priority',()=>{
     '::error file=lib/missing.ts::Absent blob'].join('\n');
   assert.deepEqual(workflowLogSourcePaths(log,inventory),passing);
   assert.deepEqual(workflowLogSourcePaths('::error file='+admin+'::Error',[]),[]);
+});
+
+test('search ranking retains explicit failure precedence over twelve shorter passing files',()=>{
+  const log = [...passing.map(path=>stamp+'PASS '+path),
+    stamp+'::error file='+admin+',line=12::Compilation failed',
+    stamp+shared+':42:3 - error TS2304: missing'].join('\n');
+  assert.deepEqual(rankSourcePaths(log,inventory).slice(0,2),[admin,shared]);
+  assert.equal(rankSourcePaths(log,inventory).length,12);
+});
+
+test('bounded workflow evidence retains failure ordering in follow-up source searches',()=>{
+  const log = [stamp+'previous paths '+passing.join(' '),
+    stamp+'::error file='+admin+',line=12::Compilation failed',
+    stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const evidence = failedWorkflowLogExcerpt(log);
+  assert.equal(rankSourcePaths(evidence,inventory,'preserve billing')[0],admin);
+  assert.ok(!rankSourcePaths(evidence,inventory.filter(entry=>entry.path!==admin)).includes(admin));
 });

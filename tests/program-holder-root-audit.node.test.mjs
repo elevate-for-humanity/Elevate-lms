@@ -51,7 +51,24 @@ test('download checks document ownership and signs the correct private bucket',a
 });
 
 test('failed acknowledgement writes never report success',async()=>{
- for(const failing of ['select','insert']){const api=load('apps/lms/app/api/program-holder/acknowledgements/route.ts',{'next/server':next,'next/headers':{headers:async()=>({get:()=>null})},'@/lib/auth/require-program-holder':{requireProgramHolder:async()=>({mode:'holder',user:{id:'owner'},profile:{full_name:'Test'},db:dbFor(({operation})=>({data:null,error:operation===failing?{message:'Unavailable'}:null}))})},'@/lib/program-holder/onboarding-complete':{checkAndSendOnboardingCompleteEmail:async()=>{throw Error('Must not send')}}});const result=await api.POST({json:async()=>({handbook:true})});assert.ok(result.status>=500);assert.equal(result.body.ok,undefined);}
+ const valid={handbook:true,handbookVersion:'v1',electronicConsent:true,typedSignature:'Test Holder'};
+ for(const failing of ['select','insert']){
+  const operations=[];
+  const api=load('apps/lms/app/api/program-holder/acknowledgements/route.ts',{'node:crypto':{createHash},'next/server':next,'next/headers':{headers:async()=>({get:()=>null})},'@/lib/auth/require-program-holder':{requireProgramHolder:async()=>({mode:'holder',user:{id:'owner'},profile:{full_name:'Test'},db:dbFor(({operation})=>{operations.push(operation);return{data:null,error:operation===failing?{message:'Unavailable'}:null}})})},'@/lib/program-holder/onboarding-complete':{checkAndSendOnboardingCompleteEmail:async()=>{throw Error('Must not send')}}});
+  const result=await api.POST({json:async()=>valid});
+  assert.equal(result.status,failing==='insert'?500:503);
+  assert.equal(result.body.ok,undefined);
+  assert.deepEqual(operations,failing==='insert'?['insert']:['insert','select']);
+ }
+});
+
+test('invalid handbook signatures are rejected before acknowledgement writes',async()=>{
+ for(const invalid of [{typedSignature:'A\u0000B'},{typedSignature:'A\u001fB'},{typedSignature:'A\u007fB'},{electronicConsent:false},{handbookVersion:'obsolete'}]){
+  const api=load('apps/lms/app/api/program-holder/acknowledgements/route.ts',{'node:crypto':{createHash},'next/server':next,'next/headers':{headers:async()=>({get:()=>null})},'@/lib/auth/require-program-holder':{requireProgramHolder:async()=>({mode:'holder',user:{id:'owner'},db:dbFor(()=>{throw Error('Must not access database')})})}});
+  const result=await api.POST({json:async()=>({handbook:true,handbookVersion:'v1',electronicConsent:true,typedSignature:'Test Holder',...invalid})});
+  assert.equal(result.status,400);
+  assert.equal(result.body.ok,undefined);
+ }
 });
 
 test('document, acknowledgement, alert, closeout and progress forms recover from network failure',async()=>{

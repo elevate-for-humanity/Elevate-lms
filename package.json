@@ -90,7 +90,7 @@
     "cors": "^2.8.6",
     "cross-env": "^10.1.0",
     "docx": "9.5.1",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "edge-tts": "^1.0.1",
     "express": "5.2.1",
     "express-rate-limit": "^8.4.1",

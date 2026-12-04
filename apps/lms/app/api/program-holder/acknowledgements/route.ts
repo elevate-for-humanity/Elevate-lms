@@ -12,9 +12,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403 });
   const body = await request.json().catch(() => ({}));
   if (body?.handbook === true) {
-    const fullName = typeof body.typedSignature === 'string' ? body.typedSignature.trim() : '';
+    const fullName: string = typeof body.typedSignature === 'string' ? body.typedSignature.trim() : '';
     if (body.handbookVersion !== 'v1' || body.electronicConsent !== true ||
-        fullName.length < 2 || fullName.length > 160 || /[\u0000-\u001f\u007f]/.test(fullName)) {
+        fullName.length < 2 || fullName.length > 160 || Array.from(fullName).some((character) => {
+          const code = character.charCodeAt(0);
+          return code <= 31 || code === 127;
+        })) {
       return NextResponse.json({ error: 'Open the Handbook, type your full legal name, and check the electronic consent box.' }, { status: 400 });
     }
     const requestHeaders = await headers();

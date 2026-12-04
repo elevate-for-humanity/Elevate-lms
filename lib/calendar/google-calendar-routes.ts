@@ -12,7 +12,15 @@ function returnPath(value: string | null) { return typeof value === 'string' && 
 
 export async function googleCalendarConnect(request: NextRequest) {
   const account = await user();
-  if (!account) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
+  if (!account) {
+    const login = new URL('/login', request.nextUrl.origin);
+    const target = returnPath(request.nextUrl.searchParams.get('returnTo'));
+    // Reopen the portal page after sign-in. The user starts a new OAuth grant there.
+    login.searchParams.set('redirect', target);
+    const response = NextResponse.redirect(login);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   try {
     const client = await calendarOAuth(request.nextUrl.origin);
     const nonce = randomBytes(32).toString('base64url');

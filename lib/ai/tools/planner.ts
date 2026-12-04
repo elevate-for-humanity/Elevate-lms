@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { getAITool } from './registry';
-import { isReadOnlyRequest, isRepositoryRevisionInspection } from '../command-intent';
+import { isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, quickBooksCommandIntent } from '../command-intent';
 // OpenHands has been removed: engineering execution always routes to the
 // owned internal engine (studio.engineering.execute). Naming OpenHands in
 // a command cannot select it — there is no OpenHands execution path.
@@ -128,6 +128,8 @@ export function planAIToolFromCommand(
   command: string,
   context: Record<string, unknown> = {},
 ): PlannedAITool | null {
+  // Even saved tasks may have the old QuickBooks status tool pinned.
+  if (isUnregisteredInvoiceExecution(command)) return null;
   const tool = matchAITool(command, context);
   if (tool && isReadOnlyRequest(command) && getAITool(tool.name)?.classification === 'write') return null;
   return tool;
@@ -248,31 +250,18 @@ function matchAITool(command: string, context: Record<string, unknown>): Planned
       input: { ...asAIRecord(context.toolInput), task: command },
     };
   }
-  if (/\bquickbooks\b/.test(lower)) {
-    if (/\b(sync|import|refresh)\b/.test(lower) && /\b(payroll|employees?)\b/.test(lower)) {
-      return {
-        name: 'quickbooks.syncPayroll',
-        input: { ...asAIRecord(context.toolInput), action: 'sync_payroll' },
-      };
-    }
-    if (
-      /\b(sync|import|refresh)\b/.test(lower) &&
-      /\b(expenses?|purchases?|transactions?)\b/.test(lower)
-    ) {
-      return {
-        name: 'quickbooks.syncExpenses',
-        input: { ...asAIRecord(context.toolInput), action: 'sync_expenses' },
-      };
-    }
-    if (
-      /\b(connect|reconnect|authorize|authorization|oauth|auth url|authorization link)\b/.test(
-        lower,
-      )
-    ) {
+  switch (quickBooksCommandIntent(instruction)) {
+    case 'syncPayroll':
+      return { name: 'quickbooks.syncPayroll', input: { ...asAIRecord(context.toolInput), action: 'sync_payroll' } };
+    case 'syncExpenses':
+      return { name: 'quickbooks.syncExpenses', input: { ...asAIRecord(context.toolInput), action: 'sync_expenses' } };
+    case 'authorize':
       return { name: 'quickbooks.authorization', input: {} };
-    }
-    return { name: 'quickbooks.status', input: {} };
+    case 'status':
+      return { name: 'quickbooks.status', input: {} };
   }
+
+  if (/\bquickbooks\b/.test(lower)) return null;
 
   const personAtElevate = command.match(
     /\bwho is\s+(.+?)\s+(?:at|with)\s+elevate(?:\s+for\s+humanity)?\b/i,

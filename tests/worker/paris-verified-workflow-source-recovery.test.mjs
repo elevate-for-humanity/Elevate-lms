@@ -31,3 +31,18 @@ test('spent exact paths and assertion suites do not override normal recovery con
   assert.deepEqual(recoverRepeatedInspection([...history,'read:'+source],action,[marker([source,suite])],discovered,task),{type:'read',path:fuzzy});
   assert.equal(recoverRepeatedInspection(history,action,[marker([suite])],[suite],task),null);
 });
+
+test('later search inventory cannot reorder verified workflow failure paths',()=>{
+  const second='lib/typecheck/secondary.ts';
+  const receipt=marker([source,second]);
+  const refreshed=rememberSourcePaths([source,second],[second,fuzzy]);
+  assert.deepEqual(refreshed,[second,fuzzy,source]);
+  assert.deepEqual(recoverRepeatedInspection(history,action,[receipt],refreshed,task),{type:'read',path:source});
+});
+test('ordered recovery skips spent or ineligible diagnostic paths',()=>{
+  const second='lib/typecheck/secondary.ts';
+  const third='lib/typecheck/tertiary.ts';
+  const receipt=marker([suite,source,second,third]);
+  const refreshed=rememberSourcePaths([source,second,third,suite],[third,fuzzy]);
+  assert.deepEqual(recoverRepeatedInspection([...history,'read:'+source],action,[receipt],refreshed,task),{type:'read',path:second});
+});

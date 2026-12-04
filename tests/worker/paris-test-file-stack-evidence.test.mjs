@@ -24,3 +24,22 @@ test('additional test failure context is redacted and bounded', () => {
   assert.doesNotMatch(evidence,/fixture-token|fixture-bearer/);
   assert.ok(evidence.length<=3600);
 });
+
+test('explicit failed suite paths outrank incidental passing-suite references in bounded discovery', () => {
+  const passing = Array.from({length:12}, (_, i) => 'tests/unit/passing-' + i + '.test.ts');
+  const second = 'tests/unit/another-failure.test.ts';
+  const log = [...passing.map(path => stamp + '  ✓ ' + path),
+    stamp + '  FAIL  ' + suite + ' > fails validation',
+    stamp + '  FAIL  ' + second + ' > fails publication',
+    stamp + '    at validate (' + source + ':42:7)'].join('\n');
+  const inventory = [...passing, suite, second, source].map(path => ({type:'blob',path}));
+  assert.deepEqual(workflowLogSourcePaths(log, inventory).slice(0,2), [suite,second]);
+  assert.equal(workflowLogSourcePaths(log, inventory).length,12);
+  assert.deepEqual(workflowLogSourcePaths(log, tree), [suite,source]);
+});
+
+test('failed summary hints still reject traversal and non-repository paths', () => {
+  const log = [stamp + 'FAIL /tmp/' + suite, stamp + 'FAIL ../' + suite,
+    stamp + 'FAIL tests/unit/missing.test.ts', stamp + 'at ' + source + ':42:7'].join('\n');
+  assert.deepEqual(workflowLogSourcePaths(log,tree),[source]);
+});

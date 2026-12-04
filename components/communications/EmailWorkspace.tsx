@@ -23,7 +23,8 @@ import {
   X,
 } from 'lucide-react';
 
-import { appendEmailDictation, createBrowserSpeechRecognition, type BrowserSpeechRecognition } from '@/lib/browser/speech-recognition';
+import { appendEmailDictation, createBrowserSpeechRecognition, finalEmailSpeechPhrases,
+  emailDictationError, type BrowserSpeechRecognition } from '@/lib/browser/speech-recognition';
 import { MAIL_VIEWS } from '@/lib/email/mail-management';
 
 type Mailbox = {
@@ -163,46 +164,79 @@ export function EmailWorkspace({
   const [dictationField, setDictationField] = useState<'subject' | 'body'>('body');
   const [speechError, setSpeechError] = useState('');
   const speechRef = useRef<BrowserSpeechRecognition | null>(null);
-  useEffect(() => () => speechRef.current?.stop(), []);
   const composeOpen = compose !== null;
+
+  const discardDictation = useCallback(() => {
+    const recognition = speechRef.current;
+    speechRef.current = null;
+    if (!recognition) return;
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    try { recognition.stop(); } catch { /* Already stopped. */ }
+  }, []);
+
+  useEffect(() => () => discardDictation(), [discardDictation]);
   useEffect(() => {
     if (!composeOpen || sending) {
-      const recognition = speechRef.current;
-      speechRef.current = null;
-      recognition?.stop();
+      discardDictation();
       setListening(false);
+      setSpeechError('');
     }
-  }, [composeOpen, sending]);
+  }, [composeOpen, sending, discardDictation]);
+
   function toggleDictation() {
-    if (listening) { speechRef.current?.stop(); setListening(false); return; }
-    const recognition = createBrowserSpeechRecognition();
-    if (!recognition) { setSpeechError('Voice dictation is unavailable in this browser.'); return; }
-    setSpeechError('');
-    recognition.lang = 'en-US';
-    recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.onresult = (event) => {
-      if (speechRef.current !== recognition) return;
-      const phrases: string[] = [];
-      for (let i = event.resultIndex ?? 0; i < event.results.length; i++) {
-        if (event.results[i].isFinal) phrases.push(event.results[i][0].transcript);
+    const current = speechRef.current;
+    if (current) {
+      // Keep handlers until end so the last phrase is not lost on manual stop.
+      try { current.stop(); } catch {
+        discardDictation();
+        setListening(false);
       }
-      if (!phrases.length) return;
-      setCompose((previous) => {
-        if (!previous) return previous;
-        return {
+      return;
+    }
+    setSpeechError('');
+    if (!composeOpen || sending) return;
+    try {
+      const recognition = createBrowserSpeechRecognition();
+      if (!recognition) {
+        setSpeechError(emailDictationError('unsupported'));
+        return;
+      }
+      const target = dictationField;
+      const acceptedFinals = new Set<number>();
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onresult = (event) => {
+        if (speechRef.current !== recognition) return;
+        const phrases = finalEmailSpeechPhrases(event, acceptedFinals);
+        if (!phrases.length) return;
+        setCompose((previous) => previous ? {
           ...previous,
-          [dictationField]: appendEmailDictation(previous[dictationField], phrases, dictationField),
-        };
-      });
-    };
-    recognition.onerror = (event) => {
-      setSpeechError(event.error === 'not-allowed' ? 'Microphone permission denied.' : 'Dictation stopped. Try again.');
+          [target]: appendEmailDictation(previous[target], phrases, target),
+        } : previous);
+      };
+      recognition.onerror = (event) => {
+        if (speechRef.current !== recognition) return;
+        discardDictation();
+        setListening(false);
+        if (event.error !== 'aborted') setSpeechError(emailDictationError(event.error));
+      };
+      recognition.onend = () => {
+        if (speechRef.current !== recognition) return;
+        speechRef.current = null;
+        setListening(false);
+      };
+      // Some browsers deliver early events during start().
+      speechRef.current = recognition;
+      setListening(true);
+      recognition.start();
+    } catch {
+      discardDictation();
       setListening(false);
-    };
-    recognition.onend = () => setListening(false);
-    try { recognition.start(); speechRef.current = recognition; setListening(true); }
-    catch { setSpeechError('Unable to start microphone.'); }
+      setSpeechError(emailDictationError('start-failed'));
+    }
   }
   const [filterEditor, setFilterEditor] = useState(false);
   const [filter, setFilter] = useState({
@@ -1435,7 +1469,11 @@ export function EmailWorkspace({
                 {listening ? 'Stop dictation' : 'Start dictation'}
               </button>
               {speechError && <p role="alert" className="text-sm text-red-700">{speechError}</p>}
-              <p className="text-xs text-slate-600">Pause before and after saying “command new line” or “command new paragraph.” Review your draft and recipients before sending.</p>
+              <p className="text-xs text-slate-600">
+                Speak a phrase, then tap Start dictation again for the next phrase. For a new line or paragraph,
+                say “command new line” or “command new paragraph” on its own. You can also use the microphone on your device keyboard.
+                Dictation only fills the draft; review it before sending.
+              </p>
               <label className="block text-sm font-black text-slate-800">
                 Message
                 <textarea

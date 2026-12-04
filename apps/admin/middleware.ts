@@ -172,6 +172,15 @@ export async function middleware(req: NextRequest) {
     return response;
   }
 
+  // These two member pages belong to the LMS. Never send a member through Admin login.
+  if ((req.method === 'GET' || req.method === 'HEAD') &&
+      (pathname === '/program-holder/dashboard' || pathname === '/program-holder/meetings')) {
+    const destination = new URL(pathname, 'https://lms.elevateforhumanity.org');
+    const response = NextResponse.redirect(destination, 307);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+
   // Admin is private: never advertise the public marketing sitemap here.
   if (pathname === '/robots.txt') return new NextResponse('User-agent: *\nDisallow: /\n', {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' },

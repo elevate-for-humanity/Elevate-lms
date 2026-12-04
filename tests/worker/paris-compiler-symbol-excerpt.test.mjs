@@ -117,3 +117,22 @@ test('actual TS2724 diagnostic survives the independent CPU prompt reduction', (
   assert.ok(JSON.parse(messages[1].content).observations.join('\n').includes(block));
   assert.equal(JSON.parse(messages[1].content).task, task);
 });
+
+test('actual TS2614 default-export suggestion preserves the missing named import', () => {
+  const block = 'import { resolveEnrollment } from "./enrollment";';
+  const source = 'const resolveEnrollmentSuffix = 1;\n' + prefix + '\n' + block + '\n' + suffix;
+  const task = "route.ts(1,10): error TS2614: Module '\"./enrollment\"' has no exported member 'resolveEnrollment'. Did you mean to use 'import resolveEnrollment from \"./enrollment\"' instead?";
+  const excerpt = focusedSourceExcerpt(source, task);
+  assert.ok(excerpt.includes(block));
+  assert.ok(excerpt.length <= 16000);
+});
+test('actual TS2614 diagnostic retains the source in the CPU prompt', () => {
+  const block = 'import { resolveEnrollment } from "./enrollment";';
+  const source = prefix + '\n' + block + '\n' + suffix;
+  const task = "error TS2614: Module '\"./enrollment\"' has no exported member 'resolveEnrollment'. Did you mean to use 'import resolveEnrollment from \"./enrollment\"' instead?";
+  const input = {task, observations: ['READ lib/enrollment/route.ts:\n' + source]};
+  const messages = budgetRepairMessages([{role:'system',content:'rule '.repeat(300)},
+    {role:'user',content:JSON.stringify(input)}], 8192, 768, 'cpu');
+  assert.ok(JSON.parse(messages[1].content).observations.join('\n').includes(block));
+  assert.equal(JSON.parse(messages[1].content).task, task);
+});

@@ -6,6 +6,7 @@ import type { CreateTaskInput, TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
+import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
 import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
 
@@ -139,7 +140,10 @@ export async function createAiTask(
   const riskTags = Array.from(
     new Set([...detectRiskTags(command), ...(tool?.approvalRequired ? [`tool:${tool.name}`] : [])]),
   );
-  const needsApproval = requiresApproval(command) || Boolean(tool?.approvalRequired);
+  // No approval can enable an unsupported invoice action. Run the canonical
+  // executor to record its blocked outcome instead of offering a false approval.
+  const needsApproval = !isUnregisteredInvoiceExecution(command) &&
+    (requiresApproval(command) || Boolean(tool?.approvalRequired));
   const traceId = input.traceId ?? newTraceId();
 
   let agent: {

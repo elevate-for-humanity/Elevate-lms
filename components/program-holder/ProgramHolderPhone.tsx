@@ -44,6 +44,7 @@ import { ProgramHolderPhoneIntroduction } from '@/components/program-holder/Prog
 import { TextWorkspace } from '@/components/communications/TextWorkspace';
 import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
 import { phonePresenceDisplay } from '@/lib/phone/presence-display';
+import { phonePushRegistration } from '@/lib/phone/push-registration';
 import { claimPhoneContext, type PhoneContextLeadership } from '@/lib/phone/context-lock';
 import {
   desktopAutoRingEnabled,
@@ -301,12 +302,12 @@ export function ProgramHolderPhone({
   useEffect(() => {
     void load();
     if ('serviceWorker' in navigator && 'Notification' in window) {
-      void navigator.serviceWorker.ready.then(async (registration) => {
+      void phonePushRegistration().then(async (registration) => {
         const push = getPushNotificationClient();
         await push.init(registration);
         const state = await push.getPermissionState();
         setNotificationsEnabled(state.isSubscribed && state.permission === 'granted');
-      });
+      }).catch(() => setNotificationsEnabled(false));
     }
     return () => {
       loadRequestRef.current += 1;
@@ -798,7 +799,7 @@ export function ProgramHolderPhone({
     if (data?.readOnly) return;
     setError('');
     try {
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await phonePushRegistration();
       const push = getPushNotificationClient();
       await push.init(registration);
       await push.subscribe();

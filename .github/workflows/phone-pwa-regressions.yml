@@ -1,0 +1,24 @@
+name: Phone PWA regression checks
+on:
+  pull_request:
+    paths:
+      - 'public/sw-phone.js'
+      - 'apps/admin/public/sw-phone.js'
+      - 'lib/phone/push-registration.ts'
+      - 'components/program-holder/ProgramHolderPhone.tsx'
+      - 'tests/worker/phone-wake-notification.test.mjs'
+      - 'tests/unit/phone-push-registration.test.ts'
+      - '.github/workflows/phone-pwa-regressions.yml'
+permissions:
+  contents: read
+jobs:
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/sw-phone.js
+      - run: node --check apps/admin/public/sw-phone.js
+      - run: node --test tests/worker/phone-wake-notification.test.mjs

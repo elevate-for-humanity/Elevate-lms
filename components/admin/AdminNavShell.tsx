@@ -21,7 +21,7 @@ interface AdminNavShellProps {
 export function AdminNavShell({ navSections }: AdminNavShellProps) {
   const [userName, setUserName] = useState('Admin');
   const [notifs, setNotifs] = useState<AdminNavNotif[]>([]);
-  const [headerStatus, setHeaderStatus] = useState<'loading' | 'ok' | 'degraded' | 'unavailable'>(
+  const [headerStatus, setHeaderStatus] = useState<'loading' | 'ok' | 'degraded' | 'unavailable' | 'sign-in-required'>(
     'loading',
   );
   const [headerRetry, setHeaderRetry] = useState(0);
@@ -33,11 +33,15 @@ export function AdminNavShell({ navSections }: AdminNavShellProps) {
     let cancelled = false;
     setHeaderStatus('loading');
     fetch('/api/admin/header-data', { credentials: 'same-origin' })
-      .then((r) => {
+      .then(async (r) => {
+        if (cancelled) return;
+        if (r.status === 401 || (r.redirected && new URL(r.url).pathname === '/login')) {
+          setNotifs([]);
+          setHeaderStatus('sign-in-required');
+          return;
+        }
         if (!r.ok) throw new Error('Header data unavailable');
-        return r.json();
-      })
-      .then((data) => {
+        const data = await r.json();
         if (cancelled) return;
         if (!data || !Array.isArray(data.notifs)) throw new Error('Header data invalid');
         setUserName(data.userName ?? 'Admin');
@@ -79,6 +83,12 @@ export function AdminNavShell({ navSections }: AdminNavShellProps) {
   return (
     <>
       <AdminNav userName={userName} notifs={notifs} navSections={resolvedNavSections} />
+      {headerStatus === 'sign-in-required' && (
+        <div role="status" className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <span>Sign in again to load your Admin notifications.</span>
+          <a href="/login?redirect=%2Fdashboard" className="min-h-11 rounded-md px-3 py-2 font-semibold underline">Sign in to Admin</a>
+        </div>
+      )}
       {(headerStatus === 'degraded' || headerStatus === 'unavailable') && (
         <div
           role="status"

@@ -27,10 +27,12 @@ test('Google speech authentication executes only through the permitted dispatch 
  assert.ok(!relay.steps.some(s=>s.uses?.includes('google-github-actions/auth')));
 });
 
-test('the speech probe validates only against the owned operator mailbox, not menu digit zero',()=>{
+test('the speech probe validates only against the assigned operator mailbox 0, not raw keypad input',()=>{
  const workflow=load(readFileSync('.github/workflows/verify-owned-voicemail-speech.yml','utf8'));
  const probe=workflow.jobs.verify.steps.find(s=>s.name==='Prove live speech without storing calls or sending messages').run;
- assert.match(probe,/const ownedOperatorExtension='100'/);
+ assert.match(probe,/const ownedOperatorExtension='0';/);
+ assert.doesNotMatch(probe,/const ownedOperatorExtension='100'/);
+ assert.match(probe,/Keypad 0 routes to the assigned operator extension; it is not a mailbox\./);
  assert.ok(probe.includes('extension:ownedOperatorExtension'));
  assert.ok(!probe.includes("extension:'0'"));
  assert.ok(probe.includes('validateOnly:true'));

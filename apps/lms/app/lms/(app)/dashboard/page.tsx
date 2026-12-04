@@ -691,12 +691,19 @@ export default async function StudentDashboard() {
           </section>
         )}
 
+        {hasHvacEnrollment ? <HvacStartHere studyCode={qwikStudyCode} /> : null}
         <AssignedLearningMaterials error={workbookLoadError} workbooks={workbooks.map(book => ({
           id: book.id, title: book.title, href: `/workbooks/${book.slug}`,
         }))} />
-        {hasHvacEnrollment ? <HvacStartHere studyCode={qwikStudyCode} /> : null}
         {bookkeeping ? <BookkeepingStudyGuide /> : null}
-        <LessonWorkSavingGuide />
+        {hasHvacEnrollment ? (
+          <details className="rounded-2xl border border-slate-200 bg-white p-4">
+            <summary className="min-h-11 cursor-pointer font-bold text-slate-950">
+              More lesson and workbook help
+            </summary>
+            <LessonWorkSavingGuide />
+          </details>
+        ) : <LessonWorkSavingGuide />}
         <section
           className="rounded-2xl border border-slate-200 bg-white p-5"
           aria-label="Documents and agreements"

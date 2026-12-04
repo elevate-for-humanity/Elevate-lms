@@ -41,3 +41,37 @@ test('compiler priority does not authorize absent blobs, traversal, or unrelated
   assert.deepEqual(workflowLogSourcePaths(log,inventory),[passing[0],shared]);
   assert.deepEqual(workflowLogSourcePaths(log,[]),[]);
 });
+
+const lintSource = 'apps/lms/app/api/program-holder/acknowledgements/route.ts';
+const lintInventory = [...inventory,{type:'blob',path:lintSource}];
+const lintHeader = '2026-12-04T01:58:11.0060553Z /home/runner/work/Elevate-lms/Elevate-lms/'+lintSource;
+const lintError = '2026-12-04T01:58:11.0082210Z ##[error]  17:57  error  Unexpected control character(s) in regular expression: \\x00, \\x1f  no-control-regex';
+
+test('ESLint file block from required CI survives the twelve-path cap',()=>{
+  const log = [...passing.map(path=>stamp+'PASS '+path),lintHeader,lintError].join('\n');
+  assert.equal(workflowLogSourcePaths(log,lintInventory)[0],lintSource);
+  assert.equal(workflowLogSourcePaths(log,lintInventory).length,12);
+});
+
+test('bounded ESLint workflow evidence keeps the failing file ahead of incidental paths',()=>{
+  const log = [stamp+'previous paths '+passing.join(' '),lintHeader,lintError,
+    stamp+'✖ 1 problem (1 error, 0 warnings)',stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt = failedWorkflowLogExcerpt(log);
+  assert.equal(workflowLogSourcePaths(excerpt,lintInventory)[0],lintSource);
+});
+
+test('ESLint errors following warnings retain their file block; warning-only blocks do not',()=>{
+  const log = [...passing.map(path=>stamp+'PASS '+path),stamp+admin,
+    stamp+'  1:1  warning  unused variable  no-unused-vars',stamp+lintSource,
+    stamp+'  1:1  warning  unused variable  no-unused-vars',lintError].join('\n');
+  assert.equal(workflowLogSourcePaths(log,lintInventory)[0],lintSource);
+  assert.ok(!workflowLogSourcePaths(log,lintInventory).includes(admin));
+});
+
+test('ESLint priority cannot cross block boundaries or authorize unrelated paths',()=>{
+  const log = [...passing.map(path=>stamp+'PASS '+path),stamp+lintSource,stamp+'',lintError,
+    stamp+'/tmp/'+admin,lintError,stamp+'../'+shared,lintError,
+    stamp+'lib/absent.ts',lintError].join('\n');
+  assert.deepEqual(workflowLogSourcePaths(log,lintInventory),passing);
+  assert.deepEqual(workflowLogSourcePaths(lintHeader+'\n'+lintError,[]),[]);
+});

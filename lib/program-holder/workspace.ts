@@ -13,6 +13,8 @@ import { hasActiveProgramEnrollment, learnerProgramKey } from './enrollment-iden
 import { holderCredentialStatus, holderTrainingRecord } from './student-training';
 import { studentContactProjection } from './contact-privacy';
 import { isIsolatedQaProgramHolderRosterContext, isLearnerRosterProfile } from './roster-eligibility';
+import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
+import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
 import { calculateDistanceMiles, geocodeAddress, isGeocodingResult } from '@/lib/geo/geocode';
 
@@ -593,7 +595,26 @@ async function buildProgramHolderWorkspace(
           .in('program_id', teachingProgramIds).order('title')
       : { data: [], error: null };
     if (teachingBooks.error) throw new Error('Teaching workbooks could not be loaded.');
-    learningMaterials.workbooks = (teachingBooks.data ?? []).map(row => ({ id: row.id, title: row.title, href: `/workbooks/${row.slug}` }));
+    const books = teachingBooks.data ?? [];
+    // The workbook itself also requires a current license for this exact
+    // assignment. Show the next action rather than advertising a dead link.
+    const hvacLicense = books.some(row => row.slug === HVAC_WORKBOOK_SLUG)
+      ? await getInstructorCurriculumLicenseStatus(db, profile.id, { courseId: HVAC_COURSE_ID })
+      : null;
+    learningMaterials.workbooks = books.map(row => {
+      const material = { id: row.id, title: row.title, href: `/workbooks/${row.slug}` };
+      if (row.slug !== HVAC_WORKBOOK_SLUG || hvacLicense?.authorized) return material;
+      if (hvacLicense && ['unsigned', 'no_license', 'revoked'].includes(hvacLicense.reason)) {
+        return {
+          ...material, locked: true,
+          accessNotice: 'The workbook unlocks after you sign the approved HVAC curriculum agreement and your instructor license is active. The signing link appears on your dashboard when the agreement is available.',
+        };
+      }
+      return {
+        ...material, locked: true,
+        accessNotice: 'Workbook access could not be verified for this teaching assignment. Contact Elevate support.',
+      };
+    });
   } catch {
     logger.error('PROGRAM_HOLDER_LEARNING_MATERIALS_UNAVAILABLE');
     learningMaterials.error = 'Learning material links could not be loaded. Open My Courses or Workbooks to retry.';

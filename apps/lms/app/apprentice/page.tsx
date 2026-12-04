@@ -1,5 +1,6 @@
 import { apprenticeDocumentChecklist } from '@/lib/apprenticeship/document-checklist';
 import ApprenticeHomePanel from '@/components/apprenticeship/ApprenticeHomePanel';
+import { GrantFundedChecklist } from '@/components/learner/GrantFundedChecklist';
 import { loadPublishedLessonProgress } from '@/lib/apprenticeship/published-lesson-progress';
 import { IMAGE_LOADING_BLUR } from '@/lib/ui/blur-placeholder';
 import { formatTheoryStartDate } from '@/lib/apprenticeship/theory-start-date';
@@ -232,6 +233,7 @@ export default async function ApprenticePortalPage({
       />
   );
 
+  const grantChecklist = !subject.previewing && <GrantFundedChecklist orientationHref="/apprentice/orientation" />;
   if (view !== 'records') {
     return (
       <ApprenticeHomePanel
@@ -239,6 +241,7 @@ export default async function ApprenticePortalPage({
         programSlug={programSlug}
         runtime={runtime}
         billing={billingRequirement}
+        requiredTraining={grantChecklist}
         supportPanels={
           <>
             {practicalSupportPanel}
@@ -568,6 +571,7 @@ export default async function ApprenticePortalPage({
       (runtime.placement?.id ? beautyProgram?.hostLabel || 'Assigned Host Shop' : 'Not connected');
     return (
       <main className="space-y-7 pb-10">
+        {grantChecklist}
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="grid lg:grid-cols-[1.2fr_1fr]">
             <div className="flex flex-col justify-center p-7 sm:p-10">
@@ -763,6 +767,7 @@ export default async function ApprenticePortalPage({
 
   return (
     <main className="space-y-7 pb-10">
+      {grantChecklist}
       <TimeclockAttendanceNotice />
       {programSlug === 'cosmetology-apprenticeship' && totalLessons === 40 ? (
         <TrainingReadyNotice courseHref={courseHref} />

@@ -6,7 +6,7 @@ import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
-import {failedCurrentReleases,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents} from './deployment-repair-events.mjs';
+import {failedCurrentReleases,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch} from './repair-workflow-reconciliation.mjs';
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -22,7 +22,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -253,47 +253,57 @@ export async function prepareParisRepair(id:string,runId:number){
  * The signed merge workflow must not trust its own inputs: it proves the PR it
  * was asked to merge is the exact pull request this repair recorded, at the
  * exact head that was validated, while the repair is still awaiting merge. */
-export async function authorizeParisProtectedMerge(id:string,prNumber:number,expectedHeadSha:string){
+type MergeWorkflowIdentity={runId:number;runAttempt:number};
+async function assertExactMergeWorkflowRun(identity:MergeWorkflowIdentity,title:string){
+ const run=await gh('/actions/runs/'+identity.runId);
+ if(run.id!==identity.runId||run.run_attempt!==identity.runAttempt||
+   run.path?.split('@')[0]!=='.github/workflows/paris-protected-merge.yml'||
+   run.event!=='workflow_dispatch'||run.head_branch!=='main'||run.head_repository?.full_name!==REPAIR_REPOSITORY||
+   run.display_title!==title||run.status!=='in_progress')throw Error('PARIS_MERGE_CALLBACK_WORKFLOW_MISMATCH');
+}
+export async function authorizeParisProtectedMerge(
+ id:string,prNumber:number,expectedHeadSha:string,identity:MergeWorkflowIdentity,nonce:string,checkOnly:boolean,
+){
  const db=await requireAdminClient();
- const {data:row,error}=await db.from('paris_code_repairs').select('id,status,verification').eq('id',id).single();
+ const {data:row,error}=await db.from('paris_code_repairs').select('id,status,verification,ledger_revision').eq('id',id).single();
  if(error)throw error;
  const recorded=row?.verification?.pullRequest;
- const reasons:string[]=[];
- if(!Number.isInteger(prNumber)||prNumber<1)reasons.push('Requested pull request number is invalid');
- if(!/^[a-f0-9]{40}$/.test(expectedHeadSha??''))reasons.push('Requested head SHA is invalid');
- if(!recorded||typeof recorded!=='object')reasons.push('Repair has no recorded pull request');
- else{
-  if(Number(recorded.number)!==prNumber)reasons.push('Requested pull request is not the one this repair recorded');
-  if(String(recorded.headSha)!==expectedHeadSha)reasons.push('Requested head SHA is not the one this repair validated');
- }
- if(row?.status!=='validating')reasons.push('Repair is not awaiting a protected merge');
- return {authorized:reasons.length===0,reasons,recordedPrNumber:Number(recorded?.number)||null,recordedHeadSha:String(recorded?.headSha??'')||null};
+ if(row?.status!=='validating'||Number(recorded?.number)!==prNumber||recorded?.headSha!==expectedHeadSha)
+  return {authorized:false,reasons:['The exact PR and head are not in the active validation phase.']};
+ if(checkOnly)return {authorized:true,reasons:[]};
+ const title=protectedMergeObservationTitle(id,prNumber,expectedHeadSha,nonce);
+ if(!title||!Number.isSafeInteger(row.ledger_revision))return {authorized:false,reasons:['A current reserved merge intent is required.']};
+ await assertExactMergeWorkflowRun(identity,title);
+ const result=await db.rpc('claim_exact_paris_merge_owner_v2',{p_id:id,p_revision:row.ledger_revision,p_pr:prNumber,
+  p_head:expectedHeadSha,p_run:identity.runId,p_attempt:identity.runAttempt,p_nonce:nonce});
+ if(result.error)throw result.error;
+ return Number.isSafeInteger(result.data)&&result.data>=0
+  ? {authorized:true,reasons:[],ledgerRevision:result.data}
+  : {authorized:false,reasons:['The merge intent is not owned by this workflow attempt.']};
 }
-// A signed worker can annotate its exact merge receipt, not certify release.
+// A signed worker may annotate only its exact, current, active merge receipt.
 export async function recordParisMergeResult(id:string,result:{
- merged:boolean;mergeCommitSha?:string|null;reason?:string|null;reasons?:string[];
- runId:number;prNumber:number;expectedHeadSha:string;
+ merged:boolean;mergeCommitSha?:string|null;reason?:string|null;reasons?:string[];ciIntent?:boolean;
+ identity:MergeWorkflowIdentity;prNumber:number;expectedHeadSha:string;nonce:string;ledgerRevision:number;
 }){
- const run=await gh('/actions/runs/'+result.runId);
- if(run.path!=='.github/workflows/paris-protected-merge.yml'||run.event!=='workflow_dispatch'||
-   run.head_branch!=='main'||!['in_progress','completed'].includes(run.status))
-  throw Error('PARIS_MERGE_CALLBACK_WORKFLOW_MISMATCH');
+ const title=protectedMergeObservationTitle(id,result.prNumber,result.expectedHeadSha,result.nonce);
+ if(!title)throw Error('PARIS_MERGE_CALLBACK_INTENT_MISMATCH');
+ await assertExactMergeWorkflowRun(result.identity,title);
  let mergeCommitSha:string|null=null;
  if(result.merged){
   const pr=await gh('/pulls/'+result.prNumber);
   mergeCommitSha=infrastructureMergeEvidence(pr,result.expectedHeadSha);
-  if(!mergeCommitSha || mergeCommitSha!==result.mergeCommitSha)
-   throw Error('PARIS_MERGE_CALLBACK_EVIDENCE_MISMATCH');
+  if(!mergeCommitSha||mergeCommitSha!==result.mergeCommitSha)throw Error('PARIS_MERGE_CALLBACK_EVIDENCE_MISMATCH');
  }
  const db=await requireAdminClient();
- const {data,error}=await db.rpc('record_exact_paris_merge_receipt_v1',{
-  p_id:id,p_pr_number:result.prNumber,p_head_sha:result.expectedHeadSha,p_run_id:result.runId,
-  p_receipt:{merged:result.merged,mergeCommitSha,reason:result.reason??null,reasons:result.reasons??null,
-    at:new Date().toISOString()},
+ const {data,error}=await db.rpc('record_exact_paris_merge_receipt_v2',{
+  p_id:id,p_revision:result.ledgerRevision,p_pr:result.prNumber,p_head:result.expectedHeadSha,
+  p_run:result.identity.runId,p_attempt:result.identity.runAttempt,p_nonce:result.nonce,
+  p_receipt:{merged:result.merged,mergeCommitSha,reason:result.reason??null,reasons:result.reasons??null,ciIntent:result.ciIntent===true},
  });
  if(error)throw error;
- if(data!==true)throw Error('PARIS_MERGE_CALLBACK_INTENT_MISMATCH');
- return {recorded:true};
+ if(!Number.isSafeInteger(data)||data<0)throw Error('PARIS_MERGE_CALLBACK_INTENT_MISMATCH');
+ return {recorded:true,ledgerRevision:data};
 }
 export async function publishParisRepair(id:string,runId:number){
  const db=await requireAdminClient();const {data:row,error}=await db.from('paris_code_repairs').select('*').eq('id',id).single();
@@ -477,7 +487,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(!workflowOwnedDispatch||!workflowToken)return {enabled:true,dispatched:0,awaitingWorkflow:true};
  const events=await readRecentRepairEvents(db);
  await reconcileRecoveredRepairs(db,events);
- const blocked=await db.from('paris_code_repairs').select('*').eq('status','blocked').order('updated_at',{ascending:false}).limit(2000);
+ const blocked=await db.from('paris_code_repairs') .select('*').eq('status','blocked')
+  .or('error_code.is.null,error_code.neq.ORIGINAL_RELEASE_OWNER_UNVERIFIED').order('updated_at',{ascending:false}).limit(2000);
  if(blocked.error)throw blocked.error;
  if(blocked.data?.length===2000)throw Error('PARIS_BLOCKED_REPAIR_SCAN_LIMIT');
  // Retired provider checkpoints remain evidence only; owned recovery handles eligible repairs.
@@ -504,6 +515,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   }
  }catch{/* Fail closed: the proof stays empty and no resume stages. */}
  for(const repair of blocked.data??[]){
+  if(repair.error_code==='ORIGINAL_RELEASE_OWNER_UNVERIFIED')continue;
   // The observation may have updated this row since the blocked snapshot.
   // One post-fix replay for a source-free planner with an immutable zero-write
   // checkpoint. Do not reset attempts or override an existing source approval.
@@ -747,17 +759,57 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      const requestNumber=repair.verification?.protectedMergeRequest?.prNumber;
      const alreadyRequested=requestNumber===pr.number && repair.verification?.protectedMergeRequest?.headSha===repair.verification.pullRequest.headSha;
      if(!alreadyRequested){
-      // Reserve the exact PR/head before contacting GitHub. An ambiguous
-      // response does not authorize another merge workflow for that candidate.
-      const requestReceipt={prNumber:pr.number,headSha:repair.verification.pullRequest.headSha};
+      // Record a unique diagnostic correlation token before the only POST.
+      // It confers no authority; the signed worker retains its own checks.
+      const headSha=repair.verification.pullRequest.headSha;
+      const nonce=crypto.randomUUID();
+      if(pr.head?.sha!==headSha||!protectedMergeObservationTitle(repair.id,pr.number,headSha,nonce)){
+       await update(repair,{status:'blocked',error_code:'PROTECTED_MERGE_INTENT_UNVERIFIED'});
+       continue;
+      }
+      const requestReceipt={prNumber:pr.number,headSha,nonce};
       await update(repair,{verification:{...repair.verification,protectedMergeRequest:requestReceipt,
        protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null}});
       try{
-       await gh(`/actions/workflows/paris-protected-merge.yml/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:repair.verification.pullRequest.headSha}})});
+       await gh('/actions/workflows/paris-protected-merge.yml/dispatches',{method:'POST',body:JSON.stringify({
+        ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:headSha,request_nonce:nonce},
+       })});
       }catch(error){
-       await update(repair,{verification:{...repair.verification,protectedMergeDispatchError:String(error instanceof Error?error.message:error).slice(0,300)}});
+       const reason=protectedMergeDispatchFailure(error);
+       await update(repair,{
+        ...(reason==='PROTECTED_MERGE_DISPATCH_REJECTED'?{status:'blocked',error_code:reason}:{}),
+        verification:{...repair.verification,protectedMergeDispatchError:reason},
+       });
       }
+     }else{
+      const requestedAt=repair.verification?.protectedMergeRequestedAt;
+      const requested=Date.parse(requestedAt??'');
+      const now=Date.now();
+      const title=protectedMergeObservationTitle(repair.id,pr.number,repair.verification.pullRequest.headSha,
+       repair.verification.protectedMergeRequest?.nonce);
+      let inventory;
+      if(title&&Number.isFinite(requested)&&now-requested>=PROTECTED_MERGE_OBSERVE_AFTER_MS){
+       const query=new URLSearchParams({branch:'main',event:'workflow_dispatch',per_page:'100',
+        created:'>='+new Date(Math.floor(requested/1000)*1000).toISOString()});
+       // Transport/metadata errors do not prove absence. The observation
+       // deadline eventually blocks them, but never authorizes another POST.
+       try{inventory=await gh('/actions/workflows/paris-protected-merge.yml/runs?'+query);}
+       catch{inventory=undefined;}
+      }
+      const observation=protectedMergeDispatchObservation({requestedAt,title,inventory,now});
+      if(observation.state==='blocked')await update(repair,{status:'blocked',error_code:observation.reason,
+       verification:{...repair.verification,protectedMergeDispatchObservation:observation}});
      }
+     continue;
+    }
+    // Record the actual merge before the follow-on CI handoff can fail.
+    // Do not advance state until the immutable signed merge is readable.
+    if(repair.verification?.protectedMergeRequest?.nonce&&
+       (repair.verification?.protectedMergeResult?.merged!==true||
+        repair.verification?.protectedMergeResult?.mergeCommitSha!==sha)){
+     const requested=Date.parse(repair.verification?.protectedMergeRequestedAt??'');
+     if(!Number.isFinite(requested)||Date.now()-requested>=PROTECTED_MERGE_MAX_OBSERVATION_MS)
+      await update(repair,{status:'blocked',error_code:'PROTECTED_MERGE_FINAL_RECEIPT_UNVERIFIED'});
      continue;
     }
     const protectedEvidence=await verifyProtectedParisMerge({
@@ -791,7 +843,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // Workflow-token merges suppress push events. Only the full exact-main CI
    // and its successful required gate can release the recorded squash SHA.
    const mergeReceipt=repair.verification?.protectedMergeResult;
-   const priorCIRequest=repair.verification?.mainCIRequest??(
+   const nativeMergeCI=repair.verification?.protectedMergeCiDisposition;
+   const priorCIRequest=repair.verification?.mainCIRequest??(nativeMergeCI?.sha===targetSha?nativeMergeCI:undefined)??(
     ['PARIS_MERGE_MAIN_CI_REQUESTED','PARIS_MERGE_MAIN_CI_DISPATCH_FAILED'].includes(mergeReceipt?.reason)&&mergeReceipt?.mergeCommitSha===targetSha
      ?{sha:targetSha,requestedAt:mergeReceipt.at}:undefined);
    const mainCI=await ensureRepairMainCI({repository:REPAIR_REPOSITORY,sha:targetSha,runs:runs.workflow_runs,priorRequest:priorCIRequest,gh,
@@ -947,6 +1000,24 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  const releaseOwner=await resolveParisReleaseOwner({sha,runs:releaseRuns,token:workflowToken,gh});
  const original=releaseOwner.controller;
  const incidentInventory=original?[...releaseRuns.filter(run=>run.id!==original.id),original]:releaseRuns;
+ if(releaseOwner.mode==='pending'){
+  // Persist only authenticated diagnostic evidence. These are blocked incident
+  // observations, never dispatch candidates; preserve prior failure records.
+  for(const candidate of unclaimedReleaseFailureObservations(incidentInventory,sha)){
+   let exact;
+   try{exact=await gh('/actions/runs/'+candidate.id);}
+   catch{continue;} // Do not lose other independently readable incidents.
+   if(!authenticateUnclaimedReleaseObservation(candidate,exact,sha))continue;
+   const observation={sha,runId:exact.id,runAttempt:exact.run_attempt,path:exact.path,conclusion:exact.conclusion,verified:false};
+   const retained=await db.from('paris_code_repairs').upsert({
+    actor_id:policy.actor_id,goal:'Resolve protected release ownership before acting on the observed failure.',
+    fingerprint:`release-owner-observation:${sha}:${exact.id}:${exact.run_attempt}`,
+    status:'blocked',error_code:'ORIGINAL_RELEASE_OWNER_UNVERIFIED',
+    verification:{unclaimedReleaseObservation:observation},
+   },{onConflict:'fingerprint',ignoreDuplicates:true});
+   if(retained.error)throw retained.error;
+  }
+ }
  const actionableReleaseRuns=scopeReleaseIncidents(incidentInventory,sha,original?.id,releaseOwner.mode!=='legacy');
  const currentFailedReleases=failedCurrentReleases(actionableReleaseRuns,sha);
  const sourceRunCache=new Map<number,any>();

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveReleaseCredential, dispatchCompletedMainCI } from './release-approved-web.mjs';
+import { resolveReleaseCredential, dispatchCompletedMainCI, inspectOriginalPredeployCancellation } from './release-approved-web.mjs';
 import { readFileSync } from 'node:fs';
+import {markerWitnessFixture} from './release-marker-origin-fixture.mjs';
 const sha = 'a'.repeat(40);
 const ciEnv = { GITHUB_REPOSITORY: 'elevate-for-humanity/Elevate-lms', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_run', GH_TOKEN: 'scoped-ci-token', GOOGLE_RELEASE_HOLD: 'false' };
 const completedCI = { name: 'CI', path: '.github/workflows/ci.yml', event: 'push', conclusion: 'success', head_branch: 'main', head_sha: sha, head_repository: { full_name: ciEnv.GITHUB_REPOSITORY } };
@@ -221,4 +222,103 @@ test('independent cutover runs once after all web tests and cannot race Studio r
  assert.match(stage,/studio_required == 'false' && needs\.studio-browser\.result == 'skipped'/);
  assert.match(stage,/expected_component: all/);
  assert.match(stage,/expected_commit: .*github\.sha/);
+});
+
+test('a claimed original run gets an explicit recovery disposition and no replacement dispatch',async()=>{
+ const annotated='c'.repeat(40), id=104;
+ const owner={id,head_sha:sha,head_branch:'main',event:'workflow_dispatch',
+  path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:ciEnv.GITHUB_REPOSITORY},
+  run_attempt:2,status:'completed',conclusion:'failure'};
+ const probe=async run=>{
+  const calls=[];
+  const witness=markerWitnessFixture({sha,tagObjectSha:annotated,runId:id,currentAttempt:2});
+  const request=async(url,init)=>{
+   calls.push(init.method);
+   const path=new URL(url).pathname;
+   if(path.endsWith('/git/ref/heads/main'))return Response.json({object:{sha}});
+   const evidence=witness.request(url);if(evidence)return evidence;
+   if(path.endsWith('/actions/runs/'+id))return Response.json(run);
+   throw Error('Unexpected mutation or run query');
+  };
+  return {calls,result:dispatchCompletedMainCI({env:ciEnv,event:{workflow_run:completedCI},request})};
+ };
+ for(const [delta,status] of [[{},'original_controller_recovery_required'],[{status:'in_progress',conclusion:null},'original_controller_pending'],
+  [{conclusion:'success'},'controller_completed_unverified']]){
+  const {calls,result}=await probe({...owner,...delta});
+  assert.equal((await result).status,status);
+  assert.equal((await result).deploymentVerified,false);
+  assert.ok(calls.every(method=>method==='GET'));
+ }
+ const invalid=await probe({...owner,path:'.github/workflows/unrelated.yml'});
+ await assert.rejects(invalid.result,/RELEASE_CLAIMED_CONTROLLER_IDENTITY_UNVERIFIED/);
+ assert.ok(invalid.calls.every(method=>method==='GET'));
+});
+
+
+test('a witnessed first cancellation can be classified without authorizing a new or repeat dispatch',()=>{
+ const owner={id:104,head_sha:sha,run_attempt:1,status:'completed',conclusion:'cancelled'};
+ const claim={sha,scope:'root',runId:104,creationAttempt:1,
+  provenance:{creationAttempt:1,artifactId:87,providerDigest:'sha256:'+'e'.repeat(64)}};
+ const job=(id,name,conclusion,overrides={})=>({id,name,conclusion,run_id:104,run_attempt:1,
+  status:'completed',runner_id:null,steps:[],...overrides});
+ const jobs=[job(1,'schema-admission','success'),job(2,'schema / Apply reviewed migrations','success'),
+  job(3,'release','cancelled'),job(4,'marketing / Deploy and verify Marketing on Google','skipped'),
+  job(5,'admin / Deploy and verify Admin on Google','cancelled')];
+ const classify=(r=owner,c=claim,j=jobs,count=j.length)=>inspectOriginalPredeployCancellation({owner:r,claim:c,inventory:{jobs:j,total_count:count}});
+ assert.equal(classify(),'ORIGINAL_CONTROLLER_PREDEPLOY_CANCELLATION_VERIFIED');
+ assert.equal(classify({...owner,run_attempt:2}),'ORIGINAL_CONTROLLER_NOT_FIRST_CANCELLED_ATTEMPT');
+ assert.equal(classify({...owner,conclusion:'failure'}),'ORIGINAL_CONTROLLER_NOT_FIRST_CANCELLED_ATTEMPT');
+ assert.equal(classify(owner,{...claim,provenance:undefined}),'ORIGINAL_CONTROLLER_CREATION_UNVERIFIED');
+ assert.equal(classify(owner,{...claim,scope:'admin-child'}),'ORIGINAL_CONTROLLER_CREATION_UNVERIFIED');
+ assert.equal(classify(owner,claim,jobs,9),'ORIGINAL_CONTROLLER_JOB_INVENTORY_UNVERIFIED');
+ assert.equal(classify(owner,claim,jobs.filter(x=>x.name!=='release')),'ORIGINAL_CONTROLLER_PREDEPLOY_BOUNDARY_UNVERIFIED');
+ assert.equal(classify(owner,claim,[jobs[0],{...jobs[1],conclusion:'failure'},...jobs.slice(2)]),'ORIGINAL_CONTROLLER_SCHEMA_OUTCOME_UNCERTAIN');
+ assert.equal(classify(owner,claim,[...jobs.slice(0,4),{...jobs[4],runner_id:65}]),'ORIGINAL_CONTROLLER_PRODUCTION_JOB_MAY_HAVE_STARTED');
+ assert.equal(classify(owner,claim,[...jobs.slice(0,4),{...jobs[4],steps:[{conclusion:'success'}]}]),'ORIGINAL_CONTROLLER_PRODUCTION_JOB_MAY_HAVE_STARTED');
+});
+
+
+test('a cancelled original reports the usable recovery evidence only while current main and its owner remain unchanged',async()=>{
+ const eventRun={...completedCI,id:907};
+ const runId=104;
+ const owner={id:runId,head_sha:sha,head_branch:'main',event:'workflow_dispatch',
+  path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:ciEnv.GITHUB_REPOSITORY},
+  run_attempt:1,status:'completed',conclusion:'cancelled'};
+ const job=(id,name,conclusion,values={})=>({id,name,conclusion,status:'completed',run_id:runId,run_attempt:1,
+  runner_id:null,steps:[],...values});
+ const jobs=[job(1,'schema-admission','success'),job(2,'release','cancelled'),
+  job(3,'marketing / Deploy and verify Marketing on Google','skipped')];
+ async function probe({ownerChanged=false,writerStarted=false,wrongCI=false}={}){
+  const supplied=markerWitnessFixture({sha,tagObjectSha:'c'.repeat(40),runId,currentAttempt:1});
+  const methods=[];
+  let ownerReads=0;
+  const request=async(url,init)=>{
+   methods.push(init.method);
+   const path=new URL(url).pathname;
+   if(path.endsWith('/git/ref/heads/main'))return Response.json({object:{sha}});
+   const evidence=supplied.request(url);if(evidence)return evidence;
+   if(path.endsWith('/actions/runs/104'))return Response.json(ownerChanged&&++ownerReads>1?
+    {...owner,run_attempt:2,status:'in_progress',conclusion:null}:owner);
+   if(path.endsWith('/actions/runs/104/jobs'))return Response.json({total_count:3,jobs:writerStarted?
+    [jobs[0],jobs[1],{...jobs[2],runner_id:45}]:jobs});
+   if(path.endsWith('/actions/workflows/ci.yml/runs'))return Response.json({workflow_runs:[
+    {...eventRun,id:wrongCI?908:907,status:'completed'},
+   ]});
+   if(/\/actions\/runs\/(?:907|908)\/jobs$/.test(path))return Response.json({jobs:[{
+    name:'CI Required Gate',status:'completed',conclusion:'success',
+   }]});
+   throw Error('Unexpected path or mutation');
+  };
+  const result=await dispatchCompletedMainCI({env:ciEnv,event:{workflow_run:eventRun},request});
+  assert.ok(methods.every(method=>method==='GET'));
+  assert.equal(result.deploymentVerified,false);
+  return result;
+ }
+ const ready=await probe();
+ assert.equal(ready.status,'original_controller_predeploy_cancellation_verified');
+ assert.equal(ready.recovery,'PROTECTED_RETRY_RESERVATION_REQUIRED');
+ assert.equal(ready.controllerRunId,104);
+ assert.equal((await probe({ownerChanged:true})).recovery,'ORIGINAL_CONTROLLER_CURRENT_MAIN_OR_OWNER_CHANGED');
+ assert.equal((await probe({wrongCI:true})).recovery,'ORIGINAL_CONTROLLER_CURRENT_MAIN_OR_OWNER_CHANGED');
+ assert.equal((await probe({writerStarted:true})).recovery,'ORIGINAL_CONTROLLER_PRODUCTION_JOB_MAY_HAVE_STARTED');
 });

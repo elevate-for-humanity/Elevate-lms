@@ -9,6 +9,16 @@ export const parisMigrations = Object.freeze([
   { version: '20261204115000', name: 'reconcile_studio_task_snapshot_atomically', sha256: 'e900924a80e5611ca197f73a743d53b2973d1eeed49425d01f155b75446e21b0' },
   { version: '20261204115500', name: 'version_paris_repair_ledger', sha256: 'b471a62aea288888020994b4ef6acef7a629315480ecdbd079ef1be929703f39' },
 ]);
+export const parisCheckpointMigration = Object.freeze({
+  version: '20261204120000', name: 'atomic_studio_checkpoint_revisions',
+  sha256: '3a70dc0d865f3c601b97e8703ea5a8cdd3937e0e531ef6ae523c972f8679484e',
+});
+export const parisMergeFenceMigration = Object.freeze({
+  version: '20261204120500', name: 'fence_paris_merge_receipt_owner',
+  sha256: 'd62f93f3ca935faecaf5e93483e24fcf0a8ee63098ca039f030d9d6f365056e7',
+});
+export const parisReviewedMigrations = Object.freeze([...parisMigrations, parisCheckpointMigration, parisMergeFenceMigration]);
+
 const expectedFunctions = Object.freeze({
   'public.approve_studio_task_atomic_v1(uuid,uuid)': 'e134f43d20702d98c835e6c28d32fd6fb03de0a23c39dd207c4324e3c9aa9c67',
   'public.claim_studio_run_step_atomic_v1(uuid,uuid,integer)': '9e3d771f4718d205322dbac28aa2e3d905b7c714c07b3c39a74ecf2730d57b1a',
@@ -25,9 +35,36 @@ const expectedFunctions = Object.freeze({
 });
 
 const revisionTriggerFunction = 'public.advance_paris_repair_ledger_revision_v1()';
-const signatures = Object.entries(expectedFunctions).map(([signature, hash]) =>
-  `('${signature}','${hash}',${signature !== revisionTriggerFunction})`).join(',\n');
-export const parisSchemaQuery = `select jsonb_build_object(
+const checkpointFunctionBodies = Object.freeze({
+  'public.claim_studio_run_step_atomic_v1(uuid,uuid,integer)': 'e2c96a54d7e6acebcb3a4ab77943bf814b02bf111f376cc894d4e7eb0128f08f',
+  'public.reconcile_studio_task_snapshot_v1(uuid,text,integer,uuid,timestamptz,text,jsonb,jsonb)': '7bc406ccbb2dac6847572b6a310367e3251ca42ad4bdd4f6694e1c59495ca4f8',
+  'public.bind_original_studio_task_v1(jsonb,jsonb)': '677f504afe89467525ba39a19cfc60ee9167da0bbf41aa7f41f10fd715d34f94',
+  'public.project_studio_plan_checkpoint_v1(uuid,uuid,uuid,integer,jsonb,boolean)': 'c937b647f12a2a8f5f96d8eeba6a3aabd3e58d0c5f1d44c231db97715176d295',
+  'public.claim_studio_run_step_atomic_v2(uuid,uuid,uuid,uuid,integer)': 'b4dd72218f0261cdbc38d19974febfa712bd046b93d925417e4a97c944a3b2cf',
+  'public.load_studio_plan_checkpoint_v2(uuid,uuid,text)': '1d96052b75c7d3ba7205d72cca1450955175a80ca8a90306358d676cb2d1e067',
+  'public.load_studio_plan_checkpoint_v1(uuid,uuid,text)': 'c5197caf23d8302f54c925333afdb3fb88d59f43c61448efc811e8c5532742bc',
+  'public.project_studio_plan_checkpoint_v2(uuid,uuid,uuid,integer,integer,jsonb,boolean,jsonb)': 'f6b8a3072a250613e54840390031c1fa7c429eadc16848db0987e35589b58442',
+});
+const mergeFenceFunctionBodies = Object.freeze({
+  'public.claim_exact_paris_merge_owner_v2(uuid,bigint,bigint,text,bigint,integer,text)': '52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c96421ae',
+  'public.record_exact_paris_merge_receipt_v2(uuid,bigint,bigint,text,bigint,integer,text,jsonb)': '356468ab30879b6722db6806bf799d8000cc4ae81e3980cebc6f6b7ba529a73c',
+  'public.record_exact_paris_merge_receipt_v1(uuid,bigint,text,bigint,jsonb)': '5493dbe21bb4d893c505759bec612ac1d017e1d0a4a6bf83f4e8a2f9330f4cfb',
+});
+const mergeFenceNames="'claim_exact_paris_merge_owner_v2','record_exact_paris_merge_receipt_v2'";
+const checkpointFunctionNames = [...new Set(Object.keys(checkpointFunctionBodies)
+  .filter(signature => signature.includes('_v2('))
+  .map(signature => signature.split('(')[0].split('.')[1]))];
+const v2Names = checkpointFunctionNames.map(name => `'${name}'`).join(', ');
+
+// These SQL builders choose one immutable phase, never accept either profile.
+function buildParisSchemaQuery(phase) {
+ const mergeFence = phase === 'merge-fence';
+ const checkpoint = phase === 'checkpoint' || mergeFence;
+ const bodies = mergeFence ? {...expectedFunctions,...checkpointFunctionBodies,...mergeFenceFunctionBodies}
+  : checkpoint ? {...expectedFunctions, ...checkpointFunctionBodies} : expectedFunctions;
+ const signatures = Object.entries(bodies).map(([signature, hash]) =>
+   `('${signature}','${hash}',${signature !== revisionTriggerFunction},${Object.hasOwn(checkpointFunctionBodies,signature)||Object.hasOwn(mergeFenceFunctionBodies,signature)})`).join(',\n');
+ return `select jsonb_build_object(
   'functions', (select bool_and(coalesce(
     p.oid is not null and not p.prosecdef
       and p.proconfig = array['search_path=""']
@@ -36,9 +73,24 @@ export const parisSchemaQuery = `select jsonb_build_object(
       and not has_function_privilege('authenticated',p.oid,'EXECUTE')
       and not exists (select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
         where a.grantee=0 and a.privilege_type='EXECUTE')
-      and (not expected.is_rpc or has_function_privilege('service_role',p.oid,'EXECUTE')),
-    false)) from (values ${signatures}) expected(signature,body_sha,is_rpc)
-    left join pg_proc p on p.oid=to_regprocedure(expected.signature)),
+      and (not expected.is_rpc or has_function_privilege('service_role',p.oid,'EXECUTE'))
+      and (not expected.exact_acl or (
+        exists (select 1 from aclexplode(p.proacl) a
+          where a.grantee=to_regrole('service_role') and a.grantor=p.proowner
+            and a.privilege_type='EXECUTE' and not a.is_grantable)
+        and not exists (select 1 from aclexplode(p.proacl) a
+          where a.grantee not in (p.proowner,to_regrole('service_role'))
+             or a.grantor<>p.proowner or a.privilege_type<>'EXECUTE'
+             or (a.grantee=to_regrole('service_role') and a.is_grantable))
+      )),
+    false)) from (values ${signatures}) expected(signature,body_sha,is_rpc,exact_acl)
+    left join pg_proc p on p.oid=to_regprocedure(expected.signature))
+    and (select count(*)=${checkpoint ? '3' : '0'} from pg_proc p
+      join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname in (${v2Names}))
+    and (select count(*)=${mergeFence?'2':'0'} from pg_proc p
+      join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname in (${mergeFenceNames})),
   'columns', (select count(*)=5 from information_schema.columns where table_schema='public' and (
     (table_name='studio_runs' and column_name='checkpoint_version' and data_type='integer' and is_nullable='NO' and column_default='0')
     or (table_name='ai_tasks' and column_name='execution_token' and data_type='uuid')
@@ -51,6 +103,10 @@ export const parisSchemaQuery = `select jsonb_build_object(
       and tgname='advance_paris_repair_ledger_revision'
       and tgfoid=to_regprocedure('${revisionTriggerFunction}'))
 ) as paris_schema_state`;
+}
+export const parisSchemaQuery = buildParisSchemaQuery('baseline');
+export const parisCheckpointSchemaQuery = buildParisSchemaQuery('checkpoint');
+export const parisMergeFenceSchemaQuery = buildParisSchemaQuery('merge-fence');
 
 export function requireParisSchema(state) {
   if (state?.functions !== true || state?.columns !== true || state?.ledger_trigger !== true) {

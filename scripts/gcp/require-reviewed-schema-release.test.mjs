@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import {markerWitnessFixture} from './release-marker-origin-fixture.mjs';
 import { requireReviewedSchemaRelease,waitForReviewedSchemaRelease } from './require-reviewed-schema-release.mjs';
 const sha='a'.repeat(40),token='test-token';
 const run={id:123,run_attempt:2,head_sha:sha,event:'workflow_dispatch',head_branch:'main',path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},status:'in_progress'};
@@ -8,9 +9,11 @@ const schema={id:456,name:'schema / supabase-migrations',status:'completed',conc
 function fixture({runs=[run],jobs=[schema],head=sha,denied=false,oldSource=false,sourceMismatch=false,source403=false,
  claimOwner=null,claimedRun=run,markerSource=false}={}){
  const calls=[];
+ const witness=claimOwner===null?null:markerWitnessFixture({sha,tagObjectSha:'c'.repeat(40),runId:claimOwner,currentAttempt:2});
  const request=async(url,options)=>{
   calls.push(url);assert.equal(options.method,'GET');assert.equal(options.headers.Authorization,'Bearer test-token');
   if(denied)return new Response('{}',{status:403});
+  const evidence=witness?.request(url);if(evidence)return evidence;
   if(url.includes('/commits/'))return Response.json({sha});
   if(url.includes('/contents/')){
    if(source403)return new Response('{}',{status:403});
@@ -21,8 +24,6 @@ function fixture({runs=[run],jobs=[schema],head=sha,denied=false,oldSource=false
   }
   if(url.includes('/git/ref/tags/efh-approved-release-claim-'))return claimOwner===null?new Response('{}',{status:404}):
    Response.json({ref:'refs/tags/efh-approved-release-claim-'+sha,object:{type:'tag',sha:'c'.repeat(40)}});
-  if(url.includes('/git/tags/'))return Response.json({tag:'efh-approved-release-claim-'+sha,sha:'c'.repeat(40),
-   message:'elevate-approved-release:v1:'+claimOwner,object:{sha,type:'commit'}});
   if(url.endsWith('git/ref/heads/main'))return Response.json({object:{sha:head}});
   if(url.endsWith('/runs/'+claimOwner))return claimedRun?Response.json(claimedRun):new Response('{}',{status:404});
   if(url.includes('/runs?'))return Response.json({workflow_runs:runs});
@@ -113,14 +114,14 @@ test('the admitted controller owns schema evidence even if a newer duplicate is 
  const f=fixture({runs:[newer],claimOwner:123});
  assert.equal((await requireReviewedSchemaRelease({sha,token,request:f.request})).controllerRunId,123);
  assert.equal(f.calls.some(url=>url.includes('/runs?')),false);
- await assert.rejects(requireReviewedSchemaRelease({sha,token,request:f.request,expectedControllerId:999}),/NOT_OWNER/);
+ await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({runs:[newer],claimOwner:123}).request,expectedControllerId:999}),/NOT_OWNER/);
 });
 
 test('claim-enabled source cannot borrow a historical or same-SHA duplicate schema receipt',async()=>{
  for(const options of [{markerSource:true},{claimOwner:123,claimedRun:null}]){
   const f=fixture(options);
   await assert.rejects(requireReviewedSchemaRelease({sha,token,request:f.request}),/RECEIPT_PENDING/);
-  assert.equal(f.calls.some(url=>url.includes('/jobs?')||url.includes('/runs?')),false);
+  assert.equal(f.calls.some(url=>url.includes('/runs/123/jobs?')||url.includes('/runs?')),false);
  }
  const f=fixture();
  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:f.request,expectedControllerId:123}),/RECEIPT_PENDING/);

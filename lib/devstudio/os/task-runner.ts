@@ -87,18 +87,6 @@ async function appendTaskLog(
   });
 }
 
-async function setAgentStatus(
-  db: SupabaseClient,
-  agentId: string | null,
-  status: 'idle' | 'busy' | 'offline' | 'error',
-) {
-  if (!agentId) return;
-  await db
-    .from('ai_agents')
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', agentId);
-}
-
 async function createPendingApproval(
   db: SupabaseClient,
   taskId: string,
@@ -367,7 +355,9 @@ export async function runTaskExecution(
     'https://admin.elevateforhumanity.org';
   const appOrigin = runtime.appOrigin ?? process.env.NEXT_PUBLIC_APP_URL ?? adminOrigin;
 
-  await setAgentStatus(db, task.agent_id, 'busy');
+  // The execution lease lives on ai_tasks, not the cached agent status. A
+  // worker ending or losing its lease cannot infer that another run is idle.
+  // The existing workload sweep reconciles persistent agent status.
 
   const { data: steps } = await db
     .from('ai_task_steps')
@@ -395,13 +385,12 @@ export async function runTaskExecution(
   const holdUnknownReceipt = async () => {
     // Never erase a matching receipt that the expiry observer linked while
     // this request was waiting for the provider's original response.
-    const { data, error } = await db.from('ai_tasks').update({
+    const { error } = await db.from('ai_tasks').update({
       dispatch_recovery: { state: 'awaiting_original_receipt', attempt: activeAttempt },
     }).eq('id', taskId).eq('status', 'running').eq('attempts', activeAttempt)
       .eq('started_at', startedAt).eq('execution_token', executionToken)
       .is('dispatch_recovery', null).select('id').maybeSingle();
     if (error) throw error;
-    if (data) await setAgentStatus(db, task.agent_id, 'idle');
   };
 
   if (resolveStep) {
@@ -503,7 +492,7 @@ export async function runTaskExecution(
         riskTags,
         runtime.tenantId ?? task.tenant_id,
       );
-      await setAgentStatus(db, task.agent_id, 'idle');
+
       await appendTaskLog(
         db,
         taskId,
@@ -553,7 +542,7 @@ export async function runTaskExecution(
         });
       // A failed task is task state, not agent health. Return the worker to
       // idle so future repair work can still be assigned.
-      await setAgentStatus(db, task.agent_id, 'idle');
+
       await appendTaskLog(
         db,
         taskId,
@@ -596,7 +585,7 @@ export async function runTaskExecution(
           tool_output: result.payload ?? null,
           updated_at: new Date().toISOString(),
         });
-      await setAgentStatus(db, task.agent_id, 'idle');
+
       await appendTaskLog(
         db,
         taskId,
@@ -683,7 +672,6 @@ export async function runTaskExecution(
         updated_at: new Date().toISOString(),
       });
 
-    await setAgentStatus(db, task.agent_id, 'idle');
     await appendTaskLog(
       db,
       taskId,
@@ -742,7 +730,7 @@ export async function runTaskExecution(
         completed_at: capabilityBlocked ? null : new Date().toISOString(),
         updated_at: new Date().toISOString(),
       });
-    await setAgentStatus(db, task.agent_id, 'idle');
+
     await appendTaskLog(
       db,
       taskId,

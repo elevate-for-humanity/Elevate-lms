@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Plan, PlanStep } from '@/lib/platform/planner';
+import { checkpointRevisionForTask, parseOwnedCheckpointSnapshot } from './studio-checkpoint-snapshot';
 
 export type CanonicalStudioRun = {
   id: string;
@@ -7,6 +8,8 @@ export type CanonicalStudioRun = {
   ownerId: string;
   tenantId: string | null;
   checkpointVersion: number;
+  contentVersion: number | null;
+  taskReceiptGuard?: Record<string, unknown>;
 };
 
 type EnsureRunInput = {
@@ -71,6 +74,7 @@ export async function ensureCanonicalStudioRun(
     ownerId: input.actorId,
     tenantId: input.organizationId ?? null,
     checkpointVersion: Number(data.checkpoint_version ?? 0),
+    contentVersion: null,
     stepIds: new Map(Object.entries(data.steps).map(([key, id]) => [key, String(id)])),
   };
 }
@@ -102,13 +106,19 @@ export async function startCanonicalStudioStep(
 ) {
   const stepId = run.stepIds.get(planStep.id);
   if (!stepId) throw new Error(`Canonical Studio step missing for ${planStep.id}`);
-  const { data, error } = await db.rpc('claim_studio_run_step_atomic_v1', {
+  const { data, error } = await db.rpc('claim_studio_run_step_atomic_v2', {
     p_run_id: run.id,
     p_step_id: stepId,
+    p_user_id: run.ownerId,
+    p_tenant_id: run.tenantId,
     p_expected_version: run.checkpointVersion,
   });
   if (error) throw error;
-  return data === stepId ? stepId : null;
+  if (data === null) return null;
+  if (data?.step_id !== stepId || data.graph_revision !== run.checkpointVersion + 1)
+    throw new Error('STUDIO_CHECKPOINT_STALE');
+  run.checkpointVersion = data.graph_revision;
+  return stepId;
 }
 
 async function notePlannerStepOutcome(
@@ -147,17 +157,48 @@ export async function syncCanonicalStudioRunCheckpoint(
   plan: Plan,
   finalize = true,
 ) {
-  const { data: nextVersion, error } = await db.rpc('project_studio_plan_checkpoint_v1', {
+  const { data: nextVersion, error } = await db.rpc('project_studio_plan_checkpoint_v2', {
     p_run_id: run.id,
     p_user_id: run.ownerId,
     p_tenant_id: run.tenantId,
     p_expected_version: run.checkpointVersion,
+    p_expected_content_revision: run.contentVersion,
     p_plan: plan,
     p_finalize: finalize,
+    p_task_guard: run.taskReceiptGuard ?? null,
   });
   if (error) throw error;
   if (typeof nextVersion !== 'number' || nextVersion !== run.checkpointVersion + 1) {
     throw new Error('STUDIO_CHECKPOINT_STALE');
   }
   run.checkpointVersion = nextVersion;
+  run.contentVersion = nextVersion;
+}
+
+export async function readOwnedStudioCheckpoint(
+  db: SupabaseClient, planId: string, ownerId: string, tenantId: string | null,
+) {
+  const { data, error } = await db.rpc('load_studio_plan_checkpoint_v2', {
+    p_user_id: ownerId, p_tenant_id: tenantId, p_plan_id: planId,
+  });
+  if (error) throw error;
+  return parseOwnedCheckpointSnapshot(data);
+}
+
+export async function refreshCanonicalStudioTaskCheckpoint(
+  db: SupabaseClient, run: CanonicalStudioRun, plan: Plan,
+  step: PlanStep, task: Record<string, unknown>,
+) {
+  const snapshot = await readOwnedStudioCheckpoint(db, plan.id, run.ownerId, run.tenantId);
+  if (!snapshot) throw new Error('STUDIO_CHECKPOINT_STALE');
+  const revision = checkpointRevisionForTask(plan, run, snapshot, step, task);
+  if (revision < run.checkpointVersion) throw new Error('STUDIO_CHECKPOINT_STALE');
+  run.checkpointVersion = revision;
+  run.taskReceiptGuard = {
+    id: task.id,
+    status: task.status,
+    attempts: task.attempts,
+    execution_token: task.execution_token,
+    updated_at: task.updated_at,
+  };
 }

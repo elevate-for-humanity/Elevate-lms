@@ -18,6 +18,7 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/devstudio/studio-run', () => ({
   bindCanonicalTask: async () => {}, ensureCanonicalStudioRun: async () => ({ id: 'run', stepIds: new Map([['s1', 'step']]) }),
   startCanonicalStudioStep: async () => 'step', syncCanonicalStudioRunCheckpoint: mocks.sync,
+  readOwnedStudioCheckpoint: async () => null, refreshCanonicalStudioTaskCheckpoint: async () => {},
   verifyCanonicalStudioStep: mocks.verified, failCanonicalStudioStep: mocks.failed,
 }));
 import { POST } from '@/apps/admin/app/api/admin/dev-studio/plan/route';

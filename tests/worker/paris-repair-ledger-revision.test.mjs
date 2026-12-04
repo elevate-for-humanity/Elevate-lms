@@ -50,9 +50,12 @@ test('repair ledger CAS claims one external intent and preserves newer verified 
 
 test('protected merge records intent before dispatch and never blindly retries it',()=>{
  const branch=source.slice(source.indexOf('const alreadyRequested='),source.indexOf('const protectedEvidence='));
- const intent=branch.indexOf('await update(repair');
- const external=branch.indexOf("await gh(`/actions/workflows/paris-protected-merge.yml/dispatches`");
- assert.ok(intent>=0 && external>intent);
+ const reserve=branch.indexOf('protectedMergeRequest:requestReceipt');
+ const guard=branch.indexOf('if(!alreadyRequested)');
+ const post=[...branch.matchAll(/await gh\(['"`]\/actions\/workflows\/paris-protected-merge\.yml\/dispatches['"`]/g)];
+ assert.equal(post.length,1);
+ assert.ok(guard>=0 && reserve>guard && post[0].index>reserve);
+ assert.match(branch.slice(post[0].index),/method:'POST'/);
  assert.doesNotMatch(branch,/staleRequest/);
 });
 
@@ -88,4 +91,59 @@ test('PARIS observes exact-target receipts for all destinations and cannot send 
  assert.match(branch,/parentRunId:controller.id/);
  assert.match(branch,/if\(missing\)/);
  assert.doesNotMatch(branch,/dispatches|method:\s*'POST'|nextRepairDeployment/);
+});
+
+
+test('additive merge receipt v2 needs quiescence, signed-owner-shaped intent and the live ledger revision', async()=>{
+ const db=new PGlite(), id='11111111-1111-1111-1111-111111111111',
+  nonce='22222222-2222-2222-2222-222222222222', head='a'.repeat(40), merged='b'.repeat(40);
+ const first=await readFile(new URL('../../supabase/migrations/20261204115500_version_paris_repair_ledger.sql',import.meta.url),'utf8');
+ const migration=await readFile(new URL('../../supabase/migrations/20261204120500_fence_paris_merge_receipt_owner.sql',import.meta.url),'utf8');
+ const claim=async(v,run=25,attempt=1,reservation=nonce)=>(await db.query(
+  'select public.claim_exact_paris_merge_owner_v2($1,$2,17,$3,$4,$5,$6)::text r',[id,v,head,run,attempt,reservation])).rows[0].r;
+ const record=async(v,run=25,attempt=1,receipt={merged:true,mergeCommitSha:merged})=>(await db.query(
+  'select public.record_exact_paris_merge_receipt_v2($1,$2,17,$3,$4,$5,$6,$7)::text r',
+  [id,v,head,run,attempt,nonce,JSON.stringify(receipt)])).rows[0].r;
+ try{
+  await db.exec(`create role anon;create role authenticated;create role service_role;
+   create table public.paris_autopilot_policy(id boolean primary key,enabled boolean not null);
+   create table public.paris_code_repairs(id uuid primary key,status text,verification jsonb,release_sha text);
+   insert into public.paris_autopilot_policy values(true,true);`);
+  await db.exec(first);
+  await assert.rejects(db.exec(migration),/PARIS_MERGE_V2_QUIESCENCE_REQUIRED/);
+  await db.exec('update public.paris_autopilot_policy set enabled=false');
+  await db.query("insert into public.paris_code_repairs values($1,'validating',$2,null)",
+   [id,JSON.stringify({protectedMergeRequest:{prNumber:17,headSha:head}})]);
+  await assert.rejects(db.exec(migration),/PARIS_MERGE_V2_QUIESCENCE_REQUIRED/);
+  assert.equal((await db.query("select to_regprocedure('public.claim_exact_paris_merge_owner_v2(uuid,bigint,bigint,text,bigint,integer,text)') is null absent")).rows[0].absent,true);
+  await db.exec("update public.paris_code_repairs set status='blocked'");
+  await db.exec(migration);
+  // Retired v1 is inert even when supplied a previously matching request.
+  assert.equal((await db.query("select public.record_exact_paris_merge_receipt_v1($1,17,$2,25,'{\"merged\":false}') as recorded",[id,head])).rows[0].recorded,false);
+  const fixture=withNonce=>JSON.stringify({pullRequest:{number:17,headSha:head},protectedMergeRequest:{prNumber:17,headSha:head,...(withNonce?{nonce}:{})}});
+  await db.query("update public.paris_code_repairs set status='validating',verification=$2 where id=$1",[id,fixture(false)]);
+  assert.equal(await claim(2),null);
+  await db.query('update public.paris_code_repairs set verification=$2 where id=$1',[id,fixture(true)]);
+  assert.equal(await claim(2),null);
+  assert.equal(await record(3),null);
+  assert.equal(await claim(3), '4');
+  assert.equal(await claim(4), '4');
+  assert.equal(await claim(4,26),null);
+  assert.equal(await claim(4,25,2),null);
+  assert.equal(await record(4,26),null);
+  assert.equal(await record(4,25,2),null);
+  assert.equal(await record(4), '5');
+  assert.equal(await record(4),null);
+  assert.equal(await record(5), '5');
+  assert.equal(await record(5,25,1,{merged:true,mergeCommitSha:'c'.repeat(40)}),null);
+  assert.equal(await record(5,25,1,{merged:true,mergeCommitSha:merged,ciIntent:true}),'6');
+  assert.equal(await record(6,25,1,{merged:true,mergeCommitSha:merged,ciIntent:true}),null);
+  await db.query("update public.paris_code_repairs set status='deploying' where id=$1",[id]);
+  assert.equal(await record(7),null);
+  const final=(await db.query('select status,verification,ledger_revision::text from public.paris_code_repairs where id=$1',[id])).rows[0];
+  assert.equal(final.status,'deploying');
+  assert.equal(final.ledger_revision,'7');
+  assert.equal(final.verification.protectedMergeCiDisposition.sha,merged);
+  assert.equal(final.verification.protectedMergeResult.mergeCommitSha,merged);
+ }finally{await db.close();}
 });

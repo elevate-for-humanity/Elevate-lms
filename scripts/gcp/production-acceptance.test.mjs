@@ -1,8 +1,9 @@
 import test from 'node:test';
+import {markerWitnessFixture} from './release-marker-origin-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {dispatchAcceptance,verifyAcceptance} from './production-acceptance.mjs';
+import {dispatchAcceptance,verifyAcceptance,inspectNativeAcceptanceDeployment} from './production-acceptance.mjs';
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',ACCEPTANCE_COMPONENT:'admin',ACCEPTANCE_SHA:'a'.repeat(40),ACCEPTANCE_RUN_ID:'123',GH_TOKEN:'private-token'};
 const health={service:'admin',commit:env.ACCEPTANCE_SHA,ready:true,healthy:true,dependencies:{supabase:{ok:true}},revision:'verified-revision'};
 const source={id:123,head_sha:env.ACCEPTANCE_SHA,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/deploy-admin.yml',status:'completed',conclusion:'success'};
@@ -281,16 +282,15 @@ test('Host Shop production fixture opt-in is limited to attested provision and t
 
 const claimObject='b'.repeat(40);
 const runOwner=123;
-const claimTag='efh-approved-release-claim-'+env.ACCEPTANCE_SHA;
 const nativeSource={...source,path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:env.GITHUB_REPOSITORY},run_attempt:2,status:'in_progress',conclusion:null};
 const nativeNames={admin:'admin / Deploy and verify Admin on Google',marketing:'marketing / Deploy and verify Marketing on Google',lms:'lms / deploy / deploy (lms)',store:'store / Deploy and verify Store on Google'};
 const nestedJob=(component,overrides={})=>({name:nativeNames[component],id:811,run_id:runOwner,run_attempt:2,status:'completed',conclusion:'success',...overrides});
 function nativeFixture(component,{run=nativeSource,owner=runOwner,jobs=[nestedJob(component)],inventoryCount=jobs.length,live={...health,service:component}}={}) {
  const calls=[];
+ const witness=markerWitnessFixture({sha:env.ACCEPTANCE_SHA,tagObjectSha:claimObject,runId:owner,currentAttempt:2});
  return {calls,async request(url,options) {
   calls.push({url,options});
-  if(url.endsWith('/git/ref/tags/'+claimTag))return Response.json({ref:'refs/tags/'+claimTag,object:{type:'tag',sha:claimObject}});
-  if(url.endsWith('/git/tags/'+claimObject))return Response.json({sha:claimObject,tag:claimTag,message:'elevate-approved-release:v1:'+owner,object:{type:'commit',sha:env.ACCEPTANCE_SHA}});
+  const evidence=witness.request(url);if(evidence)return evidence;
   if(url.endsWith('/runs/123'))return Response.json(run);
   if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({total_count:inventoryCount,jobs});
   if(url.includes('/api/health'))return Response.json(live);
@@ -335,9 +335,13 @@ test('native job must be exact and latest: sibling success, loose name, and olde
   assert.equal(f.calls.some(call=>call.url.includes('/api/health')),false);
  }
 });
-test('native attempt after another component retries can reuse its own prior successful job, not ambiguity',async()=>{
- const f=nativeFixture('admin',{jobs:[nestedJob('admin',{id:810,run_attempt:1})]});
- assert.equal((await verifyAcceptance(env,f.request)).deploymentJobAttempt,1);
+test('native acceptance cannot mint a new receipt from an earlier successful deployment',async()=>{
+ const older=[nestedJob('admin',{id:810,run_attempt:1})];
+ assert.equal(inspectNativeAcceptanceDeployment({source:nativeSource,jobs:{jobs:older,total_count:1},
+  claim:{sha:env.ACCEPTANCE_SHA,runId:runOwner},component:'admin',sha:env.ACCEPTANCE_SHA,runId:runOwner}),null);
+ assert.throws(()=>inspectNativeAcceptanceDeployment({source:{...nativeSource,status:'completed'},jobs:{jobs:older,total_count:1},
+  claim:{sha:env.ACCEPTANCE_SHA,runId:runOwner},component:'admin',sha:env.ACCEPTANCE_SHA,runId:runOwner}),
+ /ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL/);
  for(const options of [
   {jobs:[nestedJob('admin'),nestedJob('admin',{id:812})]},
   {jobs:[nestedJob('admin',{run_id:124})]},
@@ -364,4 +368,31 @@ test('production checks recover the latest same-parent deployment on a later job
   return f.request(url,options);
  };
  assert.equal((await verifyAcceptance(env,request,async()=>{})).deploymentJobId,811);
+});
+
+test('an attempt change during job reads withholds acceptance until the new deployment finishes',async()=>{
+ const f=nativeFixture('admin');
+ let sourceReads=0, delays=0, healthReads=0;
+ const request=async(url,options)=>{
+  if(url.endsWith('/runs/123')){
+   if(!f.calls.some(call=>call.url.endsWith('/runs/123')))return f.request(url,options);
+   sourceReads++;
+   return Response.json(sourceReads===1?nativeSource:{...nativeSource,run_attempt:3});
+  }
+  if(url.includes('/runs/123/jobs?filter=all&per_page=100')){
+   const jobs=[nestedJob('admin')];
+   if(sourceReads>=3)jobs.push(nestedJob('admin',{id:812,run_attempt:3}));
+   return Response.json({total_count:jobs.length,jobs});
+  }
+  if(url.includes('/api/health')){
+   healthReads++;
+   assert.ok(sourceReads>=4,'must refetch the active source after inspecting its jobs');
+  }
+  return f.request(url,options);
+ };
+ const result=await verifyAcceptance(env,request,async()=>{delays++;});
+ assert.equal(delays,1);
+ assert.equal(healthReads,1);
+ assert.equal(result.deploymentJobAttempt,3);
+ assert.equal(result.deploymentJobId,812);
 });

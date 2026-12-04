@@ -67,3 +67,12 @@ test('expiry fences old workers and preserves the original controller receipt',a
     });
   }finally{await db.close();}
 });
+
+
+test('fenced and expired task paths never write cached ai_agents status',async()=>{
+ const source=await readFile(new URL('../../lib/devstudio/os/task-runner.ts',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/setAgentStatus\s*\(/);
+ assert.doesNotMatch(source,/\.from\('ai_agents'\)[\s\S]{0,80}\.update\(/);
+ assert.match(source,/if \(message === 'STUDIO_DISPATCH_FENCE_LOST'\) return;/);
+ assert.match(source,/if \(!closed\) continue;\s+await reconcileStudioRunFromTask\(db, closed\);/);
+});

@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {claimApprovedRelease} from './claim-approved-release.mjs';
+import {markerWitnessFixture} from './release-marker-origin-fixture.mjs';
 const repo='elevate-for-humanity/Elevate-lms';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:repo,GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',
  GITHUB_WORKFLOW_REF:repo+'/.github/workflows/release-approved-google-web.yml@refs/heads/main',
- GITHUB_SHA:sha,REQUESTED_SHA:sha,GOOGLE_RELEASE_HOLD:'false',GITHUB_RUN_ID:'120',GH_TOKEN:'scoped'};
+ GITHUB_SHA:sha,REQUESTED_SHA:sha,GOOGLE_RELEASE_HOLD:'false',GITHUB_RUN_ID:'120',GITHUB_RUN_ATTEMPT:'1',GH_TOKEN:'scoped'};
 function provider({lose=false,hide=false}={}){
- let live=null,refWrites=0,tagWrites=0;
+ let live=null,refWrites=0,tagWrites=0,proof=null;
  const tags=new Map();
  const request=async(url,init)=>{
   const path=new URL(url).pathname;
@@ -25,23 +26,36 @@ function provider({lose=false,hide=false}={}){
    if(lose)throw Error('lost response');
    return Response.json(live,{status:201});
   }
+  if(path.includes('/actions/'))return proof?.request(url)??new Response(null,{status:404});
   assert.fail('unexpected GitHub action '+url);
  };
- return {deps:{request,verifyCI:async()=>{},verifyRules:async()=>{}},observe:()=>({live,refWrites,tagWrites})};
+ return {deps:{request,verifyCI:async()=>{},verifyRules:async()=>{}},observe:()=>({live,refWrites,tagWrites}),
+  publish(owner,attempt=1){
+   proof=markerWitnessFixture({sha,tagObjectSha:live.object.sha,runId:owner.runId,
+    creationAttempt:owner.creationAttempt,currentAttempt:attempt,runReadLimit:Infinity});
+  },
+ };
 }
-test('concurrent exact-sha admissions yield only the original owner',async()=>{
+test('a concurrent or pre-claimed tag cannot gain authority before a genuine producer witness',async()=>{
  const p=provider();
- const results=await Promise.all([claimApprovedRelease(env,p.deps),claimApprovedRelease({...env,GITHUB_RUN_ID:'121'},p.deps)]);
- assert.equal(results.filter(item=>item.owner).length,1);
- assert.equal(results[0].runId,results[1].runId);
+ const results=await Promise.allSettled([claimApprovedRelease(env,p.deps),claimApprovedRelease({...env,GITHUB_RUN_ID:'121'},p.deps)]);
+ const winners=results.filter(item=>item.status==='fulfilled');
+ assert.equal(winners.length,1);
+ const selected=winners[0].value;
+ assert.equal(selected.createdThisCall,true);
+ assert.equal(selected.witness.subject.includes(selected.tagObjectSha),true);
  const before=p.observe().refWrites;
- const owner=results.find(item=>item.owner);
- assert.equal((await claimApprovedRelease({...env,GITHUB_RUN_ID:String(owner.runId),GITHUB_RUN_ATTEMPT:'2'},p.deps)).owner,true);
+ const resume={...env,GITHUB_RUN_ID:String(selected.runId),GITHUB_RUN_ATTEMPT:'2'};
+ await assert.rejects(claimApprovedRelease(resume,p.deps),/WITNESS_PROVIDER_READ_FAILED/);
+ p.publish(selected,2);
+ assert.equal((await claimApprovedRelease(resume,p.deps)).owner,true);
+ assert.equal((await claimApprovedRelease({...env,GITHUB_RUN_ID:selected.runId===120?'121':'120'},p.deps)).owner,false);
  assert.equal(p.observe().refWrites,before);
 });
-test('lost provider response is reconciled by readback, never a second create',async()=>{
+test('lost provider response cannot authorize or generate a witness after interruption',async()=>{
  const p=provider({lose:true});
- assert.equal((await claimApprovedRelease(env,p.deps)).owner,true);
+ await assert.rejects(claimApprovedRelease(env,p.deps),/WITNESS_PROVIDER_READ_FAILED/);
+ await assert.rejects(claimApprovedRelease(env,p.deps),/WITNESS_PROVIDER_READ_FAILED/);
  assert.equal(p.observe().refWrites,1);
  const invisible=provider({lose:true,hide:true});
  await assert.rejects(claimApprovedRelease(env,invisible.deps),/UNCERTAIN/);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {markerWitnessFixture} from './release-marker-origin-fixture.mjs';
 import {verifyStoreReleaseProvenance} from './verify-store-release-provenance.mjs';
 const sha='a'.repeat(40),mainSha='b'.repeat(40);
 function fixture({status='ahead',deployed=true,runSha=sha,jobName='deploy'}={}){const calls=[];return {calls,sha,mainSha,token:'fixture-private-token',async request(url,options){calls.push(url);assert.equal(options.redirect,'error');if(url.includes('/git/ref/tags/'))return new Response(null,{status:404});return Response.json(url.includes('/compare/')?{status}:url.includes('/jobs?')?{jobs:[{name:jobName,status:'completed',conclusion:deployed?'success':'skipped'}]}:{workflow_runs:[{id:123,head_sha:runSha,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/deploy-google-store-runtime.yml',status:'completed',conclusion:'success'}]});}};}
@@ -53,12 +54,11 @@ test('payment workflow passes the optional exact source run to its unchanged pro
 const nativeStoreSource={...exactRun,path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},run_attempt:1,status:'in_progress',conclusion:null};
 const nativeStoreJob={id:867,run_id:123,run_attempt:1,name:'store / Deploy and verify Store on Google',status:'completed',conclusion:'success'};
 function nativeStoreFixture({run=nativeStoreSource,job=nativeStoreJob,runId='123'}={}){
- const calls=[],tag='efh-approved-release-claim-'+sha;
+ const calls=[],witness=markerWitnessFixture({sha,tagObjectSha:mainSha});
  return {calls,sha,mainSha,runId,token:'fixture-token',delay:async()=>{},request:async(url)=>{
   calls.push(url);
   if(url.includes('/compare/'))return Response.json({status:'ahead'});
-  if(url.endsWith('/git/ref/tags/'+tag))return Response.json({ref:'refs/tags/'+tag,object:{type:'tag',sha:mainSha}});
-  if(url.endsWith('/git/tags/'+mainSha))return Response.json({sha:mainSha,tag,message:'elevate-approved-release:v1:123',object:{type:'commit',sha}});
+  const evidence=witness.request(url);if(evidence)return evidence;
   if(url.endsWith('/runs/123'))return Response.json(run);
   if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({total_count:1,jobs:[job]});
   throw Error('Unexpected source API');

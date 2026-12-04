@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import {
+  parisMigrations, parisPolicyQuery, parisSchemaQuery,
+  requireParisPolicyBaseline, requireParisSchema,
+} from '../../scripts/supabase/paris-schema-gate.mjs';
 import { PGlite } from '@electric-sql/pglite';
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const t0='2026-10-10T01:00:00Z',t1='2026-10-10T02:00:00Z';
@@ -75,4 +80,111 @@ test('planner and reconciler commit only the current checkpoint and retain recei
       assert.deepEqual(step.output.task_receipt,{status:'completed',receipt:'actual'});
     });
   }finally{await db.close();}
+});
+
+
+test('rehearses the ninth checkpoint migration after the protected synthetic baseline', async () => {
+  // A default PGlite instance is disposable in-memory WASM PostgreSQL. This
+  // test uses no URL, connection pool, on-disk directory or external credentials.
+  const db = new PGlite();
+  const read = path => readFile(new URL(path, import.meta.url));
+  const applyPinned = async (path, sha256) => {
+    const source = await read(path);
+    assert.equal(createHash('sha256').update(source).digest('hex'), sha256, path);
+    await db.exec(source.toString('utf8'));
+  };
+  const policies = async () => (await db.query(parisPolicyQuery)).rows[0].paris_policy_state;
+  const schema = async () => (await db.query(parisSchemaQuery)).rows[0].paris_schema_state;
+  const readback = async () => {
+    const acl = await db.query(`
+      select p.oid::regprocedure::text as signature, p.proowner, p.prosecdef, p.proconfig,
+        coalesce(p.proacl, acldefault('f',p.proowner))::text as acl
+      from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public'
+        and p.proname not in ('claim_studio_run_step_atomic_v2',
+          'load_studio_plan_checkpoint_v2','project_studio_plan_checkpoint_v2')
+      order by signature`);
+    const ledger = await db.query(`
+      select id,fingerprint,ledger_revision::text
+      from public.paris_code_repairs order by id`);
+    const ledgerFunctions = await db.query(`
+      select p.oid::regprocedure::text as signature, p.prosrc
+      from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public'
+        and p.proname in ('advance_paris_repair_ledger_revision_v1','record_exact_paris_merge_receipt_v1')
+      order by signature`);
+    return { acl: acl.rows, ledger: ledger.rows, ledgerFunctions: ledgerFunctions.rows };
+  };
+  try {
+    assert.deepEqual((await db.query(
+      "select table_name from information_schema.tables where table_schema='public'",
+    )).rows, []);
+    await db.exec((await read('../../scripts/supabase/paris-schema-qa-fixture.sql')).toString('utf8'));
+    const baselinePolicies = await policies();
+    requireParisPolicyBaseline(baselinePolicies);
+    assert.equal(parisMigrations.length, 8);
+    for (const { version, name, sha256 } of parisMigrations) {
+      await applyPinned(`../../supabase/migrations/${version}_${name}.sql`, sha256);
+    }
+    requireParisSchema(await schema());
+    requireParisPolicyBaseline(baselinePolicies, await policies());
+    const baseline = await readback();
+    assert.deepEqual(baseline.ledger, [{
+      id: '00000000-0000-0000-0000-000000000001', fingerprint: 'existing', ledger_revision: '0',
+    }]);
+
+    await db.exec((await read('../fixtures/paris/checkpoint-qa-overlay.sql')).toString('utf8'));
+    await applyPinned(
+      '../../supabase/migrations/20261204120000_atomic_studio_checkpoint_revisions.sql',
+      '3a70dc0d865f3c601b97e8703ea5a8cdd3937e0e531ef6ae523c972f8679484e',
+    );
+    requireParisPolicyBaseline(baselinePolicies, await policies());
+    // The old protected body's hash is expected to change for some RPCs, but
+    // the protected columns/trigger and prior ACL and ledger state may not.
+    const postMigrationSchema = await schema();
+    assert.equal(postMigrationSchema.columns, true);
+    assert.equal(postMigrationSchema.ledger_trigger, true);
+    assert.deepEqual(await readback(), baseline);
+
+    await db.exec((await read('../fixtures/paris/checkpoint-qa-regression.sql')).toString('utf8'));
+    requireParisPolicyBaseline(baselinePolicies, await policies());
+    assert.deepEqual(await readback(), baseline);
+  } finally {
+    await db.close();
+  }
+});
+
+test('pinned merge-fence phase reads back exact v10 bodies and retains existing policies and ledger', async () => {
+  const { parisReviewedMigrations, parisCheckpointSchemaQuery, parisMergeFenceSchemaQuery } =
+    await import('../../scripts/supabase/paris-schema-gate.mjs');
+  const db = new PGlite();
+  const from = path => readFile(new URL(path, import.meta.url), 'utf8');
+  const check = async query => (await db.query(query)).rows[0].paris_schema_state;
+  const policy = async () => (await db.query(parisPolicyQuery)).rows[0].paris_policy_state;
+  const ledger = async () => (await db.query('select id,fingerprint,ledger_revision::text from paris_code_repairs order by id')).rows;
+  const apply = async ({ version, name, sha256 }) => {
+    const body=await from('../../supabase/migrations/'+version+'_'+name+'.sql');
+    assert.equal(createHash('sha256').update(body).digest('hex'),sha256);
+    await db.exec(body);
+  };
+  try {
+    await db.exec(await from('../../scripts/supabase/paris-schema-qa-fixture.sql'));
+    const beforePolicy=await policy();
+    for (const migration of parisMigrations) await apply(migration);
+    requireParisSchema(await check(parisSchemaQuery));
+    await db.exec(await from('../fixtures/paris/checkpoint-qa-overlay.sql'));
+    await apply(parisReviewedMigrations[8]);
+    requireParisSchema(await check(parisCheckpointSchemaQuery));
+    assert.equal((await check(parisMergeFenceSchemaQuery)).functions,false);
+    const beforeLedger=await ledger();
+    await db.exec("alter table public.paris_code_repairs add status text, add verification jsonb; create table public.paris_autopilot_policy(id boolean primary key,enabled boolean not null); insert into public.paris_autopilot_policy values(true,true)");
+    await assert.rejects(apply(parisReviewedMigrations[9]),/QUIESCENCE_REQUIRED/);
+    requireParisSchema(await check(parisCheckpointSchemaQuery));
+    await db.exec('update public.paris_autopilot_policy set enabled=false where id=true');
+    await apply(parisReviewedMigrations[9]);
+    requireParisSchema(await check(parisMergeFenceSchemaQuery));
+    assert.equal((await check(parisCheckpointSchemaQuery)).functions,false);
+    requireParisPolicyBaseline(beforePolicy,await policy());
+    assert.deepEqual(await ledger(),beforeLedger);
+  } finally { await db.close(); }
 });

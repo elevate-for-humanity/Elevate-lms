@@ -5,7 +5,30 @@ import {productionBrowserEnvironment,inspectServingAdminBrowserBinding} from './
 
 // Inspect serving revisions, never a pending service template. Return only
 // allowlisted evidence; workspace contents and credential values stay private.
-export async function verifyStudioConnectedRuntime({run=google,request=fetch}={}) {
+const repo='elevate-for-humanity/Elevate-lms';
+const shaPattern=/^[a-f0-9]{40}$/;
+const digestPattern=/^sha256:[a-f0-9]{64}$/;
+const image='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/studio-browser';
+const releasePaths=new Set(['.github/workflows/repair-google-studio-browser.yml','.github/workflows/release-approved-google-web.yml']);
+
+export async function verifyProtectedStudioOrigin({runId,runAttempt,sha,imageDigest,token,request=fetch}) {
+ if(!Number.isSafeInteger(runId)||runId<1||!Number.isSafeInteger(runAttempt)||runAttempt<1||
+    !shaPattern.test(sha??'')||!digestPattern.test(imageDigest??'')||!token?.trim())
+   throw Error('STUDIO_PROTECTED_SOURCE_EVIDENCE_REQUIRED');
+ const response=await request(`https://api.github.com/repos/${repo}/actions/runs/${runId}`,{
+  headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
+  cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),
+ });
+ if(!response.ok)throw Error('STUDIO_PROTECTED_SOURCE_READ_FAILED');
+ const exact=await response.json();
+ if(exact.id!==runId||exact.run_attempt!==runAttempt||exact.head_sha!==sha||
+   exact.head_branch!=='main'||exact.event!=='workflow_dispatch'||
+   exact.head_repository?.full_name!==repo||!releasePaths.has(exact.path?.split('@')[0])||
+   exact.status!=='in_progress')throw Error('STUDIO_PROTECTED_SOURCE_IDENTITY_MISMATCH');
+ return {runId,runAttempt,sha,imageDigest};
+}
+
+export async function verifyStudioConnectedRuntime({run=google,request=fetch,origin=null}={}) {
  const scope=['--project=elegant-racer-299721','--region=us-central1'];
  const read=args=>JSON.parse(run([...args,...scope,'--format=json']));
  const serving=name=>{
@@ -17,6 +40,11 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch}={}
   return {service,revision};
  };
  const browser=serving('elevate-studio-browser');
+ const browserContainer=browser.revision.spec?.containers?.[0];
+ const configuredCommit=(browserContainer?.env??[]).find(e=>e.name==='GIT_SHA')?.value;
+ if(origin&&(!shaPattern.test(origin.sha??'')||!digestPattern.test(origin.imageDigest??'')||
+  configuredCommit!==origin.sha||browserContainer?.image!==image+'@'+origin.imageDigest))
+  throw Error('STUDIO_SERVING_PROTECTED_SOURCE_MISMATCH');
  const admin=serving('elevate-admin-migration');
  const url=productionBrowserEnvironment(browser.service).STUDIO_BROWSER_URL;
  const binding=inspectServingAdminBrowserBinding({url,run});
@@ -37,7 +65,7 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch}={}
   return response.json();
  };
  const health=await json(url,'/health');
- if(health.ready!==true||health.providerAuthStorage?.persistent!==true||health.workspaceRecovery?.ready!==true||health.workspaceRecovery?.storage?.persistent!==true||health.browserWorkspaceRecovery?.persistent!==true||health.terminalRecovery?.persistent!==true||!/^[a-f0-9]{40}$/.test(health.commit??'')||health.commit!==(browser.revision.spec?.containers?.[0]?.env??[]).find(e=>e.name==='GIT_SHA')?.value)throw Error('STUDIO_CONNECTED_STORAGE_OR_REVISION_UNVERIFIED');
+ if(health.ready!==true||health.providerAuthStorage?.persistent!==true||health.workspaceRecovery?.ready!==true||health.workspaceRecovery?.storage?.persistent!==true||health.browserWorkspaceRecovery?.persistent!==true||health.terminalRecovery?.persistent!==true||!/^[a-f0-9]{40}$/.test(health.commit??'')||health.commit!==configuredCommit)throw Error('STUDIO_CONNECTED_STORAGE_OR_REVISION_UNVERIFIED');
  const adminHealth=await json('https://admin.elevateforhumanity.org','/api/health');
  if(adminHealth.ready!==true||adminHealth.healthy!==true||adminHealth.revision!==admin.revision.metadata.name||adminHealth.dependencies?.supabase?.ok!==true)throw Error('STUDIO_CONNECTED_ADMIN_HEALTH_UNVERIFIED');
  const denied=await request(url+'/workspace/files',{redirect:'error',signal:AbortSignal.timeout(20000)});
@@ -48,8 +76,22 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch}={}
 // owner and removes its fixtures; it never uses a learner or provider login.
  const foundation=await json(url,'/foundation-test',{method:'POST',headers:{'x-studio-browser-secret':key}});
  if(foundation.passed!==true||foundation.commit!==health.commit||!Array.isArray(foundation.checks)||!foundation.checks.length||foundation.checks.some(c=>c.passed!==true))throw Error('STUDIO_CONNECTED_BROWSER_FOUNDATION_FAILED');
- return {passed:true,browserRevision:browser.revision.metadata.name,browserCommit:health.commit,adminRevision:admin.revision.metadata.name,adminBinding:true,sharedKeyMatches:true,persistentWorkspace:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,checks:foundation.checks.map(c=>({name:c.name,passed:c.passed}))};
+ return {passed:true,origin:origin?{runId:origin.runId,runAttempt:origin.runAttempt,commit:origin.sha,imageDigest:origin.imageDigest,verified:true}:null,browserRevision:browser.revision.metadata.name,browserCommit:health.commit,adminRevision:admin.revision.metadata.name,adminBinding:true,sharedKeyMatches:true,persistentWorkspace:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,checks:foundation.checks.map(c=>({name:c.name,passed:c.passed}))};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
- verifyStudioConnectedRuntime().then(r=>console.log(JSON.stringify(r))).catch(()=>{console.error('STUDIO_CONNECTED_RUNTIME_VERIFICATION_FAILED; inspect protected workflow diagnostics.');process.exitCode=1;});
+ const exact=process.argv.includes('--require-exact-source');
+ const source=async()=>{
+  if(!exact)return null; // Existing read-only audit is not release provenance.
+  if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REF!=='refs/heads/main'||
+     process.env.GITHUB_EVENT_NAME!=='workflow_dispatch')throw Error('STUDIO_PROTECTED_SOURCE_EVIDENCE_REQUIRED');
+  return verifyProtectedStudioOrigin({
+   runId:Number(process.env.GITHUB_RUN_ID),runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT),
+   sha:process.env.GITHUB_SHA,imageDigest:process.env.TESTED_IMAGE_DIGEST,token:process.env.GH_TOKEN,
+  });
+ };
+ source().then(origin=>verifyStudioConnectedRuntime({origin}))
+  .then(r=>console.log(JSON.stringify(r))).catch(error=>{
+   console.error(/^STUDIO_[A-Z_]+$/.test(error?.message??'')?error.message:
+    'STUDIO_CONNECTED_RUNTIME_VERIFICATION_FAILED');process.exitCode=1;
+  });
 }

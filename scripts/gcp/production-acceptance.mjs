@@ -31,7 +31,7 @@ export function inspectNativeAcceptanceDeployment({source,jobs,claim,component,s
     !Number.isSafeInteger(job.run_attempt)||job.run_attempt<1||job.run_attempt>source.run_attempt)||
     new Set(executions.map(job=>job.run_attempt)).size!==executions.length)
     throw Error('ACCEPTANCE_DEPLOYMENT_JOB_IDENTITY_INVALID');
-  const latest=executions.sort((a,b)=>b.run_attempt-a.run_attempt)[0];
+  const latest=executions.find(job=>job.run_attempt===source.run_attempt);
   if(latest?.status==='completed') {
     if(latest.conclusion!=='success')throw Error('ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL');
     return {deploymentJobId:latest.id,deploymentJobAttempt:latest.run_attempt};
@@ -116,7 +116,11 @@ async function waitForNativeDeployment({claim,component,sha,runId,token,request,
     catch(error){if(error.message==='WEB_RECEIPT_JOBS_INCOMPLETE')throw Error('ACCEPTANCE_DEPLOYMENT_JOB_INVENTORY_INVALID');throw error;}
 
     const deployment=inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId});
-    if(deployment)return deployment;
+    if(deployment){
+      const current=await api('actions/runs/'+runId,token,request);
+      assertNativeAcceptanceSource({source:current,claim,component,sha,runId});
+      if(current.run_attempt===deployment.deploymentJobAttempt)return deployment;
+    }
     await delay(5000);
   }
   throw Error('ACCEPTANCE_DEPLOYMENT_COMPLETION_TIMEOUT');

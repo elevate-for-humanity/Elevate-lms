@@ -27,9 +27,12 @@ import {
   ensureCanonicalStudioRun,
   failCanonicalStudioStep,
   startCanonicalStudioStep,
+  readOwnedStudioCheckpoint,
+  refreshCanonicalStudioTaskCheckpoint,
   syncCanonicalStudioRunCheckpoint,
   verifyCanonicalStudioStep,
 } from '@/lib/devstudio/studio-run';
+import { restoreCheckpointGraph } from '@/lib/devstudio/studio-checkpoint-snapshot';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -90,17 +93,12 @@ async function loadPlan(
   planId: string,
   actorId: string,
   tenantId?: string,
-): Promise<{plan: Plan; checkpointVersion: number} | null> {
-  const { data, error } = await db.rpc('load_studio_plan_checkpoint_v1', {
-    p_user_id: actorId,
-    p_tenant_id: tenantId ?? null,
-    p_plan_id: planId,
-  });
-  if (error) throw error;
-  if (!data?.content || !Number.isInteger(data.checkpoint_version)) return null;
+) {
+  const snapshot = await readOwnedStudioCheckpoint(db, planId, actorId, tenantId ?? null);
+  if (!snapshot?.content) return null;
   try {
-    const stored = parsePlan(JSON.parse(String(data.content)));
-    return stored?.id === planId ? { plan: stored, checkpointVersion: data.checkpoint_version } : null;
+    const plan = parsePlan(JSON.parse(snapshot.content));
+    return plan?.id === planId ? { plan, snapshot } : null;
   } catch {
     return null;
   }
@@ -295,6 +293,10 @@ export async function POST(req: NextRequest) {
 
         }
 
+        if (saved && !saved.snapshot.run_id &&
+            plan.steps.some(step => step.status !== 'pending' || step.task_id)) {
+          throw new Error('STUDIO_ORIGINAL_GRAPH_UNVERIFIED');
+        }
         canonicalRun = await ensureCanonicalStudioRun(db, {
           actorId: auth.id,
           conversationId,
@@ -303,8 +305,12 @@ export async function POST(req: NextRequest) {
           command: goal || plan.goal,
           plan,
         });
-        if (saved && canonicalRun.checkpointVersion !== saved.checkpointVersion) {
-          throw new Error('STUDIO_CHECKPOINT_STALE');
+        if (saved?.snapshot.run_id) {
+          if (canonicalRun.checkpointVersion !== saved.snapshot.graph_revision) {
+            throw new Error('STUDIO_CHECKPOINT_STALE');
+          }
+          canonicalRun.contentVersion = saved.snapshot.content_revision;
+          restoreCheckpointGraph(plan, canonicalRun, saved.snapshot);
         }
         const resumedReservations = new Set<string>();
         const dispatchOriginal = async (task: Record<string, any>) => {
@@ -356,6 +362,7 @@ export async function POST(req: NextRequest) {
             if (original) await dispatchOriginal(task);
             task = await currentTask(db, step.task_id, auth.id);
             if (!task) throw new Error('Original task disappeared after dispatch check');
+            await refreshCanonicalStudioTaskCheckpoint(db, canonicalRun, plan, step, task);
             const phase = plannerTaskPhase(task.status);
             if (phase === 'awaiting_approval') {
               step.status = 'awaiting_approval';
@@ -494,6 +501,7 @@ export async function POST(req: NextRequest) {
               task = await currentTask(db, step.task_id, auth.id);
               if (!task) throw new Error('Planner original task disappeared after dispatch check');
               initialReceiptObserved = true;
+              await refreshCanonicalStudioTaskCheckpoint(db, canonicalRun, plan, step, task);
 
               if (task.status === 'awaiting_approval') {
                 step.status = 'awaiting_approval';
@@ -561,6 +569,7 @@ export async function POST(req: NextRequest) {
                 });
                 task = await currentTask(db, step.task_id, auth.id);
                 if (!task) throw new Error('Recovery task record could not be reloaded');
+                await refreshCanonicalStudioTaskCheckpoint(db, canonicalRun, plan, step, task);
                 const recordedAttempts = Number(task.attempts ?? recoveryAttempts);
                 if (recordedAttempts <= recoveryAttempts) {
                   throw new Error('Recovery did not advance the durable attempt counter');

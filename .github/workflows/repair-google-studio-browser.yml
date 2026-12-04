@@ -179,6 +179,8 @@ jobs:
           retention-days: 7
       - name: Verify the serving Studio and Admin connection after cutover
         if: ${{ success() && !inputs.candidate_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node --test scripts/gcp/verify-studio-connected-runtime.test.mjs
-          node scripts/gcp/verify-studio-connected-runtime.mjs
+          node scripts/gcp/verify-studio-connected-runtime.mjs --require-exact-source

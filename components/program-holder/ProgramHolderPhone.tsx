@@ -807,7 +807,8 @@ export function ProgramHolderPhone({
       }
       const registration = await phonePushRegistration();
       await push.init(registration);
-      await push.subscribe();
+      const isStandalonePhoneRoute = window.location.pathname.startsWith('/phone/');
+      await push.subscribe(isStandalonePhoneRoute ? '/api/notifications/device' : undefined);
       setNotificationsEnabled(true);
       setMessage('Missed-call notifications are enabled.');
     } catch (cause) {

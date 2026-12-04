@@ -53,7 +53,7 @@ export class PushNotificationClient {
   /**
    * Subscribe to push notifications
    */
-  async subscribe(): Promise<PushSubscription | null> {
+  async subscribe(endpoint = '/api/notifications/subscribe'): Promise<PushSubscription | null> {
     if (!this.registration) {
       throw new Error('Service worker not registered');
     }
@@ -73,7 +73,7 @@ export class PushNotificationClient {
       applicationServerKey: this.urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
     // Send subscription to server
-    await this.saveSubscription(subscription);
+    await this.saveSubscription(subscription, endpoint);
     return subscription;
   }
   /**
@@ -119,8 +119,8 @@ export class PushNotificationClient {
   /**
    * Save subscription to server
    */
-  private async saveSubscription(subscription: PushSubscription): Promise<void> {
-    const response = await fetch('/api/notifications/subscribe', {
+  private async saveSubscription(subscription: PushSubscription, endpoint: string): Promise<void> {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

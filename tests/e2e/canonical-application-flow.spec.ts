@@ -120,9 +120,12 @@ test.describe('Canonical application flow', () => {
 
   // Exercise the real entry routes, not just the links on the program pages.
   // No application is submitted and no checkout provider is called.
+  // Cosmetology's canonical program name is the registered RAPIDS occupation
+  // title, "Hair Stylist Apprenticeship" (lib/programs/canonical-data.ts), so
+  // its enroll heading carries that name rather than the slug's wording.
   for (const [slug, title] of [
     ['barber-apprenticeship', /barber/i],
-    ['cosmetology-apprenticeship', /cosmetology/i],
+    ['cosmetology-apprenticeship', /hair stylist/i],
     ['esthetician-apprenticeship', /esthetician/i],
     ['nail-technician-apprenticeship', /nail/i],
   ] as const) {

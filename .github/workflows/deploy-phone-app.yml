@@ -1,0 +1,51 @@
+name: Deploy standalone Elevate Phone app site
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  id-token: write
+concurrency:
+  group: google-pbx-infrastructure
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          skip_install: true
+      - name: Validate deploy script and landing page before touching the server
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/gcp/deploy-phone-app-site.py
+          python3 scripts/gcp/test-deploy-phone-app-site.py
+          test "$(sha256sum infra/pbx/phone-app/index.html | cut -d ' ' -f 1)" = 1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5
+      - name: Stage the landing page on the existing PBX only
+        run: |
+          set -euo pipefail
+          test "$(gcloud compute instances describe elevate-pbx --project=elegant-racer-299721 --zone=us-central1-a --format='value(networkInterfaces[0].accessConfigs[0].natIP)')" = 107.178.216.162
+          gcloud compute scp infra/pbx/phone-app/index.html "elevate-pbx:/tmp/elevate-phone-app-$GITHUB_SHA.html" --project=elegant-racer-299721 --zone=us-central1-a --quiet
+      - name: Apply the phone app site block to the established TLS gateway
+        run: |
+          set -euo pipefail
+          gcloud compute ssh elevate-pbx --project=elegant-racer-299721 --zone=us-central1-a --quiet --command="sudo python3 - /tmp/elevate-phone-app-$GITHUB_SHA.html" < scripts/gcp/deploy-phone-app-site.py | tee phone-app-site-evidence.json
+      - name: Verify preserved TLS and SIP transport
+        run: node scripts/gcp/verify-pbx-transport.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-app-site
+          path: phone-app-site-evidence.json
+          retention-days: 14

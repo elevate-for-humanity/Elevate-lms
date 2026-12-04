@@ -5,6 +5,7 @@
  */
 
 import { studioRepository } from '@/lib/devstudio/repository';
+import { ContainerTreeSnapshotError } from '@/lib/studio/container-tree-snapshot';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -123,6 +124,7 @@ export async function GET(request: NextRequest) {
     const ext = filePath.split('.').pop() ?? '';
     return NextResponse.json({ path: filePath, content, size: data.size, ext, sha: data.sha, repo: getRepo(), branch: getBranch() });
   } catch (error) {
+    if (error instanceof ContainerTreeSnapshotError) return safeError(error.message, error.status);
     return safeInternalError(error, 'Failed to read file');
   }
 }

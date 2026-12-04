@@ -206,8 +206,9 @@ export async function ProgramHolderWorkspaceView({
         ]
       : []),
     {
-      label: 'Program Holder handbook acknowledgement',
-      complete: data.acknowledgements.some((item) => item.document_type === 'handbook'),
+      label: 'Program Holder handbook signature',
+      complete: data.acknowledgements.some((item) =>
+        ['handbook_signature_v1', 'handbook'].includes(item.document_type)),
       required: true,
       owner: 'Program Holder',
     },
@@ -223,12 +224,12 @@ export async function ProgramHolderWorkspaceView({
       required: true,
       owner: 'Program Holder',
     },
-    {
+    ...(!requiresSeparateNda ? [{
       label: 'Non-compete agreement',
       complete: data.acknowledgements.some((item) => item.document_type === 'non_compete'),
       required: true,
-      owner: 'Program Holder',
-    },
+      owner: 'Program Holder' as const,
+    }] : []),
     ...(data.requiresEnchantedHeartsTerms
       ? [
           {
@@ -1599,7 +1600,7 @@ function Hours({
 }
 function programHolderRequirementLink(label: string): string | null {
   if (label === 'Memorandum of Understanding') return '/program-holder/sign-mou';
-  if (label === 'Program Holder handbook acknowledgement') return '/program-holder/handbook';
+  if (label === 'Program Holder handbook signature') return '/program-holder/handbook#sign-handbook';
   if (label === 'PARIS onboarding video and understanding acknowledgement') return '/program-holder/orientation';
   if (label === 'Non-disclosure and confidentiality agreement')
     return '/program-holder/non-compete';

@@ -76,14 +76,9 @@ export default async function RightsResponsibilitiesPage() {
         >
           Sign acknowledgements
         </Link>
-        <a
-          href="https://www.elevateforhumanity.org/legal/program-host-agreement"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-xl border px-5 py-3 text-sm font-black"
-        >
-          Full agreement
-        </a>
+        <Link href="/program-holder/agreements" className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-black text-slate-900">
+          Review your assigned agreements
+        </Link>
       </div>
     </main>
   );

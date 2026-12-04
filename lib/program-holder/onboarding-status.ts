@@ -200,7 +200,9 @@ export async function getProgramHolderOnboardingStatus(
     .from('program_holder_acknowledgements')
     .select('id, acknowledged_at')
     .eq('user_id', currentUserId)
-    .eq('document_type', 'handbook')
+    .in('document_type', ['handbook_signature_v1', 'handbook'])
+    .order('acknowledged_at', { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   const handbookAcknowledged = !!handbookAck;
@@ -223,7 +225,7 @@ export async function getProgramHolderOnboardingStatus(
       requiredDocsList: [],
       onboardingComplete: false,
       nextStepRoute: '/program-holder/handbook',
-      nextStepLabel: 'Acknowledge Handbook',
+      nextStepLabel: 'Sign Handbook',
       completedSteps: 2,
       totalSteps: 5,
       progressPercentage: 40,

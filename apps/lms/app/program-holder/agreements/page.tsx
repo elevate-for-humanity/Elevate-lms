@@ -3,9 +3,9 @@ import { DocumentSignatureBlock } from '@/components/documents';
 import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, achieveCnaRevisionId, achieveDocumentVersion, hasCurrentAchieveSignature } from '@/lib/program-holder/achieve-cna-agreements';
 import FullProgramHostAgreement from '@/components/program-holder/FullProgramHostAgreement';
 import { PrintDocumentControl } from '@/components/program-holder/PrintDocumentControl';
+import { ProgramHolderAcknowledgements } from '@/components/program-holder/ProgramHolderAcknowledgements';
 import { ProgramHolderPaymentAddendum } from '@/components/program-holder/ProgramHolderPaymentAddendum';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
-import forms from '@/lib/program-holder/achieve-onboarding-forms.json';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Full onboarding forms | Elevate', robots: { index: false, follow: false } };
@@ -22,34 +22,55 @@ export default async function FullOnboardingFormsPage() {
     <p className="text-sm">The full master terms below support your assigned MOU. Your executed individual agreement and addenda control any specific exceptions; this page does not recreate an absent original.</p><FullProgramHostAgreement /></main>;
   const packet = achieveCnaAgreements(holder.features);
   const revisionId = achieveCnaRevisionId(holder.features);
+  const mouSigned = hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest);
   const ndaSigned = hasCurrentAchieveSignature(holder.features, 'nda', packet?.digest);
   const approved = holder.approved_at && ['active', 'approved', 'approved_pending_mou'].includes(holder.status);
+  const hasPublishedPacket = Boolean(packet?.signingArtifactComplete && revisionId && approved);
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 text-slate-950 print:max-w-none">
       <div className="print:hidden">
         <Link href="/program-holder/dashboard" className="font-bold text-blue-700 underline">Back to dashboard</Link>
-        <PrintDocumentControl />
-        <h1 className="mt-4 text-3xl font-bold">Full CNA onboarding forms</h1>
-        <p className="mt-3 leading-7">Your full MOU, NDA, and 12-month limited non-compete and non-solicitation forms are below. These drafts are available for review. There is no payment schedule for a program holder — program holders do not pay to sign. No agreement is recorded as signed by viewing this page.</p>
-        <Link href="/program-holder/documents" className="mt-3 inline-block font-bold text-blue-700 underline">Other onboarding documents</Link>
+        <h1 className="mt-4 text-3xl font-bold">Sign your CNA agreements online</h1>
+        <p className="mt-3 leading-7">Sign here in your portal. Opening or replying to the email does not sign either document. No printing, scanning, or uploads are needed.</p>
+        {hasPublishedPacket && !ndaSigned && context.mode === 'holder' && (
+          <a href="#sign-cna-nda" className="mt-3 inline-flex min-h-11 items-center font-bold text-blue-800 underline">
+            Jump to NDA signature steps
+          </a>
+        )}
+        {context.mode === 'preview' && (
+          <p className="mt-3 font-semibold">Administrator preview is read only. The Program Holder signs from their own account.</p>
+        )}
       </div>
       <section className="space-y-3 rounded-xl border bg-white p-5">
-        <h2 className="text-xl font-bold">Current CNA confidentiality agreement</h2>
-        {packet?.signingArtifactComplete ? <p className="whitespace-pre-wrap">{packet.nda}</p> : (
+        <h2 className="text-xl font-bold">1. Program Holder MOU and Schedule A</h2>
+        {hasPublishedPacket ? (
+          <>
+            <p>Review the agreement, including the payment schedule and incorporated terms.</p>
+            <Link className="inline-flex min-h-11 items-center font-bold text-blue-700 underline" href="/program-holder/sign-mou">
+              {mouSigned ? 'View your signed MOU' : 'Open the MOU for digital signature'}
+            </Link>
+          </>
+        ) : <p>Waiting for Elevate to publish the finalized agreement. You do not need to upload anything again.</p>}
+      </section>
+      <section className="space-y-3 rounded-xl border bg-white p-5">
+        <h2 className="text-xl font-bold">2. CNA confidentiality agreement</h2>
+        {hasPublishedPacket && packet ? <p className="whitespace-pre-wrap">{packet.nda}</p> : (
           <p>Signing opens when Elevate publishes the finalized confidentiality agreement.</p>
         )}
         {ndaSigned && <p className="font-semibold">Your signature for this NDA is recorded.</p>}
-        {packet?.signingArtifactComplete && revisionId && approved && !ndaSigned && context.mode === 'holder' && (
-          <DocumentSignatureBlock agreementType="nda" agreementVersion={achieveDocumentVersion('nda', packet.digest, revisionId)}
-            buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/documents" />
+        {hasPublishedPacket && packet && revisionId && !ndaSigned && context.mode === 'holder' && (
+          <div id="sign-cna-nda" className="scroll-mt-24 space-y-3">
+            <DocumentSignatureBlock agreementType="nda" agreementVersion={achieveDocumentVersion('nda', packet.digest, revisionId)}
+              requireTypedOrDrawn buttonLabel="Sign the CNA NDA" nextUrl="/program-holder/agreements" />
+          </div>
         )}
-        <Link className="block font-bold text-blue-700 underline" href="/program-holder/sign-mou">Review the current CNA MOU and Schedule A</Link>
       </section>
-      <article className="space-y-4 rounded-xl border bg-white p-5 sm:p-8 print:border-0 print:p-0">
-        {forms.map((item, index) => item.heading
-          ? <h2 key={index} className="pt-4 text-xl font-bold">{item.text}</h2>
-          : <p key={index} className="whitespace-pre-wrap leading-7">{item.text}</p>)}
-      </article>
+      {hasPublishedPacket && context.mode === 'holder' && (
+        <section className="space-y-2">
+          <h2 className="text-xl font-bold">3. Record onboarding acknowledgements online</h2>
+          <ProgramHolderAcknowledgements requiresSeparateNda cnaRevisionId={revisionId} />
+        </section>
+      )}
     </main>
   );
 }

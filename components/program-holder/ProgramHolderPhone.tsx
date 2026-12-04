@@ -45,6 +45,7 @@ import { TextWorkspace } from '@/components/communications/TextWorkspace';
 import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
 import { phonePresenceDisplay } from '@/lib/phone/presence-display';
 import { phonePushRegistration } from '@/lib/phone/push-registration';
+import { PhoneInstallationCheck } from './PhoneInstallationCheck';
 import { claimPhoneContext, type PhoneContextLeadership } from '@/lib/phone/context-lock';
 import {
   desktopAutoRingEnabled,
@@ -1087,6 +1088,7 @@ export function ProgramHolderPhone({
             {presence.label}
           </p>
           <PwaInstallButton
+            standaloneIsInstallationEvidence={false}
             label="Install Elevate Phone"
             installedLabel="Phone installed"
             className="min-h-11 rounded-xl bg-white px-4 font-black text-blue-900"
@@ -1373,6 +1375,7 @@ export function ProgramHolderPhone({
             <Headphones className="h-5 w-5 text-blue-700" />
             Availability and ringing
           </h2>
+          <PhoneInstallationCheck extension={data.extension.extension} />
           <p className="mt-1 text-sm leading-6 text-slate-600">
             Your extension rings in your Elevate phone. Unanswered calls go to PARIS or voicemail.
           </p>

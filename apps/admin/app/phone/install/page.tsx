@@ -28,6 +28,7 @@ export default function PhoneInstallPage() {
           </p>
 
           <PwaInstallButton
+            standaloneIsInstallationEvidence={false}
             label="Install Phone App"
             installedLabel="Phone App Installed"
             className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-extrabold text-white hover:bg-blue-800"

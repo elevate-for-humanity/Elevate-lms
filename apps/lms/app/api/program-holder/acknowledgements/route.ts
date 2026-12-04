@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403 });
   const body = await request.json().catch(() => ({}));
   if (body?.handbook === true) {
-    const fullName = typeof body.typedSignature === 'string' ? body.typedSignature.trim() : '';
+    const fullName: string = typeof body.typedSignature === 'string' ? body.typedSignature.trim() : '';
     if (body.handbookVersion !== 'v1' || body.electronicConsent !== true ||
         fullName.length < 2 || fullName.length > 160 || Array.from(fullName).some((character) => {
           const code = character.charCodeAt(0);

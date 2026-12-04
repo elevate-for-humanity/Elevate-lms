@@ -25,3 +25,28 @@ test('module resolution evidence retains the import trace without granting acces
   assert.ok(evidence.length <= 3600);
   assert.match(evidence, /Process completed with exit code 1/);
 });
+
+test('mixed oversized suite failures preserve the complete unresolved module specifier', () => {
+  const suites = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts', 'tests/unit/third.test.ts'];
+  const missing = './' + 'nested-directory/'.repeat(30) + 'missing-module';
+  const diagnostic = "Module not found: Can't resolve '" + missing + "'";
+  const log = [source, diagnostic, 'Import trace for requested module:', importer,
+    ...suites.flatMap(path => ['FAIL '+path, 'AssertionError: token=fixture-secret '+('large context 😀 '.repeat(120)),
+      'at '+path+':1:2', ...cleanup]),
+    '##[error]Process completed with exit code 1.'].map(line => stamp+line).join('\n');
+  const evidence = failedWorkflowLogExcerpt(log);
+  assert.ok(evidence.includes(diagnostic));
+  assert.ok(suites.every(path => evidence.includes('FAIL '+path)));
+  assert.ok(evidence.includes('Process completed with exit code 1'));
+  assert.ok(!evidence.includes('fixture-secret'));
+  assert.ok(!/[\uD800-\uDFFF]/u.test(evidence));
+  assert.ok(evidence.length <= 3600);
+});
+
+test('oversized module diagnostic cannot override the bounded excerpt limit', () => {
+  const diagnostic = "Module not found: Can't resolve './" + 'nested-directory/'.repeat(500) + "'";
+  const evidence = failedWorkflowLogExcerpt([diagnostic, 'FAIL tests/unit/first.test.ts',
+    'FAIL tests/unit/second.test.ts', '##[error]Process completed with exit code 1.'].join('\n'));
+  assert.ok(evidence.length <= 3600);
+  assert.ok(evidence.includes('Process completed with exit code 1'));
+});

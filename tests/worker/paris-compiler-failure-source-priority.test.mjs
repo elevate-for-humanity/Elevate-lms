@@ -162,3 +162,47 @@ test('long warning-only, interrupted, and foreign ESLint blocks do not gain fail
   const excerpt = failedWorkflowLogExcerpt(log);
   assert.deepEqual(workflowLogSourcePaths(excerpt,lintInventory),passing);
 });
+
+
+test('many distinct ESLint failures cannot displace an earlier compiler diagnostic',()=>{
+  const lintFiles=Array.from({length:9},(_,i)=>'lib/lint-'+i+'.ts');
+  const tree=[...lintInventory,...lintFiles.map(path=>({type:'blob',path}))];
+  const log=[stamp+'##[error]Earlier build summary',
+    ...Array.from({length:5},()=>stamp+'build context'),
+    stamp+admin+'(12,7): error TS2322: mismatch',
+    ...Array.from({length:5},()=>stamp+'build cleanup'),
+    ...lintFiles.flatMap(path=>[stamp+path,stamp+'  1:1  error  invalid  no-undef',stamp+'']),
+    stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt=failedWorkflowLogExcerpt(log);
+  const discovered=workflowLogSourcePaths(excerpt,tree);
+  assert.equal(discovered[0],admin);
+  assert.ok(discovered.some(path=>lintFiles.includes(path)));
+  assert.equal(rankSourcePaths(excerpt,tree)[0],admin);
+  assert.ok(excerpt.length<=3600);
+});
+
+test('repeated annotated lint rows cannot displace an earlier test failure',()=>{
+  const log=[stamp+'##[error]Earlier build summary',
+    ...Array.from({length:5},()=>stamp+'build context'),
+    stamp+'FAIL '+shared,
+    ...Array.from({length:9},()=>stamp+'build cleanup'),
+    lintHeader,
+    ...Array.from({length:10},(_,i)=>stamp+'##[error] '+(i+1)+':1  error  invalid  no-undef'),
+    stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt=failedWorkflowLogExcerpt(log);
+  assert.deepEqual(workflowLogSourcePaths(excerpt,lintInventory).slice(0,2),[shared,lintSource]);
+  assert.deepEqual(rankSourcePaths(excerpt,lintInventory).slice(0,2),[shared,lintSource]);
+  assert.ok(excerpt.length<=3600);
+});
+
+test('Windows lint headers retain exact source priority after long warning blocks',()=>{
+  const windowsHeader=stamp+'D:\\a\\Elevate-lms\\Elevate-lms\\'+lintSource.replace(/\//g,'\\');
+  const log=[stamp+'previous paths '+passing.join(' '),stamp+'##[error]Earlier summary',
+    ...Array.from({length:5},()=>stamp+'unrelated output'),windowsHeader,
+    ...Array.from({length:8},(_,i)=>stamp+' '+(i+1)+':1 warning unused no-unused-vars'),
+    lintError,stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt=failedWorkflowLogExcerpt(log);
+  assert.ok(excerpt.includes(windowsHeader));
+  assert.equal(workflowLogSourcePaths(excerpt,lintInventory)[0],lintSource);
+  assert.equal(rankSourcePaths(excerpt,lintInventory)[0],lintSource);
+});

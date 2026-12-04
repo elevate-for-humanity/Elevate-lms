@@ -235,24 +235,37 @@ export function DocumentReviewForm({ document, adminId }: Props) {
       </div>
 
       {/* Review Actions */}
-      {document.status === 'pending' && !docUrl && (
+      {/* 'unknown' rows arrived with a status the review workflow does not
+          recognise (or none at all). They are reviewable from here once the
+          backfill/RPC change accepts them; approving always requires a
+          stored file to look at, while rejecting a file-less record is the
+          way to clear a broken row. */}
+      {(document.status === 'pending' || document.status === 'unknown') && !docUrl && (
         <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          Open the stored file before reviewing this upload.
+          No file could be opened from private storage. This record can only be rejected —
+          approving requires a stored file to review. Rejection needs a reason below.
         </p>
       )}
-      {document.status === 'pending' && docUrl && (
+      {document.status === 'unknown' && docUrl && (
+        <p role="status" className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+          This document arrived with an unrecognized status. Reviewing it here records a
+          decision.
+        </p>
+      )}
+      {(document.status === 'pending' || document.status === 'unknown') && (
         <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm border p-6">
           <h2 className="text-2xl font-bold mb-4">Review Decision</h2>
 
           <div className="space-y-4 mb-6">
             <button
               type="button"
+              disabled={!docUrl}
               onClick={() => setAction('approve')}
               className={`w-full p-4 border-2 rounded-lg flex items-center gap-3 transition ${
                 action === 'approve'
                   ? 'border-brand-green-600 bg-brand-green-50'
                   : 'border-slate-300 hover:border-brand-green-600'
-              }`}
+              } ${!docUrl ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span className="text-slate-400 flex-shrink-0">•</span>
               <div className="text-left">
@@ -264,7 +277,9 @@ export function DocumentReviewForm({ document, adminId }: Props) {
                 <p
                   className={`text-sm ${action === 'approve' ? 'text-brand-green-700' : 'text-black'}`}
                 >
-                  Document meets requirements and is approved
+                  {docUrl
+                    ? 'Document meets requirements and is approved'
+                    : 'Unavailable — no stored file to review'}
                 </p>
               </div>
             </button>
@@ -320,7 +335,12 @@ export function DocumentReviewForm({ document, adminId }: Props) {
             </button>
             <button
               type="submit"
-              disabled={loading || !action || (action === 'reject' && !rejectionReason)}
+              disabled={
+                loading ||
+                !action ||
+                (action === 'approve' && !docUrl) ||
+                (action === 'reject' && !rejectionReason)
+              }
               className="px-8 py-3 bg-brand-blue-600 text-white font-semibold rounded-lg hover:bg-brand-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Submitting...' : 'Submit Review'}
@@ -329,9 +349,6 @@ export function DocumentReviewForm({ document, adminId }: Props) {
         </form>
       )}
 
-      {document.status === 'unknown' && (
-        <p className="rounded-lg border p-4 text-slate-700">No review decision recorded.</p>
-      )}
       {['approved', 'rejected'].includes(document.status) && (
         <div
           className={`p-6 rounded-lg border-2 ${

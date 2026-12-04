@@ -50,3 +50,18 @@ test('oversized module diagnostic cannot override the bounded excerpt limit', ()
   assert.ok(evidence.length <= 3600);
   assert.ok(evidence.includes('Process completed with exit code 1'));
 });
+
+test('module error larger than budget cannot erase a middle failed suite', () => {
+  const suites = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts', 'tests/unit/third.test.ts'];
+  const diagnostic = "Module not found: Can't resolve './" + 'nested-directory/'.repeat(500) + "missing-module'";
+  const log = ['FAIL '+suites[0], ...cleanup, source, diagnostic, 'FAIL '+suites[1],
+    'AssertionError: token=fixture-secret '+('large context 😀 '.repeat(600)), ...cleanup,
+    'FAIL '+suites[2], '##[error]Process completed with exit code 1.'].map(line => stamp+line).join('\n');
+  const evidence = failedWorkflowLogExcerpt(log);
+  assert.ok(suites.every(path => evidence.includes('FAIL '+path)));
+  assert.match(evidence, /Module not found:/);
+  assert.match(evidence, /Process completed with exit code 1/);
+  assert.ok(!evidence.includes('fixture-secret'));
+  assert.ok(!/[\uD800-\uDFFF]/u.test(evidence));
+  assert.ok(evidence.length <= 3600);
+});

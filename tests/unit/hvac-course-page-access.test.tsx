@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HvacCoursePage from '@/apps/lms/app/programs/hvac-technician/course/page';
 import { INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES } from '@/lib/legal/instructorCurriculumLicense';
+import { requireHvacTeachingAccess } from '@/lib/lms/hvac-teaching-presentation';
 
 const state = vi.hoisted(() => ({
   courseId: 'published-course',
@@ -23,6 +24,9 @@ const state = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NOT_FOUND');
+  },
+  redirect: (path: string) => {
+    throw new Error(`REDIRECT:${path}`);
   },
 }));
 vi.mock('@/lib/auth', () => ({ getCurrentUser: async () => ({ id: 'learner' }) }));
@@ -173,20 +177,30 @@ describe('instructor license gate on the HVAC course page', () => {
     state.profile!.role = 'program_holder';
     state.courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
     state.assignment!.course_id = state.courseId;
-    const course = await HvacCoursePage();
-    expect(course.props.courseId).toBe(state.courseId);
-    expect(course.props.instructorLicenseRef).toBe('ELV-INST-TEST1234');
+    await expect(HvacCoursePage()).rejects.toThrow('REDIRECT:/programs/hvac-technician/teach');
+    await expect(requireHvacTeachingAccess()).resolves.toMatchObject({
+      status: 'authorized', courseId: state.courseId, userId: 'learner',
+    });
+    expect(state.from).not.toHaveBeenCalledWith('course_modules');
+    expect(state.from).not.toHaveBeenCalledWith('course_lessons');
+    expect(state.from).not.toHaveBeenCalledWith('lesson_progress');
     state.assignment!.active = false;
     const denied = await HvacCoursePage();
     expect(denied.props.reason).toBe('not_instructor');
+    await expect(requireHvacTeachingAccess()).resolves.toEqual({ status: 'denied' });
   });
 
   it('opens the course for a licensed, assigned instructor with no learner enrollment', async () => {
     seedLicensedInstructor();
-    const course = await HvacCoursePage();
-    expect(course.props.courseId).toBe('published-course');
-    expect(course.props.instructorLicenseRef).toBe('ELV-INST-TEST1234');
-    expect(state.from).toHaveBeenCalledWith('course_modules');
+    await expect(HvacCoursePage()).rejects.toThrow('REDIRECT:/programs/hvac-technician/teach');
+    await expect(requireHvacTeachingAccess()).resolves.toMatchObject({
+      status: 'authorized', courseId: 'published-course', userId: 'learner',
+    });
+    expect(state.from).not.toHaveBeenCalledWith('course_modules');
+    expect(state.from).not.toHaveBeenCalledWith('course_lessons');
+    expect(state.from).not.toHaveBeenCalledWith('lesson_progress');
+    state.assignment!.active = false;
+    await expect(requireHvacTeachingAccess()).resolves.toEqual({ status: 'denied' });
   });
 
   it('shows the license panel, not course content, to an unsigned instructor', async () => {

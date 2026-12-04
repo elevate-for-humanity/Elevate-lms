@@ -71,6 +71,11 @@ export default async function InstructorCourseWorkspace({ params }: { params: Pr
       ) : null}
       <h1 className="mt-3 break-words text-3xl font-black text-slate-950">{course.title}</h1>
       <nav aria-label="Course resources" className="mt-5 flex flex-wrap gap-3">
+        {course.id === HVAC_COURSE_ID && instructorLicenseRef && (
+          <a href={`${siteUrls.lms}/programs/hvac-technician/teach`} className="inline-flex min-h-11 items-center rounded-lg bg-brand-blue-700 px-4 font-bold text-white">
+            Present lessons from Lesson 1
+          </a>
+        )}
         <Link href={`/instructor/courses/${course.id}/assignments`} className="inline-flex min-h-11 items-center rounded-lg border px-4 font-bold">Assignments</Link>
         <Link href={`/instructor/courses/${course.id}/gradebook`} className="inline-flex min-h-11 items-center rounded-lg border px-4 font-bold">Gradebook</Link>
         {course.id === HVAC_COURSE_ID && (

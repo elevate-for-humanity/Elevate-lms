@@ -1,4 +1,6 @@
 import { logger } from '@/lib/logger';
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
+import { canSignInstructorCurriculumLicense } from '@/lib/legal/instructorCurriculumLicense';
 /**
  * Canonical Agreement Acceptance Recording
  *
@@ -90,6 +92,14 @@ export async function recordAgreementAcceptance(
     programId,
     documentUrl,
   } = params;
+
+  if (agreementType === 'instructor_curriculum_ip') {
+    const approved = await getApprovedInstructorCurriculumAgreement(supabase);
+    if (!approved || approved.version !== documentVersion ||
+        !(await canSignInstructorCurriculumLicense(supabase, userId, userRole))) {
+      return { success: false, error: 'The approved instructor license agreement is not available to sign.' };
+    }
+  }
 
   // Validate email match
   if (signerEmail.toLowerCase() !== userEmail.toLowerCase()) {

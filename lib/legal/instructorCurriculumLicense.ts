@@ -1,5 +1,6 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
 
 /**
@@ -71,12 +72,6 @@ export interface CurrentInstructorCurriculumAgreement {
   hash: string | null;
 }
 
-export async function getCurrentInstructorCurriculumAgreement(
-  db: any,
-): Promise<CurrentInstructorCurriculumAgreement> {
-  return getCurrentAgreement(db);
-}
-
 async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculumAgreement> {
   const { data, error } = await db
     .from('agreement_versions')
@@ -87,7 +82,7 @@ async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculum
     .limit(1)
     .maybeSingle();
   if (error || !data) {
-    // No published row yet: the code-pinned v1.0 is the published version.
+    // Legacy lookup for existing license evidence only. Never a signing or publication decision.
     return {
       version: INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION,
       hash: INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION],
@@ -143,7 +138,9 @@ export async function getInstructorCurriculumLicenseStatus(
     }
 
     const current = await getCurrentAgreement(db);
-    const expectedHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[current.version];
+    const legacyHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[current.version];
+    const approved = legacyHash ? null : await getApprovedInstructorCurriculumAgreement(db);
+    const expectedHash = legacyHash ?? (approved?.version === current.version ? approved.hash : null);
     if (!expectedHash) {
       // The published version is newer than this code: do not authorize
       // until the new agreement text ships with the code.

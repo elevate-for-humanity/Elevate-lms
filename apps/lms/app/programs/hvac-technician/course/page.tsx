@@ -1,3 +1,4 @@
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { siteUrls } from '@/lib/utils/site-urls';
@@ -21,11 +22,11 @@ const INSTRUCTOR_LICENSE_DENIALS: Record<string, string> = {
   unsigned:
     'You have not signed the current Proprietary Curriculum and Authorized Instructor License.',
   stale_version:
-    'A newer version of the instructor license agreement is published. Sign the current version to continue.',
+    'The instructor license version could not be verified. Contact Elevate for help.',
   hash_mismatch:
-    'The published instructor license agreement changed. Sign the current version to continue.',
+    'The instructor license agreement changed and could not be verified.',
   no_license:
-    'Your instructor license is not active. Sign the current agreement to activate it.',
+    'Your instructor license is not active.',
   revoked:
     'Your instructor license was revoked. Contact Elevate to renew your teaching authorization.',
   no_assignment: 'You are not assigned to teach this course.',
@@ -35,9 +36,11 @@ const INSTRUCTOR_LICENSE_DENIALS: Record<string, string> = {
 function InstructorLicenseRequired({
   reason,
   version,
+  signingAvailable,
 }: {
   reason: string;
   version: string;
+  signingAvailable: boolean;
 }) {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-24">
@@ -52,12 +55,12 @@ function InstructorLicenseRequired({
           Instructor License (version {version}). The general instructor services agreement
           does not satisfy this requirement.
         </p>
-        <Link
+        {signingAvailable ? <Link
           href={`${siteUrls.site}${INSTRUCTOR_CURRICULUM_IP_DOCUMENT_URL}`}
           className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-cyan-800 px-5 py-3 font-bold text-white"
         >
           Read and sign the instructor license agreement
-        </Link>
+        </Link> : <p className="mt-4" role="status">No approved instructor agreement is available to sign here. Contact Elevate for help.</p>}
       </div>
     </main>
   );
@@ -135,6 +138,8 @@ export default async function HvacCoursePage() {
           <InstructorLicenseRequired
             reason={licenseStatus.reason}
             version={licenseStatus.agreementVersion}
+            signingAvailable={['unsigned', 'no_license', 'revoked'].includes(licenseStatus.reason) &&
+              Boolean(await getApprovedInstructorCurriculumAgreement(db))}
           />
         );
       }

@@ -1,3 +1,4 @@
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import Link from 'next/link';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import {
@@ -39,19 +40,24 @@ export default async function ProgramHolderPortalLayout({
     : { data: null };
   let license: Awaited<ReturnType<typeof getInstructorCurriculumLicenseStatus>> | null = null;
   let licenseUnavailable = false;
+  let signingAvailable = false;
   if (context.mode === 'holder') {
     try {
       const licenseDb = await requireAdminClient();
       if (await canSignInstructorCurriculumLicense(licenseDb, context.profile.id, context.profile.role)) {
         license = await getInstructorCurriculumLicenseStatus(licenseDb, context.profile.id);
+        if (!license.authorized && ['unsigned', 'no_license', 'revoked'].includes(license.reason)) {
+          signingAvailable = Boolean(await getApprovedInstructorCurriculumAgreement(licenseDb));
+        }
       }
     } catch {
       // A notification lookup must not take down the partner workspace.
       licenseUnavailable = true;
     }
   }
-  const needsSignature = license && ['unsigned', 'no_license', 'revoked'].includes(license.reason);
-  const needsSupport = licenseUnavailable || (license && !license.authorized && !needsSignature);
+  const needsAgreement = license && ['unsigned', 'no_license', 'revoked'].includes(license.reason);
+  const needsSignature = needsAgreement && signingAvailable;
+  const needsSupport = licenseUnavailable || (license && !license.authorized && !needsAgreement);
   return (
     <PlatformShell
       recruitingEnabled={hasRecruitingAssignment(assignment.data?.features)}
@@ -90,6 +96,11 @@ export default async function ProgramHolderPortalLayout({
               Review and sign curriculum agreement
             </Link>
           </section>
+        )}
+        {needsAgreement && !signingAvailable && (
+          <p role="status" className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-300 bg-amber-50 p-4">
+            No approved HVAC instructor agreement is available to sign. Your saved records are unchanged.
+          </p>
         )}
         {needsSupport && <p role="status" className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-300 bg-amber-50 p-4">Curriculum access could not be confirmed. Your saved signatures are preserved. Reload to retry; contact Elevate if this continues.</p>}
         {children}

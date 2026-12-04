@@ -1,3 +1,4 @@
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -34,6 +35,8 @@ export default async function InstructorCourseWorkspace({ params }: { params: Pr
   if (!isAdmin && courseId === HVAC_COURSE_ID) {
     const licenseStatus = await getInstructorCurriculumLicenseStatus(db, user.id, { courseId });
     if (!licenseStatus.authorized) {
+      const signingAvailable = ['unsigned', 'no_license', 'revoked'].includes(licenseStatus.reason) &&
+        Boolean(await getApprovedInstructorCurriculumAgreement(db));
       return (
         <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
           <Link href="/instructor/courses" className="inline-flex min-h-11 items-center font-bold text-brand-blue-800 underline">My courses</Link>
@@ -44,12 +47,12 @@ export default async function InstructorCourseWorkspace({ params }: { params: Pr
             is: {licenseStatus.reason}. The general instructor services agreement does not
             satisfy this requirement.
           </p>
-          <a
+          {signingAvailable ? <a
             href={`${siteUrls.site}${INSTRUCTOR_CURRICULUM_IP_DOCUMENT_URL}`}
             className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-brand-blue-700 px-4 py-3 font-bold text-white"
           >
             Read and sign the instructor license agreement
-          </a>
+          </a> : <p className="mt-4" role="status">No approved instructor agreement is available to sign here. Contact Elevate for help.</p>}
         </main>
       );
     }

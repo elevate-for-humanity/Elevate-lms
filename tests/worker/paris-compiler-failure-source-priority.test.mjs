@@ -120,3 +120,45 @@ test('bounded workflow evidence retains failure ordering in follow-up source sea
   assert.equal(rankSourcePaths(evidence,inventory,'preserve billing')[0],admin);
   assert.ok(!rankSourcePaths(evidence,inventory.filter(entry=>entry.path!==admin)).includes(admin));
 });
+
+
+test('bounded ESLint evidence retains the exact file header across a long warning block',()=>{
+  const log = [stamp+'previous paths '+passing.join(' '),
+    stamp+'##[error]Earlier failure summary',
+    ...Array.from({length:5},()=>stamp+'unrelated earlier output'),
+    lintHeader,
+    ...Array.from({length:8},(_,i)=>stamp+'  '+(i+1)+':1  warning  unused variable  no-unused-vars'),
+    lintError,stamp+'✖ 9 problems (1 error, 8 warnings)',
+    stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt = failedWorkflowLogExcerpt(log);
+  assert.ok(excerpt.includes(lintHeader));
+  assert.equal(workflowLogSourcePaths(excerpt,lintInventory)[0],lintSource);
+  assert.equal(rankSourcePaths(excerpt,lintInventory)[0],lintSource);
+  assert.ok(excerpt.length<=3600);
+});
+
+test('unannotated ESLint errors also anchor their exact file block in a bounded excerpt',()=>{
+  const log = [stamp+'previous paths '+passing.join(' '),
+    stamp+'##[error]Earlier failure summary',
+    ...Array.from({length:5},()=>stamp+'unrelated earlier output'),
+    lintHeader,
+    ...Array.from({length:8},(_,i)=>stamp+'  '+(i+1)+':1  warning  unused variable  no-unused-vars'),
+    stamp+'  17:57  error  Unexpected control character  no-control-regex',
+    ...Array.from({length:6},()=>stamp+'unrelated cleanup output'),
+    stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt = failedWorkflowLogExcerpt(log);
+  assert.ok(excerpt.includes(lintHeader));
+  assert.equal(workflowLogSourcePaths(excerpt,lintInventory)[0],lintSource);
+  assert.equal(rankSourcePaths(excerpt,lintInventory)[0],lintSource);
+  assert.ok(excerpt.length<=3600);
+});
+
+test('long warning-only, interrupted, and foreign ESLint blocks do not gain failure priority',()=>{
+  const warnings = Array.from({length:8},(_,i)=>stamp+'  '+(i+1)+':1  warning  unused variable  no-unused-vars');
+  const log = [stamp+'previous paths '+passing.join(' '),stamp+'##[error]Earlier failure summary',
+    ...Array.from({length:5},()=>stamp+'unrelated earlier output'),
+    stamp+admin,...warnings,stamp+'',lintHeader,...warnings,stamp+'unrelated output',lintError,
+    stamp+'/tmp/'+shared,...warnings,lintError,stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  const excerpt = failedWorkflowLogExcerpt(log);
+  assert.deepEqual(workflowLogSourcePaths(excerpt,lintInventory),passing);
+});

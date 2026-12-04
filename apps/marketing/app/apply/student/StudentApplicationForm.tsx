@@ -10,6 +10,7 @@ import {
 } from '@/lib/applications/upload-transfer-hours-evidence';
 import ApprenticeshipFundingNotice from '@/components/apply/ApprenticeshipFundingNotice';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
+import { isBeautySelfPayOnlyProgram, isBlockedBeautyWorkforceFunding } from '@/lib/programs/beauty-self-pay-programs';
 import { safeStudentApplicationNextStep, isExternalStudentApplicationNextStep } from '@/lib/enrollment/paid-admission-response';
 
 const WORKONE_INTAKE_URL = WORKONE_INDY_BOOKING_URL;
@@ -176,8 +177,13 @@ export default function StudentApplicationForm({
   initialFundingSource = '',
 }: StudentApplicationFormProps) {
   const router = useRouter();
+  // A ?funding=wioa (or wrg/workone) link must not pre-fill a workforce
+  // funding choice for a self-pay-only beauty program.
+  const sanitizedInitialFundingSource = isBlockedBeautyWorkforceFunding(initialProgram, initialFundingSource)
+    ? ''
+    : initialFundingSource;
   const [form, setForm] = useState<StudentForm>(() => ({
-    ...createEmptyForm(initialProgram, initialFundingSource),
+    ...createEmptyForm(initialProgram, sanitizedInitialFundingSource),
     ...(initialHostShopName ? { hasHostShop: 'yes', hostShopName: initialHostShopName } : {}),
   }));
   const [submissionKey] = useState(createSubmissionKey);
@@ -203,6 +209,9 @@ export default function StudentApplicationForm({
 
   const requiresWorkOne = form.fundingSource === 'wioa' || form.fundingSource === 'wrg';
   const isApprenticeship = form.program.includes('apprenticeship');
+  // Owner rule (Elizabeth, 2026-12-04): beauty apprenticeships are self-pay
+  // only — WIOA / WorkOne / Workforce Ready Grant is not offered for them.
+  const isBeautySelfPayOnly = isBeautySelfPayOnlyProgram(form.program);
   // Owner rule (2026-11-28): workforce-funded applicants — apprentices
   // included — are never deposit-gated. Funded applications submit for
   // Admissions review; only self-pay enrollment requires verified payment.
@@ -224,11 +233,20 @@ export default function StudentApplicationForm({
     setResult(null);
     if (name === 'program' && value.includes('apprenticeship')) {
       // Keep the applicant's declared funding path when they switch to an
-      // apprenticeship program — never force it back to self-pay.
-      setForm((prev) => ({ ...prev, program: value }));
+      // apprenticeship program — never force it back to self-pay — except
+      // for self-pay-only beauty programs, where a workforce funding choice
+      // cannot carry over (owner rule, Elizabeth, 2026-12-04).
+      setForm((prev) => ({
+        ...prev,
+        program: value,
+        fundingSource: isBlockedBeautyWorkforceFunding(value, prev.fundingSource) ? '' : prev.fundingSource,
+      }));
       setApprenticeshipFundingConfirmed(false);
       return;
     }
+    // Backstop: a workforce funding choice is never accepted for a
+    // self-pay-only beauty program, even from a stale draft or link.
+    if (name === 'fundingSource' && isBlockedBeautyWorkforceFunding(form.program, value)) return;
     setForm((prev) => ({ ...prev, [name]: value }));
     if (name === 'fundingSource' && value !== 'wioa' && value !== 'wrg') {
       setWorkOneAcknowledged(false);
@@ -252,6 +270,11 @@ export default function StudentApplicationForm({
     const resumed = lockedProgram
       ? { ...savedData.form, program: initialProgram, ...(initialHostShopName ? { hasHostShop: 'yes', hostShopName: initialHostShopName } : {}) }
       : savedData.form;
+    // A saved draft may predate the self-pay-only rule — drop a workforce
+    // funding choice that no longer applies to the resumed program.
+    if (isBlockedBeautyWorkforceFunding(resumed.program, resumed.fundingSource)) {
+      resumed.fundingSource = '';
+    }
     if (isEmtInquiryOnly(resumed.program)) {
       router.push(EMT_INQUIRY_HREF);
       return;
@@ -600,9 +623,9 @@ export default function StudentApplicationForm({
 
       {step === 3 && (
         <section className="space-y-5">
-          <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isApprenticeship ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
+          <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isBeautySelfPayOnly ? "Beauty apprenticeship tuition is self-pay only. WIOA / WorkOne funding is not available for this program — choose Self-pay / Payment plan below." : isApprenticeship ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
           {isApprenticeship ? <ApprenticeshipFundingNotice /> : null}
-          <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option><option value="self_pay">Self-pay / Payment plan</option><option value="wioa">WIOA / WorkOne funding</option><option value="wrg">Workforce Ready Grant</option><option value="jri">Job Ready Indy / Reentry funding</option><option value="employer_sponsored">Employer sponsored</option><option value="not_sure">Not sure yet</option></select></div>
+          <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option><option value="self_pay">Self-pay / Payment plan</option>{!isBeautySelfPayOnly && <option value="wioa">WIOA / WorkOne funding</option>}{!isBeautySelfPayOnly && <option value="wrg">Workforce Ready Grant</option>}<option value="jri">Job Ready Indy / Reentry funding</option><option value="employer_sponsored">Employer sponsored</option><option value="not_sure">Not sure yet</option></select></div>
 
           {requiresWorkOne && (
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">

@@ -1,4 +1,5 @@
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
+import { isBeautySelfPayOnlyProgram } from '@/lib/programs/beauty-self-pay-programs';
 export type ApplicationInterviewLocale = 'en' | 'es';
 
 export type ApplicationInterviewField =
@@ -258,12 +259,16 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'text', label: es ? 'Mensaje de texto' : 'Text message' },
         { value: 'email', label: es ? 'Correo electrónico' : 'Email' },
       ];
-    case 'fundingSource':
+    case 'fundingSource': {
       // Owner rule (2026-11-28): apprentices see the same funding paths as
       // every other applicant. Self-pay is the standard apprenticeship path,
       // but a declared workforce-funding path is accepted and routed to
       // Admissions review — never rejected or deposit-gated.
-      return [
+      // Exception (Elizabeth, 2026-12-04): beauty apprenticeships are
+      // self-pay only, so WIOA / WorkOne / Workforce Ready Grant are not
+      // offered for them. A typed workforce answer is still rejected by
+      // apprenticeshipPaymentError in applyInterviewAnswer.
+      const options = [
         { value: 'wioa', label: 'WIOA / WorkOne' },
         { value: 'wrg', label: 'Workforce Ready Grant' },
         { value: 'employer', label: es ? 'Patrocinio del empleador' : 'Employer sponsorship' },
@@ -271,6 +276,10 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'payment_plan', label: es ? 'Plan de pagos' : 'Payment plan' },
         { value: 'not_sure', label: es ? 'No estoy seguro' : 'Not sure yet' },
       ];
+      return isBeautySelfPayOnlyProgram(answers.program)
+        ? options.filter((option) => option.value !== 'wioa' && option.value !== 'wrg')
+        : options;
+    }
     case 'hasWorkOneReferral':
     case 'hasHostShop':
       return [
@@ -330,7 +339,11 @@ export function getNextApplicationInterviewQuestion(
 
   const help =
     next === 'fundingSource'
-      ? isApprenticeshipProgram(state.answers.program) ? state.locale === 'es' ? 'La matrícula del aprendizaje normalmente se paga por cuenta propia. Si tiene financiamiento de WIOA, WorkOne, WRG o un empleador, su solicitud pasa a revisión de Admisiones sin depósito.' : 'Apprenticeship tuition is normally self-pay. If you have WIOA, WorkOne, WRG, or employer funding, your application goes to Admissions review with no deposit required.' : TEXT[state.locale].fundingHelp
+      ? isBeautySelfPayOnlyProgram(state.answers.program)
+        ? state.locale === 'es'
+          ? 'La matrícula de los aprendizajes de belleza se paga por cuenta propia. El financiamiento de WIOA / WorkOne no está disponible para estos programas.'
+          : 'Beauty apprenticeship tuition is self-pay only. WIOA / WorkOne funding is not available for these programs.'
+        : isApprenticeshipProgram(state.answers.program) ? state.locale === 'es' ? 'La matrícula del aprendizaje normalmente se paga por cuenta propia. Si tiene financiamiento de WIOA, WorkOne, WRG o un empleador, su solicitud pasa a revisión de Admisiones sin depósito.' : 'Apprenticeship tuition is normally self-pay. If you have WIOA, WorkOne, WRG, or employer funding, your application goes to Admissions review with no deposit required.' : TEXT[state.locale].fundingHelp
       : next === 'transferHours'
         ? TEXT[state.locale].transferHelp
         : next === 'applicationCertification'

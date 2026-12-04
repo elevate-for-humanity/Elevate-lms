@@ -1,4 +1,5 @@
 import { EMT_INQUIRY_HREF, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
+import { isBlockedBeautyWorkforceFunding } from '@/lib/programs/beauty-self-pay-programs';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { verifyPaidApplication } from '@/lib/enrollment/paid-application';
@@ -59,7 +60,11 @@ export default async function StandardStudentApplicationPage({
   // enforcement point (an unpaid self-pay enrollment still cannot submit,
   // and a funded application is never activated without verified funding).
   const declaredFunding = String(params?.funding || '').trim().toLowerCase();
-  const fundedPathDeclared = ['wioa', 'wrg', 'workone', 'jri', 'employer', 'employer_sponsored'].includes(declaredFunding);
+  // Owner rule (Elizabeth, 2026-12-04): beauty apprenticeships are self-pay
+  // only — a ?funding=wioa (or wrg/workone) link must not let a beauty
+  // enrollment applicant skip the paid-session gate.
+  const fundedPathDeclared = ['wioa', 'wrg', 'workone', 'jri', 'employer', 'employer_sponsored'].includes(declaredFunding) &&
+    !isBlockedBeautyWorkforceFunding(initialProgram, declaredFunding);
   if (
     applicationIntent === 'enrollment' &&
     !fundedPathDeclared &&

@@ -1,3 +1,5 @@
+import { isBlockedBeautyWorkforceFunding } from '@/lib/programs/beauty-self-pay-programs';
+
 /**
  * Apprenticeship tuition is normally self-pay. Owner rule (Elizabeth,
  * 2026-11-28): a deposit may be asked ONLY of self-paying applicants. An
@@ -6,6 +8,14 @@
  * self-pay at this boundary — the application is accepted and routed to
  * Admissions review, where the funding must be documented and verified
  * before enrollment activates.
+ *
+ * Exception (Elizabeth, 2026-12-04): beauty apprenticeships — barber,
+ * cosmetology, esthetician, and nail technician — are self-pay ONLY.
+ * WIOA / WorkOne / Workforce Ready Grant funding is not available for them,
+ * so a workforce-funding declaration for one of those programs IS rejected
+ * here. This is the enforcement point for /api/applications and every
+ * caller that forwards to it (standard form, PARIS interview, PARIS compat
+ * API, enrollment-v2).
  */
 export function isSelfPayApprenticeship(program: string | null | undefined): boolean {
   return /apprentice/i.test(program || '');
@@ -36,6 +46,12 @@ export function isUndecidedFundingMethod(value: string | null | undefined): bool
 }
 
 export function apprenticeshipPaymentError(program: string | null | undefined, method: string | null | undefined): string | null {
+  // Beauty check first: it canonicalizes the program (so raw aliases such
+  // as "barber" or "manicurist" are caught too), while the apprenticeship
+  // check below only matches slugs containing "apprentice".
+  if (isBlockedBeautyWorkforceFunding(program, method)) {
+    return 'Barber, cosmetology, esthetician, and nail apprenticeships are self-pay only. WIOA / WorkOne funding is not available for these programs — choose self-pay.';
+  }
   if (!isSelfPayApprenticeship(program) || !method?.trim()) return null;
   if (isSelfPayPaymentMethod(method) || isWorkforceFundingMethod(method)) return null;
   if (isUndecidedFundingMethod(method)) return null;

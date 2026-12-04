@@ -290,8 +290,10 @@ export default async function LessonPage({
   if (!preview.active) lessonQuery = lessonQuery.eq('is_published', true);
   const { data: lesson } = await lessonQuery.maybeSingle();
   if (!lesson) notFound();
-  const hasHvacSimulation =
-    course.id === HVAC_COURSE_ID && !!getHvacSimulationDefinition(lesson.id);
+  const hvacSimulation = course.id === HVAC_COURSE_ID
+    ? getHvacSimulationDefinition(lesson.id)
+    : undefined;
+  const hasHvacSimulation = Boolean(hvacSimulation);
 
   const [{ data: orderedLessons }, { data: moduleRow }, { data: lessonVisual }] = await Promise.all(
     [
@@ -445,6 +447,7 @@ export default async function LessonPage({
   if (savedAssessment.error || savedCompletion.error)
     throw new Error('Saved lesson progress could not be loaded.');
   const hvacLearner = course.id === HVAC_COURSE_ID && !preview.active && !instructorDemoRef && Boolean(user);
+  const showRefrigerationPilot = hvacLearner && hvacSimulation?.chapter === 5 && Boolean(lesson.video_url);
   const completedProgress = hvacLearner && user && lessonList.length
     ? await db.from('lesson_progress').select('lesson_id')
       .eq('course_id', course.id).eq('user_id', user.id).eq('completed', true)
@@ -485,6 +488,7 @@ export default async function LessonPage({
           <LearningWorkspace
             completionFragment={hvacLearner ? 'lesson-completion' : undefined}
             activityFragment={hasHvacSimulation ? 'hvac-simulation' : undefined}
+            workbookFragment={showRefrigerationPilot && lessonWorkbook ? 'hvac-pilot-workbook' : undefined}
             videoFirst={course.id === HVAC_COURSE_ID && Boolean(lesson.video_url)}
             initialView={
               handsOnClockOnly || course.id === BOOKKEEPING_COURSE_ID ||
@@ -501,7 +505,7 @@ export default async function LessonPage({
             instructions={
               <>
                 <LessonPicker courseId={course.id} lessonId={lesson.id} lessons={lessonList} />
-                {hasHvacSimulation && !preview.active ? (
+                {hasHvacSimulation && !preview.active && !showRefrigerationPilot ? (
                   <a
                     href="#hvac-simulation"
                     className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-cyan-800 px-5 py-3 text-base font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-800"
@@ -564,7 +568,11 @@ export default async function LessonPage({
                 {hasHvacSimulation && !preview.active ? (
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
                 ) : null}
-                {lessonWorkbook && <LessonWorkbook {...lessonWorkbook} />}
+                {lessonWorkbook && (showRefrigerationPilot ? (
+                  <div id="hvac-pilot-workbook" className="scroll-mt-24">
+                    <LessonWorkbook {...lessonWorkbook} />
+                  </div>
+                ) : <LessonWorkbook {...lessonWorkbook} />)}
                 {previewManufacturingSimulation ? (
                   <ManufacturingSimulation
                     simulation={publicManufacturingSimulation(previewManufacturingSimulation)}
@@ -760,6 +768,22 @@ export default async function LessonPage({
                     </div>
                   </section>
                 ) : null}
+                {showRefrigerationPilot && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-slate-700">
+                      Watch the video, try reading the virtual manifold, then finish your workbook.
+                      The simulation is practice and does not change your course grade.
+                    </p>
+                    <a href="#hvac-simulation" className="inline-flex min-h-12 items-center rounded-xl bg-teal-800 px-4 py-3 font-semibold text-white">
+                      Try it: Virtual manifold
+                    </a>
+                  </div>
+                )}
+                {showRefrigerationPilot && lessonWorkbook && (
+                  <a href="#hvac-pilot-workbook" className="inline-flex min-h-12 items-center rounded-xl border border-teal-700 px-4 py-3 font-semibold text-teal-950 underline">
+                    Open workbook
+                  </a>
+                )}
                 {hvacLearner && (
                   <a href="#lesson-completion" className="inline-flex min-h-12 items-center rounded-xl border border-teal-700 px-4 py-3 font-semibold text-teal-950 underline">
                     {savedCompletion.data?.completed === true ? 'View saved progress and continue' : 'Go to Save & continue'}

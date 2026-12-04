@@ -43,3 +43,12 @@ test('Host Shop native calls stay LMS-only and keep production QA protected', ()
   const cleanup = job.indexOf('host-shop-cross-shop-acceptance.mjs cleanup');
   assert.ok(verify >= 0 && verify < ready && ready < provision && provision < browser && browser < after && after < cleanup);
 });
+
+test('native LMS isolation caller supplies every required Host Shop input', () => {
+  const caller = source('deploy-google-lms-trigger.yml');
+  const job = caller.match(/^  isolation-acceptance:\n([\s\S]*?)(?=^  \S)/m)?.[1] || '';
+  assert.match(job, /uses: \.\/\.github\/workflows\/host-shop-cross-shop-acceptance\.yml/);
+  assert.match(job, /^      component: lms$/m);
+  assert.match(job, /^      deployed_sha: \$\{\{ github\.sha \}\}$/m);
+  assert.match(job, /^      deployment_run_id: \$\{\{ format\('\{0\}', github\.run_id\) \}\}$/m);
+});

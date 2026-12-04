@@ -52,7 +52,13 @@ export class TerminalSessions {
   }
   async flush(s){
     const write=async()=>{
-      if(s.shell?.pid){try{const cwd=await fs.readlink('/proc/'+s.shell.pid+'/cwd');if((cwd===this.cwd||cwd.startsWith(this.cwd+path.sep))&&cwd!==s.cwd){s.cwd=cwd;s.version++;}}catch{/* Exited processes retain their last verified directory. */}}
+      const observedShell=s.shell;
+      if(observedShell?.pid&&s.state==='running'){
+        try{
+          const cwd=await fs.readlink('/proc/'+observedShell.pid+'/cwd');
+          if(s.shell===observedShell&&s.state==='running'&&(cwd===this.cwd||cwd.startsWith(this.cwd+path.sep))&&cwd!==s.cwd){s.cwd=cwd;s.version++;}
+        }catch{/* Exited processes retain their last verified directory. */}
+      }
       if(s.savedVersion===s.version)return;
       if(!this.directory){s.savedVersion=s.version;return;}
       const target=this.filename(s.owner,s.id);
@@ -117,7 +123,10 @@ export class TerminalSessions {
       const shell=this.spawnShell('/bin/bash',['--noprofile','--norc'],{cwd,env:{...process.env,HOME:'/home/studio',TERM:'xterm-256color',STUDIO_EXPORT_DIR:artifactDirectory(this.cwd,s.owner),BASH_ENV:bootstrap},stdio:['pipe','pipe','pipe','pipe']});
       s.shell=shell;s.state='running';s.version++;
       let directoryBytes='';
-      shell.stdio?.[3]?.on('data',chunk=>{
+      const isCurrent=()=>s.shell===shell&&s.state==='running';
+      const directoryStream=shell.stdio?.[3];
+      const onDirectory=chunk=>{
+        if(!isCurrent())return;
         directoryBytes+=chunk.toString('utf8');
         if(directoryBytes.length>8192){directoryBytes='';return;}
         let end;
@@ -125,14 +134,36 @@ export class TerminalSessions {
           const next=directoryBytes.slice(0,end);directoryBytes=directoryBytes.slice(end+1);
           if(path.resolve(next)===next&&(next===this.cwd||next.startsWith(this.cwd+path.sep))&&next!==s.cwd){s.cwd=next;s.version++;}
         }
+      };
+      const onStdout=chunk=>{if(isCurrent())this.record(s,'stdout',chunk.toString('utf8'));};
+      const onStderr=chunk=>{if(isCurrent())this.record(s,'stderr',chunk.toString('utf8'));};
+      const detach=()=>{
+        directoryStream?.removeListener('data',onDirectory);
+        shell.stdout.removeListener('data',onStdout);
+        shell.stderr.removeListener('data',onStderr);
+        if(s.detachShellStreams===detach)s.detachShellStreams=null;
+      };
+      s.detachShellStreams=detach;
+      directoryStream?.on('data',onDirectory);
+      shell.stdout.on('data',onStdout);
+      shell.stderr.on('data',onStderr);
+      const onError=()=>{
+        detach();
+        if(!isCurrent())return;
+        s.shell=null;s.state='exited';s.exitCode=127;
+        this.record(s,'system','[Terminal process could not start.]\n');
+      };
+      shell.on('error',onError);
+      shell.once('close',code=>{
+        detach();shell.removeListener('error',onError);
+        if(s.shell!==shell)return;
+        s.shell=null;
+        if(!['closed','interrupted'].includes(s.state)){s.state='exited';s.exitCode=code??0;}
+        this.record(s,'system',s.state==='interrupted'?'[Terminal process interrupted; commands were not replayed.]\n':`[Process exited ${s.exitCode??0}.]\n`);
       });
-      shell.stdout.on('data',chunk=>this.record(s,'stdout',chunk.toString('utf8')));
-      shell.stderr.on('data',chunk=>this.record(s,'stderr',chunk.toString('utf8')));
-      shell.on('error',()=>{if(s.shell!==shell)return;s.shell=null;s.state='exited';s.exitCode=127;this.record(s,'system','[Terminal process could not start.]\n');});
-      shell.on('close',code=>{if(s.shell!==shell)return;s.shell=null;if(!['closed','interrupted'].includes(s.state)){s.state='exited';s.exitCode=code??0;}this.record(s,'system',s.state==='interrupted'?'[Terminal process interrupted; commands were not replayed.]\n':`[Process exited ${s.exitCode??0}.]\n`);});
       await this.flush(s);return s;
     })().finally(()=>{s.startingPromise=null;});
-    try{return await s.startingPromise;}catch(error){if(s.state!=='closed'){s.state='interrupted';s.version++;s.shell?.kill('SIGTERM');}throw error;}
+    try{return await s.startingPromise;}catch(error){if(s.state!=='closed'){s.state='interrupted';s.version++;s.detachShellStreams?.();s.shell?.kill('SIGTERM');}throw error;}
   }
   async create(owner){
     if(!validOwner(owner))throw new TerminalSessionError('terminal_owner_required',400);
@@ -144,11 +175,17 @@ export class TerminalSessions {
     const s=await this.get(owner,id);await this.flush(s);
     return {id:s.id,output:s.output.filter(x=>x.seq>after),cursor:s.cursor,exitCode:s.exitCode,state:s.state,recovery:{persistent:Boolean(this.directory),restored:Boolean(s.restored),commandsReplayed:false,truncated:after<(s.output[0]?.seq??s.cursor+1)-1}};
   }
-  async input(owner,id,data){const s=await this.get(owner,id);if(s.state!=='running'||!s.shell)throw new TerminalSessionError('terminal_resume_required',409);await this.flush(s);s.shell.stdin.write(String(data).slice(0,16000));return {ok:true};}
+  async input(owner,id,data){
+    const s=await this.get(owner,id),shell=s.shell;
+    if(s.state!=='running'||!shell)throw new TerminalSessionError('terminal_resume_required',409);
+    await this.flush(s);
+    if(s.state!=='running'||s.shell!==shell)throw new TerminalSessionError('terminal_resume_required',409);
+    shell.stdin.write(String(data).slice(0,16000));return {ok:true};
+  }
   async resume(owner,id){const s=await this.get(owner,id);if(s.state==='closed')throw new TerminalSessionError('terminal_session_closed',409);await this.start(s);return {id:s.id,cwd:s.cwd,state:s.state,persistent:Boolean(this.directory),commandsReplayed:false};}
-  async stop(owner,id){const s=await this.get(owner,id);s.state='closed';s.exitCode=s.exitCode??0;s.version++;s.shell?.kill('SIGTERM');await this.flush(s);return {ok:true};}
+  async stop(owner,id){const s=await this.get(owner,id);s.state='closed';s.exitCode=s.exitCode??0;s.version++;s.detachShellStreams?.();s.shell?.kill('SIGTERM');await this.flush(s);return {ok:true};}
   async shutdown(){
-    for(const s of this.sessions.values()){clearTimeout(s.timer);s.timer=null;if(s.shell||s.state==='starting'){s.state='interrupted';s.exitCode=null;s.version++;s.shell?.kill('SIGTERM');}}
+    for(const s of this.sessions.values()){clearTimeout(s.timer);s.timer=null;if(s.shell||s.state==='starting'){s.state='interrupted';s.exitCode=null;s.version++;s.detachShellStreams?.();s.shell?.kill('SIGTERM');}}
     await Promise.all([...this.sessions.values()].map(s=>this.flush(s)));
   }
 }

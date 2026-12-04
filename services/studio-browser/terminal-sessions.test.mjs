@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -99,4 +100,69 @@ test('closing a terminal while resume awaits persistence cannot launch a replace
  await assert.rejects(resumed,/terminal_session_closed/);
  assert.equal(spawned,0);assert.equal(s.state,'closed');
  assert.equal((await f.manager().output('owner',session.id)).state,'closed');
+});
+
+function fakeTerminal() {
+  const shell = new EventEmitter();
+  const writes = [];
+  Object.assign(shell, {
+    stdin: { write: value => writes.push(value) },
+    stdout: new EventEmitter(), stderr: new EventEmitter(),
+    stdio: [null, null, null, new EventEmitter()], kill() {},
+  });
+  return { shell, writes };
+}
+
+test('stop detaches stream listeners and stale shell events never appear in closed output', async () => {
+  const { shell } = fakeTerminal();
+  const manager = new TerminalSessions({ cwd: process.cwd(), spawnShell: () => shell });
+  const { id } = await manager.create('owner');
+  shell.stdout.emit('data', Buffer.from('accepted output'));
+  await manager.stop('owner', id);
+  for (const stream of [shell.stdout, shell.stderr, shell.stdio[3]]) {
+    assert.equal(stream.listenerCount('data'), 0);
+    stream.emit('data', Buffer.from('stale output'));
+  }
+  shell.emit('close', 0);
+  assert.equal(shell.listenerCount('error'), 0);
+  const out = await manager.output('owner', id);
+  assert.equal(out.state, 'closed');
+  assert.ok(out.output.some(event => event.data === 'accepted output'));
+  assert.ok(!out.output.some(event => /stale output/.test(event.data)));
+  await manager.shutdown();
+});
+
+test('an interrupted input cannot write to the replacement process after persistence', async () => {
+  const older = fakeTerminal(), newer = fakeTerminal();
+  let spawnCount = 0;
+  const manager = new TerminalSessions({
+    cwd: process.cwd(),
+    spawnShell: () => (++spawnCount === 1 ? older.shell : newer.shell),
+  });
+  const { id } = await manager.create('owner');
+  const originalFlush = manager.flush.bind(manager);
+  let entered, release;
+  const waitForInput = new Promise(resolve => { entered = resolve; });
+  manager.flush = (state) => {
+    manager.flush = originalFlush;
+    entered();
+    return new Promise(resolve => { release = resolve; }).then(() => originalFlush(state));
+  };
+  const input = manager.input('owner', id, 'do not replay');
+  const assertion = assert.rejects(input, /terminal_resume_required/);
+  await waitForInput;
+  await manager.shutdown();
+  older.shell.emit('close', 0);
+  await manager.resume('owner', id);
+  release();
+  await assertion;
+  assert.deepEqual(older.writes, []);
+  assert.deepEqual(newer.writes, []);
+  older.shell.stdout.emit('data', Buffer.from('stale output'));
+  newer.shell.stdout.emit('data', Buffer.from('current output'));
+  const out = await manager.output('owner', id);
+  assert.ok(out.output.some(event => event.data === 'current output'));
+  assert.ok(!out.output.some(event => /stale output/.test(event.data)));
+  await manager.shutdown();
+  newer.shell.emit('close', 0);
 });

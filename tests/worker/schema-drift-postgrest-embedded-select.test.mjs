@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import ts from 'typescript';
 
 const audit=readFileSync(new URL('../../scripts/audit-schema-drift.ts',import.meta.url),'utf8');
 const begin=audit.indexOf('function parseSelectColumns(');
 const end=audit.indexOf('\ninterface SelectCall',begin);
 assert.ok(begin>=0&&end>begin);
-const parseSelectColumns=new Function(stripTypeScriptTypes(audit.slice(begin,end))+'\nreturn parseSelectColumns;')();
+const {outputText}=ts.transpileModule(audit.slice(begin,end),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.None}});
+const parseSelectColumns=new Function(outputText+'\nreturn parseSelectColumns;')();
 
 test('PostgREST foreign-key hint plus inner join is not a parent-column regression',()=>{
  const implementation=readFileSync(new URL('../../lib/devstudio/os/command-center.ts',import.meta.url),'utf8');

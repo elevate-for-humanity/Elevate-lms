@@ -38,3 +38,39 @@ for (const workerPath of ['public/sw-phone.js', 'apps/admin/public/sw-phone.js']
 test('the production phone worker matches its canonical source', () => {
   assert.equal(readFileSync('apps/admin/public/sw-phone.js', 'utf8'), readFileSync('public/sw-phone.js', 'utf8'));
 });
+
+for (const outcome of ['rejects', 'returns null', 'cannot navigate', 'navigates', 'already at target']) {
+  test(`notification click reaches the wake page when the existing window ${outcome}`, async () => {
+    const listeners = new Map();
+    const opened = [];
+    const navigated = [];
+    const target = 'https://admin.elevateforhumanity.org/phone/dial-pad?wake=1';
+    const existing = {
+      url: outcome === 'already at target' ? target : 'https://admin.elevateforhumanity.org/phone/settings',
+      focus: async () => {},
+    };
+    if (outcome !== 'cannot navigate') {
+      existing.navigate = async url => {
+        navigated.push(url);
+        if (outcome === 'rejects') throw new Error('Window closed');
+        return outcome === 'returns null' ? null : existing;
+      };
+    }
+    const context = {
+      URL,
+      location: { origin: new URL(target).origin },
+      clients: { matchAll: async () => [existing], openWindow: async url => opened.push(url) },
+      addEventListener: (name, listener) => listeners.set(name, listener),
+    };
+    context.self = context;
+    vm.runInNewContext(readFileSync('public/sw-phone.js', 'utf8'), context);
+    let completion;
+    listeners.get('notificationclick')({
+      notification: { close() {}, data: { url: '/phone/dial-pad?wake=1' } },
+      waitUntil: promise => { completion = promise; },
+    });
+    await completion;
+    assert.deepEqual(opened, ['rejects', 'returns null', 'cannot navigate'].includes(outcome) ? [target] : []);
+    assert.deepEqual(navigated, ['cannot navigate', 'already at target'].includes(outcome) ? [] : [target]);
+  });
+}

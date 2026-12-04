@@ -800,8 +800,12 @@ export function ProgramHolderPhone({
     if (data?.readOnly) return;
     setError('');
     try {
-      const registration = await phonePushRegistration();
       const push = getPushNotificationClient();
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+        const permission = await push.requestPermission();
+        if (permission !== 'granted') throw new Error('Notification permission denied');
+      }
+      const registration = await phonePushRegistration();
       await push.init(registration);
       await push.subscribe();
       setNotificationsEnabled(true);

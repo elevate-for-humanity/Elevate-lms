@@ -135,14 +135,12 @@ self.addEventListener('notificationclick', (event) => {
         } catch {
           continue;
         }
-        if ('navigate' in client) {
-          try {
-            await client.navigate(targetUrl.href);
-          } catch {
-            // The focused window is already usable; navigation is a shortcut.
-          }
+        if (clientUrl.href === targetUrl.href) return;
+        try {
+          if (await client.navigate?.(targetUrl.href)) return;
+        } catch {
+          // Try another window or open the wake page directly.
         }
-        return;
       }
       await clients.openWindow(targetUrl.href);
     })(),

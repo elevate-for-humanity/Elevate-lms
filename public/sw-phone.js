@@ -91,19 +91,6 @@ self.addEventListener('push', (event) => {
     };
     event.waitUntil(
       (async () => {
-        // The wake goes to every device of the owner; a device whose phone
-        // window is already focused rings in-app and needs no second alert.
-        // The install page has no call receiver, so it never suppresses.
-        const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-        const phoneFocused = windowClients.some((client) => {
-          try {
-            const pathname = new URL(client.url).pathname;
-            return client.focused && client.visibilityState === 'visible' && pathname.startsWith('/phone/') && pathname !== '/phone/install';
-          } catch {
-            return false;
-          }
-        });
-        if (phoneFocused) return;
         await self.registration.showNotification(data.title || 'Incoming call', options);
       })(),
     );
@@ -148,14 +135,12 @@ self.addEventListener('notificationclick', (event) => {
         } catch {
           continue;
         }
-        if ('navigate' in client) {
-          try {
-            await client.navigate(targetUrl.href);
-          } catch {
-            // The focused window is already usable; navigation is a shortcut.
-          }
+        if (clientUrl.href === targetUrl.href) return;
+        try {
+          if (await client.navigate?.(targetUrl.href)) return;
+        } catch {
+          // Try another window or open the wake page directly.
         }
-        return;
       }
       await clients.openWindow(targetUrl.href);
     })(),

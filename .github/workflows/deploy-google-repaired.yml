@@ -12,22 +12,7 @@ on:
       image_sha:
         type: string
         required: true
-  workflow_dispatch:
-    inputs:
-      component:
-        description: Service to update; other services keep their current images
-        type: choice
-        required: true
-        options: [marketing, admin, lms, store, all]
-      candidate_size:
-        description: Tested candidate allocation; preserve keeps existing service resources
-        type: choice
-        default: preserve
-        options: [preserve, admin-2cpu-4gi, lms-2cpu-4gi]
-      image_sha:
-        description: Full commit SHA of the successfully uploaded image
-        type: string
-        required: true
+
 permissions:
   contents: read
   actions: read
@@ -38,7 +23,7 @@ concurrency:
   queue: max
 jobs:
   deploy:
-    if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.ref == 'refs/heads/main')
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.ref == 'refs/heads/main' && github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main' && inputs.component == 'lms' && inputs.image_sha == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:

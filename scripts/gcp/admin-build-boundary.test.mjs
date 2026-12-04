@@ -103,7 +103,7 @@ for (const [component, filename, buildLabel] of [
         'utf8',
       );
       const build = s.slice(s.indexOf('  build-' + component + ':'), s.indexOf('  deploy:'));
-      const deploy = s.slice(s.indexOf('  deploy:'), s.indexOf('  acceptance:'));
+      const deploy = s.slice(s.indexOf('  deploy:'), s.indexOf('  release-result:'));
       assert.ok(build.includes('group: google-' + component + '-build-main'));
       assert.ok(build.includes('cancel-in-progress: false') && build.includes('queue: max'));
       assert.ok(!build.includes('google-runtime-us-central1'));
@@ -117,8 +117,12 @@ for (const [component, filename, buildLabel] of [
       assert.ok(deploy.includes('test "$DIGEST" = "$IMAGE_DIGEST"'));
       assert.ok(deploy.includes('preflight-web-rollout.mjs'));
       assert.ok(deploy.includes('activate-tested-public-revision.mjs'));
-      assert.ok(s.includes('needs: deploy'));
+      if (component !== 'marketing') assert.ok(s.includes('needs: deploy'));
       if (component === 'marketing') {
+        const controller=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
+        assert.match(controller,/marketing-reader:\n    needs: \[marketing\]/);
+        assert.match(controller,/marketing-acceptance:\n    needs: \[marketing\]/);
+
         assert.ok(!build.includes('ensure-tax-encryption.mjs'));
         assert.ok(deploy.includes('ensure-tax-encryption.mjs'));
       }

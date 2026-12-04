@@ -1,84 +1,34 @@
 name: Deploy Google Course Builder on source changes
 on:
-  push:
-    branches: [main]
-    paths:
-      # Every Dockerfile.ultimate-worker context COPY must invalidate this image.
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.npmrc'
-      - 'packages/laminar-runtime/**'
-      - 'packages/bounded-braces/**'
-      - 'lib/observability/**'
-      - 'lib/supabase/public-config.ts'
-      - 'lib/supabase/normalize-url.ts'
-      - 'lib/resilience/**'
-      - 'lib/industry/**'
-      - 'lib/onet/**'
-      - 'lib/apprenticeship/registered-program-contract.ts'
-      - 'lib/compliance/appendix-a-standards.ts'
-      - 'lib/curriculum/blueprints/**'
-      - 'lib/curriculum/registered-beauty/**'
-      - 'lib/supabase/admin.ts'
-      - 'lib/supabase/timed-fetch.ts'
-      - 'lib/media/licensed-course-media.ts'
-      - 'lib/lms/manufacturing-simulation.ts'
-      - 'lib/lms/manufacturing-simulation-reference.mjs'
-      - 'lib/lms/manufacturing-simulation-store.ts'
-      - 'lib/config/**'
-      - 'lib/cloudflare-r2.ts'
-      - 'lib/logger.ts'
-      - 'lib/secrets.ts'
-      - 'server/video-generator/visual-intelligence.ts'
-      - 'public/**'
-      - 'docs/ultimate-course-builder/lessons/**'
-      - '.dockerignore'
-      - 'scripts/gcp/dispatch-course-job.mjs'
-      - 'scripts/gcp/resume-repaired-course-jobs.mjs'
-      - 'scripts/gcp/resume-repaired-course-jobs.test.mjs'
-      - 'scripts/gcp/execute-course-job.mjs'
-      - 'tests/integration/google-lesson-author.test.ts'
-      - 'tests/integration/approved-teaching-recaps.test.ts'
-      - 'tests/unit/ultimate-registered-profile.test.ts'
-      - 'tests/unit/ultimate-renderer-assignments.test.mjs'
-      - 'tests/worker/**'
-      - 'workers/**'
-      - 'lib/ultimate-course-builder/**'
-      - 'lib/video/**'
-      - 'lib/ai/**'
-      - 'lib/storage/**'
-      - 'remotion-src/**'
-      - 'packages/ultimate-course-worker/**'
-      - 'packages/bounded-picomatch-2/**'
-      - 'packages/bounded-picomatch-4/**'
-      - 'scripts/gcp/preflight-billing.mjs'
-      - 'scripts/gcp/preflight-billing.test.mjs'
-      - 'Dockerfile.ultimate-worker'
-      - 'tsconfig.ultimate-worker.json'
-      - 'scripts/gcp/deploy-course-job.mjs'
-      - 'scripts/gcp/deploy-lesson-autopilots.mjs'
-      - 'scripts/gcp/deploy-lesson-autopilots.test.mjs'
-      - 'scripts/gcp/dispatch-lesson-autopilots.mjs'
-      - 'scripts/gcp/dispatch-lesson-autopilots.test.mjs'
-      - 'supabase/migrations/20261027182305_parallel_lesson_autopilots.sql'
-      - 'supabase/migrations/*_lesson_autopilot_runtime.sql'
-      - 'scripts/gcp/prepare-course-authoring-access.mjs'
-      - 'scripts/gcp/prepare-course-authoring-access.test.mjs'
-      - 'scripts/audits/october-course-builder-diff-inventory.mjs'
-      - 'scripts/gcp/verify-course-runtime-contract.mjs'
-      - 'scripts/gcp/audit-course-production.mjs'
-      - 'scripts/gcp/audit-course-production.test.mjs'
-      - 'workers/admin-speech-cache.mjs'
-      # Workflow-only orchestration edits do not require rebuilding the worker image.
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      requested_sha:
+        description: Exact approved main SHA from the canonical release controller
+        type: string
+        required: true
 
 permissions:
   contents: read
-  actions: write
+  actions: read
   id-token: write
 jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+      REQUESTED_SHA: ${{ inputs.requested_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - run: node scripts/gcp/require-approved-course-release.mjs
   authoring-access:
+    needs: admission
     if: vars.GOOGLE_RELEASE_HOLD != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -111,24 +61,10 @@ jobs:
           const task=job.spec.template.spec.template.spec;
           console.log(JSON.stringify({teachingPhotoProvider:'google',courseServiceIdentityConfigured:Boolean(task.serviceAccountName)}));
           NODE
-  # Dispatch only after the exact tested image is deployed and its five worker
-  # identities are verified. Never dispatch this deployment workflow recursively.
-  dispatch:
-    needs: deploy
-    if: vars.GOOGLE_RELEASE_HOLD != 'true' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - name: Request serialized course and lesson-pool coordination after verified deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/dispatch-google-course-job.yml/dispatches" -f ref=main
-          echo 'Canonical course dispatcher requested after successful five-worker deployment; claims and completions require runtime evidence.' >> "$GITHUB_STEP_SUMMARY"
+  # The existing scheduled coordinator resumes eligible saved work from
+  # verified live state. The deploy workflow never submits a second request.
   build:
+    needs: [admission, authoring-access]
     concurrency:
       group: google-course-worker-image
       # Finish the active tested image/upload; GitHub retains only the newest pending build.
@@ -220,8 +156,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: google-course-worker-release
+      group: google-course-runtime-operations
       cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v4
         with:
@@ -239,6 +176,12 @@ jobs:
       # Updating the job template does not cancel existing executions: their
       # tasks retain their execution's image digest. Keep the launch overlap
       # guard in the dispatcher, so deployment cannot launch a second worker.
+      - name: Recheck exact approved SHA before deployment writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        run: node scripts/gcp/require-approved-course-release.mjs
       - name: Verify private Backblaze B2 upload and readback before worker release
         shell: bash
         run: |
@@ -268,17 +211,11 @@ jobs:
         env:
           IMAGE_SHA: ${{ github.sha }}
         run: node scripts/gcp/verify-course-runtime-contract.mjs
-      - name: Resume repaired saved lessons after verified image deployment
-        env:
-          IMAGE_SHA: ${{ github.sha }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          COURSE_B2_VERIFIED_FOR_THIS_RELEASE: 'true'
-        run: |
-          node --test scripts/gcp/resume-repaired-course-jobs.test.mjs
-          node scripts/gcp/resume-repaired-course-jobs.mjs
+      # General rollout never resets or resubmits saved course records.
+      # Any approved repair recovers only the original correlated source job.
       - name: Record deployment boundary
         run: |
-          echo 'Exact CPU worker image deployed; gated canonical dispatcher follows successful deployment. Course completion still requires persisted lesson and learner acceptance evidence.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Exact CPU worker image deployed; the existing scheduled coordinator observes the verified runtime. Course completion still requires persisted lesson and learner acceptance evidence.' >> "$GITHUB_STEP_SUMMARY"
       - name: Read worker resource and failure evidence without exposing credentials
         run: |
           node --test scripts/gcp/audit-course-production.test.mjs

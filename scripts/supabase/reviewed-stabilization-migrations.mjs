@@ -6,11 +6,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
+import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
+
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is the pinned set of reviewed releases (PR 2912 stabilization plus the
 // 2026-12-02 Phase 3.2/dashboard pair and the 2026-12-03 SMS and learner
-// paperwork migrations). Future SQL requires an individually reviewed entry.
+// paperwork migrations) plus the versioned PARIS recovery schema. Future SQL
+// requires an individually reviewed entry.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
   { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
@@ -18,6 +21,7 @@ export const reviewedMigrations = Object.freeze([
   { version: '20261202150100', name: 'dashboard_requirement_scoping_repair', sha256: '51509965d2164d0c00bec2b89317bf5f5e8895fb0038e669aeb8408851bb1dd6' },
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
   { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
+  ...parisReviewedMigrations,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -212,15 +216,68 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   async function query(sql) {
     const response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
       method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
-      body:JSON.stringify({query:sql}),redirect:'error',signal:AbortSignal.timeout(30000),
+      body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
     });
     if (!response.ok) throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
     const rows = await response.json();
     if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
     return rows;
   }
-  const history = await query(historyQuery);
+  let history = await query(historyQuery);
   const pending = reviewedPending(history);
+  const originals = new Set(parisMigrations.map(item=>item.version));
+  const checkpointVersion = parisCheckpointMigration.version;
+  const mergeFenceVersion = parisMergeFenceMigration.version;
+  const missingBaseline = pending.filter(item=>originals.has(item.version));
+  const checkpoint = pending.filter(item=>item.version===checkpointVersion);
+  const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
+  const other = pending.filter(item=>!originals.has(item.version)&&item.version!==checkpointVersion&&item.version!==mergeFenceVersion);
+  const enrolled = new Set(history.map(row=>row.version));
+  const prefixLength = parisMigrations.length-missingBaseline.length;
+  if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
+      (missingBaseline.length && !checkpoint.length)||(!mergeFence.length && checkpoint.length)) {
+    throw Error('REVIEWED_MIGRATION_PARIS_BASELINE_HISTORY_INVALID');
+  }
+  const assertInstalledPhase = async sql => {
+    const [paris] = await query(sql);
+    requireParisSchema(paris?.paris_schema_state);
+  };
+  const [policyBaseline] = await query(parisPolicyQuery);
+  requireParisPolicyBaseline(policyBaseline?.paris_policy_state);
+  const verifyPolicies = async () => {
+    const [current] = await query(parisPolicyQuery);
+    requireParisPolicyBaseline(policyBaseline?.paris_policy_state,current?.paris_policy_state??null);
+  };
+  const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisMergeFenceSchemaQuery;
+  if (!missingBaseline.length) await assertInstalledPhase(installedProfile);
+  const verifyMergeFenceQuiescence=async()=>{
+    const [gate]=await query(`select jsonb_build_object(
+      'paused', (select not enabled from public.paris_autopilot_policy where id=true),
+      'active_intents', (select count(*) from public.paris_code_repairs
+         where status='validating' and verification ? 'protectedMergeRequest')
+    ) as paris_merge_fence_preflight`);
+    if(gate?.paris_merge_fence_preflight?.paused!==true||gate.paris_merge_fence_preflight.active_intents!==0)
+      throw Error('REVIEWED_MIGRATION_PARIS_MERGE_FENCE_NOT_QUIESCENT');
+    // Independently check all currently runnable protected merge workflow
+    // states. Empty, complete readbacks are required; missing metadata fails.
+    for(const status of ['queued','in_progress','waiting','requested','pending']){
+      for(const workflow of ['paris-protected-merge.yml','paris-code-repair.yml']){
+        const response=await request(`https://api.github.com/repos/elevate-for-humanity/Elevate-lms/actions/workflows/${workflow}/runs?branch=main&status=${status}&per_page=1`,{
+          headers:{Authorization:`Bearer ${env.GH_TOKEN}`,Accept:'application/vnd.github+json'},
+          redirect:'error',signal:AbortSignal.timeout(15000),
+        });
+        if(!response.ok)throw Error('REVIEWED_MIGRATION_PARIS_MERGE_FENCE_RUN_READ_FAILED');
+        const inventory=await response.json();
+        if(inventory.total_count!==0||!Array.isArray(inventory.workflow_runs)||inventory.workflow_runs.length!==0)
+          throw Error('REVIEWED_MIGRATION_PARIS_MERGE_FENCE_RUNS_NOT_DRAINED');
+      }
+    }
+  };
+  const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+  // Do not partially apply the earlier phases when the combined production
+  // release already cannot proceed. The v10 checks also run at its write boundary.
+  if (apply && mergeFence.length) await verifyMergeFenceQuiescence();
+  const dryRunMigrations = [];
   const temporary = await mkdtemp(join(tmpdir(),'efh-reviewed-migrations-'));
   const cli = args => runCLI([...args,'--workdir',temporary,'--yes'],{env});
   try {
@@ -235,33 +292,69 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       JSON.stringify([...fetchedVersions].sort()) !== JSON.stringify(history.map(row=>row.version).sort())) {
       throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
     }
-    for (const item of pending) await writeFile(join(migrationDir,filename(item)),sources.get(item.version));
-    // Explicit remote selection is required by CLI v3, which defaults to local.
-    // The version-sorted CLI still rejects older unapplied versions without --include-all.
-    // This flag is safe only in this disposable directory: authoritative applied
-    // history plus the exact checksum-pinned missing set, never repository SQL.
-    const outOfOrder = pending.some(item => history.some(row => row.version > item.version));
-    const pushArgs = ['db','push','--remote','--skip-vault',...(outOfOrder ? ['--include-all'] : [])];
-    const expectedFiles = [...fetched,...pending.map(filename)].sort();
-    const verifyIsolatedFiles = async () => {
-      if (JSON.stringify((await readdir(migrationDir)).sort()) !== JSON.stringify(expectedFiles)) {
+    const files = new Set(fetched);
+    const staged = [];
+    const byVersion = rows => rows.map(({version,name})=>({version,name})).sort((a,b)=>a.version.localeCompare(b.version));
+    const verifyHistory = async () => {
+      const actual = await query(historyQuery);
+      reviewedPending(actual);
+      if (JSON.stringify(byVersion(actual))!==JSON.stringify(byVersion(history))) {
+        throw Error('REVIEWED_MIGRATION_REMOTE_HISTORY_CHANGED');
+      }
+    };
+    const verifyFiles = async () => {
+      if (JSON.stringify((await readdir(migrationDir)).sort())!==JSON.stringify([...files].sort())) {
         throw Error('REVIEWED_MIGRATION_ISOLATED_FILES_CHANGED');
       }
-      for (const item of pending) {
-        if (digest(await readFile(join(migrationDir,filename(item)))) !== item.sha256) {
+      for (const item of staged) {
+        if (digest(await readFile(join(migrationDir,filename(item))))!==item.sha256) {
           throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
         }
       }
     };
-    await verifyIsolatedFiles();
-    const dryRun = await cli([...pushArgs,'--dry-run']);
-    validateReviewedDryRun(dryRun,pending);
-    const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
-    if (apply && pending.length) {
+    // A later phase does not exist in the isolated source directory until its
+    // predecessor has committed and the exact live readback has succeeded.
+    const runPhase = async (batch, {before, after, quiescence} = {}) => {
+      if (!batch.length) return;
+      await verifyHistory();
+      await verifyPolicies();
+      if (before) await assertInstalledPhase(before);
+      if (quiescence) await quiescence();
+      for (const item of batch) {
+        await writeFile(join(migrationDir,filename(item)),sources.get(item.version),{flag:'wx'});
+        staged.push(item);
+        files.add(filename(item));
+      }
+      const outOfOrder = batch.some(item=>history.some(row=>row.version>item.version));
+      const pushArgs = ['db','push','--remote','--skip-vault',...(outOfOrder?['--include-all']:[])];
+      await verifyFiles();
+      validateReviewedDryRun(await cli([...pushArgs,'--dry-run']),batch);
+      dryRunMigrations.push(...batch.map(item=>item.version));
+      if (!apply) return;
       await verifyCI();
-      if (JSON.stringify(await query(historyQuery)) !== JSON.stringify(history)) throw Error('REVIEWED_MIGRATION_REMOTE_HISTORY_CHANGED');
-      await verifyIsolatedFiles();
+      await verifyHistory();
+      await verifyFiles();
+      await verifyPolicies();
+      if (before) await assertInstalledPhase(before);
+      if (quiescence) await quiescence();
       await cli(pushArgs);
+      history = byVersion([...history,...batch.map(({version,name})=>({version,name}))]);
+      await verifyHistory();
+      if (after) await assertInstalledPhase(after);
+      await verifyPolicies();
+    };
+    // When auditing a fresh or partial target, only the first feasible phase
+    // is dry-run; do not imply later SQL was rehearsed before its prerequisite.
+    const phases = [
+      [missingBaseline,{after:parisSchemaQuery}],
+      [other,{before:installedProfile}],
+      [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
+      [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
+    ];
+    for (const [batch,checks] of phases) {
+      if (!batch.length) continue;
+      await runPhase(batch,checks);
+      if (!apply) break;
     }
     if (apply || !pending.length) {
       if (reviewedPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
@@ -277,10 +370,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           paperwork?.learner_paperwork_state?.learner_document_verifier_matches !== true) {
         throw Error('REVIEWED_MIGRATION_LEARNER_PAPERWORK_READBACK_FAILED');
       }
+      await assertInstalledPhase(parisMergeFenceSchemaQuery);
+      const [currentPolicies] = await query(parisPolicyQuery);
+      requireParisPolicyBaseline(policyBaseline?.paris_policy_state,currentPolicies?.paris_policy_state??null);
       await verifyCI();
     }
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',
-      migrations:pending.map(item=>item.version),schemaVerified:apply || !pending.length};
+      migrations:pending.map(item=>item.version),dryRunMigrations,schemaVerified:apply || !pending.length};
   } finally {
     // Fetched historical SQL can include sensitive literals. Never upload it.
     await rm(temporary,{recursive:true,force:true});

@@ -166,6 +166,7 @@ const nextConfig = {
       { source: '/beauty-apprenticeships', destination: '/barber-and-beauty-apprenticeships', permanent: true },
       { source: '/barber-and-beauty-apprenticeship', destination: '/barber-and-beauty-apprenticeships', permanent: true },
       { source: '/apprenticeships/ipla-exam', destination: '/testing', permanent: true },
+      { source: '/testing/workkeys', destination: '/testing#workkeys', permanent: true },
       { source: '/partners/barber-host-shop', destination: '/partners/host-shops', permanent: true },
       { source: '/partners/barber-host-shop/apply', destination: '/partners/host-shop/apply', permanent: true },
       { source: '/videos/cna-hero', destination: '/programs/cna', permanent: true },

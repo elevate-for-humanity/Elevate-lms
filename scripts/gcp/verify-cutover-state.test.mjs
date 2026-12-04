@@ -110,8 +110,10 @@ test('Google host routing rejects ambiguous and unreviewed path overrides', () =
 });
 test('trusted workflow invokes testable verifier and never confuses dispatch with deploy success', () => {
   const yml = readFileSync(new URL('../../.github/workflows/verify-google-cutover.yml', import.meta.url), 'utf8');
-  assert.match(yml, /workflow_run.event == 'workflow_dispatch'/);
-  assert.match(yml, /Deploy LMS automatically on Google/);
+  assert.match(yml,/\n  workflow_call:/);
+  assert.doesNotMatch(yml,/\n  workflow_run:|\/dispatches/);
+  assert.match(yml,/inputs.expected_component == 'all' && matrix.component/);
+  assert.match(yml, /name: Verify exact production/);
   assert.match(yml, /run: node scripts\/gcp\/verify-google-cutover.mjs/);
   assert.match(yml, /if: always\(\)/);
 });

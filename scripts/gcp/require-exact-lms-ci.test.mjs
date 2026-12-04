@@ -90,7 +90,7 @@ test('release workflow requires exact main gate before build and deploy', () => 
   assert.ok(gateStart > 0 && buildStart > gateStart);
   assert.match(workflow.slice(gateStart, buildStart), /node scripts\/gcp\/require-exact-lms-ci\.mjs/);
   assert.match(workflow.slice(buildStart, workflow.indexOf('  deploy:')), /needs: \[validate, ci-required\]/);
-  assert.match(workflow.slice(workflow.indexOf('  release-result:')), /needs: \[validate, ci-required, build, deploy, acceptance\]/);
+  assert.match(workflow.slice(workflow.indexOf('  release-result:')), /needs: \[validate, ci-required, build, deploy, acceptance, isolation-acceptance\]/);
 });
 
 test('the same full CI dispatched on exact repository main satisfies release after a workflow-token merge', async () => {

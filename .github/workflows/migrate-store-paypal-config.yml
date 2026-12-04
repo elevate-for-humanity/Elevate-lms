@@ -2,6 +2,20 @@ name: Migrate verified Store PayPal configuration
 on:
   pull_request:
     paths: ['scripts/gcp/migrate-store-paypal-config*', '.github/workflows/migrate-store-paypal-config.yml']
+  workflow_call:
+    inputs:
+      apply:
+        type: boolean
+        default: false
+      routing:
+        type: string
+        default: none
+      store_sha:
+        required: true
+        type: string
+      deployment_run_id:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       apply:
@@ -48,6 +62,14 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
+      - name: Restrict native release acceptance to validation only
+        if: github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main'
+        env:
+          APPLY_REQUESTED: ${{ inputs.apply }}
+          ROUTE_REQUESTED: ${{ inputs.routing }}
+        run: |
+          test "$APPLY_REQUESTED" = 'false'
+          test "$ROUTE_REQUESTED" = 'validate'
       - name: Verify exact accepted Store deployment before callback acceptance or cutover
         if: inputs.routing != 'none' && inputs.routing != ''
         env:

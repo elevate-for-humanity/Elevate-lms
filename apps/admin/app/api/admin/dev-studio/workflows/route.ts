@@ -3,7 +3,7 @@ import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
-import { buildCommandCenterSnapshot } from '@/lib/devstudio/os/command-center';
+import { buildCommandCenterSnapshot, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
 import { indexRepository, searchRepoIndex } from '@/lib/devstudio/os/repo-indexer';
 import { jsonOk } from '@/lib/devstudio/os/api-helpers';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
@@ -98,7 +98,8 @@ export async function GET(request: NextRequest) {
       health = null;
     }
 
-    const snapshot = await buildCommandCenterSnapshot(db, { health });
+    const activityScope = await resolveStudioAgentActivityScope(auth, resolveTenantIdForUser);
+    const snapshot = await buildCommandCenterSnapshot(db, { health, activityScope });
     return jsonOk({ workflows: workflows || [], snapshot });
   } catch (err) {
     return safeInternalError(err, 'Failed to load command center');

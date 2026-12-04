@@ -2,7 +2,6 @@ import { headers } from 'next/headers';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { PhoneAppShell } from '@/components/communications/PhoneAppShell';
-import { PushRegistration } from '@/components/notifications/PushRegistration';
 
 // The /phone subtree is the Elevate Phone app: its own manifest, its own
 // service worker (scope /phone/), and its own install identity, separate
@@ -21,10 +20,5 @@ export const viewport: Viewport = { themeColor: '#153052' };
 
 export default async function PhoneLayout({ children }: { children: ReactNode }) {
   if ((await headers()).get('x-elevate-staff-inbox') === '1') return children;
-  return (
-    <PhoneAppShell>
-      <PushRegistration />
-      {children}
-    </PhoneAppShell>
-  );
+  return <PhoneAppShell>{children}</PhoneAppShell>;
 }

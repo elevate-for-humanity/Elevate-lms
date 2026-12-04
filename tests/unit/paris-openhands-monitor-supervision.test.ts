@@ -28,6 +28,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   throw Error('Unexpected table '+table);
  };
  const q:any={select:(_:unknown,options?:any)=>{countOnly=options?.head===true;return q;},eq:(key:string,value:any)=>{eqs.push([key,value]);return q;},
+  or:(value:string)=>{eqs.push(['or',value]);return q;},is:(key:string,value:any)=>{eqs.push([key,value]);return q;},
   in:(_:string,value:any)=>{statuses=value;return q;},order:()=>q,limit:()=>q,range:()=>{ranged=true;return q;},update:(v:any)=>{values=v;return q;},
   maybeSingle:async()=>result(),single:async()=>result(),then:(resolve:any,reject:any)=>Promise.resolve(result()).then(resolve,reject)};
  return q;
@@ -39,8 +40,18 @@ beforeEach(()=>{
   error_code:'PARIS_OPENHANDS_WAIT_DEADLINE',attempt_count:1,attempt_history:[],workflow_run_id:12,
   updated_at:'2026-11-10T11:00:00Z',candidate:{kind:'openhands-checkpoint',checkpoint:{taskId:'same-task',runId:12,
    startedAt:Date.now()-60*60_000,dispatchRequested:true}},verification:null};
- vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({id:12,path:'.github/workflows/paris-code-repair.yml',
-  event:'workflow_dispatch',head_branch:'main',status:'completed',conclusion:'failure'}),{status:200})));
+ const mainSha='a'.repeat(40);
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+  const repository='https://api.github.com/repos/elevate-for-humanity/Elevate-lms';
+  if(url===repository+'/git/ref/heads/main')return Response.json({object:{sha:mainSha}});
+  if(url===repository+'/actions/runs?branch=main&per_page=100&page=1')return Response.json({workflow_runs:[]});
+  if(url===repository+'/git/ref/tags/efh-approved-release-claim-'+mainSha)return new Response(null,{status:404});
+  // This historical OpenHands checkpoint predates the release claim writer.
+  if(url===repository+'/contents/scripts/gcp/claim-approved-release.mjs?ref='+mainSha)return new Response(null,{status:404});
+  if(url===repository+'/actions/runs/12')return Response.json({id:12,path:'.github/workflows/paris-code-repair.yml',
+   event:'workflow_dispatch',head_branch:'main',head_sha:mainSha,status:'completed',conclusion:'failure'});
+  throw Error('Unexpected GitHub fixture read: '+url);
+ }));
 });
 it.each(['pending','ready'])('signed monitor never contacts retired provider (%s)',async mode=>{
  h.mode=mode;
@@ -73,8 +84,8 @@ it('a blocked retired checkpoint closes its exact linked running task as failed 
  await tickParisCodeRepairs({workflowOwnedDispatch:true});
  const taskWrites=h.updates.filter(write=>write.table==='ai_tasks');
  expect(taskWrites).toHaveLength(1);
- expect(h.reads[0].eqs).toEqual(expect.arrayContaining([['status','running'],['tool_output->>repairId',h.repair.id]]));
- expect(taskWrites[0].eqs).toEqual(expect.arrayContaining([['id','linked-task'],['status','running']]));
+ expect(h.reads[0].eqs).toEqual(expect.arrayContaining([['status','running'],['user_id',h.repair.actor_id],['or',`tool_output->>repairId.eq.${h.repair.id},dispatch_recovery->>repair_id.eq.${h.repair.id}`]]));
+ expect(taskWrites[0].eqs).toEqual(expect.arrayContaining([['id','linked-task'],['status','running'],['user_id',h.repair.actor_id],['started_at',null],['attempts',null],['execution_token',null]]));
  expect(taskWrites[0].values).toMatchObject({status:'failed',error_message:'PARIS_OPENHANDS_WAIT_DEADLINE',
   result_json:{retained:'receipt',ok:false},tool_output:{historic:'keep',repairId:h.repair.id,status:'failed',release:{verifiedLive:false}}});
  expect(h.repair).toEqual(preserved);

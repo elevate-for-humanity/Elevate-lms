@@ -23,6 +23,8 @@ const repair = (overrides = {}) => ({
   release_sha: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
   verification: {
     exactRuntimeSha: true,
+    acceptedReleaseSha: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
+    runtimeOrigins: ['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',verified:true})),
     runtimeVerifiedAt: '2026-11-23T00:00:00Z',
     tests: 'passed',
     deployments: 'passed',

@@ -1,10 +1,44 @@
+import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
-import { waitForMarketingReader } from './require-marketing-reader.mjs';
-import { completedServiceReleaseVerified } from './verified-service-release.mjs';
+import {completedServiceReleaseVerified, readOriginalJobInventory} from './verified-service-release.mjs';
 const repository = 'elevate-for-humanity/Elevate-lms';
 const workflows = ['deploy-google-marketing-trigger.yml', 'deploy-admin.yml', 'deploy-google-lms-trigger.yml', 'deploy-google-store-runtime.yml'];
+
+// Provider evidence can establish that an original cancellation occurred
+// before service jobs started. It does not grant a second dispatch.
+export function inspectOriginalPredeployCancellation({owner,claim,inventory}) {
+  if (owner?.status!=='completed'||owner.conclusion!=='cancelled'||owner.run_attempt!==1)
+    return 'ORIGINAL_CONTROLLER_NOT_FIRST_CANCELLED_ATTEMPT';
+  if (claim?.scope!=='root'||claim.sha!==owner.head_sha||claim.runId!==owner.id||claim.creationAttempt!==1||
+      claim.provenance?.creationAttempt!==1||!Number.isSafeInteger(claim.provenance?.artifactId)||
+      claim.provenance.artifactId<1||!/^sha256:[a-f0-9]{64}$/.test(claim.provenance.providerDigest??''))
+    return 'ORIGINAL_CONTROLLER_CREATION_UNVERIFIED';
+  const jobs=inventory?.jobs;
+  if(!Array.isArray(jobs)||inventory.total_count!==jobs.length||!jobs.length||
+     new Set(jobs.map(job=>job.name)).size!==jobs.length||
+     jobs.some(job=>typeof job.name!=='string'||!Number.isSafeInteger(job.id)||job.id<1||
+       job.run_id!==owner.id||job.run_attempt!==1||job.status!=='completed'))
+    return 'ORIGINAL_CONTROLLER_JOB_INVENTORY_UNVERIFIED';
+  const admission=jobs.find(job=>job.name==='schema-admission');
+  const predeploy=jobs.find(job=>job.name==='release');
+  if(admission?.conclusion!=='success'||!predeploy||
+     !['success','cancelled','skipped'].includes(predeploy.conclusion))
+    return 'ORIGINAL_CONTROLLER_PREDEPLOY_BOUNDARY_UNVERIFIED';
+  const neverRan=job=>['skipped','cancelled'].includes(job.conclusion)&&
+    (job.runner_id===null||job.runner_id===0)&&
+    Array.isArray(job.steps)&&job.steps.every(step=>step.conclusion==='skipped');
+  for(const job of jobs) {
+    if(job===admission||job===predeploy)continue;
+    if(job.name.startsWith('schema / ')){
+      if(job.conclusion==='success'||neverRan(job))continue;
+      return 'ORIGINAL_CONTROLLER_SCHEMA_OUTCOME_UNCERTAIN';
+    }
+    if(!neverRan(job))return 'ORIGINAL_CONTROLLER_PRODUCTION_JOB_MAY_HAVE_STARTED';
+  }
+  return 'ORIGINAL_CONTROLLER_PREDEPLOY_CANCELLATION_VERIFIED';
+}
 
 // CI completion closes path-filter gaps without becoming a second deployer.
 // Never consume a PR artifact or clear a release hold from workflow_run.
@@ -30,6 +64,42 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
   }
   const head = await api('git/ref/heads/main');
   if (head.object?.sha !== run.head_sha) return { status: 'superseded', deploymentVerified: false };
+  const claim=await readApprovedReleaseClaim({sha:run.head_sha,token:env.GH_TOKEN,request});
+  if(claim){
+    const owner=await api('actions/runs/'+claim.runId);
+    if(owner.id!==claim.runId||owner.head_sha!==run.head_sha||owner.head_branch!=='main'||
+       owner.event!=='workflow_dispatch'||owner.path?.split('@')[0]!=='.github/workflows/release-approved-google-web.yml'||
+       owner.head_repository?.full_name!==repository||!Number.isSafeInteger(owner.run_attempt)||owner.run_attempt<1)
+      throw Error('RELEASE_CLAIMED_CONTROLLER_IDENTITY_UNVERIFIED');
+    // For a witnessed first attempt, distinguish an interrupted predeploy
+    // controller from a failure or possible partial rollout. The observation
+    // remains read-only until a durable one-shot retry reservation exists.
+    if(owner.status==='completed'&&owner.conclusion==='cancelled'&&owner.run_attempt===1&&claim.creationAttempt===1){
+      const inventory=await readOriginalJobInventory({api,runId:owner.id});
+      const recovery=inspectOriginalPredeployCancellation({owner,claim,inventory});
+      if(recovery==='ORIGINAL_CONTROLLER_PREDEPLOY_CANCELLATION_VERIFIED'){
+        const gate=await inspectExactMainCI({sha:run.head_sha,token:env.GH_TOKEN,request});
+        const latest=await api('actions/runs/'+owner.id);
+        if(gate.status==='verified'&&gate.runId===run.id&&latest.id===owner.id&&
+           latest.head_sha===owner.head_sha&&latest.head_branch===owner.head_branch&&
+           latest.head_repository?.full_name===repository&&latest.path===owner.path&&latest.event===owner.event&&
+           latest.run_attempt===1&&latest.status==='completed'&&latest.conclusion==='cancelled'){
+          return {status:'original_controller_predeploy_cancellation_verified',
+            recovery:'PROTECTED_RETRY_RESERVATION_REQUIRED',commit:run.head_sha,controllerRunId:owner.id,
+            controllerAttempt:1,deploymentVerified:false};
+        }
+      }
+      return {status:'original_controller_recovery_required',
+        recovery:recovery==='ORIGINAL_CONTROLLER_PREDEPLOY_CANCELLATION_VERIFIED'?
+          'ORIGINAL_CONTROLLER_CURRENT_MAIN_OR_OWNER_CHANGED':recovery,
+        commit:run.head_sha,controllerRunId:owner.id,controllerAttempt:owner.run_attempt,deploymentVerified:false};
+    }
+    const status=owner.status==='completed'
+      ? (owner.conclusion==='success'?'controller_completed_unverified':'original_controller_recovery_required')
+      : 'original_controller_pending';
+    return {status,commit:run.head_sha,controllerRunId:claim.runId,controllerAttempt:owner.run_attempt,
+      deploymentVerified:false};
+  }
   const previous = await api(`actions/workflows/release-approved-google-web.yml/runs?head_sha=${run.head_sha}&event=workflow_dispatch&per_page=30`);
   const activeStates = ['queued', 'in_progress', 'waiting', 'requested', 'pending'];
   const priorRuns = previous.workflow_runs?.filter(r => r.head_sha === run.head_sha) ?? [];
@@ -53,64 +123,10 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
       return { status: 'already_requested', commit: run.head_sha, deploymentVerified: false };
     }
   }
-  await api('actions/workflows/release-approved-google-web.yml/dispatches', 'POST', { ref: 'main' });
+  const current = await api('git/ref/heads/main');
+  if (current.object?.sha !== run.head_sha) return { status: 'superseded', deploymentVerified: false };
+  await api('actions/workflows/release-approved-google-web.yml/dispatches', 'POST', { ref: 'main', inputs: { requested_sha: run.head_sha } });
   return { status: 'requested', commit: run.head_sha, deploymentVerified: false };
-}
-
-export async function releaseApprovedWeb({ sha, token, releaseHold, request = fetch, verifyReader = waitForMarketingReader }) {
-  if (!/^[a-f0-9]{40}$/.test(sha || '') || typeof token !== 'string' || !token.trim()) throw Error('RELEASE_IDENTITY_REQUIRED');
-  if (releaseHold !== undefined && releaseHold !== 'false') throw Error('RELEASE_HOLD_NOT_CLEARED');
-  async function api(path, method = 'GET', body) {
-    const response = await request(`https://api.github.com/repos/${repository}/${path}`, {
-      method, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
-      ...(body ? { body: JSON.stringify(body) } : {}), redirect: 'error', signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) throw Error(`RELEASE_GITHUB_HTTP_${response.status}`);
-    return response.status === 204 ? null : response.json();
-  }
-  const head = await api('git/ref/heads/main');
-  if (head.object?.sha !== sha) throw Error('RELEASE_MAIN_CHANGED');
-  const ci = await inspectExactMainCI({ sha, token, request });
-  if (ci.status !== 'verified') throw Error('RELEASE_REQUIRED_CI_NOT_GREEN');
-  // Legacy callers may read the hold, but must never clear an owner freeze.
-  if (releaseHold === undefined) {
-    const hold = await api('actions/variables/GOOGLE_RELEASE_HOLD');
-    if (hold.value !== 'false') throw Error('RELEASE_HOLD_NOT_CLEARED');
-  }
-  const dispatched = [];
-  for (const workflow of workflows) {
-    if (workflow === 'deploy-admin.yml') {
-      // No runtime concurrency lock is held by this controller job.
-      const assertCurrentMain = async () => {
-        const current = await api('git/ref/heads/main');
-        if (current.object?.sha !== sha) throw Error('RELEASE_MAIN_CHANGED');
-      };
-      await verifyReader({sha, assertCurrentMain});
-      await assertCurrentMain();
-    }
-    const active = await api(`actions/workflows/${workflow}/runs?head_sha=${sha}&event=workflow_dispatch&per_page=30`);
-    let alreadyActive = false;
-    let alreadyVerified = false;
-    for (const run of active.workflow_runs ?? []) {
-      if (run.head_sha !== sha) continue;
-      if (['queued', 'in_progress', 'waiting', 'requested', 'pending'].includes(run.status)) {
-        alreadyActive = true;
-        break;
-      }
-      if (await completedServiceReleaseVerified(run, workflow, api)) {
-        alreadyVerified = true;
-        break;
-      }
-    }
-    if (alreadyActive || alreadyVerified) {
-      dispatched.push({ workflow, status: alreadyVerified ? 'already_succeeded' : 'already_active' });
-      continue;
-    }
-    const inputs = workflow === 'deploy-google-marketing-trigger.yml' ? {} : { requested_sha: sha };
-    await api(`actions/workflows/${workflow}/dispatches`, 'POST', { ref: 'main', inputs });
-    dispatched.push({ workflow, status: 'dispatched' });
-  }
-  return { commit: sha, releaseHold: false, workflows: dispatched, deploymentVerified: false };
 }
 
 export async function resolveReleaseCredential(env, request = fetch) {
@@ -143,18 +159,10 @@ export async function resolveReleaseCredential(env, request = fetch) {
   throw Error('RELEASE_REPOSITORY_CREDENTIAL_UNAVAILABLE');
 }
 
-export async function releaseCurrentWorkflow(env = process.env, request = fetch, {verifyReader = waitForMarketingReader} = {}) {
-  if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch') throw Error('RELEASE_WORKFLOW_IDENTITY_REQUIRED');
-  if (!env.GH_TOKEN?.trim()) throw Error('RELEASE_WORKFLOW_TOKEN_REQUIRED');
-  if (env.GOOGLE_RELEASE_HOLD !== 'false') throw Error('RELEASE_HOLD_NOT_CLEARED');
-  return releaseApprovedWeb({ sha: env.GITHUB_SHA, token: env.GH_TOKEN, releaseHold: env.GOOGLE_RELEASE_HOLD, request, verifyReader });
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const result = process.argv.includes('--completed-ci')
-      ? await dispatchCompletedMainCI({ env: process.env, event: JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8')) })
-      : await releaseCurrentWorkflow();
+    if(!process.argv.includes('--completed-ci'))throw Error('RELEASE_NATIVE_CONTROLLER_REQUIRED');
+    const result = await dispatchCompletedMainCI({ env: process.env, event: JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8')) });
     console.log(JSON.stringify(result));
   }
   catch (error) { console.error(JSON.stringify({ error: /^RELEASE_[A-Z0-9_]+$/.test(error?.message || '') ? error.message : 'RELEASE_CONTROLLER_FAILED' })); process.exitCode = 1; }

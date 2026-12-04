@@ -1,9 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Plan, PlanStep } from '@/lib/platform/planner';
+import { checkpointRevisionForTask, parseOwnedCheckpointSnapshot } from './studio-checkpoint-snapshot';
 
 export type CanonicalStudioRun = {
   id: string;
   stepIds: Map<string, string>;
+  ownerId: string;
+  tenantId: string | null;
+  checkpointVersion: number;
+  contentVersion: number | null;
+  taskReceiptGuard?: Record<string, unknown>;
 };
 
 type EnsureRunInput = {
@@ -28,36 +34,18 @@ export async function ensureCanonicalStudioRun(
   db: SupabaseClient,
   input: EnsureRunInput,
 ): Promise<CanonicalStudioRun> {
-  const { data: existing, error: lookupError } = await db
-    .from('studio_runs')
-    .select('id')
-    .eq('user_id', input.actorId)
-    .contains('context', { plan_id: input.plan.id })
-    .maybeSingle();
-  if (lookupError) throw lookupError;
-
-  let runId = existing?.id as string | undefined;
-  if (!runId) {
-    const { data: created, error: createError } = await db
-      .from('studio_runs')
-      .insert({
-        conversation_id: input.conversationId ?? null,
-        user_id: input.actorId,
-        organization_id: input.organizationId ?? null,
-        course_id: input.courseId ?? null,
-        command: input.command,
-        goal: input.plan.goal,
-        status: 'planning',
-        context: { plan_id: input.plan.id },
-        idempotency_key: `plan:${input.plan.id}`,
-      })
-      .select('id')
-      .single();
-    if (createError || !created) throw createError ?? new Error('Failed to create Studio run');
-    runId = String(created.id);
-
-    const rows = input.plan.steps.map((step) => ({
-      run_id: runId,
+  const { data, error } = await db.rpc('ensure_studio_plan_graph_v1', {
+    p_run: {
+      conversation_id: input.conversationId ?? null,
+      user_id: input.actorId,
+      organization_id: input.organizationId ?? null,
+      course_id: input.courseId ?? null,
+      command: input.command,
+      goal: input.plan.goal,
+      context: { plan_id: input.plan.id },
+      idempotency_key: `plan:${input.plan.id}`,
+    },
+    p_steps: input.plan.steps.map(step => ({
       ordinal: step.order,
       name: step.title,
       specialist: step.runner ?? null,
@@ -72,48 +60,22 @@ export async function ensureCanonicalStudioRun(
       output: step.output ? { legacy_output: step.output } : {},
       evidence: step.status === 'done' ? [{ source: 'legacy_plan_checkpoint' }] : [],
       max_attempts: step.max_attempts ?? 3,
-    }));
-    const { data: createdSteps, error: stepError } = await db
-      .from('studio_run_steps')
-      .insert(rows)
-      .select('id,input');
-    if (stepError) throw stepError;
-
-    const stepIds = new Map<string, string>(
-      (createdSteps ?? []).map((step: any) => [String(step.input?.plan_step_id), String(step.id)]),
-    );
-    const dependencies = input.plan.steps.flatMap((step) =>
-      (step.depends_on ?? []).map((dependencyId) => ({
-        step_id: stepIds.get(step.id),
-        depends_on_step_id: stepIds.get(dependencyId),
-      })),
-    ).filter(
-      (dependency): dependency is { step_id: string; depends_on_step_id: string } =>
-        Boolean(dependency.step_id && dependency.depends_on_step_id),
-    );
-    if (dependencies.length) {
-      const { error: dependencyError } = await db
-        .from('studio_run_step_dependencies')
-        .insert(dependencies);
-      if (dependencyError) throw dependencyError;
-    }
-    await appendStudioRunEvent(db, runId, 'run.created', 'Studio run created from plan', {
-      plan_id: input.plan.id,
-      step_count: rows.length,
-    });
-    return { id: runId, stepIds };
+    })),
+    p_dependencies: input.plan.steps.flatMap(step => (step.depends_on ?? []).map(depends_on_key => ({
+      step_key: step.id, depends_on_key,
+    }))),
+  });
+  if (error) throw error;
+  if (!data?.id || !data.steps || typeof data.steps !== 'object') {
+    throw new Error('Original Studio graph could not be verified');
   }
-
-  const { data: steps, error: stepsError } = await db
-    .from('studio_run_steps')
-    .select('id,input')
-    .eq('run_id', runId);
-  if (stepsError) throw stepsError;
   return {
-    id: runId,
-    stepIds: new Map(
-      (steps ?? []).map((step: any) => [String(step.input?.plan_step_id), String(step.id)]),
-    ),
+    id: String(data.id),
+    ownerId: input.actorId,
+    tenantId: input.organizationId ?? null,
+    checkpointVersion: Number(data.checkpoint_version ?? 0),
+    contentVersion: null,
+    stepIds: new Map(Object.entries(data.steps).map(([key, id]) => [key, String(id)])),
   };
 }
 
@@ -144,156 +106,99 @@ export async function startCanonicalStudioStep(
 ) {
   const stepId = run.stepIds.get(planStep.id);
   if (!stepId) throw new Error(`Canonical Studio step missing for ${planStep.id}`);
-  const now = new Date().toISOString();
-  const { error: runError } = await db
-    .from('studio_runs')
-    .update({ status: 'executing', active_step_id: stepId, started_at: now })
-    .eq('id', run.id);
-  if (runError) throw runError;
-  const { error: stepError } = await db
-    .from('studio_run_steps')
-    .update({ status: 'running', started_at: now })
-    .eq('id', stepId);
-  if (stepError) throw stepError;
-  await appendStudioRunEvent(
-    db,
-    run.id,
-    'step.started',
-    planStep.title,
-    { plan_step_id: planStep.id },
-    stepId,
-  );
+  const { data, error } = await db.rpc('claim_studio_run_step_atomic_v2', {
+    p_run_id: run.id,
+    p_step_id: stepId,
+    p_user_id: run.ownerId,
+    p_tenant_id: run.tenantId,
+    p_expected_version: run.checkpointVersion,
+  });
+  if (error) throw error;
+  if (data === null) return null;
+  if (data?.step_id !== stepId || data.graph_revision !== run.checkpointVersion + 1)
+    throw new Error('STUDIO_CHECKPOINT_STALE');
+  run.checkpointVersion = data.graph_revision;
   return stepId;
 }
 
-export async function bindCanonicalTask(
-  db: SupabaseClient,
-  run: CanonicalStudioRun,
-  planStep: PlanStep,
-  taskId: string,
-  toolName?: string | null,
+async function notePlannerStepOutcome(
+  db: SupabaseClient, run: CanonicalStudioRun, planStep: PlanStep,
+  outcome: 'verified' | 'failed', note: Record<string, unknown>, task: Record<string, unknown>,
 ) {
   const stepId = run.stepIds.get(planStep.id);
-  if (!stepId) throw new Error(`Canonical Studio step missing for ${planStep.id}`);
-  const { error } = await db
-    .from('studio_run_steps')
-    .update({
-      tool_name: toolName ?? null,
-      output: { task_id: taskId, status: 'dispatched' },
-    })
-    .eq('id', stepId);
+  if (!stepId) throw new Error('Canonical Studio step missing');
+  const { data: revision, error } = await db.rpc('note_studio_planner_step_outcome_v1', {
+    p_run_id: run.id, p_step_id: stepId, p_user_id: run.ownerId,
+    p_tenant_id: run.tenantId, p_expected_version: run.checkpointVersion,
+    p_task_id: planStep.task_id ?? null, p_outcome: outcome, p_note: note,
+    p_task_status: task.status ?? null, p_task_attempt: task.attempts ?? null,
+    p_task_token: task.execution_token ?? null, p_task_updated_at: task.updated_at ?? null,
+  });
   if (error) throw error;
+  if (typeof revision !== 'number') throw new Error('STUDIO_CHECKPOINT_STALE');
+  run.checkpointVersion = revision;
 }
 
 export async function verifyCanonicalStudioStep(
-  db: SupabaseClient,
-  run: CanonicalStudioRun,
-  planStep: PlanStep,
-  evidence: Record<string, unknown>,
+  db: SupabaseClient, run: CanonicalStudioRun, planStep: PlanStep, evidence: Record<string, unknown>, task: Record<string, unknown>,
 ) {
-  const stepId = run.stepIds.get(planStep.id);
-  if (!stepId) throw new Error(`Canonical Studio step missing for ${planStep.id}`);
-  const { error } = await db
-    .from('studio_run_steps')
-    .update({
-      status: 'verified',
-      evidence: [evidence],
-      output: { verified: true, task_id: planStep.task_id ?? null },
-      completed_at: new Date().toISOString(),
-    })
-    .eq('id', stepId);
-  if (error) throw error;
-  await appendStudioRunEvent(db, run.id, 'step.verified', planStep.title, evidence, stepId);
+  await notePlannerStepOutcome(db, run, planStep, 'verified', evidence, task);
 }
 
 export async function failCanonicalStudioStep(
-  db: SupabaseClient,
-  run: CanonicalStudioRun,
-  planStep: PlanStep,
-  message: string,
+  db: SupabaseClient, run: CanonicalStudioRun, planStep: PlanStep, message: string, task: Record<string, unknown>,
 ) {
-  const stepId = run.stepIds.get(planStep.id);
-  if (!stepId) throw new Error(`Canonical Studio step missing for ${planStep.id}`);
-  const { error } = await db
-    .from('studio_run_steps')
-    .update({
-      status: 'failed',
-      error: { message },
-      completed_at: new Date().toISOString(),
-    })
-    .eq('id', stepId);
-  if (error) throw error;
-  const { error: runError } = await db.from('studio_runs').update({ status: 'failed', completed_at: null, failure: { message } }).eq('id', run.id);
-  if (runError) throw runError;
-  await appendStudioRunEvent(db, run.id, 'step.failed', message, {}, stepId, 'error');
-}
-
-export async function completeCanonicalStudioRun(
-  db: SupabaseClient,
-  run: CanonicalStudioRun,
-  result: Record<string, unknown>,
-) {
-  const { error } = await db
-    .from('studio_runs')
-    .update({
-      status: 'completed',
-      active_step_id: null,
-      result,
-      completed_at: new Date().toISOString(),
-    })
-    .eq('id', run.id);
-  if (error) throw error;
-  await appendStudioRunEvent(db, run.id, 'run.completed', 'Studio run verified', result);
+  await notePlannerStepOutcome(db, run, planStep, 'failed', { message }, task);
 }
 
 export async function syncCanonicalStudioRunCheckpoint(
   db: SupabaseClient,
   run: CanonicalStudioRun,
   plan: Plan,
+  finalize = true,
 ) {
-  for (const step of plan.steps) {
-    const stepId = run.stepIds.get(step.id);
-    if (!stepId) continue;
-    if (step.status === 'skipped') {
-      const { error } = await db.from('studio_run_steps').update({
-        status: 'skipped',
-        required: false,
-        output: { reason: step.error ?? 'Dependency did not verify' },
-      }).eq('id', stepId);
-      if (error) throw error;
-    } else if (step.status === 'failed') {
-      const { error } = await db.from('studio_run_steps').update({
-        status: 'failed',
-        error: { message: step.error ?? 'Verification failed' },
-      }).eq('id', stepId);
-      if (error) throw error;
-    } else if (step.status === 'awaiting_approval') {
-      const { error } = await db.from('studio_run_steps').update({
-        status: 'blocked',
-        output: { reason: step.output ?? 'Authorized approval required' },
-      }).eq('id', stepId);
-      if (error) throw error;
-    }
-  }
-
-  if (plan.status === 'done') {
-    await completeCanonicalStudioRun(db, run, {
-      plan_id: plan.id,
-      verified_steps: plan.steps.filter((step) => step.status === 'done').length,
-      skipped_steps: plan.steps.filter((step) => step.status === 'skipped').length,
-    });
-    return;
-  }
-
-  const runStatus =
-    plan.status === 'failed'
-      ? 'failed'
-      : plan.status === 'awaiting_approval'
-        ? 'blocked'
-        : 'executing';
-  const { error } = await db.from('studio_runs').update({
-    status: runStatus,
-    failure: plan.status === 'failed' ? { message: 'One or more required steps failed verification' } : null,
-  }).eq('id', run.id);
+  const { data: nextVersion, error } = await db.rpc('project_studio_plan_checkpoint_v2', {
+    p_run_id: run.id,
+    p_user_id: run.ownerId,
+    p_tenant_id: run.tenantId,
+    p_expected_version: run.checkpointVersion,
+    p_expected_content_revision: run.contentVersion,
+    p_plan: plan,
+    p_finalize: finalize,
+    p_task_guard: run.taskReceiptGuard ?? null,
+  });
   if (error) throw error;
+  if (typeof nextVersion !== 'number' || nextVersion !== run.checkpointVersion + 1) {
+    throw new Error('STUDIO_CHECKPOINT_STALE');
+  }
+  run.checkpointVersion = nextVersion;
+  run.contentVersion = nextVersion;
+}
+
+export async function readOwnedStudioCheckpoint(
+  db: SupabaseClient, planId: string, ownerId: string, tenantId: string | null,
+) {
+  const { data, error } = await db.rpc('load_studio_plan_checkpoint_v2', {
+    p_user_id: ownerId, p_tenant_id: tenantId, p_plan_id: planId,
+  });
+  if (error) throw error;
+  return parseOwnedCheckpointSnapshot(data);
+}
+
+export async function refreshCanonicalStudioTaskCheckpoint(
+  db: SupabaseClient, run: CanonicalStudioRun, plan: Plan,
+  step: PlanStep, task: Record<string, unknown>,
+) {
+  const snapshot = await readOwnedStudioCheckpoint(db, plan.id, run.ownerId, run.tenantId);
+  if (!snapshot) throw new Error('STUDIO_CHECKPOINT_STALE');
+  const revision = checkpointRevisionForTask(plan, run, snapshot, step, task);
+  if (revision < run.checkpointVersion) throw new Error('STUDIO_CHECKPOINT_STALE');
+  run.checkpointVersion = revision;
+  run.taskReceiptGuard = {
+    id: task.id,
+    status: task.status,
+    attempts: task.attempts,
+    execution_token: task.execution_token,
+    updated_at: task.updated_at,
+  };
 }

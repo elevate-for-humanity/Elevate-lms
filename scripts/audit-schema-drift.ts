@@ -265,7 +265,9 @@ function parseSelectColumns(selectStr: string): string[] {
   let prev = '';
   while (prev !== s) {
     prev = s;
-    s = s.replace(/\w+(?:![\w-]+)?\s*\([^()]*\)/g, '');
+    // Embedded PostgREST relationships may carry an alias, a foreign-key
+    // hint, and a join modifier. Strip the full embed, not sibling columns.
+    s = s.replace(/\b(?:\w+:)?\w+(?:![\w-]+)*\s*\([^()]*\)/g, '');
   }
   return s
     .split(/[\s,\n]+/)

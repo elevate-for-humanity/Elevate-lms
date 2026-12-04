@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createStudioEditorFileReader } from '@/lib/studio/editor-file-reader';
 import dynamic from 'next/dynamic';
 import { FolderOpen, GitBranch, Loader2, RefreshCw, Save, Upload } from 'lucide-react';
 
@@ -32,6 +33,8 @@ export default function DevStudioEditorWorkspace({
 }) {
   const [sidebar, setSidebar] = useState<SidebarMode>('files');
   const [files, setFiles] = useState<string[]>([]);
+  const [treeState, setTreeState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [openedRevision, setOpenedRevision] = useState('');
   const [fileSearch, setFileSearch] = useState('');
   const matchingFiles = files.filter((path) =>
     path.toLowerCase().includes(fileSearch.trim().toLowerCase()),
@@ -42,26 +45,39 @@ export default function DevStudioEditorWorkspace({
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
+  const [openingPath, setOpeningPath] = useState('');
+  const [fileReader] = useState(createStudioEditorFileReader);
+  const busy = loading || Boolean(openingPath) || treeState === 'loading';
   const [branch, setBranch] = useState('');
   const [commitSha, setCommitSha] = useState('');
   const [remoteCommitSha, setRemoteCommitSha] = useState<string | null>(null);
   const [savedContent, setSavedContent] = useState('');
+  const staleEditor = Boolean(selected && (treeState !== 'ready' || openedRevision !== commitSha));
   const [confirmMainCommit, setConfirmMainCommit] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const refreshFiles = useCallback(async () => {
+    setTreeState('loading');
     try {
       const res = await fetch('/api/admin/dev-studio/files?source=container', {
         cache: 'no-store',
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      setFiles(walkFiles(data.tree ?? []));
+      if (!Array.isArray(data.tree) || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(data.commitSha || '')) {
+        throw new Error('The repository did not return a verified file tree.');
+      }
+      setFiles(walkFiles(data.tree));
       setBranch(String(data.branch ?? ''));
       setCommitSha(String(data.commitSha ?? ''));
       setRemoteCommitSha(typeof data.remoteCommitSha === 'string' ? data.remoteCommitSha : null);
+      setTreeState('ready');
       return true;
     } catch (error) {
+      setTreeState('error');
+      setFiles([]);
+      setCommitSha('');
+      setRemoteCommitSha(null);
       setStatus(error instanceof Error ? error.message : 'File tree unavailable');
       return false;
     }
@@ -75,7 +91,10 @@ export default function DevStudioEditorWorkspace({
     onFileContextChange?.(selected || null, content);
   }, [selected, content, onFileContextChange]);
 
+  useEffect(() => () => fileReader.cancel(), [fileReader]);
+
   async function syncRepository() {
+    if (loading || fileReader.isPending()) return;
     setLoading(true);
     setStatus('Synchronizing the container with repository main…');
     try {
@@ -91,9 +110,13 @@ export default function DevStudioEditorWorkspace({
       });
       const result = await response.json();
       if (!response.ok || !result.ok)
-        throw new Error(result.error || 'Repository synchronization failed');
+        throw new Error(result.message || result.error || 'Repository synchronization failed');
       if (!(await refreshFiles())) return;
-      setStatus('Container synchronized. Reopen a file to read its latest content.');
+      setStatus(
+        result.checkpoint === 'not_configured'
+          ? 'Container synchronized, but durable recovery is not configured. Reopen a file to read its latest content.'
+          : 'Container synchronized. Reopen a file to read its latest content.',
+      );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Repository synchronization failed');
     } finally {
@@ -102,7 +125,8 @@ export default function DevStudioEditorWorkspace({
   }
 
   async function saveContainerFile() {
-    if (!selected) return;
+    if (!selected || loading || fileReader.isPending()) return;
+    if (staleEditor) return;
     setLoading(true);
     try {
       const response = await fetch('/api/admin/dev-studio/runtime', {
@@ -123,32 +147,44 @@ export default function DevStudioEditorWorkspace({
   }
 
   async function loadFile(path: string) {
-    setSelected(path);
-    setConfirmMainCommit(false);
-    setLoading(true);
-    setStatus('');
-    try {
-      const res = await fetch(
-        `/api/admin/dev-studio/files?source=container&path=${encodeURIComponent(path)}`,
-        {
-          cache: 'no-store',
-        },
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      setContent(data.content ?? '');
-      setSavedContent(data.content ?? '');
-      setSha(data.sha ?? '');
-      setMessage(`chore: update ${path} via Dev Studio`);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not load file');
-    } finally {
-      setLoading(false);
+    if (loading || treeState !== 'ready') return;
+    if (content !== savedContent) {
+      setStatus('Save the current changes before opening another file.');
+      return;
     }
+    setOpeningPath(path);
+    setConfirmMainCommit(false);
+    setStatus('');
+    await fileReader.open(
+      path,
+      async (requestedPath) => {
+        const res = await fetch(
+          `/api/admin/dev-studio/files?source=container&path=${encodeURIComponent(requestedPath)}`,
+          { cache: 'no-store', signal: AbortSignal.timeout(30000) },
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      },
+      ({ file, error }) => {
+        setOpeningPath('');
+        if (!file) {
+          setStatus(error);
+          return;
+        }
+        setSelected(file.path);
+        setOpenedRevision(commitSha);
+        setContent(file.content);
+        setSavedContent(file.content);
+        setSha(file.sha);
+        setMessage(`chore: update ${file.path} via Dev Studio`);
+      },
+    );
   }
 
   async function saveFile() {
-    if (!selected) return;
+    if (!selected || loading || fileReader.isPending()) return;
+    if (staleEditor) return;
     if (branch === 'main' && !confirmMainCommit) {
       setConfirmMainCommit(true);
       setStatus('Direct main commit: press Confirm Main Commit to continue.');
@@ -203,7 +239,7 @@ export default function DevStudioEditorWorkspace({
           <button
             type="button"
             onClick={() => void refreshFiles()}
-            disabled={loading}
+            disabled={busy}
             className="rounded border border-slate-500 px-3 py-2 disabled:opacity-50"
           >
             <RefreshCw className="mr-1 inline h-4 w-4" />
@@ -212,7 +248,7 @@ export default function DevStudioEditorWorkspace({
           <button
             type="button"
             onClick={() => void syncRepository()}
-            disabled={loading || content !== savedContent}
+            disabled={busy || content !== savedContent}
             className="rounded border border-slate-500 px-3 py-2 disabled:opacity-50"
           >
             Sync container with main
@@ -238,14 +274,14 @@ export default function DevStudioEditorWorkspace({
         >
           <GitBranch className="h-3.5 w-3.5" /> Git
         </button>
-        <span className="ml-auto truncate text-base text-slate-600">{status}</span>
+        <span className="ml-auto truncate text-base text-slate-600">{openingPath ? `Opening ${openingPath}…` : status}</span>
         <button
           type="button"
           onClick={() => void saveFile()}
-          disabled={!selected || loading}
+          disabled={!selected || busy || staleEditor}
           className="inline-flex items-center gap-1 rounded bg-blue-100 px-2 py-1 text-base text-slate-950 disabled:opacity-40"
         >
-          {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
           {branch === 'main' && confirmMainCommit ? 'Confirm Main Commit' : 'Commit'}
         </button>
         <input
@@ -254,25 +290,38 @@ export default function DevStudioEditorWorkspace({
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (!file) return;
+            if (!file || loading || fileReader.isPending() || treeState !== 'ready') return;
             if (file.size > MAX_UPLOAD_BYTES) {
               setStatus('Upload exceeds the 512 KB repository editor limit.');
               event.currentTarget.value = '';
               return;
             }
-            void file.text().then((text) => {
-              setSelected(`devstudio-uploads/${file.name}`);
-              setContent(text);
-              setSha('');
-              setMessage(`chore: add devstudio-uploads/${file.name}`);
-              setStatus('Uploaded locally — commit to create the repository file');
-            });
+            if (content !== savedContent) {
+              setStatus('Save the current changes before importing another file.');
+              event.currentTarget.value = '';
+              return;
+            }
+            setLoading(true);
+            void file
+              .text()
+              .then((text) => {
+                setSelected(`devstudio-uploads/${file.name}`);
+                setOpenedRevision(commitSha);
+                setContent(text);
+                setSha('');
+                setConfirmMainCommit(false);
+                setMessage(`chore: add devstudio-uploads/${file.name}`);
+                setStatus('Uploaded locally — commit to create the repository file');
+              })
+              .catch(() => setStatus('Could not read the uploaded file.'))
+              .finally(() => setLoading(false));
             event.currentTarget.value = '';
           }}
         />
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
+          disabled={busy || treeState !== 'ready'}
           className="inline-flex items-center gap-1 rounded border border-[#555] px-2 py-1 text-base"
         >
           <Upload className="h-3 w-3" /> Upload
@@ -281,7 +330,7 @@ export default function DevStudioEditorWorkspace({
 
       <button
         type="button"
-        disabled={!selected || loading}
+        disabled={!selected || busy || staleEditor}
         onClick={() => void saveContainerFile()}
         className="self-start rounded border border-slate-500 px-3 py-2 text-base text-slate-950 disabled:opacity-40"
       >
@@ -302,7 +351,13 @@ export default function DevStudioEditorWorkspace({
                   className="w-full rounded border border-slate-500 bg-white px-2 py-2 text-base text-slate-950"
                 />
                 <p className="mt-1 text-base text-slate-700">
-                  {matchingFiles.length} matches · showing up to 200. Search to narrow files.
+                  {treeState === 'loading'
+                    ? 'Loading files from the verified checkout…'
+                    : treeState === 'error'
+                      ? 'File tree unavailable. Refresh repository status or sync the container.'
+                      : files.length === 0
+                        ? 'This verified checkout has no visible files.'
+                        : `${matchingFiles.length} matches · showing up to 200. Search to narrow files.`}
                 </p>
               </div>
               <ul className="py-1 text-base">
@@ -322,10 +377,17 @@ export default function DevStudioEditorWorkspace({
           )}
         </div>
         <div className="min-w-0 flex-1">
+          {staleEditor && (
+            <p role="status" className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+              This buffer belongs to an earlier or unverified checkout. Copy unsaved changes before reloading the file.
+            </p>
+          )}
           {selected ? (
             <CodeEditor
               value={content}
+              readOnly={busy || staleEditor}
               onChange={(value) => {
+                if (loading || fileReader.isPending() || staleEditor) return;
                 setContent(value ?? '');
                 setConfirmMainCommit(false);
               }}

@@ -1,57 +1,18 @@
 name: Deploy Admin
-run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} Admin release · ${{ github.sha }}"
+run-name: "Execute Admin release · ${{ github.sha }}"
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/registered-apprenticeship-e2e.yml'
-      - 'scripts/qa/require-portal-e2e-identities.mjs'
-      - 'scripts/gcp/production-acceptance.*'
-      - 'scripts/build-memory-policy.*'
-      - 'scripts/check-build-memory-policy.mjs'
-      - 'scripts/run-bounded-build.*'
-      - 'scripts/migrate/**'
-      - 'scripts/build-next-app.*'
-      - 'scripts/container-build-policy.mjs'
-      - 'components/**'
-      - 'styles/**'
-      - 'public/**'
-      - 'content/**'
-      - 'config/**'
-      - 'next.config.mjs'
-      - 'tsconfig.json'
-      - 'tsconfig.*.json'
-      - '.dockerignore'
-      - 'workers/admin-speech-cache.mjs'
-      - 'apps/admin/**'
-      - 'data/**'
-      - 'lib/**'
-      - 'remotion-src/**'
-      - 'packages/**'
-      - 'components/admin/**'
-      - 'components/studio/**'
-      - 'components/analytics/**'
-      - 'instrumentation.ts'
-      - 'Dockerfile.admin'
-      - 'scripts/gcp/github-runtime-binding.mjs'
-      - 'scripts/gcp/github-runtime-binding.test.mjs'
-      - 'scripts/gcp/preflight-billing.mjs'
-      - 'scripts/gcp/preflight-billing.test.mjs'
-      - '.github/workflows/build-google-migration-images.yml'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'scripts/gcp/activate-tested-public-revision.mjs'
-      - 'scripts/gcp/cleanup-unused-candidate-tags.mjs'
-      - 'scripts/test-public-revision-activation.mjs'
-      - '.github/workflows/deploy-admin.yml'
-      - 'scripts/gcp/prune-web-release-requests.*'
-  workflow_dispatch:
+  # The reviewed web release controller dispatches after exact-main CI
+  # and schema verification. Do not race it with a push-triggered request.
+  workflow_call:
     inputs:
       requested_sha:
         description: Exact main commit requested by the trusted dispatch
-        required: false
+        required: true
+        type: string
+      controller_run_id:
+        description: Original approved release controller run
+        required: true
         type: string
 
 permissions:
@@ -61,24 +22,28 @@ permissions:
 
 
 jobs:
-  dispatch:
-    if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'push')
-    concurrency:
-      group: google-admin-dispatch-main
-      cancel-in-progress: true
+  ownership:
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Dispatch Google-trusted workflow event
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Enforce the original exact-source deployment request
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-          # A delayed push still requires release of its changes. Dispatch the
-          # current main containing them; the build retains exact-SHA checks.
-          [[ "$latest" =~ ^[a-f0-9]{40}$ ]]
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-admin.yml/dispatches" -f ref=main -f "inputs[requested_sha]=$latest"
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+          REQUESTED_CONTROLLER_ID: ${{ inputs.controller_run_id }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          RELEASE_COMPONENT: admin
+        run: node scripts/gcp/require-approved-web-child.mjs
   release-admission:
+    needs: ownership
     name: Verify Admin release prerequisites before cloud work
     if: vars.GOOGLE_RELEASE_HOLD != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -326,52 +291,52 @@ jobs:
 
   acceptance:
     needs: deploy-admin
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy-admin.result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@v6
-        with: {node-version: '22'}
-      - name: Explicitly hand the verified Admin release to production acceptance
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACCEPTANCE_COMPONENT: admin
-          ACCEPTANCE_SHA: ${{ github.sha }}
-          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
-        run: |
-          node --test scripts/gcp/production-acceptance.test.mjs
-          node scripts/gcp/production-acceptance.mjs dispatch
-      - name: Run isolated employer acceptance alongside the full portal audit
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.actions.createWorkflowDispatch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              workflow_id: 'registered-apprenticeship-e2e.yml',
-              ref: 'main',
-              inputs: {
-                employer_only: 'true',
-                deployed_sha: context.sha,
-                deployment_run_id: String(context.runId),
-                component: 'admin',
-              },
-            });
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      component: admin
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
 
-# Release readable voicemail emails with the verified current main revision.
+  voicemail-acceptance:
+    needs: deploy-admin
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/verify-owned-voicemail-speech.yml
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+    with:
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
 
-# Include private phone repair evidence in the current release.
+  employer-acceptance:
+    needs: deploy-admin
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+      employer_only: true
+      component: admin
+    secrets: inherit
 
   release-result:
     name: Confirm Admin release jobs completed
-    needs: [build-admin, deploy-admin, acceptance]
+    needs: [build-admin, deploy-admin, acceptance, voicemail-acceptance, employer-acceptance]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Require build, deployment and acceptance handoff
+      - name: Require build, deployment and completed acceptance
         env:
           RELEASE_JOBS: ${{ toJSON(needs) }}
         shell: bash
@@ -386,7 +351,7 @@ jobs:
               summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
-              summary.write('\nAcceptance handoff is a separate request; inspect its downstream run for final production acceptance.\n')
+              summary.write('\nNative acceptance jobs execute inside this original release run.\n')
           if incomplete:
               raise SystemExit('Release incomplete; required jobs failed or were skipped: ' + json.dumps(incomplete))
           PY

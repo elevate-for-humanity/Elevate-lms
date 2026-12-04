@@ -8,6 +8,9 @@ on:
       - 'components/program-holder/ProgramHolderPhone.tsx'
       - 'tests/worker/phone-wake-notification.test.mjs'
       - 'tests/unit/phone-push-registration.test.ts'
+      - 'scripts/gcp/deploy-phone-app-site.py'
+      - 'scripts/gcp/test-deploy-phone-app-site.py'
+      - 'infra/pbx/phone-app/**'
       - '.github/workflows/phone-pwa-regressions.yml'
 permissions:
   contents: read
@@ -22,3 +25,4 @@ jobs:
       - run: node --check public/sw-phone.js
       - run: node --check apps/admin/public/sw-phone.js
       - run: node --test tests/worker/phone-wake-notification.test.mjs
+      - run: python3 scripts/gcp/test-deploy-phone-app-site.py

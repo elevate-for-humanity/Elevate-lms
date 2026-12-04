@@ -29,7 +29,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getPushNotificationClient } from '@/lib/notifications/push-client';
+import { getPushNotificationClient, VAPID_PUBLIC_KEY } from '@/lib/notifications/push-client';
 import {
   installAudioUnlock,
   onRingtoneStatusChange,
@@ -44,7 +44,12 @@ import { ProgramHolderPhoneIntroduction } from '@/components/program-holder/Prog
 import { TextWorkspace } from '@/components/communications/TextWorkspace';
 import { PwaInstallButton } from '@/components/pwa/PwaInstallButton';
 import { phonePresenceDisplay } from '@/lib/phone/presence-display';
-import { phonePushRegistration } from '@/lib/phone/push-registration';
+import {
+  enableStandalonePhoneSubscription,
+  isStandalonePhonePath,
+  phonePushRegistration,
+  hasLocalStandalonePhoneSubscription,
+} from '@/lib/phone/push-registration';
 import { PhoneInstallationCheck } from './PhoneInstallationCheck';
 import { claimPhoneContext, type PhoneContextLeadership } from '@/lib/phone/context-lock';
 import {
@@ -167,6 +172,11 @@ export function ProgramHolderPhone({
   const [held, setHeld] = useState(false);
   const [returnNumber, setReturnNumber] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [checkingPhoneAlerts, setCheckingPhoneAlerts] = useState(false);
+  const [retryPhoneAlerts, setRetryPhoneAlerts] = useState(false);
+  const [verifyPhoneAlerts, setVerifyPhoneAlerts] = useState(false);
+  const phoneAlertAttemptRef = useRef<AbortController | null>(null);
+  const verifiedPhoneApiRef = useRef<string | null>(null);
   const [tab, setTab] = useState<'texts' | 'voicemail' | 'inbox' | 'settings'>('texts');
   const clientRef = useRef<PhoneClient | null>(null);
   const outboundClientRef = useRef<PhoneClient | null>(null);
@@ -279,8 +289,11 @@ export function ProgramHolderPhone({
     const response = await fetch(apiBase, { cache: 'no-store' });
     const result = await response.json().catch(() => ({}));
     if (requestId !== loadRequestRef.current) return;
-    if (!response.ok) setError(result.error || 'The phone could not be loaded.');
-    else {
+    if (!response.ok) {
+      verifiedPhoneApiRef.current = null;
+      setError(result.error || 'The phone could not be loaded.');
+    } else {
+      verifiedPhoneApiRef.current = apiBase;
       const draft = forwardingDraftRef.current;
       const keepDraft = draft && draft.extensionId === result.extension?.id &&
         result.extension.externalFallbackAllowed && !result.readOnly;
@@ -302,18 +315,44 @@ export function ProgramHolderPhone({
 
   useEffect(() => {
     void load();
-    if ('serviceWorker' in navigator && 'Notification' in window) {
+    let active = true;
+    if (!isStandalonePhonePath(window.location.pathname) &&
+        'serviceWorker' in navigator && 'Notification' in window) {
       void phonePushRegistration().then(async (registration) => {
         const push = getPushNotificationClient();
         await push.init(registration);
         const state = await push.getPermissionState();
-        setNotificationsEnabled(state.isSubscribed && state.permission === 'granted');
-      }).catch(() => setNotificationsEnabled(false));
+        if (active) setNotificationsEnabled(state.isSubscribed && state.permission === 'granted');
+      }).catch(() => { if (active) setNotificationsEnabled(false); });
     }
     return () => {
+      active = false;
       loadRequestRef.current += 1;
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!isStandalonePhonePath(window.location.pathname)) return;
+    setNotificationsEnabled(false);
+    setRetryPhoneAlerts(false);
+    setVerifyPhoneAlerts(false);
+    setCheckingPhoneAlerts(false);
+    if (data?.readOnly !== false || verifiedPhoneApiRef.current !== apiBase) return;
+    const controller = new AbortController();
+    phoneAlertAttemptRef.current = controller;
+    setCheckingPhoneAlerts(true);
+    void hasLocalStandalonePhoneSubscription(false, controller.signal).then((hasLocalSubscription) => {
+      if (!controller.signal.aborted) setVerifyPhoneAlerts(hasLocalSubscription);
+    }).catch(() => {
+      if (!controller.signal.aborted) setRetryPhoneAlerts(true);
+    }).finally(() => {
+      if (!controller.signal.aborted) setCheckingPhoneAlerts(false);
+    });
+    return () => {
+      phoneAlertAttemptRef.current?.abort();
+      phoneAlertAttemptRef.current = null;
+    };
+  }, [apiBase, data?.extension.id, data?.readOnly]);
 
   // Mirror the background receiver's self-healing: when the SIP layer reports
   // offline/error, schedule a single reconnect instead of leaving a mounted
@@ -798,6 +837,16 @@ export function ProgramHolderPhone({
 
   async function enableNotifications() {
     if (data?.readOnly) return;
+    const standalone = isStandalonePhonePath(window.location.pathname);
+    if (standalone && (data?.readOnly !== false || verifiedPhoneApiRef.current !== apiBase)) return;
+    let controller: AbortController | undefined;
+    if (standalone) {
+      phoneAlertAttemptRef.current?.abort();
+      controller = new AbortController();
+      phoneAlertAttemptRef.current = controller;
+      setCheckingPhoneAlerts(true);
+      setRetryPhoneAlerts(false);
+    }
     setError('');
     try {
       const push = getPushNotificationClient();
@@ -805,14 +854,30 @@ export function ProgramHolderPhone({
         const permission = await push.requestPermission();
         if (permission !== 'granted') throw new Error('Notification permission denied');
       }
-      const registration = await phonePushRegistration();
-      await push.init(registration);
-      const isStandalonePhoneRoute = window.location.pathname.startsWith('/phone/');
-      await push.subscribe(isStandalonePhoneRoute ? '/api/notifications/device' : undefined);
+      if (controller) {
+        if (!(await enableStandalonePhoneSubscription(controller.signal, () => {
+          const paddedKey = VAPID_PUBLIC_KEY.padEnd(Math.ceil(VAPID_PUBLIC_KEY.length / 4) * 4, '=');
+          return Uint8Array.from(window.atob(paddedKey.replace(/-/g, '+').replace(/_/g, '/')),
+            value => value.charCodeAt(0));
+        }))) return;
+      } else {
+        await push.init(await phonePushRegistration());
+        await push.subscribe();
+      }
+      if (controller?.signal.aborted) return;
       setNotificationsEnabled(true);
       setMessage('Missed-call notifications are enabled.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Notifications could not be enabled.');
+      if (controller?.signal.aborted) return;
+      if (controller) {
+        setNotificationsEnabled(false);
+        setRetryPhoneAlerts(true);
+        setError('Phone alerts were not registered. Retry to finish setup.');
+      } else {
+        setError(cause instanceof Error ? cause.message : 'Notifications could not be enabled.');
+      }
+    } finally {
+      if (controller && !controller.signal.aborted) setCheckingPhoneAlerts(false);
     }
   }
 
@@ -1550,7 +1615,7 @@ export function ProgramHolderPhone({
             </button>
             <button
               onClick={enableNotifications}
-              disabled={notificationsEnabled || data.readOnly}
+              disabled={notificationsEnabled || checkingPhoneAlerts || data.readOnly}
               className="min-h-12 rounded-xl border border-blue-300 bg-blue-50 px-5 font-black text-blue-900 disabled:opacity-60"
             >
               {notificationsEnabled ? (
@@ -1558,7 +1623,7 @@ export function ProgramHolderPhone({
               ) : (
                 <Bell className="mr-2 inline h-5 w-5" />
               )}
-              {notificationsEnabled ? 'Alerts enabled' : 'Enable missed-call alerts'}
+              {notificationsEnabled ? 'Alerts enabled' : checkingPhoneAlerts ? 'Checking alerts…' : retryPhoneAlerts ? 'Retry phone alerts' : verifyPhoneAlerts ? 'Verify phone alerts for this account' : 'Enable missed-call alerts'}
             </button>
             <button
               onClick={() => void testRing()}

@@ -141,7 +141,7 @@ export async function getProgramHolderPaymentReadiness(
     holder.mou_signed === true &&
     (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest)) &&
     ['signed', 'fully_executed'].includes(String(holder.mou_status || 'signed'));
-  const handbookAcknowledged = acknowledgedTypes.has('handbook');
+  const handbookAcknowledged = acknowledgedTypes.has('handbook_signature_v1') || acknowledgedTypes.has('handbook');
   const rightsAcknowledged = acknowledgedTypes.has('rights');
   const isHvac = (assignments || []).some((item: any) => item.programs?.slug === 'hvac-technician');
   const features = holder.features && typeof holder.features === 'object' ? holder.features : {};
@@ -160,10 +160,10 @@ export async function getProgramHolderPaymentReadiness(
   });
   const missing = [
     ...(!mouSigned ? ['Signed current Program Holder MOU'] : []),
-    ...(!handbookAcknowledged ? ['Program Holder handbook acknowledgement'] : []),
+    ...(!handbookAcknowledged ? ['Program Holder handbook signature'] : []),
     ...(!rightsAcknowledged ? ['Rights and responsibilities acknowledgement'] : []),
     ...(!ndaSigned ? [isAchieve ? 'Signed current Achieve CNA NDA' : 'Confidentiality acknowledgement'] : []),
-    ...(!acknowledgedTypes.has('non_compete') ? ['Non-compete and non-solicitation acknowledgement'] : []),
+    ...(!isAchieve && !acknowledgedTypes.has('non_compete') ? ['Non-compete and non-solicitation acknowledgement'] : []),
     ...(!acknowledgedTypes.has(media.version) ? ['PARIS onboarding video and signed understanding acknowledgement'] : []),
     ...required.filter((item) => !approvedTypes.has(item.type)).map((item) => item.label),
     ...(!approvedTypes.has('company_logo') ? ['Program Holder company logo'] : []),

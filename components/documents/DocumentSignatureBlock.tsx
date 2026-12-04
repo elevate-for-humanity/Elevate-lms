@@ -14,6 +14,7 @@ type Props = {
   nextUrl?: string;
   buttonLabel?: string;
   renewalLicenseId?: string | null;
+  requireTypedOrDrawn?: boolean;
 };
 
 export function DocumentSignatureBlock({
@@ -22,11 +23,12 @@ export function DocumentSignatureBlock({
   nextUrl = '/lms/dashboard',
   buttonLabel = 'Sign & Continue',
   renewalLicenseId,
+  requireTypedOrDrawn = false,
 }: Props) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePad | null>(null);
-  const [method, setMethod] = useState<Method>('checkbox');
+  const [method, setMethod] = useState<Method>(requireTypedOrDrawn ? 'typed' : 'checkbox');
   const [legalName, setLegalName] = useState('');
   const [typedName, setTypedName] = useState('');
   const [drawnSignature, setDrawnSignature] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function DocumentSignatureBlock({
   const valid =
     legalName.trim().length > 1 &&
     acknowledged &&
-    (method === 'checkbox' ||
+    ((!requireTypedOrDrawn && method === 'checkbox') ||
       (method === 'typed' && typedName.trim().length > 1) ||
       (method === 'drawn' && Boolean(drawnSignature)));
 
@@ -98,6 +100,19 @@ export function DocumentSignatureBlock({
       <h2 className="text-xl font-bold text-slate-950">Sign this agreement</h2>
       <p className="mt-1 text-sm text-slate-600">Your signature method, timestamp, and agreement version are recorded.</p>
 
+      {(agreementType === 'program_holder_mou' || agreementType === 'nda') && (
+        <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4" aria-label="Electronic signature steps">
+          <p className="font-bold">How to sign online</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+            <li>Review the agreement, then enter your full legal name.</li>
+            <li>Select <strong>Type signature</strong> and type your name again. You can also select <strong>Draw signature</strong>.</li>
+            <li>Check the box to consent to signing electronically.</li>
+            <li>Select <strong>{buttonLabel}</strong>. It stays gray until the required fields and consent are complete.</li>
+          </ol>
+          <p className="mt-2 text-sm">You do not need to print, save, or upload a copy.</p>
+        </div>
+      )}
+
       {message ? <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-800">{message}</p> : null}
 
       <div className="mt-5 space-y-4">
@@ -111,10 +126,11 @@ export function DocumentSignatureBlock({
         </label>
 
         <div className="flex flex-wrap gap-2">
-          {(['checkbox', 'typed', 'drawn'] as Method[]).map((option) => (
+          {(['checkbox', 'typed', 'drawn'] as Method[]).filter(option => !requireTypedOrDrawn || option !== 'checkbox').map((option) => (
             <button
               key={option}
               type="button"
+              aria-pressed={method === option}
               onClick={() => {
                 setMethod(option);
                 setDrawnSignature(null);

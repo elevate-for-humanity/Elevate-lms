@@ -80,7 +80,7 @@ export function PwaInstallCenter({ showWorkspaceApps = false }: { showWorkspaceA
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-blue-100 p-2.5 text-blue-800"><Smartphone className="h-5 w-5" /></div>
           <div>
-            <h2 id="pwa-install-center-title" className="text-xl font-black text-slate-950">PWA downloads &amp; install apps</h2>
+            <h2 id="pwa-install-center-title" className="text-xl font-black text-slate-950">Install Elevate apps</h2>
             <p className="mt-1 max-w-3xl text-sm font-medium leading-6 text-slate-700">
               Install the Admin app on this device or open each role portal to install its PWA. Each card opens the canonical role portal with its own installable manifest; no duplicate applications are created.
             </p>
@@ -104,7 +104,7 @@ export function PwaInstallCenter({ showWorkspaceApps = false }: { showWorkspaceA
               <a href={app.manageHref} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-black text-slate-900 hover:bg-slate-100">
                 {app.manageLabel ?? (app.local ? 'Open app' : 'Select account')} <ExternalLink className="h-4 w-4" />
               </a>
-              {!app.local ? <a href={app.installHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-black text-white hover:bg-blue-800"><Download className="h-4 w-4" />Install PWA</a> : null}
+              {!app.local && app.name !== 'Elevate Phone' ? <a href={app.installHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-black text-white hover:bg-blue-800"><Download className="h-4 w-4" />Install PWA</a> : null}
             </div>
           </article>
         ))}

@@ -36,7 +36,8 @@ describe('public PWA install routes (owner order 2026-11-28)', () => {
     expect(phoneLayout).toContain("manifest: '/manifest-phone.json'");
     expect(rootLayout).toContain('<AdminHostedPwaRegistration />');
     expect(phoneLayout).not.toContain('<PhonePwaRegistration');
-    expect(readFileSync('apps/admin/app/phone/install/page.tsx', 'utf8')).toContain('PwaInstallButton');
+    expect(readFileSync('apps/admin/app/phone/install/page.tsx', 'utf8')).toContain('PhoneInstallFlow');
+    expect(readFileSync('components/pwa/PhoneInstallFlow.tsx', 'utf8')).toContain('PwaInstallButton');
 
     const mailLayout = readFileSync('apps/admin/app/mail/layout.tsx', 'utf8');
     expect(mailLayout).toContain("manifest: '/manifest-mail.json'");

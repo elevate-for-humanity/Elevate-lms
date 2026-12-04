@@ -1,10 +1,13 @@
+import {readOriginalJobInventory} from './verified-service-release.mjs';
+import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
 import { createHash } from 'node:crypto';
 import { reviewedMigrations } from '../supabase/reviewed-stabilization-migrations.mjs';
 import { pathToFileURL } from 'node:url';
 const repository='elevate-for-humanity/Elevate-lms';
 /** Read the successful exact-source schema job, not overall controller success:
  * the controller is still running when it dispatches dependent web releases. */
-export async function requireReviewedSchemaRelease({sha,token,request=fetch}={}) {
+export async function requireReviewedSchemaRelease({sha,token,request=fetch,expectedControllerId}={}) {
+  if (expectedControllerId!==undefined&&(!Number.isSafeInteger(expectedControllerId)||expectedControllerId<1))throw Error('SCHEMA_RELEASE_CONTROLLER_ID_INVALID');
   if (!/^[a-f0-9]{40}$/.test(sha||'') || !token?.trim()) throw Error('SCHEMA_RELEASE_IDENTITY_REQUIRED');
   async function api(path, allowMissing = false) {
     const response=await request(`https://api.github.com/repos/${repository}/${path}`,{
@@ -29,25 +32,39 @@ export async function requireReviewedSchemaRelease({sha,token,request=fetch}={})
   }
   const current=await api('git/ref/heads/main');
   if(current.object?.sha!==sha)throw Error('SCHEMA_RELEASE_MAIN_CHANGED');
-  const body=await api(`actions/workflows/release-approved-google-web.yml/runs?head_sha=${sha}&event=workflow_dispatch&per_page=30`);
-  if(!Array.isArray(body.workflow_runs))throw Error('SCHEMA_RELEASE_INVENTORY_UNAVAILABLE');
-  const runs=body.workflow_runs.filter(run=>run.head_sha===sha&&run.event==='workflow_dispatch'&&run.head_branch==='main'&&
-    run.path==='.github/workflows/release-approved-google-web.yml'&&run.head_repository?.full_name===repository).sort((a,b)=>b.id-a.id);
-  if(!runs.length)throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
-  const run=runs[0];
+  const claim = await readApprovedReleaseClaim({sha,token,request});
+  const exactController=run=>Number.isSafeInteger(run?.id)&&run.id>0&&run.head_sha===sha&&run.event==='workflow_dispatch'&&run.head_branch==='main'&&
+    run.path==='.github/workflows/release-approved-google-web.yml'&&run.head_repository?.full_name===repository;
+  let run;
+  if(claim){
+    if(expectedControllerId!==undefined&&claim.runId!==expectedControllerId)throw Error('SCHEMA_RELEASE_CONTROLLER_NOT_OWNER');
+    // The immutable owner is authoritative even when an inventory page does not list it.
+    run=await api('actions/runs/'+claim.runId,true);
+    if(run&&(!exactController(run)||run.id!==claim.runId))throw Error('SCHEMA_RELEASE_CONTROLLER_IDENTITY_MISMATCH');
+  }else{
+    if(expectedControllerId!==undefined)throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
+    const markerSource=await api('contents/scripts/gcp/claim-approved-release.mjs?ref='+sha,true);
+    if(markerSource)throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
+    // Only verified pre-marker source may use the historical controller receipt.
+    const body=await api(`actions/workflows/release-approved-google-web.yml/runs?head_sha=${sha}&event=workflow_dispatch&per_page=30`);
+    if(!Array.isArray(body.workflow_runs))throw Error('SCHEMA_RELEASE_INVENTORY_UNAVAILABLE');
+    const runs=body.workflow_runs.filter(exactController);
+    if(runs.length>1)throw Error('SCHEMA_RELEASE_CONTROLLER_AMBIGUOUS');
+    run=runs[0];
+  }
+  if(!run)throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
   // Failed-job reruns retain successful prerequisites from earlier attempts.
   // Read all executions in this exact controller run, then judge the newest
   // execution of the exact schema job; never fall back past a newer failure.
-  const jobs=await api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`);
-  if(!Array.isArray(jobs.jobs)||jobs.jobs.length>=100||
-    !Number.isSafeInteger(jobs.total_count)||jobs.total_count<0||jobs.total_count!==jobs.jobs.length) {
-    throw Error('SCHEMA_RELEASE_JOB_INVENTORY_INCOMPLETE');
-  }
+  let jobs;
+  try { jobs=await readOriginalJobInventory({api,runId:run.id}); }
+  catch(error){if(error.message==='WEB_RECEIPT_JOBS_INCOMPLETE')throw Error('SCHEMA_RELEASE_JOB_INVENTORY_INCOMPLETE');throw error;}
   const executions=jobs.jobs.filter(job=>job.name==='schema / supabase-migrations');
   if(executions.some(job=>!Number.isSafeInteger(job.id)||job.id<1||
     (job.run_id!==undefined&&job.run_id!==run.id)||
     (job.run_attempt!==undefined&&(!Number.isSafeInteger(job.run_attempt)||job.run_attempt<1||job.run_attempt>(run.run_attempt||1)))))throw Error('SCHEMA_RELEASE_JOB_IDENTITY_REQUIRED');
-  const schema=executions.sort((a,b)=>(b.run_attempt||1)-(a.run_attempt||1)||b.id-a.id)[0];
+  if(new Set(executions.map(job=>job.run_attempt??1)).size!==executions.length)throw Error('SCHEMA_RELEASE_JOB_IDENTITY_AMBIGUOUS');
+  const schema=executions.sort((a,b)=>(b.run_attempt??1)-(a.run_attempt??1))[0];
   if(schema?.status==='completed'&&schema.conclusion!=='success')throw Error('SCHEMA_RELEASE_REQUIRED_JOB_FAILED');
   if(schema?.status!=='completed')throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
   const finalHead=await api('git/ref/heads/main');

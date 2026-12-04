@@ -63,11 +63,12 @@ test('release inventory uses actual main worker runs and fails closed on an unre
     : {workflow_runs:[{id:123,head_branch:'main',status:'in_progress'}]}};
   }});
   assert.equal(pending,status==='in_progress');
-  assert.match(calls[1],/actions\/runs\/123\/jobs/);
+  assert.match(calls.at(-1),/actions\/runs\/123\/jobs/);
+  assert.ok(calls.some(url=>url.includes('release-approved-google-web.yml')));
  }
  for (const status of ['queued','pending','waiting']) {
   assert.equal(await courseReleasePending({env,request:async url=>({ok:true,json:async()=>url.includes('/jobs?')
-   ? {jobs:[{name:'build',status:'completed',conclusion:'success'},{name:'deploy',status}]}
+   ? {jobs:[{name:'course / build',status:'completed',conclusion:'success'},{name:'course / deploy',status}]}
    : {workflow_runs:[{id:123,head_branch:'main',status:'in_progress'}]}})}),true);
  }
  await assert.rejects(courseReleasePending({env,request:async url=>url.includes('/jobs?')
@@ -78,19 +79,15 @@ test('release inventory uses actual main worker runs and fails closed on an unre
  await assert.rejects(courseReleasePending({env,request:async()=>({ok:false,status:403})}),/HTTP_403/);
 });
 
-test('a release requests the serialized dispatcher instead of racing its capacity checks',async()=>{
+test('deployment does not enqueue work; the existing serialized scheduler observes live state',async()=>{
  const {readFile}=await import('node:fs/promises');
  const release=await readFile(new URL('../../.github/workflows/deploy-google-course-worker.yml',import.meta.url),'utf8');
  const dispatcher=await readFile(new URL('../../.github/workflows/dispatch-google-course-job.yml',import.meta.url),'utf8');
  const deploy=release.split('\n  deploy:\n')[1];assert.ok(deploy);
- assert.match(deploy,/group: google-course-worker-release/);
- assert.doesNotMatch(deploy,/dispatchApprovedRegionalCourses/);
- const postDeploy=release.split('\n  dispatch:\n')[1]?.split('\n  build:\n')[0];assert.ok(postDeploy);
- assert.match(postDeploy,/needs: deploy/);
- assert.match(postDeploy,/needs\.deploy\.result == 'success'/);
- assert.match(postDeploy,/gh api --method POST .*actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);
- assert.doesNotMatch(deploy,/gh api --method POST .*actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);
+ assert.match(deploy,/group: google-course-runtime-operations/);
+ assert.doesNotMatch(release,/dispatchApprovedRegionalCourses|\/dispatches/);
  assert.match(dispatcher,/group: google-course-runtime-operations\n\s+cancel-in-progress: false/);
+ assert.match(dispatcher,/cron: '\*\/5/);
 });
 
 test('startup pending beyond five minutes keeps coordination alive and can later finish',async()=>{

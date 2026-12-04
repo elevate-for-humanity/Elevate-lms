@@ -254,10 +254,18 @@ export async function activateTestedRevision({
   }
 }
 
+export function assertProductionActivationAuthority(env){
+  const controller='elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main';
+  const sha=env.IMAGE_SHA||env.GITHUB_SHA;
+  if(env.GITHUB_WORKFLOW_REF!==controller||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
+     !/^[a-f0-9]{40}$/.test(sha||'')||env.GITHUB_SHA!==sha)throw Error('ACTIVATION_APPROVED_CONTROLLER_REQUIRED');
+  return sha;
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Every normal web workflow, including independent push/manual releases,
   // requires the controller's successful schema receipt before traffic changes.
-  const schema = await waitForReviewedSchemaRelease({ sha: process.env.IMAGE_SHA || process.env.GITHUB_SHA, token: process.env.GH_TOKEN });
+  const approvalSha=assertProductionActivationAuthority(process.env);
+  const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN });
   // Fail closed immediately: waiting here would block Marketing's shared lock.
   if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration') !== 'elevate-marketing-migration') {
     await requireMarketingReader({sha: process.env.IMAGE_SHA || process.env.GITHUB_SHA});

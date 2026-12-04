@@ -21,9 +21,10 @@ test('strict predeploy assessment runs for every PR targeting main, independent 
  assert.doesNotMatch(step,/github\.head_ref|startsWith/);
 });
 
-test('tested course deployment still routes via the serialized guarded dispatcher',()=>{
+test('tested course deployment leaves work submission to the serialized guarded scheduler',()=>{
  const workflow=read('deploy-google-course-worker.yml');
  assert.match(workflow,/Verify all five deployed worker image digests and runtime identities/);
- assert.match(workflow,/actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);
+ assert.doesNotMatch(workflow,/\/dispatches/);
+ assert.match(read('dispatch-google-course-job.yml'),/cron: '\*\/5/);
  assert.match(read('dispatch-google-course-job.yml'),/group: google-course-runtime-operations/);
 });

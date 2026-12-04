@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([k,v])=>k==='status'&&v==='queued'))
-   return {data:[{id:'pending',attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};
+   return {data:[{id:'pending',ledger_revision:0,attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};
   return {data:[],error:null,count:0};
  };
  const q:any={select:()=>q,eq:(...v:any[])=>{filters.push(v);return q;},in:()=>q,gte:()=>q,lte:()=>q,
@@ -29,8 +29,14 @@ beforeEach(()=>{
  h.probe.mockImplementation(async()=>({configured:true,verified:h.verified,status:h.verified?'reachable':'request_failed'}));
  h.openhands.mockResolvedValue({verified:true,status:'read_authorization_verified'});
  vi.stubEnv('AI_PROVIDER','elevate');
- vi.stubGlobal('fetch',vi.fn(async(input:any)=>String(input).includes('/git/ref/heads/main')
-  ?Response.json({object:{sha:'a'.repeat(40)}}):Response.json({workflow_runs:[]})));
+ vi.stubGlobal('fetch',vi.fn(async(input:any)=>{
+  const url=String(input);
+  if(url.includes('/git/ref/heads/main'))return Response.json({object:{sha:'a'.repeat(40)}});
+  if(url.includes('/git/ref/tags/efh-approved-release-claim-')||
+     url.includes('/contents/scripts/gcp/claim-approved-release.mjs?ref='))return new Response(null,{status:404});
+  if(url.includes('/actions/runs?'))return Response.json({workflow_runs:[]});
+  throw Error('Unexpected fixture request: '+url);
+ }));
 });
 it('keeps an unavailable-model repair queued without spending an attempt or dispatching',async()=>{
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0,awaitingProvider:true,reason:'OWNED_MODEL_READINESS_UNVERIFIED'});

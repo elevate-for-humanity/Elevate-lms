@@ -13,8 +13,9 @@ const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),state=goodState,paperwork=goodPaperwork,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
- const commands=[];let applied=false;let historyReads=0;let temporary;
+const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
+function setup({policyAfter=goodPolicies,failApply=false,initial=[{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+ const commands=[];let applied=false;let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...(applied?canonical.filter(item=>!initial.some(row=>row.version===item.version)):[])].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
   if(url.startsWith('https://api.github.com/')){
@@ -28,6 +29,9 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   assert.match(query,/^select /);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
+  assert.equal(JSON.parse(options.body).read_only,true);
+  if(query.includes('as paris_policy_state'))return Response.json([{paris_policy_state:policyReads++?policyAfter:goodPolicies}]);
+  if(query.includes('as paris_schema_state'))return Response.json([{paris_schema_state:paris}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
   throw Error('Unexpected metadata query');
@@ -43,7 +47,10 @@ function setup({initial=[{version:'20261126173000',name:'suppress_qa_fixture_ale
   }
   if(injectFile&&args[0]==='migration')await writeFile(join(temporary,'supabase','migrations','20261129170000_unreviewed.sql'),'select 1;');
   if(args.includes('--dry-run'))return reviewedPending(initial).map(item=>' • '+filename(item)).join('\n')+(badDryRun?'\n • 20261129170000_unreviewed.sql':'');
-  if(args[0]==='db'&&args[1]==='push')applied=true;
+  if(args[0]==='db'&&args[1]==='push'){
+   if(failApply)throw Error('REVIEWED_MIGRATION_CLI_FAILED:db_push_terminated');
+   applied=true;
+  }
   return '';
  };
  return {commands,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha})};
@@ -238,4 +245,21 @@ test('legacy destructive history repair confirmation fails closed even for audit
   for(const apply of ['false','true']) {
     assert.throws(()=>validateReviewedIdentity({...env,APPLY_REVIEWED_MIGRATIONS:apply,MIGRATION_CONFIRM:'REPAIR_MISSING_581'},sha),/REVIEWED_MIGRATION_HISTORY_REPAIR_FORBIDDEN/);
   }
+});
+
+test('a successful ledger without the required PARIS catalog evidence fails closed',async()=>{
+ for(const paris of [null,{functions:false,columns:true,ledger_trigger:true},{functions:true,columns:false,ledger_trigger:true},{functions:true,columns:true,ledger_trigger:false}]) {
+  const s=setup({initial:canonical,paris});
+  await assert.rejects(s.run(),/PARIS_SCHEMA_READBACK_FAILED/);
+  assert.equal(s.commands.some(args=>args[0]==='db'&&!args.includes('--dry-run')),false);
+ }
+});
+
+test('the exact approved commit does not bypass interrupted migration or policy drift',async()=>{
+ const interrupted=setup({failApply:true});
+ await assert.rejects(interrupted.run(),/db_push_terminated/);
+ assert.equal(interrupted.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
+ const drift=setup({policyAfter:goodPolicies.map((row,i)=>i?row:{...row,policies:[{using:'changed'}]})});
+ await assert.rejects(drift.run(),/PARIS_POLICY_READBACK_FAILED/);
+ assert.equal(drift.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,1);
 });

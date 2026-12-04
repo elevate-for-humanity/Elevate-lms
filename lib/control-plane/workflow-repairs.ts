@@ -1,5 +1,5 @@
 import 'server-only';
-import { hasCertifiedRepair } from '../ai/runtime/repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from '../ai/runtime/repair-certification.mjs';
 
 const REPAIRABLE_WORKFLOWS = new Set([
   'document_upload', 'agreement_signing', 'onboarding', 'attendance',
@@ -138,11 +138,12 @@ export async function reconcileWorkflowRepairActions(db: any, repair: {
   for (const action of actions.data ?? []) {
     const incidentId = action.parameters?.incident_id;
     if (!incidentId || action.result?.incidentId !== incidentId) continue;
-    const verified = hasCertifiedRepair(repair);
+    const acceptedSha=certifiedRepairSha(repair);
+    const verified=acceptedSha!==null;
     const errorCode = verified ? null : repair.error_code ?? 'WORKFLOW_REPAIR_BLOCKED';
     if (action.status === (verified ? 'completed' : 'failed') &&
         action.result?.status === repair.status && action.result?.verified === verified &&
-        (action.result?.releaseSha ?? null) === (repair.release_sha ?? null) &&
+        (action.result?.releaseSha ?? null) === acceptedSha &&
         action.error_message === errorCode) continue;
 
     const completedAt = new Date().toISOString();
@@ -156,7 +157,7 @@ export async function reconcileWorkflowRepairActions(db: any, repair: {
       const updated = await scopeIncident(db.from('platform_incidents').update({
         status: verified ? 'monitoring' : 'identified',
         remediation: verified
-          ? `PARIS code repair ${repair.id} passed independent checks and production revision ${repair.release_sha} was verified. The affected portal workflow still needs a user retry.`
+          ? `PARIS code repair ${repair.id} passed independent checks and production revision ${acceptedSha} was verified. The affected portal workflow still needs a user retry.`
           : `PARIS code repair ${repair.id} is blocked and requires administrator attention.`,
       }).eq('id', incidentId).eq('status', incident.data.status)).select('id').maybeSingle();
       if (updated.error) throw updated.error;
@@ -167,7 +168,7 @@ export async function reconcileWorkflowRepairActions(db: any, repair: {
     const saved = await db.from('platform_control_actions').update({
       status: verified ? 'completed' : 'failed', completed_at: completedAt,
       error_message: errorCode,
-      result: {...action.result, status: repair.status, verified, releaseSha: repair.release_sha ?? null},
+      result: {...action.result, status: repair.status, verified, releaseSha: acceptedSha, originalMergeSha: repair.release_sha ?? null},
     }).eq('id', action.id).eq('result->>repairId', repair.id).eq('approval_status', 'approved');
     if (saved.error) throw saved.error;
   }

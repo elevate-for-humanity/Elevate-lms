@@ -120,11 +120,11 @@ test('Admin release requests both full and isolated employer acceptance only aft
   const admin = readFileSync(new URL('../../.github/workflows/deploy-admin.yml', import.meta.url), 'utf8');
   const acceptance = admin.slice(admin.indexOf('\n  acceptance:'), admin.indexOf('\n  release-result:'));
   assert.match(acceptance, /needs: deploy-admin/);
-  assert.match(acceptance, /needs.deploy-admin.result == 'success'/);
-  assert.match(acceptance, /node scripts\/gcp\/production-acceptance.mjs dispatch/);
-  assert.match(acceptance, /employer_only: 'true'/);
-  assert.match(acceptance, /deployed_sha: context.sha/);
-  assert.match(acceptance, /deployment_run_id: String\(context.runId\)/);
+  assert.match(acceptance,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
+  assert.match(acceptance,/employer_only: true/);
+  assert.match(acceptance,/deployed_sha: .*github\.sha/);
+  assert.match(acceptance,/deployment_run_id: .*github\.run_id/);
+  assert.doesNotMatch(acceptance,/createWorkflowDispatch|production-acceptance\.mjs dispatch/);
 });
 
 test('focused regression reports current tests separately from the attested deployed source', () => {
@@ -145,12 +145,12 @@ test('Admin release is the unique employer regression dispatcher after verified 
   const admin = readFileSync(new URL('../../.github/workflows/deploy-admin.yml', import.meta.url), 'utf8');
   const acceptance = admin.slice(admin.indexOf('\n  acceptance:'), admin.indexOf('\n  release-result:'));
   assert.match(acceptance, /needs: deploy-admin/);
-  assert.match(acceptance, /needs\.deploy-admin\.result == 'success'/);
-  assert.match(acceptance, /node scripts\/gcp\/production-acceptance\.mjs dispatch/);
-  assert.match(acceptance, /employer_only: 'true'/);
-  assert.match(acceptance, /deployment_run_id: String\(context\.runId\)/);
-  assert.match(acceptance, /deployed_sha: context\.sha/);
-  assert.match(acceptance, /workflow_id: 'registered-apprenticeship-e2e\.yml'/);
+  assert.match(acceptance,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
+  assert.match(acceptance,/employer_only: true/);
+  assert.match(acceptance,/deployed_sha: .*github\.sha/);
+  assert.match(acceptance,/deployment_run_id: .*github\.run_id/);
+  assert.doesNotMatch(acceptance,/createWorkflowDispatch|production-acceptance\.mjs dispatch/);
+  assert.equal([...acceptance.matchAll(/employer_only: true/g)].length,1);
 });
 test('LMS course playback is not skipped by the Marketing-film admission gate', () => {
   const marker = '- name: Verify authenticated HVAC course video playback and full-screen layout on devices';
@@ -172,14 +172,17 @@ test('LMS course playback is not skipped by the Marketing-film admission gate', 
   assert.match(learnerTest,/data-expanded/);
 });
 
-test('main pushes that change live acceptance automatically request each production release', () => {
-  for (const file of ['deploy-admin.yml', 'deploy-google-marketing-trigger.yml', 'deploy-google-lms-trigger.yml']) {
-    const source = readFileSync(new URL('../../.github/workflows/' + file, import.meta.url), 'utf8');
-    const push = source.split('\n  push:\n')[1]?.split('\n  workflow_dispatch:')[0];
-    assert.ok(push?.includes('branches: [main]'), file);
-    assert.ok(push.includes("'.github/workflows/registered-apprenticeship-e2e.yml'"), file);
-    assert.ok(push.includes("'scripts/qa/require-portal-e2e-identities.mjs'"), file);
-  }
+test('changes to live acceptance use the existing unfiltered exact-main CI and native release children',()=>{
+ const controller=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
+ const ci=readFileSync(new URL('../../.github/workflows/ci.yml',import.meta.url),'utf8').split('permissions:')[0];
+ assert.match(ci,/push:\n\s+branches: \[main/);
+ assert.doesNotMatch(ci,/paths(?:-ignore)?:/);
+ for(const file of ['deploy-admin.yml','deploy-google-marketing-trigger.yml','deploy-google-lms-trigger.yml']){
+  const source=readFileSync(new URL('../../.github/workflows/'+file,import.meta.url),'utf8');
+  assert.doesNotMatch(source,/\n  push:|\n  workflow_dispatch:/);
+  assert.ok(controller.includes('uses: ./.github/workflows/'+file));
+  assert.match(file.includes('marketing')?controller:source,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
+ }
 });
 
 test('Marketing deployment-triggered HVAC playback is pinned to its exact release SHA', () => {

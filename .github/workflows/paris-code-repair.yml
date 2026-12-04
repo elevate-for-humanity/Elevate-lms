@@ -21,7 +21,7 @@ on:
     - cron: '*/10 * * * *'
   workflow_run:
     branches: [main]
-    workflows: ['Deploy Admin', 'Deploy LMS automatically on Google', 'Deploy Google Marketing on trigger', 'Deploy Google Course Builder on source changes', 'Deploy Google Store runtime identity', 'CI', 'Integrity Gate', 'Pre-deploy Check', 'Course Factory Authority Gate', 'Lockfile Integrity', 'Registered Apprenticeship E2E', 'Verify PARIS Admin production authorization']
+    workflows: ['Release approved Google web repairs', 'Deploy Admin', 'Deploy LMS automatically on Google', 'Deploy Google Marketing on trigger', 'Deploy Google Course Builder on source changes', 'Deploy Google Store runtime identity', 'CI', 'Integrity Gate', 'Pre-deploy Check', 'Course Factory Authority Gate', 'Lockfile Integrity', 'Registered Apprenticeship E2E', 'Verify PARIS Admin production authorization']
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -153,16 +153,92 @@ jobs:
               # The authenticated comparison proves runtime_sha contains this
               # workflow commit. Require its exact completed Admin release;
               # readiness alone must not authorize an unverified descendant.
-              releases_url='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs?head_sha='+runtime_sha+'&event=workflow_dispatch&status=completed&per_page=100'
-              releases_req=urllib.request.Request(releases_url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
-              releases=json.load(urllib.request.urlopen(releases_req,timeout=positive('PARIS_GITHUB_TIMEOUT_SECONDS')))
-              runs=releases.get('workflow_runs')
-              compatible=isinstance(runs,list) and any(
-                run.get('head_sha')==runtime_sha and run.get('head_branch')=='main' and
-                run.get('path')=='.github/workflows/deploy-admin.yml' and
-                run.get('event')=='workflow_dispatch' and run.get('status')=='completed' and
-                run.get('conclusion')=='success'
-                for run in runs if isinstance(run,dict))
+              compatible=False
+              def github(path):
+                endpoint='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/'+path
+                req=urllib.request.Request(endpoint,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+                return json.load(urllib.request.urlopen(req,timeout=positive('PARIS_GITHUB_TIMEOUT_SECONDS')))
+              def original_jobs(run_id):
+                jobs, ids, total = [], set(), None
+                for page in range(1,6):
+                  inventory=github('actions/runs/'+str(run_id)+'/jobs?filter=all&per_page=100&page='+str(page))
+                  rows, count = inventory.get('jobs'), inventory.get('total_count')
+                  if not isinstance(rows,list) or not isinstance(count,int) or count<0 or count>500 or (total is not None and count!=total):
+                    return []
+                  total=count
+                  for job in rows:
+                    job_id=job.get('id') if isinstance(job,dict) else None
+                    if not isinstance(job_id,int) or job_id<1 or job_id in ids or job.get('run_id',int(run_id))!=int(run_id):
+                      return []
+                    ids.add(job_id)
+                    jobs.append(job)
+                  if len(jobs)==total: break
+                  if len(rows)!=100 or len(jobs)>total: return []
+                if len(jobs)!=total:return []
+                most_recent, identities = {}, set()
+                for job in jobs:
+                  name, attempt=job.get('name'),job.get('run_attempt',1)
+                  if not isinstance(name,str) or not isinstance(attempt,int) or attempt<1 or (name,attempt) in identities:return []
+                  identities.add((name,attempt))
+                  if name not in most_recent or attempt>most_recent[name].get('run_attempt',1):most_recent[name]=job
+                return list(most_recent.values())
+              def object_or_empty(value):
+                return value if isinstance(value,dict) else {}
+              def exact_run(run,path):
+                run=object_or_empty(run)
+                return (type(run.get('id')) is int and run['id']>0 and run.get('path')==path and
+                  run.get('head_sha')==runtime_sha and run.get('head_branch')=='main' and
+                  run.get('event')=='workflow_dispatch' and
+                  object_or_empty(run.get('head_repository')).get('full_name')==os.environ['GITHUB_REPOSITORY'])
+              native_path='.github/workflows/release-approved-google-web.yml'
+              legacy_path='.github/workflows/deploy-admin.yml'
+              tag='efh-approved-release-claim-'+runtime_sha
+              missing_claim=False
+              try:
+                ref=object_or_empty(github('git/ref/tags/'+tag))
+              except urllib.error.HTTPError as error:
+                if error.code!=404: raise
+                missing_claim=True
+                ref={}
+              if not missing_claim:
+                tag_object=object_or_empty(ref.get('object'))
+                object_sha=tag_object.get('sha','')
+                if ref.get('ref')=='refs/tags/'+tag and tag_object.get('type')=='tag' and isinstance(object_sha,str) and re.fullmatch(r'[a-f0-9]{40}',object_sha):
+                  annotated=object_or_empty(github('git/tags/'+object_sha))
+                  message=annotated.get('message')
+                  owner=re.fullmatch(r'elevate-approved-release:v1:([1-9][0-9]{0,14})\n?',message) if isinstance(message,str) else None
+                  commit=object_or_empty(annotated.get('object'))
+                  if owner and annotated.get('tag')==tag and annotated.get('sha')==object_sha and commit.get('sha')==runtime_sha and commit.get('type')=='commit':
+                    owner_id=int(owner.group(1))
+                    original=object_or_empty(github('actions/runs/'+str(owner_id)))
+                    if exact_run(original,native_path) and original['id']==owner_id:
+                      jobs=original_jobs(owner_id)
+                      required=('admin / ownership','admin / Build and upload Admin image','admin / Deploy and verify Admin on Google','admin / acceptance / Full portal authenticated persistence and responsive design','admin / employer-acceptance / Full portal authenticated persistence and responsive design','admin / voicemail-acceptance / verify')
+                      compatible=bool(jobs) and all(
+                        len([j for j in jobs if j.get('name')==name])==1 and
+                        any(j.get('name')==name and j.get('status')=='completed' and j.get('conclusion')=='success' for j in jobs)
+                        for name in required)
+              else:
+                # A true 404 is necessary, not sufficient: an unfinished native
+                # run must prevent old same-commit evidence from taking over.
+                releases=object_or_empty(github('actions/runs?head_sha='+runtime_sha+'&event=workflow_dispatch&per_page=100'))
+                runs,count=releases.get('workflow_runs'),releases.get('total_count')
+                if type(count) is int and isinstance(runs,list) and 0<=count==len(runs)<100 and all(isinstance(r,dict) for r in runs):
+                  native=[r for r in runs if r.get('path')==native_path]
+                  legacy=[r for r in runs if exact_run(r,legacy_path) and r.get('status')=='completed' and r.get('conclusion')=='success']
+                  if not native and len(legacy)==1:
+                    # An indexed native run may lag its marker-capable source.
+                    # Only a confirmed historical revision can use this path.
+                    historical_source=False
+                    try:
+                      github('contents/scripts/gcp/claim-approved-release.mjs?ref='+runtime_sha)
+                    except urllib.error.HTTPError as error:
+                      if error.code!=404: raise
+                      historical_source=True
+                    if historical_source:
+                      jobs=original_jobs(legacy[0]['id'])
+                      compatible=bool(jobs) and any(
+                        j.get('name')=='Deploy and verify Admin on Google' and j.get('status')=='completed' and j.get('conclusion')=='success' for j in jobs)
           if not compatible:
             print('Repair monitor deferred until compatible Admin control-plane source is serving.')
             if os.environ.get('GITHUB_OUTPUT'):

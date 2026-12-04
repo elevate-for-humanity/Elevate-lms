@@ -6,11 +6,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
+import { parisMigrations, parisSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
+
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
 // This is the pinned set of reviewed releases (PR 2912 stabilization plus the
 // 2026-12-02 Phase 3.2/dashboard pair and the 2026-12-03 SMS and learner
-// paperwork migrations). Future SQL requires an individually reviewed entry.
+// paperwork migrations) plus the versioned PARIS recovery schema. Future SQL
+// requires an individually reviewed entry.
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
   { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
@@ -18,6 +21,7 @@ export const reviewedMigrations = Object.freeze([
   { version: '20261202150100', name: 'dashboard_requirement_scoping_repair', sha256: '51509965d2164d0c00bec2b89317bf5f5e8895fb0038e669aeb8408851bb1dd6' },
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
   { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
+  ...parisMigrations,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -212,7 +216,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   async function query(sql) {
     const response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
       method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
-      body:JSON.stringify({query:sql}),redirect:'error',signal:AbortSignal.timeout(30000),
+      body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
     });
     if (!response.ok) throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
     const rows = await response.json();
@@ -221,6 +225,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   }
   const history = await query(historyQuery);
   const pending = reviewedPending(history);
+  const [policyBaseline] = await query(parisPolicyQuery);
+  requireParisPolicyBaseline(policyBaseline?.paris_policy_state);
   const temporary = await mkdtemp(join(tmpdir(),'efh-reviewed-migrations-'));
   const cli = args => runCLI([...args,'--workdir',temporary,'--yes'],{env});
   try {
@@ -277,6 +283,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           paperwork?.learner_paperwork_state?.learner_document_verifier_matches !== true) {
         throw Error('REVIEWED_MIGRATION_LEARNER_PAPERWORK_READBACK_FAILED');
       }
+      const [paris] = await query(parisSchemaQuery);
+      requireParisSchema(paris?.paris_schema_state);
+      const [currentPolicies] = await query(parisPolicyQuery);
+      requireParisPolicyBaseline(policyBaseline?.paris_policy_state,currentPolicies?.paris_policy_state??null);
       await verifyCI();
     }
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',

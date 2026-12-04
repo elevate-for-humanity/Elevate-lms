@@ -5,17 +5,17 @@ import {runInNewContext} from 'node:vm';
 import {dispatchAcceptance,verifyAcceptance} from './production-acceptance.mjs';
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',ACCEPTANCE_COMPONENT:'admin',ACCEPTANCE_SHA:'a'.repeat(40),ACCEPTANCE_RUN_ID:'123',GH_TOKEN:'private-token'};
 const health={service:'admin',commit:env.ACCEPTANCE_SHA,ready:true,healthy:true,dependencies:{supabase:{ok:true}},revision:'verified-revision'};
-const source={head_sha:env.ACCEPTANCE_SHA,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/deploy-admin.yml',status:'completed',conclusion:'success'};
+const source={id:123,head_sha:env.ACCEPTANCE_SHA,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/deploy-admin.yml',status:'completed',conclusion:'success'};
 function fixture({live=health,run=source,status=204}={}) {
  const calls=[];
- const request=async(url,options)=>{calls.push({url,options});return url.includes('/api/health')?Response.json(live):url.endsWith('/runs/123')?Response.json(run):new Response(null,{status});};
+ const request=async(url,options)=>{calls.push({url,options});return url.includes('/git/ref/tags/')?new Response(null,{status:404}):url.includes('/api/health')?Response.json(live):url.endsWith('/runs/123')?Response.json(run):new Response(null,{status});};
  return {calls,request};
 }
 test('only a healthy exact live revision can explicitly dispatch E2E and non-delivering voice acceptance',async()=>{
  const f=fixture(),result=await dispatchAcceptance(env,f.request);
  assert.equal(result.acceptanceDispatched,true);assert.equal(result.acceptancePassed,false);
- assert.equal(f.calls.length,3);
- assert.deepEqual(JSON.parse(f.calls[1].options.body).inputs,{component:'admin',deployed_sha:env.ACCEPTANCE_SHA,deployment_run_id:'123'});
+ assert.equal(f.calls.length,4);
+ assert.deepEqual(JSON.parse(f.calls[2].options.body).inputs,{component:'admin',deployed_sha:env.ACCEPTANCE_SHA,deployment_run_id:'123'});
  assert.equal(JSON.stringify(result).includes('private-token'),false);
 });
 test('stale or unhealthy live services cannot start acceptance',async()=>{
@@ -84,7 +84,7 @@ test('receiver waits for the dispatching source run to finish then verifies the 
 test('missing or untrusted identity never makes an API call and permission failures are not bypassed',async()=>{
  const f=fixture({status:403});
  await assert.rejects(dispatchAcceptance({...env,GITHUB_REPOSITORY:'other/repo'},f.request),/IDENTITY_REQUIRED/);assert.equal(f.calls.length,0);
- await assert.rejects(dispatchAcceptance(env,f.request),/GITHUB_HTTP_403/);assert.equal(f.calls.length,2);
+ await assert.rejects(dispatchAcceptance(env,f.request),/GITHUB_HTTP_403/);assert.equal(f.calls.length,3);
 });
 test('transient health transport failures recover before a single acceptance dispatch',async()=>{
  const f=fixture();let attempts=0;
@@ -97,7 +97,7 @@ test('transient health transport failures recover before a single acceptance dis
 });
 test('exhausted health failures have sanitized stage evidence and never dispatch',async()=>{
  let attempts=0;
- await assert.rejects(dispatchAcceptance(env,async()=>{attempts++;throw new TypeError('private-token');}),/^Error: ACCEPTANCE_HEALTH_TRANSPORT_FAILED$/);
+ await assert.rejects(dispatchAcceptance(env,async(url)=>{if(url.includes('/git/ref/tags/'))return new Response(null,{status:404});attempts++;throw new TypeError('private-token');}),/^Error: ACCEPTANCE_HEALTH_TRANSPORT_FAILED$/);
  assert.equal(attempts,3);
 });
 test('ambiguous dispatch failures are never retried',async()=>{
@@ -165,6 +165,7 @@ test('release completion verification remains finite and never trusts a perpetua
  const queued={...source,path:'.github/workflows/deploy-google-lms-trigger.yml',status:'in_progress',conclusion:null};
  let reads=0,waits=0;
  await assert.rejects(verifyAcceptance(lmsEnv,async(url)=>{
+  if(url.includes('/git/ref/tags/'))return new Response(null,{status:404});
   if(url.endsWith('/runs/123')){reads++;return Response.json(queued);}
   throw Error('unexpected health request before verified completion');
  },async()=>{waits++;}),/ACCEPTANCE_DEPLOYMENT_COMPLETION_TIMEOUT/);
@@ -209,16 +210,22 @@ test('Store payment dispatch is never retried after an ambiguous acknowledgement
  }),/^Error: ACCEPTANCE_DISPATCH_TRANSPORT_FAILED$/);
  assert.equal(paymentPosts,1);
 });
-test('all four real deployment jobs explicitly hand off acceptance, never their push dispatchers',()=>{
+test('all four real deployment jobs require native acceptance after deploy, not submission',()=>{
  for(const [file,dependency,component] of [['deploy-admin.yml','deploy-admin','admin'],['deploy-google-lms-trigger.yml','deploy','lms'],['deploy-google-marketing-trigger.yml','deploy','marketing'],['deploy-google-store-runtime.yml','deploy','store']]) {
   const source=readFileSync(new URL('../../.github/workflows/'+file,import.meta.url),'utf8');
-  const job=source.slice(source.indexOf('\n  acceptance:'));
-  assert.ok(source.includes("'scripts/gcp/production-acceptance.*'"));
-  assert.ok(job.includes('needs: '+dependency));
-  assert.ok(job.includes(`needs.${dependency}.result == 'success'`));
+  const controller=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
+  assert.match(source,/^  workflow_call:/m);
+  assert.doesNotMatch(source,/^  (push|workflow_dispatch):/m);
+  const invocation=controller.split(`\n  ${component}:\n`)[1]?.split(/\n  [\w-]+:/)[0];
+  assert.ok(invocation?.includes(`uses: ./.github/workflows/${file}`));
+  const job=component==='marketing'?controller.split('\n  marketing-acceptance:\n')[1]?.split(/\n  [\w-]+:/)[0]:source.slice(source.indexOf('\n  acceptance:'));
+  assert.ok(job);
+  assert.ok(job.includes(component==='marketing'?'needs: [marketing]':'needs: '+dependency));
+  assert.ok(job.includes('uses: ./.github/workflows/registered-apprenticeship-e2e.yml'));
   assert.ok(job.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(job.includes('ACCEPTANCE_COMPONENT: '+component));
-  assert.ok(job.includes('node scripts/gcp/production-acceptance.mjs dispatch'));
+  assert.ok(job.includes('component: '+component));
+  assert.ok(job.includes('deployed_sha: ${{ github.sha }}'));
+  assert.doesNotMatch(job,/production-acceptance\.mjs dispatch|createWorkflowDispatch/);
  }
 });
 
@@ -270,4 +277,91 @@ test('Host Shop production fixture opt-in is limited to attested provision and t
  assert.ok(workflow.indexOf('Verify exact source-release and current-main production SHA before QA')<workflow.indexOf('id: provision'));
  assert.match(workflow,/case "\$\{NEXT_PUBLIC_SUPABASE_URL\}" in\s*https:\/\/cuxzzpsyufcewtmicszk\.supabase\.co\) ;;/);
  assert.match(workflow,/github\.ref == 'refs\/heads\/main'/);
+});
+
+const claimObject='b'.repeat(40);
+const runOwner=123;
+const claimTag='efh-approved-release-claim-'+env.ACCEPTANCE_SHA;
+const nativeSource={...source,path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:env.GITHUB_REPOSITORY},run_attempt:2,status:'in_progress',conclusion:null};
+const nativeNames={admin:'admin / Deploy and verify Admin on Google',marketing:'marketing / Deploy and verify Marketing on Google',lms:'lms / deploy / deploy (lms)',store:'store / Deploy and verify Store on Google'};
+const nestedJob=(component,overrides={})=>({name:nativeNames[component],id:811,run_id:runOwner,run_attempt:2,status:'completed',conclusion:'success',...overrides});
+function nativeFixture(component,{run=nativeSource,owner=runOwner,jobs=[nestedJob(component)],inventoryCount=jobs.length,live={...health,service:component}}={}) {
+ const calls=[];
+ return {calls,async request(url,options) {
+  calls.push({url,options});
+  if(url.endsWith('/git/ref/tags/'+claimTag))return Response.json({ref:'refs/tags/'+claimTag,object:{type:'tag',sha:claimObject}});
+  if(url.endsWith('/git/tags/'+claimObject))return Response.json({sha:claimObject,tag:claimTag,message:'elevate-approved-release:v1:'+owner,object:{type:'commit',sha:env.ACCEPTANCE_SHA}});
+  if(url.endsWith('/runs/123'))return Response.json(run);
+  if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({total_count:inventoryCount,jobs});
+  if(url.includes('/api/health'))return Response.json(live);
+  if(options.method==='POST')return new Response(null,{status:204});
+  throw Error('Unexpected source API');
+ }};
+}
+for(const component of Object.keys(nativeNames))test('native '+component+' acceptance attests only its exact claimed parent job while the parent still runs',async()=>{
+ const f=nativeFixture(component),delays=[];
+ const result=await verifyAcceptance({...env,ACCEPTANCE_COMPONENT:component},f.request,async(ms)=>{delays.push(ms);});
+ assert.equal(result.deploymentRun,'123');
+ assert.equal(result.deploymentJobId,811);
+ assert.equal(result.deploymentJobAttempt,2);
+ assert.equal(result.sourceVerified,true);
+ assert.equal(result.commit,env.ACCEPTANCE_SHA);
+ assert.equal(delays.length,0);
+ assert.ok(f.calls.every(call=>!call.url.includes('head_sha=')));
+});
+test('native acceptance dispatch validates deployment provenance before live and external acceptance',async()=>{
+ const f=nativeFixture('admin');
+ const result=await dispatchAcceptance(env,f.request,async()=>{throw Error('Unexpected wait');});
+ assert.equal(result.deploymentJobId,811);
+ assert.equal(result.acceptanceDispatched,true);
+ assert.ok(f.calls.findIndex(call=>call.url.includes('/jobs?'))<f.calls.findIndex(call=>call.options.method==='POST'));
+ assert.equal(f.calls.filter(call=>call.options.method==='POST').length,2);
+});
+test('a native claim cannot attest a different run, stale SHA, or unrelated workflow',async()=>{
+ for(const options of [{owner:124},{run:{...nativeSource,id:124}},{run:{...nativeSource,head_sha:'c'.repeat(40)}},{run:{...nativeSource,head_repository:{full_name:'other/repo'}}},{run:source}]){
+  const f=nativeFixture('admin',options);
+  await assert.rejects(dispatchAcceptance(env,f.request,async()=>{}),/ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH/);
+  assert.equal(f.calls.some(call=>call.url.includes('/api/health')||call.options.method==='POST'),false);
+ }
+});
+test('native job must be exact and latest: sibling success, loose name, and older success do not count',async()=>{
+ for(const jobs of [
+  [nestedJob('marketing')],
+  [nestedJob('admin',{name:'Deploy and verify Admin on Google'})],
+  [nestedJob('admin',{id:810,run_attempt:1}),nestedJob('admin',{conclusion:'failure'})],
+ ]){
+  const f=nativeFixture('admin',{jobs,run:{...nativeSource,status:'completed',conclusion:'failure'}});
+  await assert.rejects(verifyAcceptance(env,f.request,async()=>{}),/ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL/);
+  assert.equal(f.calls.some(call=>call.url.includes('/api/health')),false);
+ }
+});
+test('native attempt after another component retries can reuse its own prior successful job, not ambiguity',async()=>{
+ const f=nativeFixture('admin',{jobs:[nestedJob('admin',{id:810,run_attempt:1})]});
+ assert.equal((await verifyAcceptance(env,f.request)).deploymentJobAttempt,1);
+ for(const options of [
+  {jobs:[nestedJob('admin'),nestedJob('admin',{id:812})]},
+  {jobs:[nestedJob('admin',{run_id:124})]},
+  {jobs:[nestedJob('admin',{run_attempt:3})]},
+  {inventoryCount:2},
+ ]){
+  const f=nativeFixture('admin',options);
+  await assert.rejects(verifyAcceptance(env,f.request,async()=>{}),/ACCEPTANCE_DEPLOYMENT_JOB_(?:IDENTITY|INVENTORY)_INVALID/);
+ }
+});
+test('native deployment still requires independent live health',async()=>{
+ const f=nativeFixture('admin',{live:{...health,commit:'c'.repeat(40)}});
+ await assert.rejects(verifyAcceptance(env,f.request,async()=>{}),/ACCEPTANCE_LIVE_REVISION_MISMATCH/);
+});
+
+test('production checks recover the latest same-parent deployment on a later job page',async()=>{
+ const f=nativeFixture('admin');
+ const request=async(url,options)=>{
+  if(url.includes('/runs/123/jobs?')){
+   const page=new URL(url).searchParams.get('page');
+   const old=[nestedJob('admin',{id:400,run_attempt:1,conclusion:'failure'}),...Array.from({length:99},(_,i)=>({id:500+i,name:'other '+i}))];
+   return Response.json({total_count:101,jobs:page==='1'?old:[nestedJob('admin')]});
+  }
+  return f.request(url,options);
+ };
+ assert.equal((await verifyAcceptance(env,request,async()=>{})).deploymentJobId,811);
 });

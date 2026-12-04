@@ -28,6 +28,20 @@ on:
       component:
         description: Deployed component whose public revision must match
         type: string
+  workflow_call:
+    inputs:
+      employer_only:
+        type: boolean
+        default: false
+      deployed_sha:
+        required: true
+        type: string
+      deployment_run_id:
+        required: true
+        type: string
+      component:
+        required: true
+        type: string
   push:
     branches:
       - main
@@ -71,6 +85,7 @@ permissions:
 
 jobs:
   hvac-public-playback:
+    name: Public HVAC playback (${{ matrix.device }})
     if: (inputs.employer_only != true) && (github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/deploy-google-marketing-trigger.yml' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && inputs.component == 'marketing'))))
     strategy:
       fail-fast: false
@@ -91,6 +106,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     env:
       PLAYWRIGHT_BASE_URL: https://www.elevateforhumanity.org
     steps:
@@ -100,6 +116,14 @@ jobs:
         with: { version: 10.28.2 }
       - uses: actions/setup-node@v6
         with: { node-version: '22', cache: pnpm }
+      - name: Verify the explicit Marketing deployment receipt before public QA
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_COMPONENT: marketing
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
+        run: node scripts/gcp/production-acceptance.mjs verify
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
       - if: matrix.device == 'iphone-webkit'
         run: pnpm exec playwright install webkit
@@ -139,11 +163,19 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/host-shop-navigation
         run: pnpm exec playwright test tests/e2e/public-runtime-acceptance.spec.ts --grep 'navigation destination /partners/host-shops:' --config playwright.config.ts --reporter=line,html --output=test-results/host-shop-navigation --project=${{ matrix.device }}
+      - name: Verify the attested Marketing release remained live through public QA
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_COMPONENT: marketing
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
+        run: node scripts/gcp/production-acceptance.mjs verify
       - name: Preserve playback samples, screenshots and browser report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: hvac-hero-playback-${{ github.run_id }}-${{ matrix.device }}
+          name: hvac-hero-playback-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.device }}
           path: |
             artifacts/lesson-player-pause-resume/
             test-results/hvac-hero/
@@ -265,7 +297,7 @@ jobs:
         if: ${{ always() && !inputs.employer_only && ((github.event_name == 'workflow_dispatch' && inputs.component == 'lms') || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy LMS automatically on Google')) }}
         uses: actions/upload-artifact@v7
         with:
-          name: hvac-authenticated-lms-playback-evidence
+          name: hvac-authenticated-lms-playback-evidence-${{ inputs.component }}-${{ github.run_attempt }}
           path: |
             test-results/hvac-lms-playback/
             playwright-report/hvac-lms-playback/
@@ -281,7 +313,7 @@ jobs:
         if: ${{ always() && (github.event_name == 'workflow_run' || inputs.deployment_run_id != '') }}
         uses: actions/upload-artifact@v7
         with:
-          name: employer-onboarding-e2e-results
+          name: employer-onboarding-e2e-results-${{ inputs.component }}-${{ inputs.employer_only && 'focused' || 'full' }}-${{ github.run_attempt }}
           path: |
             test-results/employer-onboarding/
             playwright-report/employer-onboarding/
@@ -323,7 +355,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: full-portal-responsive-e2e-results
+          name: full-portal-responsive-e2e-results-${{ inputs.component }}-${{ inputs.employer_only && 'focused' || 'full' }}-${{ github.run_attempt }}
           path: |
             test-results/
             playwright-report/

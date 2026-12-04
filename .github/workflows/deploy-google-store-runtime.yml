@@ -1,70 +1,44 @@
 name: Deploy Google Store runtime identity
 on:
-  push:
-    branches: [main]
-    paths:
-      [
-        'scripts/gcp/production-acceptance.*',
-        'scripts/build-memory-policy.*',
-        'scripts/check-build-memory-policy.mjs',
-        'scripts/run-bounded-build.*',
-        'scripts/build-next-app.*',
-        'scripts/container-build-policy.mjs',
-        '.github/workflows/deploy-google-store-runtime.yml',
-        'scripts/gcp/prune-web-release-requests.*',
-        'scripts/gcp/smoke-marketing-container.mjs',
-        'scripts/gcp/store-page-contract.mjs',
-        'scripts/gcp/test_store_preflight_admission.py',
-        'scripts/gcp/store-rollout-diagnostics.test.mjs',
-        'apps/marketing/**',
-        'components/**',
-        'lib/**',
-        'packages/**',
-        'Dockerfile.marketing',
-        'next.config.mjs',
-        'package.json',
-        'pnpm-lock.yaml',
-        'scripts/gcp/activate-tested-public-revision.mjs',
-        'public/**',
-        'content/**',
-        'config/**',
-        'pnpm-workspace.yaml',
-        'tsconfig.json',
-        'tsconfig.*.json',
-        '.dockerignore',
-        'apps/admin/package.json',
-        'apps/lms/package.json',
-        'scripts/stamp-sw.mjs',
-        'scripts/verify-portal-production-contracts.mjs',
-        'scripts/gcp/resolve-main-release*',
-      ]
-  workflow_dispatch:
+  # Automatic web releases are owned by the approved CI-completion path.
+  workflow_call:
     inputs:
       requested_sha:
         description: Exact main commit requested by a push dispatch
-        required: false
+        required: true
         type: string
+      controller_run_id:
+        description: Original approved release controller run
+        required: true
+        type: string
+
 permissions:
   actions: write
   contents: read
   id-token: write
 jobs:
-  dispatch:
-    if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'push')
-    concurrency:
-      group: google-store-dispatch-main
-      cancel-in-progress: true
+  ownership:
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Dispatch through approved Google identity event
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Enforce the original exact-source deployment request
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-          [[ "$latest" =~ ^[a-f0-9]{40}$ ]]
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-google-store-runtime.yml/dispatches" -f ref=main -f "inputs[requested_sha]=$latest"
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+          REQUESTED_CONTROLLER_ID: ${{ inputs.controller_run_id }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          RELEASE_COMPONENT: store
+        run: node scripts/gcp/require-approved-web-child.mjs
   validate:
+    needs: ownership
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
@@ -301,32 +275,40 @@ jobs:
           if-no-files-found: warn
   acceptance:
     needs: deploy
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@v6
-        with: { node-version: '22' }
-      - name: Explicitly hand the verified Store release to production acceptance
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACCEPTANCE_COMPONENT: store
-          ACCEPTANCE_SHA: ${{ github.sha }}
-          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
-        run: |
-          node --test scripts/gcp/production-acceptance.test.mjs
-          node scripts/gcp/production-acceptance.mjs dispatch
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      component: store
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+  paypal-acceptance:
+    needs: deploy
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/migrate-store-paypal-config.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    with:
+      store_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+      apply: false
+      routing: validate
+    secrets: inherit
 
   release-result:
     name: Confirm Store release jobs completed
-    needs: [validate, preflight-store, build-store, deploy, acceptance]
+    needs: [validate, preflight-store, build-store, deploy, acceptance, paypal-acceptance]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (needs.validate.result != 'success' || needs.validate.outputs.ready == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Require build, deployment and acceptance handoff
+      - name: Require build, deployment and completed acceptance
         env:
           RELEASE_JOBS: ${{ toJSON(needs) }}
         shell: bash
@@ -341,7 +323,7 @@ jobs:
               summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
-              summary.write('\nAcceptance handoff is a separate request; inspect its downstream run for final production acceptance.\n')
+              summary.write('\nNative acceptance jobs execute inside this original release run.\n')
           if incomplete:
               raise SystemExit('Release incomplete; required jobs failed or were skipped: ' + json.dumps(incomplete))
           PY

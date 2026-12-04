@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {verifyStoreReleaseProvenance} from './verify-store-release-provenance.mjs';
 const sha='a'.repeat(40),mainSha='b'.repeat(40);
-function fixture({status='ahead',deployed=true,runSha=sha,jobName='deploy'}={}){const calls=[];return {calls,sha,mainSha,token:'fixture-private-token',async request(url,options){calls.push(url);assert.equal(options.redirect,'error');return Response.json(url.includes('/compare/')?{status}:url.includes('/jobs?')?{jobs:[{name:jobName,status:'completed',conclusion:deployed?'success':'skipped'}]}:{workflow_runs:[{id:123,head_sha:runSha,path:'.github/workflows/deploy-google-store-runtime.yml',status:'completed',conclusion:'success'}]});}};}
+function fixture({status='ahead',deployed=true,runSha=sha,jobName='deploy'}={}){const calls=[];return {calls,sha,mainSha,token:'fixture-private-token',async request(url,options){calls.push(url);assert.equal(options.redirect,'error');if(url.includes('/git/ref/tags/'))return new Response(null,{status:404});return Response.json(url.includes('/compare/')?{status}:url.includes('/jobs?')?{jobs:[{name:jobName,status:'completed',conclusion:deployed?'success':'skipped'}]}:{workflow_runs:[{id:123,head_sha:runSha,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/deploy-google-store-runtime.yml',status:'completed',conclusion:'success'}]});}};}
 test('accepts the exact successful Store deployment through later operational-only main commits',async()=>{const f=fixture(),r=await verifyStoreReleaseProvenance(f);assert.equal(r.acceptedDeploymentRun,123);assert.equal(r.source,sha);assert.ok(!JSON.stringify(r).includes('private'));});
 for(const [name,options]of [['unrelated source',{status:'diverged'}],['undeployed source',{deployed:false}],['another source',{runSha:'c'.repeat(40)}]])test('refuses '+name+' without creating any infrastructure',async()=>{await assert.rejects(verifyStoreReleaseProvenance(fixture(options)));});
 test('invalid source values cannot enter API paths',async()=>{const f=fixture();await assert.rejects(verifyStoreReleaseProvenance({...f,sha:'../main'}));assert.equal(f.calls.length,0);});
@@ -14,6 +14,7 @@ function handoff({run=exactRun,job='success',pendingReads=0}={}) {
  const calls=[];let reads=0,waits=0;
  return {sha,mainSha,runId:'123',token:'fixture-private-token',calls,get waits(){return waits;},delay:async()=>{waits++;},request:async(url)=>{
   calls.push(url);
+  if(url.includes('/git/ref/tags/'))return new Response(null,{status:404});
   if(url.includes('/compare/'))return Response.json({status:'ahead'});
   if(url.endsWith('/runs/123'))return Response.json(reads++<pendingReads?{...run,status:'in_progress',conclusion:null}:run);
   if(url.endsWith('/runs/123/jobs?per_page=100'))return Response.json({jobs:[{name:'Deploy and verify Store on Google',status:'completed',conclusion:job}]});
@@ -47,4 +48,61 @@ test('payment workflow passes the optional exact source run to its unchanged pro
  assert.ok(workflow.includes('      deployment_run_id:'));
  assert.ok(workflow.includes('STORE_PAYPAL_DEPLOYMENT_RUN_ID: ${{ inputs.deployment_run_id }}'));
  assert.ok(workflow.includes("if: inputs.routing != 'none' && inputs.routing != ''"));
+});
+
+const nativeStoreSource={...exactRun,path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},run_attempt:1,status:'in_progress',conclusion:null};
+const nativeStoreJob={id:867,run_id:123,run_attempt:1,name:'store / Deploy and verify Store on Google',status:'completed',conclusion:'success'};
+function nativeStoreFixture({run=nativeStoreSource,job=nativeStoreJob,runId='123'}={}){
+ const calls=[],tag='efh-approved-release-claim-'+sha;
+ return {calls,sha,mainSha,runId,token:'fixture-token',delay:async()=>{},request:async(url)=>{
+  calls.push(url);
+  if(url.includes('/compare/'))return Response.json({status:'ahead'});
+  if(url.endsWith('/git/ref/tags/'+tag))return Response.json({ref:'refs/tags/'+tag,object:{type:'tag',sha:mainSha}});
+  if(url.endsWith('/git/tags/'+mainSha))return Response.json({sha:mainSha,tag,message:'elevate-approved-release:v1:123',object:{type:'commit',sha}});
+  if(url.endsWith('/runs/123'))return Response.json(run);
+  if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({total_count:1,jobs:[job]});
+  throw Error('Unexpected source API');
+ }};
+}
+test('Store proves ancestral exact native deployment before its claimed parent finishes',async()=>{
+ const f=nativeStoreFixture(),result=await verifyStoreReleaseProvenance(f);
+ assert.deepEqual(result,{source:sha,acceptedDeploymentRun:123,mainAncestorVerified:true,deploymentJobId:867,deploymentJobAttempt:1});
+ assert.equal(f.calls.some(url=>url.includes('head_sha=')),false);
+});
+test('Store given no run ID still follows the exact claim, never searches for the newest',async()=>{
+ const f=nativeStoreFixture();
+ const result=await verifyStoreReleaseProvenance({...f,runId:undefined});
+ assert.equal(result.acceptedDeploymentRun,123);
+ assert.equal(f.calls.some(url=>url.includes('head_sha=')),false);
+});
+test('native Store refuses source run mismatch and an unrelated or failed component',async()=>{
+ for(const f of [
+  nativeStoreFixture({runId:'124'}),
+  nativeStoreFixture({run:{...nativeStoreSource,id:124}}),
+  nativeStoreFixture({run:exactRun}),
+  nativeStoreFixture({run:{...nativeStoreSource,status:'completed'},job:{...nativeStoreJob,name:'admin / Deploy and verify Admin on Google'}}),
+  nativeStoreFixture({job:{...nativeStoreJob,conclusion:'failure'}}),
+ ])await assert.rejects(verifyStoreReleaseProvenance(f),/STORE_RELEASE_(DEPLOYMENT_SOURCE_MISMATCH|ACCEPTED_DEPLOYMENT_REQUIRED)/);
+});
+test('legacy Store lookup refuses multiple successful deployments at the same SHA',async()=>{
+ const f=fixture();
+ await assert.rejects(verifyStoreReleaseProvenance({...f,request:async(url,options)=>{
+  if(url.includes('/actions/runs?'))return Response.json({workflow_runs:[exactRun,{...exactRun,id:124}]});
+  return f.request(url,options);
+ }}),/STORE_RELEASE_DEPLOYMENT_SOURCE_AMBIGUOUS/);
+});
+
+test('Store follows the original live rollout through a multi-page same-parent rerun',async()=>{
+ const f=nativeStoreFixture({run:{...nativeStoreSource,run_attempt:2}});
+ const request=async(url,options)=>{
+  if(url.includes('/runs/123/jobs?')){
+   const page=new URL(url).searchParams.get('page');
+   const old=[{...nativeStoreJob,id:400,run_attempt:1,conclusion:'failure'},...Array.from({length:99},(_,i)=>({id:500+i,name:'other '+i}))];
+   return Response.json({total_count:101,jobs:page==='1'?old:[{...nativeStoreJob,run_attempt:2}]});
+  }
+  return f.request(url,options);
+ };
+ const proof=await verifyStoreReleaseProvenance({...f,request});
+ assert.equal(proof.deploymentJobAttempt,2);
+ assert.equal(proof.acceptedDeploymentRun,123);
 });

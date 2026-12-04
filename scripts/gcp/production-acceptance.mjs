@@ -1,6 +1,44 @@
+import {readOriginalJobInventory} from './verified-service-release.mjs';
 import {pathToFileURL} from 'node:url';
+import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
 const repository='elevate-for-humanity/Elevate-lms';
 const targets={admin:['https://admin.elevateforhumanity.org','deploy-admin.yml'],marketing:['https://www.elevateforhumanity.org','deploy-google-marketing-trigger.yml'],lms:['https://app.elevateforhumanity.org','deploy-google-lms-trigger.yml'],store:['https://store.elevateforhumanity.org','deploy-google-store-runtime.yml']};
+const nativeController='.github/workflows/release-approved-google-web.yml';
+const nativeJobs={
+  admin:'admin / Deploy and verify Admin on Google',
+  marketing:'marketing / Deploy and verify Marketing on Google',
+  lms:'lms / deploy / deploy (lms)',
+  store:'store / Deploy and verify Store on Google',
+};
+
+// Native reusable jobs are reported in the parent run. Only the exact
+// component deployment execution can attest it, not builds or sibling jobs.
+export function assertNativeAcceptanceSource({source,claim,component,sha,runId}) {
+  const id=Number(runId);
+  if(!nativeJobs[component]||claim?.sha!==sha||claim.runId!==id||source?.id!==id||
+    source.head_sha!==sha||source.head_branch!=='main'||source.event!=='workflow_dispatch'||
+    source.path?.split('@')[0]!==nativeController||source.head_repository?.full_name!==repository)
+    throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
+  return id;
+}
+export function inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId}) {
+  const id=assertNativeAcceptanceSource({source,claim,component,sha,runId});
+  if(!Number.isSafeInteger(source.run_attempt)||source.run_attempt<1||
+    !Array.isArray(jobs?.jobs)||jobs.total_count!==jobs.jobs.length)
+    throw Error('ACCEPTANCE_DEPLOYMENT_JOB_INVENTORY_INVALID');
+  const executions=jobs.jobs.filter(job=>job.name===nativeJobs[component]);
+  if(executions.some(job=>!Number.isSafeInteger(job.id)||job.id<1||job.run_id!==id||
+    !Number.isSafeInteger(job.run_attempt)||job.run_attempt<1||job.run_attempt>source.run_attempt)||
+    new Set(executions.map(job=>job.run_attempt)).size!==executions.length)
+    throw Error('ACCEPTANCE_DEPLOYMENT_JOB_IDENTITY_INVALID');
+  const latest=executions.sort((a,b)=>b.run_attempt-a.run_attempt)[0];
+  if(latest?.status==='completed') {
+    if(latest.conclusion!=='success')throw Error('ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL');
+    return {deploymentJobId:latest.id,deploymentJobAttempt:latest.run_attempt};
+  }
+  if(source.status==='completed')throw Error('ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL');
+  return null;
+}
 // Live health is retried across a ~60s window: a fresh revision can take
 // seconds to propagate, and Cloud Run can answer 503 while a new revision
 // starts. Three attempts 20s apart keep a good release from failing the gate
@@ -54,20 +92,47 @@ async function live(component,sha,request,delay=sleep) {
 }
 export async function dispatchAcceptance(env=process.env,request=fetch,delay=sleep) {
   const {component,sha,runId,token}=identity(env);
+  const claim=await readApprovedReleaseClaim({sha,token,request});
+  let nativeEvidence;
+  if(claim) {
+    // A native acceptance step starts only after its own deploy has passed.
+    // Check the nested job without awaiting the parent that is running us.
+    nativeEvidence=await waitForNativeDeployment({claim,component,sha,runId,token,request,delay,attempts:12});
+  }
   const evidence=await live(component,sha,request,delay);
   await api('actions/workflows/registered-apprenticeship-e2e.yml/dispatches',token,request,{ref:'main',inputs:{deployed_sha:sha,deployment_run_id:runId,component}});
   if(component==='lms')await api('actions/workflows/host-shop-cross-shop-acceptance.yml/dispatches',token,request,{ref:'main',inputs:{deployed_sha:sha,deployment_run_id:runId}});
-  if(component==='admin')await api('actions/workflows/verify-owned-voicemail-speech.yml/dispatches',token,request,{ref:'main'});
+  if(component==='admin')await api('actions/workflows/verify-owned-voicemail-speech.yml/dispatches',token,request,{ref:'main',...(claim?{inputs:{deployed_sha:sha,deployment_run_id:runId}}:{})});
   if(component==='store')await api('actions/workflows/migrate-store-paypal-config.yml/dispatches',token,request,{ref:'main',inputs:{apply:'false',routing:'validate',store_sha:sha,deployment_run_id:runId}});
-  return {...evidence,acceptanceDispatched:true,acceptancePassed:false};
+  return {...evidence,...nativeEvidence,acceptanceDispatched:true,acceptancePassed:false};
+}
+async function waitForNativeDeployment({claim,component,sha,runId,token,request,delay,attempts=240}) {
+  if(claim.runId!==Number(runId))throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
+  for(let attempt=0;attempt<attempts;attempt++) {
+    const source=await api('actions/runs/'+runId,token,request);
+    assertNativeAcceptanceSource({source,claim,component,sha,runId});
+    let jobs;
+    try{jobs=await readOriginalJobInventory({api:path=>api(path,token,request),runId:Number(runId)});}
+    catch(error){if(error.message==='WEB_RECEIPT_JOBS_INCOMPLETE')throw Error('ACCEPTANCE_DEPLOYMENT_JOB_INVENTORY_INVALID');throw error;}
+
+    const deployment=inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId});
+    if(deployment)return deployment;
+    await delay(5000);
+  }
+  throw Error('ACCEPTANCE_DEPLOYMENT_COMPLETION_TIMEOUT');
 }
 export async function verifyAcceptance(env=process.env,request=fetch,delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))) {
   const {component,sha,runId,token}=identity(env);
+  const claim=await readApprovedReleaseClaim({sha,token,request});
+  if(claim) {
+    const deployment=await waitForNativeDeployment({claim,component,sha,runId,token,request,delay});
+    return {...await live(component,sha,request,delay),...deployment,deploymentRun:runId,sourceVerified:true};
+  }
   // GitHub can queue the final source-release confirmation after the LMS is live.
   // Bound the wait to 20 minutes; never accept an incomplete/failed source run.
   for(let attempt=0;attempt<240;attempt++) {
     const source=await api('actions/runs/'+runId,token,request);
-    if(source.head_sha!==sha || source.head_branch!=='main' || source.event!=='workflow_dispatch' || source.path?.split('@')[0]!=='.github/workflows/'+targets[component][1])throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
+    if(String(source.id)!==runId || source.head_sha!==sha || source.head_branch!=='main' || source.event!=='workflow_dispatch' || source.path?.split('@')[0]!=='.github/workflows/'+targets[component][1])throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
     if(source.status==='completed') {
       if(source.conclusion!=='success')throw Error('ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL');
       return {...await live(component,sha,request,delay),deploymentRun:runId,sourceVerified:true};

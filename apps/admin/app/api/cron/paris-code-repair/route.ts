@@ -74,8 +74,11 @@ export async function POST(request:NextRequest){
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
    if((typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId)))return NextResponse.json({error:'Repair ID required'},{status:400});
    if((!Number.isSafeInteger(body.runId)||body.runId<1))return NextResponse.json({error:'Workflow run required'},{status:400});
+   const prNumber=Number(body.prNumber);
+   if(!Number.isSafeInteger(prNumber)||prNumber<1||!/^[a-f0-9]{40}$/.test(body.expectedHeadSha??''))
+    return NextResponse.json({error:'Exact pull request and head required'}, {status:400});
    return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await recordParisMergeResult(body.repairId,{
-    merged:body.merged===true,
+    merged:body.merged===true,prNumber,expectedHeadSha:body.expectedHeadSha,
     mergeCommitSha:typeof body.mergeCommitSha==='string'?body.mergeCommitSha:null,
     reason:typeof body.reason==='string'?body.reason:null,
     reasons:Array.isArray(body.reasons)?body.reasons.slice(0,8).map(String):undefined,

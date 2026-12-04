@@ -1,4 +1,4 @@
-import { hasCertifiedRepair } from '../ai/runtime/repair-certification.mjs';
+import { certifiedRepairSha } from '../ai/runtime/repair-certification.mjs';
 import { isProviderConfirmationSnapshot } from './openhands/provider-confirmation.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -28,7 +28,8 @@ export function repairDashboardReceipt(row: any, task: any, actorId: string) {
   const approvalStatus = owned && ['pending','approved','rejected','not_required'].includes(task.approval_status)
     ? task.approval_status : 'unverified';
   const approvalRequired = owned ? task.requires_approval === true || approvalStatus === 'pending' : null;
-  const verifiedLive = hasCertifiedRepair(row);
+  const acceptedReleaseSha = certifiedRepairSha(row);
+  const verifiedLive = acceptedReleaseSha!==null;
   return {
     repairId: row.id, sourceJobId: scalar(row.source_job_id, uuid), status: row.status,
     area: row.source_job_id ? 'Course Builder' : 'Engineering', repository, operation: 'Source repair',
@@ -47,6 +48,6 @@ export function repairDashboardReceipt(row: any, task: any, actorId: string) {
     changedFiles,
     pullRequest: Number.isSafeInteger(prNumber) && prNumber > 0 ? {number: prNumber, url: `https://github.com/${repository}/pull/${prNumber}`} : null,
     workflowUrl: workflow ? `https://github.com/${repository}/actions/runs/${workflow}` : null,
-    releaseSha, verifiedLive, updatedAt: row.updated_at,
+    releaseSha: acceptedReleaseSha??releaseSha, originalMergeSha:releaseSha, verifiedLive, updatedAt: row.updated_at,
   };
 }

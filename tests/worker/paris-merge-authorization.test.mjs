@@ -17,11 +17,20 @@ test('merge authorization compares the requested PR and head to the repair recor
   assert.match(body, /authorized:reasons\.length===0/, 'must fail closed on any reason');
 });
 
-test('merge result records the workflow run id and a bounded reason set', () => {
-  const fn = source.slice(source.indexOf('export async function recordParisMergeResult'));
-  const body = fn.slice(0, fn.indexOf('\n}'));
-  assert.match(body, /runId:Number\.isSafeInteger\(result\.runId\)\?result\.runId:null/, 'must persist the run id');
-  assert.match(body, /reasons\.slice\(0,8\)/, 'must bound the reported reasons');
+test('merge result validates the provider run and atomically records the exact intended PR/head with bounded reasons', () => {
+  const body = source.slice(source.indexOf('export async function recordParisMergeResult'), source.indexOf('export async function publishParisRepair'));
+  const route = readFileSync(new URL('../../apps/admin/app/api/cron/paris-code-repair/route.ts', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../../supabase/migrations/20261204115500_version_paris_repair_ledger.sql', import.meta.url), 'utf8');
+  assert.match(route, /!Number\.isSafeInteger\(body\.runId\)\|\|body\.runId<1/, 'reject malformed run IDs at ingress');
+  assert.match(route, /reasons:Array\.isArray\(body\.reasons\)\?body\.reasons\.slice\(0,8\)\.map\(String\)/, 'bound reasons before calling the recorder');
+  assert.match(body, /gh\('\/actions\/runs\/'\+result\.runId\)/);
+  assert.match(body, /run\.path!=='\.github\/workflows\/paris-protected-merge\.yml'\|\|run\.event!=='workflow_dispatch'\|\|\s*run\.head_branch!=='main'/);
+  assert.match(body, /db\.rpc\('record_exact_paris_merge_receipt_v1',\{\s*p_id:id,p_pr_number:result\.prNumber,p_head_sha:result\.expectedHeadSha,p_run_id:result\.runId,/);
+  assert.match(sql, /protectedMergeRequest'->>'prNumber' is distinct from p_pr_number::text/);
+  assert.match(sql, /protectedMergeRequest'->>'headSha' is distinct from p_head_sha/);
+  assert.match(sql, /previous->>'runId' is not null and previous->>'runId' <> p_run_id::text then return false/);
+  assert.match(sql, /jsonb_build_object\('runId',p_run_id,'prNumber',p_pr_number,'headSha',p_head_sha\)/, 'persist the bound run, PR, and head');
+  assert.match(sql, /jsonb_set\(coalesce\(verification,'\{\}'::jsonb\),'\{protectedMergeResult\}',receipt,true\)/, 'do not replace unrelated release evidence');
 });
 
 test('the merge workflow driver authorizes before any GitHub write', () => {

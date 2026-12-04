@@ -240,6 +240,17 @@ const response = await fetch('https://www.elevateforhumanity.org/api/mcp', {
 - Audit logging for compliance
 - HTTPS-only (TLS 1.3)
 
+### Protect verified release markers
+
+The production release controller uses append-only Git tags to identify the original approved deployment. Protect those tags without changing `main` protection or the controller’s existing credentials.
+
+1. As a repository administrator, open [Settings → Rulesets](https://github.com/elevate-for-humanity/Elevate-lms/settings/rules). If **Elevate verified release markers** already exists, verify its settings rather than creating a duplicate.
+2. Select **New ruleset → New tag ruleset**. Name it **Elevate verified release markers** and set **Enforcement status** to **Active**.
+3. Under **Target tags**, select **Add target → Include by pattern** and enter `efh-approved-release-claim-*`. The saved target must be `refs/tags/efh-approved-release-claim-*`. Leave exclusions and bypass entries empty.
+4. Select only **Restrict updates** and **Restrict deletions**. Leave **Restrict creations** and **Block force pushes** off. The existing controller must still be able to create a new marker.
+5. Select **Create**. If GitHub opens **Confirm access**, select **Use GitHub Mobile** and approve the matching request in the GitHub Mobile app. Complete the confirmation in GitHub; never share authentication codes or credentials.
+6. Return to [Rulesets](https://github.com/elevate-for-humanity/Elevate-lms/rules) and verify the saved rule is active and matches steps 2–4. Confirm whether GitHub saved the rule before trying **Create** again. A confirmation prompt by itself does not mean the rule was saved.
+
 ---
 
 ## 📜 License

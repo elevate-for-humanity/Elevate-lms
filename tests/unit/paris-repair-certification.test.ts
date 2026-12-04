@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.mjs';
+const hosts=['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'];
+const origins=(commit:string)=>hosts.map(origin=>({origin,commit,verified:true}));
 describe('PARIS shared certification receipt', () => {
   const cases = [
   [
@@ -147,6 +149,37 @@ describe('PARIS shared certification receipt', () => {
   ]
 ] as const;
   cases.forEach(([row, expected], index) => {
-    it('case ' + index, () => expect(Boolean(hasCertifiedRepair(row))).toBe(expected));
+    it('case ' + index, () => {
+      const releaseSha=row.release_sha;
+      const verification={...row.verification,acceptedReleaseSha:releaseSha,runtimeOrigins:origins(releaseSha??'')};
+      expect(Boolean(hasCertifiedRepair({...row,verification}))).toBe(expected);
+    });
   });
+});
+
+
+it('certifies a separately verified successor without relabeling the original merge',()=>{
+ const merge='a'.repeat(40),successor='b'.repeat(40);
+ const row={status:'verified',release_sha:merge,verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,
+  runtimeVerifiedAt:'2026-12-01T22:00:00Z',acceptedReleaseSha:successor,runtimeOrigins:origins(successor),
+  releaseReconciliation:{state:'validated-newer-target',currentMainSha:successor,immutableReleaseSha:merge,independentlyValidated:true}}};
+ expect(certifiedRepairSha(row)).toBe(successor);
+ expect(certifiedRepairSha({...row,verification:{...row.verification,acceptedReleaseSha:merge}})).toBe(null);
+ expect(certifiedRepairSha({...row,verification:{...row.verification,runtimeOrigins:origins(merge)}})).toBe(null);
+ expect(certifiedRepairSha({...row,verification:{...row.verification,releaseReconciliation:undefined}})).toBe(null);
+ expect(certifiedRepairSha({...row,verification:{...row.verification,acceptedReleaseSha:undefined}})).toBe(null);
+});
+
+it('never certifies a native release receipt from the wrong cutover SHA or incomplete production jobs',()=>{
+ const accepted='a'.repeat(40);
+ const web={sha:accepted,parentRunId:12,productionJobIds:[10,11,12,13,14],
+  components:['admin','lms','marketing'].map(component=>({component,jobIds:[1,2,3,4]}))};
+ const make=(webDeploymentEvidence:unknown)=>({status:'verified',release_sha:accepted,verification:{
+  tests:'passed',deployments:'passed',exactRuntimeSha:true,acceptedReleaseSha:accepted,
+  runtimeVerifiedAt:'2026-12-01T22:00:00Z',runtimeOrigins:origins(accepted),webDeploymentEvidence,
+ }});
+ expect(certifiedRepairSha(make(web))).toBe(accepted);
+ expect(certifiedRepairSha(make({...web,sha:'b'.repeat(40)}))).toBe(null);
+ expect(certifiedRepairSha(make({...web,productionJobIds:[1,2,3,4]}))).toBe(null);
+ expect(certifiedRepairSha(make({...web,components:[...web.components.slice(0,2),web.components[0]]}))).toBe(null);
 });

@@ -5,70 +5,17 @@ run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} Marketin
 # Complete the active validated release; keep the newest main update queued.
 # Frequent independent changes must not repeatedly cancel the production build.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/registered-apprenticeship-e2e.yml'
-      - 'scripts/qa/require-portal-e2e-identities.mjs'
-      - 'scripts/gcp/production-acceptance.*'
-      - 'scripts/gcp/verify-public-entry.*'
-      - 'scripts/gcp/verify-live-sitemaps.ts'
-      - 'scripts/gcp/apprenticeship-payment-contract.*'
-      - 'scripts/build-memory-policy.*'
-      - 'scripts/check-build-memory-policy.mjs'
-      - 'scripts/run-bounded-build.*'
-      - 'scripts/migrate/**'
-      - 'scripts/build-next-app.*'
-      - 'scripts/build-marketing-css.*'
-      - 'scripts/marketing-tailwind-content.*'
-      - 'scripts/container-build-policy.mjs'
-      - 'lib/**'
-      - 'packages/**'
-      - 'public/**'
-      - 'content/**'
-      - 'config/**'
-      - 'tsconfig.json'
-      - 'tsconfig.*.json'
-      - '.dockerignore'
-      - 'apps/admin/package.json'
-      - 'apps/lms/package.json'
-      - 'scripts/stamp-sw.mjs'
-      - 'scripts/verify-portal-production-contracts.mjs'
-      - 'apps/marketing/**'
-      - 'data/**'
-      - 'components/**'
-      - 'styles/**'
-      - 'lib/marketing/**'
-      - 'lib/health/**'
-      - 'lib/ai/google-natural-voice.ts'
-      - 'lib/ai/natural-voice-route.ts'
-      - 'components/voice/**'
-      - 'lib/images/**'
-      - 'lib/media/**'
-      - 'lib/programs/**'
-      - 'lib/apprenticeship-programs/**'
-      - 'lib/navigation/**'
-      - 'public/images/**'
-      - 'content/heroBanners.ts'
-      - 'lib/video/registry.ts'
-      - 'public/data/hero-banners.json'
-      - 'config/paris-release-source.json'
-      - 'Dockerfile.marketing'
-      - 'next.config.mjs'
-      - 'scripts/test-tax-*.mjs'
-      - 'scripts/tax-route-test-harness.mjs'
-      - 'scripts/verify-paris-release-source*.mjs'
-      - 'scripts/gcp/preflight-billing.mjs'
-      - 'scripts/gcp/preflight-billing.test.mjs'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'scripts/gcp/activate-tested-public-revision.mjs'
-      - '.github/workflows/deploy-google-marketing-trigger.yml'
-      - 'scripts/gcp/prune-web-release-requests.*'
-      - '.deploy-google-marketing'
-      - 'scripts/gcp/resolve-main-release*'
-  workflow_dispatch:
+  # Automatic web releases are owned by the approved CI-completion path.
+  workflow_call:
+    inputs:
+      requested_sha:
+        description: Exact main commit admitted by the existing web release controller
+        required: true
+        type: string
+      controller_run_id:
+        description: Original approved release controller run
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -77,19 +24,28 @@ permissions:
   actions: write
 
 jobs:
-  dispatch:
-    concurrency:
-      group: google-marketing-dispatch-main
-      cancel-in-progress: true
-    if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on:
-      group: elevate-protected-marketing
+  ownership:
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Dispatch trusted main Marketing release
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Enforce the original exact-source deployment request
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-google-marketing-trigger.yml/dispatches" -f ref=main
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+          REQUESTED_CONTROLLER_ID: ${{ inputs.controller_run_id }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          RELEASE_COMPONENT: marketing
+        run: node scripts/gcp/require-approved-web-child.mjs
   build-marketing:
+    needs: ownership
     name: Build and upload Marketing image
     outputs:
       digest: ${{ steps.upload.outputs.digest }}
@@ -130,8 +86,11 @@ jobs:
 
       - name: Verify immutable main revision
         shell: bash
+        env:
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
           set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
           git fetch --depth=50 origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
 
@@ -586,36 +545,15 @@ jobs:
             echo "Deployment is NOT confirmed. Inspect the failed job; do not mark this release successful."
             echo "The previously serving revision may remain active; verify Cloud Run traffic separately."
           } >> "$GITHUB_STEP_SUMMARY"
-  acceptance:
-    needs: deploy
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
-    runs-on:
-      group: elevate-protected-marketing
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@v6
-        with: { node-version: '22' }
-      - name: Explicitly hand the verified Marketing release to production acceptance
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACCEPTANCE_COMPONENT: marketing
-          ACCEPTANCE_SHA: ${{ github.sha }}
-          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
-        run: |
-          node --test scripts/gcp/production-acceptance.test.mjs
-          node scripts/gcp/production-acceptance.mjs dispatch
-
   release-result:
     name: Confirm Marketing release jobs completed
-    needs: [build-marketing, deploy, acceptance]
+    needs: [build-marketing, deploy]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on:
       group: elevate-protected-marketing
     timeout-minutes: 2
     steps:
-      - name: Require build, deployment and acceptance handoff
+      - name: Require build and actual deployment before parent acceptance
         env:
           RELEASE_JOBS: ${{ toJSON(needs) }}
         shell: bash
@@ -630,7 +568,7 @@ jobs:
               summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
-              summary.write('\nAcceptance handoff is a separate request; inspect its downstream run for final production acceptance.\n')
+              summary.write('\nParent controller owns native Marketing acceptance after this deployment.\n')
           if incomplete:
               raise SystemExit('Release incomplete; required jobs failed or were skipped: ' + json.dumps(incomplete))
           PY

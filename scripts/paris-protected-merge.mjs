@@ -86,7 +86,8 @@ async function report(phase, payload) {
       'X-Paris-GitHub-Token': process.env.GH_TOKEN || '',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ phase, repairId: REPAIR_ID, ...payload }),
+    body: JSON.stringify({ phase, repairId: REPAIR_ID, ...payload,
+      ...(phase === 'merge-result' ? { prNumber: PR_NUMBER, expectedHeadSha: EXPECTED_HEAD_SHA } : {}) }),
     signal: AbortSignal.timeout(60_000),
   });
   const text = await response.text().catch(() => '');

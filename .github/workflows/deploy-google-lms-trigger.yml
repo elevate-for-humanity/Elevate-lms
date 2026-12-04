@@ -1,74 +1,45 @@
 name: Deploy LMS automatically on Google
 run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} LMS release · ${{ github.sha }}"
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/registered-apprenticeship-e2e.yml'
-      - 'scripts/qa/require-portal-e2e-identities.mjs'
-      - 'scripts/gcp/production-acceptance.*'
-      - 'scripts/gcp/smoke-lms-container*'
-      - 'scripts/build-memory-policy.*'
-      - 'scripts/check-build-memory-policy.mjs'
-      - 'scripts/run-bounded-build.*'
-      - 'scripts/migrate/**'
-      - 'scripts/build-next-app.*'
-      - 'scripts/container-build-policy.mjs'
-      - 'public/**'
-      - 'content/**'
-      - 'config/**'
-      - 'next.config.mjs'
-      - 'tsconfig.json'
-      - 'tsconfig.*.json'
-      - '.dockerignore'
-      - 'apps/admin/package.json'
-      - 'apps/marketing/package.json'
-      - '.github/workflows/deploy-google-repaired.yml'
-      - 'apps/lms/**'
-      - 'data/**'
-      - 'lib/**'
-      - 'components/**'
-      - 'styles/**'
-      - 'packages/**'
-      - 'Dockerfile.google-lms'
-      - 'scripts/gcp/preflight-billing.mjs'
-      - 'scripts/gcp/preflight-billing.test.mjs'
-      - '.github/workflows/build-google-migration-images.yml'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'scripts/gcp/activate-tested-public-revision.mjs'
-      - '.github/workflows/deploy-google-lms-trigger.yml'
-      - 'scripts/gcp/resolve-main-release*'
-      - 'scripts/gcp/require-exact-lms-ci.*'
-  workflow_dispatch:
+  # Automatic web releases are owned by the approved CI-completion path.
+  workflow_call:
     inputs:
       requested_sha:
         description: Exact main commit requested by a push dispatch
-        required: false
+        required: true
         type: string
+      controller_run_id:
+        description: Original approved release controller run
+        required: true
+        type: string
+
 permissions:
   contents: read
   actions: write
   id-token: write
 jobs:
-  dispatch:
-    if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'push')
-    concurrency:
-      group: google-lms-dispatch-main
-      cancel-in-progress: true
+  ownership:
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Dispatch Google-trusted release from main
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Enforce the original exact-source deployment request
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-          [[ "$latest" =~ ^[a-f0-9]{40}$ ]]
-          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-google-lms-trigger.yml/dispatches" -f ref=main -f "inputs[requested_sha]=$latest"
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+          REQUESTED_CONTROLLER_ID: ${{ inputs.controller_run_id }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          RELEASE_COMPONENT: lms
+        run: node scripts/gcp/require-approved-web-child.mjs
   validate:
+    needs: ownership
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     # Serialize short handoff checks so old requests cannot dispatch duplicates.
     # This does not cancel any image build, rollout or acceptance job.
@@ -125,32 +96,37 @@ jobs:
     secrets: inherit
   acceptance:
     needs: deploy
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@v6
-        with: {node-version: '22'}
-      - name: Explicitly hand the verified LMS release to production acceptance
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACCEPTANCE_COMPONENT: lms
-          ACCEPTANCE_SHA: ${{ github.sha }}
-          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
-        run: |
-          node --test scripts/gcp/production-acceptance.test.mjs
-          node scripts/gcp/production-acceptance.mjs dispatch
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      component: lms
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
+
+  isolation-acceptance:
+    needs: deploy
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/host-shop-cross-shop-acceptance.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
 
   release-result:
     name: Confirm LMS release jobs completed
-    needs: [validate, ci-required, build, deploy, acceptance]
+    needs: [validate, ci-required, build, deploy, acceptance, isolation-acceptance]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (needs.validate.result != 'success' || needs.validate.outputs.ready == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Require build, deployment and acceptance handoff
+      - name: Require build, deployment and completed acceptance
         env:
           RELEASE_JOBS: ${{ toJSON(needs) }}
         shell: bash
@@ -165,7 +141,7 @@ jobs:
               summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
-              summary.write('\nAcceptance handoff is a separate request; inspect its downstream run for final production acceptance.\n')
+              summary.write('\nNative acceptance jobs execute inside this original release run.\n')
           if incomplete:
               raise SystemExit('Release incomplete; required jobs failed or were skipped: ' + json.dumps(incomplete))
           PY

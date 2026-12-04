@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { plannerTaskPhase } from '../../lib/platform/orchestration/planner-task-state.ts';
+
+function read(path) { return readFileSync(new URL('../../' + path, import.meta.url), 'utf8'); }
+const planRoute = read('apps/admin/app/api/admin/dev-studio/plan/route.ts');
+const evaluatorSource = read('lib/platform/orchestration/evaluator.ts');
+const evaluate = new Function(stripTypeScriptTypes(evaluatorSource)
+  .replace(/^import .*;\n/gm, '').replace(/export /g, '') + '\nreturn evaluateExecution;')();
+
+test('approved async work stays running until a terminal canonical receipt', () => {
+  assert.equal(plannerTaskPhase('awaiting_approval'), 'awaiting_approval');
+  for (const status of ['queued', 'planning', 'running']) {
+    assert.equal(plannerTaskPhase(status), 'running');
+  }
+  assert.equal(plannerTaskPhase('completed'), 'completed');
+  for (const status of ['failed', 'blocked', 'cancelled', 'unknown', undefined]) {
+    assert.equal(plannerTaskPhase(status), 'failed');
+  }
+  assert.match(planRoute, /const phase = plannerTaskPhase\(task\.status\);[\s\S]+if \(phase === 'running'\) \{\s+step\.status = 'running';/);
+});
+
+test('resume is scoped to owner and cannot start a replacement on a missing checkpoint', () => {
+  assert.match(planRoute, /rpc\('load_studio_plan_checkpoint_v1', \{\s+p_user_id: actorId,\s+p_tenant_id: tenantId \?\? null,\s+p_plan_id: planId/);
+  const checkpoint = read('supabase/migrations/20261204114500_project_studio_plan_checkpoint_atomically.sql');
+  assert.match(checkpoint, /m.user_id=p_user_id\s+and m.tenant_id is not distinct from p_tenant_id/);
+  assert.match(planRoute, /canonicalRun.checkpointVersion !== saved.checkpointVersion/);
+  assert.match(planRoute, /\.eq\('id', taskId\)\s+\.eq\('user_id', actorId\)/);
+  assert.match(planRoute, /if \(resumePlanId && !plan\) \{[\s\S]*?No new work was started\.[\s\S]*?return;/);
+  assert.match(planRoute, /plannerTaskPhase\(task\.status\) === 'failed' \? 'The canonical task ended without verified execution\.'/);
+});
+
+test('write verification requires an explicit completed execution receipt', () => {
+  const input = { tool:'deployments.autopilot', requiresWrite:true, toolClassification:'write',
+    result:{ deploymentId:'fixture', status:'ready' } };
+  for (const status of [undefined, 'unknown', 'success']) {
+    assert.equal(evaluate({ ...input, executionReceipt:{ executed:true, status } }).status, 'FAIL_BLOCKING');
+  }
+  assert.equal(evaluate({ ...input, executionReceipt:{ executed:true, status:'accepted' } }).status, 'REQUIRES_HUMAN_REVIEW');
+  assert.equal(evaluate({ ...input, executionReceipt:{ executed:true, status:'completed' } }).status, 'PASS');
+});
+
+test('a missing checkpoint exits the actual route without creating a plan or task', async () => {
+  const stripped = stripTypeScriptTypes(planRoute)
+    .replace(/^import [^;]+;\n/gm, '').replace(/export /g, '');
+  const calls = [];
+  const stub = {
+    applyRateLimit: async () => null,
+    apiRequireDevStudio: async () => ({ id:'fixture-owner' }),
+    hydrateProcessEnv: async () => {},
+    prohibitsToolUse: () => false,
+    requireAdminClient: async () => ({ async rpc(name, args) { calls.push([name,args]); return { data:null, error:null }; } }),
+    getAdminUrl: () => 'https://admin.example.test',
+    logger: { error(error){ throw Error(String(error)); } },
+    prepareMasterStudioPlan: () => { throw Error('Must not prepare a new plan'); },
+  };
+  const post = new Function(...Object.keys(stub), stripped + '\nreturn POST;')(...Object.values(stub));
+  const response = await post({
+    nextUrl: new URL('https://admin.example.test/api/admin/dev-studio/plan'),
+    json: async () => ({ planId:'fixture-stale', goal:'Publish the approved draft' }),
+  });
+  const responseBody = await response.text();
+  assert.match(responseBody, /No new work was started/);
+  assert.match(responseBody, /"status":"failed"/);
+  assert.deepEqual(calls, [['load_studio_plan_checkpoint_v1',{ p_user_id:'fixture-owner',p_tenant_id:null,p_plan_id:'fixture-stale' }]]);
+});

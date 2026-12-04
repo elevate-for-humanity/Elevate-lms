@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       scope:
-        description: 'Full history audit or the two checksum-pinned PR 2912 migrations'
+        description: 'Full history audit or checksum-pinned reviewed release migrations'
         type: choice
         options: [audit-all, reviewed-2912]
         default: audit-all
       apply:
-        description: 'Apply only the two reviewed PR 2912 migrations'
+        description: 'Apply only the reviewed exact-source migration set'
         required: false
         type: boolean
         default: false
@@ -82,8 +82,40 @@ jobs:
           })().catch(error => { console.error(error.message); process.exitCode = 1; });
           NODE
 
-  supabase-migrations:
+  paris-schema-qa:
     needs: verify-trusted-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    # No production environment or credentials are available here.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: paris_schema_qa
+          POSTGRES_PASSWORD: disposable-paris-ci
+        ports: ['5432/tcp']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d paris_schema_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-trusted-source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Apply byte-pinned PARIS migrations on native isolated PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGDATABASE: paris_schema_qa
+          PGPASSWORD: disposable-paris-ci
+        run: node scripts/supabase/verify-paris-schema-qa.mjs
+
+  supabase-migrations:
+    needs: [verify-trusted-source, paris-schema-qa]
     if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -127,6 +159,7 @@ jobs:
           done
           case "$MIGRATION_SCOPE" in audit-all|reviewed-2912) ;; *) exit 1 ;; esac
           if [ "$APPLY_REVIEWED_MIGRATIONS" = 'true' ]; then
+            test "$GITHUB_WORKFLOW_REF" = 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main'
             test "$MIGRATION_SCOPE" = 'reviewed-2912'
             test "$MIGRATION_CONFIRM" = 'APPLY_PRODUCTION'
           fi

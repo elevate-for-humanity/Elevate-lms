@@ -300,7 +300,8 @@ export async function persistBuilderAssignments(
         instructions: item.instructions ?? null,
         max_points: item.maxPoints,
         points_possible: item.maxPoints,
-        submission_type: item.submissionType ?? null,
+        // Translate author-facing values to the assignments table contract.
+        submission_type: item.submissionType === 'link' ? 'url' : item.submissionType === 'mixed' ? 'multiple' : (item.submissionType ?? null),
       });
       if (error) {
         warnings.push(`assignment "${item.title}": ${error.message}`);

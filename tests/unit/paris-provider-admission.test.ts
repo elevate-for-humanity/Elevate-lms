@@ -1,4 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
+import {applyParisFixtureOr} from './paris-fixture-query';
 const h=vi.hoisted(()=>({verified:false,claimWon:true,candidate:null as any,updates:[] as any[],probe:vi.fn(),openhands:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=> 'signed-workflow-fixture'}));
@@ -8,8 +9,8 @@ vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadines
 vi.mock('@/lib/ai/runtime/repair-events',()=>({readRecentRepairEvents:async()=>[]}));
 vi.mock('@/lib/ai/runtime/repair-reconciliation',()=>({reconcileRecoveredRepairs:async()=>({retired:0})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
- let values:any;const filters:any[]=[];
- const result=()=>{
+ let values:any;const filters:any[]=[];const disjunctions:string[]=[];
+ const read=()=>{
   if(values&&table==='paris_autopilot_policy')return {data:null,error:null};
   if(values){h.updates.push({table,values,filters});return {data:h.claimWon?{id:'pending'}:null,error:null};}
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
@@ -18,7 +19,8 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
    return {data:[{id:'pending',ledger_revision:0,attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};
   return {data:[],error:null,count:0};
  };
- const q:any={select:()=>q,eq:(...v:any[])=>{filters.push(v);return q;},in:()=>q,gte:()=>q,lte:()=>q,
+ const result=()=>{const outcome=read();return {...outcome,data:applyParisFixtureOr(outcome.data,disjunctions)};};
+ const q:any={select:()=>q,eq:(...v:any[])=>{filters.push(v);return q;},in:()=>q,or:(expression:string)=>{disjunctions.push(expression);return q;},gte:()=>q,lte:()=>q,
   order:()=>q,limit:()=>q,range:()=>q,update:(v:any)=>{values=v;return q;},
   single:async()=>result(),maybeSingle:async()=>result(),then:(resolve:any)=>Promise.resolve(resolve(result()))};return q;
 }})}));

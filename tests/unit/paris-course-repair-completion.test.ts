@@ -1,11 +1,13 @@
 import {beforeEach,expect,it,vi} from 'vitest';
+import {applyParisFixtureOr} from './paris-fixture-query';
 const h=vi.hoisted(()=>({courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=>h.workflowToken?'verified-workflow-fixture':undefined}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer test-only'})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
  let values:any,selection='',filters:any[]=[];
- const result=()=>{
+ const disjunctions:string[]=[];
+ const read=()=>{
   if(values){
    const expected=filters.find(([key])=>key==='ledger_revision')?.[1];
    if(table==='paris_code_repairs'){
@@ -24,7 +26,8 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   if(table==='ultimate_build_jobs')return {data:filters.some(([key])=>key==='id')?(filters.some(([key,v])=>key==='id'&&v==='source')?{id:'source',build_id:'build',status:'failed',monitor:{enabled:true},payload:{}}:{id:'resumed',build_id:'build',status:h.workerStatus,payload:{codeRepairId:'repair',codeRepairSha:'a'.repeat(40)}}):[],error:null};
   return {data:[],error:null};
  };
- const q:any={select:(value:string)=>{selection=value;return q;},eq:(...v:any[])=>{filters.push(v);return q;},in:(...v:any[])=>{filters.push(v);return q;},gte:()=>q,lte:()=>q,range:()=>q,order:()=>q,limit:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>result(),maybeSingle:async()=>result(),then:(resolve:any)=>Promise.resolve(resolve(result()))};return q;
+ const result=()=>{const outcome=read();return {...outcome,data:applyParisFixtureOr(outcome.data,disjunctions)};};
+ const q:any={select:(value:string)=>{selection=value;return q;},eq:(...v:any[])=>{filters.push(v);return q;},in:(...v:any[])=>{filters.push(v);return q;},or:(expression:string)=>{disjunctions.push(expression);return q;},gte:()=>q,lte:()=>q,range:()=>q,order:()=>q,limit:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>result(),maybeSingle:async()=>result(),then:(resolve:any)=>Promise.resolve(resolve(result()))};return q;
 }})}));
 import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{

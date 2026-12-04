@@ -574,6 +574,9 @@ test.describe('pricing and testing integrity', () => {
   }) => {
     test.setTimeout(300_000);
     // The legacy provider route is a permanent redirect, not its own content page.
+    const legacy = await page.request.get('/testing/workkeys', { maxRedirects: 0 });
+    expect(legacy.status()).toBe(308);
+    expect(legacy.headers().location).toMatch(/\/testing#workkeys$/);
     const response = await page.goto('/testing/workkeys', { waitUntil: 'domcontentloaded' });
     expect(response, 'WorkKeys legacy route did not respond').not.toBeNull();
     await expect(page).toHaveURL(new RegExp('/testing#workkeys$'));

@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[] }));
+import { applyParisFixtureOr } from './paris-fixture-query';
+import { markerWitnessFixture } from '../../scripts/gcp/release-marker-origin-fixture.mjs';
+const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/devstudio/paris-openhands-readiness', () => ({ probeOpenHandsReadiness: async () => ({ verified: true, status: 'read_authorization_verified' }) }));
 vi.mock('@/lib/ai/providers/owned-model-health.mjs', () => ({ probeOwnedModel: async () => ({ verified: true, status: 'reachable' }) }));
@@ -10,24 +12,46 @@ vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubHeaders: async () => (
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from(table: string) {
   const filters: Record<string, any> = {};
   let values: any;
-  let inserted = false;
+  let insertion: {value:any;options:any}|undefined;
+  const disjunctions:string[]=[];
   const q: any = {
     select: () => q, order: () => q, limit: () => q, range: (from: number,to: number) => { expect(to).toBeGreaterThanOrEqual(from); return q; }, gte: () => q,
     eq: (key: string, value: any) => { filters[key] = value; return q; },
     in: (key: string, value: any) => { filters[key] = value; return q; },
+    or(expression:string) { disjunctions.push(expression); return q; },
     update: (update: any) => { values = update; return q; },
-    upsert: (value: any, options: any) => { inserted = true; h.enqueues.push({value,options}); return q; },
+    upsert: (value: any, options: any) => { insertion={value,options}; return q; },
     single: () => q, maybeSingle: () => q,
     then(resolve: any) {
       let data: any = [];
       if (table === 'paris_autopilot_policy') data = { enabled: true, actor_id: 'owner' };
       if (table === 'profiles') data = { role: 'admin' };
       if (table === 'paris_code_repairs') {
-        if (inserted) data = {id:'release-repair'};
-        else if (values) {
+        const rows=()=>[...h.queue.map(row=>({status:'queued',ledger_revision:0,...row})),...h.active,...h.persisted.values()]
+          .map(row=>({...row,...h.transitions.get(row.id)}));
+        if(insertion) {
+          const {value,options}=insertion;
+          expect(options).toMatchObject({onConflict:'fingerprint',ignoreDuplicates:true});
+          expect(value.fingerprint).toEqual(expect.any(String));
+          h.enqueues.push(insertion);
+          if(rows().some(row=>row.fingerprint===value.fingerprint))data=null;
+          else{
+            const inserted={id:'release-repair-'+(h.persisted.size+1),ledger_revision:0,attempt_count:0,
+              attempt_history:[],workflow_run_id:null,...value};
+            h.persisted.set(value.fingerprint,inserted);
+            data=inserted;
+          }
+        } else if (values) {
           h.writes.push({ values, filters: { ...filters } });
-          data = (values.status === 'dispatched' ? !h.claimLost : !h.dispositionLost) ? { id: filters.id, ledger_revision: filters.ledger_revision + 1 } : null;
-        } else if (filters.status === 'queued') data = h.queue.map(row => ({ledger_revision:0,...row}));
+          const matching=rows().find(row=>row.id===filters.id&&row.status===filters.status&&
+            row.ledger_revision===filters.ledger_revision&&row.attempt_count===filters.attempt_count);
+          if(matching&&(values.status==='dispatched'?!h.claimLost:!h.dispositionLost)){
+            const updated={...matching,...values,ledger_revision:filters.ledger_revision+1};
+            h.transitions.set(updated.id,updated);
+            data={id:updated.id,ledger_revision:updated.ledger_revision};
+          }else data=null;
+        } else if (filters.fingerprint) data = rows().find(row=>row.fingerprint===filters.fingerprint)??null;
+        else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status);
         else if (Array.isArray(filters.status) && filters.status.includes('patching')) data = h.active;
       }
       if (table === 'ultimate_build_jobs' && filters.id) {
@@ -38,17 +62,19 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
         data = { id: filters.build_id, build_id: filters.build_id, status: 'failed' };
       }
       if (table === 'ultimate_course_builds') data = { id: filters.id, status: 'building', profile: { ownerPaused: filters.id === 'paused' }, findings: [] };
-      return Promise.resolve(resolve({ data, error: null }));
+      return Promise.resolve(resolve({ data:applyParisFixtureOr(data,disjunctions), error: null }));
     },
   };
   return q;
 } }) }));
 import { tickParisCodeRepairs } from '@/lib/ai/runtime/code-repair';
 beforeEach(() => {
-  h.queue = []; h.active = []; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false;
+  h.queue = []; h.active = []; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const evidence=h.marker?.request(url);if(evidence)return evidence;
     if (url.includes('/actions/runs?')) return Response.json({workflow_runs:h.releases});
     if (url.includes('/git/ref/heads/main')) return Response.json({object:{sha:'a'.repeat(40)}});
+    if(url.includes('/contents/scripts/gcp/claim-approved-release.mjs?ref=')&&h.markerSource)return Response.json({type:'file'});
     if (url.includes('/git/ref/tags/efh-approved-release-claim-')||
         url.includes('/contents/scripts/gcp/claim-approved-release.mjs?ref=')) return new Response(null,{status:404});
     const direct=url.match(/\/actions\/runs\/(\d+)$/);
@@ -69,6 +95,7 @@ it('durably hands a failed deployment to PARIS while preserving the active repai
  expect(h.enqueues[0].value).toMatchObject({actor_id:'owner',status:'queued',goal:expect.stringContaining('failed production release 42')});
  expect(h.enqueues[0].value.fingerprint).toBe(h.enqueues[1].value.fingerprint);
  expect(h.enqueues[0].options).toMatchObject({onConflict:'fingerprint',ignoreDuplicates:true});
+ expect(h.persisted.size).toBe(1);
 });
 it('rebinds an untouched same-commit incident in place, then dispatches the same row at its new revision', async()=>{
  const sha='a'.repeat(40),path='.github/workflows/deploy-google-lms-trigger.yml';
@@ -130,4 +157,34 @@ it('matches a source repair to its exact lesson stage, not an unrelated sibling 
  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }];
  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
  expect(h.stageLookups).toContainEqual(expect.objectContaining({build_id:'failed',job_type:'lesson_autopilot:test:media'}));
+});
+
+
+it('retains pre-claim failure diagnostics once without queuing or spending attempts', async () => {
+  const sha='a'.repeat(40);
+  h.markerSource=true;
+  h.releases=[{id:42,run_attempt:1,head_branch:'main',head_sha:sha,
+    head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},
+    path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',
+    status:'completed',conclusion:'failure'}];
+  for(let i=0;i<2;i++)expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0});
+  expect(h.persisted.size).toBe(1);
+  expect([...h.persisted.values()]).toMatchObject([{status:'blocked',attempt_count:0,error_code:'ORIGINAL_RELEASE_OWNER_UNVERIFIED',
+    verification:{unclaimedReleaseObservation:{runId:42,runAttempt:1,verified:false}}}]);
+  expect(h.enqueues).toHaveLength(2);
+  expect(h.writes).toEqual([]);
+});
+it('admits only the failed controller bound by exact provider witness, not an inherited sibling',async()=>{
+  const sha='a'.repeat(40);
+  h.marker=markerWitnessFixture({sha,tagObjectSha:'b'.repeat(40),runId:42});
+  const owned={id:42,run_attempt:1,head_branch:'main',head_sha:sha,
+    head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},
+    path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',
+    status:'completed',conclusion:'failure'};
+  h.releases=[{...owned,id:44,path:'.github/workflows/deploy-google-lms-trigger.yml'},owned];
+  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'release-repair-1'});
+  expect(h.enqueues).toHaveLength(1);
+  expect(h.enqueues[0].value).toMatchObject({fingerprint:`deployment:${owned.path}:${sha}`,status:'queued'});
+  expect(h.writes).toHaveLength(1);
+  expect(h.writes[0]).toMatchObject({values:{status:'dispatched',attempt_count:1},filters:{ledger_revision:0,status:'queued'}});
 });

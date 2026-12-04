@@ -1,5 +1,6 @@
 import 'server-only';
 import { getSecrets } from '@/lib/secrets';
+import { readContainerTreeSnapshot } from './container-tree-snapshot';
 
 type Node = { name: string; path: string; type: 'file' | 'directory'; children?: Node[] };
 export function containerTree(paths: string[]): Node[] {
@@ -69,42 +70,12 @@ export async function readContainerRepository(path = '') {
   const exec = async (args: string[]) =>
     call('/workspace/exec', { command: 'git', args, timeoutMs: 20000 });
   if (!path) {
-    let files = await exec(['ls-files', '--cached', '--others', '--exclude-standard']);
-    if (files.exitCode !== 0) {
-      await call('/workspace/repository/sync', {
-        repoUrl: 'https://github.com/elevate-for-humanity/Elevate-lms.git',
-        branch: 'main',
-      });
-      files = await exec(['ls-files', '--cached', '--others', '--exclude-standard']);
-    }
-    if (files.exitCode !== 0) throw Error('Studio repository file list could not be read.');
-    const branch = await exec(['rev-parse', '--abbrev-ref', 'HEAD']);
-    const revision = await exec(['rev-parse', '--verify', 'HEAD']);
-    const remote = await exec([
-      'ls-remote',
-      '--exit-code',
-      '--heads',
-      'origin',
-      'refs/heads/main',
-    ]).catch(() => ({ exitCode: 1, stdout: '' }));
-    const commitSha = revision.exitCode === 0 ? String(revision.stdout ?? '').trim() : '';
-    const advertised =
-      remote.exitCode === 0
-        ? String(remote.stdout ?? '')
-            .trim()
-            .split(/\s+/)[0]
-        : '';
-    const remoteCommitSha = /^[a-f0-9]{40,64}$/.test(advertised) ? advertised : null;
-    const tree = containerTree(String(files.stdout ?? '').split('\n'));
-    if (!tree.length)
-      throw Error('The Studio repository is empty. Connect the repository in Runtime + Terminal.');
+    const { files, ...identity } = await readContainerTreeSnapshot(exec);
     return {
-      tree,
+      ...identity,
+      tree: containerTree(files),
       repo: 'elevate-for-humanity/Elevate-lms',
-      branch: String(branch.stdout ?? '').trim(),
       source: 'container',
-      commitSha,
-      remoteCommitSha,
     };
   }
   const file = await call('/workspace/file?path=' + encodeURIComponent(path));

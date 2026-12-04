@@ -28,7 +28,7 @@ it('does not label a failed container file-list request as an empty connected re
     'fetch',
     vi.fn(async () => new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 })),
   );
-  await expect(readContainerRepository()).rejects.toThrow('HTTP 503');
+  await expect(readContainerRepository()).rejects.toMatchObject({ status: 503 });
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -45,7 +45,7 @@ it('uses structured git arguments and reads the existing container rather than G
         JSON.stringify(
           args[0] === 'ls-files'
             ? { exitCode: 0, stdout: 'lib/example.ts\nnew.html\n' }
-            : { exitCode: 0, stdout: 'main\n' },
+            : { exitCode: 0, stdout: args.includes('--abbrev-ref') ? 'main\n' : 'a'.repeat(40) },
         ),
       );
     }),
@@ -54,7 +54,9 @@ it('uses structured git arguments and reads the existing container rather than G
   expect(result.source).toBe('container');
   expect(result.tree).toHaveLength(2);
   expect(calls.every((c) => c.url.startsWith('https://studio.example.run.app/'))).toBe(true);
-  expect(JSON.parse(calls[0].options.body).args).toEqual([
+  expect(JSON.parse(calls[0].options.body).args).toEqual(['rev-parse', '--verify', 'HEAD']);
+  const fileList = calls.find((call) => JSON.parse(call.options.body).args[0] === 'ls-files');
+  expect(JSON.parse(fileList.options.body).args).toEqual([
     'ls-files',
     '--cached',
     '--others',

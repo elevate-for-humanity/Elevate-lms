@@ -91,5 +91,7 @@ it('wires the editor and both write actions to the pending file read', () => {
   expect(
     source.match(/if \(!selected \|\| loading \|\| fileReader\.isPending\(\)\) return;/g)?.length,
   ).toBe(2);
-  expect(source).toMatch(/readOnly=\{busy\}/);
+  expect(source).toMatch(/readOnly=\{busy \|\| staleEditor\}/);
+  expect(source.match(/if \(staleEditor\) return;/g)?.length).toBe(2);
+  expect(source).toMatch(/openedRevision !== commitSha/);
 });

@@ -75,3 +75,31 @@ test('ESLint priority cannot cross block boundaries or authorize unrelated paths
   assert.deepEqual(workflowLogSourcePaths(log,lintInventory),passing);
   assert.deepEqual(workflowLogSourcePaths(lintHeader+'\n'+lintError,[]),[]);
 });
+
+
+test('raw Actions error file annotation survives the twelve-path cap',()=>{
+  const log = [...passing.map(path=>stamp+'PASS '+path),
+    stamp+'::error title=Compiler failure,file='+admin+',line=12,col=7::Compilation failed'].join('\n');
+  assert.equal(workflowLogSourcePaths(log,inventory)[0],admin);
+  assert.equal(workflowLogSourcePaths(log,inventory).length,12);
+});
+
+test('bounded workflow evidence prioritizes an absolute Actions error annotation file',()=>{
+  const log = [stamp+'previous paths '+passing.join(' '),
+    stamp+'::error line=12,file=/home/runner/work/Elevate-lms/Elevate-lms/'+admin+'::Compilation failed',
+    stamp+'##[error]Process completed with exit code 1.'].join('\n');
+  assert.equal(workflowLogSourcePaths(failedWorkflowLogExcerpt(log),inventory)[0],admin);
+});
+
+test('only complete, unique error file properties receive priority',()=>{
+  const log = [...passing.map(path=>stamp+'PASS '+path),
+    '::warning file='+admin+'::Warning',
+    '::error title=No file::file='+admin,
+    '::error file=/tmp/'+admin+'::Foreign root',
+    '::error file=../'+admin+'::Traversal',
+    '::error file=prefix('+admin+')::Not an exact filename',
+    '::error file='+admin+',file='+shared+'::Ambiguous file',
+    '::error file=lib/missing.ts::Absent blob'].join('\n');
+  assert.deepEqual(workflowLogSourcePaths(log,inventory),passing);
+  assert.deepEqual(workflowLogSourcePaths('::error file='+admin+'::Error',[]),[]);
+});

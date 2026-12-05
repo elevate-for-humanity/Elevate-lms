@@ -24,7 +24,7 @@ interface AgentRow {
   slug: string;
   name: string;
   description: string | null;
-  status: string;
+  activity: 'busy' | 'idle' | null;
   capabilities: unknown;
 }
 
@@ -393,7 +393,7 @@ export default function CommandCenterPanel() {
               <div key={agent.id} className="rounded border border-[#2d2d2d] p-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-medium text-white">{agent.name}</span>
-                  <span className="text-[10px] text-[#4ec9b0]">{agent.status}</span>
+                  <span className="text-[10px] text-[#4ec9b0]">{agent.activity ?? 'Unknown'}</span>
                 </div>
                 <p className="mt-1 line-clamp-2 text-[10px] text-[#858585]">{agent.description}</p>
               </div>

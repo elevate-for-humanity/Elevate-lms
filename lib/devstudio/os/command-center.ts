@@ -30,23 +30,41 @@ export async function resolveStudioAgentActivityScope(
   return tenantId ? { kind: 'tenant', tenantId } : { kind: 'actor', actorId: authority.id };
 }
 
-/** Count parent agent rows, not child tasks; never use the cached agent status. */
-export async function countActiveStudioAgents(
-  db: SupabaseClient,
-  scope: AgentActivityScope,
-): Promise<number> {
+function activeStudioAgentQuery(db: SupabaseClient, scope: AgentActivityScope, head: boolean) {
   let query = db.from('ai_agents')
-    .select('id, active_tasks:ai_tasks!ai_tasks_agent_id_fkey!inner(id)', { count: 'exact', head: true })
+    .select('id, active_tasks:ai_tasks!ai_tasks_agent_id_fkey!inner(id)', { count: 'exact', head })
     .in('active_tasks.status', ['planning', 'running']);
   if (scope.kind === 'tenant') query = query.eq('active_tasks.tenant_id', scope.tenantId);
   if (scope.kind === 'actor') {
     query = query.is('active_tasks.tenant_id', null).eq('active_tasks.user_id', scope.actorId);
   }
-  const { count, error } = await query;
+  return query;
+}
+
+/** Count parent agent rows, not child tasks; never use the cached agent status. */
+export async function countActiveStudioAgents(
+  db: SupabaseClient,
+  scope: AgentActivityScope,
+): Promise<number> {
+  const { count, error } = await activeStudioAgentQuery(db, scope, true);
   if (error || count === null || !Number.isSafeInteger(count) || count < 0) {
     throw Error('STUDIO_AGENT_ACTIVITY_UNVERIFIED');
   }
   return count;
+}
+
+/** Do not expose the embedded task or let a truncated result mark agents idle. */
+export async function loadActiveStudioAgentIds(
+  db: SupabaseClient,
+  scope: AgentActivityScope,
+): Promise<Set<string> | null> {
+  const { data, count, error } = await activeStudioAgentQuery(db, scope, false)
+    .limit(1, { referencedTable: 'active_tasks' });
+  if (error || !data || data.length !== count || data.some((row) => typeof row.id !== 'string' || !row.id)) {
+    return null;
+  }
+  const ids = new Set<string>(data.map((row) => row.id));
+  return ids.size === count ? ids : null;
 }
 
 export async function buildCommandCenterSnapshot(

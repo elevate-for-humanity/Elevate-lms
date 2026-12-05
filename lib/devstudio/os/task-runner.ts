@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isOpenHandsManagedTask } from '@/lib/devstudio/openhands/studio-timeout-policy.mjs';
 import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
+import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
 import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
 import type { CreateTaskInput, TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
@@ -202,6 +203,7 @@ export async function createAiTask(
       p_steps: plan,
     });
     if (bindError || !original) throw new Error(bindError?.message ?? 'Original task binding failed');
+    await ensureOriginalStudioTaskAudit(db, original);
     // The caller persists the original ID and validates dispatch readiness.
     return original;
   }
@@ -507,7 +509,10 @@ export async function runTaskExecution(
     }
 
     if (!result.ok) {
-      if (hasOwnedDispatch) {
+      // Only an explicit pre-dispatch rejection proves that no external
+      // provider could have accepted this attempt. Keep ambiguous outcomes
+      // under the original receipt fence, even for an HTTP 4xx/5xx result.
+      if (hasOwnedDispatch && result.dispatchDisposition !== 'rejected_before_dispatch') {
         await holdUnknownReceipt();
         return;
       }
@@ -540,9 +545,6 @@ export async function runTaskExecution(
           completed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         });
-      // A failed task is task state, not agent health. Return the worker to
-      // idle so future repair work can still be assigned.
-
       await appendTaskLog(
         db,
         taskId,

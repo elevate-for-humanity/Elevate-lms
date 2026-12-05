@@ -207,7 +207,8 @@ export function evaluateExecution(input: EvaluationInput): EvaluationResult {
   }
   if ((input.executionReceipt && (input.executionReceipt.executed === false ||
       ['advisory', 'failed', 'blocked', 'canceled', 'cancelled'].includes(executionStatus))) ||
-      (input.requiresWrite && (input.toolClassification !== 'write' || input.executionReceipt?.executed !== true))) {
+      (input.requiresWrite && (input.toolClassification !== 'write' || input.executionReceipt?.executed !== true ||
+        executionStatus !== 'completed'))) {
     return {
       status: 'FAIL_BLOCKING',
       reasons: [input.requiresWrite

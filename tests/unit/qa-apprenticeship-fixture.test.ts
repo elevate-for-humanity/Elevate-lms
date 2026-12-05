@@ -30,6 +30,7 @@ function fixtureHarness(runId = '12345-2-4') {
       revision_date: '2026-01-01', is_active: true,
     }],
     program_courses: [{ program_id: programId, course_id: 'qa-barber-course', is_required: true, order_index: 1 }],
+    courses: [{ id: 'qa-barber-course', program_id: programId, is_active: true, status: 'published', course_lessons: [{ id: 'qa-barber-lesson', is_published: true }] }],
   };
   const users: Row[] = [];
   const files = new Map<string, string>();
@@ -38,10 +39,14 @@ function fixtureHarness(runId = '12345-2-4') {
     from(table: string) {
       tables[table] ??= [];
       const predicates: ((row: Row) => boolean)[] = [];
-      let mode = 'select', payload: Row | undefined, maximum = Infinity, single = false;
+      let mode = 'select', payload: Row | undefined, maximum = Infinity, offset = 0, single = false;
       const query: any = {
         select: () => query,
-        eq: (key: string, value: unknown) => { predicates.push(row => row[key] === value); return query; },
+        eq: (key: string, value: unknown) => {
+          const [relation, field] = key.split('.');
+          predicates.push(row => field ? (row[relation] ?? []).some((child: Row) => child[field] === value) : row[key] === value);
+          return query;
+        },
         like: (key: string, pattern: string) => {
           const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
           predicates.push(row => new RegExp(`^${escaped}$`).test(String(row[key] || ''))); return query;
@@ -58,7 +63,11 @@ function fixtureHarness(runId = '12345-2-4') {
           return query;
         },
         order: () => query,
-        limit: (value: number) => { maximum = value; return query; },
+        limit: (value: number, options?: { referencedTable?: string }) => {
+          if (!options?.referencedTable) maximum = value;
+          return query;
+        },
+        range: (start: number, end: number) => { offset = start; maximum = end - start + 1; return query; },
         insert: (row: Row) => { mode = 'insert'; payload = row; return query; },
         upsert: (row: Row) => { mode = 'upsert'; payload = row; return query; },
         delete: () => { mode = 'delete'; return query; },
@@ -77,7 +86,7 @@ function fixtureHarness(runId = '12345-2-4') {
               tables[table] = tables[table].filter(row => !rows.includes(row));
               writes.push(`delete:${table}`);
             }
-            rows = rows.slice(0, maximum);
+            rows = rows.slice(offset, offset + maximum);
             return Promise.resolve({ data: single ? rows[0] ?? null : rows, error: null }).then(resolve, reject);
           } catch (error) { return Promise.reject(error).then(resolve, reject); }
         },
@@ -188,6 +197,21 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
       { access_status: null }, { payment_status: 'qa_test' }, { self_pay_application_verified_at: null },
       { payment_reference: null }, { revoked_at: new Date().toISOString() },
     ]) expect(isApprovedPaidEnrollment({ ...enrollment, ...invalid })).toBe(false);
+  });
+
+  it('models learner course pagination and published lesson joins without limiting parent rows', async () => {
+    const { db, tables } = fixtureHarness();
+    tables.program_courses.push({ program_id: programId, course_id: 'another-course' });
+    tables.courses.push(
+      { id: 'another-course', is_active: true, status: 'published', course_lessons: [{ id: 'another-lesson', is_published: true }] },
+      { id: 'draft-only-course', is_active: true, status: 'published', course_lessons: [{ id: 'draft-lesson', is_published: false }] },
+    );
+    const page = await db.from('program_courses').select('course_id').range(1, 1);
+    expect(page.data.map((row: Row) => row.course_id)).toEqual(['another-course']);
+    const available = await db.from('courses').select('id,course_lessons!inner(id)')
+      .eq('is_active', true).eq('status', 'published').eq('course_lessons.is_published', true)
+      .limit(1, { referencedTable: 'course_lessons' });
+    expect(available.data.map((row: Row) => row.id)).toEqual(['qa-barber-course', 'another-course']);
   });
 
   it('resolves its actual placement, supervisor and active registered competencies through the runtime contract', async () => {

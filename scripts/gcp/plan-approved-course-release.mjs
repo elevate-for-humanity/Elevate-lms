@@ -84,7 +84,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   const plan=await planApprovedCourseRelease(process.env);
   appendFileSync(process.env.GITHUB_OUTPUT,`required=${plan.required}\napproved_sha=${plan.approvedSha}\n`);
   console.log(JSON.stringify(plan));
- }catch(error){console.error(/^COURSE_[A-Z0-9_]+$/.test(error?.message)?error.message:'COURSE_PLAN_VERIFICATION_FAILED');process.exitCode=1;}
  }catch(error){
   // PARIS RECOVERY 2026-12-05: the previous catch printed only the generic
   // COURSE_PLAN_VERIFICATION_FAILED for every non-COURSE failure, which hid the

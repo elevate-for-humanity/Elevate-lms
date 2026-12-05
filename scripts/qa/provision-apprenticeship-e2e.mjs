@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
+import { attestApprenticeshipCleanupOwner } from './exact-apprenticeship-cleanup-owner.mjs';
 import { assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert } from './qa-host-shop-alert-cleanup.mjs';
 
 const action = process.argv[2] || 'provision';
@@ -400,16 +401,13 @@ async function cleanup() {
     throw new Error('QA cleanup state missing: reconcile run-scoped fixtures before certifying teardown');
   }
 
-  if (!state.runId || state.marker !== `qa-e2e-${state.runId}`) {
-    throw new Error('QA cleanup state does not contain a valid exact-run marker');
-  }
-
+  const attestOwnership = () => attestApprenticeshipCleanupOwner({
+    state,
+    expectedRunId: process.env.QA_PORTAL_E2E_RUN_ID || process.env.GITHUB_RUN_ID,
+    getUser: (id) => db.auth.admin.getUserById(id),
+  });
+  await attestOwnership();
   const expectedEmail = (kind) => `${state.marker}-${kind}@qa.invalid`;
-  for (const kind of ['host', 'apprentice', 'approver']) {
-    if (state[kind] && (!state[kind].id || state[kind].email !== expectedEmail(kind))) {
-      throw new Error(`QA cleanup rejected unexpected ${kind} identity`);
-    }
-  }
 
   const checked = async (promise, label) => {
     const { data, error } = await promise;
@@ -496,6 +494,9 @@ async function cleanup() {
       `load ${kind} profile`);
     if (profile && profile.email !== expectedEmail(kind)) throw new Error('QA cleanup rejected non-fixture profile');
   }
+
+  // Recheck liveness after dependency inspection and before the first delete.
+  await attestOwnership();
 
   // Derived rows created by database triggers on the active enrollment
   // insert. program_holder_students and course_enrollments reference the

@@ -519,7 +519,6 @@ export async function runTaskExecution(
       // provider could have accepted this attempt. Keep ambiguous outcomes
       // under the original receipt fence, even for an HTTP 4xx/5xx result.
       if (hasOwnedDispatch && result.dispatchDisposition !== 'rejected_before_dispatch') {
-      if (hasOwnedDispatch) {
         await holdUnknownReceipt();
         return;
       }

@@ -507,3 +507,54 @@ test('Alta Jennings Bookkeeping repair: preserves active enrollment, resolves st
 });
 
 
+
+// Mirror the production mapping shape without assuming a foreign key from
+// program_courses to courses. The learner page reads courses + course_lessons.
+function mappedProgramDb(mappings, courses, direct = null) {
+  return {
+    from(table) {
+      let rows = table === 'programs' ? [{ id: 'program' }]
+        : table === 'program_courses' ? mappings.map(course_id => ({ course_id }))
+        : courses;
+      const q = {
+        select: () => q, order: () => q, limit: () => q,
+        eq(field, value) {
+          if (table === 'courses') {
+            rows = rows.filter(row => field === 'course_lessons.is_published' ? row.hasLessons : row[field] === value);
+          }
+          return q;
+        },
+        in(field, ids) { rows = rows.filter(row => ids.includes(row[field])); return q; },
+        or() { rows = rows.filter(row => row.id === direct); return q; },
+        range: async (start, end) => ({ data: rows.slice(start, end + 1), error: null }),
+        maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
+        then: (resolve, reject) => Promise.resolve({ data: rows, error: null }).then(resolve, reject),
+      };
+      return q;
+    },
+  };
+}
+
+const publishedTarget = { id: 'published', status: 'published', is_active: true, hasLessons: true };
+const hiddenTargets = [
+  { ...publishedTarget, id: 'archived', status: 'archived', is_active: false },
+  { ...publishedTarget, id: 'draft', status: 'draft' },
+  { ...publishedTarget, id: 'empty', hasLessons: false },
+];
+for (const mappingOrder of [
+  ['missing', 'archived', 'draft', 'empty', 'published'],
+  ['published', 'missing', 'archived'],
+  [...Array.from({ length: 52 }, (_, index) => `missing-${index}`), 'published'],
+]) {
+  test(`learner links choose a published mapped course with lessons (first ${mappingOrder[0]})`, async () => {
+    const db = mappedProgramDb(mappingOrder, [...hiddenTargets, publishedTarget]);
+    assert.equal(await programResolver.resolveCourseIdFromDb(db, 'program', 'learner'), 'published');
+  });
+}
+test('learner fallback keeps an existing published direct course and avoids linking partner-only targets', async () => {
+  const direct = mappedProgramDb(['missing'], [publishedTarget], 'published');
+  assert.equal(await programResolver.resolveCourseIdFromDb(direct, 'program', 'learner'), 'published');
+  const partner = mappedProgramDb(['partner-only'], []);
+  assert.equal(await programResolver.resolveCourseIdFromDb(partner, 'program', 'learner'), null);
+  assert.equal(await programResolver.resolveCourseIdFromDb(partner, 'program'), 'partner-only');
+});

@@ -22,12 +22,14 @@ export async function resolveCourseEntryLinks(
 ): Promise<CourseEntryLinks> {
   const courseHref = `/lms/courses/${courseId}`;
 
-  const { data: lessons } = await db
+  const { data: lessons, error: lessonError } = await db
     .from('course_lessons')
     .select('id, order_index')
     .eq('course_id', courseId)
+    .eq('is_published', true)
     .order('order_index', { ascending: true });
 
+  if (lessonError) throw lessonError;
   const published = lessons?.filter((row) => row.id) ?? [];
 
   const firstLesson = published[0] ?? null;

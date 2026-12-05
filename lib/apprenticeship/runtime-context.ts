@@ -119,6 +119,7 @@ export async function resolveApprenticeshipRuntimeContext(
   const courseId = enrollment.course_id || await resolveCourseIdFromDb(
     db,
     enrollment.program_id || programSlug,
+    'learner',
   );
 
   return {

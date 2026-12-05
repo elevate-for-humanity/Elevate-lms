@@ -46,7 +46,7 @@ export async function loadApprenticeshipDashboard(
   }
 
   const courseId =
-    (await resolveCourseIdFromDb(supabase, programSlug)) ||
+    (await resolveCourseIdFromDb(supabase, programSlug, 'learner')) ||
     (base.enrollment as any)?.course_id ||
     null;
   if (!courseId) {

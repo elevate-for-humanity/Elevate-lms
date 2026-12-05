@@ -96,7 +96,7 @@ export async function resolveLatestEnrollment({
     if (!data) return null;
     const resolved = normalizeProgramEnrollment(data);
     if (!resolved.courseId && resolved.programSlug) {
-      resolved.courseId = await resolveCourseIdFromDb(client, resolved.programSlug);
+      resolved.courseId = await resolveCourseIdFromDb(client, resolved.programSlug, 'learner');
     }
     return resolved;
   }
@@ -134,7 +134,7 @@ export async function resolveLatestEnrollment({
 
   // If courseId is missing but programSlug is present, attempt canonical course resolution
   if (finalEnrollment && !finalEnrollment.courseId && finalEnrollment.programSlug) {
-    finalEnrollment.courseId = await resolveCourseIdFromDb(client, finalEnrollment.programSlug);
+    finalEnrollment.courseId = await resolveCourseIdFromDb(client, finalEnrollment.programSlug, 'learner');
   }
 
   return finalEnrollment;

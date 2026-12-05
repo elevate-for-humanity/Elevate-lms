@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
-import { attestApprenticeshipCleanupOwner } from './exact-apprenticeship-cleanup-owner.mjs';
+import { attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId } from './exact-apprenticeship-cleanup-owner.mjs';
 import { assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert } from './qa-host-shop-alert-cleanup.mjs';
 
 const action = process.argv[2] || 'provision';
@@ -51,7 +51,7 @@ const isProductionDisposable = qaHostname === 'cuxzzpsyufcewtmicszk.supabase.co'
 // GITHUB_RUN_ID is shared, so a shared marker would collide on the
 // disposable apprentice/host emails. The registered-apprenticeship workflow
 // does not set QA_PORTAL_E2E_RUN_ID and keeps the GITHUB_RUN_ID marker.
-const runId = String(process.env.QA_PORTAL_E2E_RUN_ID || process.env.GITHUB_RUN_ID || Date.now());
+const runId = requireApprenticeshipQaRunId(process.env);
 const marker = `qa-e2e-${runId}`;
 
 function password() {
@@ -403,7 +403,7 @@ async function cleanup() {
 
   const attestOwnership = () => attestApprenticeshipCleanupOwner({
     state,
-    expectedRunId: process.env.QA_PORTAL_E2E_RUN_ID || process.env.GITHUB_RUN_ID,
+    expectedRunId: runId,
     getUser: (id) => db.auth.admin.getUserById(id),
   });
   await attestOwnership();

@@ -812,17 +812,23 @@ export async function recoverStaleAiTasks(
     .order('started_at', { ascending: true })
     .limit(50);
   if (boundError) throw new Error(`Unable to load expired original dispatches: ${boundError.message}`);
-  let recovered = 0;
+  let closedCount = 0;
+  const expiryFailures: Error[] = [];
   for (const task of bound ?? []) {
     const fingerprint = task.tool_name === 'studio.engineering.execute' && task.user_id
       ? `studio-openhands:${task.user_id}:${engineeringRequestKey(task.user_id, `devstudio:${task.id}:${task.tool_name}`)}`
       : null;
-    const { data: recorded, error: recordError } = await db.rpc('note_original_studio_dispatch_expiry_v1', {
-      p_task_id: task.id, p_attempt: task.attempts, p_started_at: task.started_at,
-      p_execution_token: task.execution_token, p_cutoff: cutoff, p_owned_repair_fingerprint: fingerprint,
-    });
-    if (recordError) throw recordError;
-    if (recorded) recovered += 1;
+    try {
+      const { error: recordError } = await db.rpc('note_original_studio_dispatch_expiry_v1', {
+        p_task_id: task.id, p_attempt: task.attempts, p_started_at: task.started_at,
+        p_execution_token: task.execution_token, p_cutoff: cutoff, p_owned_repair_fingerprint: fingerprint,
+      });
+      if (recordError) throw recordError;
+    } catch {
+      // Leave the bound row untouched on error. One bad receipt must not
+      // prevent the remaining owned dispatches or ordinary closures.
+      expiryFailures.push(new Error(`Could not record dispatch expiry for task ${task.id}`));
+    }
   }
   const notBound = 'tool_input->>__studioBoundBeforeDispatch.is.null,tool_input->>__studioBoundBeforeDispatch.neq.true';
   const { data: stale, error } = await db
@@ -874,7 +880,10 @@ export async function recoverStaleAiTasks(
       task.tenant_id,
       task.user_id,
     );
-    recovered += 1;
+    closedCount += 1;
   }
-  return recovered;
+  if (expiryFailures.length) {
+    throw new AggregateError(expiryFailures, `Dispatch expiry recording failed for ${expiryFailures.length} task(s); ${closedCount} ordinary task(s) closed`);
+  }
+  return closedCount;
 }

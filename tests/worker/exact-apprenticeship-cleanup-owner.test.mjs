@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attestApprenticeshipCleanupOwner } from '../../scripts/qa/exact-apprenticeship-cleanup-owner.mjs';
+import { attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId } from '../../scripts/qa/exact-apprenticeship-cleanup-owner.mjs';
 
 function fixture() {
   const run = '100-2-4';
@@ -48,4 +48,11 @@ test('rejects incomplete receipts with unanchored resources', async () => {
     state: { ...state, apprentice: null, enrollmentId: 'fixture-enrollment' },
     expectedRunId: run, getUser: async () => assert.fail('receipt has no owner'),
   }), /missing its resource owner/);
+});
+
+test('requires an explicit reusable execution identity before local provisioning', () => {
+  assert.throws(() => requireApprenticeshipQaRunId({}), /same unique run ID/);
+  assert.throws(() => requireApprenticeshipQaRunId({ QA_PORTAL_E2E_RUN_ID: '../other' }), /same unique run ID/);
+  assert.equal(requireApprenticeshipQaRunId({ QA_PORTAL_E2E_RUN_ID: '100-2-4', GITHUB_RUN_ID: '100' }), '100-2-4');
+  assert.equal(requireApprenticeshipQaRunId({ GITHUB_RUN_ID: '100' }), '100');
 });

@@ -1,7 +1,15 @@
 const roles = Object.freeze({ host: 'host_shop', apprentice: 'apprentice', approver: 'admin' });
 
+const validRunId = (id) => typeof id === 'string' && /^[0-9]+(?:-[a-z0-9]+)*$/.test(id);
+
+export function requireApprenticeshipQaRunId(env) {
+  const id = env.QA_PORTAL_E2E_RUN_ID || env.GITHUB_RUN_ID;
+  if (!validRunId(id)) throw new Error('Set QA_PORTAL_E2E_RUN_ID to the same unique run ID for provision and cleanup');
+  return id;
+}
+
 export async function attestApprenticeshipCleanupOwner({ state, expectedRunId, getUser }) {
-  if (!expectedRunId || !/^[0-9]+(?:-[a-z0-9]+)*$/.test(expectedRunId)
+  if (!validRunId(expectedRunId)
       || state?.runId !== expectedRunId || state.marker !== `qa-e2e-${expectedRunId}`) {
     throw new Error('QA cleanup receipt does not match this exact execution');
   }

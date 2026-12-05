@@ -134,7 +134,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({
         ok: true,
         status: 'approved',
-        setupPending: paypal.status !== 'active',
+        setupPending: paypal.status !== 'active' && paypal.status !== 'manual_invoice',
         approvalUrl: paypal.approvalUrl,
       });
     } catch {

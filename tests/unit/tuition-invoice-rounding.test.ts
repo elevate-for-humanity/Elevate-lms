@@ -74,3 +74,29 @@ it('issues exactly $4,380 over 29 weekly invoices, capping the final invoice and
     vi.useRealTimers();
   }
 });
+
+it('uses the documented final amount on the due payer-initiated invoice after regular collections end', async () => {
+  vi.stubEnv('CRON_SECRET', 'test-cron');
+  state.row = {
+    id: 'final-invoice-schedule',
+    status: 'active',
+    collection_mode: 'manual_invoice',
+    next_invoice_date: '2026-01-05',
+    cadence: 'weekly',
+    amount_cents: 8423,
+    remaining_invoices: 1,
+    fulfillment_type: 'tuition_payment',
+    fulfillment_payload: { final_installment_cents: 8427, remaining_tuition_cents: 438000 },
+  };
+  const request = () => new NextRequest('https://example.test/cron', {
+    method: 'POST', headers: { authorization: 'Bearer test-cron' },
+  });
+  expect((await POST(request())).status).toBe(200);
+  expect((await POST(request())).status).toBe(200);
+  expect(state.invoice).toHaveBeenCalledTimes(1);
+  expect(state.invoice.mock.calls[0][0]).toMatchObject({
+    billingScheduleId: 'final-invoice-schedule',
+    lines: [{ unitAmountCents: 8427 }],
+  });
+  expect(state.row.status).toBe('completed');
+});

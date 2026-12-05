@@ -1,4 +1,5 @@
 import { hasVerifiedRecurringRelease } from '../recurring-release';
+import { recurringCycleCount, separateFinalInvoice } from '../tuition-final-installment';
 import 'server-only';
 
 import { createHash } from 'node:crypto';
@@ -18,6 +19,8 @@ type Schedule = {
   cadence: BillingCadence;
   next_invoice_date: string;
   remaining_invoices?: number | null;
+  fulfillment_type?: string | null;
+  fulfillment_payload?: { final_installment_cents?: unknown } | null;
   provider_product_id?: string | null;
   provider_plan_id?: string | null;
   provider_subscription_id?: string | null;
@@ -61,6 +64,21 @@ export async function provisionPayPalSubscription(db: Database, schedule: Schedu
     };
   }
 
+  // A pending approval link is a payer-owned agreement. Keep its existing terms.
+  if (schedule.provider_subscription_id) {
+    return { subscriptionId: schedule.provider_subscription_id, approvalUrl: schedule.provider_approval_url || null, status: 'approval_pending' };
+  }
+
+  const finalInvoice = separateFinalInvoice(schedule);
+  if (finalInvoice !== null && schedule.remaining_invoices === 1) {
+    const saved = await db.from('billing_schedules')
+      .update({ collection_mode: 'manual_invoice', status: 'active', updated_at: new Date().toISOString() })
+      .eq('id', schedule.id).eq('collection_mode', 'automatic').eq('status', 'paused')
+      .eq('remaining_invoices', 1).is('provider_subscription_id', null).select('id').maybeSingle();
+    if (saved.error || !saved.data) throw new Error('The final invoice schedule changed. Refresh before retrying.');
+    return { subscriptionId: null, approvalUrl: null, status: 'manual_invoice' };
+  }
+  const cycles = recurringCycleCount(schedule);
   let productId = schedule.provider_product_id || null;
   if (!productId) {
     const product = await payPalRequest<{ id: string }>(
@@ -85,6 +103,17 @@ export async function provisionPayPalSubscription(db: Database, schedule: Schedu
   }
 
   let planId = schedule.provider_plan_id || null;
+  if (planId && finalInvoice !== null) {
+    const plan = await payPalRequest<{ billing_cycles?: Array<{ tenure_type: string; total_cycles: number; pricing_scheme?: { fixed_price?: { value: string; currency_code: string } } }> }>(
+      `/v1/billing/plans/${encodeURIComponent(planId)}`, { method: 'GET' },
+    );
+    const [cycle] = plan.billing_cycles || [];
+    const price = cycle?.pricing_scheme?.fixed_price;
+    if (plan.billing_cycles?.length !== 1 || cycle.tenure_type !== 'REGULAR' || cycle.total_cycles !== cycles ||
+        price?.currency_code !== 'USD' || Number(price.value) !== schedule.amount_cents / 100) {
+      throw new Error('The saved PayPal plan does not match the remaining installments. Review it before requesting payer approval.');
+    }
+  }
   if (!planId) {
     const plan = await payPalRequest<{ id: string }>(
       '/v1/billing/plans',
@@ -99,7 +128,7 @@ export async function provisionPayPalSubscription(db: Database, schedule: Schedu
               frequency: billingFrequency(schedule.cadence),
               tenure_type: 'REGULAR',
               sequence: 1,
-              total_cycles: schedule.remaining_invoices || 0,
+              total_cycles: cycles,
               pricing_scheme: {
                 fixed_price: {
                   value: (Number(schedule.amount_cents) / 100).toFixed(2),
@@ -114,7 +143,7 @@ export async function provisionPayPalSubscription(db: Database, schedule: Schedu
           },
         }),
       },
-      requestId('billing-plan', schedule.id),
+      finalInvoice === null ? requestId('billing-plan', schedule.id) : requestId('billing-plan', schedule.id, String(cycles), String(schedule.amount_cents), 'manual-final'),
     );
     planId = plan.id;
     const saved = await db

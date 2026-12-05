@@ -1,5 +1,6 @@
 import { hasVerifiedRecurringRelease } from './recurring-release';
 import { getPayPalSubscription, listPayPalSubscriptionTransactions } from './providers/paypal-subscriptions';
+import { expiredTuitionSchedule, separateFinalInvoice } from './tuition-final-installment';
 import 'server-only';
 
 import {
@@ -58,17 +59,21 @@ export async function syncPayPalSubscriptionState(
 
   const canActivate = providerStatus === 'active' && await hasVerifiedRecurringRelease(db, scheduleResult.data);
   const terminal = ['canceled', 'expired'].includes(providerStatus);
+  const finalState = providerStatus === 'expired'
+    ? expiredTuitionSchedule(scheduleResult.data, scheduleResult.data.remaining_invoices) : null;
   const update = await db
     .from('billing_schedules')
     .update({
       provider_status: providerStatus,
       status: canActivate ? 'active' : terminal ? 'canceled' : 'paused',
+      ...finalState,
       activated_at: canActivate ? new Date().toISOString() : null,
       last_provider_sync_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    .eq('id', scheduleResult.data.id);
-  if (update.error) throw new Error(update.error.message);
+    .eq('id', scheduleResult.data.id).eq('updated_at', scheduleResult.data.updated_at)
+    .select('id').maybeSingle();
+  if (update.error || !update.data) throw new Error(update.error?.message || 'Billing schedule changed during provider reconciliation. Retry the event.');
   return { scheduleId: scheduleResult.data.id, status: providerStatus, activated: canActivate };
 }
 
@@ -91,6 +96,19 @@ export async function syncPayPalPaymentToQuickBooks(
     .maybeSingle();
   if (existing.error) throw new Error(existing.error.message);
   if (existing.data?.status === 'paid' && existing.data.billing_schedule_id) {
+    // A receipt can be durable before a racing expiry event advances the schedule.
+    // Recover that transition without charging or creating an invoice on the retry.
+    const prior = await db.from('billing_schedules').select('*')
+      .eq('id', existing.data.billing_schedule_id).maybeSingle();
+    if (prior.error) throw new Error(prior.error.message);
+    if (prior.data?.provider_subscription_id === payment.subscriptionId &&
+        !['completed', 'canceled'].includes(prior.data.status) &&
+        separateFinalInvoice(prior.data) !== null) {
+      const week = billingWeekStart(new Date(payment.paidAt));
+      if (!scheduleAdvancedPastWeek(prior.data.next_invoice_date, week)) {
+        await advanceScheduleAfterPayment(db, prior.data, week);
+      }
+    }
     return { scheduleId: existing.data.billing_schedule_id, alreadyProcessed: true };
   }
 
@@ -188,6 +206,7 @@ export async function syncPayPalPaymentToQuickBooks(
     .update({
       remaining_invoices: remaining,
       status: completed ? 'completed' : 'active',
+      ...(schedule.provider_status === 'expired' ? expiredTuitionSchedule(schedule, remaining) : null),
       next_invoice_date: completed
         ? schedule.next_invoice_date
         : nextInvoiceDate(schedule.next_invoice_date, schedule.cadence as BillingCadence),
@@ -335,6 +354,7 @@ async function advanceScheduleAfterPayment(
     .update({
       remaining_invoices: remaining,
       status: completed ? 'completed' : 'active',
+      ...(schedule.provider_status === 'expired' ? expiredTuitionSchedule(schedule, remaining) : null),
       next_invoice_date: completed
         ? schedule.next_invoice_date
         : nextWeeklyInvoiceDateAfter(schedule.next_invoice_date, weekStart),

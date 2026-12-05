@@ -1,3 +1,5 @@
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {planApprovedCourseRelease} from './plan-approved-course-release.mjs';
@@ -59,4 +61,16 @@ test('distinguishes provider permission, malformed job response, registry failur
    return true;
   });
  }
+});
+
+test('workflow command reports only the approved-SHA error on rejection',()=>{
+ const cli=fileURLToPath(new URL('./plan-approved-course-release.mjs',import.meta.url));
+ const {status,stdout,stderr,error}=spawnSync(process.execPath,[cli],{
+  env:{...process.env,GITHUB_SHA:approved,REQUESTED_SHA:baseline,GOOGLE_RELEASE_HOLD:'false'},
+  encoding:'utf8',
+ });
+ assert.ifError(error);
+ assert.equal(status,1);
+ assert.equal(stdout,'');
+ assert.equal(stderr.trim(),'COURSE_PLAN_APPROVED_SHA_REQUIRED');
 });

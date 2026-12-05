@@ -2,7 +2,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isOpenHandsManagedTask } from '@/lib/devstudio/openhands/studio-timeout-policy.mjs';
 import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
-import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
 import type { CreateTaskInput, TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
@@ -87,6 +86,18 @@ async function appendTaskLog(
   });
 }
 
+async function setAgentStatus(
+  db: SupabaseClient,
+  agentId: string | null,
+  status: 'idle' | 'busy' | 'offline' | 'error',
+) {
+  if (!agentId) return;
+  await db
+    .from('ai_agents')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', agentId);
+}
+
 async function createPendingApproval(
   db: SupabaseClient,
   taskId: string,
@@ -161,7 +172,9 @@ export async function createAiTask(
 
   const runtimeAgent = runtimeAgentForDevAgent(agent?.slug, agent?.role);
   const plan = buildPlan(command);
-  const taskInput = {
+  const { data: task, error } = await db
+    .from('ai_tasks')
+    .insert({
       title: input.title,
       description: input.description ?? null,
       command,
@@ -195,17 +208,9 @@ export async function createAiTask(
         ? { ...plannedTool.input, __executionMode: executionMode }
         : { __executionMode: executionMode },
       started_at: executionMode === 'automatic' && !needsApproval ? new Date().toISOString() : null,
-    };
-  if (input.studioRunId && input.studioRunStepId && executionMode === 'automatic') {
-    const { data: original, error: bindError } = await db.rpc('bind_original_studio_task_v1', {
-      p_task: { ...taskInput, tool_input: { ...taskInput.tool_input, __studioBoundBeforeDispatch: true } },
-      p_steps: plan,
-    });
-    if (bindError || !original) throw new Error(bindError?.message ?? 'Original task binding failed');
-    // The caller persists the original ID and validates dispatch readiness.
-    return original;
-  }
-  const { data: task, error } = await db.from('ai_tasks').insert(taskInput).select('*').single();
+    })
+    .select('*')
+    .single();
 
   if (error || !task) {
     throw new Error(error?.message ?? 'Failed to create task');
@@ -287,56 +292,12 @@ export async function runTaskExecution(
   actorId: string,
   runtime: TaskExecutionRuntimeContext = { actorRoles: [] },
 ): Promise<void> {
-  const { data: task, error: lookupError } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
-  if (lookupError) throw lookupError;
+  const { data: task } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
   if (!task) throw new Error('Task not found');
 
   if (task.status === 'awaiting_approval') {
     throw new Error('Task is awaiting approval');
   }
-
-  const attempts = Number(task.attempts ?? 0);
-  const isRetry = runtime.expectedRetryAttempt !== undefined;
-  const retryTool = isRetry && task.tool_name ? getAITool(String(task.tool_name)) : null;
-  if (isRetry
-    ? task.status !== 'failed' || attempts !== runtime.expectedRetryAttempt || retryTool?.idempotent !== true
-    : task.status !== 'planning') return;
-
-  const startedAt = new Date().toISOString();
-  const executionToken = crypto.randomUUID();
-  const claim = db.from('ai_tasks').update({
-    status: 'running',
-    started_at: startedAt,
-    completed_at: null,
-    updated_at: startedAt,
-    attempts: attempts + 1,
-    execution_token: executionToken,
-    dispatch_recovery: null,
-    dispatch_recovery_checked_at: null,
-  }).eq('id', taskId).eq('status', task.status);
-  const { data: claimed, error: claimError } = await (
-    task.attempts == null ? claim.is('attempts', null) : claim.eq('attempts', task.attempts)
-  ).select('id').maybeSingle();
-  if (claimError) throw claimError;
-  if (!claimed) return;
-
-  const activeAttempt = attempts + 1;
-  const writeTask = async (patch: Record<string, unknown>) => {
-    const { data, error } = await db.from('ai_tasks').update(patch)
-      .eq('id', taskId).eq('status', 'running').eq('attempts', activeAttempt)
-      .eq('started_at', startedAt).eq('execution_token', executionToken).select('id').maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('STUDIO_DISPATCH_FENCE_LOST');
-  };
-  const writeStep = async (stepId: string, patch: Record<string, unknown>) => {
-    const { data, error } = await db.rpc('write_studio_attempt_step_v1', {
-      p_task_id: taskId, p_step_id: stepId, p_attempt: activeAttempt,
-      p_started_at: startedAt, p_execution_token: executionToken, p_patch: patch,
-    });
-    if (error) throw error;
-    if (data !== true) throw new Error('STUDIO_DISPATCH_FENCE_LOST');
-  };
-
 
   const { data: agentRecord } = task.agent_id
     ? await db
@@ -355,9 +316,17 @@ export async function runTaskExecution(
     'https://admin.elevateforhumanity.org';
   const appOrigin = runtime.appOrigin ?? process.env.NEXT_PUBLIC_APP_URL ?? adminOrigin;
 
-  // The execution lease lives on ai_tasks, not the cached agent status. A
-  // worker ending or losing its lease cannot infer that another run is idle.
-  // The existing workload sweep reconciles persistent agent status.
+  await setAgentStatus(db, task.agent_id, 'busy');
+  await db
+    .from('ai_tasks')
+    .update({
+      status: 'running',
+      started_at: new Date().toISOString(),
+      completed_at: null,
+      updated_at: new Date().toISOString(),
+      attempts: Number(task.attempts ?? 0) + 1,
+    })
+    .eq('id', taskId);
 
   const { data: steps } = await db
     .from('ai_task_steps')
@@ -380,21 +349,10 @@ export async function runTaskExecution(
     toolInput: task.tool_input ?? undefined,
   });
 
-  const hasOwnedDispatch = plannedTool?.name === 'studio.engineering.execute' &&
-    task.tool_input?.__studioBoundBeforeDispatch === true;
-  const holdUnknownReceipt = async () => {
-    // Never erase a matching receipt that the expiry observer linked while
-    // this request was waiting for the provider's original response.
-    const { error } = await db.from('ai_tasks').update({
-      dispatch_recovery: { state: 'awaiting_original_receipt', attempt: activeAttempt },
-    }).eq('id', taskId).eq('status', 'running').eq('attempts', activeAttempt)
-      .eq('started_at', startedAt).eq('execution_token', executionToken)
-      .is('dispatch_recovery', null).select('id').maybeSingle();
-    if (error) throw error;
-  };
-
   if (resolveStep) {
-    await writeStep(resolveStep.id, {
+    await db
+      .from('ai_task_steps')
+      .update({
         status: 'completed',
         started_at: new Date().toISOString(),
         completed_at: new Date().toISOString(),
@@ -404,7 +362,8 @@ export async function runTaskExecution(
         output_json: plannedTool
           ? { tool: plannedTool.name, input: plannedTool.input }
           : { mode: 'advisory' },
-      });
+      })
+      .eq('id', resolveStep.id);
     await appendTaskLog(
       db,
       taskId,
@@ -419,7 +378,10 @@ export async function runTaskExecution(
   }
 
   if (executeStep) {
-    await writeStep(executeStep.id, { status: 'running', started_at: new Date().toISOString() });
+    await db
+      .from('ai_task_steps')
+      .update({ status: 'running', started_at: new Date().toISOString() })
+      .eq('id', executeStep.id);
     await appendTaskLog(
       db,
       taskId,
@@ -460,7 +422,9 @@ export async function runTaskExecution(
         new Set([...(task.risk_tags ?? []), `tool:${result.tool ?? 'protected'}`]),
       );
       if (executeStep) {
-        await writeStep(executeStep.id, {
+        await db
+          .from('ai_task_steps')
+          .update({
             status: 'awaiting_approval',
             output: result.message,
             output_json: {
@@ -469,9 +433,12 @@ export async function runTaskExecution(
               tool: result.tool,
               required_confirmation: result.requiredConfirmation,
             },
-          });
+          })
+          .eq('id', executeStep.id);
       }
-      await writeTask({
+      await db
+        .from('ai_tasks')
+        .update({
           status: 'awaiting_approval',
           requires_approval: true,
           approval_status: 'pending',
@@ -481,7 +448,8 @@ export async function runTaskExecution(
           risk_tags: riskTags,
           tool_name: result.tool ?? task.tool_name,
           updated_at: new Date().toISOString(),
-        });
+        })
+        .eq('id', taskId);
       await createPendingApproval(
         db,
         taskId,
@@ -492,7 +460,7 @@ export async function runTaskExecution(
         riskTags,
         runtime.tenantId ?? task.tenant_id,
       );
-
+      await setAgentStatus(db, task.agent_id, 'idle');
       await appendTaskLog(
         db,
         taskId,
@@ -507,12 +475,10 @@ export async function runTaskExecution(
     }
 
     if (!result.ok) {
-      if (hasOwnedDispatch) {
-        await holdUnknownReceipt();
-        return;
-      }
       if (executeStep) {
-        await writeStep(executeStep.id, {
+        await db
+          .from('ai_task_steps')
+          .update({
             status: 'failed',
             completed_at: new Date().toISOString(),
             error_message: result.message,
@@ -523,11 +489,14 @@ export async function runTaskExecution(
               tool: result.tool ?? null,
               payload: result.payload ?? null,
             },
-          });
+          })
+          .eq('id', executeStep.id);
       }
       if (recordStep)
-        await writeStep(recordStep.id, { status: 'skipped' });
-      await writeTask({
+        await db.from('ai_task_steps').update({ status: 'skipped' }).eq('id', recordStep.id);
+      await db
+        .from('ai_tasks')
+        .update({
           status: 'failed',
           error_message: result.message,
           result_json: {
@@ -539,10 +508,11 @@ export async function runTaskExecution(
           },
           completed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        });
+        })
+        .eq('id', taskId);
       // A failed task is task state, not agent health. Return the worker to
       // idle so future repair work can still be assigned.
-
+      await setAgentStatus(db, task.agent_id, 'idle');
       await appendTaskLog(
         db,
         taskId,
@@ -558,7 +528,9 @@ export async function runTaskExecution(
 
     if (result.status === 'running') {
       if (executeStep) {
-        await writeStep(executeStep.id, {
+        await db
+          .from('ai_task_steps')
+          .update({
             status: 'running',
             output: result.message,
             output_json: {
@@ -569,9 +541,12 @@ export async function runTaskExecution(
               payload: result.payload ?? null,
               trace_id: result.traceId ?? null,
             },
-          });
+          })
+          .eq('id', executeStep.id);
       }
-      await writeTask({
+      await db
+        .from('ai_tasks')
+        .update({
           status: 'running',
           result_json: {
             ok: true,
@@ -584,8 +559,9 @@ export async function runTaskExecution(
           },
           tool_output: result.payload ?? null,
           updated_at: new Date().toISOString(),
-        });
-
+        })
+        .eq('id', taskId);
+      await setAgentStatus(db, task.agent_id, 'idle');
       await appendTaskLog(
         db,
         taskId,
@@ -600,7 +576,9 @@ export async function runTaskExecution(
     }
 
     if (executeStep) {
-      await writeStep(executeStep.id, {
+      await db
+        .from('ai_task_steps')
+        .update({
           status: 'completed',
           completed_at: new Date().toISOString(),
           output: result.message,
@@ -613,17 +591,21 @@ export async function runTaskExecution(
             payload: result.payload ?? null,
             trace_id: result.traceId ?? null,
           },
-        });
+        })
+        .eq('id', executeStep.id);
     }
 
     if (recordStep) {
-      await writeStep(recordStep.id, {
+      await db
+        .from('ai_task_steps')
+        .update({
           status: 'completed',
           started_at: new Date().toISOString(),
           completed_at: new Date().toISOString(),
           output: 'Verified task outcome persisted',
           output_json: { persisted: true, executed: result.executed, tool: result.tool ?? null },
-        });
+        })
+        .eq('id', recordStep.id);
     }
 
     const summary =
@@ -649,7 +631,9 @@ export async function runTaskExecution(
       updated_at: new Date().toISOString(),
     });
 
-    await writeTask({
+    await db
+      .from('ai_tasks')
+      .update({
         status: 'completed',
         completed_at: new Date().toISOString(),
         result: {
@@ -670,8 +654,10 @@ export async function runTaskExecution(
         tool_output: result.payload ?? null,
         approval_status: runtime.approvalGranted ? 'approved' : task.approval_status,
         updated_at: new Date().toISOString(),
-      });
+      })
+      .eq('id', taskId);
 
+    await setAgentStatus(db, task.agent_id, 'idle');
     await appendTaskLog(
       db,
       taskId,
@@ -698,18 +684,10 @@ export async function runTaskExecution(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (message === 'STUDIO_DISPATCH_FENCE_LOST') return;
     const capabilityBlocked =
       /PAID_INFERENCE_AUTHORIZATION_REQUIRED|API[_\s-]?(?:KEY|TOKEN).*(?:MISSING|NOT CONFIGURED|REQUIRED)|NO CREDENTIALS|CAPABILITY.*NOT CONNECTED/i.test(
         message,
       );
-    if (hasOwnedDispatch && !capabilityBlocked) {
-      try { await holdUnknownReceipt(); }
-      catch (holdError) {
-        if (!(holdError instanceof Error && holdError.message === 'STUDIO_DISPATCH_FENCE_LOST')) throw holdError;
-      }
-      return;
-    }
     // Keep the authorization gate intact, but present an actionable dashboard
     // message instead of leaking an internal provider error code.
     const displayMessage = /PAID_INFERENCE_AUTHORIZATION_REQUIRED/.test(message)
@@ -717,20 +695,26 @@ export async function runTaskExecution(
       : message;
     const terminalStatus = capabilityBlocked ? 'blocked' : 'failed';
     if (executeStep) {
-      await writeStep(executeStep.id, {
+      await db
+        .from('ai_task_steps')
+        .update({
           status: terminalStatus,
           completed_at: capabilityBlocked ? null : new Date().toISOString(),
           error_message: displayMessage,
           output: displayMessage,
-        });
+        })
+        .eq('id', executeStep.id);
     }
-    await writeTask({
+    await db
+      .from('ai_tasks')
+      .update({
         status: terminalStatus,
         error_message: displayMessage,
         completed_at: capabilityBlocked ? null : new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      });
-
+      })
+      .eq('id', taskId);
+    await setAgentStatus(db, task.agent_id, 'idle');
     await appendTaskLog(
       db,
       taskId,
@@ -755,6 +739,7 @@ export async function approveTask(
 ): Promise<void> {
   const { data: task } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
   if (!task) throw new Error('Task not found');
+  const isInteractive = task.tool_input?.__executionMode === 'interactive';
 
   // PARIS already has an accepted OpenHands conversation. Cloud's
   // waiting_for_confirmation is a provider-side decision on pending actions,
@@ -772,16 +757,43 @@ export async function approveTask(
     throw new Error('OPENHANDS_PROVIDER_CONFIRMATION_REQUIRED');
   }
 
-  const { data: mode, error } = await db.rpc('approve_studio_task_atomic_v1', {
-    p_task_id: taskId,
-    p_reviewer_id: reviewerId,
-  });
-  if (error) throw new Error(error.message);
-  if (mode !== 'queued' && mode !== 'planning') {
-    throw new Error('STUDIO_TASK_APPROVAL_NOT_PENDING');
-  }
+  await db
+    .from('ai_approvals')
+    .update({
+      status: 'approved',
+      approved_by: reviewerId,
+      decided_at: new Date().toISOString(),
+      reviewed_by: reviewerId,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq('task_id', taskId)
+    .eq('status', 'pending');
 
-  if (mode === 'planning') {
+  await db
+    .from('ai_task_steps')
+    .update({ status: 'pending' })
+    .eq('task_id', taskId)
+    .eq('status', 'awaiting_approval');
+
+  await db
+    .from('ai_tasks')
+    .update({
+      status: isInteractive ? 'queued' : 'planning',
+      requires_approval: false,
+      approval_status: 'approved',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', taskId);
+
+  await writeDevAuditLog(db, {
+    actorId: reviewerId,
+    action: 'task.approve',
+    resourceType: 'ai_tasks',
+    resourceId: taskId,
+    traceId: task.trace_id,
+  });
+
+  if (!isInteractive) {
     await runTaskExecution(db, taskId, reviewerId, { ...runtime, approvalGranted: true });
   } else {
     await appendTaskLog(
@@ -803,47 +815,25 @@ export async function recoverStaleAiTasks(
 ): Promise<number> {
   const boundedTimeout = Number.isFinite(timeoutMinutes) ? Math.max(30, timeoutMinutes) : 360;
   const cutoff = new Date(Date.now() - boundedTimeout * 60_000).toISOString();
-  const { data: bound, error: boundError } = await db.from('ai_tasks')
-    .select('id,attempts,started_at,execution_token,user_id,tool_name')
-    .eq('status', 'running')
-    .eq('tool_input->>__studioBoundBeforeDispatch', 'true')
-    .lt('started_at', cutoff)
-    .order('dispatch_recovery_checked_at', { ascending: true, nullsFirst: true })
-    .order('started_at', { ascending: true })
-    .limit(50);
-  if (boundError) throw new Error(`Unable to load expired original dispatches: ${boundError.message}`);
-  let recovered = 0;
-  for (const task of bound ?? []) {
-    const fingerprint = task.tool_name === 'studio.engineering.execute' && task.user_id
-      ? `studio-openhands:${task.user_id}:${engineeringRequestKey(task.user_id, `devstudio:${task.id}:${task.tool_name}`)}`
-      : null;
-    const { data: recorded, error: recordError } = await db.rpc('note_original_studio_dispatch_expiry_v1', {
-      p_task_id: task.id, p_attempt: task.attempts, p_started_at: task.started_at,
-      p_execution_token: task.execution_token, p_cutoff: cutoff, p_owned_repair_fingerprint: fingerprint,
-    });
-    if (recordError) throw recordError;
-    if (recorded) recovered += 1;
-  }
-  const notBound = 'tool_input->>__studioBoundBeforeDispatch.is.null,tool_input->>__studioBoundBeforeDispatch.neq.true';
   const { data: stale, error } = await db
     .from('ai_tasks')
     .select(
-      'id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message,tenant_id,user_id,started_at,created_at,attempts,execution_token',
+      'id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message,tenant_id,user_id,started_at,created_at',
     )
     .eq('status', 'running')
-    .or(notBound)
     .or('tool_name.is.null,tool_name.neq.openhands.execute')
     .or(`started_at.lt.${cutoff},and(started_at.is.null,created_at.lt.${cutoff})`)
     .limit(50);
   if (error) throw new Error(`Unable to load stale Studio tasks: ${error.message}`);
 
+  let recovered = 0;
   for (const task of stale ?? []) {
     // OpenHands has its own provider-aware reconciler. Age alone is not a
     // terminal signal when paid execution or human confirmation is pending.
     // Do not let generic Studio recovery destroy the original provider receipt.
     if (isOpenHandsManagedTask(task)) continue;
     const timeoutMessage = `Studio task exceeded the ${boundedTimeout}-minute runtime limit and was closed instead of remaining stuck.`;
-    const close = db
+    const { data: closed, error: closeError } = await db
       .from('ai_tasks')
       .update({
         status: 'failed',
@@ -853,12 +843,8 @@ export async function recoverStaleAiTasks(
       })
       .eq('id', task.id)
       .eq('status', 'running')
-      .or(notBound)
-      .or('tool_name.is.null,tool_name.neq.openhands.execute');
-    const atSameStart = task.started_at == null ? close.is('started_at', null) : close.eq('started_at', task.started_at);
-    const atSameAttempt = task.attempts == null ? atSameStart.is('attempts', null) : atSameStart.eq('attempts', task.attempts);
-    const sameToken = task.execution_token == null ? atSameAttempt.is('execution_token', null) : atSameAttempt.eq('execution_token', task.execution_token);
-    const { data: closed, error: closeError } = await sameToken.select(
+      .or('tool_name.is.null,tool_name.neq.openhands.execute')
+      .select(
         'id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message',
       )
       .maybeSingle();
@@ -878,3 +864,4 @@ export async function recoverStaleAiTasks(
   }
   return recovered;
 }
+

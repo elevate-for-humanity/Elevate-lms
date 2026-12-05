@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateKeyPairSync, sign, verify } from 'node:crypto';
 import { stripTypeScriptTypes } from 'node:module';
+import { infrastructureMergeEvidence } from '../../lib/devstudio/infrastructure-repair.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = read('../../lib/ai/runtime/code-repair.ts');
@@ -42,7 +43,7 @@ const identityFunctions=compile(identitySource+'\nreturn {readParisProtectedMerg
 );
 const title=compile(policy+'\nreturn protectedMergeObservationTitle;')();
 
-function callbackFixture({row,runPatch={},receiptRevision=9,claimRevision=8,prSha=mergedSha}={}){
+function callbackFixture({row,runPatch={},receiptRevision=9,claimRevision=8,prSha=mergedSha,prPatch={}}={}){
  const authenticated={id:123,run_attempt:2,path:workflow,event:'workflow_dispatch',head_branch:'main',
   head_repository:{full_name:repository},display_title:title(id,42,head,nonce),status:'in_progress',...runPatch};
  const calls=[];
@@ -59,12 +60,12 @@ function callbackFixture({row,runPatch={},receiptRevision=9,claimRevision=8,prSh
  const gh=async path=>{
   calls.push(path);
   if(path==='/actions/runs/123')return authenticated;
-  assert.equal(path,'/pulls/42');return {head:{sha:head},mergeCommitSha:prSha};
+  assert.equal(path,'/pulls/42');return {base:{ref:'main'},head:{sha:head},state:'closed',merged:true,merge_commit_sha:prSha,...prPatch};
  };
  const start=source.indexOf('type MergeWorkflowIdentity='),end=source.indexOf('export async function publishParisRepair',start);
  const methods=compile(source.slice(start,end)+'\nreturn {authorizeParisProtectedMerge,recordParisMergeResult};',
   'gh','REPAIR_REPOSITORY','requireAdminClient','protectedMergeObservationTitle','infrastructureMergeEvidence'
- )(gh,repository,async()=>db,title,(pr,expected)=>pr.head.sha===expected?pr.mergeCommitSha:null);
+ )(gh,repository,async()=>db,title,infrastructureMergeEvidence);
  return {calls,...methods};
 }
 
@@ -143,6 +144,11 @@ test('v2 receipt checks exact provider merge and propagates atomic owner rejecti
  const changed=callbackFixture({prSha:head});
  await assert.rejects(changed.recordParisMergeResult(id,candidate),/EVIDENCE_MISMATCH/);
  assert.deepEqual(changed.calls,['/actions/runs/123','/pulls/42']);
+ for (const prPatch of [{base:{ref:'release'}},{merged:false},{merge_commit_sha:undefined}]) {
+  const malformed=callbackFixture({prPatch});
+  await assert.rejects(malformed.recordParisMergeResult(id,candidate),/REPAIR_PULL_REQUEST_CHANGED|REPAIR_PULL_REQUEST_CLOSED|EVIDENCE_MISMATCH/);
+  assert.deepEqual(malformed.calls,['/actions/runs/123','/pulls/42']);
+ }
  const rejected=callbackFixture({receiptRevision:null});
  await assert.rejects(rejected.recordParisMergeResult(id,{...candidate,ciIntent:true}),/INTENT_MISMATCH/);
  assert.equal(rejected.calls.at(-1).params.p_receipt.ciIntent,true);

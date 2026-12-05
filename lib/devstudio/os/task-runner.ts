@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isOpenHandsManagedTask } from '@/lib/devstudio/openhands/studio-timeout-policy.mjs';
 import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
+import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
 import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
 import type { CreateTaskInput, TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
@@ -202,6 +203,7 @@ export async function createAiTask(
       p_steps: plan,
     });
     if (bindError || !original) throw new Error(bindError?.message ?? 'Original task binding failed');
+    await ensureOriginalStudioTaskAudit(db, original);
     // The caller persists the original ID and validates dispatch readiness.
     return original;
   }
@@ -301,6 +303,12 @@ export async function runTaskExecution(
   if (isRetry
     ? task.status !== 'failed' || attempts !== runtime.expectedRetryAttempt || retryTool?.idempotent !== true
     : task.status !== 'planning') return;
+
+  // Resume can find a bound row whose original creation response or audit write
+  // was interrupted. Ensure its durable audit before it can claim execution.
+  if (task.tool_input?.__studioBoundBeforeDispatch === true) {
+    await ensureOriginalStudioTaskAudit(db, task);
+  }
 
   const startedAt = new Date().toISOString();
   const executionToken = crypto.randomUUID();
@@ -507,6 +515,10 @@ export async function runTaskExecution(
     }
 
     if (!result.ok) {
+      // Only an explicit pre-dispatch rejection proves that no external
+      // provider could have accepted this attempt. Keep ambiguous outcomes
+      // under the original receipt fence, even for an HTTP 4xx/5xx result.
+      if (hasOwnedDispatch && result.dispatchDisposition !== 'rejected_before_dispatch') {
       if (hasOwnedDispatch) {
         await holdUnknownReceipt();
         return;
@@ -812,11 +824,24 @@ export async function recoverStaleAiTasks(
     .order('started_at', { ascending: true })
     .limit(50);
   if (boundError) throw new Error(`Unable to load expired original dispatches: ${boundError.message}`);
+  let closedCount = 0;
+  const expiryFailures: Error[] = [];
   let recovered = 0;
   for (const task of bound ?? []) {
     const fingerprint = task.tool_name === 'studio.engineering.execute' && task.user_id
       ? `studio-openhands:${task.user_id}:${engineeringRequestKey(task.user_id, `devstudio:${task.id}:${task.tool_name}`)}`
       : null;
+    try {
+      const { error: recordError } = await db.rpc('note_original_studio_dispatch_expiry_v1', {
+        p_task_id: task.id, p_attempt: task.attempts, p_started_at: task.started_at,
+        p_execution_token: task.execution_token, p_cutoff: cutoff, p_owned_repair_fingerprint: fingerprint,
+      });
+      if (recordError) throw recordError;
+    } catch {
+      // Leave the bound row untouched on error. One bad receipt must not
+      // prevent the remaining owned dispatches or ordinary closures.
+      expiryFailures.push(new Error(`Could not record dispatch expiry for task ${task.id}`));
+    }
     const { data: recorded, error: recordError } = await db.rpc('note_original_studio_dispatch_expiry_v1', {
       p_task_id: task.id, p_attempt: task.attempts, p_started_at: task.started_at,
       p_execution_token: task.execution_token, p_cutoff: cutoff, p_owned_repair_fingerprint: fingerprint,
@@ -874,7 +899,10 @@ export async function recoverStaleAiTasks(
       task.tenant_id,
       task.user_id,
     );
-    recovered += 1;
+    closedCount += 1;
   }
-  return recovered;
+  if (expiryFailures.length) {
+    throw new AggregateError(expiryFailures, `Dispatch expiry recording failed for ${expiryFailures.length} task(s); ${closedCount} ordinary task(s) closed`);
+  }
+  return closedCount;
 }

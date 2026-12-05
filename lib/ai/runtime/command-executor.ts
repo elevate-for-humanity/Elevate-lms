@@ -31,6 +31,7 @@ export type AICommandExecutionResult = {
   payload?: unknown;
   traceId?: string | null;
   requiredConfirmation?: string;
+  dispatchDisposition?: 'rejected_before_dispatch';
 };
 
 function safeToolData(payload: unknown): string {
@@ -109,6 +110,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
       ok: false,
       executed: false,
       status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
       message: 'PARIS cannot execute this invoice operation: no registered invoice action is available. No invoice was changed or sent.',
       traceId: context.correlationId ?? null,
     };
@@ -121,6 +123,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
       ok: false,
       executed: false,
       status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
       message: 'PARIS has no registered write action for this request. No work was performed.',
       traceId: context.correlationId ?? null,
     };
@@ -160,6 +163,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
         ok: false,
         executed: false,
         status: failedStatus,
+        ...(toolResult.dispatchDisposition ? { dispatchDisposition: toolResult.dispatchDisposition } : {}),
         message: toolResult.error ?? 'Tool execution failed.',
         tool: toolResult.tool,
         risk: toolResult.risk,

@@ -83,6 +83,8 @@ jobs:
       E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}
       TEST_MODE: 'true'
     steps:
+      - name: Reserve time for browser evidence and fixture teardown
+        run: echo "QA_DESKTOP_BODY_DEADLINE=$(( $(date +%s) + 95 * 60 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
         with:
@@ -185,7 +187,20 @@ jobs:
           # job (e2e-apprenticeship-authenticated) so it executes exactly once.
           # Playwright matches --grep-invert against the test title path,
           # which includes the spec file name.
-          pnpm test:e2e --shard=${{ matrix.shard }}/4 --reporter=line,html,json --grep-invert registered-apprenticeship-authenticated "${args[@]}"
+          # Stop broad execution before the job timeout so failed or stalled tests
+          # cannot consume the time reserved for reports and exact-run teardown.
+          remaining=$(( QA_DESKTOP_BODY_DEADLINE - $(date +%s) ))
+          if (( remaining <= 0 )); then
+            echo "::error::Browser setup consumed the shard execution budget"
+            exit 1
+          fi
+          status=0
+          timeout --signal=INT --kill-after=45s "${remaining}s" \
+            pnpm test:e2e --shard=${{ matrix.shard }}/4 --reporter=line,html,json --grep-invert registered-apprenticeship-authenticated "${args[@]}" || status=$?
+          if (( status == 124 || status == 137 )); then
+            echo "::error::Browser shard exceeded its execution budget; results are incomplete"
+          fi
+          exit "$status"
       - name: Upload early shard artifacts
         if: always()
         uses: actions/upload-artifact@v7

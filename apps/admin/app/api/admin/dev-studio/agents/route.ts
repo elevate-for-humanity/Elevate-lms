@@ -5,6 +5,8 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeInternalError } from '@/lib/api/safe-error';
 import { isMissingTable, jsonOk, tableNotReadyResponse } from '@/lib/devstudio/os/api-helpers';
 import { emitPlatformEvent } from '@/lib/platform/orchestration/events';
+import { loadActiveStudioAgentIds, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
+import { resolveStudioActivityTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest) {
     const db = await requireAdminClient();
     const { data, error } = await db
       .from('ai_agents')
-      .select('id, slug, name, role, description, capabilities, status, model_hint, voice_enabled, voice_type, updated_at')
+      .select('id, slug, name, role, description, capabilities, model_hint, voice_enabled, voice_type, updated_at')
       .order('name', { ascending: true });
 
     if (error) {
@@ -28,7 +30,13 @@ export async function GET(request: NextRequest) {
       throw error;
     }
 
-    return jsonOk({ agents: data ?? [] });
+    const scope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
+    const activeIds = await loadActiveStudioAgentIds(db, scope);
+    const agents = (data ?? []).map((agent) => {
+      const activity = activeIds === null ? null : activeIds.has(agent.id) ? 'busy' : 'idle';
+      return { ...agent, activity, status: activity ?? 'unknown' };
+    });
+    return jsonOk({ agents });
   } catch (err) {
     return safeInternalError(err, 'Failed to load agents');
   }

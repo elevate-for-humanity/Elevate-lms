@@ -14,15 +14,15 @@ function compile(source, functionName, stubs) {
 
 function database(rows, failedTable) {
   const db = {
-    async rpc(name, { p_task_id, p_run_id, p_step_id }) {
-      if (name === 'claim_studio_run_step_atomic_v1') {
+    async rpc(name, { p_task_id, p_run_id, p_step_id, p_expected_version, p_user_id, p_tenant_id }) {
+      if (name === 'claim_studio_run_step_atomic_v2') {
         const run = (rows.studio_runs ?? []).find(r => r.id === p_run_id);
         const step = (rows.studio_run_steps ?? []).find(r => r.id === p_step_id && r.run_id === p_run_id && r.status === 'pending');
-        if (!run || !step) return { data: null, error: null };
+        if (!run || !step || run.user_id !== p_user_id || run.tenant_id !== p_tenant_id || run.revision !== p_expected_version) return { data: null, error: null };
         step.status = 'running';
         run.active_step_id = step.id;
         (rows.studio_run_events ??= []).push({ step_id: step.id });
-        return { data: step.id, error: null };
+        return { data: { step_id: step.id, graph_revision: ++run.revision }, error: null };
       }
       assert.equal(name, 'approve_studio_task_atomic_v1');
       const task = (rows.ai_tasks ?? []).find(r => r.id === p_task_id && r.status === 'awaiting_approval');
@@ -107,14 +107,15 @@ test('missing or failed approval receipt and later task write never dispatch', a
 
 test('first dispatch and authorized retry each have one winner and stale attempts do not redispatch', async () => {
   const start = runner.indexOf('export async function runTaskExecution(');
-  const exit = runner.indexOf("  await setAgentStatus(db, task.agent_id, 'busy');", start);
-  const source = runner.slice(start,exit) + "  await setAgentStatus(db, task.agent_id, 'busy');\n}";
+  const exit = runner.indexOf("  const { data: steps }", start);
+  assert.ok(exit > start);
+  const source = runner.slice(start,exit) + '  noteClaimed();\n}';
   let reachedDispatch = 0;
   const run = compile(source, 'runTaskExecution', {
     getAITool: () => ({ idempotent: true }),
     runtimeAgentForDevAgent: () => 'PARIS',
     commandFromTask: () => 'fixture only',
-    setAgentStatus: async () => { reachedDispatch++; },
+    noteClaimed: () => { reachedDispatch++; },
   });
   const row = { id:'task', status:'planning', attempts:0, tool_name:'fixture' };
   const db = database({ ai_tasks:[row] });
@@ -139,13 +140,14 @@ test('the same saved plan step is claimed only once before task creation', async
   const end = graph.indexOf('async function notePlannerStepOutcome(',start);
   const startStep = compile(graph.slice(start,end), 'startCanonicalStudioStep', {});
   const rows = {
-    studio_runs:[{id:'run',status:'planning'}],
+    studio_runs:[{id:'run',status:'planning',user_id:'owner',tenant_id:null,revision:0}],
     studio_run_steps:[{id:'row',run_id:'run',status:'pending'}],
   };
   const db = database(rows);
-  const run = { id:'run',stepIds:new Map([['s1','row']]) };
+  const run = { id:'run',ownerId:'owner',tenantId:null,checkpointVersion:0,stepIds:new Map([['s1','row']]) };
   const input = { id:'s1',title:'Fixture' };
   const outcomes = await Promise.all([startStep(db,run,input),startStep(db,run,input)]);
   assert.deepEqual(outcomes.sort(), ['row', null].sort());
   assert.equal(rows.studio_run_events.length, 1);
+  assert.equal(run.checkpointVersion, 1);
 });

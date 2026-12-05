@@ -23,13 +23,15 @@ test('approved async work stays running until a terminal canonical receipt', () 
 });
 
 test('resume is scoped to owner and cannot start a replacement on a missing checkpoint', () => {
-  assert.match(planRoute, /rpc\('load_studio_plan_checkpoint_v1', \{\s+p_user_id: actorId,\s+p_tenant_id: tenantId \?\? null,\s+p_plan_id: planId/);
-  const checkpoint = read('supabase/migrations/20261204114500_project_studio_plan_checkpoint_atomically.sql');
+  const graph = read('lib/devstudio/studio-run.ts');
+  const checkpoint = read('supabase/migrations/20261204120000_atomic_studio_checkpoint_revisions.sql');
+  assert.match(planRoute, /readOwnedStudioCheckpoint\(db, planId, actorId, tenantId \?\? null\)/);
+  assert.match(graph, /rpc\('load_studio_plan_checkpoint_v2', \{\s+p_user_id: ownerId, p_tenant_id: tenantId, p_plan_id: planId/);
   assert.match(checkpoint, /m.user_id=p_user_id\s+and m.tenant_id is not distinct from p_tenant_id/);
-  assert.match(planRoute, /canonicalRun.checkpointVersion !== saved.checkpointVersion/);
+  assert.match(planRoute, /canonicalRun.checkpointVersion !== saved.snapshot.graph_revision/);
   assert.match(planRoute, /\.eq\('id', taskId\)\s+\.eq\('user_id', actorId\)/);
   assert.match(planRoute, /if \(resumePlanId && !plan\) \{[\s\S]*?No new work was started\.[\s\S]*?return;/);
-  assert.match(planRoute, /plannerTaskPhase\(task\.status\) === 'failed' \? 'The canonical task ended without verified execution\.'/);
+  assert.match(planRoute, /plannerTaskPhase\(task\.status\) === 'failed'\s*\? 'The canonical task ended without verified execution\.'/);
 });
 
 test('write verification requires an explicit completed execution receipt', () => {
@@ -52,6 +54,7 @@ test('a missing checkpoint exits the actual route without creating a plan or tas
     hydrateProcessEnv: async () => {},
     prohibitsToolUse: () => false,
     requireAdminClient: async () => ({ async rpc(name, args) { calls.push([name,args]); return { data:null, error:null }; } }),
+    readOwnedStudioCheckpoint: async (db, planId, ownerId, tenantId) => (await db.rpc('load_studio_plan_checkpoint_v2', {p_user_id:ownerId,p_tenant_id:tenantId,p_plan_id:planId})).data,
     getAdminUrl: () => 'https://admin.example.test',
     logger: { error(error){ throw Error(String(error)); } },
     prepareMasterStudioPlan: () => { throw Error('Must not prepare a new plan'); },
@@ -64,5 +67,5 @@ test('a missing checkpoint exits the actual route without creating a plan or tas
   const responseBody = await response.text();
   assert.match(responseBody, /No new work was started/);
   assert.match(responseBody, /"status":"failed"/);
-  assert.deepEqual(calls, [['load_studio_plan_checkpoint_v1',{ p_user_id:'fixture-owner',p_tenant_id:null,p_plan_id:'fixture-stale' }]]);
+  assert.deepEqual(calls, [['load_studio_plan_checkpoint_v2',{ p_user_id:'fixture-owner',p_tenant_id:null,p_plan_id:'fixture-stale' }]]);
 });

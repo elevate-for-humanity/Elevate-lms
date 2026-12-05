@@ -12,9 +12,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-// The owned client accepts this signal. The response must also finish if telemetry
-// or provider configuration is still pending after the visitor's deadline.
-async function withinInferenceBudget<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+// Bound each asynchronous stage by the same visitor deadline. Late setup
+// completions must never advance to another stage or initiate inference.
+async function withinRequestBudget<T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> {
   signal.throwIfAborted();
   let notifyAbort!: () => void;
   const cancelled = new Promise<never>((_, reject) => {
@@ -22,7 +22,9 @@ async function withinInferenceBudget<T>(signal: AbortSignal, work: () => Promise
     signal.addEventListener('abort', notifyAbort, {once:true});
   });
   try {
-    return await Promise.race([work(), cancelled]);
+    const result = await Promise.race([work(), cancelled]);
+    signal.throwIfAborted();
+    return result;
   } finally {
     signal.removeEventListener('abort', notifyAbort);
   }
@@ -31,22 +33,24 @@ async function withinInferenceBudget<T>(signal: AbortSignal, work: () => Promise
 export async function POST(request: NextRequest) {
   // Return before the widget's 55-second cutoff and cancel owned inference on disconnect.
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45_000)]);
-  const limited = await applyRateLimit(request, 'api');
-  if (limited) return limited;
   try {
-    const tenant = await resolvePublishedTenantFromRequest(request);
+    const limited = await withinRequestBudget(signal, () => applyRateLimit(request, 'api'));
+    if (limited) return limited;
+    const tenant = await withinRequestBudget(signal, () => resolvePublishedTenantFromRequest(request));
     if (!tenant?.subdomain) return NextResponse.json({error:'Published website not found'}, {status:404});
-    const body = await request.json().catch(() => ({}));
+    const body = await withinRequestBudget(signal, () => request.json().catch(() => ({})));
     const message = typeof body.message === 'string' ? body.message.trim().slice(0, 1500) : '';
     if (!message) return NextResponse.json({error:'Enter a question.'}, {status:400});
-    const db = await requireAdminClient();
-    const {data: workspace, error} = await db.from('website_paris_workspaces')
-      .select('enabled').eq('website_id', tenant.websiteId).maybeSingle();
+    const db = await withinRequestBudget(signal, async () => requireAdminClient());
+    const {data: workspace, error} = await withinRequestBudget(signal, async () => db.from('website_paris_workspaces')
+      .select('enabled').eq('website_id', tenant.websiteId).maybeSingle());
     if (error || !workspace?.enabled) return NextResponse.json({error:'PARIS is currently unavailable. Please contact the business directly.'}, {status:503});
-    const site = tenant.previewSite || await loadPublishedSiteBySubdomain(tenant.subdomain);
+    const subdomain = tenant.subdomain;
+    const site = tenant.previewSite || await withinRequestBudget(signal, () => loadPublishedSiteBySubdomain(subdomain));
     if (!site || site.id !== tenant.websiteId) return NextResponse.json({error:'Published website not found'}, {status:404});
     // Authorized previews can contain unpublished drafts. Keep their existing response path.
     const serviceList = !tenant.previewSite && tenantServiceListAnswer(site.config, site.siteName, message);
+    signal.throwIfAborted();
     if (serviceList) {
       return NextResponse.json({message:serviceList, source:'website'}, {headers:{'Cache-Control':'no-store'}});
     }
@@ -54,7 +58,7 @@ export async function POST(request: NextRequest) {
     // Never provide configuration metadata, credentials, client records, other
     // tenants, draft courses, tools, or administrator instructions to inference.
     const publicCopy = buildTenantParisPublicReference(site.config, message);
-    const answer = await withinInferenceBudget(signal, async () => {
+    const answer = await withinRequestBudget(signal, async () => {
       await hydrateProcessEnv();
       signal.throwIfAborted();
       return aiChat({

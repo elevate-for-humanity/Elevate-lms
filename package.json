@@ -30,7 +30,7 @@
     "@monaco-editor/react": "4.7.0",
     "@napi-rs/canvas": "0.1.80",
     "@napi-rs/canvas-linux-x64-gnu": "^1.0.0",
-    "@node-saml/passport-saml": "5.1.0",
+    "@node-saml/passport-saml": "5.1.1",
     "@octokit/auth-oauth-app": "9.0.3",
     "@octokit/rest": "22.0.1",
     "@opentelemetry/api": "^1.9.1",

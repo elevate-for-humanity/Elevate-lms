@@ -94,7 +94,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   // line (first stderr line of a failed external call, credentials redacted).
   const code=/^(COURSE|LMS_RELEASE|IMAGE)_[A-Z_]+/.exec(error?.message||'')?.[0];
   const raw=String(error?.stderr||'').split('\n').map(s=>s.trim()).find(Boolean)||String(error?.message||'').split('\n')[0]||'';
-  const detail=raw.slice(0,300).replace(/(bearer|token|authorization)[^\s]*/gi,'$1<redacted>');
+  const detail=raw.slice(0,300).replace(/(bearer|token|authorization)(\s*[:=]?\s*(?:bearer\s+)?)\S+/gi,'$1$2<redacted>');
   console.error(code?('COURSE_PLAN_FAILED:'+code):'COURSE_PLAN_VERIFICATION_FAILED');
   if(detail)console.error('COURSE_PLAN_DETAIL:'+detail);
   process.exitCode=1;

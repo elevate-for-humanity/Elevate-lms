@@ -900,6 +900,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           message: action.message?.trim() || `feat: create ${action.path} via internal Studio engineering`,
         });
         writes += 1;
+        strategyStop = initialStrategyStopState();
         changedFiles.add(action.path);
         if (isRegressionTestPath(action.path)) {
           newRegressionTests.add(action.path);

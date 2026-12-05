@@ -6,7 +6,7 @@ import { safeInternalError } from '@/lib/api/safe-error';
 import { isMissingTable, jsonOk, tableNotReadyResponse } from '@/lib/devstudio/os/api-helpers';
 import { emitPlatformEvent } from '@/lib/platform/orchestration/events';
 import { loadActiveStudioAgentIds, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
-import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
+import { resolveStudioActivityTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       throw error;
     }
 
-    const scope = await resolveStudioAgentActivityScope(auth, resolveTenantIdForUser);
+    const scope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
     const activeIds = await loadActiveStudioAgentIds(db, scope);
     const agents = (data ?? []).map((agent) => {
       const activity = activeIds === null ? null : activeIds.has(agent.id) ? 'busy' : 'idle';

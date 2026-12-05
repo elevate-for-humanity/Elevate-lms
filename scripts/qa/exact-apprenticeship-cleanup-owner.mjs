@@ -8,7 +8,7 @@ export function requireApprenticeshipQaRunId(env) {
   return id;
 }
 
-export async function attestApprenticeshipCleanupOwner({ state, expectedRunId, getUser }) {
+export async function attestApprenticeshipCleanupOwner({ state, expectedRunId, getUser, proveDeleted = async () => false }) {
   if (!validRunId(expectedRunId)
       || state?.runId !== expectedRunId || state.marker !== `qa-e2e-${expectedRunId}`) {
     throw new Error('QA cleanup receipt does not match this exact execution');
@@ -20,6 +20,7 @@ export async function attestApprenticeshipCleanupOwner({ state, expectedRunId, g
     throw new Error('QA cleanup receipt is missing its resource owner');
   }
   const seen = new Set();
+  const retired = new Set();
   for (const [kind, role] of Object.entries(roles)) {
     const receipt = state[kind];
     if (receipt == null) continue;
@@ -30,10 +31,17 @@ export async function attestApprenticeshipCleanupOwner({ state, expectedRunId, g
     seen.add(receipt.id);
     const { data, error } = await getUser(receipt.id);
     const auth = data?.user;
+    const providerConfirmsAbsent = error?.code === 'user_not_found' && error.status === 404;
+    if ((providerConfirmsAbsent || (!error && auth?.id === receipt.id && auth.deleted_at))
+        && await proveDeleted(receipt.id)) {
+      retired.add(receipt.id);
+      continue;
+    }
     if (error || !auth || auth.deleted_at || auth.id !== receipt.id || auth.email !== email
         || auth.app_metadata?.qa_e2e !== true || auth.app_metadata.qa_run_id !== expectedRunId
         || auth.app_metadata.role !== role) {
       throw new Error('QA cleanup could not attest the live Auth owner; reconcile before deleting');
     }
   }
+  return retired;
 }

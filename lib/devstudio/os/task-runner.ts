@@ -304,6 +304,12 @@ export async function runTaskExecution(
     ? task.status !== 'failed' || attempts !== runtime.expectedRetryAttempt || retryTool?.idempotent !== true
     : task.status !== 'planning') return;
 
+  // Resume can find a bound row whose original creation response or audit write
+  // was interrupted. Ensure its durable audit before it can claim execution.
+  if (task.tool_input?.__studioBoundBeforeDispatch === true) {
+    await ensureOriginalStudioTaskAudit(db, task);
+  }
+
   const startedAt = new Date().toISOString();
   const executionToken = crypto.randomUUID();
   const claim = db.from('ai_tasks').update({

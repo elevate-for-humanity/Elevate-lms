@@ -6,7 +6,7 @@ import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { buildCommandCenterSnapshot, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
 import { indexRepository, searchRepoIndex } from '@/lib/devstudio/os/repo-indexer';
 import { jsonOk } from '@/lib/devstudio/os/api-helpers';
-import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
+import { resolveStudioActivityTenantIdForUser, resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { approveWorkflowRepair, WorkflowRepairError } from '@/lib/control-plane/workflow-repairs';
 import { dispatchWorkflow, getRun, GitHubWorkflowError, listRecentRuns, listWorkflows } from '@/lib/devstudio/github-workflows';
 
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
       health = null;
     }
 
-    const activityScope = await resolveStudioAgentActivityScope(auth, resolveTenantIdForUser);
+    const activityScope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
     const snapshot = await buildCommandCenterSnapshot(db, { health, activityScope });
     return jsonOk({ workflows: workflows || [], snapshot });
   } catch (err) {

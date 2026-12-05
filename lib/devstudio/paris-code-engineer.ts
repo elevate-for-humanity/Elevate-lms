@@ -1,5 +1,5 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
-import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal} from './paris-edit-recovery.mjs';
+import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
@@ -399,7 +399,7 @@ function parseAction(value: Record<string, unknown>): AgentAction {
 export type ParisRepairCheckpoint = {
   version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; branch: string; baseSha: string; headSha: string; nextTurn: number;
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
-  inspectionHistory?: string[]; editHistory?: string[]; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
+  inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -472,6 +472,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   });
   const inspectionHistory = Array.isArray(saved?.inspectionHistory) ? saved.inspectionHistory.slice(-30) : [];
   let editHistory = Array.isArray(saved?.editHistory) ? saved.editHistory.slice(-30) : [];
+  let strategyStop = recordStrategyStop(saved?.strategyStop, 'init');
   // Only successful GitHub readFile() calls may raise the CPU edit allowance.
   // A read: inspection key is an attempt, not evidence that source was read.
   let verifiedSourceRead = saved?.verifiedSourceRead === true ||
@@ -496,7 +497,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),strategyStop,
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
   };
 
@@ -762,6 +763,15 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         // 1 burned its patch stage repeating one blocked edit 8 times.
         const budget = checkReplaceBudget(editHistory, action);
         if (budget.decision === 'stop') {
+          strategyStop = recordStrategyStop(strategyStop, budget.decision);
+          if (strategyBreakerTripped(strategyStop)) {
+            // Strategy adaptation is inert: the planner kept re-proposing
+            // edits the budget had already stopped, ignoring every
+            // STRATEGY CHANGE REQUIRED observation. Settle the repair as
+            // blocked with a distinct reason instead of burning the
+            // remaining turns (mirrors PARIS_PLANNER_REPEATED_INSPECTION).
+            return NextResponse.json({error:'PARIS_PLANNER_STRATEGY_EXHAUSTED',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+          }
           observations.push(`REPLACE REJECTED ${action.path}: this identical edit has already been blocked ${budget.prior} times and repeating it cannot succeed. STRATEGY CHANGE REQUIRED: re-read the file, anchor on a different unique block from the current source, or use a different repair approach.`);
           continue;
         }
@@ -844,6 +854,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         // The file changed: prior block verdicts for it no longer
         // describe its content, so its blocked-edit history resets.
         editHistory = clearReplaceHistoryForPath(editHistory, current.path);
+        strategyStop = initialStrategyStopState();
         verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
         changedFiles.add(current.path);
         if (written.commitSha) commits.push(written.commitSha);

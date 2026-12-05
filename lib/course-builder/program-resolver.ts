@@ -79,11 +79,17 @@ async function resolvePublishedCourse(
       .order('order_index', { ascending: true, nullsFirst: false })
       .order('course_id')
       .range(start, start + pageSize - 1);
-    if (error) throw error;
+    if (error) {
+      logger.warn('[program-resolver] learner mapping lookup unavailable; checking direct course', { programId });
+      break;
+    }
     const ids = (data ?? []).map(row => row.course_id).filter(Boolean);
     if (ids.length) {
       const courses = await publishedCourses().in('id', ids);
-      if (courses.error) throw courses.error;
+      if (courses.error) {
+        logger.warn('[program-resolver] learner mapped course lookup unavailable; checking direct course', { programId });
+        break;
+      }
       const available = new Set((courses.data ?? []).map(row => row.id));
       const first = ids.find(id => available.has(id));
       if (first) return first;
@@ -97,7 +103,10 @@ async function resolvePublishedCourse(
     .order('id')
     .limit(1)
     .maybeSingle();
-  if (direct.error) throw direct.error;
+  if (direct.error) {
+    logger.warn('[program-resolver] learner direct course lookup unavailable', { programId });
+    return null;
+  }
   return direct.data?.id ?? null;
 }
 
@@ -105,8 +114,9 @@ export async function resolveCourseIdFromDb(
   db: SupabaseClient,
   programSlug: string,
   audience: 'catalog' | 'learner' = 'catalog',
+  learnerProgramId?: string | null,
 ): Promise<string | null> {
-  const program = await resolveProgramId(db, programSlug);
+  const program = await resolveProgramId(db, audience === 'learner' && learnerProgramId ? learnerProgramId : programSlug);
   if (program.error) {
     logger.error('[program-resolver] failed to resolve program', undefined, {
       programSlug,

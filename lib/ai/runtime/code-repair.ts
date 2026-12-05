@@ -523,7 +523,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    const checkpoint=repair.candidate.checkpoint;
    const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
    if(providerRecoveryHealth===undefined){
-    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS}).catch(()=>({verified:false}));
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));
     ownedProviderReadiness=health;
     const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
     providerRecoveryHealth=Boolean(health.verified && identity?.repository?.ok &&
@@ -641,7 +641,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   if(!recoveredProviderThisTick && parisRepairEngine(repair.candidate)==='internal' && (legacyCpuEdit || contextBudgetRecovery || canRetryHealthyProviderRepair(repair))){
    if(providerRecoveryHealth===undefined){
     const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
-    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS}).catch(()=>({verified:false}));
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));
     ownedProviderReadiness=health;
     const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
     providerRecoveryHealth=Boolean(health.verified&&identity?.repository?.ok&&identity?.contents?.ok&&identity?.workflow?.ok);
@@ -1175,7 +1175,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // provider gate left is the owned model's own readiness, checked below.
  if((process.env.AI_PROVIDER??'elevate').trim().toLowerCase()==='elevate'){
   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
-  const health=ownedProviderReadiness??await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS}).catch(()=>({verified:false,status:'request_failed'}));
+  const health=ownedProviderReadiness??await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false,status:'request_failed'}));
   if(!health.verified)return {enabled:true,dispatched:0,awaitingProvider:true,
    reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};
  }

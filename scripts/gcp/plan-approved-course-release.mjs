@@ -85,19 +85,4 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   appendFileSync(process.env.GITHUB_OUTPUT,`required=${plan.required}\napproved_sha=${plan.approvedSha}\n`);
   console.log(JSON.stringify(plan));
  }catch(error){console.error(/^COURSE_[A-Z0-9_]+$/.test(error?.message)?error.message:'COURSE_PLAN_VERIFICATION_FAILED');process.exitCode=1;}
- }catch(error){
-  // PARIS RECOVERY 2026-12-05: the previous catch printed only the generic
-  // COURSE_PLAN_VERIFICATION_FAILED for every non-COURSE failure, which hid the
-  // actual failing external call (exact-CI read, gcloud describe, registry
-  // listing) behind an undiagnosable release failure — twice in production.
-  // Print the stable error code when one exists, plus one sanitised detail
-  // line (first stderr line of a failed external call, credentials redacted).
-  const code=/^(COURSE|LMS_RELEASE|IMAGE)_[A-Z_]+/.exec(error?.message||'')?.[0];
-  const raw=String(error?.stderr||'').split('\n').map(s=>s.trim()).find(Boolean)||String(error?.message||'').split('\n')[0]||'';
-  const detail=raw.slice(0,300).replace(/(bearer|token|authorization)[^\s]*/gi,'$1<redacted>');
-  console.error(code?('COURSE_PLAN_FAILED:'+code):'COURSE_PLAN_VERIFICATION_FAILED');
-  if(detail)console.error('COURSE_PLAN_DETAIL:'+detail);
-  process.exitCode=1;
- }
 }
-

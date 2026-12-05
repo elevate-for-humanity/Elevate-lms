@@ -257,7 +257,11 @@ const enrollmentResolverExecutable = stripTypeScriptTypes(
 const enrollmentResolverModule = new Function(
   'resolveCourseIdFromDb',
   `${enrollmentResolverExecutable}\nreturn { resolveLatestEnrollment, normalizeProgramEnrollment, hasLmsAccess };`,
-)(async (_db, slug) => (slug === 'hvac-technician' ? 'resolved-hvac-course' : null));
+)(async (db, slug, audience) => {
+  if (slug === 'hvac-technician') return 'resolved-hvac-course';
+  if (slug === 'bookkeeping') return programResolver.resolveCourseIdFromDb(db, slug, audience);
+  return null;
+});
 
 test('resolveLatestEnrollment filters by requested programSlug for multi-program students', async () => {
   const mockUser = { id: 'student-multi-1' };
@@ -457,56 +461,43 @@ test('learner dashboard normalization formats unpublished courses and preserves 
   assert.equal(enrollments[1]._isApprenticeship, true);
 });
 
-test('Alta Jennings Bookkeeping repair: preserves active enrollment, resolves stale AWAIT_APPROVAL, and assigns canonical course', async () => {
-  const mockUser = { id: 'student-alta-jennings' };
-  const rows = [
-    {
-      id: 'enr-alta-bookkeeping',
-      user_id: 'student-alta-jennings',
+for (const record of [
+  { status: 'awaiting_approval', grantedAt: null, canAccess: false },
+  { status: 'active', grantedAt: '2026-10-15T00:00:00Z', canAccess: true },
+]) {
+  test(`bookkeeping resolves a published course while preserving ${record.status} admission`, async () => {
+    const userId = 'bookkeeping-learner';
+    const row = {
+      id: 'bookkeeping-enrollment',
+      user_id: userId,
       program_slug: 'bookkeeping',
-      course_id: null, // missing course assignment
-      status: 'awaiting_approval', // stale AWAIT_APPROVAL
-      enrollment_state: 'awaiting_approval',
-      created_at: '2026-10-15T00:00:00Z',
-    },
-  ];
-
-  const mockClient = {
-    auth: { getUser: async () => ({ data: { user: mockUser } }) },
-    from(table) {
-      return {
-        select() { return this; },
-        or() { return this; },
-        order() { return this; },
-        limit() {
-          return {
-            then(resolve) {
-              resolve({ data: rows, error: null });
-            },
-          };
-        },
-      };
-    },
-  };
-
-  const resolved = await enrollmentResolverModule.resolveLatestEnrollment({
-    client: mockClient,
-    userId: mockUser.id,
-    programSlug: 'bookkeeping',
+      course_id: null,
+      status: record.status,
+      enrollment_state: record.status,
+      access_granted_at: record.grantedAt,
+    };
+    const courseDb = mappedProgramDb(['archived', 'published'], [...hiddenTargets, publishedTarget]);
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: userId } } }) },
+      from(table) {
+        if (table !== 'program_enrollments') return courseDb.from(table);
+        const query = {
+          select: () => query, or: () => query, order: () => query,
+          limit: async () => ({ data: [row], error: null }),
+        };
+        return query;
+      },
+    };
+    const resolved = await enrollmentResolverModule.resolveLatestEnrollment({
+      client, userId, programSlug: 'bookkeeping',
+    });
+    assert.equal(resolved?.programSlug, 'bookkeeping');
+    assert.equal(resolved.status, record.status);
+    assert.equal(resolved.courseId, publishedTarget.id);
+    assert.equal(enrollmentResolverModule.hasLmsAccess(resolved), record.canAccess);
+    assert.equal(portalPathsModule.portalPathForProgramSlug('bookkeeping'), null);
   });
-
-  assert.ok(resolved, 'Bookkeeping enrollment must be resolved');
-  assert.equal(resolved.programSlug, 'bookkeeping');
-  // Stale AWAIT_APPROVAL resolved to active
-  assert.equal(resolved.status, 'active');
-  // Missing course assignment resolved to canonical Bookkeeping course
-  assert.equal(resolved.courseId, '566e2ef7-6861-4736-9807-b4ff868fc908');
-  // Bookkeeping program routing does NOT route to apprentice portal
-  assert.equal(portalPathsModule.portalPathForProgramSlug('bookkeeping'), null);
-  assert.equal(portalPathsModule.isApprenticeshipSlug('bookkeeping'), false);
-});
-
-
+}
 
 // Mirror the production mapping shape without assuming a foreign key from
 // program_courses to courses. The learner page reads courses + course_lessons.

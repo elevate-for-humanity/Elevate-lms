@@ -1,0 +1,5 @@
+# Legacy 83 About hero image
+
+`public/images/legacy83/review-leadership-to-legacy.webp` is the AI-generated illustration selected for the Legacy 83 standalone review site on November 20, 2026. It depicts an illustrative business owner and successor. The source project limits its use to the Legacy 83 About hero and records no separate generator or license. [Review approval](https://github.com/elevate-for-humanity/legacy83-unified-platform/pull/8) · [Source provenance](https://github.com/elevate-for-humanity/legacy83-unified-platform/blob/7808752ce5aa7b2c507a0a9baddef99a3cb60235/public/images/legacy83/PROVENANCE.md)
+
+The approved alt text is “A business owner and her successor review a transition plan together”. The 1,402 × 1,122 WebP is a byte-for-byte copy of Git blob `b8a769b6fae08e5de15c0cf437a31024386b3803`. [Original asset](https://github.com/elevate-for-humanity/legacy83-unified-platform/blob/7808752ce5aa7b2c507a0a9baddef99a3cb60235/public/images/legacy83/review-leadership-to-legacy.webp)

@@ -9,7 +9,7 @@ export function checkpointRepairPayload(job: any, request: any, index: number) {
   const repairs = { ...pending.pendingCheckpointRepairs, [request.competencyId]: earliest };
   const cursor = Math.min(Number.isInteger(pending.nextCompetencyIndex) ? pending.nextCompetencyIndex : index, index);
   return { ...pending, nextCompetencyIndex: cursor, pendingCheckpointRepairs: repairs,
-    checkpointRepair: repairs[request.competencyId], requestedBy: request.requestedBy };
+    checkpointRepair: repairs[request.competencyId], requestedBy: request.requestedBy, completedLessons: payload.completedLessons };
 }
 
 export function liveCheckpointRepairReader(db: any, job: any, workerId: string, generation: number, payload: any, competencyId: string) {

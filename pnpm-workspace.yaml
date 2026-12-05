@@ -54,7 +54,7 @@ overrides:
   braces: file:./packages/bounded-braces
   browserslist: 4.28.8
   compression: 1.8.2
-  cross-spawn@>=7.0.0 <7.1.0: 7.1.0
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   diff: 4.0.4
   dompurify: ^3.5.0
   fast-uri: 3.1.9

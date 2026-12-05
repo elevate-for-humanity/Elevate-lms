@@ -47,13 +47,13 @@ test('operator cancellation stops recovery after the first probe',async()=>{
   const result=await invoke(async()=>{calls++;controller.abort();return new Response(null,{status:503});},{signal:controller.signal});
   assert.equal(result.verified,false);assert.equal(calls,1);
 });
-test('a timed-out first probe can recover inside the original total deadline',async()=>{
+test('cold-starting model retains the full original first-attempt deadline',async()=>{
   let calls=0;
   const result=await invoke(async(_url,{signal})=>{
-    if(++calls>1)return healthy();
-    return new Promise((resolve,reject)=>{const timer=setTimeout(()=>resolve(healthy()),1000);signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});});
-  },{timeoutMs:160});
-  assert.equal(result.verified,true);assert.equal(calls,2);
+    calls++;
+    return new Promise((resolve,reject)=>{const timer=setTimeout(()=>resolve(healthy()),300);signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});});
+  },{timeoutMs:500});
+  assert.equal(result.verified,true);assert.equal(calls,1);
 });
 test('ordinary dashboard probes retain their single-attempt behavior',async()=>{
   let calls=0;const result=await invoke(async()=>{calls++;return new Response(null,{status:503});},{recoverTransient:false});
@@ -69,14 +69,24 @@ test('recovery keeps the original model configuration even if environment change
   },{env:mutable});
   assert.equal(result.verified,true);assert.equal(calls,2);
 });
-test('both attempts share one outer timeout budget',async()=>{
+test('a full first-attempt timeout does not start a second request',async()=>{
   let calls=0;const start=performance.now();
   const result=await invoke(async(_url,{signal})=>{
     calls++;
     return new Promise((resolve,reject)=>{const timer=setTimeout(()=>resolve(healthy()),1000);signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});});
   },{timeoutMs:120});
+  assert.equal(result.verified,false);assert.equal(calls,1);
+  assert.ok(performance.now()-start<500,'must not extend the original deadline');
+});
+test('a quick failure leaves only the remaining deadline for retry',async()=>{
+  let calls=0;const start=performance.now();
+  const result=await invoke(async(_url,{signal})=>{
+    const first=++calls===1;
+    return new Promise((resolve,reject)=>{const timer=setTimeout(()=>resolve(first?new Response(null,{status:503}):healthy()),first?100:250);signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});});
+  },{timeoutMs:300});
   assert.equal(result.verified,false);assert.equal(calls,2);
-  assert.ok(performance.now()-start<500,'must not wait for either full request');
+  assert.equal(result.reason,'timeout');
+  assert.ok(performance.now()-start<500,'retry must share the original deadline');
 });
 test('recovery retains Cloud Run invocation IAM and the distinct application credential',async()=>{
   const base='https://identity-fixture.run.app';

@@ -825,7 +825,6 @@ export async function recoverStaleAiTasks(
   if (boundError) throw new Error(`Unable to load expired original dispatches: ${boundError.message}`);
   let closedCount = 0;
   const expiryFailures: Error[] = [];
-  let recovered = 0;
   for (const task of bound ?? []) {
     const fingerprint = task.tool_name === 'studio.engineering.execute' && task.user_id
       ? `studio-openhands:${task.user_id}:${engineeringRequestKey(task.user_id, `devstudio:${task.id}:${task.tool_name}`)}`
@@ -841,12 +840,6 @@ export async function recoverStaleAiTasks(
       // prevent the remaining owned dispatches or ordinary closures.
       expiryFailures.push(new Error(`Could not record dispatch expiry for task ${task.id}`));
     }
-    const { data: recorded, error: recordError } = await db.rpc('note_original_studio_dispatch_expiry_v1', {
-      p_task_id: task.id, p_attempt: task.attempts, p_started_at: task.started_at,
-      p_execution_token: task.execution_token, p_cutoff: cutoff, p_owned_repair_fingerprint: fingerprint,
-    });
-    if (recordError) throw recordError;
-    if (recorded) recovered += 1;
   }
   const notBound = 'tool_input->>__studioBoundBeforeDispatch.is.null,tool_input->>__studioBoundBeforeDispatch.neq.true';
   const { data: stale, error } = await db

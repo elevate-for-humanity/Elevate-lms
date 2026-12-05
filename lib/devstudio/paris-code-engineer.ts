@@ -427,7 +427,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   // the platform deadline, which surfaces as an unattributed HTTP 502. A model
   // that goes down between turns is reported by the inference path itself.
   if(provider==='elevate' && !continuation?.checkpoint){
-    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS});
+    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
     if (!owned.verified) {
       const transient = owned.status === 'request_failed' || [408, 429, 500, 502, 503, 504].includes(owned.httpStatus ?? 0);
       return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});

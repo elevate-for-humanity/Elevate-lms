@@ -10,7 +10,7 @@ test('workflow inspection returns task identities and statuses without recursive
  const previous={id:'previous',title:'Inspect workflows',status:'completed',tool_name:'workflows.inspect',tool_output:{workflows:[{tool_output:'x'.repeat(1_000_000)}]},result_json:{nested:'prior evidence'},payload:{private:'input'}};
  let projection;
  const db={from(table){assert.equal(table,'ai_tasks');return {select(fields){projection=fields;return this;},order(){return this;},async limit(){return {data:[Object.fromEntries(Object.entries(previous).filter(([key])=>projection==='*'||projection.split(',').includes(key)))],error:null};}};}};
- const factory=new Function('apiRequireDevStudio','applyRateLimit','requireAdminClient','buildCommandCenterSnapshot','resolveStudioAgentActivityScope','resolveTenantIdForUser','jsonOk','safeInternalError','fetch',source+'\nreturn GET;');
+ const factory=new Function('apiRequireDevStudio','applyRateLimit','requireAdminClient','buildCommandCenterSnapshot','resolveStudioAgentActivityScope','resolveStudioActivityTenantIdForUser','jsonOk','safeInternalError','fetch',source+'\nreturn GET;');
  let scopeArg;
  const resolveTenant=async actor=>{assert.equal(actor,'admin');return 'tenant-a';};
  const scopeFor=async (auth,resolver)=>{

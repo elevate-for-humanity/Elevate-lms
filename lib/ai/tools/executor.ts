@@ -32,6 +32,7 @@ export type AIToolExecutionResult = {
   classification: AIToolDefinition['classification'];
   approvalRequired: boolean;
   requiredConfirmation?: string;
+  dispatchDisposition?: 'rejected_before_dispatch';
   payload?: unknown;
   error?: string;
   traceId?: string | null;
@@ -317,6 +318,7 @@ export async function executeRegisteredAITool(
     return {
       ok: false,
       status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
       httpStatus: 404,
       tool: toolName,
       risk: 'low',
@@ -331,6 +333,7 @@ export async function executeRegisteredAITool(
     return {
       ok: false,
       status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
       httpStatus: 403,
       tool: tool.name,
       risk: tool.risk,
@@ -345,6 +348,7 @@ export async function executeRegisteredAITool(
     return {
       ok: false,
       status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
       httpStatus: 403,
       tool: tool.name,
       risk: tool.risk,
@@ -359,6 +363,7 @@ export async function executeRegisteredAITool(
     return {
       ok: false,
       status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
       httpStatus: 400,
       tool: tool.name,
       risk: tool.risk,

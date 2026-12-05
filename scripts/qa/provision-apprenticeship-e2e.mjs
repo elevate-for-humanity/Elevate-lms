@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
+import { attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId } from './exact-apprenticeship-cleanup-owner.mjs';
 import { assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert } from './qa-host-shop-alert-cleanup.mjs';
 
 const action = process.argv[2] || 'provision';
@@ -50,7 +51,7 @@ const isProductionDisposable = qaHostname === 'cuxzzpsyufcewtmicszk.supabase.co'
 // GITHUB_RUN_ID is shared, so a shared marker would collide on the
 // disposable apprentice/host emails. The registered-apprenticeship workflow
 // does not set QA_PORTAL_E2E_RUN_ID and keeps the GITHUB_RUN_ID marker.
-const runId = String(process.env.QA_PORTAL_E2E_RUN_ID || process.env.GITHUB_RUN_ID || Date.now());
+const runId = requireApprenticeshipQaRunId(process.env);
 const marker = `qa-e2e-${runId}`;
 
 function password() {
@@ -400,16 +401,25 @@ async function cleanup() {
     throw new Error('QA cleanup state missing: reconcile run-scoped fixtures before certifying teardown');
   }
 
-  if (!state.runId || state.marker !== `qa-e2e-${state.runId}`) {
-    throw new Error('QA cleanup state does not contain a valid exact-run marker');
+  const expectedAuthIds = [state.host?.id, state.apprentice?.id, state.approver?.id].filter(Boolean);
+  const checkpoint = state.teardown;
+  if (checkpoint && (checkpoint.stage !== 'auth-only' || checkpoint.runId !== runId
+      || !Array.isArray(checkpoint.attemptedAuthIds)
+      || checkpoint.attemptedAuthIds.some((id) => !expectedAuthIds.includes(id)))) {
+    throw new Error('QA cleanup teardown checkpoint mismatch');
   }
-
+  const attestOwnership = () => attestApprenticeshipCleanupOwner({
+    state,
+    expectedRunId: runId,
+    getUser: (id) => db.auth.admin.getUserById(id),
+    proveDeleted: async (id) => {
+      if (!state.teardown?.attemptedAuthIds.includes(id)) return false;
+      const profile = await checked(db.from('profiles').select('id').eq('id', id).maybeSingle(),
+        'verify previously removed profile');
+      return profile === null;
+    },
+  });
   const expectedEmail = (kind) => `${state.marker}-${kind}@qa.invalid`;
-  for (const kind of ['host', 'apprentice', 'approver']) {
-    if (state[kind] && (!state[kind].id || state[kind].email !== expectedEmail(kind))) {
-      throw new Error(`QA cleanup rejected unexpected ${kind} identity`);
-    }
-  }
 
   const checked = async (promise, label) => {
     const { data, error } = await promise;
@@ -441,118 +451,117 @@ async function cleanup() {
   const hostId = state.host?.id;
   const apprenticeId = state.apprentice?.id;
   const approverId = state.approver?.id;
-  // Attest the enrollment itself before any destructive action, even when
-  // the checkpoint contains a valid disposable profile.
-  if (enrollmentId) {
-    const enrollment = await checked(db.from('program_enrollments')
-      .select('id,user_id,student_id,email,source,draft_data').eq('id', enrollmentId).maybeSingle(), 'load fixture enrollment');
-    assertQaApprenticeshipEnrollment(state, enrollment);
-  }
-  // Fail BEFORE any destructive action if this fixture gained regulated records.
-  if (placementId) {
-    const placement = await checked(db.from('apprentice_placements')
-      .select('id,shop_id,student_id').eq('id', placementId).maybeSingle(), 'load placement');
-    if (placement && (placement.shop_id !== shopId || placement.student_id !== apprenticeId)) {
-      throw new Error('QA cleanup placement ownership mismatch');
-    }
-    for (const [table, column] of [
-      ['host_shop_attendance_records', 'placement_id'],
-      ['apprenticeship_wage_obligations', 'placement_id'],
-    ]) {
-      const records = await checked(db.from(table).select('id').eq(column, placementId).limit(1),
-        `check ${table} retention dependencies`);
-      if (records.length) throw new Error(`QA cleanup retention review required: ${table}`);
-    }
-  }
-  if (shopId) {
-    const shop = await checked(db.from('shops').select('id,name').eq('id', shopId).maybeSingle(), 'load shop');
-    if (shop && shop.name !== `[QA E2E] Host Shop ${state.runId}`) {
-      throw new Error('QA cleanup rejected non-fixture shop');
-    }
-  }
-  // Host shop has the exact same ID as shops. The insert may have committed
-  // before the second checkpoint was saved during a cancelled runner.
   const recoveredHostShopId = hostShopId || shopId;
   if (hostShopId && shopId && hostShopId !== shopId) {
     throw new Error('QA cleanup host shop checkpoint disagrees with canonical shop ID');
   }
-  if (recoveredHostShopId) {
-    const hostShop = await checked(db.from('host_shops')
-      .select('id,name,owner_id').eq('id', recoveredHostShopId).maybeSingle(), 'load host shop');
-    if (hostShop && (hostShop.name !== `[QA E2E] Host Shop ${state.runId}`
-      || hostShop.owner_id !== hostId)) {
-      throw new Error('QA cleanup rejected non-fixture host shop');
+  await attestOwnership();
+  if (!checkpoint) {
+
+    // Attest the enrollment itself before any destructive action, even when
+    // the checkpoint contains a valid disposable profile.
+    if (enrollmentId) {
+      const enrollment = await checked(db.from('program_enrollments')
+        .select('id,user_id,student_id,email,source,draft_data').eq('id', enrollmentId).maybeSingle(), 'load fixture enrollment');
+      assertQaApprenticeshipEnrollment(state, enrollment);
     }
-  }
-  if (partnerId) {
-    const partner = await checked(db.from('partners').select('id,name').eq('id', partnerId).maybeSingle(), 'load partner');
-    if (partner && partner.name !== `[QA E2E] Host Shop ${state.runId}`) {
-      throw new Error('QA cleanup rejected non-fixture partner');
+    // Fail BEFORE any destructive action if this fixture gained regulated records.
+    if (placementId) {
+      const placement = await checked(db.from('apprentice_placements')
+        .select('id,shop_id,student_id').eq('id', placementId).maybeSingle(), 'load placement');
+      if (placement && (placement.shop_id !== shopId || placement.student_id !== apprenticeId)) {
+        throw new Error('QA cleanup placement ownership mismatch');
+      }
+      for (const [table, column] of [
+        ['host_shop_attendance_records', 'placement_id'],
+        ['apprenticeship_wage_obligations', 'placement_id'],
+      ]) {
+        const records = await checked(db.from(table).select('id').eq(column, placementId).limit(1),
+          `check ${table} retention dependencies`);
+        if (records.length) throw new Error(`QA cleanup retention review required: ${table}`);
+      }
     }
-  }
-  for (const [userId, kind] of [[hostId, 'host'], [apprenticeId, 'apprentice'], [approverId, 'approver']]) {
-    if (!userId) continue;
-    const profile = await checked(db.from('profiles').select('id,email').eq('id', userId).maybeSingle(),
-      `load ${kind} profile`);
-    if (profile && profile.email !== expectedEmail(kind)) throw new Error('QA cleanup rejected non-fixture profile');
+    if (shopId) {
+      const shop = await checked(db.from('shops').select('id,name').eq('id', shopId).maybeSingle(), 'load shop');
+      if (shop && shop.name !== `[QA E2E] Host Shop ${state.runId}`) {
+        throw new Error('QA cleanup rejected non-fixture shop');
+      }
+    }
+    // Host shop has the exact same ID as shops. The insert may have committed
+    // before the second checkpoint was saved during a cancelled runner.
+    if (recoveredHostShopId) {
+      const hostShop = await checked(db.from('host_shops')
+        .select('id,name,owner_id').eq('id', recoveredHostShopId).maybeSingle(), 'load host shop');
+      if (hostShop && (hostShop.name !== `[QA E2E] Host Shop ${state.runId}`
+        || hostShop.owner_id !== hostId)) {
+        throw new Error('QA cleanup rejected non-fixture host shop');
+      }
+    }
+    if (partnerId) {
+      const partner = await checked(db.from('partners').select('id,name').eq('id', partnerId).maybeSingle(), 'load partner');
+      if (partner && partner.name !== `[QA E2E] Host Shop ${state.runId}`) {
+        throw new Error('QA cleanup rejected non-fixture partner');
+      }
+    }
+    for (const [userId, kind] of [[hostId, 'host'], [apprenticeId, 'apprentice'], [approverId, 'approver']]) {
+      if (!userId) continue;
+      const profile = await checked(db.from('profiles').select('id,email').eq('id', userId).maybeSingle(),
+        `load ${kind} profile`);
+      if (profile && profile.email !== expectedEmail(kind)) throw new Error('QA cleanup rejected non-fixture profile');
+    }
+
+    // Recheck liveness after dependency inspection and before the first delete.
+    await attestOwnership();
+
+    // Derived rows created by database triggers on the active enrollment
+    // insert. program_holder_students and course_enrollments reference the
+    // enrollment and are removed BEFORE it; the outbox/queue/event rows
+    // below reference it only by id/payload and are removed AFTER it.
+    if (enrollmentId) await deleteDerived(db.from('program_holder_students')
+      .delete().eq('enrollment_id', enrollmentId), 'delete holder-student link');
+    if (apprenticeId) await deleteDerived(db.from('course_enrollments')
+      .delete().eq('student_id', apprenticeId), 'delete mirrored course enrollments');
+    if (enrollmentId) await checked(db.from('apprentice_competency_records')
+      .delete().eq('enrollment_id', enrollmentId), 'delete competency records');
+    if (placementId) await checked(db.from('apprentice_placements').delete().eq('id', placementId), 'delete placement');
+    if (enrollmentId) await checked(db.from('program_enrollments').delete().eq('id', enrollmentId), 'delete enrollment');
+    if (enrollmentId) {
+      // Trigger-derived outbox and queue rows. The RAPIDS queue entry, the
+      // staff notification, the welcome email and the platform event are
+      // created for ANY active apprenticeship enrollment (not only paid
+      // ones), so they must be removed even in the waived production path.
+      // The enrollment_insert_audit row is intentionally retained: it is an
+      // append-only audit trail of the fixture insert, not a billing or
+      // lifecycle record.
+      await deleteDerived(db.from('rapids_action_queue').delete()
+        .eq('entity_type', 'apprentice').eq('entity_id', enrollmentId)
+        .eq('action_type', 'register_apprentice'), 'delete RAPIDS queue entry');
+      await deleteDerived(db.from('staff_notifications').delete()
+        .eq('type', 'apprentice_ready_for_rapids')
+        .eq('metadata->>enrollment_id', enrollmentId), 'delete RAPIDS staff notification');
+      // Backstop the deployed QA-alert trigger guard. Scope by both fixture
+      // identities, never by the actual holder receiving the notification.
+      const holderAlertDelete = scopeQaHolderAssignmentAlert(db.from('notifications').delete(), enrollmentId, apprenticeId);
+      if (isProductionDisposable) await checked(holderAlertDelete, 'delete fixture holder assignment alert');
+      else await deleteDerived(holderAlertDelete, 'delete fixture holder assignment alert');
+      await deleteDerived(db.from('notification_outbox').delete()
+        .eq('template_key', 'enrollment_welcome').eq('entity_type', 'program_enrollment')
+        .eq('entity_id', enrollmentId), 'delete welcome outbox entry');
+      await deleteDerived(db.from('platform_events').delete()
+        .eq('event_type', 'enrollment.confirmed').eq('subject_type', 'program_enrollment')
+        .eq('subject_id', enrollmentId), 'delete enrollment platform event');
+    }
+    if (shopId) await checked(db.from('shop_staff').delete().eq('shop_id', shopId), 'delete shop staff');
+    if (hostId && partnerId) await checked(db.from('partner_users').delete()
+      .eq('user_id', hostId).eq('partner_id', partnerId), 'delete partner membership');
+    if (shopId) await checked(db.from('shops').delete().eq('id', shopId), 'delete shop');
+    if (recoveredHostShopId) await checked(db.from('host_shops').delete().eq('id', recoveredHostShopId), 'delete host shop');
+    if (partnerId) await checked(db.from('partners').delete().eq('id', partnerId), 'delete partner');
+
   }
 
-  // Derived rows created by database triggers on the active enrollment
-  // insert. program_holder_students and course_enrollments reference the
-  // enrollment and are removed BEFORE it; the outbox/queue/event rows
-  // below reference it only by id/payload and are removed AFTER it.
-  if (enrollmentId) await deleteDerived(db.from('program_holder_students')
-    .delete().eq('enrollment_id', enrollmentId), 'delete holder-student link');
-  if (apprenticeId) await deleteDerived(db.from('course_enrollments')
-    .delete().eq('student_id', apprenticeId), 'delete mirrored course enrollments');
-  if (enrollmentId) await checked(db.from('apprentice_competency_records')
-    .delete().eq('enrollment_id', enrollmentId), 'delete competency records');
-  if (placementId) await checked(db.from('apprentice_placements').delete().eq('id', placementId), 'delete placement');
-  if (enrollmentId) await checked(db.from('program_enrollments').delete().eq('id', enrollmentId), 'delete enrollment');
-  if (enrollmentId) {
-    // Trigger-derived outbox and queue rows. The RAPIDS queue entry, the
-    // staff notification, the welcome email and the platform event are
-    // created for ANY active apprenticeship enrollment (not only paid
-    // ones), so they must be removed even in the waived production path.
-    // The enrollment_insert_audit row is intentionally retained: it is an
-    // append-only audit trail of the fixture insert, not a billing or
-    // lifecycle record.
-    await deleteDerived(db.from('rapids_action_queue').delete()
-      .eq('entity_type', 'apprentice').eq('entity_id', enrollmentId)
-      .eq('action_type', 'register_apprentice'), 'delete RAPIDS queue entry');
-    await deleteDerived(db.from('staff_notifications').delete()
-      .eq('type', 'apprentice_ready_for_rapids')
-      .eq('metadata->>enrollment_id', enrollmentId), 'delete RAPIDS staff notification');
-    // Backstop the deployed QA-alert trigger guard. Scope by both fixture
-    // identities, never by the actual holder receiving the notification.
-    const holderAlertDelete = scopeQaHolderAssignmentAlert(db.from('notifications').delete(), enrollmentId, apprenticeId);
-    if (isProductionDisposable) await checked(holderAlertDelete, 'delete fixture holder assignment alert');
-    else await deleteDerived(holderAlertDelete, 'delete fixture holder assignment alert');
-    await deleteDerived(db.from('notification_outbox').delete()
-      .eq('template_key', 'enrollment_welcome').eq('entity_type', 'program_enrollment')
-      .eq('entity_id', enrollmentId), 'delete welcome outbox entry');
-    await deleteDerived(db.from('platform_events').delete()
-      .eq('event_type', 'enrollment.confirmed').eq('subject_type', 'program_enrollment')
-      .eq('subject_id', enrollmentId), 'delete enrollment platform event');
-  }
-  if (shopId) await checked(db.from('shop_staff').delete().eq('shop_id', shopId), 'delete shop staff');
-  if (hostId && partnerId) await checked(db.from('partner_users').delete()
-    .eq('user_id', hostId).eq('partner_id', partnerId), 'delete partner membership');
-  if (shopId) await checked(db.from('shops').delete().eq('id', shopId), 'delete shop');
-  if (recoveredHostShopId) await checked(db.from('host_shops').delete().eq('id', recoveredHostShopId), 'delete host shop');
-  if (partnerId) await checked(db.from('partners').delete().eq('id', partnerId), 'delete partner');
-
-  // The approver is removed after the enrollment it approved, so the
-  // approval foreign key stays valid until the enrollment is gone.
-  for (const [userId, kind] of [[apprenticeId, 'apprentice'], [hostId, 'host'], [approverId, 'approver']]) {
-    if (!userId) continue;
-    await checked(db.from('profiles').delete().eq('id', userId), `delete ${kind} profile`);
-    const { error } = await db.auth.admin.deleteUser(userId, true);
-    if (error && !/not found/i.test(error.message)) {
-      throw new Error(`QA cleanup soft-delete auth ${kind}: ${error.message}`);
-    }
-  }
-
+  // Before an auth-only resume can write, independently verify that the
+  // dependency deletes already finished. A local checkpoint is not proof.
   for (const [table, id] of [
     ['apprentice_placements', placementId],
     ['program_enrollments', enrollmentId],
@@ -565,13 +574,17 @@ async function cleanup() {
       `verify ${table} teardown`);
     if (remaining.length) throw new Error(`QA cleanup incomplete: ${table}`);
   }
-  for (const userId of [apprenticeId, hostId, approverId].filter(Boolean)) {
-    const remaining = await checked(db.from('profiles').select('id').eq('id', userId).limit(1),
-      'verify profile teardown');
-    if (remaining.length) throw new Error('QA cleanup incomplete: profile');
-    const { data, error } = await db.auth.admin.getUserById(userId);
-    if (error && !/not found/i.test(error.message)) throw new Error(`QA Auth readback: ${error.message}`);
-    if (data?.user && !data.user.deleted_at) throw new Error('QA Auth identity remains active');
+  const assertRequiredGone = async (query, label) => {
+    const rows = await checked(query, `verify ${label}`);
+    if (!Array.isArray(rows) || rows.length) throw new Error(`QA cleanup incomplete: ${label}`);
+  };
+  if (shopId) await assertRequiredGone(db.from('shop_staff').select('id').eq('shop_id', shopId).limit(1), 'shop staff');
+  if (hostId && partnerId) await assertRequiredGone(db.from('partner_users').select('user_id')
+    .eq('user_id', hostId).eq('partner_id', partnerId).limit(1), 'partner membership');
+  if (enrollmentId) await assertRequiredGone(db.from('apprentice_competency_records').select('id')
+    .eq('enrollment_id', enrollmentId).limit(1), 'competency records');
+  if (placementId) for (const table of ['host_shop_attendance_records', 'apprenticeship_wage_obligations']) {
+    await assertRequiredGone(db.from(table).select('id').eq('placement_id', placementId).limit(1), table);
   }
   // Verify the trigger-derived rows are gone (skipped where the table
   // does not exist in the QA project).
@@ -598,6 +611,30 @@ async function cleanup() {
       .select('id').eq('event_type', 'enrollment.confirmed')
       .eq('subject_type', 'program_enrollment').eq('subject_id', enrollmentId).limit(1), 'enrollment platform event');
   }
+
+  if (!checkpoint) {
+    state.teardown = { stage: 'auth-only', runId, attemptedAuthIds: [] };
+    await writePrivateQaState(statePath, state);
+  }
+  for (const [userId, kind] of [[apprenticeId, 'apprentice'], [hostId, 'host'], [approverId, 'approver']]) {
+    if (!userId) continue;
+    const retired = await attestOwnership();
+    if (retired.has(userId)) continue;
+    const profile = await checked(db.from('profiles').select('id,email').eq('id', userId).maybeSingle(),
+      `re-attest ${kind} profile`);
+    if (profile && profile.email !== expectedEmail(kind)) throw new Error('QA cleanup rejected non-fixture profile');
+    if (!state.teardown.attemptedAuthIds.includes(userId)) {
+      state.teardown.attemptedAuthIds.push(userId);
+      await writePrivateQaState(statePath, state);
+    }
+    if (profile) await checked(db.from('profiles').delete().eq('id', userId).eq('email', expectedEmail(kind)), `delete ${kind} profile`);
+    const { error } = await db.auth.admin.deleteUser(userId, true);
+    if (error && !(error.code === 'user_not_found' && error.status === 404)) {
+      throw new Error(`QA cleanup soft-delete auth ${kind} failed`);
+    }
+  }
+  const retired = await attestOwnership();
+  if (expectedAuthIds.some((id) => !retired.has(id))) throw new Error('QA Auth identity remains active');
   console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId }));
 }
 

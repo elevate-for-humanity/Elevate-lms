@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
 import { describe, expect, it, vi } from 'vitest';
 import { assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert } from '../../scripts/qa/qa-host-shop-alert-cleanup.mjs';
+import { attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId } from '../../scripts/qa/exact-apprenticeship-cleanup-owner.mjs';
 import { createQaAuthUser } from '../../scripts/qa/supabase-auth-fixtures.mjs';
 import { hasApprovedPaidLearnerEnrollment, isApprovedPaidEnrollment } from '../../lib/learner/approved-paid-admission.mjs';
 import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
@@ -101,7 +102,7 @@ function fixtureHarness(runId = '12345-2-4') {
   };
   const run = (action = 'provision', overrides: Record<string, string> = {}) => runInNewContext(
     `(async () => { ${fixtureBody}\n })()`, {
-      createClient: () => db, createQaAuthUser, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
+      createClient: () => db, createQaAuthUser, attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
       process: { argv: ['node', 'provision-apprenticeship-e2e.mjs', action], env: {
         NEXT_PUBLIC_SUPABASE_URL: 'https://isdgjcdabhxxozarmxta.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'offline-test-key',
         GITHUB_RUN_ID: '12345', QA_PORTAL_E2E_RUN_ID: runId, GITHUB_ENV: 'github-env', ...overrides,
@@ -219,6 +220,38 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     expect(records[0].completion).toBeUndefined();
     const pdf = await hostStudentCertificatePdf(records[0]);
     expect(Buffer.from(pdf).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('can re-verify an exact cleanup without deleting anything twice', async () => {
+    const fixture = fixtureHarness(); await fixture.run();
+    await fixture.run('cleanup');
+    const writes = fixture.writes.length;
+    await fixture.run('cleanup');
+    expect(fixture.writes).toHaveLength(writes);
+    expect(fixture.users.every(user => Boolean(user.deleted_at))).toBe(true);
+  });
+
+  it('resumes Auth cleanup after an interrupted delete without repeating dependency deletes', async () => {
+    const fixture = fixtureHarness(); await fixture.run();
+    fixture.db.auth.admin.deleteUser.mockImplementationOnce(async (id: string) => {
+      fixture.users.find(user => user.id === id)!.deleted_at = new Date().toISOString();
+      throw new Error('connection lost after commit');
+    });
+    await expect(fixture.run('cleanup')).rejects.toThrow('connection lost');
+    const dependencyDeletes = fixture.writes.filter(value => value.startsWith('delete:') && value !== 'delete:profiles').length;
+    await fixture.run('cleanup');
+    expect(fixture.writes.filter(value => value.startsWith('delete:') && value !== 'delete:profiles')).toHaveLength(dependencyDeletes);
+    expect(fixture.users.every(user => Boolean(user.deleted_at))).toBe(true);
+  });
+
+  it('refuses to resume if a previously removed dependency is present', async () => {
+    const fixture = fixtureHarness(); await fixture.run();
+    const { enrollmentId } = fixture.state();
+    await fixture.run('cleanup');
+    fixture.tables.program_enrollments.push({ id: enrollmentId });
+    const writes = fixture.writes.length;
+    await expect(fixture.run('cleanup')).rejects.toThrow('cleanup incomplete: program_enrollments');
+    expect(fixture.writes).toHaveLength(writes);
   });
 
   it('cleans only its checkpointed fixture and leaves canonical and unrelated records intact', async () => {

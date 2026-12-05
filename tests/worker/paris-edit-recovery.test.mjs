@@ -4,7 +4,11 @@ import {
   applyAnchoredRepairEdit,
   checkReplaceBudget,
   clearReplaceHistoryForPath,
+  initialStrategyStopState,
+  recordStrategyStop,
   replaceActionKey,
+  strategyBreakerTripped,
+  STRATEGY_STOP_LIMIT,
 } from '../../lib/devstudio/paris-edit-recovery.mjs';
 
 // The proof-attempt-1 failure (2026-12-01): the planner's exact block
@@ -101,4 +105,52 @@ test('anchored replacement uses preceding CRLF at an unterminated EOF', () => {
 test('anchored replacement rejects bare carriage returns', () => {
   assert.deepEqual(applyAnchoredRepairEdit('head\n  a();\ntail\n', 'a();', 'c();\rd();'),
     {ok: false, reason: 'INVALID_EXACT_EDIT'});
+});
+
+// Strategy circuit breaker (PARIS RECOVERY, 2026-12-05): the fresh proof
+// proposed the same blocked replace for 39 of 40 turns because a 'stop'
+// decision only produced an observation the planner could ignore.
+test('strategy breaker counts only stop decisions', () => {
+  let state = initialStrategyStopState();
+  state = recordStrategyStop(state, 'apply');
+  state = recordStrategyStop(state, 'redirect');
+  state = recordStrategyStop(state, 'not-replace');
+  assert.deepEqual(state, {stops: 0});
+  assert.equal(strategyBreakerTripped(state), false);
+  state = recordStrategyStop(state, 'stop');
+  assert.deepEqual(state, {stops: 1});
+});
+
+test('strategy breaker trips exactly at the stop limit', () => {
+  let state = initialStrategyStopState();
+  for (let i = 0; i < STRATEGY_STOP_LIMIT - 1; i++) state = recordStrategyStop(state, 'stop');
+  assert.equal(strategyBreakerTripped(state), false);
+  state = recordStrategyStop(state, 'stop');
+  assert.equal(strategyBreakerTripped(state), true);
+});
+
+test('strategy breaker trips on the proof sequence of repeated blocked edits', () => {
+  // One edit proposed repeatedly: apply (first block) -> redirect (second)
+  // -> stop, stop, stop. The third stop must trip the breaker so the repair
+  // settles as PARIS_PLANNER_STRATEGY_EXHAUSTED instead of burning 40 turns.
+  const history = [];
+  const action = {type: 'replace', path: 'lib/video/process-video-job.ts', old: 'tail();', replacement: 'tail(1);'};
+  let state = initialStrategyStopState();
+  const decisions = [];
+  for (let i = 0; i < 5; i++) {
+    const budget = checkReplaceBudget(history, action);
+    decisions.push(budget.decision);
+    if (budget.decision === 'stop') state = recordStrategyStop(state, budget.decision);
+    if (budget.key) history.push(budget.key);
+  }
+  assert.deepEqual(decisions, ['apply', 'redirect', 'stop', 'stop', 'stop']);
+  assert.equal(strategyBreakerTripped(state), true);
+});
+
+test('strategy breaker tolerates malformed persisted state', () => {
+  assert.deepEqual(recordStrategyStop(undefined, 'stop'), {stops: 1});
+  assert.deepEqual(recordStrategyStop({stops: 'x'}, 'stop'), {stops: 1});
+  assert.deepEqual(recordStrategyStop({stops: -2}, 'apply'), {stops: 0});
+  assert.equal(strategyBreakerTripped(undefined), false);
+  assert.equal(strategyBreakerTripped({stops: 'x'}), false);
 });

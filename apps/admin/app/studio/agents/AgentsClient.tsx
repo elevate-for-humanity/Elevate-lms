@@ -9,7 +9,7 @@ interface Agent {
   slug: string;
   name: string;
   role: string;
-  status: string;
+  activity: 'busy' | 'idle' | null;
   capabilities: string[];
   voice_enabled: boolean;
   voice_type?: string | null;
@@ -61,9 +61,7 @@ export default function AgentsClient() {
 
   const STATUS_COLORS: Record<string, string> = {
     idle: 'bg-slate-400',
-    active: 'bg-emerald-500',
     busy: 'bg-amber-500',
-    error: 'bg-red-500',
   };
 
   return (
@@ -91,7 +89,7 @@ export default function AgentsClient() {
               AI Agents
             </h1>
             <p className="text-blue-100 text-lg mt-2 max-w-2xl">
-              Registered autonomous agents and their persisted capabilities, status, and model assignment.
+              Registered autonomous agents and their capabilities, current activity, and model assignment.
             </p>
           </div>
         </div>
@@ -138,10 +136,10 @@ export default function AgentsClient() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`h-2.5 w-2.5 rounded-full ${STATUS_COLORS[agent.status] ?? 'bg-slate-400'} ${agent.status === 'active' || agent.status === 'busy' ? 'animate-pulse' : ''}`}
+                    className={`h-2.5 w-2.5 rounded-full ${STATUS_COLORS[agent.activity ?? ''] ?? 'bg-slate-300'} ${agent.activity === 'busy' ? 'animate-pulse' : ''}`}
                   />
                   <span className="text-[11px] font-medium text-slate-500 capitalize">
-                    {agent.status}
+                    {agent.activity ?? 'Unknown'}
                   </span>
                 </div>
               </div>

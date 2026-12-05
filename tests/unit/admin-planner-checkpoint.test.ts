@@ -1,13 +1,8 @@
-// PARIS RECOVERY phase 1 of 2 (2026-12-05): these cases exercise the fencing-era
-// plan-route/task-runner integration (original-dispatch proof, versioned checkpoint
-// snapshots). Phase 1 sequences that surface behind its production schema; the
-// cases are skipped for exactly that window and the tip file is restored verbatim
-// in phase 2 once the fencing migrations are verified in production.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 const mocks = vi.hoisted(() => ({
-  admin: vi.fn(), prepare: vi.fn(), failed: vi.fn(), verified: vi.fn(), sync: vi.fn(),
-  runUpdate: vi.fn(), memoryWrites: 0, failWrite: 0, payload: { ok: true } as Record<string, unknown>,
+  admin: vi.fn(), prepare: vi.fn(), failed: vi.fn(), verified: vi.fn(), sync: vi.fn(), retry: vi.fn(),
+  runUpdate: vi.fn(), memoryWrites: 0, failWrite: 0, taskStatus: 'completed', taskError: null as string | null, attempts: 1, payload: { ok: true } as Record<string, unknown>,
 }));
 vi.mock('@/lib/devstudio/api-auth', () => ({ apiRequireDevStudio: async () => ({ id: 'admin', effectiveRoles: ['admin'] }) }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
@@ -15,23 +10,31 @@ vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: async () => {} }));
 vi.mock('@/lib/studio/master-runtime', () => ({ prepareMasterStudioPlan: mocks.prepare }));
 vi.mock('@/lib/platform/events', () => ({ emitEvent: async () => {} }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: mocks.admin }));
-vi.mock('@/lib/devstudio/os/task-runner', () => ({ createAiTask: async () => ({ id: 'task' }), runTaskExecution: vi.fn() }));
+vi.mock('@/lib/devstudio/os/task-runner', () => ({ createAiTask: async () => ({ id: 'task' }), runTaskExecution: mocks.retry }));
 vi.mock('@/lib/platform/orchestration/context-service', () => ({ loadSharedContext: async () => null }));
-vi.mock('@/lib/ai/tools/registry', () => ({ getAITool: () => null }));
+vi.mock('@/lib/ai/tools/registry', () => ({ getAITool: () => ({ idempotent: true, classification: 'read' }) }));
 vi.mock('@/lib/utils/siteUrl', () => ({ getAdminUrl: () => 'https://admin.example.test' }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/devstudio/studio-run', () => ({
   bindCanonicalTask: async () => {}, ensureCanonicalStudioRun: async () => ({ id: 'run', stepIds: new Map([['s1', 'step']]) }),
-  startCanonicalStudioStep: async () => {}, syncCanonicalStudioRunCheckpoint: mocks.sync,
+  startCanonicalStudioStep: async () => 'step', syncCanonicalStudioRunCheckpoint: mocks.sync,
+  readOwnedStudioCheckpoint: async () => null, refreshCanonicalStudioTaskCheckpoint: async () => {},
   verifyCanonicalStudioStep: mocks.verified, failCanonicalStudioStep: mocks.failed,
 }));
 import { POST } from '@/apps/admin/app/api/admin/dev-studio/plan/route';
 beforeEach(() => {
   vi.clearAllMocks(); mocks.memoryWrites = 0; mocks.failWrite = 0; mocks.payload = { ok: true };
+  mocks.taskStatus = 'completed'; mocks.taskError = null; mocks.attempts = 1; mocks.retry.mockReset(); mocks.sync.mockReset();
   mocks.prepare.mockImplementation(() => ({ id: 'plan', goal: 'Audit the Course Builder', status: 'pending', created_at: '', steps: [{ id: 's1', order: 1, title: 'Health', command: 'Check health', status: 'pending' }] }));
   mocks.admin.mockResolvedValue({ from: (table: string) => {
     if (table === 'studio_runs') return { update: (value: unknown) => { mocks.runUpdate(value); return { eq: async () => ({ error: null }) }; } };
-    if (table === 'ai_tasks') return { select: () => ({ eq: () => ({ single: async () => ({ data: { id: 'task', status: 'completed', tool_name: 'devstudio.health', tool_output: mocks.payload, attempts: 1 }, error: null }) }) }) };
+    if (table === 'ai_tasks') {
+      const lookup = {
+        eq: () => lookup,
+        maybeSingle: async () => ({ data: { id: 'task', status: mocks.taskStatus, tool_name: 'devstudio.health', tool_output: mocks.payload, attempts: mocks.attempts, error_message: mocks.taskError }, error: null }),
+      };
+      return { select: () => lookup };
+    }
     if (table === 'ai_memory') {
       const lookup: Record<string, unknown> = {};
       lookup.eq = () => lookup; lookup.is = () => lookup; lookup.maybeSingle = async () => ({ data: null, error: null });
@@ -42,30 +45,55 @@ beforeEach(() => {
 });
 const execute = async () => (await POST(new NextRequest('https://admin.example.test/api/admin/dev-studio/plan', { method: 'POST', body: JSON.stringify({ goal: 'Audit the Course Builder' }) }))).text();
 describe('planner execution and checkpoint reporting', () => {
-  it.skip('persists a required failure before reporting the final failed checkpoint', async () => {
+  it('persists a required failure before reporting the final failed checkpoint', async () => {
     mocks.payload = { ok: false, message: 'Provider unavailable' };
     const text = await execute();
     expect(mocks.failed).toHaveBeenCalled();
     expect(mocks.verified).not.toHaveBeenCalled();
-    expect(mocks.sync.mock.calls[0][2].status).toBe('failed');
+    expect(mocks.sync.mock.calls.at(-1)?.[2].status).toBe('failed');
     expect(text).toContain('failed verification');
   });
-  it.skip('does not relabel a verified task as failed execution when saving its checkpoint fails', async () => {
-    mocks.failWrite = 4;
+  it('does not retry a terminal completed task whose payload failed verification', async () => {
+    mocks.payload = { ok: false, error: 'temporary timeout', statusCode: 503 };
+    const text = await execute();
+    expect(mocks.retry).not.toHaveBeenCalled();
+    expect(mocks.failed).toHaveBeenCalled();
+    expect(text).toContain('failed verification');
+    expect(text).not.toContain('Recovery did not advance');
+  });
+  it('retries a genuinely failed idempotent task using its recorded attempt', async () => {
+    mocks.taskStatus = 'failed';
+    mocks.taskError = 'temporary timeout';
+    mocks.retry.mockImplementation(async () => {
+      mocks.taskStatus = 'completed';
+      mocks.taskError = null;
+      mocks.attempts += 1;
+    });
+    const text = await execute();
+    expect(mocks.retry).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(), 'task', 'admin', expect.objectContaining({ expectedRetryAttempt: 1 }),
+    );
+    expect(mocks.verified).toHaveBeenCalledOnce();
+    expect(text).toContain('Completed and verified: 1/1');
+  });
+  it('does not relabel a verified task as failed execution when saving its checkpoint fails', async () => {
+    mocks.sync.mockImplementation(async (_db, _run, _plan, finalize) => {
+      if (finalize !== false) throw new Error('checkpoint unavailable');
+    });
     const text = await execute();
     expect(mocks.verified).toHaveBeenCalledOnce();
     expect(mocks.failed).not.toHaveBeenCalled();
-    expect(mocks.runUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed', completed_at: null }));
+    expect(mocks.runUpdate).not.toHaveBeenCalled();
+    expect(text).not.toContain('Completed and verified:');
     expect(text).toContain('checkpoint save failed');
     expect(text).not.toContain('Step 1 failed:');
     expect(text).toContain('"status":"failed"');
   });
-  it.skip('reports success only after all steps and durable checkpoints pass', async () => {
+  it('reports success only after all steps and durable checkpoints pass', async () => {
     const text = await execute();
     expect(mocks.verified).toHaveBeenCalledOnce();
-    expect(mocks.sync.mock.calls[0][2].status).toBe('done');
+    expect(mocks.sync.mock.calls.at(-1)?.[2].status).toBe('done');
     expect(text).toContain('Completed and verified: 1/1');
     expect(mocks.runUpdate).not.toHaveBeenCalled();
   });
 });
-

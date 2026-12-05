@@ -37,3 +37,26 @@ test('unknown, split or ambiguous live worker state fails closed without any bui
  await assert.rejects(planApprovedCourseRelease({...env,REQUESTED_SHA:baseline},f.deps),/APPROVED_SHA_REQUIRED/);
  assert.deepEqual(f.counts(),{reads:0,ci:0});
 });
+
+test('distinguishes provider permission, malformed job response, registry failure and source failure without leaking details',async()=>{
+ const cases=[
+  [d=>{d.google=()=>{throw Object.assign(Error('private marker'),{stderr:'PERMISSION_DENIED private marker'});};}, /^COURSE_JOB_COURSE_BUILDER_PERMISSION_DENIED$/],
+  [d=>{d.google=()=>'{private marker';}, /^COURSE_JOB_COURSE_BUILDER_INVALID_RESPONSE$/],
+  [d=>{const google=d.google;d.google=args=>args[0]==='auth'?'':google(args);}, /^COURSE_REGISTRY_AUTH_EMPTY$/],
+  [d=>{d.listImages=async()=>{throw Error('IMAGE_API_HTTP_503');};}, /^COURSE_REGISTRY_HTTP_503$/],
+  [d=>{d.listImages=async()=>{throw Error('IMAGE_MANIFEST_AUDIT_LIMIT');};}, /^COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT$/],
+  [d=>{d.listImages=async()=>[{package:registry,version:digest,tags:null}];}, /^COURSE_LIVE_SOURCE_TAGS_INVALID$/],
+  [d=>{d.scope=()=>{throw Error('git private marker');};}, /^COURSE_SOURCE_COMPARISON_UNVERIFIED$/],
+  [d=>{d.verifyCI=async()=>{throw Error('LMS_RELEASE_MAIN_CHANGED');};}, /^COURSE_CI_BEFORE_MAIN_CHANGED$/],
+  [d=>{let ci=0;d.verifyCI=async()=>{if(++ci===2)throw Error('LMS_RELEASE_REQUIRED_GATE_FAILED:123');};}, /^COURSE_CI_AFTER_REQUIRED_GATE_FAILED$/],
+ ];
+ for(const [inject,expected] of cases){
+  const {deps}=setup();
+  inject(deps);
+  await assert.rejects(planApprovedCourseRelease(env,deps),err=>{
+   assert.match(err.message,expected);
+   assert.doesNotMatch(err.message,/private marker|123/);
+   return true;
+  });
+ }
+});

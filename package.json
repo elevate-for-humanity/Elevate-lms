@@ -108,7 +108,7 @@
     "helmet": "8.2.0",
     "html2canvas": "1.4.1",
     "ioredis": "5.11.1",
-    "isomorphic-dompurify": "^2.35.0",
+    "isomorphic-dompurify": "^4.9.0",
     "joi": "18.3.1",
     "jose": "^6.2.3",
     "js-yaml": "^5.2.2",

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { buildCommandCenterSnapshot, countActiveStudioAgents, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
+import { describe, expect, it, vi } from 'vitest';
+import { buildCommandCenterSnapshot, countActiveStudioAgents, loadActiveStudioAgentIds, resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
+
+vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubTokenCandidates: async () => [] }));
 
 function mockDb(responses: Record<string, unknown>) {
   const from = (table: string) => {
@@ -97,7 +99,8 @@ it('counts parent agents with scoped active tasks, never cached status or duplic
       expect(table).toBe('ai_agents');
       return { select(columns: string, options: unknown) {
         expect(columns).toBe('id, active_tasks:ai_tasks!ai_tasks_agent_id_fkey!inner(id)');
-        expect(options).toEqual({ count: 'exact', head: true });
+        const { head } = options as { count: string; head: boolean };
+        expect(options).toEqual({ count: 'exact', head });
         const filters: ((row: (typeof tasks)[number]) => boolean)[] = [];
         const chain = {
           in(path: string, statuses: string[]) {
@@ -115,9 +118,13 @@ it('counts parent agents with scoped active tasks, never cached status or duplic
             filters.push(task => task.tenant_id === null);
             return chain;
           },
+          limit(value: number, opts: object) {
+            expect([value, opts]).toEqual([1, { referencedTable: 'active_tasks' }]);
+            return chain;
+          },
           then(resolve: (value: object) => void) {
-            const count = new Set(tasks.filter(task => filters.every(filter => filter(task))).map(task => task.agent_id)).size;
-            resolve({ count, error: null });
+            const ids = new Set(tasks.filter(task => filters.every(filter => filter(task))).map(task => task.agent_id));
+            resolve({ count: ids.size, data: head ? null : [...ids].map(id => ({ id })), error: null });
           },
         };
         return chain;
@@ -128,9 +135,26 @@ it('counts parent agents with scoped active tasks, never cached status or duplic
   expect(await countActiveStudioAgents(db, { kind: 'tenant', tenantId: 'tenant-a' })).toBe(1);
   expect(await countActiveStudioAgents(db, { kind: 'actor', actorId: 'actor-a' })).toBe(1);
   expect(await countActiveStudioAgents(db, { kind: 'global' })).toBe(4);
+  expect(await loadActiveStudioAgentIds(db, { kind: 'tenant', tenantId: 'tenant-a' })).toEqual(new Set(['shared']));
+  expect(await loadActiveStudioAgentIds(db, { kind: 'actor', actorId: 'actor-a' })).toEqual(new Set(['own-root']));
+  expect(await loadActiveStudioAgentIds(db, { kind: 'global' })).toEqual(new Set(['shared', 'other', 'own-root', 'another-root']));
 });
 
 it('reports unavailable activity rather than a fabricated zero', async () => {
   const db = { from: () => ({ select: () => ({ in: () => Promise.resolve({ count: null, error: { code: 'PGRST200' } }) }) }) } as never;
   await expect(countActiveStudioAgents(db, { kind: 'global' })).rejects.toThrow('STUDIO_AGENT_ACTIVITY_UNVERIFIED');
+});
+
+it('does not report incomplete or denied activity as idle', async () => {
+  for (const result of [
+    { data: [{ id: 'one' }], count: 2, error: null },
+    { data: [{ id: 'one' }, { id: 'one' }], count: 2, error: null },
+    { data: [{ id: null }], count: 1, error: null },
+    { data: [], count: null, error: { code: 'PGRST200' } },
+  ]) {
+    const db = { from: () => ({ select: () => ({ in: () => ({ limit: () => Promise.resolve(result) }) }) }) } as never;
+    expect(await loadActiveStudioAgentIds(db, { kind: 'global' })).toBeNull();
+  }
+  const none = { from: () => ({ select: () => ({ in: () => ({ limit: () => Promise.resolve({ data: [], count: 0, error: null }) }) }) }) } as never;
+  expect(await loadActiveStudioAgentIds(none, { kind: 'global' })).toEqual(new Set());
 });

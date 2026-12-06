@@ -58,6 +58,9 @@ test('a failed release script retains its entrypoint when the only diagnostic is
  assert.match(excerpt, /COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT/);
  assert.deepEqual(discovery.workflowLogSourcePaths(excerpt, tree), [script]);
  assert.deepEqual(discovery.workflowLogSourcePaths(excerpt, []), []);
+ const grouped = evidence([...step(script), '##[group]Validating manifest', 'diagnostic output', '##[endgroup]', ...failure]);
+ assert.match(grouped, /COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT \(entrypoint scripts\/gcp\/plan-approved-course-release\.mjs\)/);
+ assert.deepEqual(discovery.workflowLogSourcePaths(grouped, tree), [script]);
  const distractors = Array.from({length: 16}, (_, i) => ({type: 'blob', path: 'lib/course/image-manifest-' + i + '.ts'}));
  assert.equal(discovery.rankSourcePaths(excerpt, [...distractors, ...tree])[0], script);
  const failingSuite = 'tests/unit/course.test.ts';
@@ -66,6 +69,7 @@ test('a failed release script retains its entrypoint when the only diagnostic is
  for (const lines of [
   [...step(script, ['node other.mjs']), ...failure],
   [...step(script), '##[group]Run another action', '##[endgroup]', ...failure],
+  [...step(script), 'Post job cleanup.', ...failure],
   [...step(script), 'COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT', 'other output', failure[1]],
   [...step(script), 'success'],
  ]) {

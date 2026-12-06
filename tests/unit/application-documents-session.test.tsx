@@ -27,7 +27,11 @@ describe('application document session lifecycle', () => {
     });
     const fetch = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: false, error: 'No resumable application interview found' }),
+      })
       .mockReturnValueOnce(pending);
     vi.stubGlobal('fetch', fetch);
     render(<ParisApplicationWorkspace programs={[]} />);
@@ -85,8 +89,14 @@ describe('application document session lifecycle', () => {
       'fetch',
       vi
         .fn()
-        .mockResolvedValue({
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: false, error: 'No resumable application interview found' }),
+        })
+        .mockResolvedValueOnce({
           ok: false,
+          status: 503,
           json: async () => ({ ok: false, error: 'Unable to initialize interview' }),
         }),
     );
@@ -95,5 +105,20 @@ describe('application document session lifecycle', () => {
     expect(
       screen.queryByRole('region', { name: 'Session document panel' }),
     ).not.toBeInTheDocument();
+  });
+  it('does not replace an existing interview or mount document requests when resume is unavailable', async () => {
+    const fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({ ok: false, error: 'Temporarily unavailable' }),
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+      'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry',
+    );
+    expect(screen.queryByRole('region', { name: 'Session document panel' })).not.toBeInTheDocument();
   });
 });

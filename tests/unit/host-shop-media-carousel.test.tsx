@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HostShopMediaCarousel from '../../components/partners/HostShopMediaCarousel';
 
-vi.mock('next/image', () => ({ default: ({ fill, unoptimized, fetchPriority, ...props }: Record<string, unknown>) => <img {...props} /> }));
+vi.mock('next/image', () => ({ default: ({ fill, unoptimized, ...props }: Record<string, unknown>) => <img {...props} /> }));
 vi.mock('../../components/partners/NarratedShopTour', () => ({ default: () => null }));
 let visibility: (entries: { isIntersecting: boolean }[]) => void;
 beforeEach(() => {
@@ -43,8 +43,12 @@ describe('Host Shop mobile media loading', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next image' }));
     expect(screen.getByAltText('Second photo')).toBeTruthy();
   });
-  it('loads the lead photo eager in a spacious carousel even with compact chrome', () => {
-    render(<HostShopMediaCarousel shopName="Test shop" compact spacious items={items} />);
+  it('keeps spacious placement cards lazy unless the caller identifies a hero', () => {
+    const { rerender } = render(<HostShopMediaCarousel shopName="Test shop" compact spacious items={items} />);
+    expect(screen.getByAltText('First photo')).toHaveAttribute('loading', 'lazy');
+    expect(screen.getByAltText('First photo')).toHaveAttribute('fetchpriority', 'auto');
+    rerender(<HostShopMediaCarousel shopName="Test shop" compact spacious prioritizeLead items={items} />);
+    expect(screen.getByAltText('First photo')).toHaveAttribute('fetchpriority', 'high');
     expect(screen.getByAltText('First photo')).toHaveAttribute('loading', 'eager');
     expect(screen.getByAltText('First photo')).toHaveAttribute(
       'sizes',
@@ -52,7 +56,7 @@ describe('Host Shop mobile media loading', () => {
     );
   });
   it('does not advance a playing gallery outside the viewport', () => {
-    render(<HostShopMediaCarousel shopName="Test shop" items={items} />);
+    render(<HostShopMediaCarousel shopName="Test shop" items={items} prioritizeLead />);
     act(() => { vi.advanceTimersByTime(15000); });
     expect(document.querySelectorAll('img')).toHaveLength(1);
     act(() => { visibility([{ isIntersecting: true }]); });

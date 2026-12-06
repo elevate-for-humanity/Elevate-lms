@@ -46,26 +46,35 @@ it('preserves stored OpenHands states as read-only history while owned approvals
   expect(screen.getByText('Retired OpenHands · recorded as awaiting approval')).toBeVisible();
 });
 
-it('lets operators inspect retired task history and switch back to current tasks', async () => {
+it('includes standalone historical repairs after a chat restores and can narrow history to that chat', async () => {
+  const current = {id:'current', title:'Pending review', status:'awaiting_approval', tool_name:null};
+  const legacy = {id:'legacy', title:'Standalone repair', status:'awaiting_approval', tool_name:'openhands.execute'};
+  const chatReceipt = {...legacy, id:'linked', title:'Chat receipt'};
   const fetcher = vi.fn(async (url: string) => {
-    const view = new URL(url, 'https://studio.invalid').searchParams.get('view');
-    const task = view === 'openhands-history'
-      ? {id: 'legacy', title: 'Stored approval', status: 'awaiting_approval', tool_name: 'openhands.execute'}
-      : {id: 'current', title: 'Pending review', status: 'awaiting_approval', tool_name: null};
-    return Response.json({tasks: [{...task, created_at: '2026-11-25T12:00:00Z'}]});
+    const query = new URL(url, 'https://studio.invalid').searchParams;
+    const tasks = query.get('view') === 'openhands-history'
+      ? (query.has('conversationId') ? [chatReceipt] : [legacy,chatReceipt])
+      : [current];
+    return Response.json({tasks: tasks.map(task => ({...task, created_at:'2026-11-25T12:00:00Z'}))});
   });
   vi.stubGlobal('fetch', fetcher);
   render(<TasksClient embedded conversationId="test-conversation" />);
-  expect(await screen.findByText('Pending review')).toBeVisible();
-  const history = screen.getByRole('button', {name: 'OpenHands history'});
+  await screen.findByText('Pending review');
+  const history = screen.getByRole('button',{name:'OpenHands history'});
   fireEvent.click(history);
-  expect(await screen.findByText('Stored approval')).toBeVisible();
-  expect(screen.queryByRole('button', {name:'Approve'})).toBeNull();
-  expect(history).toHaveAttribute('aria-pressed','true');
+  expect(await screen.findByText('Standalone repair')).toBeVisible();
+  expect(screen.queryByRole('button',{name:'Approve'})).toBeNull();
+  const scope = screen.getByRole('combobox',{name:'History scope'});
+  fireEvent.change(scope, {target:{value:'conversation'}});
+  await waitFor(() => expect(screen.queryByText('Standalone repair')).toBeNull());
+  expect(await screen.findByText('Chat receipt')).toBeVisible();
   fireEvent.click(history);
-  expect(await screen.findByText('Pending review')).toBeVisible();
-  expect(screen.getByRole('button',{name:'Approve'})).toBeVisible();
-  for (const [url] of fetcher.mock.calls) {
-    expect(new URL(url,'https://studio.invalid').searchParams.get('conversationId')).toBe('test-conversation');
-  }
+  expect(await screen.findByRole('button',{name:'Approve'})).toBeVisible();
+  expect(fetcher.mock.calls.map(([url]) => {
+    const q = new URL(url,'https://studio.invalid').searchParams;
+    return [q.get('view'),q.get('conversationId')];
+  })).toEqual([
+    ['current','test-conversation'],['openhands-history',null],
+    ['openhands-history','test-conversation'],['current','test-conversation'],
+  ]);
 });

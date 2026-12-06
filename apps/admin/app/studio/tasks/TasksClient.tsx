@@ -32,7 +32,8 @@ export default function TasksClient({
   conversationId?: string | null;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [history, setHistory] = useState(false);
+  const [view, setView] = useState<'current' | 'all' | 'conversation'>('current');
+  const history = view !== 'current';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export default function TasksClient({
     setLoading(true);
     try {
       const query = new URLSearchParams({ view: history ? 'openhands-history' : 'current' });
-      if (conversationId) query.set('conversationId', conversationId);
+      if (conversationId && view !== 'all') query.set('conversationId', conversationId);
       if (history) query.set('limit', '100');
       const res = await fetch(`/api/admin/dev-studio/tasks?${query}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(await res.text());
@@ -56,7 +57,14 @@ export default function TasksClient({
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [conversationId, history]);
+  }, [conversationId, history, view]);
+
+  function changeView(next: typeof view) {
+    latestRequest.current += 1;
+    setTasks([]);
+    setActionError(null);
+    setView(next);
+  }
 
   async function approveTask(id: string) {
     setActionError(null);
@@ -137,18 +145,31 @@ export default function TasksClient({
 
       {/* Content Section */}
       <div className={`mx-auto max-w-5xl px-6 ${embedded ? 'py-5' : 'py-10'}`}>
-        <div className="flex items-center justify-between mb-8">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
             {tasks.length} {history ? 'historical OpenHands' : conversationId ? 'conversation' : 'Studio'} tasks
           </p>
           <button
             type="button"
             aria-pressed={history}
-            onClick={() => { latestRequest.current += 1; setTasks([]); setActionError(null); setHistory(!history); }}
+            onClick={() => changeView(history ? 'current' : 'all')}
             className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700"
           >
             OpenHands history
           </button>
+          {history && conversationId && (
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              History scope
+              <select
+                value={view}
+                onChange={event => changeView(event.target.value === 'conversation' ? 'conversation' : 'all')}
+                className="rounded border border-slate-300 px-2 py-1"
+              >
+                <option value="all">All accessible history</option>
+                <option value="conversation">This conversation</option>
+              </select>
+            </label>
+          )}
           <button
             onClick={fetchTasks}
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm"

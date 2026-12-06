@@ -43,7 +43,12 @@ export async function GET(request: NextRequest) {
     if (view === 'openhands-history') {
       query = query.eq('tool_name', RETIRED_OPENHANDS_TOOL);
       const scope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
-      if (scope.kind === 'tenant') query = query.eq('tenant_id', scope.tenantId);
+      if (scope.kind === 'tenant') {
+        // Older PARIS receipts carry the operator's user ID and a null tenant.
+        query = query.or(
+          `tenant_id.eq.${JSON.stringify(scope.tenantId)},and(tenant_id.is.null,user_id.eq.${JSON.stringify(auth.id)})`,
+        );
+      }
       if (scope.kind === 'actor') query = query.is('tenant_id', null).eq('user_id', scope.actorId);
     }
     if (status) query = query.eq('status', status);

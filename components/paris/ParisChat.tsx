@@ -36,6 +36,13 @@ interface Message {
 
 const STORAGE_PREFIX = 'elevate:paris:conversation:';
 
+function createConversationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `paris-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function plainTextForSpeech(content: string): string {
   return content
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
@@ -218,6 +225,9 @@ export default function ParisChat({
   const [speechInputError, setSpeechInputError] = useState<string | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const requestAbortRef = useRef<AbortController | null>(null);
+  const conversationIdRef = useRef<string | null>(null);
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
   const initialGreetingSpokenRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -293,6 +303,57 @@ export default function ParisChat({
       );
     }
   }, [isListening]);
+
+  // Authenticated surfaces keep their conversation on the server: a stable
+  // conversation id (per browser session and portal identity) lets the chat
+  // route load and persist turns in ai_conversation_memory, and lets this
+  // component restore the visible history after a reload or remount. The id
+  // alone grants nothing — the server keys every row to the signed-in user.
+  useEffect(() => {
+    if (!learnerSurface && !portalSurface) return;
+    const storageKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
+    let conversationId: string | null = null;
+    try {
+      conversationId = window.sessionStorage.getItem(storageKey);
+      if (!conversationId) {
+        conversationId = createConversationId();
+        window.sessionStorage.setItem(storageKey, conversationId);
+      }
+    } catch {
+      conversationId = createConversationId();
+    }
+    conversationIdRef.current = conversationId;
+    const controller = new AbortController();
+    void fetch(
+      `/api/ai-chat?conversationId=${encodeURIComponent(conversationId)}&surface=${surface}`,
+      { credentials: 'same-origin', cache: 'no-store', signal: controller.signal },
+    )
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        const stored = body?.messages;
+        if (
+          !Array.isArray(stored) ||
+          stored.length === 0 ||
+          // Never overwrite a conversation the user has already continued.
+          messagesRef.current.length > 1
+        ) {
+          return;
+        }
+        const restored = stored.filter(
+          (item): item is Message =>
+            Boolean(item) &&
+            (item.role === 'user' || item.role === 'assistant') &&
+            typeof item.content === 'string',
+        );
+        if (restored.length > 0) {
+          setMessages((previous) => [previous[0], ...restored]);
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+    // Restore once per mounted chat identity (the wrapper keys remounts).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (surface !== 'public' && surface !== 'store') return;
@@ -407,6 +468,7 @@ export default function ParisChat({
             messages: requestMessages,
             context: {
               surface,
+              conversationId: conversationIdRef.current,
               courseTitle: courseTitle || null,
               nextLessonTitle: nextLessonTitle || null,
               courseProgress: typeof courseProgress === 'number' ? courseProgress : null,

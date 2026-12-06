@@ -66,6 +66,34 @@ function assertCleanupAdmission(job, script, cleanup) {
   }
 }
 
+// The recovery receipt is a fail-closed pre-browser checkpoint, not a
+// diagnostic report. Upload it only after successful provisioning and sealing;
+// all post-browser diagnostic uploads must still survive failure/cancellation.
+function assertArtifactAdmission(job, firstBrowserStep) {
+  const uploads = job.steps.filter(step => step.uses?.startsWith('actions/upload-artifact@'));
+  const receipts = uploads.filter(step => step.name === 'Save sealed QA teardown receipt before browser execution');
+  assert.equal(receipts.length, 1, 'Exactly one sealed recovery checkpoint is required');
+  const receipt = receipts[0];
+  assert.equal(receipt.if, undefined, 'Use the default success condition for the pre-browser checkpoint');
+  assert.notEqual(receipt['continue-on-error'], true);
+  assert.equal(receipt.with.name, 'qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}');
+  assert.equal(receipt.with.path, '${{ runner.temp }}/qa-cleanup-receipt.bin');
+  assert.equal(receipt.with['if-no-files-found'], 'error');
+  const seal = job.steps.findIndex(step => step.run === 'node scripts/qa/interrupted-shard-receipt.mjs');
+  const checkpoint = job.steps.indexOf(receipt);
+  const browser = job.steps.findIndex(step => step.name === firstBrowserStep);
+  assert.ok(seal >= 0 && seal < checkpoint && checkpoint < browser);
+  assert.equal(job.steps[seal].if, undefined);
+  assert.notEqual(job.steps[seal]['continue-on-error'], true);
+  const provisions = job.steps.filter(step => /^node scripts\/qa\/provision-.* provision$/.test(step.run || ''));
+  assert.ok(provisions.length >= 2);
+  for (const provision of provisions) assert.ok(job.steps.indexOf(provision) < seal);
+  const reports = uploads.filter(step => step !== receipt);
+  assert.ok(reports.length, 'Cancelled jobs must retain diagnostic artifact uploads');
+  for (const step of reports) assert.equal(step.if, 'always()');
+  return reports;
+}
+
 test('superseded browser aggregates can stop while every fixture cleanup and artifact upload still runs', () => {
   assert.equal(browserWorkflow.concurrency.group, 'e2e-desktop-chrome-${{ github.head_ref || github.ref_name }}');
   assert.equal(browserWorkflow.concurrency['cancel-in-progress'], true);
@@ -83,9 +111,7 @@ test('superseded browser aggregates can stop while every fixture cleanup and art
     assert.equal(steps.length, 1, `${script} must retain its independent cleanup`);
     assertCleanupAdmission(shard, script, steps[0]);
   }
-  const uploads = shard.steps.filter(step => step.uses?.startsWith('actions/upload-artifact@'));
-  assert.ok(uploads.length, 'Cancelled shards must retain their diagnostic artifact upload');
-  for (const step of uploads) assert.equal(step.if, 'always()');
+  assertArtifactAdmission(shard, 'Verify release login, phone and resume regressions before broad cases');
 });
 
 test('the actual browser aggregate shell accepts only successful matrix results', () => {
@@ -133,7 +159,8 @@ test('dedicated apprenticeship job provisions only its required role groups and 
     assert.equal(cleanup.length, 1);
     assertCleanupAdmission(job, script, cleanup[0]);
   }
-  const report = job.steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
+  const reports = assertArtifactAdmission(job, 'Run registered apprenticeship authenticated spec');
+  const report = reports.find(step => step.name === 'Upload Playwright report');
   assert.equal(report?.if, 'always()');
   assert.equal(report?.with.name, 'e2e-apprenticeship-authenticated');
 });

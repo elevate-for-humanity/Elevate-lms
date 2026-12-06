@@ -482,9 +482,11 @@ jobs:
     name: CI Required Gate
     runs-on: ubuntu-24.04
     needs: [preflight, typecheck, lint, enrollment-database, website-database, diagnostics]
-    # The protected branch requires this exact check. Incomplete browser
-    # evidence fails closed; the completion finalizer retries this receipt.
-    timeout-minutes: 5
+    # The protected branch requires this exact check. The gate waits for
+    # exact-head browser evidence within its budget below and fails closed
+    # if that evidence never arrives; the completion finalizer remains as
+    # a redundant reconciler for receipts that still fail.
+    timeout-minutes: 65
     permissions:
       actions: read
       contents: read
@@ -510,8 +512,9 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # A pending browser receipt must fail normally before the five-minute
-          # job timeout. The trusted completion finalizer retries only the
-          # failed receipt after all exact-head browser jobs actually pass.
-          E2E_EVIDENCE_TIMEOUT_MS: '0'
+          # Wait for the exact-head browser jobs to finish and produce their
+          # evidence, up to the evidence script's designed default budget
+          # (55 minutes, capped at 60). A zero budget failed every receipt
+          # before any evidence existed.
+          E2E_EVIDENCE_TIMEOUT_MS: '3300000'
         run: node scripts/ci/require-exact-pr-browser-evidence.mjs

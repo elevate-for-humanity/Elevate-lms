@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My Purchases | Elevate Store', robots: { index: false, follow: false } };
 const currency = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 const statusLabels: Record<string, string> = {
+  paid_review: 'Payment received · fulfillment review',
   paid: 'Payment received', pending: 'Awaiting payment confirmation', failed: 'Checkout needs attention',
   shipped: 'Shipped', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled', canceled: 'Cancelled',
 };
@@ -58,6 +59,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
                   <span>{currency(Number(item.unit_price_cents) * Number(item.quantity))}</span>
                 </li>
               ))}</ul>
+              {order.status === 'paid_review' && <p className="mt-4 text-sm text-slate-600">Our team is verifying delivery details for this order. Your payment has been recorded.</p>}
               {order.status === 'pending' && <p className="mt-4 text-sm text-slate-600">Payment is not confirmed yet. If you already paid, allow time for verification and refresh this page before paying again.</p>}
               <Link className="mt-4 inline-flex min-h-11 items-center font-bold underline" href={`/contact?topic=store-order&order=${encodeURIComponent(order.id)}`}>Get help with this order</Link>
             </article>

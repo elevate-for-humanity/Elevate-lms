@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const orderFields = 'id,package_id,payment_choice,customer_email,status';
+  const orderFields = 'id,package_id,payment_choice,customer_email,status,provider_invoice_id,checkout_amount_cents,package_total_cents';
   const lookupAttempt = () => db
     .from('implementation_orders')
     .select(orderFields)
@@ -98,8 +98,36 @@ export async function POST(request: NextRequest) {
   }
   const pendingOrder = priorOrder.data;
   if (pendingOrder.package_id !== selectedPackage.id || pendingOrder.payment_choice !== paymentChoice ||
-      pendingOrder.customer_email?.trim().toLowerCase() !== buyerEmail)
+      (pendingOrder.customer_email != null && pendingOrder.customer_email.trim().toLowerCase() !== buyerEmail))
     return NextResponse.json({ error: 'This checkout attempt belongs to a different purchase.' }, { status: 409 });
+
+  // Legacy checkout persisted buyer contact only after issuing the invoice. An
+  // existing invoice is authoritative even if linking it to the order timed out.
+  if (pendingOrder.customer_email == null) {
+    if (!['pending', 'payment_failed'].includes(pendingOrder.status) ||
+        Number(pendingOrder.checkout_amount_cents) !== amountCents ||
+        Number(pendingOrder.package_total_cents) !== selectedPackage.totalCents)
+      return NextResponse.json({ error: 'This checkout attempt needs staff review.' }, { status: 409 });
+
+    const { data: issued, error } = await db.from('billing_invoices')
+      .select('provider,provider_invoice_id,customer_external_key,customer_email,total_cents,fulfillment_type,fulfillment_payload')
+      .eq('idempotency_key', `implementation:${pendingOrder.id}:${paymentChoice}`).maybeSingle();
+    if (error) return NextResponse.json({ error: 'Unable to verify this checkout attempt.' }, { status: 503 });
+    if ((pendingOrder.provider_invoice_id && pendingOrder.provider_invoice_id !== issued?.provider_invoice_id) ||
+        (issued && (issued.provider !== 'quickbooks' || issued.customer_external_key !== `implementation:${buyerEmail}` ||
+         issued.customer_email?.trim().toLowerCase() !== buyerEmail || Number(issued.total_cents) !== amountCents ||
+         issued.fulfillment_type !== 'implementation_package' ||
+         issued.fulfillment_payload?.implementation_order_id !== pendingOrder.id ||
+         issued.fulfillment_payload?.payment_choice !== paymentChoice)))
+      return NextResponse.json({ error: 'This checkout attempt belongs to a different purchase.' }, { status: 409 });
+
+    const bound = await db.from('implementation_orders')
+      .update({ customer_name: buyerName, customer_email: buyerEmail })
+      .eq('id', pendingOrder.id).eq('checkout_attempt_id', checkoutAttemptId)
+      .eq('status', pendingOrder.status).is('customer_email', null).select('id').maybeSingle();
+    if (bound.error || !bound.data)
+      return NextResponse.json({ error: 'The order changed. Retry to check its current status.' }, { status: 409 });
+  }
 
   if (pendingOrder.status === 'payment_failed') {
     const reset = await db.from('implementation_orders')

@@ -31,6 +31,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const submitError = typeof params.error === 'string' ? params.error : '';
   const requestedItem = product || course;
   const licenseInquiry = params.topic === 'platform-licensing';
+  const deliveryInquiry = params.topic === 'store-delivery';
   const program = !requestedItem && !licenseInquiry && typeof params.program === 'string'
     ? getStaticProgram(params.program)
     : undefined;
@@ -47,6 +48,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const location = [community, region?.city].filter(Boolean).join(', ');
   const defaultSubject = courseBuilderMessage ? 'course-builder'
     : licenseInquiry ? 'platform-licensing'
+    : deliveryInquiry ? 'store-delivery'
     : isApprenticeshipInquiry ? 'apprenticeship'
     : course ? 'enrollment'
     : requestedItem ? 'other'
@@ -102,6 +104,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 
                 <ContactRequestForm>
                   {!emtInquiry && !courseBuilderMessage && licenseInquiry && <input type="hidden" name="interest" value={licenseProduct || 'platform-licensing'} />}
+                  {!emtInquiry && !courseBuilderMessage && deliveryInquiry && product && <input type="hidden" name="interest" value={product.slice(0, 120)} />}
                   {emtInquiry && <input type="hidden" name="program" value={EMT_PROGRAM_SLUG} />}
                   {!emtInquiry && courseBuilderMessage && <input type="hidden" name="interest" value={product} />}
                   {!emtInquiry && program && <input type="hidden" name="program" value={program.slug} />}
@@ -181,6 +184,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                       <option value="job-placement">Job Placement Services</option>
                       <option value="technical">Technical Support</option>
                       <option value="course-builder">Course Builder Plans & Credits</option>
+                      <option value="store-delivery">Store purchase and delivery</option>
                       <option value="platform-licensing">Platform licensing and delivery</option>
                       <option value="feedback">Program Feedback</option>
                       <option value="media">Media / Press Inquiry</option>

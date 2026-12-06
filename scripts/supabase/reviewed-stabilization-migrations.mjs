@@ -15,10 +15,10 @@ export const productionProject = 'cuxzzpsyufcewtmicszk';
 // paperwork migrations) plus the versioned PARIS recovery schema. Future SQL
 // requires an individually reviewed entry.
 const storeReviewedMigrations = Object.freeze([
-  { version: '20261206054804', name: 'settle_paid_implementation_order', sha256: '62370e86d8b41b48f645fb9459c95eef05abfb26ed5f174c58c234ef802418f6' },
-  { version: '20261206054805', name: 'complete_paid_store_order', sha256: 'ac3da55ac2fa01e86028cc96f68b41ff1c307be21f910dffb0ce9dfd96b2bbae' },
+  { version: '20261206054804', name: 'settle_paid_implementation_order', sha256: '20c383ab00aa54a70c9f92fddb853ea53282ccf1ede38d7c522b45c41d6446c6' },
+  { version: '20261206054805', name: 'complete_paid_store_order', sha256: '8f61b45db48b2c8594f1ed4286ecdbc6a70f66abacfb4beaee878cfb3dff046c' },
   { version: '20261206054849', name: 'save_admin_store_product_tiers', sha256: 'db10d45035c5e1143027167336614f8a2b184e996eb218b796507fd4793b5c05' },
-  { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '8c91510637bc5d3b48109c4ebc50c0517d743e287b698246edaeade72c4c966d' },
+  { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: 'ac2f9d47212bd37e7926f27bcaca44f88b691c55549bf6884771f8483ecc33c1' },
 ]);
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -84,10 +84,10 @@ export const storeSchemaQuery = `select jsonb_build_object(
       and not has_function_privilege('authenticated',p.oid,'execute')
       and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_hash)
     from (values
-      ('public.settle_paid_implementation_order(uuid)','e3df46cfe86b83600c5b7a7ce332a070bb7d335aeabd780cb3c795a1c2ef4068'),
-      ('public.complete_paid_store_order(uuid,uuid)','ce540c53b2878912ae54a8514b8413537c741e21ce30edbb44407ed53f786dab'),
+      ('public.settle_paid_implementation_order(uuid)','772a0b3458b720d307f8fb9af8ef24ff6094c09b9be576b7340084e6bf32939e'),
+      ('public.complete_paid_store_order(uuid,uuid)','15203bfc8a916dcc7cca33819a24bf719a63aeabe79e02f2908d4f1cf343c043'),
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
-      ('public.schedule_paid_store_subscription(uuid)','4966d6d76d09a6053586f2e26b69a82c5a4709b2c594314eb1cccfb5b326e531')
+      ('public.schedule_paid_store_subscription(uuid)','57cc81d53e8317475e5f5bce450d5d9bc829bf2c4866d1e38d5b9339ff5ba698')
     ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature)),
   'receipt_access', exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
     and c.relkind='r' and c.relrowsecurity

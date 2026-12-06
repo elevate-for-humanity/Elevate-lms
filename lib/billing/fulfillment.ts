@@ -483,6 +483,8 @@ export async function fulfillPaidBillingInvoice(
       p_billing_invoice_id: job.billing_invoice_id,
       p_order_id: payload.store_order_id,
     });
+    if (!completed.error && completed.data === null)
+      throw new Error('Payment received. Resolve the Store order fulfillment hold and retry delivery.');
     if (completed.error || !completed.data || completed.data !== payload.store_order_id)
       throw new Error(completed.error?.message || 'Store order completion could not be verified.');
     return;

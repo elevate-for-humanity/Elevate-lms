@@ -69,8 +69,12 @@ BEGIN
   IF schedule.fulfillment_type IS DISTINCT FROM invoice.fulfillment_type THEN
     RAISE EXCEPTION 'Conflicting subscription schedule requires review';
   END IF;
-  -- A retry must never reopen a canceled/paused schedule, move its anchor or overwrite a newer plan.
-  IF schedule.store_checkout_invoice_id=invoice.id OR schedule.status <> 'active' THEN RETURN schedule.id; END IF;
+  -- Replaying the original checkout or a renewal must preserve later operator and buyer decisions.
+  IF schedule.store_checkout_invoice_id=invoice.id OR schedule.status NOT IN ('active','canceled') THEN RETURN schedule.id; END IF;
+  -- Only an independently initiated checkout after cancellation can restart billing.
+  IF schedule.status='canceled' AND (schedule.updated_at IS NULL OR invoice.created_at <= schedule.updated_at) THEN
+    RETURN schedule.id;
+  END IF;
   IF schedule.store_checkout_invoice_id IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.billing_invoices previous WHERE previous.id=schedule.store_checkout_invoice_id
       AND (previous.created_at,previous.id) >= (invoice.created_at,invoice.id)
@@ -85,6 +89,9 @@ BEGIN
     product_description=coalesce(terms->>'renewal_description',schedule.product_description),
     amount_cents=invoice.total_cents,cadence=CASE WHEN invoice.fulfillment_type='platform_subscription'
       THEN terms->>'billing_interval' ELSE 'monthly' END,
+    -- A switch cannot shorten an already prepaid term or a later manually deferred due date.
+    next_invoice_date=CASE WHEN schedule.status='active'
+      THEN greatest(schedule.next_invoice_date,next_date) ELSE next_date END,status='active',
     collection_mode='manual_invoice',collection_provider='none',fulfillment_payload=terms,
     store_checkout_invoice_id=invoice.id,updated_at=now()
     WHERE id=schedule.id;
@@ -99,7 +106,7 @@ DO $$
 DECLARE settled record;
 BEGIN
   FOR settled IN
-    SELECT i.id FROM public.billing_invoices i
+    SELECT DISTINCT ON (s.id) i.id FROM public.billing_invoices i
     JOIN public.billing_fulfillment_jobs job ON job.billing_invoice_id=i.id AND job.status='completed'
     JOIN public.billing_schedules s ON s.provider=i.provider AND s.customer_external_key=i.customer_external_key
       AND s.fulfillment_type=i.fulfillment_type
@@ -110,9 +117,9 @@ BEGIN
         WHEN 'host_shop_subscription' THEN 'host-shop-subscription' END
     WHERE i.provider='quickbooks' AND i.status='paid' AND i.paid_at IS NOT NULL
       AND i.billing_schedule_id IS NULL AND i.idempotency_key NOT LIKE 'schedule:%'
-      AND s.status='active' AND s.next_invoice_date >= current_date
+      AND s.status='active' AND s.store_checkout_invoice_id IS NULL AND s.next_invoice_date >= current_date
       AND s.provider_subscription_id IS NULL AND s.provider_approval_url IS NULL AND s.provider_status='not_configured'
-    ORDER BY i.created_at,i.id
+    ORDER BY s.id,i.created_at DESC,i.id DESC
   LOOP
     PERFORM public.schedule_paid_store_subscription(settled.id);
   END LOOP;

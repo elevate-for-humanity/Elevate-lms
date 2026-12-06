@@ -80,7 +80,9 @@ export async function processBillingFulfillmentJobs(
       });
       if (['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
         const schedule = await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id });
-        if (schedule.error || !schedule.data) throw new Error('Paid subscription renewal scheduling could not be verified.');
+        if (schedule.error || !schedule.data) {
+          throw new Error(schedule.error?.message || 'Paid subscription renewal scheduling could not be verified.');
+        }
       }
       const saved = await db
         .from('billing_fulfillment_jobs')

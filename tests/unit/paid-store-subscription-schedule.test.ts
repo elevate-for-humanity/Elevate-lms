@@ -72,14 +72,42 @@ it('preserves cancellations and billing dates on both linked renewals and histor
   expect(await row()).toMatchObject({status:'canceled',due:'2029-07-14',store_checkout_invoice_id:id(1)});
 });
 
-it('accepts a paid plan change and ignores a delayed older checkout without moving the established date',async()=>{
+it('anchors an independently paid plan change and ignores replays and older checkouts',async()=>{
   await invoice(offers[1],1);await invoice(offers[1],2,99000);
   await settle(id(2));
   await db.exec("update billing_schedules set next_invoice_date='2028-06-01'");
   await settle(id(1));
+  expect(await row()).toMatchObject({amount_cents:99000,store_checkout_invoice_id:id(2),due:'2028-06-01'});
   await invoice(offers[1],3,49999);
   await settle(id(3));
   expect(await row()).toMatchObject({amount_cents:49999,store_checkout_invoice_id:id(3),due:'2028-06-01'});
+  await db.exec("update billing_schedules set next_invoice_date='2028-06-29'");
+  await settle(id(3));
+  expect(await row()).toMatchObject({due:'2028-06-29'});
+});
+
+it('does not bill last month\'s cadence after a paid switch to annual billing',async()=>{
+  await invoice({...offers[0], terms:{...offers[0].terms,billing_interval:'monthly'}});
+  await settle();
+  await db.exec("update billing_schedules set next_invoice_date='2028-02-01'");
+  await invoice(offers[0],2,99000);
+  await settle(id(2));
+  expect(await row()).toMatchObject({cadence:'annual',amount_cents:99000,due:'2029-02-28',store_checkout_invoice_id:id(2)});
+  await invoice({...offers[0], terms:{...offers[0].terms,billing_interval:'monthly'}},3,9000);
+  await settle(id(3));
+  expect(await row()).toMatchObject({cadence:'monthly',amount_cents:9000,due:'2029-02-28',store_checkout_invoice_id:id(3)});
+});
+
+it('restarts canceled billing only for a checkout created after cancellation, and honors staff holds',async()=>{
+  await invoice();await settle();
+  await db.exec("update billing_schedules set status='canceled',updated_at='2028-02-20 02:30Z'");
+  await invoice(offers[0],2);await settle(id(2));
+  expect(await row()).toMatchObject({status:'canceled',store_checkout_invoice_id:id(1)});
+  await invoice(offers[0],3);await settle(id(3));
+  expect(await row()).toMatchObject({status:'active',due:'2029-02-28',store_checkout_invoice_id:id(3)});
+  await db.exec("update billing_schedules set status='paused'");
+  await invoice(offers[0],4);await settle(id(4));
+  expect(await row()).toMatchObject({status:'paused',store_checkout_invoice_id:id(3)});
 });
 
 it('reconciles an existing delivered manual subscription without activating prior unpaid or automatic agreements',async()=>{

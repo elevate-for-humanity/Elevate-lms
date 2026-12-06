@@ -16,6 +16,7 @@ declare
   invoice public.billing_invoices%rowtype;
   purchase public.implementation_orders%rowtype;
   new_paid bigint;
+  schedule_id uuid;
 begin
   select * into strict invoice from public.billing_invoices where id = p_billing_invoice_id for update;
   if invoice.status <> 'paid' or invoice.paid_at is null or invoice.provider <> 'quickbooks'
@@ -26,6 +27,17 @@ begin
   end if;
   select * into strict purchase from public.implementation_orders
     where id = (invoice.fulfillment_payload->>'implementation_order_id')::uuid for update;
+  -- Older checkouts linked the contact only after QuickBooks issued the invoice.
+  -- Restore it exclusively from the verified original invoice, under the order lock.
+  if purchase.customer_email is null then
+    if invoice.fulfillment_type <> 'implementation_package' or
+       invoice.idempotency_key is distinct from 'implementation:' || purchase.id || ':' || purchase.payment_choice or
+       nullif(trim(invoice.customer_email),'') is null or
+       lower(invoice.fulfillment_payload->>'buyer_email') is distinct from lower(invoice.customer_email) then
+      raise exception 'Original implementation invoice buyer could not be verified';
+    end if;
+    purchase.customer_email := lower(invoice.customer_email);
+  end if;
   if lower(invoice.customer_email) is distinct from lower(purchase.customer_email) or
      invoice.customer_external_key is distinct from 'implementation:' || lower(purchase.customer_email) or
      (invoice.fulfillment_payload->>'amount_cents')::bigint is distinct from invoice.total_cents then
@@ -51,14 +63,36 @@ begin
          or purchase.package_total_cents::bigint <> new_paid + purchase.installment_count::bigint * purchase.installment_amount_cents then
         raise exception 'Implementation installment terms do not equal the outstanding balance';
       end if;
-      insert into public.billing_schedules(customer_external_key,customer_name,customer_email,canonical_product_key,
+      if exists (select 1 from public.billing_schedules s
+          where s.canonical_product_key = 'implementation-balance-' || purchase.id and
+            (s.customer_external_key is distinct from invoice.customer_external_key or s.provider <> 'quickbooks')) then
+        raise exception 'Existing implementation schedule belongs to a different buyer or provider';
+      end if;
+      insert into public.billing_schedules as prior(customer_external_key,customer_name,customer_email,canonical_product_key,
         product_name,provider,amount_cents,cadence,next_invoice_date,remaining_invoices,status,collection_mode,collection_provider,
         fulfillment_type,fulfillment_payload)
       values(invoice.customer_external_key,coalesce(purchase.customer_name,purchase.customer_email),purchase.customer_email,
         'implementation-balance-' || purchase.id, purchase.package_name || ' installment','quickbooks',
         purchase.installment_amount_cents,'monthly',((invoice.paid_at at time zone 'UTC')::date + interval '1 month')::date,
         purchase.installment_count,'active','manual_invoice','none','implementation_installment',
-        jsonb_build_object('implementation_order_id',purchase.id));
+        jsonb_build_object('implementation_order_id',purchase.id))
+      on conflict (provider,customer_external_key,canonical_product_key) do update set
+        next_invoice_date=excluded.next_invoice_date,collection_mode=excluded.collection_mode,
+        collection_provider=excluded.collection_provider,fulfillment_type=excluded.fulfillment_type,
+        fulfillment_payload=excluded.fulfillment_payload,updated_at=now()
+      where lower(prior.customer_email)=lower(excluded.customer_email)
+        and prior.status='active' and prior.amount_cents=excluded.amount_cents
+        and prior.cadence=excluded.cadence and prior.remaining_invoices=excluded.remaining_invoices
+        and prior.legacy_stripe_subscription_id is null and prior.provider_subscription_id is null
+        and prior.provider_approval_url is null and prior.provider_status='not_configured'
+        and (prior.fulfillment_type is null or prior.fulfillment_type=excluded.fulfillment_type)
+        and (prior.fulfillment_payload='{}'::jsonb or prior.fulfillment_payload=excluded.fulfillment_payload)
+        and not exists (select 1 from public.billing_invoices issued where issued.billing_schedule_id=prior.id
+          or issued.idempotency_key like 'schedule:' || prior.id || ':%')
+      returning id into schedule_id;
+      if schedule_id is null then
+        raise exception 'Existing implementation schedule has different terms, a hold, or prior billing; reconciliation required';
+      end if;
     elsif new_paid <> purchase.package_total_cents then
       raise exception 'Full payment does not equal the package total';
     end if;
@@ -76,6 +110,7 @@ begin
   insert into public.implementation_payment_receipts(billing_invoice_id,order_id,amount_cents,paid_at)
     values(invoice.id,purchase.id,invoice.total_cents,invoice.paid_at);
   update public.implementation_orders set
+    customer_email = purchase.customer_email,
     status = case when new_paid = package_total_cents then 'paid_in_full' else 'deposit_paid' end,
     amount_paid_cents = new_paid, balance_due_cents = package_total_cents - new_paid,
     installments_paid = installments_paid + case when invoice.fulfillment_type = 'implementation_installment' then 1 else 0 end,

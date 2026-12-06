@@ -8,6 +8,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 const orders = [
+  { status: 'paid_review', total_cents: 1000 },
   { status: 'paid', total_cents: 1425 },
   { status: 'shipped', total_cents: 2750 },
   { status: 'delivered', total_cents: 5500 },
@@ -41,5 +42,5 @@ function queryTable(table: string) {
 it('counts paid, shipped, and delivered orders in admin revenue and excludes unpaid and reversed orders', async () => {
   render(await AdminStorePage());
   const label = screen.getByText('Cart and legacy sales');
-  expect(label.parentElement).toHaveTextContent('$96.75');
+  expect(label.parentElement).toHaveTextContent('$106.75');
 });

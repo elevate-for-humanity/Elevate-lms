@@ -46,10 +46,10 @@ export default async function AdminStorePage() {
       .order('name')
       .order('id'),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('store_orders').select('id, total_cents, status, created_at, items', { count: 'exact' })
+    supabase.from('store_orders').select('id, total_cents, status, created_at, items, notes', { count: 'exact' })
       .order('created_at', { ascending: false }).limit(10),
     supabase.from('store_orders').select('total_cents', { count: 'exact' })
-      .in('status', ['paid', 'shipped', 'delivered']).limit(500),
+      .in('status', ['paid', 'paid_review', 'shipped', 'delivered']).limit(500),
     supabase
       .from('purchases')
       .select('id, amount_cents, status, created_at', { count: 'exact' })
@@ -269,7 +269,8 @@ export default async function AdminStorePage() {
                   </div>
                   <div className="text-right">
                     <p>${(Number(order.total_cents) / 100).toFixed(2)}</p>
-                    <span className="capitalize">{order.status}</span>
+                    <span className="capitalize">{order.status === 'paid_review' ? 'Payment received · fulfillment review' : order.status}</span>
+                    {order.status === 'paid_review' && <p className="text-xs text-amber-800">{order.notes}</p>}
                   </div>
                 </div>
               ))}

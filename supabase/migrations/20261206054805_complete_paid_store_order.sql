@@ -7,7 +7,7 @@ BEGIN
     WHERE conrelid = 'public.store_orders'::regclass AND conname = 'store_orders_status_check' AND contype = 'c';
   IF existing_rule IS NOT NULL THEN
     ALTER TABLE public.store_orders DROP CONSTRAINT store_orders_status_check;
-    EXECUTE format('ALTER TABLE public.store_orders ADD CONSTRAINT store_orders_status_check CHECK ((%s) OR status = %L)', existing_rule,'failed');
+    EXECUTE format('ALTER TABLE public.store_orders ADD CONSTRAINT store_orders_status_check CHECK ((%s) OR status IN (%L,%L))', existing_rule,'failed','paid_review');
   END IF;
 END;
 $$;
@@ -29,6 +29,9 @@ DECLARE
   snapshot_total bigint := 0;
   physical boolean;
   shipping jsonb;
+  review_address boolean := false;
+  review_stock boolean := false;
+  remaining_stock integer;
 BEGIN
   SELECT * INTO paid_invoice FROM public.billing_invoices WHERE id = p_billing_invoice_id FOR SHARE;
   IF NOT FOUND OR paid_invoice.provider IS DISTINCT FROM 'quickbooks'
@@ -54,17 +57,24 @@ BEGIN
     RETURN p_order_id;
   END IF;
   -- A provider callback can confirm payment after checkout timed out writing its response.
-  IF target_order.status IS NULL OR target_order.status NOT IN ('pending', 'failed') THEN
+  IF target_order.status IS NULL OR target_order.status NOT IN ('pending', 'failed', 'paid_review') THEN
     RAISE EXCEPTION 'Store order cannot be settled';
   END IF;
   IF jsonb_typeof(target_order.items) IS DISTINCT FROM 'array' OR jsonb_array_length(target_order.items) NOT BETWEEN 1 AND 25 THEN
     RAISE EXCEPTION 'Invalid store order snapshot';
   END IF;
-  shipping := coalesce(nullif(paid_invoice.fulfillment_payload->'shipping_address','null'::jsonb), '{}'::jsonb);
+  shipping := coalesce(nullif(paid_invoice.fulfillment_payload->'shipping_address','null'::jsonb),
+    CASE WHEN target_order.status = 'paid_review' THEN target_order.shipping_address END, '{}'::jsonb);
 
+  -- A legacy checkout omitted cart revision keys and allowed physical products
+  -- with missing shipping flags or unknown inventory. Verify the entire mixed
+  -- order but roll back any partial delivery when staff must resolve it.
+  BEGIN
   -- Consistent product lock order also covers distinct paid orders sharing stock.
   FOR item IN
-    SELECT * FROM jsonb_to_recordset(target_order.items) AS line (
+    SELECT line.*, NOT (snapshot.value ? 'cart_item_id' OR snapshot.value ? 'cart_item_updated_at') AS legacy
+    FROM jsonb_array_elements(target_order.items) AS snapshot(value)
+    CROSS JOIN LATERAL jsonb_to_record(snapshot.value) AS line (
       product_id uuid, slug text, quantity integer, unit_price_cents integer, name text, type text,
       requires_shipping boolean, track_inventory boolean, cart_item_id uuid, cart_item_updated_at timestamptz
     ) ORDER BY product_id
@@ -77,13 +87,22 @@ BEGIN
     physical := coalesce(item.requires_shipping, false) OR coalesce(item.type = 'physical',false);
     IF physical AND (nullif(trim(shipping->>'address'), '') IS NULL OR nullif(trim(shipping->>'city'), '') IS NULL
        OR nullif(trim(shipping->>'state'), '') IS NULL OR nullif(trim(shipping->>'zip_code'), '') IS NULL) THEN
-      RAISE EXCEPTION 'Shipping address is required for physical store purchases';
+      IF item.legacy AND item.requires_shipping IS FALSE AND item.type = 'physical' THEN
+        review_address := true;
+      ELSE
+        RAISE EXCEPTION 'Shipping address is required for physical store purchases';
+      END IF;
     END IF;
 
     IF item.track_inventory THEN
-      UPDATE public.products SET inventory_quantity = inventory_quantity - item.quantity
-        WHERE id = item.product_id AND inventory_quantity >= item.quantity;
-      IF NOT FOUND THEN RAISE EXCEPTION 'Insufficient inventory for store order'; END IF;
+      SELECT inventory_quantity INTO remaining_stock FROM public.products WHERE id = item.product_id FOR UPDATE;
+      IF NOT FOUND OR (remaining_stock IS NULL AND NOT item.legacy) OR remaining_stock < item.quantity THEN
+        RAISE EXCEPTION 'Insufficient inventory for store order';
+      ELSIF remaining_stock IS NULL THEN
+        review_stock := true;
+      ELSE
+        UPDATE public.products SET inventory_quantity = inventory_quantity - item.quantity WHERE id = item.product_id;
+      END IF;
     END IF;
 
     IF NOT physical THEN
@@ -123,6 +142,17 @@ BEGIN
   END LOOP;
 
   IF snapshot_total <> target_order.total_cents THEN RAISE EXCEPTION 'Store order lines do not match the paid amount'; END IF;
+  IF review_address OR review_stock THEN RAISE SQLSTATE 'P0S01'; END IF;
+  EXCEPTION WHEN SQLSTATE 'P0S01' THEN
+    UPDATE public.store_orders SET status = 'paid_review', billing_provider = 'quickbooks',
+      provider_invoice_id = paid_invoice.provider_invoice_id, shipping_address = shipping,
+      notes = concat_ws(' ', 'Payment received. Fulfillment on hold.',
+        CASE WHEN review_address THEN 'Confirm and save the delivery address.' END,
+        CASE WHEN review_stock THEN 'Reconcile tracked stock for the ordered products.' END), updated_at = now()
+      WHERE id = p_order_id;
+    RETURN NULL;
+  END;
+
   UPDATE public.store_orders SET status = 'paid', billing_provider = 'quickbooks',
       provider_invoice_id = paid_invoice.provider_invoice_id, shipping_address = shipping,
       notes = 'QuickBooks payment confirmed ' || paid_invoice.paid_at, updated_at = now()

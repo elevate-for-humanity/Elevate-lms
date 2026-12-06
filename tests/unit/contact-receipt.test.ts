@@ -98,6 +98,7 @@ it.each([
   ['job-placement', 'employers'],
   ['technical', 'support'],
   ['course-builder', 'support'],
+  ['store-delivery', 'support'],
 ])('delivers the selected %s topic to the %s interoffice mailbox', async (subject, mailbox) => {
   const data = { ...body, interest: '', subject };
   const result = await POST(new Request('https://www.example.test/api/contact', {

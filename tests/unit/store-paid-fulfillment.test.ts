@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   claimed: true,
   ledgerError: false,
   scheduleError: false,
+  recordFailure: vi.fn(),
   scheduleInvoices: [] as string[],
   ledgerCalls: [] as string[],
   calls: [] as any[],
@@ -47,6 +48,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         limit: async () => ({ data: [job], error: null }),
         update: (value: any) => {
           update = value;
+          if (value.status === 'failed') state.recordFailure(value.last_error);
           return q;
         },
         maybeSingle: async () =>
@@ -123,6 +125,7 @@ describe('Paid subscription delivery', () => {
     state.scheduleError = true;
     expect((await POST(request())).status).toBe(207);
     expect(state.scheduleInvoices).toEqual(['invoice']);
+    expect(state.recordFailure).toHaveBeenCalledWith('unavailable');
   });
   it('rejects a mismatched fulfillment type', async () => {
     state.type = 'individual_app_subscription';

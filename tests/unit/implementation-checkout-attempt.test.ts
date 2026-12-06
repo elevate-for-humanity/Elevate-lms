@@ -17,7 +17,7 @@ vi.mock('@/lib/supabase/admin', () => ({
     return { from() {
       let action: () => unknown = f.read;
       const q = {
-        select() { return q; }, eq() { return q; },
+        select() { return q; }, eq() { return q; }, is() { return q; },
         insert(values: unknown) { action = () => f.insert(values); return q; },
         update(values: unknown) { f.update(values); return q; },
         maybeSingle() { return action(); },
@@ -66,4 +66,25 @@ it('rejects malformed attempts or terms before opening the ledger', async () => 
   for (const body of [null, { ...input, checkoutAttemptId: '-'.repeat(36) }, { ...input, paymentChoice: 'other' }])
     expect((await submit(body)).status).toBe(400);
   expect(f.acquire).not.toHaveBeenCalled();
+});
+
+const legacyOrder = { ...row, customer_email: null, checkout_amount_cents: pkg.depositCents, package_total_cents: pkg.totalCents };
+const issuedInvoice = { provider: 'quickbooks', provider_invoice_id: 'QB-1', customer_external_key: 'implementation:' + input.buyerEmail,
+  customer_email: input.buyerEmail, total_cents: pkg.depositCents, fulfillment_type: 'implementation_package',
+  fulfillment_payload: { implementation_order_id: row.id, payment_choice: 'deposit' } };
+
+it.each([null, issuedInvoice])('recovers unbound legacy contact after verifying the order and any existing invoice', async (issued) => {
+  f.read.mockResolvedValueOnce({ data: legacyOrder }).mockResolvedValueOnce({ data: issued })
+    .mockResolvedValueOnce({ data: { id: row.id } });
+  expect((await submit()).status).toBe(200);
+  expect(f.update).toHaveBeenCalledWith({ customer_email: input.buyerEmail, customer_name: input.buyerName });
+  expect(f.invoice).toHaveBeenCalledTimes(1);
+});
+it('refuses a legacy attempt already invoiced to someone else or concurrently claimed', async () => {
+  f.read.mockResolvedValueOnce({ data: legacyOrder }).mockResolvedValueOnce({ data: { ...issuedInvoice, customer_email: 'other@example.test' } });
+  expect((await submit()).status).toBe(409);
+  expect(f.update).not.toHaveBeenCalled();
+  f.read.mockResolvedValueOnce({ data: legacyOrder }).mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: null });
+  expect((await submit()).status).toBe(409);
+  expect(f.invoice).not.toHaveBeenCalled();
 });

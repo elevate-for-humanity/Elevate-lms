@@ -39,6 +39,11 @@ describe('contact destination defaults', () => {
       cleanup();
     }
   });
+  it('retains assisted Store product and delivery topic on the submitted form', async () => {
+    const { subject, formData } = await renderContact({ topic: 'store-delivery', product: 'grant-guide' });
+    expect(subject).toHaveValue('store-delivery');
+    expect(formData.get('interest')).toBe('grant-guide');
+  });
   it.each(['forklift', 'cna'])('uses the canonical program title and enrollment subject for %s inquiries', async (slug) => {
     const { subject, message, formData } = await renderContact({ program: slug });
 

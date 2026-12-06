@@ -14,7 +14,8 @@ before(async () => {
   await db.exec(migration('20260911090000_provider_neutral_billing.sql').split('create table if not exists public.billing_fulfillment_jobs')[0]);
   await db.exec(`alter table implementation_orders add billing_provider text, add provider_invoice_id text;
     alter table billing_invoices add billing_schedule_id uuid references billing_schedules(id);
-    alter table billing_schedules add collection_mode text default 'automatic', add collection_provider text default 'paypal';`);
+    alter table billing_schedules add collection_mode text default 'automatic', add collection_provider text default 'paypal',
+      add provider_subscription_id text, add provider_approval_url text, add provider_status text default 'not_configured';`);
   await db.exec(migration('20261206054804_settle_paid_implementation_order.sql'));
 });
 after(() => db.close());
@@ -76,4 +77,58 @@ test('full payment completes without an installment schedule and the procedure i
     const permission = await one("select has_function_privilege($1, 'settle_paid_implementation_order(uuid)', 'execute') as permitted", [role]);
     assert.equal(permission.permitted, role === 'service_role');
   }
+});
+
+async function legacySchedule(purchase) {
+  return one(`insert into billing_schedules(customer_external_key,customer_name,customer_email,canonical_product_key,
+    product_name,amount_cents,cadence,next_invoice_date,remaining_invoices)
+    values ('implementation:' || $1,'Buyer',$1,$2,'Launch installment',37500,'monthly','2027-02-01',6) returning id`,
+    [purchase.customer_email,'implementation-balance-' + purchase.id]);
+}
+
+test('adopts an untouched checkout-time deposit schedule once and anchors delivery to payment', async () => {
+  const purchase = await order();
+  const schedule = await legacySchedule(purchase);
+  const deposit = await invoice(purchase, null);
+  await settle(deposit.id);
+  await settle(deposit.id);
+  assert.deepEqual(await one(`select id, next_invoice_date::text due, collection_mode, collection_provider,
+    remaining_invoices, fulfillment_type, fulfillment_payload from billing_schedules where id=$1`, [schedule.id]), {
+    id: schedule.id, due: '2027-02-28', collection_mode: 'manual_invoice', collection_provider: 'none',
+    remaining_invoices: 6, fulfillment_type: 'implementation_installment', fulfillment_payload: { implementation_order_id: purchase.id },
+  });
+  await settle((await invoice(purchase, schedule.id)).id);
+  assert.equal((await one('select balance_due_cents from implementation_orders where id=$1',[purchase.id])).balance_due_cents,187500);
+});
+
+test('keeps conflicting legacy terms, issued installments, holds, and external collection untouched', async () => {
+  for (const conflict of ['amount','hold','issued','historical','agreement','owner']) {
+    const purchase = await order();
+    const schedule = await legacySchedule(purchase);
+    const deposit = await invoice(purchase, null);
+    if (conflict === 'issued' || conflict === 'historical') {
+      const billed = await invoice(purchase, schedule.id, '2027-02-01', 'open');
+      if (conflict === 'historical') await db.query('update billing_invoices set billing_schedule_id=null where id=$1',[billed.id]);
+    } else {
+      const update = {amount:'amount_cents=1',hold:"status='paused'",agreement:"provider_subscription_id='external'",owner:"customer_external_key='implementation:other@example.test'"}[conflict];
+      await db.query('update billing_schedules set '+update+' where id=$1',[schedule.id]);
+    }
+    await assert.rejects(settle(deposit.id), /Existing implementation schedule/);
+    assert.equal((await one('select count(*)::int n from implementation_payment_receipts where order_id=$1',[purchase.id])).n,0);
+    assert.equal((await one('select amount_paid_cents from implementation_orders where id=$1',[purchase.id])).amount_paid_cents,0);
+  }
+});
+
+test('restores a missing legacy order email only from the matching original verified invoice', async () => {
+  const purchase = await order('full');
+  const deposit = await invoice(purchase, null);
+  await db.query('update implementation_orders set customer_email=null where id=$1',[purchase.id]);
+  await assert.rejects(settle(deposit.id), /original implementation invoice buyer/i);
+  await db.query("update billing_invoices set fulfillment_payload=fulfillment_payload || jsonb_build_object('buyer_email',customer_email) where id=$1",[deposit.id]);
+  await db.query("update billing_invoices set idempotency_key='other' where id=$1",[deposit.id]);
+  await assert.rejects(settle(deposit.id), /original implementation invoice buyer/i);
+  await db.query('update billing_invoices set idempotency_key=$2 where id=$1',[deposit.id,'implementation:'+purchase.id+':full']);
+  await settle(deposit.id);
+  assert.deepEqual(await one('select customer_email,status from implementation_orders where id=$1',[purchase.id]),
+    {customer_email:purchase.customer_email,status:'paid_in_full'});
 });

@@ -55,3 +55,10 @@ it('legacy license and trial links use verified account and plan pages', async (
   expect(() => trial()).toThrow('redirect:/store/subscription-success');
   expect(() => upgrade()).toThrow('redirect:/store/plans');
 });
+
+it('shows a verified paid order that is awaiting staff fulfillment', async () => {
+  state.orders = [{ id: 'order', status: 'paid_review', total_cents: 9000, items: [] }];
+  render(await Orders({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByText('Payment received · fulfillment review')).toBeInTheDocument();
+  expect(screen.queryByText('Awaiting payment confirmation')).not.toBeInTheDocument();
+});

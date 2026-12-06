@@ -26,7 +26,7 @@ beforeAll(async () => {
 afterAll(async () => { await db.close(); });
 
 beforeEach(async () => {
-  await db.exec('truncate billing_invoices,store_orders,cart_items,user_entitlements; update products set inventory_quantity=4 where inventory_quantity is not null');
+  await db.exec("truncate billing_invoices,store_orders,cart_items,user_entitlements; update products set inventory_quantity=4 where type='physical'");
   await db.query('insert into store_orders(id,user_id,status,total_cents,items) values ($1,$2,\'pending\',500,$3)', [order,buyer,JSON.stringify(items)]);
   await db.query(`insert into billing_invoices values ($1,'quickbooks','provider-1','paid',now(),500,'store_order',$2)`, [invoice,JSON.stringify(payload)]);
   await db.query('insert into cart_items values($1,$2,$3,1,$4)', [saved,buyer,book,cartRevision]);
@@ -110,4 +110,34 @@ it('preserves allowed shipping states and accepts failed checkout recovery only 
     expect(await first('select inventory_quantity from products where inventory_quantity is not null')).toEqual({inventory_quantity:2});
   }
   await expect(db.exec("update store_orders set status='unrecognized'")).rejects.toThrow();
+});
+
+it('records a legacy payment without releasing mixed items until staff reconcile the address and available stock', async () => {
+  await db.query('update store_orders set items=$1', [JSON.stringify([items[0], { ...items[1], requires_shipping: false }])]);
+  await db.query('update billing_invoices set fulfillment_payload=$1', [JSON.stringify({...payload,shipping_address:null})]);
+  await db.exec("update products set inventory_quantity=null where type='physical'");
+  expect((await settle()).rows[0].result).toBeNull();
+  expect((await settle()).rows[0].result).toBeNull();
+  expect(await first('select status,provider_invoice_id,notes from store_orders')).toMatchObject({
+    status: 'paid_review', provider_invoice_id: 'provider-1', notes: expect.stringContaining('Reconcile tracked stock'),
+  });
+  expect(await first('select count(*)::int as n from user_entitlements')).toEqual({n:0});
+  expect(await first('select id from cart_items')).toEqual({id:saved});
+  await db.query('update store_orders set shipping_address=$1', [JSON.stringify(address)]);
+  expect((await settle()).rows[0].result).toBeNull();
+  expect((await first<{notes:string}>('select notes from store_orders')).notes).not.toContain('delivery address');
+  await db.exec("update products set inventory_quantity=4 where type='physical'");
+  expect((await settle()).rows[0].result).toBe(order);
+  expect((await settle()).rows[0].result).toBe(order);
+  expect(await first("select inventory_quantity from products where type='physical'")).toEqual({inventory_quantity:2});
+  expect(await first('select status,shipping_address from store_orders')).toEqual({status:'paid',shipping_address:address});
+  expect(await first('select count(*)::int as n from user_entitlements')).toEqual({n:1});
+});
+it('keeps current checkout stock protections and a mismatched legacy snapshot closed', async () => {
+  await db.exec("update products set inventory_quantity=null where type='physical'");
+  await db.query('update store_orders set items=$1', [JSON.stringify([items[0], { ...items[1], cart_item_id: null, cart_item_updated_at: null }])]);
+  await expect(settle()).rejects.toThrow('Insufficient inventory');
+  await db.query('update store_orders set items=$1', [JSON.stringify([items[0], { ...items[1], unit_price_cents: 199 }])]);
+  await expect(settle()).rejects.toThrow('paid amount');
+  expect(await first('select status from store_orders')).toEqual({status:'pending'});
 });

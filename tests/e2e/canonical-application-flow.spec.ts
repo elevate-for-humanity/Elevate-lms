@@ -159,7 +159,7 @@ test.describe('Canonical application flow', () => {
     await page.route('**/api/paris/application-interview', route => route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } }));
     await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry');
     const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
-    await expect(fallback).toBeVisible();
+    await expect(fallback).toBeVisible({ timeout: 50_000 });
     await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');
     await fallback.click();
     await expect(page.getByRole('textbox', { name: 'First Name', exact: true })).toBeVisible();

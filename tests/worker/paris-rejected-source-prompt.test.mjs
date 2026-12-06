@@ -91,3 +91,37 @@ test('shortening a rejected edit diagnostic never leaves half of a Unicode sourc
     assert.equal(partial.isWellFormed(),true);
   }
 });
+
+test('a verified read of a second file after rejection receives first CPU prompt priority', () => {
+  const other = 'lib/video/storyboard.ts';
+  const otherSha = 'b'.repeat(40);
+  const correction = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); ACTUAL CURRENT TEXT of ${path}, lines 3-5:\n${'old source line; '.repeat(55)}`;
+  const read = `READ ${other} (sha ${otherSha}):\nexport function approveControlledStoryboard() { return true; }`;
+  const sources = rememberVerifiedRepairSource(durable, {path:other,sha:otherSha,excerpt:read.split('\n')[1]});
+  assert.equal(repairPlannerObservations([correction,read],sources).at(-1),read);
+  assert.ok(render([correction,read],sources).includes(read));
+  assert.equal(repairPlannerObservations([read,correction],sources).at(-1),correction);
+});
+
+test('a spanless rejection preserves the latest eligible corrective span of the unchanged blob', () => {
+  const correction = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); ACTUAL CURRENT TEXT of ${path}, lines 3-5:\nactualUniqueSource();`;
+  const bare = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); No bounded unique source anchor was found; re-read the file before editing.`;
+  const result = render([correction,bare]);
+  assert.ok(result.includes(correction));
+  assert.ok(result.includes(bare));
+  const newer = 'd'.repeat(40);
+  const fresh = rememberVerifiedRepairSource([], {path,sha:newer,excerpt:'fresh source;'});
+  assert.ok(!repairPlannerObservations([correction,bare.replace(sha,newer)],fresh).includes(correction));
+});
+
+test('oversized unique anchor falls through to a usable shorter complete line, never past ambiguity', () => {
+  const long = 'x'.repeat(1300);
+  const short = 'const value = getValue();';
+  const lines = [long,short,'return value;'];
+  const proposal = [long,short].join('\n');
+  const span = correctiveSourceSpan(lines.join('\n'),proposal);
+  assert.equal(span.anchorLine,2);
+  assert.ok(span.text.length <= 1200);
+  assert.equal(span.text,lines.slice(span.fromLine-1,span.toLine).join('\n'));
+  assert.equal(correctiveSourceSpan([long,long,short].join('\n'),proposal),null);
+});

@@ -44,6 +44,37 @@ test('workflow log execution requires failed job on exact main and retains only 
 
 import * as discovery from '../../lib/devstudio/paris-source-discovery.mjs';
 
+test('a failed release script retains its entrypoint when the only diagnostic is a bare code', () => {
+ const script = 'scripts/gcp/plan-approved-course-release.mjs';
+ const earlier = 'scripts/gcp/plan-approved-studio-release.mjs';
+ const tree = [script, earlier].map(path => ({type: 'blob', path}));
+ const step = (path, extra = []) => [
+  '##[group]Run node ' + path, 'node ' + path, ...extra, 'shell: /usr/bin/bash -e {0}',
+  'env:', '  UNRELATED: masked', '##[endgroup]',
+ ];
+ const failure = ['COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT', '##[error]Process completed with exit code 1.'];
+ const evidence = lines => failedWorkflowLogExcerpt(lines.map(line => '2026-12-05T18:16:39.9419537Z ' + line).join('\n'));
+ const excerpt = evidence([...step(earlier), 'success', ...step(script), ...failure]);
+ assert.match(excerpt, /COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT/);
+ assert.deepEqual(discovery.workflowLogSourcePaths(excerpt, tree), [script]);
+ assert.deepEqual(discovery.workflowLogSourcePaths(excerpt, []), []);
+ const distractors = Array.from({length: 16}, (_, i) => ({type: 'blob', path: 'lib/course/image-manifest-' + i + '.ts'}));
+ assert.equal(discovery.rankSourcePaths(excerpt, [...distractors, ...tree])[0], script);
+ const failingSuite = 'tests/unit/course.test.ts';
+ const mixed = evidence(['FAIL ' + failingSuite, ...step(script), ...failure]);
+ assert.deepEqual(discovery.workflowLogSourcePaths(mixed, [...tree, {type: 'blob', path: failingSuite}]), [failingSuite, script]);
+ for (const lines of [
+  [...step(script, ['node other.mjs']), ...failure],
+  [...step(script), '##[group]Run another action', '##[endgroup]', ...failure],
+  [...step(script), 'COURSE_REGISTRY_IMAGE_MANIFEST_AUDIT_LIMIT', 'other output', failure[1]],
+  [...step(script), 'success'],
+ ]) {
+  // Pad the normal fallback so incidental paths from the preamble are outside its window.
+  const excerpt = evidence([...lines, ...Array(14).fill('cleanup')]);
+  assert.deepEqual(discovery.workflowLogSourcePaths(excerpt, tree), []);
+ }
+});
+
 const route='apps/lms/app/(learner)/courses/[courseId]/page.tsx';
 const protectedTest='scripts/qa/portal-acceptance-concurrency.test.mjs';
 const unrelated='lib/notifications/email.ts';

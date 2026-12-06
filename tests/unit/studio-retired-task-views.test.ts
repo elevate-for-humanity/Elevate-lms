@@ -3,6 +3,8 @@ import { NextRequest } from 'next/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { GET as getTasks } from '@/apps/admin/app/api/admin/dev-studio/tasks/route';
 import { GET as getIntelligence } from '@/apps/admin/app/api/admin/dev-studio/intelligence/route';
+import { POST as approveTaskRequest } from '@/apps/admin/app/api/admin/dev-studio/tasks/[id]/approve/route';
+import { approveTask } from '@/lib/devstudio/os/task-runner';
 
 const state = vi.hoisted(() => ({
   roles: ['admin'], actor: 'operator', tenant: null as string | null, tenantLookupError: false, db: undefined as unknown,
@@ -12,13 +14,13 @@ vi.mock('@/lib/devstudio/api-auth', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => state.db }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
-vi.mock('@/lib/devstudio/os/task-runner', () => ({ createAiTask: vi.fn() }));
+vi.mock('@/lib/devstudio/os/task-runner', () => ({ createAiTask: vi.fn(), approveTask: vi.fn() }));
 vi.mock('@/lib/platform/resolve-tenant-for-user', () => ({
   resolveStudioActivityTenantIdForUser: async () => {
     if (state.tenantLookupError) throw new Error('STUDIO_AGENT_TENANT_UNVERIFIED');
     return state.tenant;
   },
-  resolveTenantIdForUser: vi.fn(),
+  resolveTenantIdForUser: async () => state.tenant,
 }));
 
 const requests: URL[] = [];
@@ -39,6 +41,20 @@ beforeEach(() => {
 });
 const taskList = (query: string) => getTasks(new NextRequest('https://studio.invalid/api/admin/dev-studio/tasks?' + query));
 const taskQuery = () => requests.find(url => url.pathname.endsWith('/ai_tasks'))!.searchParams;
+
+it.each([
+  ['OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH', 403],
+  ['OPENHANDS_PROVIDER_RETIRED', 409],
+] as const)('returns the expected approval response for %s without reading back a task', async (reason, status) => {
+  vi.mocked(approveTask).mockRejectedValueOnce(new Error(reason));
+  const request = new NextRequest('https://studio.invalid/api/admin/dev-studio/tasks/task/approve', { method: 'POST' });
+  const response = await approveTaskRequest(request, { params: Promise.resolve({ id: 'task' }) });
+  expect(response.status).toBe(status);
+  const body = await response.json();
+  expect(body.error).toBeTruthy();
+  if (status === 403) expect(body.error).not.toMatch(/openhands|provider|receipt/i);
+  expect(requests).toHaveLength(0);
+});
 
 it('filters before limiting current tasks, keeping current course builds and untyped tasks', async () => {
   expect((await taskList('view=current&conversationId=conversation&limit=20')).ok).toBe(true);

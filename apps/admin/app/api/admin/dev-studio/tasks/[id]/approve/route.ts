@@ -36,6 +36,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return jsonOk({ task, approved: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
+    if (message === 'OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH') {
+      return NextResponse.json({ error: 'This task cannot be approved by this account.' }, { status: 403 });
+    }
     if (message === 'OPENHANDS_PROVIDER_RETIRED') {
       return NextResponse.json({
         error: 'OpenHands is retired. This task and its original approval record are available in Studio history.',

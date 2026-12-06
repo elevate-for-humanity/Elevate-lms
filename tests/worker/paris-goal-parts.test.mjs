@@ -105,3 +105,41 @@ test('COMPLIANCE SEQUENCE: a repair that works the parts in order passes both co
   write({type: 'create', path: 'tests/worker/paris-video-inspection.test.mjs', text: 'tests the inspection branch in process-video-job'}, true);
   assert.equal(gatesPass(), true);
 });
+
+test('fallback never binds a diagnostic findings list whose prose mentions repair (review probe B1)', () => {
+  const diagnosticGoal = [
+    'The workflow run failed again.',
+    'The previous repair attempt failed checks. Outstanding repair findings:',
+    '1. lib/video/review.ts exports the wrong symbol renderReview',
+    '2. lib/video/upload.ts is missing the enforceUploadQuality call',
+    'Investigate and resolve.',
+  ].join('\n');
+  assert.deepEqual(extractGoalParts(diagnosticGoal), []);
+});
+
+test('fallback requires at least two numbered items (review probe B1)', () => {
+  const single = [
+    'Do the work.',
+    'REQUIRED CHANGES:',
+    '1. Edit lib/video/review.ts to call renderReview correctly',
+  ].join('\n');
+  assert.deepEqual(extractGoalParts(single), []);
+});
+
+test('fallback selects the run with the most items, not the most prose lines (review probe B1)', () => {
+  const skewed = [
+    'Context:',
+    '1. lib/video/review.ts was read during triage',
+    'and it exports a component',
+    'and the component renders a player',
+    'and the player has controls',
+    'and the controls include a slider',
+    'and the slider seeks',
+    'FIX:',
+    '1. Edit lib/video/review.ts to call renderReview correctly',
+    '2. Edit lib/video/upload.ts to call enforceUploadQuality before saving',
+  ].join('\n');
+  const parts = extractGoalParts(skewed);
+  assert.equal(parts.length, 2);
+  assert.deepEqual(parts.map(p => p.paths[0]), ['lib/video/review.ts', 'lib/video/upload.ts']);
+});

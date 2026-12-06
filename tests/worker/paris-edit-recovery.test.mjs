@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyAnchoredRepairEdit,
+  barredEditLines,
   barredEditMatch,
   barredRepeatTripped,
   checkReplaceBudget,
@@ -307,4 +308,33 @@ test('REPLAY rebased attempt: a checkpoint carrying the blocked history bars the
   assert.deepEqual(result.outcomes, ['barred-reject', 'settled:PARIS_PLANNER_BARRED_EDIT_REPEAT']);
   assert.equal(result.executions, 0);
   assert.deepEqual(result.strategyStop, {stops: STRATEGY_STOP_LIMIT});
+});
+
+test('a boilerplate-sharing different edit to the same path is NOT barred (review probe B2)', () => {
+  const barredOld = [
+    'export async function tail(job) {',
+    '  await runJob(job);',
+    '  const x = 1;',
+    '  return x;',
+    '}',
+  ].join('\n');
+  const differentOld = [
+    'export async function tail(job) {',
+    '  await runJob(job);',
+    '  const y = 2;',
+    '  return y;',
+    '}',
+  ].join('\n');
+  let state = recordBarredEdit(initialBarredEditState(),
+    {type: 'replace', path: 'lib/video/process-video-job.ts', old: barredOld, replacement: 'z'});
+  // The exact edit and its hallucinated-name variant stay barred...
+  assert.equal(barredEditMatch(state,
+    {type: 'replace', path: 'lib/video/process-video-job.ts', old: barredOld, replacement: 'z'})?.via, 'key');
+  // ...but the genuinely different edit sharing only scaffolding lines
+  // (signature + shared call + brace: 2 of 4 distinctive lines = 0.5)
+  // must not match.
+  assert.equal(barredEditMatch(state,
+    {type: 'replace', path: 'lib/video/process-video-job.ts', old: differentOld, replacement: 'z'}), null);
+  // Structural lines never enter the fingerprint at all.
+  assert.ok(!barredEditLines({type: 'replace', path: 'p', old: barredOld}).includes('}'));
 });

@@ -312,12 +312,15 @@ export default function ParisChat({
   // alone grants nothing — the server keys every row to the signed-in user.
   useEffect(() => {
     if (!learnerSurface && !portalSurface) return;
-    const storageKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}:${subjectId ?? ''}`;
+    const previousKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
+    const storageKey = `${previousKey}:${subjectId ?? ''}`;
     let conversationId: string | null = null;
     try {
       conversationId = window.sessionStorage.getItem(storageKey);
       if (!conversationId) {
-        conversationId = createConversationId();
+        // The server restores legacy learner history only for its verified owner.
+        const previousId = learnerSurface ? window.sessionStorage.getItem(previousKey) : null;
+        conversationId = previousId || createConversationId();
         window.sessionStorage.setItem(storageKey, conversationId);
       }
     } catch {

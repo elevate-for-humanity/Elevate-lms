@@ -106,6 +106,15 @@ type ParisMemoryContext = {
   question: ParisConversationTurn;
 };
 
+function transcriptReadKeys(surface: ParisConversationSurface, conversationId: string, namespace: string, actorId: string) {
+  const current = buildParisConversationSessionId(surface, conversationId, namespace);
+  // The old learner route always resolved the signed-in actor's own course.
+  // Never consult its unscoped namespace for another subject or a portal.
+  return surface === 'learner' && namespace === actorId + ':learner'
+    ? [current, buildParisConversationSessionId('learner', conversationId)]
+    : current;
+}
+
 // Workspace authorization is shared by transcript reads, writes and model context.
 // The signed-in actor owns storage, including when viewing an authorized preview.
 async function resolveParisRequest(
@@ -114,13 +123,14 @@ async function resolveParisRequest(
   question: ParisConversationTurn,
   visibleSubject: unknown,
   page: string,
-): Promise<{ memory: ParisMemoryContext | null; learnerContext: TrustedLearnerContext | null }> {
+): Promise<{ memory: ParisMemoryContext | null; learnerContext: TrustedLearnerContext | null; signedHolderPreview?: true }> {
   if (!surface) return { memory: null, learnerContext: null };
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) {
     if (surface === 'portal' && getPortalKeyFromPath(page) === 'programholder' && isValidParisConversationId(conversationId)) {
       await resolveSignedHolderWorkspace(visibleSubject);
+      return { memory: null, learnerContext: null, signedHolderPreview: true };
     }
     return { memory: null, learnerContext: null };
   }
@@ -129,7 +139,7 @@ async function resolveParisRequest(
   const sessionId = buildParisConversationSessionId(surface, conversationId, namespace);
   // Only history lookup can degrade. Authorization and enrollment errors propagate.
   const storage = await getAdminClient();
-  const stored = storage ? await loadParisConversationHistory(storage, user.id, sessionId).catch(() => null) : null;
+  const stored = storage ? await loadParisConversationHistory(storage, user.id, transcriptReadKeys(surface, conversationId, namespace, user.id)).catch(() => null) : null;
   return { memory: { db: storage, userId: user.id, sessionId, stored, question }, learnerContext };
 }
 
@@ -222,7 +232,7 @@ async function _POST(req: NextRequest) {
     const exchangeId = body.context?.exchangeId ?? randomUUID();
     if ((learnerRequested || portalRequested) && !isValidParisConversationId(exchangeId))
       return NextResponse.json({ error: 'Invalid exchange id.' }, { status: 400 });
-    const { memory, learnerContext } = await resolveParisRequest(
+    const { memory, learnerContext, signedHolderPreview } = await resolveParisRequest(
       learnerRequested ? 'learner' : portalRequested ? 'portal' : null,
       body.context?.conversationId,
       question, body.context?.subjectId, String(body.context?.page || ''),
@@ -276,7 +286,7 @@ async function _POST(req: NextRequest) {
       ? [...(memory.stored ?? []), memory.question]
           .slice(-PARIS_CONVERSATION_CONTEXT_LIMIT)
           .map(turn => ({ role: turn.role, content: turn.content.slice(0, PARIS_CONTEXT_CHARS_PER_TURN) }))
-      : portalRequested && isValidParisConversationId(body.context?.conversationId) ? [question] : messages;
+      : portalRequested && !signedHolderPreview && isValidParisConversationId(body.context?.conversationId) ? [question] : messages;
 
     try {
       const result = await aiChat({
@@ -359,10 +369,10 @@ async function _GET(req: NextRequest) {
   try {
     const workspace = await resolveParisWorkspace(supabase, user.id, surfaceParam,
       req.nextUrl.searchParams.get('subjectId'), req.nextUrl.searchParams.get('page') || '');
-    const sessionId = buildParisConversationSessionId(surfaceParam, conversationId, workspace.namespace);
+    const readKeys = transcriptReadKeys(surfaceParam, conversationId, workspace.namespace, user.id);
     const storage = await getAdminClient();
     if (!storage) throw new Error('PARIS_TRANSCRIPT_STORAGE_UNAVAILABLE');
-    const messages = await loadParisConversationHistory(storage, user.id, sessionId);
+    const messages = await loadParisConversationHistory(storage, user.id, readKeys);
     return NextResponse.json({ messages }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});

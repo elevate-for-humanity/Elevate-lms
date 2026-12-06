@@ -9,7 +9,7 @@ import {
   PROGRAM_HOLDER_ROLES,
   STAFF_ROLES,
   TESTING_CENTER_ROLES,
-  WORKFORCE_ROLES,
+  WORKFORCE_PORTAL_ACCESS_ROLES,
   type UserRole,
 } from '@/lib/rbac/role-matrix';
 
@@ -87,7 +87,7 @@ export const PORTAL_MAP = {
     subdomain: 'app', basePath: '/workforce', host: LMS_HOST, defaultPath: '/workforce/dashboard',
     label: 'Workforce Portal', description: 'Participant management, training participation, placements, outcomes and workforce reporting.',
     colorClass: 'bg-gray-600', iconName: 'Wrench',
-    destinationRoles: ['workforce_partner'], accessRoles: WORKFORCE_ROLES,
+    destinationRoles: ['workforce_partner'], accessRoles: WORKFORCE_PORTAL_ACCESS_ROLES,
     authSurface: 'lms', tenantScope: 'organization',
   },
   hostshop: {

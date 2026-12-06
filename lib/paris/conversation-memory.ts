@@ -123,18 +123,17 @@ export function newParisConversationTurns(
 export async function loadParisConversationHistory(
   db: SupabaseClient,
   userId: string,
-  sessionId: string,
+  sessionId: string | readonly string[],
   limit: number = PARIS_CONVERSATION_HISTORY_LIMIT,
 ): Promise<ParisConversationTurn[]> {
   try {
     // Newest window, read back oldest-first: ordering ascending with a
     // limit would return the OLDEST turns and drop the recent conversation.
-    const { data, error } = await db
-      .from('ai_conversation_memory')
-      .select('role, content')
-      .eq('user_id', userId)
-      .eq('session_id', sessionId)
-      .gt('expires_at', new Date().toISOString())
+    const ownerRows = db.from('ai_conversation_memory').select('role, content').eq('user_id', userId);
+    const sessionRows = typeof sessionId === 'string'
+      ? ownerRows.eq('session_id', sessionId)
+      : ownerRows.in('session_id', [...sessionId]);
+    const { data, error } = await sessionRows.gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(Math.max(1, Math.min(limit, 100)));

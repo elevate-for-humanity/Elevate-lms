@@ -57,3 +57,12 @@ describe('PARIS learner scope', () => {
     expect(route).toContain('Authenticated learner course context is unavailable.');
   });
 });
+
+it('uses the Workforce dashboard role list for Workforce chat without changing case-management permissions', async () => {
+  const { PORTAL_MAP } = await import('@/lib/routing/portal-map');
+  const { WORKFORCE_ACCESS_ROLES } = await import('@/lib/workforce/records');
+  const { WORKFORCE_ROLES } = await import('@/lib/rbac/role-matrix');
+  expect(PORTAL_MAP.workforce.accessRoles).toBe(WORKFORCE_ACCESS_ROLES);
+  expect(WORKFORCE_ACCESS_ROLES).toContain('org_admin');
+  expect(WORKFORCE_ROLES).not.toContain('org_admin');
+});

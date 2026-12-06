@@ -53,3 +53,14 @@ it('keeps older restored turns visible after sending while bounding the request 
   const submission = transport.mock.calls.find(([, init]) => init?.method === 'POST');
   expect(JSON.parse(String(submission?.[1]?.body)).messages).toHaveLength(20);
 });
+
+it('retains the tab conversation ID from the previous learner dashboard', async () => {
+  window.sessionStorage.setItem('elevate:paris:conversation:id:learner:', 'legacy-learner-chat');
+  const restore = vi.fn(async (_url: string) => Response.json({ messages: [] }));
+  vi.stubGlobal('fetch', restore);
+  render(<ParisFloatingWrapper surface="learner" subjectId="learner-owner" />);
+  fireEvent.click(screen.getByRole('button', {name: 'Need help? Open PARIS'}));
+  await waitFor(() => expect(restore).toHaveBeenCalled());
+  expect(new URL(restore.mock.calls[0][0], 'https://example.invalid').searchParams.get('conversationId'))
+    .toBe('legacy-learner-chat');
+});

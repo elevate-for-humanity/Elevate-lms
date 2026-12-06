@@ -254,3 +254,30 @@ it('keeps a signed-only holder reply stateless and rejects a stale visible holde
   expect((await read(fixture.subject)).status).toBe(401);
   expect(fixture.rows).toHaveLength(0);
 });
+
+it('restores unexpired old learner turns only for the signed-in learner and their own workspace', async () => {
+  fixture.subject = fixture.actor;
+  fixture.learnerCourse.mockResolvedValue({ courseTitle: 'Practice' });
+  const oldSession = 'paris:learner:' + conversationId;
+  const row = { id: 'previous', user_id: fixture.actor, session_id: oldSession,
+    role: 'user', content: 'Previous question', created_at: '2025-01-01', expires_at: '2099-01-01' };
+  fixture.rows.push(row, {...row, id: 'expired', content: 'Expired question', expires_at: '2000-01-01'},
+    {...row, id: 'other', user_id: 'another-learner', content: 'Another learner'});
+  const restore = () => GET(new NextRequest(base + '?' + new URLSearchParams({
+    conversationId, surface: 'learner', page: '/lms/dashboard', subjectId: fixture.subject,
+  })));
+  expect(await (await restore()).json()).toEqual({ messages: [message('Previous question')] });
+  fixture.subject = 'previewed-learner';
+  expect(await (await restore()).json()).toEqual({ messages: [] });
+});
+
+it('supplies visible prior turns to a verified stateless holder follow-up', async () => {
+  fixture.signedIn = false;
+  fixture.command.mockResolvedValue(null);
+  fixture.chat.mockResolvedValue({ content: 'Revised draft', provider: 'owned' });
+  const turns = [message('Draft a welcome'), message('Welcome to class', 'assistant'), message('Make that shorter')];
+  const result = await write(fixture.subject, 'exchange-b', turns);
+  expect(result.status).toBe(200);
+  expect(fixture.chat.mock.calls[0][0].messages.slice(1)).toEqual(turns);
+  expect(fixture.rows).toHaveLength(0);
+});

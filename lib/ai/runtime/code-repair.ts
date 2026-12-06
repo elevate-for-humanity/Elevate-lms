@@ -1,3 +1,4 @@
+import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
@@ -183,6 +184,7 @@ export async function prepareParisRepair(id:string,runId:number){
   if(owner.error||!claimed.actor_id||!['admin','super_admin'].includes(owner.data?.role??''))
    throw Error('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
   let candidate=claimed.candidate;
+  let generationHistory=claimed.attempt_history??[];
   // Continuations already own this run; only the initial dispatched-to-patching claim can replan.
   if(untouchedPlannerNeedsFreshGeneration(claimed,Date.now(),Boolean(row))) {
    const priorCheckpoint=candidate.checkpoint;
@@ -207,6 +209,7 @@ export async function prepareParisRepair(id:string,runId:number){
     .eq('attempt_count',claimed.attempt_count).select('id').maybeSingle();
    if(archived.error)throw archived.error;
    if(!archived.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST');
+   generationHistory=history;
    candidate=null;
   }
   // OpenHands has been removed: there is no provider staging branch. A
@@ -227,6 +230,7 @@ export async function prepareParisRepair(id:string,runId:number){
    const {stageParisCodeRepair}=await import('@/lib/devstudio/paris-code-engineer');
    const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{
     checkpoint:candidate?.kind==='planner-checkpoint'?candidate.checkpoint:undefined,
+    getRebasedBarredEdits:!candidate?(baseSha:string)=>barredEditsForAdmittedRebase(generationHistory,claimed.attempt_count,baseSha):undefined,
     sourceEvidence,
     save:async checkpoint=>{
      const saved=await db.from('paris_code_repairs').update({candidate:{kind:'planner-checkpoint',checkpoint},updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching').select('id').maybeSingle();

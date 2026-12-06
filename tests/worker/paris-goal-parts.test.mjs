@@ -143,3 +143,15 @@ test('fallback selects the run with the most items, not the most prose lines (re
   assert.equal(parts.length, 2);
   assert.deepEqual(parts.map(p => p.paths[0]), ['lib/video/review.ts', 'lib/video/upload.ts']);
 });
+
+test('immutable prompt uses owner part numbers; one corrective completion per remaining set fits the write limit', async () => {
+  const {outstandingGoalTurn} = await import('../../lib/devstudio/paris-goal-parts.mjs');
+  const parts = extractGoalParts(PROOF_GOAL);
+  const first = outstandingGoalTurn(parts, new Set([0]), undefined, 2, 6);
+  assert.deepEqual(first, {numbers:[2,3],signature:'2,3',mayCorrect:true});
+  assert.ok(JSON.stringify(first.numbers).length < 10);
+  assert.equal(outstandingGoalTurn(parts, [0], first.signature, 2, 6).mayCorrect,false);
+  assert.equal(outstandingGoalTurn(parts, [0,1], first.signature, 3, 6).mayCorrect,true);
+  assert.equal(outstandingGoalTurn(parts, [0,1], first.signature, 6, 6).mayCorrect,false);
+  assert.equal(outstandingGoalTurn(parts, [0,1,2], first.signature, 3, 6).mayCorrect,false);
+});

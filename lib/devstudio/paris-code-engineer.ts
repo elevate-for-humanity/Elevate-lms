@@ -1,9 +1,9 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
-import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, barredEditMatch, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
+import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
-import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective} from './paris-goal-parts.mjs';
+import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective,outstandingGoalTurn} from './paris-goal-parts.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
@@ -401,12 +401,13 @@ export type ParisRepairCheckpoint = {
   version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; branch: string; baseSha: string; headSha: string; nextTurn: number;
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
-  barredEdits?: {entries:{key:string;path:string;lines:string[]}[];repeats:number}; goalPartsAddressed?: number[];
+  barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
 type RepairContinuation = {
   checkpoint?: ParisRepairCheckpoint;
+  getRebasedBarredEdits?: (baseSha: string) => ParisRepairCheckpoint['barredEdits'];
   sourceEvidence?: Record<string, unknown>;
   save: (checkpoint: ParisRepairCheckpoint) => Promise<void>;
 };
@@ -481,8 +482,9 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   // earlier attempt starts barred instead of earning two fresh
   // executions. Goal parts are extracted deterministically from the
   // task text; addressed indexes persist the same way.
-  let barredEdits = seedBarredEditsFromHistory(saved?.barredEdits, editHistory);
+  let barredEdits = seedBarredEditsFromHistory(saved?.barredEdits ?? continuation?.getRebasedBarredEdits?.(baseSha), editHistory);
   const goalParts = extractGoalParts(task);
+  let lastIncompleteGoal = saved?.lastIncompleteGoal;
   let goalPartsAddressed = new Set<number>(Array.isArray(saved?.goalPartsAddressed)
     ? saved.goalPartsAddressed.filter(index => Number.isInteger(index) && index >= 0 && index < goalParts.length)
     : []);
@@ -510,7 +512,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),strategyStop,barredEdits,goalPartsAddressed:[...goalPartsAddressed],
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),strategyStop,barredEdits,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
   };
 
@@ -526,6 +528,9 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
       }
       try {
+      const outstanding = outstandingGoalTurn(goalParts, goalPartsAddressed, lastIncompleteGoal, writes, MAX_WRITES);
+      const remainingPartNumbers = outstanding.numbers;
+      const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
       const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection().tier : undefined;
       const inferenceOptions = {
         correlationId: taskId,
@@ -548,9 +553,10 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
-              ...(goalPartsDirective(goalParts, goalPartsAddressed)
-                ? {goalPartsOutstanding: goalPartsDirective(goalParts, goalPartsAddressed)} : {}),
-              nextActionConstraint: nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts) +
+              ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
+              nextActionConstraint: (needsMoreSource
+                ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
+                : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts)) +
                 ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },
@@ -776,14 +782,10 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         // with a strategy-change directive; a further identical repeat is
         // rejected before any read or write is spent on it. Proof attempt
         // 1 burned its patch stage repeating one blocked edit 8 times.
-        // Barred-edit registry (2026-12-06): an edit that already earned
-        // a budget 'stop' — in this attempt or an earlier one, via the
-        // checkpoint seed — is rejected before any file read or applier
-        // execution, and re-proposing it (exactly, or as a line-overlap
-        // variant) counts toward the barred-repeat limit instead of the
-        // strategy breaker. The proof's two attempts showed advisory
-        // rejections alone never change the planner's reachable set.
-        const barred = barredEditMatch(barredEdits, action);
+        // A current-base exact rejection needs no read. Similar and inherited
+        // matches can proceed only on the unique span from the authorized blob.
+        const {barred, source: variantSource, edit: verifiedEdit} = await checkBarredEditSource(
+          barredEdits, action, (path: string) => readFile(path, branch));
         if (barred) {
           barredEdits = recordBarredRepeat(barredEdits);
           if (barredRepeatTripped(barredEdits)) {
@@ -809,9 +811,9 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           if (goalPartsDirective(goalParts, goalPartsAddressed)) observations.push(goalPartsDirective(goalParts, goalPartsAddressed));
           continue;
         }
-        let file = await readFile(action.path, branch);
+        let file = variantSource ?? await readFile(action.path, branch);
         let current = file;
-        let edit = applyExactRepairEdit(file.content, action.old, action.replacement);
+        let edit = verifiedEdit ?? applyExactRepairEdit(file.content, action.old, action.replacement);
         let recovered = false;
         let unescaped = false;
         if (!edit.ok && edit.reason === 'SOURCE_BLOCK_NOT_FOUND') {
@@ -949,21 +951,23 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         continue;
       }
 
+      if (remainingPartNumbers.length) {
+        observations.push('COMPLETE REJECTED: ' + goalPartsDirective(goalParts, goalPartsAddressed));
+        // Permit one corrective proposal per outstanding set. A repeated
+        // completion without progress settles under the existing final gates.
+        if (outstanding.mayCorrect) {
+          lastIncompleteGoal = outstanding.signature;
+          continue;
+        }
+        complete = true;
+        break;
+      }
       // Do not spend another inference turn after an unsupported "complete".
       // Final evidence checks below return 422 and preserve all checkpoints.
       // In continuation mode, returning 202 here would misrepresent a
       // terminal no-change proposal as a pending repair.
       if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
         observations.push('COMPLETE REJECTED: no source correction and regression test were both committed.');
-        complete = true;
-        break;
-      }
-      // Goal-part gate (2026-12-06): when the goal declares bounded
-      // parts, a repair that never addressed one of them cannot be
-      // staged — the proof's planner spent two attempts on an edit the
-      // goal never asked for while its three named parts went untouched.
-      if (missingGoalParts(goalParts, goalPartsAddressed).length) {
-        observations.push('COMPLETE REJECTED: ' + goalPartsDirective(goalParts, goalPartsAddressed));
         complete = true;
         break;
       }

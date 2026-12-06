@@ -338,3 +338,69 @@ test('a boilerplate-sharing different edit to the same path is NOT barred (revie
   // Structural lines never enter the fingerprint at all.
   assert.ok(!barredEditLines({type: 'replace', path: 'p', old: barredOld}).includes('}'));
 });
+
+test('current unique literal corrects an overlapping failed anchor without a second source read', async () => {
+  const {checkBarredEditSource} = await import('../../lib/devstudio/paris-edit-recovery.mjs');
+  const actual = 'export const approvedHandler = true;\nexport const checkEvidence = true;';
+  const missing = actual + '\nreturn aMissingSymbol();';
+  const action = old => ({type: 'replace', path: 'lib/example.ts', old, replacement: '// corrected'});
+  const registry = recordBarredEdit(initialBarredEditState(), action(missing));
+  let reads = 0;
+  const read = async path => { assert.equal(path, 'lib/example.ts'); reads++; return {content: actual}; };
+  const exact = await checkBarredEditSource(registry, action(missing), read);
+  assert.equal(exact.barred.via, 'key');
+  assert.equal(reads, 0);
+  const corrected = await checkBarredEditSource(registry, action(actual), read);
+  assert.equal(corrected.barred, null);
+  assert.equal(corrected.edit.content, '// corrected');
+  assert.equal(corrected.source.content, actual);
+  assert.equal(reads, 1);
+  const ambiguous = await checkBarredEditSource(registry, action(actual), async () => ({content: actual+'\n'+actual}));
+  assert.equal(ambiguous.barred.via, 'variant');
+  assert.equal(ambiguous.edit, null);
+  await assert.rejects(checkBarredEditSource(registry, action(actual), async () => {throw Error('unauthorized path');}), /unauthorized path/);
+});
+
+test('an admitted zero-write generation restores rejection evidence only and tolerates an interrupted new checkpoint', async () => {
+  const {barredEditsForAdmittedRebase} = await import('../../lib/devstudio/paris-edit-recovery.mjs');
+  const action = proofAction();
+  const key = replaceActionKey(action);
+  const previous = {writes:0, commits:[], changedFiles:[], editHistory:[key,key], barredEdits:{entries:[],repeats:1}, verifiedSourceRead:true};
+  const history = [{event:'unmodified-planner-generation-rebased',attempt:3,checkpoint:previous}];
+  const restored = barredEditsForAdmittedRebase(JSON.parse(JSON.stringify(history)), 3);
+  assert.equal(barredEditMatch(restored,action).via,'key');
+  assert.equal(restored.repeats,1);
+  assert.deepEqual(Object.keys(restored).sort(), ['entries','repeats']);
+  assert.equal(barredEditsForAdmittedRebase(history,2),undefined);
+  assert.equal(barredEditsForAdmittedRebase([{...history[0],checkpoint:{...previous,writes:1}}],3),undefined);
+});
+
+test('a rejected exact anchor is rechecked against the new base after a zero-write rebase', async () => {
+  const {barredEditsForAdmittedRebase, checkBarredEditSource} = await import('../../lib/devstudio/paris-edit-recovery.mjs');
+  const action = proofAction();
+  const key = replaceActionKey(action);
+  const oldBase = 'a'.repeat(40);
+  const newBase = 'b'.repeat(40);
+  const checkpoint = {baseSha: oldBase, headSha: oldBase, writes: 0, changedFiles: [], commits: [], editHistory: [key, key]};
+  const history = [{event: 'unmodified-planner-generation-rebased', attempt: 2, checkpoint}];
+  const recoverAt = base => seedBarredEditsFromHistory(
+    JSON.parse(JSON.stringify(barredEditsForAdmittedRebase(history, 2, base))), []);
+  const same = await checkBarredEditSource(recoverAt(oldBase), action, () => assert.fail('same base needs no read'));
+  assert.equal(same.barred.via, 'key');
+  let reads = 0;
+  const restored = recoverAt(newBase);
+  const retry = await checkBarredEditSource(restored, action, async path => {
+    assert.equal(path, action.path);
+    reads++;
+    return {content: action.old, sha: 'c'.repeat(40)};
+  });
+  assert.equal(reads, 1);
+  assert.equal(retry.barred, null);
+  assert.equal(retry.edit.content, action.replacement);
+  for (const content of ['', action.old + action.old]) {
+    const failed = await checkBarredEditSource(restored, action, async () => ({content}));
+    assert.equal(failed.barred.via, 'key');
+    assert.equal(failed.edit, null);
+  }
+  await assert.rejects(checkBarredEditSource(restored, action, async () => {throw Error('source unavailable');}), /source unavailable/);
+});

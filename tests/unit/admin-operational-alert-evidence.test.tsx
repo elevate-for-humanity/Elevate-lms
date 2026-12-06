@@ -40,6 +40,7 @@ it('opens linked applications and offers email for unlinked overdue admissions l
     ],
   });
   render(<OperationalAlerts data={data} />);
+  expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/crm/admissions-follow-up');
   expect(screen.getByRole('link', { name: /^Linked lead/ })).toHaveAttribute('href', '/applications/review/application1');
   expect(screen.getByRole('link', { name: /^Unlinked lead/ })).toHaveAttribute('href', 'mailto:applicant@example.org');
 });

@@ -23,12 +23,19 @@ async function sendReminder(params: Params, db: SupabaseClient): Promise<Execute
   const userIds = (params.userIds as string[]) ?? (params.userId ? [params.userId as string] : []);
   if (!userIds.length) return { success: false, message: 'No user IDs provided.' };
 
-  const { data: profiles } = await db
-    .from('profiles')
-    .select('id, full_name, email')
-    .in('id', userIds);
-
-  if (!profiles?.length) return { success: false, message: 'No matching profiles found.' };
+  const uniqueIds = [...new Set(userIds)];
+  const profiles: { id: string; full_name: string; email: string }[] = [];
+  // Keep each PostgREST URL bounded and finish every read before enqueuing any delivery.
+  const batchSize = 100;
+  for (let offset = 0; offset < uniqueIds.length; offset += batchSize) {
+    const ids = uniqueIds.slice(offset, offset + batchSize);
+    const { data, error } = await db.from('profiles').select('id, full_name, email').in('id', ids);
+    if (error) throw new Error('The reminder recipient profiles could not be loaded.');
+    if (data?.length !== ids.length || data.some(profile => !profile.email)) {
+      return { success: false, message: 'A reminder recipient is unavailable. Review the audience before retrying.' };
+    }
+    profiles.push(...data);
+  }
 
   // Insert delivery_logs rows — the existing email automation picks these up
   const rows = profiles.map((p: { id: string; full_name: string; email: string }) => ({

@@ -89,6 +89,33 @@ async function loadDashboardLeads(db: Awaited<ReturnType<typeof requireAdminClie
   }
 }
 
+function staleDashboardLeads(leadRows: any[], now: number) {
+  return leadRows
+    .filter((row: any) => !isTestRecord(row.full_name, row.email) && isStaleAdmissionsLead(row, now - 7 * 86_400_000))
+    .map((row: any) => ({
+      id: row.id,
+      name: row.full_name || row.email || null,
+      status: row.status ?? null,
+      updated_at: row.last_contact_at ?? row.created_at ?? null,
+      days_stale: (row.last_contact_at ?? row.created_at)
+        ? Math.max(0, Math.floor((now - new Date(row.last_contact_at ?? row.created_at).getTime()) / 86_400_000))
+        : 0,
+      href: row.application_id
+        ? `/applications/review/${row.application_id}`
+        : typeof row.email === 'string' && isValidEmail(row.email)
+          ? `mailto:${encodeURIComponent(row.email.trim()).replace('%40', '@')}`
+          : '/applications',
+    }))
+    .sort((a, b) => b.days_stale - a.days_stale);
+}
+
+export async function getAdmissionsFollowUps() {
+  const db = await requireAdminClient();
+  const result = await loadDashboardLeads(db);
+  if (result.error || !result.data) throw new Error('Admissions follow-up records are unavailable.');
+  return staleDashboardLeads(result.data, Date.now());
+}
+
 async function loadDashboardSubmissions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
@@ -629,23 +656,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     created_at: row.created_at ?? null,
   }));
 
-  const staleLeads = leadRows
-    .filter((row: any) => !isTestRecord(row.full_name, row.email) && isStaleAdmissionsLead(row, now - 7 * 86_400_000))
-    .map((row: any) => ({
-      id: row.id,
-      name: row.full_name || row.email || null,
-      status: row.status ?? null,
-      updated_at: row.last_contact_at ?? row.created_at ?? null,
-      days_stale: (row.last_contact_at ?? row.created_at)
-        ? Math.max(0, Math.floor((now - new Date(row.last_contact_at ?? row.created_at).getTime()) / 86_400_000))
-        : 0,
-      href: row.application_id
-        ? `/applications/review/${row.application_id}`
-        : typeof row.email === 'string' && isValidEmail(row.email)
-          ? `mailto:${encodeURIComponent(row.email.trim()).replace('%40', '@')}`
-          : '/applications',
-    }))
-    .sort((a, b) => b.days_stale - a.days_stale);
+  const staleLeads = staleDashboardLeads(leadRows, now);
 
   const activityByEnrollment = new Map<string, number>();
   const activityByUser = new Map<string, number>();

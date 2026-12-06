@@ -82,7 +82,7 @@ export function OperationalAlerts({ data }: { data: AdminDashboardData }) {
         <span className="text-xs font-bold bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">{totalAlerts}</span>
       </div>
 
-      <AlertSection icon={<Clock className="h-4 w-4 text-amber-600" />} title="Admissions leads due for follow-up" count={staleLeads.length} viewAllHref="/crm">
+      <AlertSection icon={<Clock className="h-4 w-4 text-amber-600" />} title="Admissions leads due for follow-up" count={staleLeads.length} viewAllHref="/crm/admissions-follow-up">
         {staleLeads.slice(0, ALERT_PREVIEW_LIMIT).map((lead) => (
           <AlertRow key={lead.id} href={lead.href} label={lead.name ?? 'Admissions lead'} detail={`${lead.days_stale} days since last activity`} />
         ))}

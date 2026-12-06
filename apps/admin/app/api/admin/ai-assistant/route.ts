@@ -312,6 +312,7 @@ interface IntentResult {
   text: string;
   // Structured action payload extracted from the lookup — used to pre-populate
   // the ACTION block so Ellie has real IDs to work with, not placeholders.
+  serverReminderAudience?: true;
   actionHint?: {
     type: EllieActionType;
     label: string;
@@ -559,6 +560,7 @@ async function resolveIntent(message: string, db: SupabaseClient): Promise<Inten
       const cutoff = Date.now() - 7 * 86_400_000;
       const recipientIds = await loadStaleAdmissionsReminderRecipients(db, cutoff);
       return {
+        serverReminderAudience: true,
         text: `CRM LEADS (${data.length}):\n${data.map((l: any) =>
           `• ${l.full_name} (${l.email}) — ${l.program_interest ?? 'unknown interest'} — status: ${l.status} — last contact: ${l.last_contact_at ? new Date(l.last_contact_at).toLocaleDateString() : 'never'}`
         ).join('\n')}`,
@@ -752,11 +754,12 @@ export async function POST(request: NextRequest) {
     ? `${dataSnapshot}\n\nADDITIONAL LOOKUP DATA:\n${intentData}`
     : dataSnapshot;
 
-  // If the intent resolver found a natural action hint (e.g. "show at-risk" → send_reminder),
-  // inject it into the context so Ellie knows the real IDs and can include them in her ACTION block.
-  const actionHintBlock = intentResult.actionHint
-    ? `\n\nSUGGESTED ACTION (use these real IDs in your ACTION block if the user asks to act):\n${JSON.stringify(intentResult.actionHint, null, 2)}`
-    : '';
+  const hint = intentResult.actionHint;
+  const actionHintBlock = intentResult.serverReminderAudience
+    ? hint
+      ? `\n\nThere are ${hint.targetCount} eligible overdue admissions reminders. If the user asks to remind this group, finish with ACTION:{"type":"send_reminder","audience":"overdue_admissions"}. The server will supply the recipients. Omit recipient IDs.`
+      : '\n\nNo eligible overdue admissions reminder recipients.'
+    : hint ? `\n\nSUGGESTED ACTION (use these IDs when asked to act):\n${JSON.stringify(hint)}` : '';
 
   const systemPrompt = `${SYSTEM_PROMPT}\n\n${contextBlock}${actionHintBlock}`;
   const recentHistory = history.slice(-20);
@@ -812,13 +815,21 @@ export async function POST(request: NextRequest) {
   const actionMatch = reply.match(/ACTION:(\{.*?\})\s*$/s);
   if (actionMatch) {
     try {
-      const parsed = JSON.parse(actionMatch[1]) as {
+      let parsed = JSON.parse(actionMatch[1]) as {
+        audience?: string;
         type: EllieActionType;
         label: string;
         params?: Record<string, unknown>;
         targetCount?: number;
       };
       cleanReply = reply.slice(0, actionMatch.index).trimEnd();
+
+      if (parsed.type === 'send_reminder' && (intentResult.serverReminderAudience || parsed.audience === 'overdue_admissions')) {
+        if (!intentResult.serverReminderAudience || hint?.type !== 'send_reminder' || parsed.audience !== 'overdue_admissions') {
+          throw new Error('Unresolved admissions reminder audience');
+        }
+        parsed = hint;
+      }
 
       // Stage the action — never execute directly
       const { data: staged } = await db

@@ -15,6 +15,7 @@ export const productionProject = 'cuxzzpsyufcewtmicszk';
 // paperwork migrations) plus the versioned PARIS recovery schema. Future SQL
 // requires an individually reviewed entry.
 export const reviewedMigrations = Object.freeze([
+  { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
   { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
   { version: '20261202150000', name: 'inquiries_allow_program_and_website_types', sha256: '3cd7d74582002b478e603d97e61ab9b16204bc993856fe28b23808c6d2558128' },
@@ -22,7 +23,7 @@ export const reviewedMigrations = Object.freeze([
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
   { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
   ...parisReviewedMigrations,
-  { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: '94454cd51254f5ded74d055238dfabc69cdfb496193dda280a61781d1907d578' },
+  { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'fa67ab29b0fccdaf76ebdc42973fb448e4d9f5873429db6b4b28aa62285dcf7f' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -72,19 +73,47 @@ export const learnerPaperworkQuery = `select jsonb_build_object(
   )
 ) as learner_paperwork_state`;
 // The ledger alone cannot establish which events reach the CRM projection.
-export const enrollmentCrmProjectionQuery = `select count(*)=3 as enrollment_crm_projection_ready
+export const enrollmentCrmProjectionQuery = `select count(*)=3
+  and exists (
+    select 1 from pg_catalog.pg_proc helper
+    where helper.oid=to_regprocedure('public.verified_admissions_crm_enrollment(uuid)')
+      and not helper.prosecdef and helper.provolatile='s'
+      and helper.proconfig=array['search_path=pg_catalog']
+      and not has_function_privilege('anon',helper.oid,'execute')
+      and not has_function_privilege('authenticated',helper.oid,'execute')
+      and encode(sha256(convert_to(helper.prosrc,'UTF8')),'hex')='a20d75c4cd9ba859bf5a94c093d3ab74e525388667c4113cde6e8a8233ac385b'
+  )
+  and exists (
+    select 1 from pg_catalog.pg_index i
+    where i.indexrelid=to_regclass('public.crm_leads_normalized_email_uidx')
+      and i.indrelid=to_regclass('public.crm_leads') and i.indisunique and i.indisvalid and i.indisready
+      and i.indnkeyatts=1 and pg_get_expr(i.indexprs,i.indrelid)='lower(btrim(email))'
+      and pg_get_expr(i.indpred,i.indrelid)='(NULLIF(btrim(email), ''''::text) IS NOT NULL)'
+  )
+  and exists (
+    select 1 from pg_catalog.pg_index i
+    join pg_catalog.pg_attribute a on a.attrelid=i.indrelid and a.attnum=i.indkey[0]
+    where i.indrelid=to_regclass('public.applications') and a.attname='enrollment_id'
+      and i.indisvalid and i.indisready and i.indpred is null
+  ) as enrollment_crm_projection_ready
 from (values
-  ('public.crm_leads', 'project_linked_enrollment_before_lead_write', 'public.project_linked_enrollment_before_lead_write()', 23, false,
-   array['application_id','email','enrollment_id','profile_id','program_slug','stage','status'], 'ecd1e30ac5cb8faac7f10482ff4506cb26d7306cec9dfaa7dedc99c144bb6ce0'),
-  ('public.applications', 'project_linked_enrollment_after_application_write', 'public.refresh_linked_enrollment_crm()', 21, true,
-   array['duplicate_of_application_id','email','enrollment_id','program_id','program_slug','revoked_at','status','user_id'], 'a3603dcfcdcb66f5d43cab873bab871942decf239191e960603d6f1e818ba980'),
-  ('public.program_enrollments', 'project_linked_enrollment_after_enrollment_write', 'public.refresh_linked_enrollment_crm()', 17, false,
-   array['cancelled_at','enrollment_state','program_id','program_slug','revoked_at','status','student_id','user_id'], 'a3603dcfcdcb66f5d43cab873bab871942decf239191e960603d6f1e818ba980')
-) as expected(relation, trigger_name, routine, trigger_type, has_condition, columns, body_digest)
+  ('public.crm_leads', 'project_linked_enrollment_before_lead_write', 'public.project_linked_enrollment_before_lead_write()', 23, null,
+   array['application_id','email','enrollment_id','profile_id','program_slug','stage','status'], '63a4b2a3eb98677e44187b9a76f8668afcf7f86efc55634f20674937f37ad8c6'),
+  ('public.applications', 'project_linked_enrollment_after_application_write', 'public.refresh_linked_enrollment_crm()', 21,
+   $when$(new.enrollment_id IS NOT NULL AND (new.status = ANY (ARRAY['approved'::text, 'enrolled'::text])) OR new.duplicate_of_application_id IS NOT NULL AND new.enrollment_id IS NULL)$when$,
+   array['duplicate_of_application_id','email','enrollment_id','program_id','program_slug','revoked_at','status','user_id'], 'ffa3844e52e9f39d1caf48684b2373990100b82667a77482539bebec6e58e86f'),
+  ('public.program_enrollments', 'project_linked_enrollment_after_enrollment_write', 'public.refresh_linked_enrollment_crm()', 17,
+   '(old.user_id IS DISTINCT FROM new.user_id OR old.student_id IS DISTINCT FROM new.student_id'
+   || ' OR old.program_id IS DISTINCT FROM new.program_id OR old.program_slug IS DISTINCT FROM new.program_slug'
+   || ' OR old.status IS DISTINCT FROM new.status OR old.enrollment_state IS DISTINCT FROM new.enrollment_state'
+   || ' OR old.revoked_at IS DISTINCT FROM new.revoked_at OR old.cancelled_at IS DISTINCT FROM new.cancelled_at)',
+   array['cancelled_at','enrollment_state','program_id','program_slug','revoked_at','status','student_id','user_id'], 'ffa3844e52e9f39d1caf48684b2373990100b82667a77482539bebec6e58e86f')
+) as expected(relation, trigger_name, routine, trigger_type, when_predicate, columns, body_digest)
 join pg_catalog.pg_trigger t on t.tgrelid=to_regclass(expected.relation) and t.tgname=expected.trigger_name
 join pg_catalog.pg_proc p on p.oid=t.tgfoid and p.oid=to_regprocedure(expected.routine)
 where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type and t.tgnargs=0
-  and (t.tgqual is not null)=expected.has_condition
+  and substring(pg_catalog.pg_get_triggerdef(t.oid, true) from ' WHEN (.*) EXECUTE FUNCTION ')
+      is not distinct from expected.when_predicate
   and (select array_agg(a.attname::text order by a.attname) from pg_catalog.pg_attribute a
        where a.attrelid=t.tgrelid and a.attnum=any(t.tgattr))=expected.columns
   and p.prosecdef and p.proconfig=array['search_path=pg_catalog']

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { resolveCanonicalSlug } from '@/lib/programs/slug';
 import { generateDeterministicId } from '@/lib/utils/id-generator';
-import { ensureApplicationBinderChecklist, escapeLikePattern } from '@/lib/admissions/on-application-submitted';
+import { ensureApplicationBinderChecklist } from '@/lib/admissions/on-application-submitted';
 
 export interface ApplicationSubmittedPayload {
   applicationId: string;
@@ -24,13 +24,19 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
     // payload alone for attribution, identity or staff access decisions.
     const { data: application, error: applicationError } = await db
       .from('applications')
-      .select('id, email, phone, first_name, last_name, source, program_interest, program_slug, program_id, advisor_assigned, user_id, status, enrollment_id, created_at')
+      .select('id, email, phone, first_name, last_name, source, program_interest, program_slug, program_id, advisor_assigned, user_id, status, enrollment_id, revoked_at, duplicate_of_application_id, created_at')
       .eq('id', applicationId)
       .maybeSingle();
     if (applicationError) throw applicationError;
     if (!application) throw new Error('APPLICATION_NOT_FOUND');
     if (application.email?.trim().toLowerCase() !== email.trim().toLowerCase()) {
       throw new Error('APPLICATION_IDENTITY_MISMATCH');
+    }
+
+    // A queued delivery can outlive the application's intake eligibility.
+    if (application.duplicate_of_application_id || application.revoked_at
+        || ['duplicate', 'revoked'].includes(application.status)) {
+      return { success: true };
     }
 
     stage = 'PROGRAM';
@@ -52,12 +58,12 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
     const { data: existingLead, error: leadLookupError } = await db
       .from('crm_leads')
       .select('id, stage, status, owner_user_id, application_id, enrollment_id, profile_id')
-      .ilike('email', escapeLikePattern(normalizedEmail))
+      .eq('email', normalizedEmail)
       .limit(1)
       .maybeSingle();
     if (leadLookupError) throw leadLookupError;
 
-    let ownerId = existingLead?.owner_user_id || application.advisor_assigned || null;
+    let ownerId = application.advisor_assigned || null;
     type ExistingLead = NonNullable<typeof existingLead>;
     async function linkExistingLead(lead: ExistingLead) {
       if (lead.profile_id && application.user_id && lead.profile_id !== application.user_id) return;
@@ -65,9 +71,11 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
         // Each email has one lead. An old delivery must never detach another
         // confirmed enrollment or take ownership from a later application.
         if (lead.enrollment_id || lead.stage === 'converted' || lead.status === 'won') return;
-        const prior = await db.from('applications').select('created_at').eq('id', lead.application_id).maybeSingle();
+        const prior = await db.from('applications')
+          .select('created_at, enrollment_id, duplicate_of_application_id').eq('id', lead.application_id).maybeSingle();
         if (prior.error) throw prior.error;
-        if (!prior.data?.created_at || !(application.created_at > prior.data.created_at)) return;
+        if (!prior.data?.created_at || prior.data.enrollment_id || !(application.created_at > prior.data.created_at)) return;
+        if (prior.data.duplicate_of_application_id && prior.data.duplicate_of_application_id !== applicationId) return;
       }
       let update = db.from('crm_leads').update({
         application_id: applicationId,
@@ -83,6 +91,7 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
       const result = await update.select('id').maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) throw new Error('CRM lead changed during reconciliation');
+      ownerId = lead.owner_user_id || application.advisor_assigned || null;
     }
     if (existingLead) {
       await linkExistingLead(existingLead);
@@ -105,24 +114,34 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
         // link this canonical application instead of falsely reporting success.
         const { data: winningLead, error: recoveryError } = await db
           .from('crm_leads').select('id, stage, status, owner_user_id, application_id, enrollment_id, profile_id')
-          .ilike('email', escapeLikePattern(normalizedEmail)).limit(1).maybeSingle();
+          .eq('email', normalizedEmail).limit(1).maybeSingle();
         if (recoveryError || !winningLead) throw new Error('CRM lead conflict could not be reconciled');
-        ownerId = winningLead.owner_user_id || ownerId;
         await linkExistingLead(winningLead);
       }
     }
 
-    // A delayed intake job may have just created its lead months after
-    // enrollment. The CRM projection records the verified application and
-    // learner; do not schedule a second admissions checklist in that case.
+    // Email is unique across leads, so a genuine enrollment may belong to an
+    // application whose lead was claimed by a different submission.
+    stage = 'ENROLLMENT';
     let alreadyEnrolled = false;
-    if (application.enrollment_id && application.user_id && ['approved', 'enrolled'].includes(application.status)) {
-      const converted = await db.from('crm_leads').select('id')
-        .eq('application_id', applicationId).eq('profile_id', application.user_id)
-        .eq('enrollment_id', application.enrollment_id).eq('stage', 'converted').eq('status', 'won')
-        .limit(1).maybeSingle();
-      if (converted.error) throw converted.error;
-      alreadyEnrolled = Boolean(converted.data);
+    if (application.enrollment_id && application.user_id && ['approved', 'enrolled'].includes(application.status)
+        && normalizedEmail
+        && (application.program_id || application.program_slug === program.slug)
+        && (!application.program_slug || application.program_slug === program.slug)) {
+      const { data: enrollment, error } = await db.from('program_enrollments')
+        .select('user_id, student_id, program_slug, enrollment_state')
+        .eq('id', application.enrollment_id).eq('program_id', program.id)
+        .in('status', ['active', 'enrolled', 'paused', 'completed', 'graduated'])
+        .is('revoked_at', null).is('cancelled_at', null).maybeSingle();
+      if (error) throw error;
+      if (enrollment && (enrollment.user_id ?? enrollment.student_id) === application.user_id
+          && (!enrollment.student_id || enrollment.student_id === application.user_id)
+          && (!enrollment.program_slug || enrollment.program_slug === program.slug)
+          && !['withdrawn', 'cancelled', 'revoked', 'refunded'].includes(enrollment.enrollment_state)) {
+        const profile = await db.from('profiles').select('email').eq('id', application.user_id).maybeSingle();
+        if (profile.error) throw profile.error;
+        alreadyEnrolled = profile.data?.email?.trim().toLowerCase() === normalizedEmail;
+      }
     }
 
     // 2. Create admission checklist tasks

@@ -112,6 +112,12 @@ describe('executed admin dashboard data loader',()=>{
   ]);
   expect(data.priorities.find(item=>item.id==='stale-leads')?.href).toBe('/applications/review/saved-application');
  });
+ it.each([null, undefined, '', '   ', 'invalid'])('uses the admissions list for a stale lead without a usable email (%s)',async email=>{
+  state.rows.crm_leads=[{id:'unlinked',email,stage:'qualified',status:'open',created_at:'2020-01-01T00:00:00Z'}];
+  const data=await getAdminDashboardData();
+  expect(data.staleLeads[0].href).toBe('/applications');
+  expect(data.priorities.find(item=>item.id==='stale-leads')?.href).toBe('/applications');
+ });
  it('uses actual lesson activity instead of enrollment record edits for inactivity',async()=>{
   const today=new Date().toISOString();
   state.rows.program_enrollments=[{id:'active-lesson',user_id:'learner-1',status:'active',created_at:'2020-01-01T00:00:00Z',updated_at:'2020-01-01T00:00:00Z'},{id:'only-admin-edit',user_id:'learner-2',status:'active',created_at:'2020-01-01T00:00:00Z',updated_at:today}];

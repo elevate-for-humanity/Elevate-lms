@@ -1,4 +1,5 @@
 import { isStaleAdmissionsLead } from '@/lib/admissions/stale-lead';
+import { isValidEmail } from '@/lib/validate';
 import { isTestRecord, isUnpublishedOperationalProgram } from './dashboard/record-evidence';
 import 'server-only';
 import {decodePaidInvoiceTotals} from './dashboard/paid-invoice-totals.mjs';
@@ -640,7 +641,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         : 0,
       href: row.application_id
         ? `/applications/review/${row.application_id}`
-        : `mailto:${encodeURIComponent(row.email).replace('%40', '@')}`,
+        : typeof row.email === 'string' && isValidEmail(row.email)
+          ? `mailto:${encodeURIComponent(row.email.trim()).replace('%40', '@')}`
+          : '/applications',
     }))
     .sort((a, b) => b.days_stale - a.days_stale);
 

@@ -21,6 +21,8 @@ test('checkpoint retains first inspection beyond the former 30-entry window',()=
 test('committed source invalidates affected reads and tree hints, not unrelated evidence',()=>{
  const history=['read:lib/a.ts','read:lib/b.ts','list:lib','search:old','workflow_log:1:2'];
  invalidateInspectionPath(history,'lib/a.ts');
+ assert.deepEqual(history,['read:lib/b.ts','list:lib','search:old','workflow_log:1:2']);
+ invalidateInspectionPath(history,'lib/new.ts',true);
  assert.deepEqual(history,['read:lib/b.ts','workflow_log:1:2']);
  assert.equal(checkInspectionBudget(history,{type:'read',path:'lib/a.ts'}).decision,'inspect');
 });

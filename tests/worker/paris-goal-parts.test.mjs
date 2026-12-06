@@ -36,7 +36,7 @@ test('a part is addressed only by the artifact it names', () => {
   const [migration, source, tests] = extractGoalParts(PROOF_GOAL);
   // Migration part: a create under supabase/migrations/ only.
   assert.equal(goalPartAddressedByWrite(migration,
-    {type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql', text: 'select 1'}), true);
+    {type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql', text: 'select 1'}), false);
   assert.equal(goalPartAddressedByWrite(migration,
     {type: 'create', path: 'lib/video/claim.ts', text: 'claim_video_jobs'}), false);
   assert.equal(goalPartAddressedByWrite(migration,
@@ -59,7 +59,7 @@ test('a part is addressed only by the artifact it names', () => {
 test('addressed state accumulates across writes and the directive names what is left', () => {
   const parts = extractGoalParts(PROOF_GOAL);
   let addressed = addressedGoalPartsAfterWrite(parts, [], 
-    {type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql', text: 'select 1'});
+    {type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql', text: 'create or replace function claim_video_jobs() returns void language sql as $ select 1 $;'});
   assert.deepEqual(missingGoalParts(parts, addressed).map(part => part.number), [2, 3]);
   const directive = goalPartsDirective(parts, addressed);
   assert.match(directive, /GOAL PARTS STILL UNADDRESSED/);
@@ -97,7 +97,7 @@ test('COMPLIANCE SEQUENCE: a repair that works the parts in order passes both co
   assert.equal(missingRepairDeliverables(changedFiles, newTests), false);
   assert.equal(gatesPass(), false);
   // Working the declared parts in the goal's own order opens the gate.
-  write({type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql', text: 'select 1'});
+  write({type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql', text: 'create or replace function claim_video_jobs() returns void language sql as $ select 1 $;'});
   assert.equal(gatesPass(), false);
   write({type: 'replace', path: 'lib/video/process-video-job.ts',
     text: 'if (claimed.video_url) await enforceMediaQuality(claimed); // top of runClaimedVideoJob'});
@@ -154,4 +154,15 @@ test('immutable prompt uses owner part numbers; one corrective completion per re
   assert.equal(outstandingGoalTurn(parts, [0,1], first.signature, 3, 6).mayCorrect,true);
   assert.equal(outstandingGoalTurn(parts, [0,1], first.signature, 6, 6).mayCorrect,false);
   assert.equal(outstandingGoalTurn(parts, [0,1,2], first.signature, 3, 6).mayCorrect,false);
+});
+
+test('a longer diagnostic list cannot hide a shorter required fix list',()=>{
+ const parts=extractGoalParts('DIAGNOSTIC:\n1. one\n2. two\n3. three\nREQUIRED CHANGES:\n1. Edit lib/video/review.ts to call renderReview\n2. Tests: unit coverage for renderReview');
+ assert.equal(parts.length,2);
+ assert.equal(parts[0].paths[0],'lib/video/review.ts');
+});
+test('incidental field names cannot satisfy declared source or test artifacts',()=>{
+ const parts=extractGoalParts(PROOF_GOAL);
+ assert.equal(goalPartAddressedByWrite(parts[1],{type:'replace',path:'lib/video/process-video-job.ts',text:'const video_url = "unrelated";'}),false);
+ assert.equal(goalPartAddressedByWrite(parts[2],{type:'create',path:'tests/worker/unrelated.test.mjs',text:'test("video_url",()=>{});'},parts),false);
 });

@@ -404,3 +404,22 @@ test('a rejected exact anchor is rechecked against the new base after a zero-wri
   }
   await assert.rejects(checkBarredEditSource(restored, action, async () => {throw Error('source unavailable');}), /source unavailable/);
 });
+
+test('a larger distinct anchor is not barred merely by containing a short rejected block',()=>{
+ const action=old=>({type:'replace',path:'lib/example.ts',old,replacement:'fixed'});
+ const short='await inspect(job);\nawait verify(job);';
+ const state=recordBarredEdit(initialBarredEditState(),action(short));
+ assert.equal(barredEditMatch(state,action(short+'\nconst uniqueA = true;\nconst uniqueB = true;\nconst uniqueC = true;')),null);
+});
+test('inherited rejected anchor admits a unique indented span but not ambiguous source',async()=>{
+ const {checkBarredEditSource}=await import('../../lib/devstudio/paris-edit-recovery.mjs');
+ const action={type:'replace',path:'lib/example.ts',old:'  await inspect(job);\n  await verify(job);',replacement:'    await repair(job);'};
+ const state=recordBarredEdit(initialBarredEditState(),action);
+ state.entries[0].recheckSource=true;
+ const actual='    await inspect(job);\n    await verify(job);';
+ const accepted=await checkBarredEditSource(state,action,async()=>({content:actual}));
+ assert.equal(accepted.barred,null);
+ assert.equal(accepted.edit.content,action.replacement);
+ const rejected=await checkBarredEditSource(state,action,async()=>({content:actual+'\n'+actual}));
+ assert.ok(rejected.barred);
+});

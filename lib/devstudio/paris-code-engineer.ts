@@ -796,7 +796,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           continue;
         }
         const budget = checkReplaceBudget(editHistory, action);
-        if (budget.decision === 'stop') {
+        if (budget.decision === 'stop' && !verifiedEdit?.ok) {
           strategyStop = recordStrategyStop(strategyStop, budget.decision);
           barredEdits = recordBarredEdit(barredEdits, action);
           if (strategyBreakerTripped(strategyStop)) {
@@ -943,7 +943,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         strategyStop = initialStrategyStopState();
         goalPartsAddressed = addressedGoalPartsAfterWrite(goalParts, goalPartsAddressed,
           {type:'create', path: action.path, text: action.content});
-        invalidateInspectionPath(inspectionHistory, action.path);
+        invalidateInspectionPath(inspectionHistory, action.path, true);
         changedFiles.add(action.path);
         if (isRegressionTestPath(action.path)) {
           newRegressionTests.add(action.path);

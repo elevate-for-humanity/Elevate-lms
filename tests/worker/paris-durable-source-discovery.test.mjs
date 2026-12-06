@@ -155,3 +155,9 @@ test('specifically implicated shipped assets remain inspectable using exact and 
   assert.deepEqual(recoverRepeatedInspection(retryHistory, retryAction, [receipt], unrelatedAssets, acceptanceGoal),
     {type:'read',path:file});
 });
+
+test('a specifically named public asset survives filename fallback ranking',()=>{
+ const asset='apps/lms/public/workspace.css';
+ const noise=Array.from({length:20},(_,i)=>'lib/workspace'+i+'/workspace-config.css');
+ assert.equal(rankSourcePaths('workspace.css',blobs([...noise,asset]))[0],asset);
+});

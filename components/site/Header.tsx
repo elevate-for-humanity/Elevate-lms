@@ -32,6 +32,7 @@ export default function Header() {
             width={32}
             height={40}
             sizes="32px"
+            priority
             className="h-10 w-8 shrink-0 object-contain"
             style={{ width: 32, height: 40 }}
           />

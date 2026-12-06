@@ -8,7 +8,7 @@ export default function StoreHeader() {
       <div className="mx-auto max-w-7xl px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-6">
         <div className="flex items-center justify-between gap-4 sm:gap-8">
           <Link href="/store" className="inline-flex min-w-0 items-center gap-2" aria-label="Elevate Store home">
-            <LogoImage alt="Elevate" width={32} height={40} sizes="32px" className="h-10 w-8 shrink-0 object-contain" />
+            <LogoImage alt="Elevate" width={32} height={40} sizes="32px" priority className="h-10 w-8 shrink-0 object-contain" />
             <span className="whitespace-nowrap text-sm font-extrabold text-slate-950">Elevate Store</span>
           </Link>
           <Link href={storeSignInHref('/store')} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">

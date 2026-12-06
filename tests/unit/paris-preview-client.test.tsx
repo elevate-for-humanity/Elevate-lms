@@ -1,11 +1,24 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import ParisChat from '@/components/paris/ParisChat';
 import { ParisFloatingWrapper } from '@/components/paris/ParisFloatingWrapper';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/program-holder/dashboard', useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/voice/useNaturalVoice', () => ({ useNaturalVoice: () => ({ play: vi.fn(), stop: vi.fn() }) }));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.sessionStorage.clear(); });
+
+it.each([403, 409, 503])('shows the server explanation for HTTP %i without treating it as a successful answer', async status => {
+  const onComplete = vi.fn();
+  const explanation = 'The service could not answer this request.';
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: explanation }, { status })));
+  Element.prototype.scrollIntoView ??= () => {};
+  render(<ParisChat surface="public" onComplete={onComplete} />);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'What should I study next?' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  expect(await screen.findByText(explanation)).toBeVisible();
+  expect(onComplete).not.toHaveBeenCalled();
+});
 
 it('reopens a separate conversation for each holder, even when their displayed names and roles match', async () => {
   const restore = vi.fn(async (input: string) => {

@@ -66,11 +66,24 @@ export function isSettlingClientRead(
  *
  *  1. A paired `requestfailed` cancellation ("Load request cancelled").
  *  2. The exact URL completed with a 2xx response, scoped by the caller to the
- *     tracked read endpoints.
+ *     tracked read endpoints. One exception to "exact": the CommunicationTodos
+ *     notifications read embeds a per-request cutoff in its URL
+ *     (lib/notifications/actionable-notices.ts builds the `or` filter with
+ *     `created_at.gte.<now - 2h>` at call time), so no two reads ever share a
+ *     URL. Only that cutoff value is normalized before comparing; every other
+ *     character (host, path, select, user_id, the rest of the filter,
+ *     ordering, limit) must still match exactly.
  *
  * Without any of this evidence the error stays a failure, so an actual CORS or
  * authorization regression is never hidden.
  */
+function canonicalizeTrackedReadUrl(value: string): string {
+  return value.replace(
+    /created_at\.gte\.\d{4}-\d{2}-\d{2}T\d{2}(?:%3A|:)\d{2}(?:%3A|:)\d{2}(?:\.\d+)?Z/gi,
+    'created_at.gte.<cutoff>',
+  );
+}
+
 export function isConfirmedWebKitCancellation(
   error: CapturedBrowserError,
   requests: CancelledBrowserRequest[],
@@ -88,16 +101,19 @@ export function isConfirmedWebKitCancellation(
   )?.[1];
   if (!fragment) return false;
   const normalize = (value: string) => value.replace(/^https?:\/\//, '');
+  const canonicalFragment = canonicalizeTrackedReadUrl(fragment);
+  const matches = (requestUrl: string) =>
+    canonicalizeTrackedReadUrl(normalize(requestUrl)) === canonicalFragment;
   const cancelled = requests.some(
     (request) =>
-      normalize(request.url) === fragment &&
+      matches(request.url) &&
       request.errorText === 'Load request cancelled' &&
       Math.abs(request.time - error.time) <= 250,
   );
   if (cancelled) return true;
   return completedRequests.some(
     (request) =>
-      normalize(request.url) === fragment && request.status >= 200 && request.status < 300 &&
+      matches(request.url) && request.status >= 200 && request.status < 300 &&
       Math.abs(request.time - error.time) <= 3000,
   );
 }

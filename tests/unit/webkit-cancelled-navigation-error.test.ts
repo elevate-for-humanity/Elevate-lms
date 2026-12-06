@@ -136,3 +136,51 @@ it('waits only on settling one-shot reads, never the notification poller', () =>
   expect(isSettlingClientRead(app + '/api/notifications/preferences', 'GET', auth, app)).toBe(false);
   expect(isTrackedClientRead(app + '/api/notifications/preferences', 'GET', auth, app)).toBe(true);
 });
+
+// Reproduced from release run 47621744210 (marketing-acceptance, iPhone
+// WebKit): the employer session's CommunicationTodos notifications reads
+// returned HTTP 200 throughout, but reads interrupted by navigation were
+// reported as access-control page errors. That read's URL can never match a
+// completed request exactly: actionableNoticeFilter() embeds a per-request
+// `created_at.gte.<now - 2h>` cutoff, so every read has a unique URL. Only the
+// cutoff value may differ between the errored read and its evidence.
+const notifUrl = (cutoff: string, userId = '96385c0c-6a5d-4e30-be52-25331c4ed8cb') =>
+  'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/notifications' +
+  '?select=id%2Ctitle%2Cmessage%2Caction_url%2Caction_label%2Ccreated_at%2Cidempotency_key%2Cmetadata' +
+  `&user_id=eq.${userId}&read=eq.false` +
+  `&or=%28idempotency_key.is.null%2Cidempotency_key.not.like.theory%3A%25%2Ccreated_at.gte.${cutoff}%29` +
+  '&type=in.%28message%2Cannouncement%2Creminder%29&order=created_at.desc&limit=50';
+const notifError = {
+  message: `/${notifUrl('2026-12-06T05%3A58%3A53.691Z').replace('https://', '')} due to access control checks.`,
+  stack: `Fetch API cannot load ${notifUrl('2026-12-06T05%3A58%3A53.691Z')} due to access control checks.`,
+  time: 10000,
+};
+it('recognizes a WebKit abort of the notifications read when the same query completed with a different per-request cutoff', () => {
+  const completed = { url: notifUrl('2026-12-06T05%3A58%3A54.202Z'), status: 200, time: 10507 };
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [completed])).toBe(true);
+  const cancelled = { url: notifUrl('2026-12-06T05%3A58%3A53.700Z'), errorText: 'Load request cancelled', time: 10050 };
+  expect(isConfirmedWebKitCancellation(notifError, [cancelled], 'webkit')).toBe(true);
+});
+it('keeps the notifications abort a failure without same-query success evidence', () => {
+  // No completions at all: a genuine access failure looks exactly like this.
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [])).toBe(false);
+  // A 403 completion is not proof the read worked.
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [
+    { url: notifUrl('2026-12-06T05%3A58%3A54.202Z'), status: 403, time: 10507 },
+  ])).toBe(false);
+  // A success outside the evidence window is stale.
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [
+    { url: notifUrl('2026-12-06T05%3A58%3A54.202Z'), status: 200, time: 20000 },
+  ])).toBe(false);
+  // A success for a different user's notifications proves nothing.
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [
+    { url: notifUrl('2026-12-06T05%3A58%3A54.202Z', '11111111-2222-3333-4444-555555555555'), status: 200, time: 10507 },
+  ])).toBe(false);
+  // Only the cutoff may differ; any other parameter change breaks the match.
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [
+    { url: notifUrl('2026-12-06T05%3A58%3A54.202Z').replace('limit=50', 'limit=10'), status: 200, time: 10507 },
+  ])).toBe(false);
+  expect(isConfirmedWebKitCancellation(notifError, [], 'chromium', [
+    { url: notifUrl('2026-12-06T05%3A58%3A54.202Z'), status: 200, time: 10507 },
+  ])).toBe(false);
+});

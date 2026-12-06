@@ -1,0 +1,111 @@
+-- QuickBooks cart fulfillment changes the order, access, inventory and saved cart together.
+-- The service worker owns fulfillment. The function uses its existing table permissions.
+CREATE OR REPLACE FUNCTION public.complete_paid_store_order(
+  p_billing_invoice_id uuid,
+  p_order_id uuid
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  paid_invoice public.billing_invoices%ROWTYPE;
+  target_order public.store_orders%ROWTYPE;
+  item record;
+  snapshot_total bigint := 0;
+  physical boolean;
+  shipping jsonb;
+BEGIN
+  SELECT * INTO paid_invoice FROM public.billing_invoices WHERE id = p_billing_invoice_id FOR SHARE;
+  IF NOT FOUND OR paid_invoice.provider IS DISTINCT FROM 'quickbooks'
+     OR paid_invoice.status IS DISTINCT FROM 'paid' OR paid_invoice.paid_at IS NULL
+     OR nullif(paid_invoice.provider_invoice_id, '') IS NULL
+     OR paid_invoice.fulfillment_type IS DISTINCT FROM 'store_order'
+     OR paid_invoice.fulfillment_payload->>'store_order_id' IS DISTINCT FROM p_order_id::text THEN
+    RAISE EXCEPTION 'Confirmed store payment is required';
+  END IF;
+
+  SELECT * INTO target_order FROM public.store_orders WHERE id = p_order_id FOR UPDATE;
+  IF NOT FOUND OR target_order.user_id IS NULL OR target_order.total_cents IS NULL OR target_order.total_cents <= 0
+     OR paid_invoice.fulfillment_payload->>'user_id' IS DISTINCT FROM target_order.user_id::text
+     OR paid_invoice.total_cents IS DISTINCT FROM target_order.total_cents::bigint
+     OR paid_invoice.fulfillment_payload->>'amount_cents' IS DISTINCT FROM target_order.total_cents::text
+     OR (target_order.billing_provider IS NOT NULL AND target_order.billing_provider <> 'quickbooks')
+     OR (target_order.provider_invoice_id IS NOT NULL AND target_order.provider_invoice_id <> paid_invoice.provider_invoice_id) THEN
+    RAISE EXCEPTION 'Payment does not match this store order';
+  END IF;
+
+  IF target_order.status = 'paid' AND target_order.provider_invoice_id = paid_invoice.provider_invoice_id THEN
+    RETURN p_order_id;
+  END IF;
+  -- A provider callback can confirm payment after checkout timed out writing its response.
+  IF target_order.status IS NULL OR target_order.status NOT IN ('pending', 'failed') THEN
+    RAISE EXCEPTION 'Store order cannot be settled';
+  END IF;
+  IF jsonb_typeof(target_order.items) IS DISTINCT FROM 'array' OR jsonb_array_length(target_order.items) NOT BETWEEN 1 AND 25 THEN
+    RAISE EXCEPTION 'Invalid store order snapshot';
+  END IF;
+  shipping := coalesce(nullif(paid_invoice.fulfillment_payload->'shipping_address','null'::jsonb), '{}'::jsonb);
+
+  -- Consistent product lock order also covers distinct paid orders sharing stock.
+  FOR item IN
+    SELECT * FROM jsonb_to_recordset(target_order.items) AS line (
+      product_id uuid, quantity integer, unit_price_cents integer, name text, type text,
+      requires_shipping boolean, track_inventory boolean, cart_item_id uuid, cart_item_updated_at timestamptz
+    ) ORDER BY product_id
+  LOOP
+    IF item.product_id IS NULL OR item.quantity IS NULL OR item.quantity NOT BETWEEN 1 AND 10
+       OR nullif(item.name, '') IS NULL OR item.unit_price_cents IS NULL OR item.unit_price_cents <= 0 THEN
+      RAISE EXCEPTION 'Invalid store order line';
+    END IF;
+    snapshot_total := snapshot_total + item.quantity::bigint * item.unit_price_cents;
+    physical := coalesce(item.requires_shipping, false) OR coalesce(item.type = 'physical',false);
+    IF physical AND (nullif(trim(shipping->>'address'), '') IS NULL OR nullif(trim(shipping->>'city'), '') IS NULL
+       OR nullif(trim(shipping->>'state'), '') IS NULL OR nullif(trim(shipping->>'zip_code'), '') IS NULL) THEN
+      RAISE EXCEPTION 'Shipping address is required for physical store purchases';
+    END IF;
+
+    IF item.track_inventory THEN
+      UPDATE public.products SET inventory_quantity = inventory_quantity - item.quantity
+        WHERE id = item.product_id AND inventory_quantity >= item.quantity;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Insufficient inventory for store order'; END IF;
+    END IF;
+
+    IF NOT physical THEN
+      INSERT INTO public.user_entitlements AS existing (
+        user_id,product_id,name,description,status,entitlement_type,granted_at,billing_provider,provider_payment_id,updated_at
+      ) VALUES (
+        target_order.user_id,item.product_id,item.name,'Store purchase: ' || item.name,'active',
+        coalesce(nullif(item.type,''),'store_product'),now(),'quickbooks',p_billing_invoice_id::text,now()
+      ) ON CONFLICT (user_id, product_id) WHERE product_id IS NOT NULL DO UPDATE
+      SET name = excluded.name, description = excluded.description, status = excluded.status,
+          entitlement_type = excluded.entitlement_type, granted_at = excluded.granted_at,
+          billing_provider = excluded.billing_provider, provider_payment_id = excluded.provider_payment_id, updated_at = now()
+      WHERE existing.revoked_at IS NULL AND existing.status IS DISTINCT FROM 'revoked';
+      IF NOT FOUND THEN RAISE EXCEPTION 'Revoked store access requires staff review'; END IF;
+    END IF;
+
+    -- A browser-only order, or an item edited after checkout, has no matching saved-cart revision.
+    IF item.cart_item_id IS NOT NULL THEN
+      DELETE FROM public.cart_items WHERE id = item.cart_item_id AND user_id = target_order.user_id
+        AND product_id = item.product_id AND quantity = item.quantity
+        AND updated_at IS NOT DISTINCT FROM item.cart_item_updated_at;
+    END IF;
+  END LOOP;
+
+  IF snapshot_total <> target_order.total_cents THEN RAISE EXCEPTION 'Store order lines do not match the paid amount'; END IF;
+  UPDATE public.store_orders SET status = 'paid', billing_provider = 'quickbooks',
+      provider_invoice_id = paid_invoice.provider_invoice_id, shipping_address = shipping,
+      notes = 'QuickBooks payment confirmed ' || paid_invoice.paid_at, updated_at = now()
+    WHERE id = p_order_id;
+  RETURN p_order_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.complete_paid_store_order(uuid,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_paid_store_order(uuid,uuid) TO service_role;
+
+-- Correct the physical products from the original shop seed without changing other catalogs.
+UPDATE public.products SET requires_shipping = true
+WHERE type = 'physical' AND category = 'shop' AND requires_shipping IS DISTINCT FROM true
+  AND slug IN ('barber-shears','elevate-hoodie','hvac-toolkit','medical-scrubs','safety-glasses','study-guides');

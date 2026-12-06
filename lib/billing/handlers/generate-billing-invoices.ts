@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import { deliverImplementationInvoice } from '@/lib/billing/deliver-implementation-invoice';
 import { nextInvoiceDate, type BillingCadence } from '@/lib/billing/schedule';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -31,8 +32,9 @@ export async function POST(request: NextRequest) {
         throw new Error('The remaining tuition balance must be reconciled before another invoice is issued.');
       const capped = Number.isSafeInteger(tuitionBalance) && tuitionBalance > 0;
       const amountCents = capped ? Math.min(schedule.amount_cents, tuitionBalance) : schedule.amount_cents;
-      await provider.createManualInvoice({
+      const invoice = await provider.createManualInvoice({
         idempotencyKey: `schedule:${schedule.id}:${schedule.next_invoice_date}`,
+        billingScheduleId: schedule.id,
         customer: {
           externalKey: schedule.customer_external_key,
           displayName: schedule.customer_name,
@@ -56,6 +58,9 @@ export async function POST(request: NextRequest) {
             }
           : undefined,
       });
+      if (schedule.fulfillment_type === 'implementation_installment') {
+        await deliverImplementationInvoice(db, schedule, invoice.providerInvoiceId, amountCents);
+      }
       const remaining =
         schedule.remaining_invoices == null ? null : Math.max(0, schedule.remaining_invoices - 1);
       const balanceAfterInvoice = capped ? tuitionBalance - amountCents : null;

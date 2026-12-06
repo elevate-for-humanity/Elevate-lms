@@ -129,10 +129,16 @@ export const PRE_AUTH_TABLES: PreAuthTableConfig[] = [
     reason: 'Payment lifecycle events. Written by cron/webhook.',
   },
   {
+    table: 'implementation_orders',
+    mode: 'anonymous',
+    reason:
+      'Guest implementation orders are server-owned sales records. The invoice contact and unique checkout attempt identify the purchase. Only a matched provider receipt can settle it. An email entered at checkout does not establish account ownership.',
+  },
+  {
     table: 'billing_schedules',
     mode: 'anonymous',
     reason:
-      'Public QuickBooks checkout may create an idempotent invoice schedule before account creation. Customer email and the canonical customer/product key provide reconciliation and duplicate prevention; the table has no user_id column.',
+      'Provider-confirmed guest installment purchases can create a schedule before account creation. The canonical customer and product keys identify the schedule.',
   },
   {
     table: 'partner_export_logs',

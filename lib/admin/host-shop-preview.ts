@@ -2,7 +2,8 @@ import { cookies } from 'next/headers';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { verifyPortalPreviewHandoff } from './portal-preview-handoff';
 
-export const HOST_SHOP_PREVIEW_SESSION_COOKIE = 'elevate_host_shop_preview_session';
+import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from './host-shop-preview-cookie';
+export { HOST_SHOP_PREVIEW_SESSION_COOKIE } from './host-shop-preview-cookie';
 const ADMIN_ROLES = new Set(['admin', 'super_admin']);
 
 export async function resolveHostShopAdminPreview() {

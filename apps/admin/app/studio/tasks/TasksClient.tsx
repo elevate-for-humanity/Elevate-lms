@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListTodo, RefreshCw, CheckCircle, XCircle, Clock, ShieldAlert } from 'lucide-react';
+
+import { RETIRED_OPENHANDS_TOOL } from '@/lib/devstudio/os/types';
 
 interface Task {
   id: string;
@@ -30,27 +32,39 @@ export default function TasksClient({
   conversationId?: string | null;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [view, setView] = useState<'current' | 'all' | 'conversation'>('current');
+  const history = view !== 'current';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const latestRequest = useRef(0);
   const fetchTasks = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     try {
-      const query = conversationId
-        ? `?conversationId=${encodeURIComponent(conversationId)}`
-        : '';
-      const res = await fetch(`/api/admin/dev-studio/tasks${query}`, { cache: 'no-store' });
+      const query = new URLSearchParams({ view: history ? 'openhands-history' : 'current' });
+      if (conversationId && view !== 'all') query.set('conversationId', conversationId);
+      if (history) query.set('limit', '100');
+      const res = await fetch(`/api/admin/dev-studio/tasks?${query}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(await res.text());
       const json = await res.json();
+      if (requestId !== latestRequest.current) return;
       setTasks(json.tasks ?? []);
       setError(null);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to load tasks');
+      if (requestId === latestRequest.current) setError(e instanceof Error ? e.message : 'Failed to load tasks');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [conversationId]);
+  }, [conversationId, history, view]);
+
+  function changeView(next: typeof view) {
+    latestRequest.current += 1;
+    setTasks([]);
+    setActionError(null);
+    setView(next);
+  }
 
   async function approveTask(id: string) {
     setActionError(null);
@@ -87,6 +101,7 @@ export default function TasksClient({
     const timer = window.setInterval(() => void refresh(), 2500);
     return () => {
       active = false;
+      latestRequest.current += 1;
       window.clearInterval(timer);
     };
   }, [fetchTasks]);
@@ -130,10 +145,31 @@ export default function TasksClient({
 
       {/* Content Section */}
       <div className={`mx-auto max-w-5xl px-6 ${embedded ? 'py-5' : 'py-10'}`}>
-        <div className="flex items-center justify-between mb-8">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
-            {tasks.length} {conversationId ? 'conversation' : 'Studio'} tasks — live activity
+            {tasks.length} {history ? 'historical OpenHands' : conversationId ? 'conversation' : 'Studio'} tasks
           </p>
+          <button
+            type="button"
+            aria-pressed={history}
+            onClick={() => changeView(history ? 'current' : 'all')}
+            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700"
+          >
+            OpenHands history
+          </button>
+          {history && conversationId && (
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              History scope
+              <select
+                value={view}
+                onChange={event => changeView(event.target.value === 'conversation' ? 'conversation' : 'all')}
+                className="rounded border border-slate-300 px-2 py-1"
+              >
+                <option value="all">All accessible history</option>
+                <option value="conversation">This conversation</option>
+              </select>
+            </label>
+          )}
           <button
             onClick={fetchTasks}
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm"
@@ -159,7 +195,8 @@ export default function TasksClient({
         <div className="relative space-y-4">
           <div className="absolute left-[23px] top-4 bottom-4 w-0.5 bg-slate-200" />
           {tasks.map((task) => {
-            const style = STATUS_STYLES[task.status] ?? STATUS_STYLES.pending;
+            const historical = task.tool_name === RETIRED_OPENHANDS_TOOL;
+            const style = historical ? STATUS_STYLES.cancelled : STATUS_STYLES[task.status] ?? STATUS_STYLES.pending;
             const Icon = style.icon;
             return (
               <div key={task.id} className="relative pl-14">
@@ -179,7 +216,7 @@ export default function TasksClient({
                       )}
                       {task.approval_reason && (
                         <p className="mt-2 inline-block rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs text-amber-700 font-medium">
-                          Requires approval: {task.approval_reason}
+                          {historical ? 'Recorded approval reason' : 'Requires approval'}: {task.approval_reason}
                         </p>
                       )}
                       {task.description && (
@@ -210,7 +247,7 @@ export default function TasksClient({
                       )}
                     </div>
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
-                      {task.status === 'awaiting_approval' && (
+                      {!historical && task.status === 'awaiting_approval' && (
                         <>
                           <button
                             onClick={() => approveTask(task.id)}
@@ -228,7 +265,7 @@ export default function TasksClient({
                           )}
                         </>
                       )}
-                      {task.source !== 'agentic_build' &&
+                      {!historical && task.source !== 'agentic_build' &&
                         ['queued', 'running'].includes(task.status) && (
                           <button
                             onClick={() => cancelTask(task.id)}
@@ -243,7 +280,7 @@ export default function TasksClient({
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-medium capitalize ${style.bg} ${style.color}`}
                     >
-                      {task.status.replace(/_/g, ' ')}
+                      {historical ? 'Retired OpenHands · recorded as ' : ''}{task.status.replace(/_/g, ' ')}
                     </span>
                     <span>{new Date(task.created_at).toLocaleString()}</span>
                     {task.source === 'agentic_build' && (
@@ -265,9 +302,6 @@ export default function TasksClient({
           <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 py-16 text-center">
             <ListTodo className="mx-auto h-12 w-12 text-slate-300" />
             <p className="mt-3 text-sm font-medium text-slate-500">No tasks yet</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Integration pending: ai_tasks table migration not yet applied
-            </p>
           </div>
         )}
       </div>

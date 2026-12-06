@@ -9,8 +9,9 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My Purchases | Elevate Store', robots: { index: false, follow: false } };
 const currency = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 const statusLabels: Record<string, string> = {
+  paid_review: 'Payment received · fulfillment review',
   paid: 'Payment received', pending: 'Awaiting payment confirmation', failed: 'Checkout needs attention',
-  refunded: 'Refunded', cancelled: 'Cancelled', canceled: 'Cancelled',
+  shipped: 'Shipped', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled', canceled: 'Cancelled',
 };
 
 export default async function StoreOrdersPage({ searchParams }: { searchParams: Promise<{ order_id?: string }> }) {
@@ -58,6 +59,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
                   <span>{currency(Number(item.unit_price_cents) * Number(item.quantity))}</span>
                 </li>
               ))}</ul>
+              {order.status === 'paid_review' && <p className="mt-4 text-sm text-slate-600">Our team is verifying delivery details for this order. Your payment has been recorded.</p>}
               {order.status === 'pending' && <p className="mt-4 text-sm text-slate-600">Payment is not confirmed yet. If you already paid, allow time for verification and refresh this page before paying again.</p>}
               <Link className="mt-4 inline-flex min-h-11 items-center font-bold underline" href={`/contact?topic=store-order&order=${encodeURIComponent(order.id)}`}>Get help with this order</Link>
             </article>
@@ -68,7 +70,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
           {!access.length ? <p className="mt-3 text-slate-600">Purchased access appears after your payment is verified.</p> : <ul className="mt-4 grid gap-4 sm:grid-cols-2">{access.map(item => (
             <li key={item.id} className="rounded-xl border border-slate-200 p-5">
               <h3 className="font-bold">{item.name}</h3>
-              <p className="mt-2 text-sm text-emerald-800">Active access</p>
+              <p className="mt-2 text-sm text-emerald-800">{item.entitlement_type === 'license' ? 'License purchase recorded. Contact the licensing team to confirm delivery.' : 'Active access'}</p>
               {hvacPurchasedCourseHref(item.product_id) && <a className="mt-3 mr-3 inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-bold text-white" href={hvacPurchasedCourseHref(item.product_id)!}>Open course</a>}
               {workbookAccessHref(item.product_id) && <a className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-bold text-white" href={workbookAccessHref(item.product_id)!}>Open workbook</a>}
               <Link className="mt-3 inline-flex min-h-11 items-center font-bold underline" href={`/contact?topic=purchase-access&product=${encodeURIComponent(item.product_id ?? item.id)}`}>Get access support</Link>

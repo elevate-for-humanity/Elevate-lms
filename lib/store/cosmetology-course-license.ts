@@ -1,4 +1,4 @@
-import { PRESTIGE_COURSE_COVERS } from '@/lib/lms/prestige-course-covers';
+import { PRESTIGE_COURSE_COVERS } from '../lms/prestige-course-covers.ts';
 
 export const COSMETOLOGY_COURSE_LICENSE = {
   slug: 'prestige-elevation-cosmetology',

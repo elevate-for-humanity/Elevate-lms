@@ -14,6 +14,12 @@ export const productionProject = 'cuxzzpsyufcewtmicszk';
 // 2026-12-02 Phase 3.2/dashboard pair and the 2026-12-03 SMS and learner
 // paperwork migrations) plus the versioned PARIS recovery schema. Future SQL
 // requires an individually reviewed entry.
+const storeReviewedMigrations = Object.freeze([
+  { version: '20261206054804', name: 'settle_paid_implementation_order', sha256: '20c383ab00aa54a70c9f92fddb853ea53282ccf1ede38d7c522b45c41d6446c6' },
+  { version: '20261206054805', name: 'complete_paid_store_order', sha256: 'de82bc51ca7d9f7542f6a9e9575a467c4ad2885ddc0784a10ba692a8d0c451d5' },
+  { version: '20261206054849', name: 'save_admin_store_product_tiers', sha256: 'db10d45035c5e1143027167336614f8a2b184e996eb218b796507fd4793b5c05' },
+  { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
+]);
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
   { version: '20261129131432', name: 'isolate_website_published_snapshots', sha256: '5a9a9d5d7afa4d9de710f91d29c1e234d80e05098d1cdc50a95a25dae54ead77' },
@@ -22,6 +28,7 @@ export const reviewedMigrations = Object.freeze([
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
   { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
   ...parisReviewedMigrations,
+  ...storeReviewedMigrations,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -70,6 +77,34 @@ export const learnerPaperworkQuery = `select jsonb_build_object(
     from pg_proc where oid=to_regprocedure('public.verify_enrollment_complete_internal(uuid)')
   )
 ) as learner_paperwork_state`;
+export const storeSchemaQuery = `select jsonb_build_object(
+  'rpc_contracts', (select count(*)=4 and bool_and(
+      not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
+      and not has_function_privilege('anon',p.oid,'execute')
+      and not has_function_privilege('authenticated',p.oid,'execute')
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_hash)
+    from (values
+      ('public.settle_paid_implementation_order(uuid)','772a0b3458b720d307f8fb9af8ef24ff6094c09b9be576b7340084e6bf32939e'),
+      ('public.complete_paid_store_order(uuid,uuid)','c978c14c92e657e126b83658793eefb0f95c7443f4e24a97926895e1dda2625d'),
+      ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
+      ('public.schedule_paid_store_subscription(uuid)','903af4dba74c8007f79cd21c49e3e33c0d2c122cdba8e2a52db6d9d050e0e6c1')
+    ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature)),
+  'receipt_access', exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
+    and c.relkind='r' and c.relrowsecurity
+    and has_table_privilege('service_role',c.oid,'select') and has_table_privilege('service_role',c.oid,'insert')
+    and not has_table_privilege('anon',c.oid,'select,insert,update,delete')
+    and not has_table_privilege('authenticated',c.oid,'select,insert,update,delete')),
+  'catalog_columns',(select count(*)=5 from (values
+    ('public.billing_schedules','store_checkout_invoice_id','uuid'), ('public.store_prices','admin_tier_key','text'),
+    ('public.store_prices','tier_name','text'), ('public.store_prices','tier_features','text[]'),
+    ('public.store_products','features','text[]')
+  ) expected(relation,column_name,column_type) join pg_attribute a on a.attrelid=to_regclass(expected.relation)
+    and a.attname=expected.column_name and a.atttypid=to_regtype(expected.column_type) and not a.attisdropped),
+  'tier_identity',exists (select 1 from pg_index i where i.indexrelid=to_regclass('public.store_prices_admin_product_tier')
+    and i.indrelid=to_regclass('public.store_prices') and i.indisunique and i.indisvalid and i.indisready
+    and i.indpred is null and i.indnkeyatts=2 and pg_get_indexdef(i.indexrelid,1,true)='product_id'
+    and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')
+) as store_release_state`;
 const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
   where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
 
@@ -231,7 +266,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const other = pending.filter(item=>!originals.has(item.version)&&item.version!==checkpointVersion&&item.version!==mergeFenceVersion);
+  const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
+  const storePending = pending.filter(item=>storeVersions.has(item.version));
+  const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version!==mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -350,6 +387,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [other,{before:installedProfile}],
       [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
+      [storePending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -370,6 +408,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           paperwork?.learner_paperwork_state?.learner_document_verifier_matches !== true) {
         throw Error('REVIEWED_MIGRATION_LEARNER_PAPERWORK_READBACK_FAILED');
       }
+      const [store] = await query(storeSchemaQuery);
+      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
+        key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       const [currentPolicies] = await query(parisPolicyQuery);
       requireParisPolicyBaseline(policyBaseline?.paris_policy_state,currentPolicies?.paris_policy_state??null);

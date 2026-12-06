@@ -6,6 +6,9 @@ const state = vi.hoisted(() => ({
   completeError: false,
   claimed: true,
   ledgerError: false,
+  scheduleError: false,
+  recordFailure: vi.fn(),
+  scheduleInvoices: [] as string[],
   ledgerCalls: [] as string[],
   calls: [] as any[],
 }));
@@ -22,6 +25,11 @@ vi.mock('@/lib/billing/fulfillment', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({
   requireAdminClient: async () => ({
+    rpc: async (name: string, input: { p_invoice_id: string }) => {
+      expect(name).toBe('schedule_paid_store_subscription');
+      state.scheduleInvoices.push(input.p_invoice_id);
+      return { data: state.scheduleError ? null : 'schedule', error: state.scheduleError ? new Error('unavailable') : null };
+    },
     from: (table: string) => {
       let update: any;
       const job = {
@@ -40,6 +48,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         limit: async () => ({ data: [job], error: null }),
         update: (value: any) => {
           update = value;
+          if (value.status === 'failed') state.recordFailure(value.last_error);
           return q;
         },
         maybeSingle: async () =>
@@ -82,6 +91,8 @@ beforeEach(() => {
   state.calls.length = 0;
   state.ledgerCalls.length = 0;
   state.ledgerError = false;
+  state.scheduleError = false;
+  state.scheduleInvoices.length = 0;
 });
 describe('Paid subscription delivery', () => {
   it('keeps delivery retryable and does not grant access when the Store rejects the receipt', async () => {
@@ -110,6 +121,12 @@ describe('Paid subscription delivery', () => {
       expect(response.status).toBe(207);
       expect(state.calls).toHaveLength(0);
     });
+  it('retries schedule setup after verified delivery if the schedule write failed', async () => {
+    state.scheduleError = true;
+    expect((await POST(request())).status).toBe(207);
+    expect(state.scheduleInvoices).toEqual(['invoice']);
+    expect(state.recordFailure).toHaveBeenCalledWith('unavailable');
+  });
   it('rejects a mismatched fulfillment type', async () => {
     state.type = 'individual_app_subscription';
     expect((await POST(request())).status).toBe(207);

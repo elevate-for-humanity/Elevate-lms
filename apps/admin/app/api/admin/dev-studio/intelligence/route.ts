@@ -5,6 +5,8 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { jsonOk } from '@/lib/devstudio/os/api-helpers';
 import { safeInternalError } from '@/lib/api/safe-error';
 
+import { RETIRED_OPENHANDS_TOOL } from '@/lib/devstudio/os/types';
+
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
@@ -27,6 +29,7 @@ export async function GET(request: NextRequest) {
       db
         .from('ai_tasks')
         .select('id,title,status,error_message,tool_name,updated_at', { count: 'exact' })
+        .isDistinct('tool_name', RETIRED_OPENHANDS_TOOL)
         .eq('status', 'failed')
         .order('updated_at', { ascending: false })
         .limit(12),

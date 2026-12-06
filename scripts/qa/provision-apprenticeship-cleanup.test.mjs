@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { attestApprenticeshipCleanupOwner } from './exact-apprenticeship-cleanup-owner.mjs';
 
 const source = readFileSync(new URL('./provision-apprenticeship-e2e.mjs', import.meta.url), 'utf8');
 const cleanup = source.slice(source.indexOf('async function cleanup() {'));
@@ -14,9 +15,15 @@ test('historical attendance and wage obligations block destructive cleanup', () 
   assert.match(cleanup, /apprenticeship_wage_obligations/);
   assert.match(cleanup, /QA cleanup retention review required/);
 });
-test('cleanup validates exact fixture identity and shop ownership', () => {
-  assert.match(cleanup, /state\.marker !==/);
-  assert.match(cleanup, /QA cleanup rejected unexpected/);
+test('cleanup validates exact fixture identity and shop ownership', async () => {
+  const runId = '123-1-4';
+  await assert.rejects(attestApprenticeshipCleanupOwner({
+    state: { runId, marker: 'qa-e2e-123-1-3' }, expectedRunId: runId,
+    getUser: () => assert.fail('a foreign receipt must stop before the first Auth lookup'),
+  }), /exact execution/);
+  assert.match(cleanup, /attestApprenticeshipCleanupOwner\(\{\s*state,\s*expectedRunId: runId,/);
+  const firstDelete = cleanup.indexOf('.delete()');
+  assert.ok(firstDelete > 0 && cleanup.slice(0, firstDelete).includes('await attestOwnership()'));
   assert.match(cleanup, /QA cleanup rejected non-fixture shop/);
 });
 test('cleanup propagates errors and verifies database and Auth teardown', () => {

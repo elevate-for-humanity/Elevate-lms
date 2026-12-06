@@ -110,6 +110,15 @@ jobs:
       - name: Provision disposable Apprentice and Host Shop QA identities
         id: provision_apprenticeship
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
+      - name: Seal credential-free isolated QA teardown receipt
+        run: node scripts/qa/interrupted-shard-receipt.mjs
+      - name: Save sealed QA teardown receipt before browser execution
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}
+          path: ${{ runner.temp }}/qa-cleanup-receipt.bin
+          retention-days: 3
+          if-no-files-found: error
       - name: Verify provisioned role credentials and isolated QA schema before full browser suite
         run: node scripts/qa/verify-e2e-service-config.mjs
       - name: Ensure canonical enrollment catalog exists in isolated QA
@@ -323,6 +332,15 @@ jobs:
       - name: Provision disposable Apprentice and Host Shop QA identities
         id: provision_apprenticeship
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
+      - name: Seal credential-free isolated QA teardown receipt
+        run: node scripts/qa/interrupted-shard-receipt.mjs
+      - name: Save sealed QA teardown receipt before browser execution
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}
+          path: ${{ runner.temp }}/qa-cleanup-receipt.bin
+          retention-days: 3
+          if-no-files-found: error
       - name: Verify preinstalled Playwright browsers
         run: node scripts/verify-playwright-runtime.mjs chromium
       - name: Require dedicated authenticated role credentials

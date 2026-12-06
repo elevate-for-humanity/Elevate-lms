@@ -30,7 +30,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const submitted = params.submitted === '1';
   const submitError = typeof params.error === 'string' ? params.error : '';
   const requestedItem = product || course;
-  const program = !requestedItem && typeof params.program === 'string'
+  const licenseInquiry = params.topic === 'platform-licensing';
+  const deliveryInquiry = params.topic === 'store-delivery';
+  const program = !requestedItem && !licenseInquiry && typeof params.program === 'string'
     ? getStaticProgram(params.program)
     : undefined;
   const employerTraining = Boolean(program) && params.interest === 'employer-training';
@@ -38,12 +40,15 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const courseBuilderMessage = Object.hasOwn(COURSE_BUILDER_REQUESTS, product)
     ? COURSE_BUILDER_REQUESTS[product as keyof typeof COURSE_BUILDER_REQUESTS]
     : null;
+  const licenseProduct = licenseInquiry && /^[a-z0-9-]{1,120}$/.test(product) ? product : '';
   const apprenticeship = typeof params.apprenticeship === 'string' ? params.apprenticeship : '';
   const isApprenticeshipInquiry = apprenticeship === 'general' || Object.hasOwn(PROGRAM_LABELS, apprenticeship);
   const region = HOST_SHOP_REGIONS.find((entry) => entry.slug === params.region);
   const community = typeof params.community === 'string' ? params.community.trim().slice(0, 80) : '';
   const location = [community, region?.city].filter(Boolean).join(', ');
   const defaultSubject = courseBuilderMessage ? 'course-builder'
+    : licenseInquiry ? 'platform-licensing'
+    : deliveryInquiry ? 'store-delivery'
     : isApprenticeshipInquiry ? 'apprenticeship'
     : course ? 'enrollment'
     : requestedItem ? 'other'
@@ -53,7 +58,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const emtInquiry = isEmtInquiryOnly(params.program);
   const defaultMessage = emtInquiry
     ? 'I would like an update on future EMT training, the training provider and certification requirements.'
-    : courseBuilderMessage ?? (isApprenticeshipInquiry
+    : courseBuilderMessage ?? (licenseInquiry
+    ? `Please confirm the license terms, deployment scope, delivery schedule and final pricing for ${licenseProduct ? titleFromSlug(licenseProduct) : 'an Elevate platform license'}.`
+    : isApprenticeshipInquiry
     ? `I would like information about ${PROGRAM_LABELS[apprenticeship] ?? 'apprenticeship opportunities'}${location ? ` near ${location}` : ' in Indiana'}.`
     : requestedTitle
     ? `${employerTraining ? 'I am interested in employer training. ' : ''}I would like current availability, delivery details, access terms, and final pricing for ${requestedTitle}.`
@@ -96,6 +103,8 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 )}
                 
                 <ContactRequestForm>
+                  {!emtInquiry && !courseBuilderMessage && licenseInquiry && <input type="hidden" name="interest" value={licenseProduct || 'platform-licensing'} />}
+                  {!emtInquiry && !courseBuilderMessage && deliveryInquiry && product && <input type="hidden" name="interest" value={product.slice(0, 120)} />}
                   {emtInquiry && <input type="hidden" name="program" value={EMT_PROGRAM_SLUG} />}
                   {!emtInquiry && courseBuilderMessage && <input type="hidden" name="interest" value={product} />}
                   {!emtInquiry && program && <input type="hidden" name="program" value={program.slug} />}
@@ -175,6 +184,8 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                       <option value="job-placement">Job Placement Services</option>
                       <option value="technical">Technical Support</option>
                       <option value="course-builder">Course Builder Plans & Credits</option>
+                      <option value="store-delivery">Store purchase and delivery</option>
+                      <option value="platform-licensing">Platform licensing and delivery</option>
                       <option value="feedback">Program Feedback</option>
                       <option value="media">Media / Press Inquiry</option>
                       <option value="other">Other</option>

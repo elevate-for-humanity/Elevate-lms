@@ -184,3 +184,26 @@ it('keeps the notifications abort a failure without same-query success evidence'
     { url: notifUrl('2026-12-06T05%3A58%3A54.202Z'), status: 200, time: 10507 },
   ])).toBe(false);
 });
+
+it('preserves a failed notification read even when another cutoff succeeded nearby', () => {
+  const failedUrl = notifUrl('2026-12-06T05%3A58%3A53.691Z');
+  const otherUrl = notifUrl('2026-12-06T05%3A58%3A54.202Z');
+  const success = { url: otherUrl, status: 200, time: 10507 };
+  const failure = { url: failedUrl, status: 403, time: 10010 };
+  const cancellation = { url: otherUrl, errorText: 'Load request cancelled', time: 10050 };
+  expect(isConfirmedWebKitCancellation(notifError, [cancellation], 'webkit', [failure, success])).toBe(false);
+  const transportFailure = { url: failedUrl, errorText: 'Connection lost', time: 10010 };
+  expect(isConfirmedWebKitCancellation(notifError, [transportFailure], 'webkit', [success])).toBe(false);
+});
+
+it('keeps cutoff values distinct outside the notifications filter', () => {
+  for (const transform of [
+    (url: string) => url.replace('/rest/v1/notifications?', '/api/notifications/preferences?'),
+    (url: string) => url.replace('&or=', '&other='),
+  ]) {
+    const failedUrl = transform(notifUrl('2026-12-06T05%3A58%3A53.691Z'));
+    const error = { message: `Fetch API cannot load ${failedUrl} due to access control checks.`, time: 10000 };
+    const success = { url: transform(notifUrl('2026-12-06T05%3A58%3A54.202Z')), status: 200, time: 10507 };
+    expect(isConfirmedWebKitCancellation(error, [], 'webkit', [success])).toBe(false);
+  }
+});

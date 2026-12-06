@@ -10,7 +10,7 @@ export interface CancelledBrowserRequest {
   time: number;
 }
 
-/** A request that reached the server and returned a success status. */
+/** A tracked request that received an HTTP response, including failures. */
 export interface CompletedBrowserRequest {
   url: string;
   status: number;
@@ -78,9 +78,12 @@ export function isSettlingClientRead(
  * authorization regression is never hidden.
  */
 function canonicalizeTrackedReadUrl(value: string): string {
-  return value.replace(
-    /created_at\.gte\.\d{4}-\d{2}-\d{2}T\d{2}(?:%3A|:)\d{2}(?:%3A|:)\d{2}(?:\.\d+)?Z/gi,
-    'created_at.gte.<cutoff>',
+  if (!/^[^/?#]+\/rest\/v1\/notifications\?/.test(value)) return value;
+  return value.replace(/([?&]or=)([^&#]*)/g, (_match, key: string, filter: string) =>
+    key + filter.replace(
+      /created_at\.gte\.\d{4}-\d{2}-\d{2}T\d{2}(?:%3A|:)\d{2}(?:%3A|:)\d{2}(?:\.\d+)?Z/gi,
+      'created_at.gte.<cutoff>',
+    ),
   );
 }
 
@@ -101,6 +104,12 @@ export function isConfirmedWebKitCancellation(
   )?.[1];
   if (!fragment) return false;
   const normalize = (value: string) => value.replace(/^https?:\/\//, '');
+  const isExactRead = (request: { url: string; time: number }) =>
+    normalize(request.url) === fragment && Math.abs(request.time - error.time) <= 3000;
+  // Preserve a failure recorded for the specific read even when another
+  // poll of the same query succeeded or was cancelled during navigation.
+  if (completedRequests.some(request => isExactRead(request) && request.status >= 300) ||
+      requests.some(request => isExactRead(request) && request.errorText !== 'Load request cancelled')) return false;
   const canonicalFragment = canonicalizeTrackedReadUrl(fragment);
   const matches = (requestUrl: string) =>
     canonicalizeTrackedReadUrl(normalize(requestUrl)) === canonicalFragment;

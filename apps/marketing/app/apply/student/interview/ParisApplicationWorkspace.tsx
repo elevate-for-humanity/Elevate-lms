@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { interviewSession, noResumableInterview, type InterviewResponse } from '@/lib/paris/admissions/interview-response';
 import { EMT_INQUIRY_HREF, isEmtInterviewSelection } from '@/lib/programs/emt-inquiry-only';
 import {
   CheckCircle2,
@@ -28,48 +29,6 @@ import {
 interface ProgramOption {
   slug: string;
   title: string;
-}
-
-interface InterviewMessage {
-  id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
-  content: string;
-  locale: string;
-  input_mode: 'text' | 'voice' | 'system';
-  confirmed: boolean;
-  created_at: string;
-}
-
-interface InterviewQuestion {
-  field: string;
-  prompt: string;
-  help?: string;
-  required: boolean;
-  critical: boolean;
-  options?: Array<{ value: string; label: string }>;
-}
-
-interface InterviewResponse {
-  ok: boolean;
-  error?: string;
-  projectId: string;
-  state: {
-    locale: 'en' | 'es';
-    answers: Record<string, string>;
-    confirmed: string[];
-    pendingConfirmation?: { field: string; value: string } | null;
-  };
-  progress: {
-    percent: number;
-    required: string[];
-    complete: string[];
-    missing: string[];
-  };
-  nextQuestion: InterviewQuestion | null;
-  readyForSubmission: boolean;
-  applicationPayload: Record<string, unknown> | null;
-  messages: InterviewMessage[];
-  events: Array<{ id: string; event_type: string; summary: string; created_at: string }>;
 }
 
 const LABELS: Record<string, { en: string; es: string }> = {
@@ -122,9 +81,12 @@ async function requestInterview(body: Record<string, unknown>): Promise<Intervie
     signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
-  const data = (await response.json().catch(() => ({}))) as InterviewResponse;
-  if (!response.ok || !data.ok) throw new Error(data.error || 'PARIS could not continue the interview.');
-  return data;
+  const data = await response.json().catch(() => null);
+  const session = interviewSession.safeParse(data);
+  if (!response.ok || !session.success) {
+    throw new Error(typeof data?.error === 'string' ? data.error : 'PARIS could not continue the interview.');
+  }
+  return session.data;
 }
 
 export default function ParisApplicationWorkspace({
@@ -217,12 +179,13 @@ export default function ParisApplicationWorkspace({
           // Do not start a replacement session when the service is unavailable.
           throw new Error('Unable to resume the application interview. Please use the standard application.');
         }
-        const resumed = (await resume.json()) as InterviewResponse;
-        if (resumed.ok === true) {
-          if (alive) setSession(resumed);
+        const resumed = await resume.json();
+        const session = interviewSession.safeParse(resumed);
+        if (session.success) {
+          if (alive) setSession(session.data);
           return;
         }
-        if (resumed.ok !== false) {
+        if (resumed?.ok !== false || resumed.error !== noResumableInterview) {
           throw new Error('Unable to resume the application interview. Please use the standard application.');
         }
         // Only the successful no-session response permits a new interview.

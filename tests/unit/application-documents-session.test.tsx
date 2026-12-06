@@ -125,3 +125,17 @@ describe('application document session lifecycle', () => {
     expect(screen.queryByRole('region', { name: 'Session document panel' })).not.toBeInTheDocument();
   });
 });
+
+it.each([
+  ['a generic failure', { ok: false, error: 'Temporarily unavailable' }],
+  ['an incomplete session', { ok: true, projectId: 'existing' }],
+])('keeps standard intake usable without replacing the interview for %s returned with HTTP 200', async (_name, body) => {
+  const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => body });
+  vi.stubGlobal('fetch', fetch);
+  render(<ParisApplicationWorkspace programs={[]} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+    'href', '/apply/student/form?intent=inquiry',
+  );
+});

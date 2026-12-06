@@ -145,6 +145,8 @@ export default async function ParisStudentApplicationPage({
             initialProgram={initialProgram}
             applicationIntent={applicationIntent}
             paymentSessionId={paymentSessionId}
+            paymentPreference={paymentPreference}
+            fundingPreference={fundingPreference}
           />
 
           <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 text-xs leading-5 text-slate-600">

@@ -2,7 +2,6 @@ import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
-import {parisRepairEngine} from '@/lib/devstudio/paris-openhands-repair.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
@@ -17,7 +16,7 @@ import {requireAdminClient} from '@/lib/supabase/admin';
 import {getGitHubHeaders} from '@/lib/devstudio/github-token';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {infrastructureRepairPath,openInfrastructureRepair,infrastructureMergeEvidence,STORE_REPAIR_DEPLOYMENT} from '@/lib/devstudio/infrastructure-repair.mjs';
-import {verifyProtectedParisMerge} from '@/lib/devstudio/openhands/paris-protected-merge.mjs';
+import {verifyProtectedParisMerge} from '@/lib/devstudio/paris-protected-merge.mjs';
 import {currentWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
@@ -523,7 +522,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   // The observation may have updated this row since the blocked snapshot.
   // One post-fix replay for a source-free planner with an immutable zero-write
   // checkpoint. Do not reset attempts or override an existing source approval.
-  if(!recoveredProviderThisTick && parisRepairEngine(repair.candidate)==='internal' && canResumeZeroWritePlannerRepair(repair,zeroWriteServingBuild)){
+  if(!recoveredProviderThisTick && canResumeZeroWritePlannerRepair(repair,zeroWriteServingBuild)){
    const checkpoint=repair.candidate.checkpoint;
    const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
    if(providerRecoveryHealth===undefined){
@@ -642,7 +641,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   // Preserve the earlier attempt and do not reset any course job state.
   const legacyCpuEdit=canResumeLegacyCpuEdit(repair,events,ownedTier);
   const contextBudgetRecovery=canResumeContextBudgetRepair(repair);
-  if(!recoveredProviderThisTick && parisRepairEngine(repair.candidate)==='internal' && (legacyCpuEdit || contextBudgetRecovery || canRetryHealthyProviderRepair(repair))){
+  if(!recoveredProviderThisTick && (legacyCpuEdit || contextBudgetRecovery || canRetryHealthyProviderRepair(repair))){
    if(providerRecoveryHealth===undefined){
     const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
     const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));

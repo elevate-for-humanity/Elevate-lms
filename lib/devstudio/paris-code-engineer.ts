@@ -6,7 +6,7 @@ import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTest
 import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective,outstandingGoalTurn} from './paris-goal-parts.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
-import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
+import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
 import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -473,7 +473,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
       throw error;
     }
   });
-  const inspectionHistory = Array.isArray(saved?.inspectionHistory) ? saved.inspectionHistory.slice(-30) : [];
+  const inspectionHistory = restoreInspectionHistory(saved?.inspectionHistory, saved?.nextTurn ?? 0);
   let editHistory = Array.isArray(saved?.editHistory) ? saved.editHistory.slice(-30) : [];
   let strategyStop = recordStrategyStop(saved?.strategyStop, 'init');
   // Barred-edit registry (2026-12-06): persisted in the checkpoint so a
@@ -512,7 +512,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),strategyStop,barredEdits,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
   };
 
@@ -895,6 +895,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           {type:'replace', path: current.path, text: action.replacement});
         strategyStop = initialStrategyStopState();
         verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
+        invalidateInspectionPath(inspectionHistory, current.path);
         changedFiles.add(current.path);
         if (written.commitSha) commits.push(written.commitSha);
         observations.push(`UPDATED ${current.path}; commit ${written.commitSha || 'created'}` +
@@ -942,6 +943,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         strategyStop = initialStrategyStopState();
         goalPartsAddressed = addressedGoalPartsAfterWrite(goalParts, goalPartsAddressed,
           {type:'create', path: action.path, text: action.content});
+        invalidateInspectionPath(inspectionHistory, action.path);
         changedFiles.add(action.path);
         if (isRegressionTestPath(action.path)) {
           newRegressionTests.add(action.path);

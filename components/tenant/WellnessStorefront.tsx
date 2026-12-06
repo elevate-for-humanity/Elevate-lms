@@ -96,7 +96,7 @@ function BrandFilm() {
 /** Product card with a stable module-level identity. This must not be
  * defined inside WellnessStorefront's render body: a component type created
  * during render is a new type on every render, so React unmounts and
- * remounts every card — replacing their <img> DOM nodes — on the first
+ * remounts every card — replacing their image DOM nodes — on the first
  * post-mount state update (shopping-bag hydration, music/film state,
  * slideshow, search). Hoisted here, card renders reconcile in place and the
  * image nodes present at first paint persist across updates. */

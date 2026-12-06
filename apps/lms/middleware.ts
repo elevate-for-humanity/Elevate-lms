@@ -144,10 +144,9 @@ export async function middleware(req: NextRequest) {
   // preview-capable portals: skip the Supabase session requirement and let
   // the page-level resolver re-verify the actor and target profiles and fail
   // closed. Forged or expired handoffs fall through to the session gate.
-  const previewHandoffVerified =
-    protectedPath && isPortalPreviewPath(pathname) && hasVerifiedPortalPreviewHandoff(req);
-
-  if (protectedPath && !previewHandoffVerified) {
+  if (protectedPath && isPortalPreviewPath(pathname) && hasVerifiedPortalPreviewHandoff(req)) {
+    // Verified preview handoff: the pass-through response below applies.
+  } else if (protectedPath) {
     // Do not spend the bounded Supabase network timeout proving that a request
     // with no session cookie is anonymous. This keeps every role-specific PWA
     // entry point responsive during a Supabase slowdown or cold start.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveCourseEntryLinks } from '@/lib/lms/resolve-course-entry-links';
 
 function mockDb(
-  lessons: { id: string; order_index: number }[],
+  lessons: { id: string; order_index: number; is_published?: boolean }[],
   progress: { lesson_id: string; completed: boolean }[] = [],
   workbookSlug?: string,
 ) {
@@ -33,7 +33,12 @@ function mockDb(
         return {
           select: () => ({
             eq: () => ({
-              order: async () => ({ data: lessons, error: null }),
+              eq: (field: string, value: boolean) => ({
+                order: async () => ({
+                  data: lessons.filter(lesson => field === 'is_published' && (lesson.is_published ?? true) === value),
+                  error: null,
+                }),
+              }),
             }),
           }),
         };
@@ -62,6 +67,15 @@ describe('resolveCourseEntryLinks', () => {
     );
     expect(links.workbookHref).toBe('/workbooks/prestige-elevation-cosmetology');
     expect(links.continueHref).toBe('/lms/courses/course-1/lessons/lesson-a');
+  });
+  it('skips draft lessons in the workbook fallback and learner continuation', async () => {
+    const links = await resolveCourseEntryLinks(mockDb([
+      { id: 'draft', order_index: 1, is_published: false },
+      { id: 'done', order_index: 2, is_published: true },
+      { id: 'next', order_index: 3, is_published: true },
+    ], [{ lesson_id: 'done', completed: true }]), 'course-1', 'learner');
+    expect(links.workbookHref).toContain('/lessons/done?activity=reading');
+    expect(links.continueHref).toContain('/lessons/next');
   });
   it('links workbook to first lesson reading tab', async () => {
     const courseId = 'course-1';

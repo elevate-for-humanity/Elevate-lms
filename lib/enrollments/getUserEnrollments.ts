@@ -9,6 +9,8 @@ import { syncHolderSecondaryAssignments } from '@/lib/program-holder/syllabus-co
  * queried here; compatibility surfaces must never become a second authority.
  */
 
+import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
+import { OPERATIONAL_ENROLLMENT_STATUSES } from '@/lib/enrollment/enrollment-flow';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
@@ -46,6 +48,8 @@ export type EnrollmentQueryResult = {
   enrollments: NormalizedEnrollment[];
   error: string | null;
 };
+
+const operationalStatuses = new Set<string>(OPERATIONAL_ENROLLMENT_STATUSES);
 
 type ProgramRow = {
   id: string;
@@ -86,7 +90,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   const { data: programEnrollments, error: programEnrollmentError } = await reader
     .from('program_enrollments')
     .select(
-      'id,user_id,student_id,course_id,program_id,program_holder_id,program_slug,title,description,status,progress_percent,created_at,updated_at',
+      'id,user_id,student_id,course_id,program_id,program_holder_id,program_slug,title,description,status,revoked_at,progress_percent,created_at,updated_at',
     )
     .or(`user_id.eq.${userId},student_id.eq.${userId}`);
 
@@ -97,24 +101,15 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   const programIds = [
     ...new Set((programEnrollments ?? []).map((row) => row.program_id).filter(Boolean)),
   ] as string[];
-  const courseIds = [
-    ...new Set((programEnrollments ?? []).map((row) => row.course_id).filter(Boolean)),
-  ] as string[];
   const programHolderIds = [...new Set((programEnrollments ?? []).map((row) => row.program_holder_id).filter(Boolean))] as string[];
 
-  const [programResult, courseResult, holderResult] = await Promise.all([
+  const [programResult, holderResult] = await Promise.all([
     programIds.length
       ? reader
           .from('programs')
           .select('id,slug,name,title,delivery_mode')
           .in('id', programIds)
       : Promise.resolve({ data: [] as ProgramRow[], error: null }),
-    courseIds.length
-      ? reader
-          .from('courses')
-          .select('id,title,course_name,description,short_description,duration_hours,metadata,program_id')
-          .in('id', courseIds)
-      : Promise.resolve({ data: [] as CourseRow[], error: null }),
     programHolderIds.length
       ? (await requireAdminClient()).from('program_holders').select('id,name,organization_name').in('id', programHolderIds)
       : Promise.resolve({ data: [], error: null }),
@@ -123,21 +118,43 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   if (programResult.error) {
     return { enrollments: [], error: programResult.error.message };
   }
-  if (courseResult.error) {
-    return { enrollments: [], error: courseResult.error.message };
-  }
 
   const programsById = new Map<string, ProgramRow>(
     ((programResult.data ?? []) as ProgramRow[]).map((program) => [program.id, program]),
   );
+  // Some active learners are assigned through their program rather than an individual course.
+  // Resolve each eligible program once, using the same published-course lookup as the dashboard.
+  const lookups = new Map<string, Promise<string | null>>();
+  const assignments = await Promise.all((programEnrollments ?? []).map(async (row) => {
+    const program = programsById.get(row.program_id);
+    const slug = program?.slug || row.program_slug;
+    if (row.course_id || row.revoked_at || !operationalStatuses.has(row.status) ||
+        !row.program_id || !slug || program?.delivery_mode === 'partner') {
+      return { row, courseId: row.course_id ?? null };
+    }
+    let lookup = lookups.get(row.program_id);
+    if (!lookup) {
+      lookup = resolveCourseIdFromDb(reader, slug, 'learner', row.program_id);
+      lookups.set(row.program_id, lookup);
+    }
+    return { row, courseId: await lookup };
+  }));
+  const courseIds = [...new Set(assignments.map(({ courseId }) => courseId).filter(Boolean))] as string[];
+  const courseResult = courseIds.length
+    ? await reader.from('courses')
+      .select('id,title,course_name,description,short_description,duration_hours,metadata,program_id')
+      .in('id', courseIds)
+    : { data: [] as CourseRow[], error: null };
+  if (courseResult.error) return { enrollments: [], error: courseResult.error.message };
   const coursesById = new Map<string, CourseRow>(
     ((courseResult.data ?? []) as CourseRow[]).map((course) => [course.id, course]),
   );
   const holdersById = new Map<string, any>((holderResult.data ?? []).map((holder: any) => [holder.id, holder]));
 
-  for (const row of programEnrollments ?? []) {
+  const inferredAssignments = new Set<string>();
+  for (const { row, courseId } of assignments) {
     const program = row.program_id ? programsById.get(row.program_id) ?? null : null;
-    const course = row.course_id ? coursesById.get(row.course_id) ?? null : null;
+    const course = courseId ? coursesById.get(courseId) ?? null : null;
     const holder = row.program_holder_id ? holdersById.get(row.program_holder_id) ?? null : null;
     const { mode, inferred } = resolveDeliveryMode('program_enrollments', program);
     const userKey = row.user_id || row.student_id;
@@ -151,7 +168,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       program_slug: program?.slug ?? row.program_slug ?? null,
       program_title:
         program?.title ?? program?.name ?? row.title ?? (row.program_slug ? formatProgramSlug(row.program_slug) : null),
-      course_id: row.course_id ?? null,
+      course_id: courseId,
       course_title: course?.title ?? course?.course_name ?? null,
       course_description: course?.description ?? course?.short_description ?? row.description ?? null,
       duration_hours: course?.duration_hours ?? null,
@@ -166,6 +183,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       updated_at: row.updated_at ?? null,
     };
     enrollment.continue_url = getContinueLearningUrl(mode, enrollment);
+    if (!row.course_id && courseId) inferredAssignments.add(row.id);
     results.push(enrollment);
   }
 
@@ -174,7 +192,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   catch { return { enrollments: results, error: 'Secondary syllabus assignments could not be synchronized.' }; }
   const { data: courseEnrollments, error: courseEnrollmentError } = await reader
     .from('course_enrollments')
-    .select('id,student_id,course_id,status,progress,created_at,updated_at')
+    .select('id,student_id,course_id,status,revoked_at,progress,created_at,updated_at')
     .eq('student_id', userId);
 
   if (courseEnrollmentError) return { enrollments: results, error: courseEnrollmentError.message };
@@ -198,6 +216,17 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       .select('id,slug,name,title,delivery_mode').in('id', directProgramIds);
     if (associatedPrograms.error) return { enrollments: results, error: associatedPrograms.error.message };
     for (const program of (associatedPrograms.data ?? []) as ProgramRow[]) programsById.set(program.id, program);
+  }
+  // When a newly resolved program card replaces a direct course card, retain the learner's
+  // stored course progress even if the program-level progress has a different value.
+  const directProgress = new Map((courseEnrollments ?? [])
+    .filter(row => row.course_id && !row.revoked_at && row.progress != null &&
+      (operationalStatuses.has(row.status) || row.status === 'completed'))
+    .map(row => [row.course_id, Number(row.progress)] as const));
+  for (const item of results) {
+    if (inferredAssignments.has(item.enrollment_id) && item.course_id && directProgress.has(item.course_id)) {
+      item.progress = directProgress.get(item.course_id)!;
+    }
   }
   const representedCourseIds = new Set(results.map((item) => item.course_id).filter(Boolean));
   for (const row of courseEnrollments ?? []) {

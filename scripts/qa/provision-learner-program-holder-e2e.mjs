@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '../../lib/lms/bookkeeping-workbook-contract.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
@@ -55,6 +56,45 @@ async function createQaUser(kind, role, fullName, tenantId) {
   const user = await createQaAuthUser({ db, email, password: pass, role, fullName, runId, label: `create ${kind} auth user` });
   await must(db.from('profiles').upsert({ id: user.id, email, full_name: fullName, role, tenant_id: tenantId, updated_at: new Date().toISOString() }, { onConflict: 'id' }), `upsert ${kind} profile`);
   return { id: user.id, email, password: pass };
+}
+
+// A separate per-run learner keeps the existing HVAC, portal and production QA identities untouched.
+async function provisionBookkeeping() {
+  if (!isProductionDisposable || !allowProductionDisposables ||
+      !/^[0-9]+-[0-9]+-bookkeeping$/.test(runId)) throw new Error('Invalid production bookkeeping fixture scope');
+  const course = await must(db.from('courses').select('id,program_id').eq('id', BOOKKEEPING_COURSE_ID)
+    .eq('is_active', true).eq('status', 'published').single(), 'verify bookkeeping course');
+  const program = await must(db.from('programs').select('id,tenant_id,slug').eq('id', course.program_id)
+    .eq('slug', 'bookkeeping').single(), 'verify bookkeeping program');
+  await must(db.from('program_courses').select('course_id').eq('program_id', program.id)
+    .eq('course_id', course.id).single(), 'verify canonical program-to-course mapping');
+  const workbook = await must(db.from('digital_workbooks').select('id').eq('program_id', program.id)
+    .eq('slug', BOOKKEEPING_WORKBOOK_SLUG).eq('is_active', true).single(), 'verify bookkeeping workbook');
+  const section = await must(db.from('digital_workbook_sections').select('id').eq('workbook_id', workbook.id)
+    .eq('section_number', 2).single(), 'verify second bookkeeping chapter');
+  const admin = await must(db.from('profiles').select('id').eq('tenant_id', program.tenant_id)
+    .in('role', ['admin','super_admin']).like('email', '%@qa.invalid').order('id').limit(1).single(),
+    'resolve dedicated QA approver in the bookkeeping tenant');
+  const state = { runId, marker, bookkeepingEnrollmentId: randomUUID(), bookkeepingProgramId: program.id, bookkeepingSectionId: section.id };
+  await writePrivateQaState(statePath, state);
+  const email = marker + '-learner@qa.invalid';
+  const pass = password();
+  const name = '[QA E2E] Bookkeeping learner';
+  const user = await createQaAuthUser({ db, email, password: pass, role: 'student', fullName: name,
+    runId, label: 'create disposable bookkeeping learner' });
+  state.learner = { id: user.id, email, password: pass };
+  await writePrivateQaState(statePath, state);
+  console.log('::add-mask::' + pass);
+  await must(db.from('profiles').upsert({ id: user.id, email, full_name: name, role: 'student',
+    tenant_id: program.tenant_id }, { onConflict: 'id' }), 'set disposable learner tenant');
+  await must(db.from('program_enrollments').insert({ id: state.bookkeepingEnrollmentId,
+    user_id: user.id, student_id: user.id, email, full_name: name, program_id: program.id,
+    course_id: null, program_slug: program.slug, tenant_id: program.tenant_id,
+    status: 'active', enrollment_state: 'active', payment_status: paymentStatus, source: 'qa-e2e',
+    access_status: 'active', access_granted_at: new Date().toISOString(), approved_by: admin.id,
+    approved_at: new Date().toISOString(), funding_source: 'qa-e2e', funding_verified: false,
+    funding_status: 'unfunded_self_continuing', amount_paid_cents: 0,
+    training_start_date: new Date().toISOString().slice(0, 10) }), 'enroll disposable bookkeeping learner');
 }
 
 async function provision() {
@@ -295,6 +335,11 @@ async function cleanup() {
   const hvac = await read('program_enrollments', state.hvacEnrollmentId, 'id,user_id,student_id,course_id,source');
   if (hvac) requireBinding(state.learner?.id && hvac.user_id === state.learner.id && hvac.student_id === state.learner.id &&
     hvac.course_id === QA_HVAC_COURSE_ID && hvac.source === 'qa-e2e', 'HVAC enrollment');
+  const bookkeeping = await read('program_enrollments', state.bookkeepingEnrollmentId, 'id,program_id,program_slug,course_id,user_id,student_id,email,source');
+  if (bookkeeping) requireBinding(state.learner && bookkeeping.course_id === null && bookkeeping.program_slug === 'bookkeeping' &&
+    bookkeeping.program_id === state.bookkeepingProgramId &&
+    bookkeeping.user_id === state.learner.id && bookkeeping.student_id === state.learner.id &&
+    bookkeeping.email === state.learner.email && bookkeeping.source === 'qa-e2e', 'bookkeeping enrollment');
   const enrollment = await read('program_enrollments', state.holderEnrollmentId, 'id,user_id,student_id,program_id,program_holder_id,source');
   if (enrollment) requireBinding(state.holderStudent?.id && state.qaProgramId && state.holderId && enrollment.user_id === state.holderStudent.id && enrollment.student_id === state.holderStudent.id &&
     enrollment.program_id === state.qaProgramId && enrollment.program_holder_id === state.holderId &&
@@ -339,6 +384,23 @@ async function cleanup() {
   }
   const learner = identities.find(identity => identity.key === 'learner');
   if (learner && (learner.active || learner.ownedRecord)) {
+    if (state.bookkeepingSectionId) {
+      const answer = { notes: 'Workbook persistence QA ' + runId, practice1: '', practice2: '', practice3: '', nextGoal: '' };
+      const scope = query => query.eq('user_id', learner.fixture.id).eq('section_id', state.bookkeepingSectionId);
+      await checked(scope(db.from('digital_workbook_responses').delete()).eq('version', 1)
+        .eq('reviewed', false).eq('answers', JSON.stringify(answer)), 'delete exact bookkeeping fixture answer');
+      requireBinding(!(await checked(scope(db.from('digital_workbook_responses').select('section_id')),
+        'verify bookkeeping cleanup')).length, 'bookkeeping answer changed before cleanup');
+    }
+    // Recover an interrupted isolated workbook browser test, after verifying the exact fixture owner.
+    if (!isProductionDisposable) {
+      const marker = `Isolated workbook save and reopen ${state.runId}`;
+      const scope = query => query.eq('user_id', state.learner.id).eq('version', 1)
+        .eq('reviewed', false).contains('answers', { notes: marker, practice1: '', practice2: '', practice3: '', nextGoal: '' });
+      await deleteDerived(scope(db.from('digital_workbook_responses').delete()), 'delete isolated workbook note');
+      await assertDerivedGone(scope(db.from('digital_workbook_responses').select('section_id')).limit(1),
+        'isolated workbook note');
+    }
     // Remove only this run's disposable HVAC simulation evidence; real learner
     // history and other interaction categories remain outside this cleanup.
     await deleteDerived(db.from('interaction_progress').delete()
@@ -364,6 +426,17 @@ async function cleanup() {
       throw new Error('QA learner resume cleanup left disposable learner rows');
     }
     await checked(db.from('course_enrollments').delete().eq('student_id', learner.fixture.id), 'delete course enrollments');
+  }
+  if (bookkeeping) {
+    await deleteDerived(db.from('program_holder_students').delete().eq('enrollment_id', bookkeeping.id), 'delete bookkeeping holder link');
+    await deleteOne(db.from('program_enrollments').delete().eq('id', bookkeeping.id)
+      .eq('user_id', state.learner.id).eq('student_id', state.learner.id).eq('email', state.learner.email)
+      .is('course_id', null).eq('program_id', state.bookkeepingProgramId).eq('program_slug', 'bookkeeping')
+      .eq('source', 'qa-e2e'), 'bookkeeping enrollment');
+  }
+  if (bookkeeping) await deleteEnrollmentDerived(bookkeeping.id);
+  if (state.bookkeepingEnrollmentId) {
+    await assertEnrollmentDerivedGone(state.bookkeepingEnrollmentId, 'bookkeeping');
   }
   if (hvac) await deleteDerived(db.from('program_holder_students').delete()
     .eq('enrollment_id', state.hvacEnrollmentId), 'delete HVAC holder-student link');
@@ -426,7 +499,7 @@ async function cleanup() {
   }
 
   for (const [table, id] of [
-    ['program_enrollments', state.hvacEnrollmentId], ['program_enrollments', state.holderEnrollmentId],
+    ['program_enrollments', state.bookkeepingEnrollmentId], ['program_enrollments', state.hvacEnrollmentId], ['program_enrollments', state.holderEnrollmentId],
     ['program_holder_programs', state.holderProgramId], ['program_holders', state.holderId], ['programs', state.qaProgramId],
     ...identities.map(identity => ['profiles', identity.fixture.id]),
   ]) if (await read(table, id, 'id')) throw new Error(`QA cleanup incomplete: ${table}`);
@@ -456,4 +529,4 @@ async function cleanup() {
   console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId }));
 }
 
-if (action === 'provision') await provision(); else if (action === 'cleanup') await cleanup(); else throw new Error(`Unknown action: ${action}`);
+if (action === 'provision-bookkeeping') await provisionBookkeeping(); else if (action === 'provision') await provision(); else if (action === 'cleanup') await cleanup(); else throw new Error(`Unknown action: ${action}`);

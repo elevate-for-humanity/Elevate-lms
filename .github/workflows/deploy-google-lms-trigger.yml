@@ -120,9 +120,70 @@ jobs:
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
+  bookkeeping-acceptance:
+    name: Bookkeeping learner workbook persistence (production)
+    needs: deploy
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --init --shm-size=1g
+    defaults:
+      run:
+        shell: bash
+    env:
+      QA_BOOKKEEPING_ACCEPTANCE: '1'
+      QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
+      QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-bookkeeping
+      QA_PORTAL_E2E_STATE_PATH: .qa-bookkeeping-fixture.json
+      PLAYWRIGHT_APPS: lms
+      PLAYWRIGHT_LMS_URL: https://lms.elevateforhumanity.org
+      EXPECTED_LMS_SHA: ${{ inputs.requested_sha }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
+      - uses: pnpm/action-setup@v6
+        with: { version: 10.28.2 }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22', cache: pnpm }
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Confirm serving revision before creating the disposable learner
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'const r = await fetch(process.env.PLAYWRIGHT_LMS_URL + "/api/health", {signal: AbortSignal.timeout(15000)}); const h = await r.json(); if (!r.ok || h.service !== "lms" || !h.ready || h.commit !== process.env.EXPECTED_LMS_SHA) throw Error("LMS release did not match");'
+      - name: Verify program-only enrollment and a saved workbook answer across two sign-ins
+        id: workbook
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node scripts/qa/provision-learner-program-holder-e2e.mjs provision-bookkeeping
+          pnpm exec playwright test tests/e2e/bookkeeping-workbook-persistence.spec.ts --project=desktop-chrome --workers=1 --retries=0 --trace=off --reporter=line --output=test-results/bookkeeping
+      - name: Remove the exact disposable response and enrollment
+        if: ${{ always() && steps.workbook.outcome != 'skipped' }}
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [[ -f "$QA_PORTAL_E2E_STATE_PATH" ]]; then
+            node scripts/qa/provision-learner-program-holder-e2e.mjs cleanup
+            rm -- "$QA_PORTAL_E2E_STATE_PATH"
+          fi
+      - name: Preserve bookkeeping acceptance evidence
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bookkeeping-persistence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/bookkeeping/**/bookkeeping-persistence.json
+          if-no-files-found: error
+          retention-days: 14
+
   release-result:
     name: Confirm LMS release jobs completed
-    needs: [validate, ci-required, build, deploy, acceptance, isolation-acceptance]
+    needs: [validate, ci-required, build, deploy, acceptance, isolation-acceptance, bookkeeping-acceptance]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (needs.validate.result != 'success' || needs.validate.outputs.ready == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2

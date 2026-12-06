@@ -1,4 +1,6 @@
 import 'server-only';
+import { cache } from 'react';
+import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
@@ -36,7 +38,7 @@ export type WorkbookResponse = {
 };
 
 /** Session-scoped client: RLS is the authority for enrollment and lesson pacing. */
-export async function loadMyDigitalWorkbooks() {
+export const loadMyDigitalWorkbooks = cache(async function loadMyDigitalWorkbooks() {
   const db = await createClient();
   const {
     data: { user },
@@ -44,6 +46,7 @@ export async function loadMyDigitalWorkbooks() {
   } = await db.auth.getUser();
   const admin = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(admin, user?.id);
+  if (!subject.previewing) throwIfAuthVerificationUnavailable(authError);
   if ((!user || authError) && !subject.previewing)
     return { user: null, workbooks: [] as Workbook[], previewing: false };
   let reader = db;
@@ -100,12 +103,13 @@ export async function loadMyDigitalWorkbooks() {
     workbooks: (data ?? []) as Workbook[],
     previewing: subject.previewing,
   };
-}
+});
 
 export async function loadMyDigitalWorkbook(slug: string) {
   const { user, workbooks, previewing } = await loadMyDigitalWorkbooks();
+  if (!user) return { status: 'signed-out' } as const;
   const workbook = workbooks.find((book) => book.slug === slug);
-  if (!user || !workbook) return null;
+  if (!workbook) return { status: 'not-found' } as const;
   const db = previewing ? await requireAdminClient() : await createClient();
   const { data: sections, error } = await db
     .from('digital_workbook_sections')
@@ -155,6 +159,7 @@ export async function loadMyDigitalWorkbook(slug: string) {
     if (!signed.error) pdfUrl = signed.data?.signedUrl ?? null;
   }
   return {
+    status: 'ready' as const,
     workbook,
     sections: typedSections,
     responses,

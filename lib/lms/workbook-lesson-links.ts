@@ -1,3 +1,12 @@
+import { toURLSearchParams, type PageSearchParams } from '@/lib/page-params';
+
+export async function workbookLoginHref(slug: string | null, searchParams?: PageSearchParams) {
+  const path = slug ? '/workbooks/' + encodeURIComponent(slug) : '/workbooks';
+  const query = toURLSearchParams((await searchParams) ?? {}).toString();
+  const destination = query ? path + '?' + query : path;
+  return '/login?redirect=' + encodeURIComponent(destination);
+}
+
 export const BARBER_WORKBOOK_SLUG = 'prestige-elevation-barbering';
 
 export function workbookInstructionAnchor(sectionId: string): string {

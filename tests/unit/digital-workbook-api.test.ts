@@ -57,6 +57,23 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: 'current-user' } }, error: null });
 });
 describe('Workbook API', () => {
+  it('keeps the learner on the workbook when verification is throttled before saving', async () => {
+    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 429 } });
+    const response = await POST(request(save), { params: Promise.resolve({ sectionId: section }) });
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Retry-After')).toBe('30');
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+
+    mocks.rpc.mockResolvedValueOnce({
+      data: [{ section_id: section, version: 1, answers: save.answers, reviewed: false }],
+      error: null,
+    });
+    const retry = await POST(request(save), { params: Promise.resolve({ sectionId: section }) });
+    expect(retry.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledOnce();
+  });
   it('rejects a workbook left open under a different signed-in account', async () => {
     mocks.rpc.mockResolvedValue({
       data: [{ section_id: section, version: 1, answers: save.answers, reviewed: false }],

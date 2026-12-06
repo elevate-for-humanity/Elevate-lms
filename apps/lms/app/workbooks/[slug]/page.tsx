@@ -1,5 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
-import { loadMyDigitalWorkbook, loadMyDigitalWorkbooks } from '@/lib/lms/digital-workbooks';
+import { workbookLoginHref } from '@/lib/lms/workbook-lesson-links';
+import type { PageSearchParams } from '@/lib/page-params';
+import { loadMyDigitalWorkbook } from '@/lib/lms/digital-workbooks';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveTheoryClockApplies } from '@/lib/lms/theory-clock-scope';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
@@ -12,16 +14,15 @@ export const metadata = {
 
 export default async function DigitalWorkbookPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: PageSearchParams;
 }) {
   const { slug } = await params;
   const result = await loadMyDigitalWorkbook(slug);
-  if (!result) {
-    const { user } = await loadMyDigitalWorkbooks();
-    if (!user) redirect(`/login?redirect=${encodeURIComponent(`/workbooks/${slug}`)}`);
-    notFound();
-  }
+  if (result.status === 'signed-out') redirect(await workbookLoginHref(slug, searchParams));
+  if (result.status === 'not-found') notFound();
   // Theory Timeclock scope for this learner and workbook, resolved
   // server-side (dashboard scoping fix, 2026-12-02).
   const courseIds = [

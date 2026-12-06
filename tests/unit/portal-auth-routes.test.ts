@@ -52,7 +52,9 @@ describe('deployed portal middleware auth coverage', () => {
   });
 
   it('does not refresh Supabase sessions on public LMS entry points', () => {
-    expect(lms).toMatch(/if \(protectedPath\) \{[\s\S]*supabase\.auth\.getUser\(\)/);
+    expect(lms).toMatch(
+      /if \(protectedPath && !previewHandoffVerified\) \{[\s\S]*supabase\.auth\.getUser\(\)/,
+    );
     expect(lms).not.toContain('hasSupabaseSession || protectedPath');
   });
 

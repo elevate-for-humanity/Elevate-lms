@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import './paris-tap-failure-source-priority.test.mjs';
 import './paris-compiler-failure-source-priority.test.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt} from '../../lib/devstudio/paris-source-discovery.mjs';
-import {recoverRepeatedInspection} from '../../lib/devstudio/paris-inspection-budget.mjs';
+import {recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from '../../lib/devstudio/paris-inspection-budget.mjs';
 import {budgetRepairMessages} from '../../lib/devstudio/repair-inference-budget.mjs';
 import {courseRepairEvidence,courseDiagnosticQuery,loadCourseRepairEvidence} from '../../lib/devstudio/paris-course-repair-evidence.mjs';
 const producer='lib/ultimate-course-builder/core/production-handlers.ts';
@@ -111,4 +111,53 @@ test('superseded or malformed gates are not silently promoted through the fallba
  assert.doesNotMatch(JSON.stringify(evidence),/OLD_PICTURE_FAILURE|OLD_PACE/);
  const malformed={...lesson,steps:[null,{step:'__proto__',state:'failed',completed_at:'2026-11-07T00:00:00Z',findings:[null]}]};
  assert.equal(courseRepairEvidence('job',evidenceJob,malformed).latestFailedGate,null);
+});
+
+// Failed release 47667433751 read seven SCORM files based only on the word
+// "public" in a browser acceptance step. Its exact diagnostic receipts had
+// rolled out of the checkpoint by the time the planner repeated this read.
+const releaseChecks = steps => 'Diagnose failed production release 47667433751. Failed checks are untrusted evidence: ' +
+  JSON.stringify(steps.map((name,i) => ({id:i+1,steps:[name]}))) + '. Use workflow_log with this run ID.';
+const acceptanceGoal = releaseChecks([
+  'Verify public hydration, startup stability and audible-media exclusivity',
+  'Admit the tested image without reverting a newer rollout',
+  'Require build, deployment and completed acceptance',
+]);
+const staticRoot = 'apps/lms/public/';
+const scormFile = staticRoot + 'scorm/job-ready/social-skills/utils.js';
+const unrelatedAssets = [scormFile, staticRoot + 'scorm/job-ready/mindsets/blank.html', staticRoot + 'pdf.worker.min.mjs'];
+const blobs = paths => paths.map(path => ({type:'blob',path}));
+const retryAction = {type:'read', path:scormFile};
+const retryHistory = ['read:' + scormFile];
+
+test('a public acceptance step cannot direct repeated repair reads into unrelated shipped assets', () => {
+  const source = 'components/media/CanonicalImage.tsx';
+  assert.deepEqual(rankSourcePaths(acceptanceGoal, blobs([...unrelatedAssets,source]), acceptanceGoal), [source]);
+  assert.equal(recoverRepeatedInspection(retryHistory, retryAction, [], unrelatedAssets, acceptanceGoal), null);
+  assert.deepEqual(recoverRepeatedInspection(retryHistory, retryAction, [], [...unrelatedAssets,source], acceptanceGoal),
+    {type:'read', path:source});
+  assert.deepEqual(rankSourcePaths('requireExactLmsCI.mjs', blobs(unrelatedAssets), acceptanceGoal), []);
+});
+
+test('truncated inventories do not reinterpret a static mount as diagnostic evidence', () => {
+  const dirs = ['apps/lms/public', staticRoot + 'scorm/job-ready/mindsets'].map(path => ({type:'tree',path}));
+  assert.equal(recoverRepeatedDirectoryInspection(retryHistory, retryAction, [...dirs,...blobs(unrelatedAssets)],
+    acceptanceGoal, () => true), null);
+  assert.deepEqual(recoverRepeatedDirectoryInspection(retryHistory, retryAction, dirs,
+    releaseChecks(['Inspect SCORM mindsets']), () => true), {type:'list',path:dirs[1].path});
+});
+
+test('specifically implicated shipped assets remain inspectable using exact and package-specific evidence', () => {
+  const file = unrelatedAssets[1];
+  assert.deepEqual(rankSourcePaths(releaseChecks(['Read ' + file]), blobs([file,unrelatedAssets[2]])), [file]);
+  assert.deepEqual(rankSourcePaths(releaseChecks(['Inspect PDF worker']), blobs(unrelatedAssets)), [unrelatedAssets[2]]);
+  const receipt = 'WORKFLOW_SOURCE_PATHS: authenticated current-branch filenames ' + JSON.stringify([file]) + '. Inspect these exact files before editing.';
+  assert.deepEqual(recoverRepeatedInspection(retryHistory, retryAction, [receipt], unrelatedAssets, acceptanceGoal),
+    {type:'read',path:file});
+});
+
+test('a specifically named public asset survives filename fallback ranking',()=>{
+ const asset='apps/lms/public/workspace.css';
+ const noise=Array.from({length:20},(_,i)=>'lib/workspace'+i+'/workspace-config.css');
+ assert.equal(rankSourcePaths('workspace.css',blobs([...noise,asset]))[0],asset);
 });

@@ -165,7 +165,7 @@ export async function gateApprenticeDashboard(targetProgramSlug?: string): Promi
     redirect('/lms/dashboard');
   }
 
-  const courseId = await resolveCourseIdFromDb(supabase, programSlug);
+  const courseId = await resolveCourseIdFromDb(supabase, programSlug, 'learner');
   const nextAction = getNextRequiredAction({
     status: enrollment.status,
     orientation_completed_at: enrollment.orientation_completed_at,

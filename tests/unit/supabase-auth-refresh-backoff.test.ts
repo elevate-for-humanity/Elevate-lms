@@ -31,6 +31,18 @@ describe('Supabase browser refresh backoff', () => {
     expect(upstream).toHaveBeenCalledTimes(3);
   });
 
+  it('limits retryable verification to the configured GET user endpoint', async () => {
+    const upstream = vi.fn(async () => new Response('{}', { status: 500 }));
+    const transport = createBrowserAuthFetch(origin, { fetchImpl: upstream });
+    for (const [url, method] of [
+      [origin + '/auth/v1/user', 'PUT'],
+      [origin + '/rest/v1/user', 'GET'],
+      ['https://other.supabase.co/auth/v1/user', 'GET'],
+    ]) {
+      expect((await transport(url, { method })).status).toBe(500);
+    }
+  });
+
   it('preserves permanent invalid-token rejection and request cancellation', async () => {
     const writeRetryUntil = vi.fn();
     const upstream = vi.fn(async () => new Response('{"code":"refresh_token_not_found"}', { status: 400 }));

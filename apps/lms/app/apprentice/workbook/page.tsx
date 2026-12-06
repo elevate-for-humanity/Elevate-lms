@@ -1,9 +1,7 @@
 import {Metadata} from 'next';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
-import {createClient} from '@/lib/supabase/server';
 import {requireAdminClient} from '@/lib/supabase/admin';
-import {resolvePortalPreviewSubject} from '@/lib/admin/portal-preview';
 import {resolveApprenticeshipRuntimeContext} from '@/lib/apprenticeship/runtime-context';
 import {loadMyDigitalWorkbook,loadMyDigitalWorkbooks} from '@/lib/lms/digital-workbooks';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
@@ -21,24 +19,21 @@ export const dynamic = 'force-dynamic';
  * intermediary that sends the learner back to a course or an unrelated portal.
  */
 export default async function ApprenticeWorkbookPage() {
-  const auth = await createClient();
-  const {data:{user}}=await auth.auth.getUser();
-  const admin=await requireAdminClient();
-  const subject=await resolvePortalPreviewSubject(admin,user?.id);
-  if(!subject.userId) redirect('/login?redirect=/apprentice/workbook');
-
-  const [runtime,available]=await Promise.all([
-    resolveApprenticeshipRuntimeContext(admin,{userId:subject.userId,requireRegisteredStandard:false}),
-    loadMyDigitalWorkbooks(),
-  ]);
+  const available = await loadMyDigitalWorkbooks();
+  if (!available.user) redirect('/login?redirect=/apprentice/workbook');
+  const admin = await requireAdminClient();
+  const runtime = await resolveApprenticeshipRuntimeContext(admin, {
+    userId: available.user.id,
+    requireRegisteredStandard: false,
+  });
   const assignedProgram=runtime?.enrollment?.program_id;
   const assigned=available.workbooks.find(book=>assignedProgram&&book.program_id===assignedProgram);
   const selected=assigned??(available.workbooks.length===1?available.workbooks[0]:null);
   if(selected) {
     const workbook=await loadMyDigitalWorkbook(selected.slug);
-    if(workbook){
+    if (workbook.status === 'ready') {
       const courseIds=[...new Set(workbook.sections.map((section)=>section.course_id).filter(Boolean) as string[])];
-      const theoryClockApplies=await resolveTheoryClockApplies(admin,subject.userId,courseIds);
+      const theoryClockApplies=await resolveTheoryClockApplies(admin,available.user.id,courseIds);
       return <DigitalWorkbook key={workbook.accountId+':'+workbook.workbook.id} {...workbook} showTimeclock={theoryClockApplies}/>;
     }
   }

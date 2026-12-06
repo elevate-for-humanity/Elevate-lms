@@ -14,7 +14,7 @@ beforeEach(() => { state.courseId = null; state.mapped = 'program-course'; resol
 it('uses the assigned program mapping when the individual course field is empty', async () => {
   const result = await resolveApprenticeshipRuntimeContext(db, { userId: 'learner', requireRegisteredStandard: false });
   expect(result?.enrollment.course_id).toBe('program-course');
-  expect(resolver).toHaveBeenCalledWith(db, 'assigned-program');
+  expect(resolver).toHaveBeenCalledWith(db, 'cosmetology-apprenticeship', 'learner', 'assigned-program');
 });
 it('preserves an explicit individual course without replacing it from a global slug', async () => {
   state.courseId = 'individual-course';

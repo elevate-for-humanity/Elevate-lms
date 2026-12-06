@@ -27,7 +27,7 @@ describe('public entry aliases preserve active learner routes', () => {
 
   it.each([
     '/lms/dashboard', '/lms/courses/123/lessons/456', '/apprentice/hours',
-    '/apprentice/documents', '/workbooks/bible', '/host-shop/dashboard',
+    '/apprentice/documents', '/workbooks/bible/sections', '/host-shop/dashboard',
     '/program-holder/students', '/employer/dashboard', '/employer/apprenticeships',
     '/testing-center/bookings', '/api/attendance/clock-in', '/learner/dashboard/settings',
   ])('does not intercept the existing operational route %s', (pathname) => {

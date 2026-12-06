@@ -79,6 +79,15 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (trimmed.startsWith('https://')) {
     try {
       const parsed = new URL(trimmed);
+      // Marketing forwards absolute workbook returns from both LMS hostnames.
+      // Normalize only the workbook index and detail pages before role routing.
+      if (
+        (parsed.origin === siteUrls.lms || parsed.origin === 'https://app.elevateforhumanity.org') &&
+        /^\/workbooks(?:\/[a-z0-9_-]+)?\/?$/.test(parsed.pathname)
+      ) {
+        if (parsed.username || parsed.password) return fallback;
+        return `${siteUrls.lms}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
       if (TRUSTED_HOSTS.includes(parsed.host)) return trimmed;
     } catch {
       // invalid URL — fall through to path checks

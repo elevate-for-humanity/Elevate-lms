@@ -44,6 +44,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
   }
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
+  if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
   throw Error('Unexpected metadata query');
  };
@@ -96,10 +97,16 @@ test('schema readback requires actual publication coverage, protected RPC and co
  for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_required:false},{draft_generation_function_match:false},{publication_cutover_guard:false},{publication_functions_match:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
  assert.throws(()=>validateReviewedSchema(goodState,1),/READBACK_FAILED/);
 });
+test('production readback rejects a recorded CRM migration with an inactive projection', async () => {
+ const s=setup({initial:canonical,state:{...goodState,enrollment_crm_projection_ready:false}});
+ await assert.rejects(s.run(),/ENROLLMENT_CRM_READBACK_FAILED/);
+ assert.equal(s.applyBatches.length,0);
+});
 test('official fetch retains history including legacy long versions and applies only the reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
  assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,3);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,4);
+ assert.deepEqual(s.applyBatches.at(-1),['20261206010000']);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
@@ -162,7 +169,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.schemaVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,6);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,8);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

@@ -148,24 +148,6 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ id: strin
           const { error: stampError } = await db.from('applications').update({ onboarding_sent_at: new Date().toISOString() }).eq('id', id);
           if (stampError) logger.error('[approve route] Email accepted but delivery stamp failed', stampError, { applicationId: id });
         }
-
-        // Mark CRM lead converted
-        await db
-          .from('crm_leads')
-          .update({
-            stage: 'converted',
-            status: 'won',
-            enrollment_id: result.enrollmentId ?? null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('email', app.email.toLowerCase().trim());
-
-        // Close any pending follow-up reminders for this application
-        await db
-          .from('follow_up_reminders')
-          .update({ status: 'completed' })
-          .eq('application_id', id)
-          .eq('status', 'pending');
       }
     } catch (postErr) {
       logger.warn('[approve route] Post-approval actions failed (non-critical)', postErr);

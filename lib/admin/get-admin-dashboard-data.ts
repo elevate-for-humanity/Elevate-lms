@@ -1,3 +1,5 @@
+import { isStaleAdmissionsLead } from '@/lib/admissions/stale-lead';
+import { isValidEmail } from '@/lib/validate';
 import { isTestRecord, isUnpublishedOperationalProgram } from './dashboard/record-evidence';
 import 'server-only';
 import {decodePaidInvoiceTotals} from './dashboard/paid-invoice-totals.mjs';
@@ -76,7 +78,7 @@ async function loadDashboardLeads(db: Awaited<ReturnType<typeof requireAdminClie
   const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await db.from('crm_leads')
-      .select('id,full_name,email,status,created_at,updated_at,last_contact_at')
+      .select('id,application_id,full_name,email,stage,status,created_at,updated_at,last_contact_at')
       .order('updated_at', { ascending: true })
       .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1)
@@ -628,7 +630,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }));
 
   const staleLeads = leadRows
-    .filter((row: any) => !isTestRecord(row.full_name, row.email))
+    .filter((row: any) => !isTestRecord(row.full_name, row.email) && isStaleAdmissionsLead(row, now - 7 * 86_400_000))
     .map((row: any) => ({
       id: row.id,
       name: row.full_name || row.email || null,
@@ -637,9 +639,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       days_stale: (row.last_contact_at ?? row.created_at)
         ? Math.max(0, Math.floor((now - new Date(row.last_contact_at ?? row.created_at).getTime()) / 86_400_000))
         : 0,
-      href: `/crm/leads/${row.id}`,
+      href: row.application_id
+        ? `/applications/review/${row.application_id}`
+        : typeof row.email === 'string' && isValidEmail(row.email)
+          ? `mailto:${encodeURIComponent(row.email.trim()).replace('%40', '@')}`
+          : '/applications',
     }))
-    .filter((row) => row.days_stale >= 7);
+    .sort((a, b) => b.days_stale - a.days_stale);
 
   const activityByEnrollment = new Map<string, number>();
   const activityByUser = new Map<string, number>();
@@ -729,11 +735,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     priorities.push({
       id: 'stale-leads',
       type: 'lead',
-      label: `${staleLeads.length} stale CRM leads`,
-      href: '/crm/leads',
+      label: `${staleLeads.length} admissions leads due for follow-up`,
+      href: staleLeads[0].href,
       score,
       severity: scoreSeverity(score),
-      context: 'No activity for 7+ days',
+      context: `Oldest follow-up: ${staleLeads[0].days_stale} days`,
     });
   }
   if (pendingWioaDocs) {

@@ -18,8 +18,9 @@ const base={
 
 test('only an entirely unwritten source-free planner may be released once',()=>{
  assert.equal(canResumeZeroWritePlannerRepair(base,servingBuild),true);
+ assert.equal(canResumeZeroWritePlannerRepair({...base,attempt_count:1},servingBuild),true);
  for(const patch of [
-  {attempt_count:1},{attempt_count:3},{source_job_id:'source-job'},
+  {attempt_count:0},{attempt_count:3},{source_job_id:'source-job'},
   {release_sha:sha},{verification:{reconciliation:{replay:false}}},
   {candidate:{kind:'planner-checkpoint',checkpoint:{...base.candidate.checkpoint,writes:1}}},
   {candidate:{kind:'planner-checkpoint',checkpoint:{...base.candidate.checkpoint,headSha:'b'.repeat(40)}}},

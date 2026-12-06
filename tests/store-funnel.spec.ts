@@ -1,82 +1,111 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext } from '@playwright/test';
 
-const baseURL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+test.use({ baseURL });
 
-async function expectRouteHealthy(request: any, path: string) {
-  const response = await request.get(`${baseURL}${path}`, { maxRedirects: 5 });
-  expect(response.status(), `${path} should not return 4xx/5xx`).toBeLessThan(400);
+async function expectRouteHealthy(request: APIRequestContext, path: string) {
+  const response = await request.get(path, { maxRedirects: 5 });
+  try {
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toContain('text/html');
+  } finally {
+    await response.dispose();
+  }
+}
+
+async function expectRoutesHealthy(request: APIRequestContext, paths: string[]) {
+  for (let start = 0; start < paths.length; start += 4) {
+    await Promise.all(paths.slice(start, start + 4).map(path => expectRouteHealthy(request, path)));
+  }
 }
 
 test.describe('Store funnel release contract', () => {
   test('core store routes and legacy demo compatibility routes resolve', async ({ request }) => {
-    for (const path of [
-      '/store',
-      '/store/plans',
-      '/store/trial',
-      '/store/demo/admin',
-      '/store/demo/student',
-      '/store/demo/employer',
-      '/store/demo/institutional',
-      '/store/demo/crm',
-      '/store/demo/lms',
-      '/store/demo/website',
-      '/store/demo/capability/crm',
-      '/store/demo/capability/lms',
-    ]) {
-      await expectRouteHealthy(request, path);
-    }
+    await expectRoutesHealthy(request, [
+      '/store', '/store/plans', '/store/trial', '/store/proof',
+      '/store/demo/admin', '/store/demo/student', '/store/demo/employer', '/store/demo/institutional',
+      '/store/demo/crm', '/store/demo/lms', '/store/demo/website',
+      '/store/demo/capability/crm', '/store/demo/capability/lms',
+    ]);
   });
 
-  test('all Store-owned links on the main page resolve', async ({ page, request }) => {
-    await page.goto(`${baseURL}/store`);
-    const hrefs = await page.locator('a[href]').evaluateAll((anchors) =>
-      [...new Set(anchors.map((anchor) => anchor.getAttribute('href')).filter((href): href is string => Boolean(href && href.startsWith('/store'))))],
-    );
-
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) {
-      const path = href.split('#')[0];
-      if (!path) continue;
-      await expectRouteHealthy(request, path);
-    }
-  });
-
-  test('marketplace exposes active filter state and normalized CTA language', async ({ page }) => {
-    await page.goto(`${baseURL}/store#marketplace`);
-    const all = page.getByRole('button', { name: 'All', exact: true });
+  test('all visible Store product links resolve and their proof sections exist', async ({ page, request }) => {
+    await page.goto('/store');
+    const all = page.getByRole('button', { name: 'View All', exact: true });
+    await all.click();
     await expect(all).toHaveAttribute('aria-pressed', 'true');
 
-    const education = page.getByRole('button', { name: 'Education', exact: true });
+    const hrefs = await page.locator('a[href^="/store"]').evaluateAll((anchors) =>
+      [...new Set(anchors.map(anchor => anchor.getAttribute('href')!))],
+    );
+    const paths = [...new Set(hrefs.map(href => href.split('#')[0]))];
+    expect(paths).toContain('/store/apps/website-builder');
+    await expectRoutesHealthy(request, paths);
+    const proofIds = hrefs.filter(href => href.startsWith('/store/proof#')).map(href => href.split('#')[1]);
+    expect(proofIds).toContain('feature-apprenticeship');
+    await page.goto('/store/proof');
+    for (const id of proofIds) await expect(page.locator(`article[id="${id}"]`)).toHaveCount(1);
+  });
+
+  test('buyers can filter the marketplace and open the apprenticeship proof', async ({ page }) => {
+    await page.goto('/store#marketplace');
+    const marketplace = page.locator('#marketplace');
+    await expect(marketplace.getByRole('button', { name: /^Business Platform/ })).toHaveAttribute('aria-pressed', 'true');
+    const education = marketplace.getByRole('button', { name: /^Education & Workforce/ });
     await education.click();
     await expect(education).toHaveAttribute('aria-pressed', 'true');
-    await expect(all).toHaveAttribute('aria-pressed', 'false');
-
-    await expect(page.getByText('Demo + Subscription')).toHaveCount(0);
-    await expect(page.getByText('View / Start')).toHaveCount(0);
-    await expect(page.getByText('See How It Works').first()).toBeVisible();
+    await expect(marketplace.getByRole('button', { name: 'View All' })).toHaveAttribute('aria-pressed', 'false');
+    const card = marketplace.locator('article').filter({ has: page.getByRole('heading', { name: 'Apprenticeship Management' }) });
+    await card.getByRole('link', { name: 'View source-backed proof' }).click();
+    await expect(page).toHaveURL(/\/store\/proof#feature-apprenticeship$/);
+    await expect(page.locator('#feature-apprenticeship')).toBeVisible();
   });
 
-  test('guided setup carries recommendations into trial', async ({ page }) => {
-    await page.goto(`${baseURL}/store#guided-setup`);
+  test('guided setup carries the selected audience and recommendations into trial', async ({ page }) => {
+    await page.goto('/store#guided-setup');
     await page.getByRole('button', { name: 'Start or grow a business' }).click();
     await page.getByRole('button', { name: 'Small business' }).click();
-
-    const guidedTrial = page.getByRole('link', { name: 'Start guided trial' });
-    await expect(guidedTrial).toHaveAttribute('href', /recommended=/);
-    await guidedTrial.click();
-    await expect(page).toHaveURL(/\/store\/trial\?/);
+    await page.getByRole('link', { name: 'Start guided trial' }).click();
     await expect(page.getByText('Your guided recommendations will carry forward')).toBeVisible();
+    const destination = new URL(page.url());
+    expect(destination.pathname).toBe('/store/trial');
+    expect(destination.searchParams.get('goal')).toBe('business');
+    expect(destination.searchParams.get('org')).toBe('small-business');
+    expect(destination.searchParams.get('recommended')?.split(',')).toEqual(expect.arrayContaining(['website_builder', 'crm']));
   });
 
-  test('ROI labels remain separate on a mobile viewport', async ({ page }) => {
+  test('a buyer can add, update, reload and remove a workbook in a private browser cart', async ({ page }) => {
+    await page.goto('/store/workbooks');
+    await page.getByRole('link', { name: 'Add barbering workbook to cart' }).click();
+    await expect(page).toHaveURL(/\/store\/cart$/);
+    await expect(page.getByText('1 item', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Increase quantity' }).click();
+    await expect(page.getByText('2 items', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('2 items', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Decrease quantity' }).click();
+    await expect(page.getByText('1 item', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /^Remove .*barber/i }).click();
+    await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+  });
+
+  test('mobile calculator labels fit and changing student count updates annual cost', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${baseURL}/store`);
-    const roi = page.getByText('ROI Calculator').locator('..').locator('..');
-    await expect(page.getByText('Students per Year')).toBeVisible();
-    const body = await page.textContent('body');
-    expect(body).not.toContain('1050500');
-    await expect(page.getByText('10', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('500', { exact: true }).first()).toBeVisible();
-    expect(await roi.count()).toBeGreaterThanOrEqual(0);
+    await page.goto('/store');
+    const students = page.getByRole('slider', { name: 'Students per Year' });
+    await students.scrollIntoViewIfNeeded();
+    await expect(students).toHaveValue('50');
+    const ticks = students.locator('..').locator('span');
+    await expect(ticks).toHaveText(['10', '50', '500']);
+    const [min, current, max] = await ticks.evaluateAll(labels =>
+      labels.map(label => { const { x, right } = label.getBoundingClientRect(); return { x, right }; }),
+    );
+    expect(min.x).toBeGreaterThanOrEqual(0);
+    expect(min.right).toBeLessThan(current.x);
+    expect(current.right).toBeLessThan(max.x);
+    expect(max.right).toBeLessThanOrEqual(390);
+    await students.press('ArrowRight');
+    await expect(students).toHaveValue('60');
+    await expect(page.getByText('$60,000', { exact: true })).toBeVisible();
   });
 });

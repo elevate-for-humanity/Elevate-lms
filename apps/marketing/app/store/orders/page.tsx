@@ -68,7 +68,7 @@ export default async function StoreOrdersPage({ searchParams }: { searchParams: 
           {!access.length ? <p className="mt-3 text-slate-600">Purchased access appears after your payment is verified.</p> : <ul className="mt-4 grid gap-4 sm:grid-cols-2">{access.map(item => (
             <li key={item.id} className="rounded-xl border border-slate-200 p-5">
               <h3 className="font-bold">{item.name}</h3>
-              <p className="mt-2 text-sm text-emerald-800">Active access</p>
+              <p className="mt-2 text-sm text-emerald-800">{item.entitlement_type === 'license' ? 'License purchase recorded. Contact the licensing team to confirm delivery.' : 'Active access'}</p>
               {hvacPurchasedCourseHref(item.product_id) && <a className="mt-3 mr-3 inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-bold text-white" href={hvacPurchasedCourseHref(item.product_id)!}>Open course</a>}
               {workbookAccessHref(item.product_id) && <a className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-bold text-white" href={workbookAccessHref(item.product_id)!}>Open workbook</a>}
               <Link className="mt-3 inline-flex min-h-11 items-center font-bold underline" href={`/contact?topic=purchase-access&product=${encodeURIComponent(item.product_id ?? item.id)}`}>Get access support</Link>

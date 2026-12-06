@@ -16,12 +16,13 @@ import {
 } from 'lucide-react';
 import { useStoreCart } from '@/hooks/useStoreCart';
 import { storeSignInHref } from '@/lib/store/sign-in-return.mjs';
+import { HVAC_STORE_BUNDLE } from '@/lib/store/hvac-course-product';
+import { readCartShippingAddress } from '@/lib/store/shipping-address';
 import { addToCart } from '@/lib/store/cart';
 import type { StoreProduct } from '@/lib/store/products';
 import {
   isIndividualAppCartProduct,
   parseIndividualAppCartProduct,
-  resolveCartAddParam,
 } from '@/lib/store/resolve-cart-add';
 
 interface Props {
@@ -35,13 +36,20 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const { cart, removeItem, setQuantity, refresh } = useStoreCart();
   const [checkingOut, setCheckingOut] = useState(false);
   const [message, setMessage] = useState<string | null>(checkoutError ?? null);
+  const [productPath, setProductPath] = useState<string | null>(null);
+  const [needsAddress, setNeedsAddress] = useState(false);
+  const [address, setAddress] = useState({ address: '', city: '', state: '', zip_code: '' });
+  const showShipping = needsAddress || cart.items.some(item => item.product.digital === false);
+  const addedParam = useRef<string | null>(null);
   const checkoutAttempt = useRef<{ cart: string; id: string } | null>(null);
 
   useEffect(() => {
-    if (!addParam) return;
-    const product = catalogProduct ?? resolveCartAddParam(addParam);
+    if (!addParam) { addedParam.current = null; return; }
+    if (addedParam.current === addParam) return;
+    addedParam.current = addParam;
+    const product = catalogProduct;
     if (!product) {
-      setMessage('That product could not be added.');
+      setMessage('This item is unavailable for cart checkout. Visit its store page to review the purchase options.');
       return;
     }
     addToCart(product, 1);
@@ -54,6 +62,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
     const redirectToLogin = () => {
       window.location.href = storeSignInHref('/store/cart');
     };
+    setProductPath(null);
     setCheckingOut(true);
     setMessage(null);
     try {
@@ -79,15 +88,19 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
         return;
       }
 
-      const cartSignature = JSON.stringify(cart.items.map(({ product, quantity }) =>
-        [product.slug, quantity]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+      const enteredAddress = showShipping && Object.values(address).some(value => value.trim() !== '');
+      const shippingAddress = enteredAddress ? readCartShippingAddress(address) : null;
+      if ((enteredAddress || needsAddress) && !shippingAddress) throw new Error('Enter a complete shipping address to continue.');
+      const items = cart.items.map(({ product, quantity }) => ({ slug: product.slug, quantity }));
+      const cartSignature = JSON.stringify({ items: [...items].sort((a, b) => a.slug.localeCompare(b.slug)), shippingAddress });
       if (checkoutAttempt.current?.cart !== cartSignature)
         checkoutAttempt.current = { cart: cartSignature, id: crypto.randomUUID() };
       const response = await fetch('/api/store/cart-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          items: cart.items.map((item) => ({ slug: item.product.slug, quantity: item.quantity })),
+          items,
+          ...(shippingAddress ? { shippingAddress } : {}),
           checkoutAttemptId: checkoutAttempt.current.id,
         }),
       });
@@ -96,6 +109,8 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
         return;
       }
       const data = await response.json();
+      if (typeof data.productUrl === 'string' && /^\/(store\/|contact\?)/.test(data.productUrl)) setProductPath(data.productUrl);
+      if (data.needsShippingAddress) setNeedsAddress(true);
       if (!response.ok || !data.checkoutUrl)
         throw new Error(data.error || 'Could not start secure checkout');
       window.location.href = data.checkoutUrl;
@@ -126,6 +141,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
       {message && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           {message}
+          {productPath && <Link href={productPath} className="ml-2 font-bold underline">View purchase options</Link>}
         </div>
       )}
 
@@ -183,6 +199,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
                       <span className="w-8 text-center font-bold">{item.quantity}</span>
                       <button
                         onClick={() => setQuantity(item.product.id, item.quantity + 1)}
+                        disabled={item.quantity >= ((isIndividualAppCartProduct(item.product.id) || item.product.id === HVAC_STORE_BUNDLE.id) ? 1 : 10)}
                         aria-label="Increase quantity"
                         className="rounded-lg border p-2"
                       >
@@ -216,6 +233,20 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
               <span>Store subtotal</span>
               <span className="font-black text-slate-950">${cart.total.toFixed(2)}</span>
             </div>
+            {showShipping && <fieldset className="mt-4 grid gap-3">
+              <legend className="font-bold">Shipping address</legend>
+              <p className="text-sm text-slate-600">Enter the delivery address, or leave all fields blank to use the address on your profile.</p>
+              {([
+                ['address', 'Street address', 'street-address'],
+                ['city', 'City', 'address-level2'],
+                ['state', 'State or region', 'address-level1'],
+                ['zip_code', 'Postal code', 'postal-code'],
+              ] as const).map(([key, label, autoComplete]) => <label key={key} className="grid gap-1 text-sm">
+                {label}<input value={address[key]} autoComplete={autoComplete}
+                  onChange={event => setAddress({ ...address, [key]: event.target.value })}
+                  className="rounded border border-slate-300 px-3 py-2" />
+              </label>)}
+            </fieldset>}
             <p className="mt-3 text-xs leading-5 text-slate-500">
               The server revalidates every item and price before creating QuickBooks Checkout. Shipping
               details are requested for physical products.

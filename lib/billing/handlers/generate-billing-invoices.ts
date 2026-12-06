@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
       const amountCents = capped ? Math.min(schedule.amount_cents, tuitionBalance) : schedule.amount_cents;
       await provider.createManualInvoice({
         idempotencyKey: `schedule:${schedule.id}:${schedule.next_invoice_date}`,
+        billingScheduleId: schedule.id,
         customer: {
           externalKey: schedule.customer_external_key,
           displayName: schedule.customer_name,

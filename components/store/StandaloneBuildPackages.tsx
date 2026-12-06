@@ -89,19 +89,27 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
         ) : null}
 
         <div className="mx-auto mt-7 grid max-w-2xl gap-3 sm:grid-cols-2">
-          <input
-            value={buyerName}
-            onChange={(event) => setBuyerName(event.target.value)}
-            placeholder="Your name or business name"
-            className="rounded-xl border border-slate-300 px-4 py-3"
-          />
-          <input
-            type="email"
-            value={buyerEmail}
-            onChange={(event) => setBuyerEmail(event.target.value)}
-            placeholder="Email for invoice"
-            className="rounded-xl border border-slate-300 px-4 py-3"
-          />
+          <label className="grid gap-1 text-sm font-semibold">
+            Your name or business name
+            <input
+              autoComplete="billing name"
+              required
+              value={buyerName}
+              onChange={(event) => setBuyerName(event.target.value)}
+              className="rounded-xl border border-slate-300 px-4 py-3 text-base"
+            />
+          </label>
+          <label className="grid gap-1 text-sm font-semibold">
+            Email for invoice
+            <input
+              type="email"
+              autoComplete="billing email"
+              required
+              value={buyerEmail}
+              onChange={(event) => setBuyerEmail(event.target.value)}
+              className="rounded-xl border border-slate-300 px-4 py-3 text-base"
+            />
+          </label>
         </div>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
@@ -166,6 +174,7 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
                     type="button"
                     disabled={loading !== null}
                     onClick={() => checkout(item.id, 'deposit')}
+                    aria-label={`Pay ${formatImplementationPrice(item.depositCents)} deposit for ${item.name}`}
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-red-700 px-5 py-3 font-black text-white hover:bg-brand-red-800 disabled:cursor-wait disabled:opacity-60"
                   >
                     {loading === depositKey ? (
@@ -179,6 +188,7 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
                     type="button"
                     disabled={loading !== null}
                     onClick={() => checkout(item.id, 'full')}
+                    aria-label={`Pay in full for ${item.name}`}
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-white px-5 py-3 font-black text-slate-950 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
                   >
                     {loading === fullKey ? (

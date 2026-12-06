@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { quickBooksPaymentHref } from '@/lib/store/customer-billing';
 import { getImplementationPackage } from '@/lib/store/implementation-packages';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
@@ -11,7 +12,7 @@ type PaymentChoice = 'deposit' | 'full';
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const packageId = typeof body.packageId === 'string' ? body.packageId : '';
+  const packageId = typeof body?.packageId === 'string' ? body.packageId : '';
   const paymentChoice: PaymentChoice = body.paymentChoice === 'full' ? 'full' : 'deposit';
   const selectedPackage = getImplementationPackage(packageId);
   if (!selectedPackage) {
@@ -81,6 +82,8 @@ export async function POST(request: NextRequest) {
           installment_amount_cents:
             paymentChoice === 'deposit' ? selectedPackage.installmentCents : 0,
           installments_paid: 0,
+          customer_name: buyerName,
+          customer_email: buyerEmail,
           metadata: { source: 'elevate_store', delivery_window: selectedPackage.deliveryWindow },
           checkout_attempt_id: checkoutAttemptId,
         })
@@ -132,7 +135,8 @@ export async function POST(request: NextRequest) {
         },
       },
     });
-    if (!invoice.paymentUrl)
+    const checkoutUrl = quickBooksPaymentHref(invoice.paymentUrl);
+    if (!checkoutUrl)
       throw new Error('QuickBooks created the invoice but online payment links are not enabled.');
     const { error: sessionLinkError } = await db
       .from('implementation_orders')
@@ -155,32 +159,8 @@ export async function POST(request: NextRequest) {
         },
       );
     }
-    if (paymentChoice === 'deposit') {
-      const next = new Date();
-      next.setUTCMonth(next.getUTCMonth() + 1);
-      const schedule = await db.from('billing_schedules').upsert(
-        {
-          customer_external_key: `implementation:${buyerEmail}`,
-          customer_name: buyerName,
-          customer_email: buyerEmail,
-          canonical_product_key: `implementation-balance-${pendingOrder.id}`,
-          product_name: `${selectedPackage.name} installment`,
-          provider: 'quickbooks',
-          amount_cents: selectedPackage.installmentCents,
-          cadence: 'monthly',
-          next_invoice_date: next.toISOString().slice(0, 10),
-          remaining_invoices: selectedPackage.installmentCount,
-          status: 'active',
-        },
-        { onConflict: 'provider,customer_external_key,canonical_product_key' },
-      );
-      if (schedule.error) {
-        logger.error('[implementation/checkout] installment schedule failed', { error: schedule.error.message });
-        throw new Error('Invoice created but installment schedule failed');
-      }
-    }
     return NextResponse.json({
-      checkoutUrl: invoice.paymentUrl,
+      checkoutUrl,
       invoiceId: invoice.providerInvoiceId,
     });
   } catch (error) {

@@ -90,10 +90,10 @@ export default function StarterLicensePage() {
                   Start Free Trial
                 </Link>
                 <Link
-                  href="/store/licenses/checkout/starter-license"
+                  href="/contact?topic=platform-licensing&product=starter-license"
                   className="block w-full text-center bg-blue-600 text-white py-4 rounded-lg font-bold text-lg hover:bg-blue-700 transition-colors"
                 >
-                  Purchase Now
+                  Request license delivery
                 </Link>
               </div>
             </div>
@@ -296,10 +296,10 @@ export default function StarterLicensePage() {
               Start Free Trial
             </Link>
             <Link
-              href="/store/licenses/checkout/starter-license"
+              href="/contact?topic=platform-licensing&product=starter-license"
               className="inline-flex items-center justify-center gap-2 bg-white text-blue-900 px-8 py-4 rounded-lg font-bold text-lg hover:bg-blue-50 transition-colors"
             >
-              Purchase Now - ${LICENSE_DATA.price}
+              Request license delivery - ${LICENSE_DATA.price}
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>

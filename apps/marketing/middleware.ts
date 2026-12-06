@@ -139,8 +139,8 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
   // These handlers are called by Store's trial form and PARIS advisor. A
   // cross-origin POST redirect loses the same-origin response/cookie boundary.
   const storeExperienceEndpoints = ['/api/trial/start-managed', '/api/ai-chat', '/api/voice/natural'];
-  // The cart uses this authenticated billing endpoint for individual apps.
-  if (commerceCallbacks.includes(pathname) || storeExperienceEndpoints.includes(pathname) || pathname === '/api/apps/upgrade' || isStoreRuntimeAllowed(pathname)) return NextResponse.next();
+  const appCheckoutEndpoints = ['/api/apps/upgrade', '/api/apps/course-builder/checkout'];
+  if (commerceCallbacks.includes(pathname) || storeExperienceEndpoints.includes(pathname) || appCheckoutEndpoints.includes(pathname) || isStoreRuntimeAllowed(pathname)) return NextResponse.next();
   return NextResponse.redirect(new URL(`https://www.elevateforhumanity.org${pathname}${req.nextUrl.search}`), 307);
 }
 

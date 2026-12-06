@@ -1,3 +1,4 @@
+import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { getHvacAccessMode } from '@/lib/lms/hvac-access-mode';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -184,6 +185,7 @@ export default async function LessonPage({
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
   // Resolve a signed administrator preview before enforcing learner login. Deployment checkpoint: preview handoff fix.
@@ -191,6 +193,7 @@ export default async function LessonPage({
   // issuing admin/staff actor, so forcing them through learner authentication
   // defeats the preview flow and causes the redirect loop.
   const preview = await resolveCoursePreview(courseId);
+  if (!preview.active) throwIfAuthVerificationUnavailable(authError);
   if (!user && !preview.active)
     redirect(
       `/login?redirect=${encodeURIComponent(`/lms/courses/${courseId}/lessons/${lessonId}`)}`,

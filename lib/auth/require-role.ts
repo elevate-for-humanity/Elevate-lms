@@ -1,3 +1,4 @@
+import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
@@ -121,8 +122,10 @@ export async function requireRole(
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
+  throwIfAuthVerificationUnavailable(authError);
   if (!user) {
     const currentPath = await resolveCurrentPath();
     if (currentPath) redirect(`/login?redirect=${encodeURIComponent(currentPath)}`);

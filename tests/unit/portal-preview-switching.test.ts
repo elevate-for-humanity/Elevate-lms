@@ -138,6 +138,7 @@ describe('switching signed portal previews', () => {
   it.each(['GET', 'DELETE'])(
     'ending by %s clears both user and shop preview identities',
     async (method) => {
+      state.actor = null;
       const response = method === 'GET' ? await GET(request('end=1')) : await DELETE();
       for (const name of [
         userCookie,

@@ -5,42 +5,17 @@ vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubTokenCandidates: async
 
 function mockDb(responses: Record<string, unknown>) {
   const from = (table: string) => {
+    const result = responses[table] ?? { data: [], error: null, count: 0 };
     const chain = {
       select: () => chain,
+      isDistinct: () => chain,
       eq: () => chain,
       in: () => chain,
       order: () => chain,
       limit: () => chain,
-      then: undefined as unknown,
+      then: (resolve: (value: unknown) => void) => resolve(result),
     };
-    const result = responses[table] ?? { data: [], error: null, count: 0 };
-    return {
-      select: (_cols: string, opts?: { count?: string; head?: boolean }) => {
-        if (opts?.head) {
-          return {
-            eq: () =>
-              Promise.resolve({ count: (result as { count?: number }).count ?? 0, error: null }),
-            in: () =>
-              Promise.resolve({ count: (result as { count?: number }).count ?? 0, error: null }),
-          };
-        }
-        return {
-          eq: () => ({
-            order: () => ({
-              limit: () => Promise.resolve(result),
-            }),
-          }),
-          in: () => ({
-            order: () => ({
-              limit: () => Promise.resolve(result),
-            }),
-          }),
-          order: () => ({
-            limit: () => Promise.resolve(result),
-          }),
-        };
-      },
-    };
+    return chain;
   };
   return { from } as never;
 }
@@ -85,11 +60,12 @@ it('scopes tenant admins, root actors and super admins from verified authority o
 });
 
 it('counts parent agents with scoped active tasks, never cached status or duplicated task totals', async () => {
-  const base = { user_id: 'actor-a', tenant_id: 'tenant-a', status: 'running' };
+  const base = { user_id: 'actor-a', tenant_id: 'tenant-a', status: 'running', tool_name: null as string | null };
   const tasks = [
     { ...base, agent_id: 'shared' },
     { ...base, agent_id: 'shared', status: 'planning' },
     { ...base, agent_id: 'other', tenant_id: 'tenant-b' },
+    { ...base, agent_id: 'retired-only', tool_name: 'openhands.execute' },
     { ...base, agent_id: 'historical', status: 'failed' },
     { ...base, agent_id: 'own-root', tenant_id: null },
     { ...base, agent_id: 'another-root', tenant_id: null, user_id: 'actor-b' },
@@ -103,6 +79,11 @@ it('counts parent agents with scoped active tasks, never cached status or duplic
         expect(options).toEqual({ count: 'exact', head });
         const filters: ((row: (typeof tasks)[number]) => boolean)[] = [];
         const chain = {
+          isDistinct(path: string, tool: string) {
+            expect([path, tool]).toEqual(['active_tasks.tool_name', 'openhands.execute']);
+            filters.push(task => task.tool_name !== tool);
+            return chain;
+          },
           in(path: string, statuses: string[]) {
             expect(path).toBe('active_tasks.status');
             filters.push(task => statuses.includes(task.status));
@@ -141,7 +122,7 @@ it('counts parent agents with scoped active tasks, never cached status or duplic
 });
 
 it('reports unavailable activity rather than a fabricated zero', async () => {
-  const db = { from: () => ({ select: () => ({ in: () => Promise.resolve({ count: null, error: { code: 'PGRST200' } }) }) }) } as never;
+  const db = { from: () => ({ select: () => ({ isDistinct() { return this; }, in: () => Promise.resolve({ count: null, error: { code: 'PGRST200' } }) }) }) } as never;
   await expect(countActiveStudioAgents(db, { kind: 'global' })).rejects.toThrow('STUDIO_AGENT_ACTIVITY_UNVERIFIED');
 });
 
@@ -152,9 +133,29 @@ it('does not report incomplete or denied activity as idle', async () => {
     { data: [{ id: null }], count: 1, error: null },
     { data: [], count: null, error: { code: 'PGRST200' } },
   ]) {
-    const db = { from: () => ({ select: () => ({ in: () => ({ limit: () => Promise.resolve(result) }) }) }) } as never;
+    const db = { from: () => ({ select: () => ({ isDistinct() { return this; }, in: () => ({ limit: () => Promise.resolve(result) }) }) }) } as never;
     expect(await loadActiveStudioAgentIds(db, { kind: 'global' })).toBeNull();
   }
-  const none = { from: () => ({ select: () => ({ in: () => ({ limit: () => Promise.resolve({ data: [], count: 0, error: null }) }) }) }) } as never;
+  const none = { from: () => ({ select: () => ({ isDistinct() { return this; }, in: () => ({ limit: () => Promise.resolve({ data: [], count: 0, error: null }) }) }) }) } as never;
   expect(await loadActiveStudioAgentIds(none, { kind: 'global' })).toEqual(new Set());
+});
+
+it('keeps retired provider work out of operational counts and latest build while preserving untyped tasks', async () => {
+  const { createClient } = await import('@supabase/supabase-js');
+  const requests: URL[] = [];
+  const db = createClient('https://fixture.invalid', 'fixture-key', {
+    auth: { persistSession: false },
+    global: { fetch: async (input, init) => {
+      requests.push(new URL(String(input)));
+      return init?.method === 'HEAD'
+        ? new Response(null, { headers: { 'Content-Range': '*/0' } })
+        : Response.json([], { headers: { 'Content-Range': '*/0' } });
+    } },
+  });
+  await buildCommandCenterSnapshot(db, { activityScope: { kind: 'global' } });
+  const tasks = requests.filter(url => url.pathname.endsWith('/ai_tasks'));
+  expect(tasks).toHaveLength(4);
+  for (const url of tasks) expect(url.searchParams.get('tool_name')).toBe('isdistinct.openhands.execute');
+  const agents = requests.find(url => url.pathname.endsWith('/ai_agents'));
+  expect(agents?.searchParams.get('active_tasks.tool_name')).toBe('isdistinct.openhands.execute');
 });

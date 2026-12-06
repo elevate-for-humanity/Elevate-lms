@@ -1,3 +1,5 @@
+export const RETIRED_OPENHANDS_TOOL = 'openhands.execute';
+
 export type AiAgentStatus = 'idle' | 'busy' | 'offline' | 'error';
 
 export type AiTaskStatus =

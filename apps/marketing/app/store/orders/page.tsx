@@ -10,7 +10,7 @@ export const metadata = { title: 'My Purchases | Elevate Store', robots: { index
 const currency = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 const statusLabels: Record<string, string> = {
   paid: 'Payment received', pending: 'Awaiting payment confirmation', failed: 'Checkout needs attention',
-  refunded: 'Refunded', cancelled: 'Cancelled', canceled: 'Cancelled',
+  shipped: 'Shipped', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled', canceled: 'Cancelled',
 };
 
 export default async function StoreOrdersPage({ searchParams }: { searchParams: Promise<{ order_id?: string }> }) {

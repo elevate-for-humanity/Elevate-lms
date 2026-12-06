@@ -13,6 +13,16 @@ const body = { name: 'Client Example', email: 'client@example.test', phone: '317
 const submit = (data: typeof body & { subject?: string } = body) => POST(new Request('https://www.example.test/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }));
 beforeEach(() => { state.insert.mockReset().mockResolvedValue({ error: null }); state.send.mockReset().mockResolvedValue({ success: true }); });
 
+it('retains the license selection in CRM and routes scope requests to the licensing contact', async () => {
+  const result = await submit({ ...body, role: 'organization', subject: 'platform-licensing', interest: 'pro-license', message: 'Please confirm the deployment and license terms.' });
+  expect(result.status).toBe(200);
+  expect(state.insert).toHaveBeenCalledWith(expect.objectContaining({
+    program_interest: 'pro-license',
+    tags: expect.arrayContaining(['pro-license', 'contact-topic:platform-licensing']),
+  }));
+  expect(state.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'info@elevateforhumanity.org', html: expect.stringContaining('pro-license') }));
+});
+
 it('keeps the client request, phone and source in CRM without marketing subscription or enrollment', async () => {
   const result = await submit();
   expect(await result.json()).toEqual({ ok: true, dbSaved: true, emailAccepted: true });

@@ -44,7 +44,9 @@ test('payment is required before scheduling or delivery and individual receipts 
   assert.equal((await count()).n, 0);
   await db.query("update billing_invoices set status='paid' where id=$1", [initial.id]);
   await settle(initial.id);
+  await db.query("update billing_invoices set paid_at=paid_at + interval '1 day' where id=$1", [initial.id]);
   await settle(initial.id);
+  assert.equal((await one("select (paid_at at time zone 'UTC')::date::text as day from implementation_payment_receipts where billing_invoice_id=$1",[initial.id])).day, '2027-01-31');
   const schedule = await one(`select id,collection_mode,collection_provider,remaining_invoices,next_invoice_date::text from billing_schedules
     where canonical_product_key=$1`, ['implementation-balance-' + purchase.id]);
   assert.deepEqual({ ...schedule, id: undefined }, { id: undefined, collection_mode: 'manual_invoice', collection_provider: 'none', remaining_invoices: 6, next_invoice_date: '2027-02-28' });

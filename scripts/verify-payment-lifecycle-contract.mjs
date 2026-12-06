@@ -140,16 +140,52 @@ requireText(
   'createQuickBooksBillingProvider(admin).createManualInvoice({',
   'Platform checkout must create the canonical QuickBooks invoice',
 );
-requireText(
-  platformCheckout,
-  ".from('billing_schedules').upsert(",
-  'Platform checkout must persist the recurring billing schedule',
-);
-requireText(
-  platformCheckout,
-  "provider: 'quickbooks'",
-  'Platform checkout must identify QuickBooks as the billing provider',
-);
+// A QuickBooks Pay Now link is an offer to pay. Every subscription route must
+// issue an invoice, and only a verified paid worker may create a renewal.
+const subscriptionCheckouts = [
+  [platformCheckout, 'platform_subscription'],
+  ['apps/marketing/app/api/apps/upgrade/route.ts', 'individual_app_subscription'],
+  ['apps/marketing/app/api/apps/course-builder/checkout/route.ts', 'course_builder_subscription'],
+  ['apps/marketing/app/api/host-shop/subscription/checkout/route.ts', 'host_shop_subscription'],
+];
+const workerPath = 'lib/billing/handlers/process-billing-fulfillment.ts';
+const renewalMigration = 'supabase/migrations/20261206055151_schedule_paid_store_subscription.sql';
+for (const [path, type] of subscriptionCheckouts) {
+  requireText(path, `type: '${type}'`, `${type} checkout must record its delivery type on the invoice`);
+  const checkout = read(path);
+  if (!/createQuickBooksBillingProvider\(\w+\)\.createManualInvoice\(/.test(checkout))
+    failures.push(`${type} must issue its canonical QuickBooks invoice`);
+  if (/\.from\(\s*['"]billing_schedules['"]\s*\)\s*\.\s*(insert|upsert|update|delete)\s*\(|\.rpc\(\s*['"]schedule_paid_store_subscription['"]/.test(checkout))
+    failures.push(`${type} initiated a billing schedule before payment`);
+  requireText(workerPath, `'${type}'`, `${type} must be dispatched by the paid worker`);
+}
+const verifiedSteps = [
+  "invoice.data?.status !== 'paid'",
+  'await fulfillPaidBillingInvoice(db,',
+  "await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id })",
+  'if (schedule.error || !schedule.data) throw',
+  ".update({ status: 'completed'",
+];
+const worker = read(workerPath);
+let previousStep = -1;
+for (const step of verifiedSteps) {
+  const index = worker.indexOf(step, previousStep + 1);
+  if (index < 0) {
+    failures.push('Subscription renewal must complete after verified paid delivery and before acknowledging the job');
+    break;
+  }
+  previousStep = index;
+}
+for (const constraint of [
+  "invoice.provider IS DISTINCT FROM 'quickbooks'", "invoice.status IS DISTINCT FROM 'paid'",
+  'invoice.paid_at IS NULL', "nullif(invoice.provider_invoice_id,'') IS NULL",
+  'invoice.customer_external_key IS DISTINCT FROM buyer_key',
+  "terms->>'amount_cents' IS DISTINCT FROM invoice.total_cents::text",
+  "IF invoice.billing_schedule_id IS NOT NULL OR invoice.idempotency_key LIKE 'schedule:%' THEN",
+  "schedule.status <> 'active'", "'active','manual_invoice','none'",
+  'REVOKE ALL ON FUNCTION public.schedule_paid_store_subscription(uuid) FROM PUBLIC,anon,authenticated',
+  'GRANT EXECUTE ON FUNCTION public.schedule_paid_store_subscription(uuid) TO service_role',
+]) requireText(renewalMigration, constraint, `Missing paid renewal database invariant: ${constraint}`);
 requireText(
   platformCheckout,
   'addon.hiddenFromMarketplace',

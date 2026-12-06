@@ -10,6 +10,7 @@ concurrency:
 jobs:
   database:
     if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -19,12 +20,14 @@ jobs:
       - run: node --test scripts/gcp/configure-quickbooks-production.test.mjs
       - name: Bind verified application in canonical Supabase storage
         env:
+          QB_WEBHOOK_VERIFIER_TOKEN: ${{ secrets.QB_WEBHOOK_VERIFIER_TOKEN }}
           QB_CLIENT_ID: ${{ secrets.QB_CLIENT_ID }}
           QB_CLIENT_SECRET: ${{ secrets.QB_CLIENT_SECRET }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/gcp/configure-quickbooks-production.mjs
   google:
     needs: database
+    environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -40,6 +43,7 @@ jobs:
         with: {skip_install: true}
       - name: Align stored and serving web application credentials
         env:
+          QB_WEBHOOK_VERIFIER_TOKEN: ${{ secrets.QB_WEBHOOK_VERIFIER_TOKEN }}
           QB_CLIENT_ID: ${{ secrets.QB_CLIENT_ID }}
           QB_CLIENT_SECRET: ${{ secrets.QB_CLIENT_SECRET }}
         run: node scripts/gcp/configure-quickbooks-production.mjs --google

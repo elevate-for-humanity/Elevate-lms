@@ -32,7 +32,7 @@ begin
     raise exception 'Implementation invoice differs from the order';
   end if;
   if exists (select 1 from public.implementation_payment_receipts r where r.billing_invoice_id = invoice.id and
-             r.order_id = purchase.id and r.amount_cents = invoice.total_cents and r.paid_at = invoice.paid_at) then
+             r.order_id = purchase.id and r.amount_cents = invoice.total_cents) then
     return purchase.id;
   end if;
   new_paid := purchase.amount_paid_cents + invoice.total_cents;

@@ -1,3 +1,17 @@
+-- A provider invoice may fail before it is issued. Keep every existing status
+-- accepted by this deployment's constraint while allowing the checkout retry state.
+DO $$
+DECLARE existing_rule text;
+BEGIN
+  SELECT pg_get_expr(conbin,conrelid) INTO existing_rule FROM pg_catalog.pg_constraint
+    WHERE conrelid = 'public.store_orders'::regclass AND conname = 'store_orders_status_check' AND contype = 'c';
+  IF existing_rule IS NOT NULL THEN
+    ALTER TABLE public.store_orders DROP CONSTRAINT store_orders_status_check;
+    EXECUTE format('ALTER TABLE public.store_orders ADD CONSTRAINT store_orders_status_check CHECK ((%s) OR status = %L)', existing_rule,'failed');
+  END IF;
+END;
+$$;
+
 -- QuickBooks cart fulfillment changes the order, access, inventory and saved cart together.
 -- The service worker owns fulfillment. The function uses its existing table permissions.
 CREATE OR REPLACE FUNCTION public.complete_paid_store_order(
@@ -18,6 +32,7 @@ DECLARE
 BEGIN
   SELECT * INTO paid_invoice FROM public.billing_invoices WHERE id = p_billing_invoice_id FOR SHARE;
   IF NOT FOUND OR paid_invoice.provider IS DISTINCT FROM 'quickbooks'
+     OR upper(paid_invoice.currency) IS DISTINCT FROM 'USD'
      OR paid_invoice.status IS DISTINCT FROM 'paid' OR paid_invoice.paid_at IS NULL
      OR nullif(paid_invoice.provider_invoice_id, '') IS NULL
      OR paid_invoice.fulfillment_type IS DISTINCT FROM 'store_order'
@@ -35,7 +50,7 @@ BEGIN
     RAISE EXCEPTION 'Payment does not match this store order';
   END IF;
 
-  IF target_order.status = 'paid' AND target_order.provider_invoice_id = paid_invoice.provider_invoice_id THEN
+  IF target_order.status IN ('paid','shipped','delivered') AND target_order.provider_invoice_id = paid_invoice.provider_invoice_id THEN
     RETURN p_order_id;
   END IF;
   -- A provider callback can confirm payment after checkout timed out writing its response.
@@ -50,7 +65,7 @@ BEGIN
   -- Consistent product lock order also covers distinct paid orders sharing stock.
   FOR item IN
     SELECT * FROM jsonb_to_recordset(target_order.items) AS line (
-      product_id uuid, quantity integer, unit_price_cents integer, name text, type text,
+      product_id uuid, slug text, quantity integer, unit_price_cents integer, name text, type text,
       requires_shipping boolean, track_inventory boolean, cart_item_id uuid, cart_item_updated_at timestamptz
     ) ORDER BY product_id
   LOOP
@@ -83,6 +98,20 @@ BEGIN
           billing_provider = excluded.billing_provider, provider_payment_id = excluded.provider_payment_id, updated_at = now()
       WHERE existing.revoked_at IS NULL AND existing.status IS DISTINCT FROM 'revoked';
       IF NOT FOUND THEN RAISE EXCEPTION 'Revoked store access requires staff review'; END IF;
+    END IF;
+
+    -- The published HVAC course and its workbook belong to the same paid order.
+    -- Run enrollment in this transaction so a later stock/receipt failure grants nothing.
+    IF item.product_id = 'b42450f3-c557-5d6e-98c9-921fba2afbec'::uuid THEN
+      IF item.slug IS DISTINCT FROM 'hvac-epa608-guided-practice-workbook' OR item.quantity <> 1
+         OR item.unit_price_cents <> 18200 OR physical THEN RAISE EXCEPTION 'Invalid HVAC bundle snapshot'; END IF;
+      INSERT INTO public.course_enrollments (student_id,course_id,status)
+        VALUES(target_order.user_id,'d48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid,'active')
+        ON CONFLICT (student_id,course_id) DO NOTHING;
+      PERFORM 1 FROM public.course_enrollments WHERE student_id = target_order.user_id
+        AND course_id = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid AND revoked_at IS NULL
+        AND status IN ('active','enrolled','in_progress','confirmed','completed') FOR SHARE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Existing HVAC enrollment requires staff review'; END IF;
     END IF;
 
     -- A browser-only order, or an item edited after checkout, has no matching saved-cart revision.

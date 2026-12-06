@@ -19,19 +19,8 @@ const settle = () => db.query<{ result: string }>('select public.complete_paid_s
 const first = async <T = Record<string, unknown>>(sql: string) => (await db.query<T>(sql)).rows[0];
 
 beforeAll(async () => {
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role;
-    create table billing_invoices(id uuid primary key, provider text, provider_invoice_id text, status text, paid_at timestamptz,
-      total_cents bigint, fulfillment_type text, fulfillment_payload jsonb);
-    create table store_orders(id uuid primary key, user_id uuid, status text, total_cents integer, items jsonb,
-      billing_provider text, provider_invoice_id text, shipping_address jsonb, notes text, updated_at timestamptz);
-    create table cart_items(id uuid primary key, user_id uuid, product_id uuid, quantity integer, updated_at timestamptz);
-    create table products(id uuid primary key, slug text, type text, category text, requires_shipping boolean, inventory_quantity integer);
-    create table user_entitlements(id uuid primary key default gen_random_uuid(),user_id uuid,product_id uuid,name text,description text,status text,
-      entitlement_type text,granted_at timestamptz,billing_provider text,provider_payment_id text,updated_at timestamptz,revoked_at timestamptz);
-    create unique index entitlements_user_product on user_entitlements(user_id,product_id) where product_id is not null;
-    insert into products values ('${kit}','hvac-toolkit','physical','shop',false,4), ('${book}','other','digital','shop',false,null);
-    grant select,insert,update,delete on all tables in schema public to service_role;`);
+  await db.exec(readFileSync('tests/fixtures/store-order-schema.sql','utf8'));
+  await db.exec(`insert into products values ('${kit}','hvac-toolkit','physical','shop',false,4), ('${book}','other','digital','shop',false,null);`);
   await db.exec(readFileSync('supabase/migrations/20261206054805_complete_paid_store_order.sql', 'utf8'));
 });
 afterAll(async () => { await db.close(); });
@@ -106,4 +95,19 @@ it('rejects a mismatched line total, missing shipping or a revoked entitlement w
   await db.query("insert into user_entitlements(user_id,product_id,revoked_at) values($1,$2,now())",[buyer,book]);
   await expect(settle()).rejects.toThrow('Revoked');
   expect(await first('select status from store_orders')).toEqual({status:'pending'});
+});
+
+it('preserves allowed shipping states and accepts failed checkout recovery only for a verified USD receipt', async () => {
+  await db.exec("update store_orders set status='failed'; update billing_invoices set currency='CAD'");
+  await expect(settle()).rejects.toThrow('Confirmed store payment');
+  expect(await first('select status from store_orders')).toEqual({status:'failed'});
+  await db.exec("update billing_invoices set currency='usd'");
+  await settle();
+  for (const status of ['shipped', 'delivered']) {
+    await db.query('update store_orders set status=$1',[status]);
+    await settle();
+    expect(await first('select status from store_orders')).toEqual({status});
+    expect(await first('select inventory_quantity from products where inventory_quantity is not null')).toEqual({inventory_quantity:2});
+  }
+  await expect(db.exec("update store_orders set status='unrecognized'")).rejects.toThrow();
 });

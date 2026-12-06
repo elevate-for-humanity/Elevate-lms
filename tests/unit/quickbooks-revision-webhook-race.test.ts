@@ -7,13 +7,18 @@ const state = vi.hoisted(() => ({
   providerMarker: '',
   storedMarker: '',
   voided: false,
+  paidAt: null as string | null,
+  changedDuringRead: false,
+  guard: vi.fn(),
   update: vi.fn(),
   queue: vi.fn(),
 }));
 vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: async () => {} }));
 vi.mock('@/lib/integrations/quickbooks-client', () => ({
-  loadQuickBooksConfig: async () => ({}),
-  quickBooksRequest: async () => ({
+  loadQuickBooksConfig: async () => ({ realmId: 'store-realm' }),
+  quickBooksRequest: async (_db: unknown, _config: unknown, path: string) => path === 'payment/8'
+    ? { Payment: { Id: '8', Line: [{ LinkedTxn: [{ TxnId: '799', TxnType: 'Invoice' }] }] } }
+    : ({
     Invoice: {
       Id: '799',
       Balance: 0,
@@ -30,7 +35,14 @@ vi.mock('@/lib/supabase/admin', () => ({
       let updating = false;
       const q: any = {
         select: () => q,
-        eq: () => q,
+        eq: (column: string, value: unknown) => {
+          if (updating) state.guard(column, value);
+          return q;
+        },
+        is: (column: string, value: unknown) => {
+          state.guard(column, value);
+          return q;
+        },
         update: (values: unknown) => {
           updating = true;
           state.update(values);
@@ -39,13 +51,15 @@ vi.mock('@/lib/supabase/admin', () => ({
         maybeSingle: async () => ({
           error: null,
           data: updating
-            ? {
+            ? state.changedDuringRead ? null : {
                 id: 'tracked',
                 fulfillment_type: 'program_enrollment',
                 fulfillment_payload: { required_amount_cents: 60000 },
               }
             : {
                 total_cents: state.total,
+                paid_at: state.paidAt,
+                updated_at: '2026-01-01T00:00:00Z',
                 provider_payload: { CustomerRef: { value: '24' } },
                 fulfillment_payload: { checkout_revision_marker: state.storedMarker },
               },
@@ -66,6 +80,8 @@ afterEach(() => {
   state.providerMarker = '';
   state.storedMarker = '';
   state.voided = false;
+  state.paidAt = null;
+  state.changedDuringRead = false;
 });
 it('also waits for a same-amount coupon or schedule revision before delivering a paid invoice', async () => {
   state.total = 60000;
@@ -85,10 +101,10 @@ it('continues recording provider-confirmed voids without treating the zeroed tot
   );
   expect(state.queue).not.toHaveBeenCalled();
 });
-const request = () => {
+const request = (payload?: unknown) => {
   vi.stubEnv('QB_WEBHOOK_VERIFIER_TOKEN', 'test-verifier');
-  const body = JSON.stringify({
-    eventNotifications: [{ dataChangeEvent: { entities: [{ name: 'Invoice', id: '799' }] } }],
+  const body = JSON.stringify(payload ?? {
+    eventNotifications: [{ realmId: 'store-realm', dataChangeEvent: { entities: [{ name: 'Invoice', id: '799' }] } }],
   });
   return new NextRequest('https://example.test/webhook', {
     method: 'POST',
@@ -110,4 +126,34 @@ it('retries a paid deposit webhook until the old full-tuition ledger has reconci
     'billing_fulfillment_jobs',
     expect.objectContaining({ payload: expect.objectContaining({ required_amount_cents: 60000 }) }),
   );
+});
+
+it('settles a signed payment CloudEvent after reading its linked invoice from the connected company', async () => {
+  state.total = 60000;
+  const response = await POST(request([
+    { type: 'qbo.payment.created.v1', intuitaccountid: 'store-realm', intuitentityid: '8' },
+    { type: 'qbo.invoice.updated.v1', intuitaccountid: 'store-realm', intuitentityid: '799' },
+    { type: 'qbo.invoice.updated.v1', intuitaccountid: 'another-realm', intuitentityid: '250' },
+  ]));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ok: true, processed: 1 });
+  expect(state.queue).toHaveBeenCalledOnce();
+});
+
+it('preserves the first payment time on duplicate deliveries', async () => {
+  state.total = 60000;
+  state.paidAt = '2026-01-05T12:12:00Z';
+  expect((await POST(request())).status).toBe(200);
+  expect(state.update).toHaveBeenCalledWith(expect.objectContaining({ paid_at: state.paidAt }));
+  expect(state.guard).toHaveBeenCalledWith('paid_at', state.paidAt);
+  expect(state.queue).toHaveBeenCalledOnce();
+});
+
+it('retries a concurrent payment or invoice edit before enqueuing the stale result', async () => {
+  state.total = 60000;
+  state.changedDuringRead = true;
+  expect((await POST(request())).status).toBe(500);
+  expect(state.guard).toHaveBeenCalledWith('updated_at', '2026-01-01T00:00:00Z');
+  expect(state.guard).toHaveBeenCalledWith('paid_at', null);
+  expect(state.queue).not.toHaveBeenCalled();
 });

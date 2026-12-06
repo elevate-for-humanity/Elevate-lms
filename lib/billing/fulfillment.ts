@@ -1,5 +1,4 @@
 import { fulfillCleaningPayment } from '@/lib/cleaning/fulfillment';
-import { fulfillHvacCourseBundle } from '@/lib/store/fulfill-hvac-course';
 import 'server-only';
 import { queueApprenticeshipWelcome, queuePaidProgramWelcome } from '@/lib/enrollment/apprenticeship-welcome';
 import { grantPaidEnrollmentAccess } from '@/lib/enrollment/paid-access.mjs';
@@ -480,24 +479,11 @@ export async function fulfillPaidBillingInvoice(
   }
 
   if (job.fulfillment_type === 'store_order') {
-    const { data: order, error: orderError } = await db
-      .from('store_orders')
-      .select('id,user_id,status,total_cents,items')
-      .eq('id', payload.store_order_id)
-      .maybeSingle();
-    if (orderError || !order) throw new Error(orderError?.message || 'Store order was not found.');
-    if (
-      !['pending', 'failed', 'paid'].includes(order.status) ||
-      order.user_id !== payload.user_id ||
-      Number(order.total_cents) !== Number(payload.amount_cents)
-    )
-      throw new Error('Store order payment does not match its pending snapshot.');
-    if (order.status !== 'paid') await fulfillHvacCourseBundle(db, job.billing_invoice_id, order);
     const completed = await db.rpc('complete_paid_store_order', {
       p_billing_invoice_id: job.billing_invoice_id,
-      p_order_id: order.id,
+      p_order_id: payload.store_order_id,
     });
-    if (completed.error || completed.data !== order.id)
+    if (completed.error || !completed.data || completed.data !== payload.store_order_id)
       throw new Error(completed.error?.message || 'Store order completion could not be verified.');
     return;
   }

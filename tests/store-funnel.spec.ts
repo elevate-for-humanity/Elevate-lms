@@ -3,6 +3,21 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 test.use({ baseURL });
 
+async function expectDeployedStore({ request }: { request: APIRequestContext }) {
+  const sha = process.env.EXPECTED_STORE_SHA;
+  if (!sha) return;
+  expect(sha).toMatch(/^[a-f0-9]{40}$/);
+  const response = await request.get('/api/version', { headers: { 'cache-control': 'no-cache' } });
+  try {
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ service: 'store', commitSha: sha });
+  } finally {
+    await response.dispose();
+  }
+}
+test.beforeAll(expectDeployedStore);
+test.afterAll(expectDeployedStore);
+
 async function expectRouteHealthy(request: APIRequestContext, path: string) {
   const response = await request.get(path, { maxRedirects: 5 });
   try {

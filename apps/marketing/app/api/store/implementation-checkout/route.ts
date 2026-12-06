@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { quickBooksPaymentHref } from '@/lib/store/customer-billing';
 import { getImplementationPackage } from '@/lib/store/implementation-packages';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
 
@@ -11,7 +12,13 @@ export const dynamic = 'force-dynamic';
 type PaymentChoice = 'deposit' | 'full';
 
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => ({}));
+  const limited = await applyRateLimit(request, 'payment');
+  if (limited) return limited;
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    return NextResponse.json({ error: 'Invalid checkout request.' }, { status: 400 });
+  if (body.paymentChoice !== undefined && body.paymentChoice !== 'full' && body.paymentChoice !== 'deposit')
+    return NextResponse.json({ error: 'Invalid payment choice.' }, { status: 400 });
   const packageId = typeof body?.packageId === 'string' ? body.packageId : '';
   const paymentChoice: PaymentChoice = body.paymentChoice === 'full' ? 'full' : 'deposit';
   const selectedPackage = getImplementationPackage(packageId);
@@ -22,10 +29,10 @@ export async function POST(request: NextRequest) {
   const buyerEmail =
     typeof body.buyerEmail === 'string' ? body.buyerEmail.trim().toLowerCase() : '';
   const checkoutAttemptId =
-    typeof body.checkoutAttemptId === 'string' && /^[0-9a-f-]{36}$/i.test(body.checkoutAttemptId)
+    typeof body.checkoutAttemptId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.checkoutAttemptId)
       ? body.checkoutAttemptId
       : null;
-  if (!buyerName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail))
+  if (!buyerName || buyerName.length > 160 || buyerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail))
     return NextResponse.json(
       { error: 'Name and a valid invoice email are required.' },
       { status: 400 },
@@ -48,27 +55,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const priorOrder = await db
+  const orderFields = 'id,package_id,payment_choice,customer_email,status';
+  const lookupAttempt = () => db
     .from('implementation_orders')
-    .select('id,package_id,payment_choice,customer_email')
+    .select(orderFields)
     .eq('checkout_attempt_id', checkoutAttemptId)
     .maybeSingle();
+  let priorOrder = await lookupAttempt();
   if (priorOrder.error)
     return NextResponse.json({ error: 'Unable to verify this checkout attempt.' }, { status: 500 });
-  if (
-    priorOrder.data &&
-    (priorOrder.data.package_id !== selectedPackage.id ||
-      priorOrder.data.payment_choice !== paymentChoice ||
-      (priorOrder.data.customer_email && priorOrder.data.customer_email !== buyerEmail))
-  )
-    return NextResponse.json(
-      { error: 'This checkout attempt belongs to a different purchase.' },
-      { status: 409 },
-    );
-  const orderResult = priorOrder.data
-    ? { data: { id: priorOrder.data.id }, error: null }
-    : await db
-        .from('implementation_orders')
+  if (!priorOrder.data) {
+    const inserted = await db.from('implementation_orders')
         .insert({
           package_id: selectedPackage.id,
           package_name: selectedPackage.name,
@@ -87,22 +84,31 @@ export async function POST(request: NextRequest) {
           metadata: { source: 'elevate_store', delivery_window: selectedPackage.deliveryWindow },
           checkout_attempt_id: checkoutAttemptId,
         })
-        .select('id')
-        .single();
-  const { data: pendingOrder, error: pendingOrderError } = orderResult;
-  if (priorOrder.data)
-    await db
-      .from('implementation_orders')
+        .select(orderFields)
+        .maybeSingle();
+    // Two requests can both observe an unused attempt. The winner owns its
+    // buyer and terms; the other request must recheck those before invoicing.
+    if (inserted.error && inserted.error.code !== '23505') {
+      logger.error('[implementation/checkout] pending order insert failed', inserted.error, { packageId, paymentChoice });
+      return NextResponse.json({ error: 'Unable to prepare your order.' }, { status: 500 });
+    }
+    priorOrder = inserted.error ? await lookupAttempt() : inserted;
+    if (priorOrder.error || !priorOrder.data)
+      return NextResponse.json({ error: 'Unable to verify this checkout attempt.' }, { status: 500 });
+  }
+  const pendingOrder = priorOrder.data;
+  if (pendingOrder.package_id !== selectedPackage.id || pendingOrder.payment_choice !== paymentChoice ||
+      pendingOrder.customer_email?.trim().toLowerCase() !== buyerEmail)
+    return NextResponse.json({ error: 'This checkout attempt belongs to a different purchase.' }, { status: 409 });
+
+  if (pendingOrder.status === 'payment_failed') {
+    const reset = await db.from('implementation_orders')
       .update({ status: 'pending', updated_at: new Date().toISOString() })
-      .eq('id', priorOrder.data.id)
-      .eq('status', 'payment_failed');
-  if (pendingOrderError || !pendingOrder?.id) {
-    logger.error(
-      '[implementation/checkout] pending order insert failed',
-      pendingOrderError ?? undefined,
-      { packageId: selectedPackage.id, paymentChoice },
-    );
-    return NextResponse.json({ error: 'Unable to prepare your order.' }, { status: 500 });
+      .eq('id', pendingOrder.id).eq('status', 'payment_failed').select('id').maybeSingle();
+    if (reset.error || !reset.data)
+      return NextResponse.json({ error: 'The order changed. Retry to check its current status.' }, { status: 409 });
+  } else if (pendingOrder.status !== 'pending') {
+    return NextResponse.json({ error: 'This order is already closed for checkout.' }, { status: 409 });
   }
 
   try {

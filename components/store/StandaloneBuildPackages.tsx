@@ -29,8 +29,9 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
     }
 
     try {
-      const checkoutAttemptId = checkoutAttempts.current.get(requestKey) || crypto.randomUUID();
-      checkoutAttempts.current.set(requestKey, checkoutAttemptId);
+      const buyerAttempt = `${requestKey}:${buyerEmail.trim().toLowerCase()}`;
+      const checkoutAttemptId = checkoutAttempts.current.get(buyerAttempt) || crypto.randomUUID();
+      checkoutAttempts.current.set(buyerAttempt, checkoutAttemptId);
       const response = await fetch('/api/store/implementation-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

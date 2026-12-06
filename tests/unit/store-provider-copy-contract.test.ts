@@ -26,7 +26,9 @@ describe('Store billing-provider copy', () => {
       'QuickBooks invoice creation and verified-payment entitlement handling',
     );
     expect(licensingGuide).not.toContain('QuickBooks-invoice checkout');
-    expect(starterTrial).toContain('License purchase creates a QuickBooks invoice');
+    expect(starterTrial).toContain('Elevate confirms delivery and license terms before invoicing');
+    expect(starterTrial).toContain('/contact?topic=platform-licensing&product=${LICENSE.slug}');
+    expect(starterTrial).not.toMatch(/\/store\/cart\?add=|\/api\/store\/cart-checkout/);
     expect(starterTrial).not.toContain('Cancel anytime');
   });
 });

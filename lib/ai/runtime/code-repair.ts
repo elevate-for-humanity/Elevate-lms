@@ -548,7 +548,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     }},
     updated_at:new Date().toISOString(),
    }).eq('id',repair.id).eq('status','blocked')
-    .eq('attempt_count',2).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+    .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
    if(updated.error)throw updated.error;
    if(updated.data)recoveredProviderThisTick=true;
    continue;

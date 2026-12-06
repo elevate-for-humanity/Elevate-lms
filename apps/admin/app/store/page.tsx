@@ -48,7 +48,8 @@ export default async function AdminStorePage() {
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('store_orders').select('id, total_cents, status, created_at, items', { count: 'exact' })
       .order('created_at', { ascending: false }).limit(10),
-    supabase.from('store_orders').select('total_cents', { count: 'exact' }).eq('status', 'paid').limit(500),
+    supabase.from('store_orders').select('total_cents', { count: 'exact' })
+      .in('status', ['paid', 'shipped', 'delivered']).limit(500),
     supabase
       .from('purchases')
       .select('id, amount_cents, status, created_at', { count: 'exact' })

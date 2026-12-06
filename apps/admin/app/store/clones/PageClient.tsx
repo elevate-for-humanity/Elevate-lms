@@ -52,7 +52,6 @@ export default function StoreBuilderPage() {
     },
   });
 
-  const productId = React.useRef<string | null>(null);
   const [publishing, setPublishing] = useState(false);
 
   const updateFeature = (index: number, value: string) => {
@@ -73,14 +72,12 @@ export default function StoreBuilderPage() {
   };
 
   const publishProduct = async () => {
-    productId.current ??= crypto.randomUUID();
     setPublishing(true);
     try {
       const res = await fetch('/api/admin/store/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          id:          productId.current,
           name:        product.title,
           description: product.description,
           features:    product.features,

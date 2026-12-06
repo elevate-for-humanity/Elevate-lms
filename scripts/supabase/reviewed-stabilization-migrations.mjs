@@ -19,6 +19,7 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206054805', name: 'complete_paid_store_order', sha256: 'de82bc51ca7d9f7542f6a9e9575a467c4ad2885ddc0784a10ba692a8d0c451d5' },
   { version: '20261206054849', name: 'save_admin_store_product_tiers', sha256: 'db10d45035c5e1143027167336614f8a2b184e996eb218b796507fd4793b5c05' },
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
+  { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '83fee48ecc0311121e8ea47e58f5948a3bd0068f4610259a99b8aac5ae958439' },
 ]);
 export const reviewedMigrations = Object.freeze([
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -87,7 +88,7 @@ export const storeSchemaQuery = `select jsonb_build_object(
       ('public.settle_paid_implementation_order(uuid)','772a0b3458b720d307f8fb9af8ef24ff6094c09b9be576b7340084e6bf32939e'),
       ('public.complete_paid_store_order(uuid,uuid)','c978c14c92e657e126b83658793eefb0f95c7443f4e24a97926895e1dda2625d'),
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
-      ('public.schedule_paid_store_subscription(uuid)','903af4dba74c8007f79cd21c49e3e33c0d2c122cdba8e2a52db6d9d050e0e6c1')
+      ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac')
     ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature)),
   'receipt_access', exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
     and c.relkind='r' and c.relrowsecurity

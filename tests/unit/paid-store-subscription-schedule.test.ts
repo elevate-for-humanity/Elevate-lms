@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
 const db = new PGlite();
 const migration = readFileSync('supabase/migrations/20261206055151_schedule_paid_store_subscription.sql','utf8');
+const coverageMigration = readFileSync('supabase/migrations/20261206212100_preserve_paid_store_renewal_coverage.sql','utf8');
 type Offer = { type: string; key: string; product: string; terms: Record<string, unknown> };
 const offers: Offer[] = [
   {type:'platform_subscription', key:'organization:org', product:'platform-subscription', terms:{organization_id:'org',tenant_id:'tenant',billing_interval:'annual',plan_id:'professional'}},
@@ -37,6 +38,7 @@ beforeAll(async () => {
       unique(provider,customer_external_key,canonical_product_key));
     grant select,update,insert on all tables in schema public to service_role;`);
   await db.exec(migration);
+  await db.exec(coverageMigration);
 });
 beforeEach(async () => { await db.exec('truncate billing_schedules,billing_invoices,billing_fulfillment_jobs,organization_subscriptions,licenses'); });
 afterAll(async () => { await db.close(); });
@@ -184,6 +186,7 @@ it('reconciles an existing delivered manual subscription without activating prio
     values ('quickbooks','platform-subscription','organization:org','platform_subscription','active','2030-09-11'),
            ('quickbooks','individual-app-grants','user:unpaid','individual_app_subscription','paused',current_date+10);`);
   await db.exec(migration);
+  await db.exec(coverageMigration);
   expect((await db.query("select store_checkout_invoice_id,collection_mode,next_invoice_date::text as due from billing_schedules where status='active'")).rows[0])
     .toEqual({store_checkout_invoice_id:id(1),collection_mode:'manual_invoice',due:'2030-09-11'});
   expect((await db.query("select store_checkout_invoice_id,status from billing_schedules where customer_external_key='user:unpaid'")).rows[0])
@@ -191,4 +194,47 @@ it('reconciles an existing delivered manual subscription without activating prio
   await invoice(offers[0],2);
   await db.exec("update billing_schedules set provider_subscription_id='existing-agreement' where status='active'");
   await expect(settle(id(2))).rejects.toThrow('collection agreement requires review');
+});
+
+it.each(['linked', 'historical'])('delays the next monthly bill after an outstanding annual renewal is paid (%s)', async link => {
+  const annual = offers[0];
+  await invoice(annual);
+  const schedule = (await settle()).rows[0].id;
+  await invoice(annual, 2);
+  await db.query("update billing_invoices set billing_schedule_id=$1,idempotency_key=$2,status='open',paid_at=null where id=$3",
+    [link === 'linked' ? schedule : null, 'schedule:'+schedule+':2029-02-28', id(2)]);
+  await invoice({...annual, terms:{...annual.terms, billing_interval:'monthly'}}, 3, 9000);
+  await db.query("update billing_invoices set paid_at='2029-03-02 08:15Z' where id=$1", [id(3)]);
+  await settle(id(3));
+  expect((await row()).due).toBe('2029-04-02');
+  await db.query("update billing_invoices set status='paid',paid_at='2029-03-03 16:30Z' where id=$1", [id(2)]);
+  await settle(id(2));
+  await settle(id(2));
+  expect(await row()).toMatchObject({due:'2030-03-03', cadence:'monthly', amount_cents:9000, store_checkout_invoice_id:id(3)});
+});
+
+it('keeps paid annual coverage on an independently purchased monthly restart after cancellation', async () => {
+  const annual = offers[0];
+  await invoice(annual);
+  await settle();
+  await db.exec("update billing_schedules set status='canceled',updated_at='2028-03-01'");
+  await invoice({...annual, terms:{...annual.terms,billing_interval:'monthly'}}, 2, 9000);
+  await db.query("update billing_invoices set created_at='2028-03-02 07:00Z',paid_at='2028-03-02 08:00Z' where id=$1", [id(2)]);
+  await installPlatformAccess('2028-04-02T08:00:00Z');
+  await settle(id(2));
+  await expectPlatformCoverage('2029-02-28T23:59:00Z');
+  expect(await row()).toMatchObject({status:'active',cadence:'monthly',amount_cents:9000,store_checkout_invoice_id:id(2)});
+});
+
+it.each([
+  {variation:'changed plan', terms:{plan_id:'solo'}},
+  {variation:'added feature', terms:{addon_codes:['analytics']}},
+  {variation:'different tenant', terms:{tenant_id:'tenant-two'}},
+])('keeps the current invoice date for an old renewal with $variation', async ({terms}) => {
+  await invoice(offers[0]);
+  const schedule = (await settle()).rows[0].id;
+  await invoice({...offers[0],terms:{...offers[0].terms,...terms}}, 2);
+  await db.query("update billing_invoices set billing_schedule_id=$1,paid_at='2030-01-02' where id=$2", [schedule,id(2)]);
+  await settle(id(2));
+  expect((await row()).due).toBe('2029-02-28');
 });

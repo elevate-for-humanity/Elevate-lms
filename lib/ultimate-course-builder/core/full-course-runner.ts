@@ -1,4 +1,4 @@
-import { assertCompleteLesson } from './lesson-contract';
+import { assertCompleteLesson, currentEvidence, stepInputHashes, validateStepOutput } from './lesson-contract';
 import { UltimateBuildRunner, type UltimateRunContext } from './build-runner';
 import {
   ULTIMATE_BUILD_STEPS,
@@ -59,6 +59,20 @@ export async function runUltimateCourse(
     console.info('[UltimateCourse] checkpoint loading', {lessonBuildId: lesson.id, competencyId: competency.id});
     const checkpoint = await persistence.loadLessonCheckpoint({ lessonBuildId: lesson.id });
     console.info('[UltimateCourse] checkpoint loaded', {lessonBuildId: lesson.id, passedSteps: checkpoint.passedSteps.length});
+    const roleSteps = plan.stopAfterStep
+      ? ULTIMATE_BUILD_STEPS.slice(0, ULTIMATE_BUILD_STEPS.indexOf(plan.stopAfterStep) + 1) : [];
+    const reconcileRecoveredSteps = async (artifacts: UltimateRunContext['artifacts']) => {
+      for (const step of checkpoint.recoveredSteps ?? []) {
+        if (plan.stopAfterStep && !roleSteps.includes(step)) continue;
+        const artifact = artifacts[step];
+        if (!currentEvidence(artifact, stepInputHashes(step, plan.profile, artifacts)) ||
+            validateStepOutput(step, artifact ?? {}).length) {
+          throw new Error(`ULTIMATE_CURRENT_CONTRACT_EVIDENCE_REQUIRED:${step}`);
+        }
+        assertActive?.();
+        await persistence.recordStep({ lessonBuildId: lesson.id, step, state: 'passed', artifacts: artifact, findings: [] });
+      }
+    };
     // A complete checkpoint is immutable during ordinary continuation.
     // Revalidate it without invoking producers; only explicit repair reauthors it.
     if (
@@ -73,6 +87,7 @@ export async function runUltimateCourse(
         plan.profile,
         competency.id,
       );
+      await reconcileRecoveredSteps(checkpoint.artifacts);
       // createLesson reopens the saved row as running. Restore acceptance before
       // the attachment transaction checks built status; never rerun producers.
       await persistence.finishLesson({
@@ -158,26 +173,22 @@ export async function runUltimateCourse(
     if (!plan.stopAfterStep && !plan.renderPreviewOnly && !result.findings.some((f) => f.severity === 'error')) {
       try {
         assertCompleteLesson(result.artifacts, plan.profile, competency.id);
-        // Reconcile the checkpoint table only after independent acceptance has
-        // verified the recovered producer's input/output certificates too.
-        for (const step of checkpoint.recoveredSteps ?? []) {
-          assertActive?.();
-          await persistence.recordStep({ lessonBuildId: lesson.id, step, state: 'passed',
-            artifacts: result.artifacts[step], findings: [] });
-        }
+        await reconcileRecoveredSteps(result.artifacts);
       }
       catch (error) {
         result.findings.push({step:'credential_release',severity:'error',code:'FULL_LESSON_ACCEPTANCE_REQUIRED',message:error instanceof Error?error.message:String(error)});
       }
     }
+    const stageReady = roleSteps.length > 0 && roleSteps.every(step => context.passedSteps?.has(step)) &&
+      !result.findings.some(finding => finding.severity === 'error');
+    // The completion RPC reads durable producer receipts before it schedules QA.
+    if (stageReady && !plan.renderPreviewOnly) await reconcileRecoveredSteps(result.artifacts);
     await persistence.finishLesson({
       lessonBuildId: lesson.id,
       status: result.findings.some((f) => f.severity === 'error') || plan.renderPreviewOnly ? 'built_with_findings' : plan.stopAfterStep ? 'running' : 'built',
       artifacts: result.artifacts,
       findings: result.findings,
     });
-    const stageReady = Boolean(plan.stopAfterStep && ULTIMATE_BUILD_STEPS.slice(0, ULTIMATE_BUILD_STEPS.indexOf(plan.stopAfterStep) + 1)
-      .every(step => context.passedSteps?.has(step)));
     lessons.push({ competencyId: competency.id, lessonBuildId: lesson.id, result, stageReady });
     if (result.findings.some((f) => f.severity === 'error')) break;
   }

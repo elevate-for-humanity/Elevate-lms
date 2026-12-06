@@ -137,13 +137,9 @@ it('waits only on settling one-shot reads, never the notification poller', () =>
   expect(isTrackedClientRead(app + '/api/notifications/preferences', 'GET', auth, app)).toBe(true);
 });
 
-// Reproduced from release run 47621744210 (marketing-acceptance, iPhone
-// WebKit): the employer session's CommunicationTodos notifications reads
-// returned HTTP 200 throughout, but reads interrupted by navigation were
-// reported as access-control page errors. That read's URL can never match a
-// completed request exactly: actionableNoticeFilter() embeds a per-request
-// `created_at.gte.<now - 2h>` cutoff, so every read has a unique URL. Only the
-// cutoff value may differ between the errored read and its evidence.
+// Timestamped notification reads from release run 47621744210 must be
+// correlated to their own request evidence. A successful adjacent poll does
+// not prove that the reported request was allowed.
 const notifUrl = (cutoff: string, userId = '96385c0c-6a5d-4e30-be52-25331c4ed8cb') =>
   'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/notifications' +
   '?select=id%2Ctitle%2Cmessage%2Caction_url%2Caction_label%2Ccreated_at%2Cidempotency_key%2Cmetadata' +
@@ -155,11 +151,14 @@ const notifError = {
   stack: `Fetch API cannot load ${notifUrl('2026-12-06T05%3A58%3A53.691Z')} due to access control checks.`,
   time: 10000,
 };
-it('recognizes a WebKit abort of the notifications read when the same query completed with a different per-request cutoff', () => {
+it('does not waive a notification access failure using evidence from a different cutoff', () => {
   const completed = { url: notifUrl('2026-12-06T05%3A58%3A54.202Z'), status: 200, time: 10507 };
-  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [completed])).toBe(true);
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [completed])).toBe(false);
   const cancelled = { url: notifUrl('2026-12-06T05%3A58%3A53.700Z'), errorText: 'Load request cancelled', time: 10050 };
-  expect(isConfirmedWebKitCancellation(notifError, [cancelled], 'webkit')).toBe(true);
+  expect(isConfirmedWebKitCancellation(notifError, [cancelled], 'webkit')).toBe(false);
+  const exact = notifUrl('2026-12-06T05%3A58%3A53.691Z');
+  expect(isConfirmedWebKitCancellation(notifError, [], 'webkit', [{ ...completed, url: exact }])).toBe(true);
+  expect(isConfirmedWebKitCancellation(notifError, [{ ...cancelled, url: exact }], 'webkit')).toBe(true);
 });
 it('keeps the notifications abort a failure without same-query success evidence', () => {
   // No completions at all: a genuine access failure looks exactly like this.

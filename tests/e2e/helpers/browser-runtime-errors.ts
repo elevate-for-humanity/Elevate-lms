@@ -66,27 +66,12 @@ export function isSettlingClientRead(
  *
  *  1. A paired `requestfailed` cancellation ("Load request cancelled").
  *  2. The exact URL completed with a 2xx response, scoped by the caller to the
- *     tracked read endpoints. One exception to "exact": the CommunicationTodos
- *     notifications read embeds a per-request cutoff in its URL
- *     (lib/notifications/actionable-notices.ts builds the `or` filter with
- *     `created_at.gte.<now - 2h>` at call time), so no two reads ever share a
- *     URL. Only that cutoff value is normalized before comparing; every other
- *     character (host, path, select, user_id, the rest of the filter,
- *     ordering, limit) must still match exactly.
+ *     tracked read endpoints. A different timestamped notification URL is a
+ *     different request; a nearby success or cancellation cannot attest it.
  *
  * Without any of this evidence the error stays a failure, so an actual CORS or
  * authorization regression is never hidden.
  */
-function canonicalizeTrackedReadUrl(value: string): string {
-  if (!/^[^/?#]+\/rest\/v1\/notifications\?/.test(value)) return value;
-  return value.replace(/([?&]or=)([^&#]*)/g, (_match, key: string, filter: string) =>
-    key + filter.replace(
-      /created_at\.gte\.\d{4}-\d{2}-\d{2}T\d{2}(?:%3A|:)\d{2}(?:%3A|:)\d{2}(?:\.\d+)?Z/gi,
-      'created_at.gte.<cutoff>',
-    ),
-  );
-}
-
 export function isConfirmedWebKitCancellation(
   error: CapturedBrowserError,
   requests: CancelledBrowserRequest[],
@@ -110,9 +95,7 @@ export function isConfirmedWebKitCancellation(
   // poll of the same query succeeded or was cancelled during navigation.
   if (completedRequests.some(request => isExactRead(request) && request.status >= 300) ||
       requests.some(request => isExactRead(request) && request.errorText !== 'Load request cancelled')) return false;
-  const canonicalFragment = canonicalizeTrackedReadUrl(fragment);
-  const matches = (requestUrl: string) =>
-    canonicalizeTrackedReadUrl(normalize(requestUrl)) === canonicalFragment;
+  const matches = (requestUrl: string) => normalize(requestUrl) === fragment;
   const cancelled = requests.some(
     (request) =>
       matches(request.url) &&

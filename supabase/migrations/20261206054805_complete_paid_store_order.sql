@@ -96,9 +96,7 @@ BEGIN
 
     IF item.track_inventory THEN
       SELECT inventory_quantity INTO remaining_stock FROM public.products WHERE id = item.product_id FOR UPDATE;
-      IF NOT FOUND OR (remaining_stock IS NULL AND NOT item.legacy) OR remaining_stock < item.quantity THEN
-        RAISE EXCEPTION 'Insufficient inventory for store order';
-      ELSIF remaining_stock IS NULL THEN
+      IF NOT FOUND OR remaining_stock IS NULL OR remaining_stock < item.quantity THEN
         review_stock := true;
       ELSE
         UPDATE public.products SET inventory_quantity = inventory_quantity - item.quantity WHERE id = item.product_id;

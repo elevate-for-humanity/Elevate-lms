@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 const db = new PGlite();
 const migration = readFileSync('supabase/migrations/20261206055151_schedule_paid_store_subscription.sql','utf8');
 const offers = [
-  {type:'platform_subscription', key:'organization:org', product:'platform-subscription', terms:{organization_id:'org',billing_interval:'annual',plan_id:'professional'}},
+  {type:'platform_subscription', key:'organization:org', product:'platform-subscription', terms:{organization_id:'org',tenant_id:'tenant',billing_interval:'annual',plan_id:'professional'}},
   {type:'individual_app_subscription', key:'user:buyer', product:'individual-app-grants', terms:{user_id:'buyer',app_slug:'grants',plan_id:'starter'}},
   {type:'course_builder_subscription', key:'user:buyer', product:'individual-app-course-builder', terms:{user_id:'buyer',plan_id:'starter'}},
   {type:'host_shop_subscription', key:'partner:shop', product:'host-shop-subscription', terms:{partner_id:'shop',tier:'bronze'}},
@@ -25,6 +25,8 @@ beforeAll(async () => {
     create table billing_invoices(id uuid primary key,provider text,provider_invoice_id text,status text,paid_at timestamptz,
       total_cents bigint,fulfillment_type text,fulfillment_payload jsonb,customer_external_key text,customer_email text,
       created_at timestamptz,idempotency_key text,billing_schedule_id uuid);
+    create table organization_subscriptions(organization_id text,billing_provider text,provider_subscription_id text,status text,current_period_end timestamptz);
+    create table licenses(organization_id text,tenant_id text,billing_provider text,provider_subscription_id text,status text,current_period_end timestamptz,expires_at timestamptz,ends_at timestamptz);
     create table billing_fulfillment_jobs(billing_invoice_id uuid,status text);
     create table billing_schedules(id uuid primary key default gen_random_uuid(),provider text,customer_external_key text,
       customer_name text,customer_email text,canonical_product_key text,product_name text,product_description text,
@@ -35,7 +37,7 @@ beforeAll(async () => {
     grant select,update,insert on all tables in schema public to service_role;`);
   await db.exec(migration);
 });
-beforeEach(async () => { await db.exec('truncate billing_schedules,billing_invoices,billing_fulfillment_jobs'); });
+beforeEach(async () => { await db.exec('truncate billing_schedules,billing_invoices,billing_fulfillment_jobs,organization_subscriptions,licenses'); });
 afterAll(async () => { await db.close(); });
 
 it.each(offers)('starts one manual schedule for a paid $type and uses the original paid day',async offer=>{
@@ -94,7 +96,13 @@ it('does not bill last month\'s cadence after a paid switch to annual billing',a
   await settle(id(2));
   expect(await row()).toMatchObject({cadence:'annual',amount_cents:99000,due:'2029-02-28',store_checkout_invoice_id:id(2)});
   await invoice({...offers[0], terms:{...offers[0].terms,billing_interval:'monthly'}},3,9000);
+  await db.exec(`insert into organization_subscriptions values ('org','quickbooks','schedule:org:platform-subscription','active','2028-03-29');
+    insert into licenses values ('org','tenant','quickbooks','schedule:org:platform-subscription','active','2028-03-29','2028-03-29','2028-03-29');`);
   await settle(id(3));
+  const expiry = (await db.query(`select to_char(s.current_period_end AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI') as subscription,
+    l.current_period_end::date::text as license,l.expires_at::date::text as expiration,l.ends_at::date::text as ends
+    from organization_subscriptions s join licenses l using (organization_id)`)).rows[0];
+  expect(expiry).toEqual({subscription:'2029-02-28 23:59', license:'2029-02-28', expiration:'2029-02-28', ends:'2029-02-28'});
   expect(await row()).toMatchObject({cadence:'monthly',amount_cents:9000,due:'2029-02-28',store_checkout_invoice_id:id(3)});
 });
 

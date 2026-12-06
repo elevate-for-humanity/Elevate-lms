@@ -163,13 +163,15 @@ const verifiedSteps = [
   "invoice.data?.status !== 'paid'",
   'await fulfillPaidBillingInvoice(db,',
   "await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id })",
-  'if (schedule.error || !schedule.data) throw',
+  /if\s*\(schedule\.error\s*\|\|\s*!schedule\.data\)\s*(?:\{\s*)?throw\s+new\s+Error\(/,
   ".update({ status: 'completed'",
 ];
 const worker = read(workerPath);
 let previousStep = -1;
 for (const step of verifiedSteps) {
-  const index = worker.indexOf(step, previousStep + 1);
+  const tail = worker.slice(previousStep + 1);
+  const offset = typeof step === 'string' ? tail.indexOf(step) : tail.search(step);
+  const index = offset < 0 ? -1 : previousStep + 1 + offset;
   if (index < 0) {
     failures.push('Subscription renewal must complete after verified paid delivery and before acknowledging the job');
     break;
@@ -182,7 +184,9 @@ for (const constraint of [
   'invoice.customer_external_key IS DISTINCT FROM buyer_key',
   "terms->>'amount_cents' IS DISTINCT FROM invoice.total_cents::text",
   "IF invoice.billing_schedule_id IS NOT NULL OR invoice.idempotency_key LIKE 'schedule:%' THEN",
-  "schedule.status <> 'active'", "'active','manual_invoice','none'",
+  "schedule.store_checkout_invoice_id=invoice.id OR schedule.status NOT IN ('active','canceled')",
+  "schedule.status='canceled' AND (schedule.updated_at IS NULL OR invoice.created_at <= schedule.updated_at)",
+  "schedule.provider_status IS DISTINCT FROM 'not_configured'", "'active','manual_invoice','none'",
   'REVOKE ALL ON FUNCTION public.schedule_paid_store_subscription(uuid) FROM PUBLIC,anon,authenticated',
   'GRANT EXECUTE ON FUNCTION public.schedule_paid_store_subscription(uuid) TO service_role',
 ]) requireText(renewalMigration, constraint, `Missing paid renewal database invariant: ${constraint}`);

@@ -63,9 +63,9 @@ it('retains a saved-cart revision changed while checkout was open', async () => 
 
 it('rolls back earlier digital grants and cart removals on an inventory shortage, then retries', async () => {
   await db.exec("update products set inventory_quantity=1 where type='physical'");
-  await expect(settle()).rejects.toThrow('Insufficient inventory');
+  expect((await settle()).rows[0].result).toBeNull();
   expect(await first('select count(*)::int as n from user_entitlements')).toEqual({n:0});
-  expect(await first('select status from store_orders')).toEqual({status:'pending'});
+  expect(await first('select status,provider_invoice_id from store_orders')).toEqual({status:'paid_review',provider_invoice_id:'provider-1'});
   expect(await first('select id from cart_items')).toEqual({id:saved});
   expect(await first("select inventory_quantity from products where type='physical'")).toEqual({inventory_quantity:1});
   await db.exec("update products set inventory_quantity=2 where type='physical'");
@@ -136,8 +136,8 @@ it('records a legacy payment without releasing mixed items until staff reconcile
 it('keeps current checkout stock protections and a mismatched legacy snapshot closed', async () => {
   await db.exec("update products set inventory_quantity=null where type='physical'");
   await db.query('update store_orders set items=$1', [JSON.stringify([items[0], { ...items[1], cart_item_id: null, cart_item_updated_at: null }])]);
-  await expect(settle()).rejects.toThrow('Insufficient inventory');
+  expect((await settle()).rows[0].result).toBeNull();
   await db.query('update store_orders set items=$1', [JSON.stringify([items[0], { ...items[1], unit_price_cents: 199 }])]);
   await expect(settle()).rejects.toThrow('paid amount');
-  expect(await first('select status from store_orders')).toEqual({status:'pending'});
+  expect(await first('select status from store_orders')).toEqual({status:'paid_review'});
 });

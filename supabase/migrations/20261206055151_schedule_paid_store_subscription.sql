@@ -12,6 +12,7 @@ DECLARE
   buyer_key text;
   cadence text := 'monthly';
   next_date date;
+  coverage_until timestamptz;
   renewal_id uuid;
 BEGIN
   SELECT * INTO invoice FROM public.billing_invoices WHERE id=p_invoice_id FOR SHARE;
@@ -94,7 +95,32 @@ BEGIN
       THEN greatest(schedule.next_invoice_date,next_date) ELSE next_date END,status='active',
     collection_mode='manual_invoice',collection_provider='none',fulfillment_payload=terms,
     store_checkout_invoice_id=invoice.id,updated_at=now()
-    WHERE id=schedule.id;
+    WHERE id=schedule.id RETURNING next_invoice_date INTO next_date;
+
+  -- An early downgrade must carry the prepaid period into the access records
+  -- written by this checkout. Never extend another provider or a suspended license.
+  IF invoice.fulfillment_type='platform_subscription' AND schedule.status='active' THEN
+    SELECT greatest(next_date::timestamp AT TIME ZONE 'UTC',
+      ((prior.paid_at AT TIME ZONE 'UTC') + CASE prior.fulfillment_payload->>'billing_interval'
+        WHEN 'annual' THEN interval '1 year' ELSE interval '1 month' END) AT TIME ZONE 'UTC')
+      INTO coverage_until FROM public.billing_invoices prior WHERE prior.id=schedule.store_checkout_invoice_id
+        AND prior.provider='quickbooks' AND prior.status='paid' AND prior.customer_external_key=buyer_key;
+    coverage_until := coalesce(coverage_until,next_date::timestamp AT TIME ZONE 'UTC');
+    UPDATE public.organization_subscriptions SET
+      current_period_end=CASE WHEN current_period_end < coverage_until THEN coverage_until ELSE current_period_end END
+      WHERE organization_id::text=terms->>'organization_id' AND billing_provider='quickbooks'
+        AND provider_subscription_id='schedule:' || (terms->>'organization_id') || ':platform-subscription'
+        AND status='active' AND current_period_end < coverage_until;
+    UPDATE public.licenses SET
+      current_period_end=CASE WHEN current_period_end < coverage_until THEN coverage_until ELSE current_period_end END,
+      expires_at=CASE WHEN expires_at < coverage_until THEN coverage_until ELSE expires_at END,
+      ends_at=CASE WHEN ends_at < coverage_until THEN coverage_until ELSE ends_at END
+      WHERE organization_id::text=terms->>'organization_id' AND tenant_id::text=terms->>'tenant_id'
+        AND billing_provider='quickbooks' AND status='active'
+        AND provider_subscription_id='schedule:' || (terms->>'organization_id') || ':platform-subscription'
+        AND (current_period_end < coverage_until
+          OR expires_at < coverage_until OR ends_at < coverage_until);
+  END IF;
   RETURN schedule.id;
 END $$;
 REVOKE ALL ON FUNCTION public.schedule_paid_store_subscription(uuid) FROM PUBLIC,anon,authenticated;

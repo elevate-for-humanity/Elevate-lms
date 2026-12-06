@@ -202,6 +202,34 @@ async function ensureItem(db: Database, line: BillingLineInput) {
   return created.Item;
 }
 
+// A retry of the same checkout must reuse its invoice. A new checkout after
+// cancellation must never reuse the canceled term's already-paid receipt.
+async function resolvePaidCheckoutRetry(db: Database, input: ManualInvoiceInput, existingId: string) {
+  if (input.billingScheduleId || input.idempotencyKey.includes(':restart:')) return null;
+  let product: string;
+  switch (input.fulfillment?.type) {
+    case 'platform_subscription': product = 'platform-subscription'; break;
+    case 'host_shop_subscription': product = 'host-shop-subscription'; break;
+    case 'course_builder_subscription': product = 'individual-app-course-builder'; break;
+    case 'individual_app_subscription': product = 'individual-app-' + input.fulfillment.payload.app_slug; break;
+    default: return null;
+  }
+  const { data: schedule, error } = await db.from('billing_schedules')
+    .select('id,status,store_checkout_invoice_id,updated_at')
+    .eq('provider', 'quickbooks').eq('customer_external_key', input.customer.externalKey)
+    .eq('canonical_product_key', product).maybeSingle();
+  if (error) throw new Error('Could not verify the current subscription schedule.');
+  if (schedule?.status === 'canceled') {
+    const generation = schedule.store_checkout_invoice_id || `${schedule.id}:${schedule.updated_at}`;
+    return `${input.idempotencyKey}:restart:${generation}`;
+  }
+  if (!schedule?.store_checkout_invoice_id || schedule.store_checkout_invoice_id === existingId) return null;
+  const { data: last, error: lastError } = await db.from('billing_invoices').select('idempotency_key')
+    .eq('id', schedule.store_checkout_invoice_id).eq('customer_external_key', input.customer.externalKey).maybeSingle();
+  if (lastError || !last) throw new Error('Could not verify the subscription checkout receipt.');
+  return last.idempotency_key?.startsWith(input.idempotencyKey + ':restart:') ? last.idempotency_key : null;
+}
+
 export function createQuickBooksBillingProvider(db: Database): BillingProviderAdapter {
   return {
     provider: 'quickbooks',
@@ -216,6 +244,10 @@ export function createQuickBooksBillingProvider(db: Database): BillingProviderAd
       if (existing.error)
         throw new Error(`Could not check invoice idempotency: ${existing.error.message}`);
       if (existing.data?.provider_invoice_id) {
+        if (existing.data.status === 'paid' && existing.data.customer_external_key === input.customer.externalKey) {
+          const retryKey = await resolvePaidCheckoutRetry(db, input, existing.data.id);
+          if (retryKey) return createQuickBooksBillingProvider(db).createManualInvoice({ ...input, idempotencyKey: retryKey });
+        }
         const changedTerms = Number(existing.data.total_cents) !== totalCents ||
           ['total_tuition_cents', 'required_amount_cents', 'coupon_code', 'payment_plan', 'full_application_required'].some(
             key => existing.data.fulfillment_payload?.[key] !== input.fulfillment?.payload?.[key],

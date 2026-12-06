@@ -25,6 +25,8 @@ import {
   parseIndividualAppCartProduct,
 } from '@/lib/store/resolve-cart-add';
 
+const shippingReturnKey = 'elevate-store-shipping-return';
+
 interface Props {
   checkoutError?: string | null;
   addParam?: string | null;
@@ -42,6 +44,22 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const showShipping = needsAddress || cart.items.some(item => item.product.digital === false);
   const addedParam = useRef<string | null>(null);
   const checkoutAttempt = useRef<{ cart: string; id: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem(shippingReturnKey);
+      if (!stored) return;
+      sessionStorage.removeItem(shippingReturnKey);
+      const draft = JSON.parse(stored);
+      const restored = readCartShippingAddress(draft.address);
+      if (restored && draft.expiresAt > Date.now()) {
+        setAddress(restored);
+        setNeedsAddress(true);
+      }
+    } catch {
+      // A restricted browser can continue by entering the shipping address again.
+    }
+  }, []);
 
   useEffect(() => {
     if (!addParam) { addedParam.current = null; return; }
@@ -105,6 +123,15 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
         }),
       });
       if (response.status === 401) {
+        if (shippingAddress) {
+          try {
+            sessionStorage.setItem(shippingReturnKey, JSON.stringify({
+              address: shippingAddress, expiresAt: Date.now() + 15 * 60_000,
+            }));
+          } catch {
+            // Storage is optional for checkout.
+          }
+        }
         redirectToLogin();
         return;
       }

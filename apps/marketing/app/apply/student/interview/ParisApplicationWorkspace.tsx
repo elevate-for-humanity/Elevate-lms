@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { interviewSession, noResumableInterview, type InterviewResponse } from '@/lib/paris/admissions/interview-response';
 import { EMT_INQUIRY_HREF, isEmtInterviewSelection } from '@/lib/programs/emt-inquiry-only';
 import {
   CheckCircle2,
@@ -28,48 +29,6 @@ import {
 interface ProgramOption {
   slug: string;
   title: string;
-}
-
-interface InterviewMessage {
-  id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
-  content: string;
-  locale: string;
-  input_mode: 'text' | 'voice' | 'system';
-  confirmed: boolean;
-  created_at: string;
-}
-
-interface InterviewQuestion {
-  field: string;
-  prompt: string;
-  help?: string;
-  required: boolean;
-  critical: boolean;
-  options?: Array<{ value: string; label: string }>;
-}
-
-interface InterviewResponse {
-  ok: boolean;
-  error?: string;
-  projectId: string;
-  state: {
-    locale: 'en' | 'es';
-    answers: Record<string, string>;
-    confirmed: string[];
-    pendingConfirmation?: { field: string; value: string } | null;
-  };
-  progress: {
-    percent: number;
-    required: string[];
-    complete: string[];
-    missing: string[];
-  };
-  nextQuestion: InterviewQuestion | null;
-  readyForSubmission: boolean;
-  applicationPayload: Record<string, unknown> | null;
-  messages: InterviewMessage[];
-  events: Array<{ id: string; event_type: string; summary: string; created_at: string }>;
 }
 
 const LABELS: Record<string, { en: string; es: string }> = {
@@ -122,9 +81,12 @@ async function requestInterview(body: Record<string, unknown>): Promise<Intervie
     signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
-  const data = (await response.json().catch(() => ({}))) as InterviewResponse;
-  if (!response.ok || !data.ok) throw new Error(data.error || 'PARIS could not continue the interview.');
-  return data;
+  const data = await response.json().catch(() => null);
+  const session = interviewSession.safeParse(data);
+  if (!response.ok || !session.success) {
+    throw new Error(typeof data?.error === 'string' ? data.error : 'PARIS could not continue the interview.');
+  }
+  return session.data;
 }
 
 export default function ParisApplicationWorkspace({
@@ -132,11 +94,15 @@ export default function ParisApplicationWorkspace({
   initialProgram,
   applicationIntent = 'inquiry',
   paymentSessionId = '',
+  paymentPreference,
+  fundingPreference,
 }: {
   programs: ProgramOption[];
   initialProgram?: string;
   applicationIntent?: 'inquiry' | 'enrollment';
   paymentSessionId?: string;
+  paymentPreference?: 'full' | 'plan' | 'bnpl';
+  fundingPreference?: string;
 }) {
   const router = useRouter();
   const [session, setSession] = useState<InterviewResponse | null>(null);
@@ -208,15 +174,22 @@ export default function ParisApplicationWorkspace({
     (async () => {
       try {
         const resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-        if (resume.ok) {
-          const data = (await resume.json()) as InterviewResponse;
-          if (data.ok) {
-            if (alive) setSession(data);
-            return;
-          }
-          // No resumable session (first visit): fall through and start a new
-          // interview instead of returning with no session.
+        if (!resume.ok) {
+          // A failed resume is not evidence that a saved interview is absent.
+          // Do not start a replacement session when the service is unavailable.
+          throw new Error('Unable to resume the application interview. Please use the standard application.');
         }
+        const resumed = await resume.json();
+        const session = interviewSession.safeParse(resumed);
+        if (session.success) {
+          if (alive) setSession(session.data);
+          return;
+        }
+        if (resumed?.ok !== false || resumed.error !== noResumableInterview) {
+          throw new Error('Unable to resume the application interview. Please use the standard application.');
+        }
+        // Only the successful no-session response permits a new interview.
+        if (!alive) return;
         const data = await requestInterview({ action: 'start', locale: 'en' });
         if (alive) setSession(data);
       } catch (err) {
@@ -446,12 +419,23 @@ export default function ParisApplicationWorkspace({
     }
   }
 
+  const standardApplicationHref = `/apply/student/form?${new URLSearchParams({
+    ...(initialProgram ? { program: initialProgram } : {}),
+    intent: applicationIntent,
+    ...(paymentPreference ? { payment: paymentPreference } : {}),
+    ...(fundingPreference ? { funding: fundingPreference } : {}),
+    ...(paymentSessionId ? { billing_invoice_id: paymentSessionId } : {}),
+  })}`;
+
   if (loading) {
     return (
-      <div className="flex min-h-[55vh] items-center justify-center rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 text-sm font-bold text-slate-700">
+      <div className="flex min-h-[55vh] flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <div role="status" className="flex items-center gap-3 text-sm font-bold text-slate-700">
           <Loader2 className="h-5 w-5 animate-spin" /> Preparing PARIS…
         </div>
+        <Link className="inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
+          Continue with the standard application
+        </Link>
       </div>
     );
   }
@@ -460,7 +444,7 @@ export default function ParisApplicationWorkspace({
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
         <p role="alert">{error || 'Unable to start the application interview.'}</p>
-        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={`/apply/student/form?${new URLSearchParams({ ...(initialProgram ? { program: initialProgram } : {}), intent: applicationIntent, ...(paymentSessionId ? { billing_invoice_id: paymentSessionId } : {}) })}`}>Continue with the standard application</Link>
+        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={standardApplicationHref}>Continue with the standard application</Link>
       </div>
     );
   }

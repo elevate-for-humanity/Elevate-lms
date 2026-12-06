@@ -54,6 +54,9 @@ jobs:
       - name: Require dependency security audit for protected CI
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: pnpm audit --audit-level high
+      - name: Verify LMS development Flight serialization
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test scripts/prepare-lms-dev-flight.test.mjs
       - name: Prove LMS PDF Docker overlay respects package isolation
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test scripts/gcp/prepare-lms-pdf-module-overlay.test.mjs scripts/verify-paris-release-source.test.mjs

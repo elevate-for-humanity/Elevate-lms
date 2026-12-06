@@ -11,6 +11,7 @@ import {
   updateAgenticProjectMetadata,
 } from '@/lib/agentic/project-service';
 import { createClient } from '@/lib/supabase/server';
+import { noResumableInterview } from '@/lib/paris/admissions/interview-response';
 import { parseApplicationSessionCookie } from '@/lib/paris/admissions/application-session-cookie';
 import {
   applyInterviewAnswer,
@@ -91,8 +92,11 @@ function responsePayload(state: ApplicationInterviewState, projectId: string, me
 async function authenticatedUserId(): Promise<string | null> {
   const auth = await createClient();
   const { data, error } = await auth.auth.getUser();
-  if (error || !data.user) return null;
-  return data.user.id;
+  if (error) {
+    if (error.name === 'AuthSessionMissingError') return null;
+    throw error;
+  }
+  return data.user?.id ?? null;
 }
 
 async function loadSession(request: NextRequest, body?: z.infer<typeof requestSchema>) {
@@ -133,7 +137,7 @@ export async function GET(request: NextRequest) {
     // the public-site runtime audit on /apply/student on every run.
     if (!session)
       return NextResponse.json(
-        { ok: false, error: 'No resumable application interview found' },
+        { ok: false, error: noResumableInterview },
         { status: 200, headers: { 'Cache-Control': 'no-store' } },
       );
     const locale = (session.project.locale === 'es' ? 'es' : 'en') as ApplicationInterviewLocale;

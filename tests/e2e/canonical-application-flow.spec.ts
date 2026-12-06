@@ -155,9 +155,33 @@ test.describe('Canonical application flow', () => {
     await expect(page.getByRole('heading', { level: 1, name: /nail/i })).toBeVisible({ timeout: 20_000 });
   });
 
+  test('standard intake remains available while PARIS is preparing', async ({ page }) => {
+    let releaseResume!: () => void;
+    const pendingResume = new Promise<void>(resolve => { releaseResume = resolve; });
+    await page.route('**/api/paris/application-interview', async route => {
+      await pendingResume;
+      await route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } });
+    });
+    try {
+      await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByText('Preparing PARIS…', { exact: true })).toBeVisible();
+      const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
+      await expect(fallback).toBeVisible();
+      await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');
+    } finally {
+      releaseResume();
+    }
+  });
+
   test('unavailable PARIS session offers standard intake recovery', async ({ page }) => {
-    await page.route('**/api/paris/application-interview', route => route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } }));
+    let startRequests = 0;
+    await page.route('**/api/paris/application-interview', route => {
+      if (route.request().method() === 'POST') startRequests++;
+      return route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } });
+    });
     await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry');
+    await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible({ timeout: 20_000 });
+    expect(startRequests).toBe(0);
     const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
     await expect(fallback).toBeVisible();
     await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');

@@ -208,15 +208,21 @@ export default function ParisApplicationWorkspace({
     (async () => {
       try {
         const resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-        if (resume.ok) {
-          const data = (await resume.json()) as InterviewResponse;
-          if (data.ok) {
-            if (alive) setSession(data);
-            return;
-          }
-          // No resumable session (first visit): fall through and start a new
-          // interview instead of returning with no session.
+        if (!resume.ok) {
+          // A failed resume is not evidence that a saved interview is absent.
+          // Do not start a replacement session when the service is unavailable.
+          throw new Error('Unable to resume the application interview. Please use the standard application.');
         }
+        const resumed = (await resume.json()) as InterviewResponse;
+        if (resumed.ok === true) {
+          if (alive) setSession(resumed);
+          return;
+        }
+        if (resumed.ok !== false) {
+          throw new Error('Unable to resume the application interview. Please use the standard application.');
+        }
+        // Only the successful no-session response permits a new interview.
+        if (!alive) return;
         const data = await requestInterview({ action: 'start', locale: 'en' });
         if (alive) setSession(data);
       } catch (err) {
@@ -446,12 +452,21 @@ export default function ParisApplicationWorkspace({
     }
   }
 
+  const standardApplicationHref = `/apply/student/form?${new URLSearchParams({
+    ...(initialProgram ? { program: initialProgram } : {}),
+    intent: applicationIntent,
+    ...(paymentSessionId ? { billing_invoice_id: paymentSessionId } : {}),
+  })}`;
+
   if (loading) {
     return (
-      <div className="flex min-h-[55vh] items-center justify-center rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 text-sm font-bold text-slate-700">
+      <div className="flex min-h-[55vh] flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <div role="status" className="flex items-center gap-3 text-sm font-bold text-slate-700">
           <Loader2 className="h-5 w-5 animate-spin" /> Preparing PARIS…
         </div>
+        <Link className="inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
+          Continue with the standard application
+        </Link>
       </div>
     );
   }
@@ -460,7 +475,7 @@ export default function ParisApplicationWorkspace({
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
         <p role="alert">{error || 'Unable to start the application interview.'}</p>
-        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={`/apply/student/form?${new URLSearchParams({ ...(initialProgram ? { program: initialProgram } : {}), intent: applicationIntent, ...(paymentSessionId ? { billing_invoice_id: paymentSessionId } : {}) })}`}>Continue with the standard application</Link>
+        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={standardApplicationHref}>Continue with the standard application</Link>
       </div>
     );
   }

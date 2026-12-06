@@ -1,8 +1,9 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
-import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped} from './paris-edit-recovery.mjs';
+import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, barredEditMatch, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
+import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective} from './paris-goal-parts.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection} from './paris-inspection-budget.mjs';
@@ -400,6 +401,7 @@ export type ParisRepairCheckpoint = {
   version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; branch: string; baseSha: string; headSha: string; nextTurn: number;
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
+  barredEdits?: {entries:{key:string;path:string;lines:string[]}[];repeats:number}; goalPartsAddressed?: number[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -473,6 +475,17 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   const inspectionHistory = Array.isArray(saved?.inspectionHistory) ? saved.inspectionHistory.slice(-30) : [];
   let editHistory = Array.isArray(saved?.editHistory) ? saved.editHistory.slice(-30) : [];
   let strategyStop = recordStrategyStop(saved?.strategyStop, 'init');
+  // Barred-edit registry (2026-12-06): persisted in the checkpoint so a
+  // doomed edit stays barred across continuations and rebases; seeded
+  // from the loaded edit history so an edit already blocked twice in an
+  // earlier attempt starts barred instead of earning two fresh
+  // executions. Goal parts are extracted deterministically from the
+  // task text; addressed indexes persist the same way.
+  let barredEdits = seedBarredEditsFromHistory(saved?.barredEdits, editHistory);
+  const goalParts = extractGoalParts(task);
+  let goalPartsAddressed = new Set<number>(Array.isArray(saved?.goalPartsAddressed)
+    ? saved.goalPartsAddressed.filter(index => Number.isInteger(index) && index >= 0 && index < goalParts.length)
+    : []);
   // Only successful GitHub readFile() calls may raise the CPU edit allowance.
   // A read: inspection key is an attempt, not evidence that source was read.
   let verifiedSourceRead = saved?.verifiedSourceRead === true ||
@@ -497,7 +510,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),strategyStop,
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:inspectionHistory.slice(-30),editHistory:editHistory.slice(-30),strategyStop,barredEdits,goalPartsAddressed:[...goalPartsAddressed],
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
   };
 
@@ -535,6 +548,8 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
+              ...(goalPartsDirective(goalParts, goalPartsAddressed)
+                ? {goalPartsOutstanding: goalPartsDirective(goalParts, goalPartsAddressed)} : {}),
               nextActionConstraint: nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts) +
                 ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
@@ -761,9 +776,27 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         // with a strategy-change directive; a further identical repeat is
         // rejected before any read or write is spent on it. Proof attempt
         // 1 burned its patch stage repeating one blocked edit 8 times.
+        // Barred-edit registry (2026-12-06): an edit that already earned
+        // a budget 'stop' — in this attempt or an earlier one, via the
+        // checkpoint seed — is rejected before any file read or applier
+        // execution, and re-proposing it (exactly, or as a line-overlap
+        // variant) counts toward the barred-repeat limit instead of the
+        // strategy breaker. The proof's two attempts showed advisory
+        // rejections alone never change the planner's reachable set.
+        const barred = barredEditMatch(barredEdits, action);
+        if (barred) {
+          barredEdits = recordBarredRepeat(barredEdits);
+          if (barredRepeatTripped(barredEdits)) {
+            return NextResponse.json({error:'PARIS_PLANNER_BARRED_EDIT_REPEAT',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+          }
+          observations.push(`REPLACE BARRED ${action.path}: this exact edit (or a line-identical variant of it) is permanently barred in this repair — it was already blocked repeatedly and repeating it cannot succeed. Do not submit it again in any form.` +
+            (goalPartsDirective(goalParts, goalPartsAddressed) ? ' ' + goalPartsDirective(goalParts, goalPartsAddressed) : ''));
+          continue;
+        }
         const budget = checkReplaceBudget(editHistory, action);
         if (budget.decision === 'stop') {
           strategyStop = recordStrategyStop(strategyStop, budget.decision);
+          barredEdits = recordBarredEdit(barredEdits, action);
           if (strategyBreakerTripped(strategyStop)) {
             // Strategy adaptation is inert: the planner kept re-proposing
             // edits the budget had already stopped, ignoring every
@@ -773,6 +806,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
             return NextResponse.json({error:'PARIS_PLANNER_STRATEGY_EXHAUSTED',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
           }
           observations.push(`REPLACE REJECTED ${action.path}: this identical edit has already been blocked ${budget.prior} times and repeating it cannot succeed. STRATEGY CHANGE REQUIRED: re-read the file, anchor on a different unique block from the current source, or use a different repair approach.`);
+          if (goalPartsDirective(goalParts, goalPartsAddressed)) observations.push(goalPartsDirective(goalParts, goalPartsAddressed));
           continue;
         }
         let file = await readFile(action.path, branch);
@@ -854,6 +888,9 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         // The file changed: prior block verdicts for it no longer
         // describe its content, so its blocked-edit history resets.
         editHistory = clearReplaceHistoryForPath(editHistory, current.path);
+        barredEdits = clearBarredEditsForPath(barredEdits, current.path);
+        goalPartsAddressed = addressedGoalPartsAfterWrite(goalParts, goalPartsAddressed,
+          {type:'replace', path: current.path, text: action.replacement});
         strategyStop = initialStrategyStopState();
         verifiedSourceExcerpts = discardChangedRepairSource(verifiedSourceExcerpts,file.path);
         changedFiles.add(current.path);
@@ -901,6 +938,8 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         });
         writes += 1;
         strategyStop = initialStrategyStopState();
+        goalPartsAddressed = addressedGoalPartsAfterWrite(goalParts, goalPartsAddressed,
+          {type:'create', path: action.path, text: action.content});
         changedFiles.add(action.path);
         if (isRegressionTestPath(action.path)) {
           newRegressionTests.add(action.path);
@@ -916,6 +955,15 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
       // terminal no-change proposal as a pending repair.
       if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
         observations.push('COMPLETE REJECTED: no source correction and regression test were both committed.');
+        complete = true;
+        break;
+      }
+      // Goal-part gate (2026-12-06): when the goal declares bounded
+      // parts, a repair that never addressed one of them cannot be
+      // staged — the proof's planner spent two attempts on an edit the
+      // goal never asked for while its three named parts went untouched.
+      if (missingGoalParts(goalParts, goalPartsAddressed).length) {
+        observations.push('COMPLETE REJECTED: ' + goalPartsDirective(goalParts, goalPartsAddressed));
         complete = true;
         break;
       }
@@ -951,6 +999,15 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         error: 'Repair requires an application correction and a regression test before independent validation.',
         repository: REPOSITORY, branch: { name: branch, sha: branchSha }, base_sha: baseSha,
         changed_files: [...changedFiles], observations: observations.slice(-6),
+      }, { status: 422 });
+    }
+    const unmetGoalParts = missingGoalParts(goalParts, goalPartsAddressed);
+    if (unmetGoalParts.length) {
+      return NextResponse.json({
+        error: 'PARIS_REPAIR_GOAL_PARTS_UNADDRESSED',
+        repository: REPOSITORY, branch: { name: branch, sha: branchSha }, base_sha: baseSha,
+        changed_files: [...changedFiles], observations: observations.slice(-6),
+        goal_parts_unaddressed: unmetGoalParts.map(part => part.number),
       }, { status: 422 });
     }
 

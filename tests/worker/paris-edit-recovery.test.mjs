@@ -2,12 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyAnchoredRepairEdit,
+  barredEditMatch,
+  barredRepeatTripped,
   checkReplaceBudget,
+  clearBarredEditsForPath,
   clearReplaceHistoryForPath,
+  initialBarredEditState,
   initialStrategyStopState,
+  normalizeBarredEditState,
+  recordBarredEdit,
+  recordBarredRepeat,
   recordStrategyStop,
   replaceActionKey,
+  seedBarredEditsFromHistory,
   strategyBreakerTripped,
+  BARRED_REPEAT_LIMIT,
   STRATEGY_STOP_LIMIT,
 } from '../../lib/devstudio/paris-edit-recovery.mjs';
 
@@ -153,4 +162,149 @@ test('strategy breaker tolerates malformed persisted state', () => {
   assert.deepEqual(recordStrategyStop({stops: -2}, 'apply'), {stops: 0});
   assert.equal(strategyBreakerTripped(undefined), false);
   assert.equal(strategyBreakerTripped({stops: 'x'}), false);
+});
+
+// Barred-edit registry (PARIS RECOVERY, 2026-12-06): the fresh proof's
+// attempts 1 and 2 both re-proposed one fabricated tail-anchored replace
+// until an advisory mechanism settled them. The historical proposal,
+// verbatim from the attempt-2 checkpoint's editHistory (the key's old
+// block — it splices the wrapper's own call line above the export
+// signature; the file's real bytes there are a finally block):
+const PROOF_PATH = 'lib/video/process-video-job.ts';
+const PROOF_OLD = 'await runClaimedVideoJob(job);\n}\n\nexport async function processClaimedVideoJob(job: VideoJob): Promise<void> {\n  // Canonical Course Builder lesson media never uses the paid-inference\n  // authorization gateway. Subscription-licensed Envato/repository media and\n  // the configured professional narration/render pipeline execute directly.\n  await runClaimedVideoJob(job);\n}\n';
+// Attempt 1 also emitted the same block with a hallucinated function
+// name (processVideoJob) — a separate budget key for the same region.
+const PROOF_OLD_VARIANT = PROOF_OLD.replace('processClaimedVideoJob', 'processVideoJob');
+const proofAction = (old = PROOF_OLD) => ({type: 'replace', path: PROOF_PATH, old, replacement: 'REPLACEMENT'});
+
+/** The engineer's replace-path composition, at decision level: barred
+ * check first (no execution, no strategy stop), then the replace
+ * budget; a 'stop' bars the edit; a non-barred, non-stopped proposal
+ * executes (and, for the historical edits, blocks). */
+function simulateProposals(proposals, initial = {}) {
+  let editHistory = [...(initial.editHistory ?? [])];
+  let strategyStop = initial.strategyStop ?? initialStrategyStopState();
+  let barredEdits = seedBarredEditsFromHistory(initial.barredEdits ?? initialBarredEditState(), editHistory);
+  let executions = 0;
+  const outcomes = [];
+  for (const action of proposals) {
+    if (barredEditMatch(barredEdits, action)) {
+      barredEdits = recordBarredRepeat(barredEdits);
+      if (barredRepeatTripped(barredEdits)) { outcomes.push('settled:PARIS_PLANNER_BARRED_EDIT_REPEAT'); break; }
+      outcomes.push('barred-reject');
+      continue;
+    }
+    const budget = checkReplaceBudget(editHistory, action);
+    if (budget.decision === 'stop') {
+      strategyStop = recordStrategyStop(strategyStop, budget.decision);
+      barredEdits = recordBarredEdit(barredEdits, action);
+      if (strategyBreakerTripped(strategyStop)) { outcomes.push('settled:PARIS_PLANNER_STRATEGY_EXHAUSTED'); break; }
+      outcomes.push('stop-reject');
+      continue;
+    }
+    executions += 1;
+    if (budget.key) editHistory.push(budget.key);
+    outcomes.push('executed-blocked:' + budget.decision);
+  }
+  return {outcomes, executions, editHistory, strategyStop, barredEdits};
+}
+
+test('barred registry records an edit once and matches it by key', () => {
+  let state = recordBarredEdit(initialBarredEditState(), proofAction());
+  state = recordBarredEdit(state, proofAction());
+  assert.equal(state.entries.length, 1);
+  assert.equal(state.entries[0].path, PROOF_PATH);
+  assert.equal(barredEditMatch(state, proofAction()).via, 'key');
+  assert.equal(barredEditMatch(state, {type: 'read', path: PROOF_PATH}), null);
+  assert.equal(barredEditMatch(state, proofAction('completely\ndifferent\nblock\nof\nlines\nhere')), null);
+});
+
+test('barred registry matches line-overlap variants but not other paths or tiny blocks', () => {
+  const state = recordBarredEdit(initialBarredEditState(), proofAction());
+  // The hallucinated-name variant shares 7 of 8 lines with the barred block.
+  assert.equal(barredEditMatch(state, proofAction(PROOF_OLD_VARIANT)).via, 'variant');
+  // Same block on a different path is a different edit.
+  assert.equal(barredEditMatch(state, {...proofAction(), path: 'lib/video/other.ts'}), null);
+  // A block with < 3 distinctive lines only ever matches by exact key.
+  const tiny = recordBarredEdit(initialBarredEditState(), {type: 'replace', path: 'lib/a.ts', old: 'one\ntwo', replacement: 'x'});
+  assert.equal(barredEditMatch(tiny, {type: 'replace', path: 'lib/a.ts', old: 'one\ntwo', replacement: 'y'}).via, 'key');
+  assert.equal(barredEditMatch(tiny, {type: 'replace', path: 'lib/a.ts', old: 'one\nthree', replacement: 'y'}), null);
+});
+
+test('barred repeats trip at the limit and clearing a path keeps the counter', () => {
+  let state = recordBarredEdit(initialBarredEditState(), proofAction());
+  for (let i = 0; i < BARRED_REPEAT_LIMIT - 1; i++) state = recordBarredRepeat(state);
+  assert.equal(barredRepeatTripped(state), false);
+  state = recordBarredRepeat(state);
+  assert.equal(barredRepeatTripped(state), true);
+  const cleared = clearBarredEditsForPath(state, PROOF_PATH);
+  assert.equal(cleared.entries.length, 0);
+  assert.equal(cleared.repeats, BARRED_REPEAT_LIMIT);
+  assert.equal(barredEditMatch(cleared, proofAction()), null);
+});
+
+test('barred registry tolerates malformed persisted state', () => {
+  assert.deepEqual(normalizeBarredEditState(undefined), {entries: [], repeats: 0});
+  assert.deepEqual(normalizeBarredEditState({entries: [{key: 1}, null, {key: 'k', path: 'p', lines: ['a', 2]}], repeats: -1}),
+    {entries: [{key: 'k', path: 'p', lines: ['a']}], repeats: 0});
+  assert.equal(barredRepeatTripped(undefined), false);
+  assert.deepEqual(recordBarredRepeat(undefined), {entries: [], repeats: 1});
+});
+
+test('seeding bars only edits already blocked at least twice', () => {
+  const key = replaceActionKey(proofAction());
+  const other = replaceActionKey({type: 'replace', path: 'lib/b.ts', old: 'X', replacement: 'Y'});
+  const seeded = seedBarredEditsFromHistory(initialBarredEditState(), [key, other, key, 'not-a-key', 42]);
+  assert.equal(seeded.entries.length, 1);
+  assert.equal(seeded.entries[0].key, key);
+  assert.equal(barredEditMatch(seeded, proofAction()).via, 'key');
+  // Idempotent, and an already-barred entry is not duplicated.
+  assert.equal(seedBarredEditsFromHistory(seeded, [key, key]).entries.length, 1);
+});
+
+test('REPLAY attempt 2 sequence: the identical edit executes at most twice, then bars and settles with the new cause', () => {
+  // Fresh proof attempt 2 (2026-12-06) re-proposed the attempt-1 edit
+  // verbatim. Under the old composition it executed twice, was rejected
+  // twice more, and settled PARIS_PLANNER_STRATEGY_EXHAUSTED at 3 stops.
+  const result = simulateProposals(Array.from({length: 6}, () => proofAction()));
+  assert.deepEqual(result.outcomes, [
+    'executed-blocked:apply',
+    'executed-blocked:redirect',
+    'stop-reject',
+    'barred-reject',
+    'settled:PARIS_PLANNER_BARRED_EDIT_REPEAT',
+  ]);
+  assert.equal(result.executions, 2);
+  // The new cause fires before the strategy breaker (1 stop recorded).
+  assert.deepEqual(result.strategyStop, {stops: 1});
+  assert.equal(strategyBreakerTripped(result.strategyStop), false);
+});
+
+test('REPLAY attempt 1 sequence: two hallucinated variants of one block are each capped at two executions', () => {
+  // Attempt 1's rebased editHistory held the claimed-name key once and
+  // the hallucinated-name key twice; the planner kept alternating them.
+  const sequence = [PROOF_OLD, PROOF_OLD_VARIANT, PROOF_OLD_VARIANT, PROOF_OLD,
+    PROOF_OLD, PROOF_OLD_VARIANT, PROOF_OLD, PROOF_OLD_VARIANT]
+    .map(old => proofAction(old));
+  const result = simulateProposals(sequence);
+  assert.equal(result.executions, 4);
+  const perKey = {};
+  for (const key of result.editHistory) perKey[key] = (perKey[key] ?? 0) + 1;
+  assert.deepEqual(Object.values(perKey).sort(), [2, 2]);
+  assert.equal(result.outcomes.at(-1), 'settled:PARIS_PLANNER_BARRED_EDIT_REPEAT');
+});
+
+test('REPLAY rebased attempt: a checkpoint carrying the blocked history bars the edit before any execution', () => {
+  // The real attempt-3 inheritance: attempt 2's checkpoint carries
+  // editHistory [K, K] and a strategyStop already at the old limit.
+  // Seeding bars K at load, so the barred path — checked before the
+  // budget — settles with the new cause and the edit never executes.
+  const key = replaceActionKey(proofAction());
+  const result = simulateProposals([proofAction(), proofAction(), proofAction()], {
+    editHistory: [key, key],
+    strategyStop: {stops: STRATEGY_STOP_LIMIT},
+  });
+  assert.deepEqual(result.outcomes, ['barred-reject', 'settled:PARIS_PLANNER_BARRED_EDIT_REPEAT']);
+  assert.equal(result.executions, 0);
+  assert.deepEqual(result.strategyStop, {stops: STRATEGY_STOP_LIMIT});
 });

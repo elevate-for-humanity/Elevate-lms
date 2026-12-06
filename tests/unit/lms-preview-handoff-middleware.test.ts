@@ -46,6 +46,15 @@ describe('LMS middleware and cross-domain portal previews', () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it('accepts a signed shop-only handoff within the shop dashboard', async () => {
+    const token = createPortalPreviewHandoff('admin-1', 'shop-1');
+    const cookie = `elevate_host_shop_preview_session=${token}`;
+    const shop = await middleware(request('/host-shop/dashboard/certificates', cookie));
+    expect(shop.headers.get('location')).toBeNull();
+    const student = await middleware(request('/lms/dashboard', cookie));
+    expect(student.headers.get('location')).toContain('/login?redirect=');
+  });
+
   it('still bounces an anonymous Program Holder dashboard request to login', async () => {
     const response = await middleware(request('/program-holder/dashboard'));
     expect(response.headers.get('location')).toContain('/login?redirect=');

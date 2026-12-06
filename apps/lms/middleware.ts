@@ -2,6 +2,7 @@ import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/sup
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
+import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from '@/lib/admin/host-shop-preview-cookie';
 import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 
 /**
@@ -88,7 +89,12 @@ function isPortalPreviewPath(pathname: string) {
 
 function hasVerifiedPortalPreviewHandoff(req: NextRequest) {
   const token = req.cookies.get(PORTAL_PREVIEW_SESSION_COOKIE)?.value;
-  return Boolean(token && verifyPortalPreviewHandoff(token));
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  if (token && verifyPortalPreviewHandoff(token)) return true;
+  const pathname = req.nextUrl.pathname;
+  if (pathname !== '/host-shop/dashboard' && !pathname.startsWith('/host-shop/dashboard/')) return false;
+  const shopToken = req.cookies.get(HOST_SHOP_PREVIEW_SESSION_COOKIE)?.value;
+  return Boolean(shopToken && verifyPortalPreviewHandoff(shopToken));
 }
 
 function authCookieOptions(

@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { nextInvoiceDate } from '@/lib/billing/schedule';
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
@@ -14,17 +13,11 @@ import {
 } from '@/lib/store/platform-pricing';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { resolveBillingOrganizationId } from '@/lib/platform/organization-features';
+import { storeBillingKeys } from '@/lib/store/customer-billing';
 import { normalizeAddonCode } from '@/lib/platform/feature-catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function nextPeriod(interval: BillingInterval): string {
-  return nextInvoiceDate(
-    new Date().toISOString().slice(0, 10),
-    interval === 'annual' ? 'annual' : 'monthly',
-  );
-}
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -107,11 +100,16 @@ export async function POST(request: NextRequest) {
       { status: 409 },
     );
 
-  const { data: existing } = await admin
+  const billingKeys = await storeBillingKeys(admin, user.id);
+  if (!billingKeys.includes(`organization:${billingOrganizationId}`))
+    return NextResponse.json({ error: 'Workspace billing administration is required.' }, { status: 403 });
+
+  const { data: existing, error: existingError } = await admin
     .from('organization_subscriptions')
     .select('status,billing_provider,provider_subscription_id,current_period_end')
     .eq('organization_id', billingOrganizationId)
     .maybeSingle();
+  if (existingError) return NextResponse.json({ error: 'Existing billing could not be verified.' }, { status: 503 });
   if (
     existing?.provider_subscription_id &&
     ['active', 'trialing'].includes(existing.status || '') &&
@@ -169,6 +167,9 @@ export async function POST(request: NextRequest) {
     fulfillment: {
       type: 'platform_subscription',
       payload: {
+        customer_name: String(user.user_metadata?.full_name || user.email),
+        renewal_name: `${plan.name} platform subscription`,
+        renewal_description: `Includes selected add-ons: ${addonSlugs.join(', ') || 'none'}`,
         user_id: user.id,
         customer_email: user.email,
         organization_id: billingOrganizationId,
@@ -181,8 +182,6 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  // Never persist an active billing schedule behind an invoice the customer
-  // cannot pay: confirm the Pay Now link exists before writing the schedule.
   if (!invoice.paymentUrl)
     return NextResponse.json(
       {
@@ -192,35 +191,6 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
 
-  const schedule = await admin.from('billing_schedules').upsert(
-    {
-      customer_external_key: `organization:${billingOrganizationId}`,
-      customer_name: String(user.user_metadata?.full_name || user.email),
-      customer_email: user.email,
-      canonical_product_key: 'platform-subscription',
-      product_name: `${plan.name} platform subscription`,
-      product_description: `Includes selected add-ons: ${addonSlugs.join(', ') || 'none'}`,
-      provider: 'quickbooks',
-      amount_cents: totalCents,
-      cadence: interval === 'annual' ? 'annual' : 'monthly',
-      next_invoice_date: nextPeriod(interval),
-      status: 'active',
-      fulfillment_type: 'platform_subscription',
-      fulfillment_payload: {
-        user_id: user.id,
-        customer_email: user.email,
-        organization_id: billingOrganizationId,
-        tenant_id: tenantId,
-        plan_id: plan.id,
-        billing_interval: interval,
-        addon_codes: addonCodes,
-        amount_cents: totalCents,
-      },
-    },
-    { onConflict: 'provider,customer_external_key,canonical_product_key' },
-  );
-  if (schedule.error)
-    throw new Error(`Invoice created but schedule could not be saved: ${schedule.error.message}`);
   return NextResponse.json({
     checkoutUrl: invoice.paymentUrl,
     invoiceId: invoice.providerInvoiceId,

@@ -3,7 +3,6 @@ import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {courseSourceScope} from './course-release-scope.mjs';
 import {inventoryFailureReason} from './audit-cost-resources.mjs';
-import {listRegistryImages} from './cleanup-old-images.mjs';
 import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 
 const project='elegant-racer-299721';
@@ -31,7 +30,26 @@ async function readExactCI(check, env, stage) {
  }
 }
 
-export async function planApprovedCourseRelease(env,{google=gcloud,listImages=listRegistryImages,
+// Release admission reads the one immutable image already bound to all five
+// workers; the full registry inventory limit remains owned by cleanup.
+async function readRegistryImage(token,digest,request) {
+ const name='projects/'+project+'/locations/us-central1/repositories/elevate/dockerImages/ultimate-worker@'+digest;
+ const url=new URL('https://artifactregistry.googleapis.com/v1/'+name);
+ let response;
+ try { response=await request(url,{method:'GET',headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(30000)}); }
+ catch { throw Error('COURSE_REGISTRY_UNAVAILABLE'); }
+ if(!response?.ok) {
+  const status=response?.status;
+  throw Error(Number.isInteger(status)&&status>=400&&status<=599?'COURSE_REGISTRY_HTTP_'+status:'COURSE_REGISTRY_UNAVAILABLE');
+ }
+ let image;
+ try { image=await response.json(); } catch { throw Error('COURSE_REGISTRY_INVALID_RESPONSE'); }
+ if(!image||typeof image!=='object'||Array.isArray(image))throw Error('COURSE_REGISTRY_INVALID_RESPONSE');
+ if(image.name!==name||image.uri!==registry+'@'+digest)throw Error('COURSE_LIVE_IMAGE_UNVERIFIED');
+ return image;
+}
+
+export async function planApprovedCourseRelease(env,{google=gcloud,request=fetch,
  scope=courseSourceScope,verifyCI=requireExactLmsCI}={}) {
  const sha=env.REQUESTED_SHA;
  if(!shaPattern.test(sha||'')||sha!==env.GITHUB_SHA||env.GOOGLE_RELEASE_HOLD!=='false')throw Error('COURSE_PLAN_APPROVED_SHA_REQUIRED');
@@ -53,19 +71,9 @@ export async function planApprovedCourseRelease(env,{google=gcloud,listImages=li
  // a unique full commit; unknown or mixed worker state never buys a build.
  const token=readCloud('REGISTRY_AUTH',()=>google(['auth','print-access-token']));
  if(typeof token!=='string'||!token.trim())throw Error('COURSE_REGISTRY_AUTH_EMPTY');
- let images;
- try { images=await listImages(token); }
- catch(error) {
-  const http=/^IMAGE_API_HTTP_([45]\d{2})$/.exec(error?.message??'')?.[1];
-  const reason=new Set(['IMAGE_API_SCHEMA_UNVERIFIED','IMAGE_PAGINATION_CYCLE','IMAGE_MANIFEST_AUDIT_LIMIT']).has(error?.message)
-   ? error.message : 'UNAVAILABLE';
-  throw Error(http?`COURSE_REGISTRY_HTTP_${http}`:`COURSE_REGISTRY_${reason}`);
- }
- if(!Array.isArray(images))throw Error('COURSE_REGISTRY_INVALID_RESPONSE');
- const matches=images.filter(row=>row?.package===registry&&row.version===digest);
- if(matches.length!==1)throw Error('COURSE_LIVE_IMAGE_UNVERIFIED');
- if(!Array.isArray(matches[0].tags)||matches[0].tags.some(tag=>typeof tag!=='string'))throw Error('COURSE_LIVE_SOURCE_TAGS_INVALID');
- const tags=[...new Set(matches[0].tags.filter(tag=>shaPattern.test(tag)))];
+ const image=await readRegistryImage(token,digest,request);
+ if(!Array.isArray(image.tags)||image.tags.some(tag=>typeof tag!=='string'))throw Error('COURSE_LIVE_SOURCE_TAGS_INVALID');
+ const tags=[...new Set(image.tags.filter(tag=>shaPattern.test(tag)))];
  if(tags.length!==1)throw Error('COURSE_LIVE_SOURCE_AMBIGUOUS');
  const baseline=tags[0];
  let result;

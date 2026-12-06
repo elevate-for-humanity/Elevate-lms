@@ -83,7 +83,11 @@ forbidText(addonIndex, 'COMMUNITY_ADDONS', 'Add-ons index must not use the legac
 // provisioning and self-service payment lifecycle exists.
 forbidText(licenses, '/store/licenses/checkout/', 'Managed platform licenses must not link to the incomplete legacy checkout route');
 requireText(licenses, 'Managed / Contract', 'Platform licenses must clearly identify managed contract status');
-requireText(licenses, 'Request License Scope', 'Platform licenses must route buyers to scoped sales review');
+requireText(licenses, 'href={licenseRequestHref(product.slug)}', 'Managed platform offers must preserve the selected product when requesting terms');
+requireText(licenses, 'href={licenseRequestHref(license.slug)}', 'Self-host license offers must preserve the selected license when requesting delivery');
+requireText('lib/store/assisted-purchase.ts', "'/contact?topic=platform-licensing&product=' + encodeURIComponent(slug)", 'License requests must resolve to the public licensing contact form with an encoded product');
+requireText('apps/marketing/app/store/licenses/checkout/[slug]/page.tsx', 'redirect(licenseRequestHref(slug))', 'Legacy license checkout links must also reach staffed licensing review');
+requireText('apps/marketing/app/contact/page.tsx', '<option value="platform-licensing">', 'The public contact form must support the platform licensing topic');
 
 if (failures.length) {
   console.error('[store-commerce-contract] FAILED');

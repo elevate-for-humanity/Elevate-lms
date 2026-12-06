@@ -51,14 +51,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Could not resolve host shop account' }, { status: 500 });
 
   const activeMemberships = (memberships ?? []).filter(
-    (row) => !row.status || row.status === 'active',
+    (row) => row.status === 'active' && ['owner', 'partner_admin', 'admin'].includes(row.role),
   );
   if (activeMemberships.length !== 1) {
     return NextResponse.json(
       {
         error: activeMemberships.length
           ? 'Select exactly one host shop account'
-          : 'No active host shop account is linked to this login',
+          : 'Active host shop billing administration is required',
       },
       { status: 409 },
     );
@@ -158,6 +158,8 @@ export async function POST(request: NextRequest) {
     fulfillment: {
       type: 'host_shop_subscription',
       payload: {
+        customer_name: customerName,
+        renewal_name: HOST_SHOP_TIER_LABELS[tier],
         partnership_id: partnership.id,
         partner_id: partnerId,
         shop_id: shop?.id || null,
@@ -166,36 +168,6 @@ export async function POST(request: NextRequest) {
       },
     },
   });
-  const next = new Date();
-  next.setUTCMonth(next.getUTCMonth() + 1);
-  const schedule = await admin
-    .from('billing_schedules')
-    .upsert(
-      {
-        customer_external_key: `partner:${partnerId}`,
-        customer_name: customerName,
-        customer_email: customerEmail,
-        canonical_product_key: 'host-shop-subscription',
-        product_name: HOST_SHOP_TIER_LABELS[tier],
-        provider: 'quickbooks',
-        amount_cents: amountCents,
-        cadence: 'monthly',
-        next_invoice_date: next.toISOString().slice(0, 10),
-        status: 'active',
-        legacy_stripe_subscription_id: partnership.stripe_subscription_id || null,
-        fulfillment_type: 'host_shop_subscription',
-        fulfillment_payload: {
-          partnership_id: partnership.id,
-          partner_id: partnerId,
-          shop_id: shop?.id || null,
-          tier,
-          amount_cents: amountCents,
-        },
-      },
-      { onConflict: 'provider,customer_external_key,canonical_product_key' },
-    );
-  if (schedule.error)
-    throw new Error(`Invoice created but schedule could not be saved: ${schedule.error.message}`);
   if (!invoice.paymentUrl)
     return NextResponse.json(
       {

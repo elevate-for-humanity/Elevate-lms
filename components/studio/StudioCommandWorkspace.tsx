@@ -187,7 +187,7 @@ export default function StudioCommandWorkspace({
     if (!activeConversationId) return;
     const controller = new AbortController();
     void fetch(
-      `/api/admin/dev-studio/tasks?conversationId=${encodeURIComponent(activeConversationId)}&limit=20`,
+      `/api/admin/dev-studio/tasks?conversationId=${encodeURIComponent(activeConversationId)}&limit=20&view=current`,
       { cache: 'no-store', signal: controller.signal },
     )
       .then((response) =>

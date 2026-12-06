@@ -26,11 +26,56 @@ export function quickBooksRevisionMatches(invoice: { PrivateNote?: unknown }, pa
   return marker === undefined || marker === payload?.checkout_revision_marker;
 }
 
-export function invoiceIdsFromWebhook(payload: any): string[] {
+function record(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+export function quickBooksWebhookChanges(payload: unknown, realmId: string) {
+  const invoices = new Set<string>();
+  const payments = new Set<string>();
+  function collect(entity: unknown, operation: unknown, id: unknown) {
+    if (typeof id !== 'string' || !id.trim()) return;
+    if (entity === 'invoice') invoices.add(id);
+    if (entity === 'payment' && ['create', 'created', 'update', 'updated'].includes(String(operation))) {
+      payments.add(id);
+    }
+  }
+
+  if (Array.isArray(payload)) {
+    for (const raw of payload) {
+      const event = record(raw);
+      if (!realmId || event.intuitaccountid !== realmId || typeof event.type !== 'string') continue;
+      const [namespace, entity, operation, version] = event.type.split('.');
+      if (namespace === 'qbo' && version === 'v1') collect(entity, operation, event.intuitentityid);
+    }
+  } else {
+    // Legacy notifications also include a company identifier for each batch.
+    const notifications = record(payload).eventNotifications;
+    for (const raw of Array.isArray(notifications) ? notifications : []) {
+      const notification = record(raw);
+      if (!realmId || notification.realmId !== realmId) continue;
+      const entities = record(notification.dataChangeEvent).entities;
+      for (const item of Array.isArray(entities) ? entities : []) {
+        const entity = record(item);
+        collect(String(entity.name).toLowerCase(), String(entity.operation).toLowerCase(), entity.id);
+      }
+    }
+  }
+  return { invoices, payments };
+}
+
+export function invoicesLinkedToPayment(payment: unknown): string[] {
+  const lines = record(payment).Line;
   const ids = new Set<string>();
-  for (const notification of payload?.eventNotifications || []) {
-    for (const entity of notification?.dataChangeEvent?.entities || []) {
-      if (entity?.name === 'Invoice' && typeof entity.id === 'string') ids.add(entity.id);
+  for (const line of Array.isArray(lines) ? lines : []) {
+    const linked = record(line).LinkedTxn;
+    for (const raw of Array.isArray(linked) ? linked : []) {
+      const transaction = record(raw);
+      if (transaction.TxnType === 'Invoice' && typeof transaction.TxnId === 'string') {
+        ids.add(transaction.TxnId);
+      }
     }
   }
   return [...ids];

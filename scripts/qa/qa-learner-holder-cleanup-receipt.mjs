@@ -24,7 +24,8 @@ export async function verifyLearnerHolderReceipt({db,state,runId}) {
   const allowed = new Set([...baseRoles.map(([,kind])=>kind),...rosterKinds].map(kind=>`${state.marker}-${kind}@qa.invalid`));
   const byEmail = new Map(entries.map(entry=>[entry.fixture.email,entry]));
   const observed=new Set();
-  await scanQaAuthInventory(db, (users) => {
+  await scanQaAuthInventory(db, (users, page) => {
+    if (page === 1) observed.clear();
     for (const user of users) {
       const email=String(user.email||'').toLowerCase();
       if (user.deleted_at || !allowed.has(email)) continue;

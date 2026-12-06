@@ -156,6 +156,12 @@ export function UnifiedSalesMarketplace() {
     const needle = query.trim().toLowerCase();
     return CAPABILITY_CATALOG.filter((capability) => capability.status !== 'internal')
       .filter((capability) => capability.key !== 'course_factory' && capability.key !== 'lms')
+      .map((capability) => capability.key === 'course_builder' ? {
+        ...capability,
+        name: 'Course Creation & Learning Platform',
+        description: 'Create, edit and preview course drafts, then submit them for review. AI generation uses credits. Approved courses can be published to the learner LMS.',
+        keywords: [...capability.keywords, 'learning management system', 'course factory'],
+      } : capability)
       .filter(
         (capability) =>
           family === 'all' || familyMeta[family].categories.includes(capability.category),
@@ -223,7 +229,10 @@ export function UnifiedSalesMarketplace() {
             <span className="sr-only">Search platform capabilities</span>
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                if (!query.trim() && event.target.value.trim()) setFamily('all');
+                setQuery(event.target.value);
+              }}
               placeholder="Search website builder, CRM, PARIS, testing, apprenticeship..."
               className="w-full rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-base font-bold text-slate-950 outline-none ring-brand-red-500 placeholder:text-slate-600 focus:ring-2"
             />
@@ -232,7 +241,7 @@ export function UnifiedSalesMarketplace() {
             type="button"
             aria-pressed={family === 'all'}
             onClick={() => setFamily('all')}
-            className={`rounded-xl px-5 py-3 text-sm font-black ${family === 'all' ? 'bg-brand-red-600 text-white' : 'border border-slate-300 bg-white/10 text-white hover:bg-white/20'}`}
+            className={`rounded-xl px-5 py-3 text-sm font-black ${family === 'all' ? 'bg-brand-red-700 text-white' : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-100'}`}
           >
             View All
           </button>
@@ -250,13 +259,6 @@ export function UnifiedSalesMarketplace() {
           className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
         >
           {items.map((capability) => {
-            const isUnifiedLearningPlatform = capability.key === 'course_builder';
-            const capabilityName = isUnifiedLearningPlatform
-              ? 'Course Creation & Learning Platform'
-              : capability.name;
-            const capabilityDescription = isUnifiedLearningPlatform
-              ? 'Build course structures, generate evidence-grounded lessons and assessments with AI, create instructor-led media, publish to the learner LMS, issue certificates and track student progress from one connected system.'
-              : capability.description;
             const availability = publicAvailability(capability);
             const action = primaryAction(capability);
             return (
@@ -264,7 +266,7 @@ export function UnifiedSalesMarketplace() {
                 key={capability.key}
                 className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg shadow-slate-900/5 sm:min-h-[390px]"
               >
-                <ProductPreview capability={capability} name={capabilityName} />
+                <ProductPreview capability={capability} name={capability.name} />
                 <div className="flex flex-1 flex-col p-4 sm:p-6">
                   <div className="flex items-start justify-between gap-4">
                     <span className="text-xs font-black uppercase tracking-wide text-rose-700">
@@ -274,9 +276,9 @@ export function UnifiedSalesMarketplace() {
                       {availabilityLabel(availability)}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-xl font-black tracking-tight text-slate-950 sm:mt-4 sm:text-2xl">{capabilityName}</h3>
+                  <h3 className="mt-3 text-xl font-black tracking-tight text-slate-950 sm:mt-4 sm:text-2xl">{capability.name}</h3>
                   <p className="mt-2 flex-1 text-sm font-medium leading-6 text-slate-700">
-                    {capabilityDescription}
+                    {capability.description}
                   </p>
                   <p className="mt-4 text-sm font-black text-slate-950">{priceFor(capability)}</p>
                   {availability === 'beta' ? (

@@ -105,7 +105,11 @@ function isBlockedExternalTraining(course: {
 }
 
 export default async function StudentDashboard() {
-  const { user, profile } = await requireRole([
+  const actorDb = await createClient();
+  const { data: { user } } = await actorDb.auth.getUser();
+  const db = await requireAdminClient();
+  const subject = await resolvePortalPreviewSubject(db, user?.id);
+  const profile = subject.previewing ? null : (await requireRole([
     'student',
     'learner',
     'apprentice',
@@ -113,10 +117,7 @@ export default async function StudentDashboard() {
     'cosmetology_apprentice',
     'admin',
     'super_admin',
-  ]);
-  const actorDb = await createClient();
-  const db = await requireAdminClient();
-  const subject = await resolvePortalPreviewSubject(db, user.id);
+  ])).profile;
   const supabase = subject.previewing ? db : actorDb;
   const isAdminActor = ['admin', 'super_admin'].includes(String(profile?.role || ''));
   if (isAdminActor && !subject.previewing) return <NeutralStudentPortalPreview />;
@@ -470,7 +471,7 @@ export default async function StudentDashboard() {
   const firstName =
     subjectProfile?.full_name?.split(' ')[0] ||
     subjectProfile?.email?.split('@')[0] ||
-    (!subject.previewing ? user.email?.split('@')[0] : '') ||
+    (!subject.previewing ? user?.email?.split('@')[0] : '') ||
     'there';
   const studentHeroImage = activeWorkspaceEnrollment?.program_slug
     ? getProgramCardImage(activeWorkspaceEnrollment.program_slug)

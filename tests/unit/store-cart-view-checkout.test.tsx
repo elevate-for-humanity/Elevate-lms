@@ -16,3 +16,12 @@ it('requests JSON from invoice checkout and only reuses attempts for the same vi
  expect(JSON.parse(calls[2].body).checkoutAttemptId).not.toBe(first.checkoutAttemptId);
  expect(JSON.parse(calls[2].body).items).toEqual([{slug:'current',quantity:2}]);
 });
+it('restores and removes the one-time shipping draft after sign-in', async () => {
+  sessionStorage.setItem('elevate-store-shipping-return', JSON.stringify({
+    expiresAt: Date.now() + 60_000,
+    address: { address: '10 Example St', city: 'Indy', state: 'IN', zip_code: '46201' },
+  }));
+  render(<StoreCartView/>);
+  expect(await screen.findByDisplayValue('10 Example St')).toBeTruthy();
+  expect(sessionStorage.getItem('elevate-store-shipping-return')).toBeNull();
+});

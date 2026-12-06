@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
-import { nextInvoiceDate } from '@/lib/billing/schedule';
 import { getIndividualAppCatalog } from '@/lib/apps/individual-app-plans';
 
 export const runtime = 'nodejs';
@@ -57,6 +56,9 @@ export async function POST(request: NextRequest) {
     fulfillment: {
       type: 'individual_app_subscription',
       payload: {
+        customer_name: String(user.user_metadata?.full_name || user.email),
+        renewal_name: `${catalog.displayName} — ${plan.name}`,
+        renewal_description: catalog.tagline,
         user_id: user.id,
         app_slug: catalog.slug,
         plan_id: plan.id,
@@ -71,8 +73,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Never persist an active billing schedule behind an invoice the customer
-  // cannot pay: confirm the Pay Now link exists before writing the schedule.
   if (!invoice.paymentUrl)
     return NextResponse.json(
       {
@@ -81,31 +81,6 @@ export async function POST(request: NextRequest) {
       },
       { status: 503 },
     );
-
-  const schedule = await db.from('billing_schedules').upsert(
-    {
-      customer_external_key: `user:${user.id}`,
-      customer_name: String(user.user_metadata?.full_name || user.email),
-      customer_email: user.email,
-      canonical_product_key: `individual-app-${catalog.slug}`,
-      product_name: `${catalog.displayName} — ${plan.name}`,
-      product_description: catalog.tagline,
-      provider: 'quickbooks',
-      amount_cents: Math.round(plan.priceMonthly * 100),
-      cadence: 'monthly',
-      next_invoice_date: nextInvoiceDate(new Date().toISOString().slice(0, 10), 'monthly'),
-      status: 'active',
-      fulfillment_type: 'individual_app_subscription',
-      fulfillment_payload: {
-        user_id: user.id,
-        app_slug: catalog.slug,
-        plan_id: plan.id,
-        amount_cents: Math.round(plan.priceMonthly * 100),
-      },
-    },
-    { onConflict: 'provider,customer_external_key,canonical_product_key' },
-  );
-  if (schedule.error) throw new Error(schedule.error.message);
 
   return NextResponse.json({
     checkoutUrl: invoice.paymentUrl,

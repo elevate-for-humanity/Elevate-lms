@@ -38,12 +38,11 @@ export function EmployerNav() {
         ))}
         <div className="ml-auto flex items-center gap-3 shrink-0">
           <NotificationBell />
-          <Link
-            href="/api/auth/signout"
-            className="text-sm text-slate-700 hover:text-slate-900 whitespace-nowrap"
-          >
-            Sign out
-          </Link>
+          <form action="/api/auth/signout" method="post">
+                <button type="submit" className="text-sm text-slate-700 hover:text-slate-900 whitespace-nowrap">
+                  Sign out
+                </button>
+              </form>
         </div>
       </div>
     </nav>

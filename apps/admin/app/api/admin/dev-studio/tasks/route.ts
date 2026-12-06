@@ -5,7 +5,9 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { createAiTask } from '@/lib/devstudio/os/task-runner';
 import { isMissingTable, jsonOk, tableNotReadyResponse } from '@/lib/devstudio/os/api-helpers';
-import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
+import { RETIRED_OPENHANDS_TOOL } from '@/lib/devstudio/os/types';
+import { resolveStudioAgentActivityScope } from '@/lib/devstudio/os/command-center';
+import { resolveStudioActivityTenantIdForUser, resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -22,6 +24,8 @@ export async function GET(request: NextRequest) {
     return safeError('Limit must be an integer between 1 and 100', 400);
   }
   const limit = requestedLimit;
+  const view = request.nextUrl.searchParams.get('view') ?? 'all';
+  if (!['all', 'current', 'openhands-history'].includes(view)) return safeError('Unknown task view', 400);
   const status = request.nextUrl.searchParams.get('status');
   const conversationId = request.nextUrl.searchParams.get('conversationId')?.trim() || null;
 
@@ -35,12 +39,24 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(limit);
 
+    if (view === 'current') query = query.isDistinct('tool_name', RETIRED_OPENHANDS_TOOL);
+    if (view === 'openhands-history') {
+      query = query.eq('tool_name', RETIRED_OPENHANDS_TOOL);
+      const scope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
+      if (scope.kind === 'tenant') {
+        // Older PARIS receipts carry the operator's user ID and a null tenant.
+        query = query.or(
+          `tenant_id.eq.${JSON.stringify(scope.tenantId)},and(tenant_id.is.null,user_id.eq.${JSON.stringify(auth.id)})`,
+        );
+      }
+      if (scope.kind === 'actor') query = query.is('tenant_id', null).eq('user_id', scope.actorId);
+    }
     if (status) query = query.eq('status', status);
     if (conversationId) query = query.eq('conversation_id', conversationId);
 
     const [{ data, error }, { data: agenticRuns, error: agenticError }] = await Promise.all([
       query,
-      db
+      view === 'openhands-history' ? { data: [], error: null } : db
         .from('agentic_build_runs')
         .select('id,project_id,prompt,status,credits_used,error,created_at,started_at,completed_at')
         .order('created_at', { ascending: false })

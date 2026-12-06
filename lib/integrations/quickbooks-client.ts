@@ -7,7 +7,12 @@ const QB_TOKEN_URL = 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer'
 type Database = any;
 
 export class QuickBooksError extends Error {
-  constructor(public readonly reason: string, message: string) {
+  constructor(
+    public readonly reason: string,
+    message: string,
+    public readonly httpStatus?: number,
+    public readonly faultCode?: string,
+  ) {
     super(message);
     this.name = 'QuickBooksError';
   }
@@ -168,7 +173,7 @@ export async function quickBooksRequest<T = any>(db: Database, config: QuickBook
       const fault = (await response.json()) as any;
       const firstError = fault?.Fault?.Error?.[0];
       if (firstError) {
-        faultCode = firstError.code ? ` [code ${firstError.code}]` : '';
+        faultCode = String(firstError.code ?? '');
         faultDetail = [firstError.Message, firstError.Detail].filter(Boolean).join(' — ');
       }
     } catch {
@@ -176,7 +181,9 @@ export async function quickBooksRequest<T = any>(db: Database, config: QuickBook
     }
     throw new QuickBooksError(
       response.status === 401 ? 'oauth_reauthorization_required' : response.status === 403 ? 'provider_access_denied' : 'provider_request_failed',
-      `QuickBooks request failed (${response.status})${faultCode}${faultDetail ? `: ${faultDetail}` : ''} [${path.split('?')[0]}]`,
+      `QuickBooks request failed (${response.status})${faultCode ? ` [code ${faultCode}]` : ''}${faultDetail ? `: ${faultDetail}` : ''} [${path.split('?')[0]}]`,
+      response.status,
+      faultCode || undefined,
     );
   }
   return response.json() as Promise<T>;

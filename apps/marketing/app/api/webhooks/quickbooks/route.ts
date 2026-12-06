@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   getQuickBooksWebhookVerifier,
-  invoiceIdsFromWebhook,
+  quickBooksWebhookChanges,
+  invoicesLinkedToPayment,
   normalizeQuickBooksInvoiceStatus,
   verifyQuickBooksWebhook,
   quickBooksRevisionMatches,
 } from '@/lib/billing/quickbooks-webhook';
-import { loadQuickBooksConfig, quickBooksRequest } from '@/lib/integrations/quickbooks-client';
+import { loadQuickBooksConfig, QuickBooksError, quickBooksRequest } from '@/lib/integrations/quickbooks-client';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { hydrateProcessEnv } from '@/lib/secrets';
@@ -31,49 +32,61 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
   }
-  const invoiceIds = invoiceIdsFromWebhook(payload);
   const db = await requireAdminClient();
   const config = await loadQuickBooksConfig(db);
+  const { invoices: invoiceIds, payments } = quickBooksWebhookChanges(payload, config.realmId);
   let queuedPaidJob = false;
+  let needsRetry = false;
+  const attemptedInvoices = new Set<string>();
 
-  for (const invoiceId of invoiceIds) {
+  async function synchronizeInvoice(invoiceId: string) {
+    if (attemptedInvoices.has(invoiceId)) return;
+    attemptedInvoices.add(invoiceId);
     try {
+      const tracked = await db.from('billing_invoices').select('total_cents,paid_at,updated_at,provider_payload,fulfillment_payload')
+        .eq('provider', 'quickbooks').eq('provider_invoice_id', invoiceId).maybeSingle();
+      if (tracked.error) throw new Error(tracked.error.message);
+      if (!tracked.data) return;
       const result = await quickBooksRequest<any>(
         db,
         config,
         `invoice/${encodeURIComponent(invoiceId)}?include=invoiceLink`,
       );
       const invoice = result.Invoice;
+      if (invoice?.Id !== invoiceId) throw new Error('Invoice readback mismatch');
       const status = normalizeQuickBooksInvoiceStatus(invoice);
-      const totalCents = Math.round(Number(invoice.TotalAmt) * 100);
+      const totalCents = typeof invoice.TotalAmt === 'number' ? Math.round(invoice.TotalAmt * 100) : NaN;
       if (!Number.isSafeInteger(totalCents) || totalCents < 0)
         throw new Error('Verified invoice total is required.');
       // A checkout revision updates the provider before the local ledger. Do
       // not deliver the old full-tuition payload for a newly paid deposit.
       // Retry this webhook after the revision reconciles the same invoice.
-      const tracked = await db.from('billing_invoices').select('total_cents,provider_payload,fulfillment_payload')
-        .eq('provider', 'quickbooks').eq('provider_invoice_id', invoiceId).maybeSingle();
-      if (tracked.error) throw new Error(tracked.error.message);
-      if (!tracked.data) continue;
       if ((status !== 'void' && Number(tracked.data.total_cents) !== totalCents) ||
           !quickBooksRevisionMatches(invoice, tracked.data.fulfillment_payload) ||
           !invoice.CustomerRef?.value ||
           tracked.data.provider_payload?.CustomerRef?.value !== invoice.CustomerRef.value)
         throw new Error('Invoice terms are awaiting reconciliation.');
-      const update = await db
+      const observedAt = new Date().toISOString();
+      const mutation = db
         .from('billing_invoices')
         .update({
           invoice_number: invoice.DocNumber || null,
           status,
-          paid_at: status === 'paid' ? new Date().toISOString() : null,
+          paid_at: status === 'paid' ? (tracked.data.paid_at ?? observedAt) : null,
           ...(invoice.InvoiceLink ? { payment_url: invoice.InvoiceLink } : {}),
           provider_payload: invoice,
-          updated_at: new Date().toISOString(),
+          updated_at: observedAt,
         })
         .eq('provider', 'quickbooks')
         .eq('provider_invoice_id', invoiceId)
         .eq('total_cents', status === 'void' ? Number(tracked.data.total_cents) : totalCents)
-        .select('id,fulfillment_type,fulfillment_payload')
+        .eq('updated_at', tracked.data.updated_at);
+      // Concurrent deliveries must preserve the first recorded payment time. A
+      // retry re-reads the current ledger before enqueuing the same invoice.
+      const guarded = tracked.data.paid_at === null
+        ? mutation.is('paid_at', null)
+        : mutation.eq('paid_at', tracked.data.paid_at);
+      const update = await guarded.select('id,fulfillment_type,fulfillment_payload')
         .maybeSingle();
       if (update.error) throw new Error(update.error.message);
       if (!update.data) throw new Error('Invoice changed during webhook synchronization.');
@@ -95,8 +108,26 @@ export async function POST(request: NextRequest) {
         queuedPaidJob = true;
       }
     } catch (cause) {
+      needsRetry = true;
       logger.error('[quickbooks-webhook] invoice synchronization failed', cause, { invoiceId });
-      return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
+    }
+  }
+  // Apply independent verified events even if another entity requires redelivery.
+  for (const invoiceId of invoiceIds) await synchronizeInvoice(invoiceId);
+  for (const paymentId of payments) {
+    try {
+      const result = await quickBooksRequest<{ Payment?: { Id?: string } }>(
+        db, config, `payment/${encodeURIComponent(paymentId)}`,
+      );
+      if (result.Payment?.Id !== paymentId) throw new Error('Payment readback mismatch');
+      for (const id of invoicesLinkedToPayment(result.Payment)) await synchronizeInvoice(id);
+    } catch (cause) {
+      if (cause instanceof QuickBooksError && cause.httpStatus === 400 && cause.faultCode === '610') {
+        logger.warn('[quickbooks-webhook] referenced payment no longer exists', { paymentId });
+        continue;
+      }
+      needsRetry = true;
+      logger.error('[quickbooks-webhook] payment lookup failed', cause, { paymentId });
     }
   }
   if (queuedPaidJob) {
@@ -114,6 +145,7 @@ export async function POST(request: NextRequest) {
       logger.error('[quickbooks-webhook] inline fulfillment processing failed', cause);
     }
   }
-  return NextResponse.json({ ok: true, processed: invoiceIds.length });
+  if (needsRetry) return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
+  return NextResponse.json({ ok: true, processed: attemptedInvoices.size });
 }
 

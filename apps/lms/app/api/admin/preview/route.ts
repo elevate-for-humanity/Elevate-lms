@@ -90,6 +90,13 @@ export async function GET(request: NextRequest) {
   const canonical = canonicalPreviewUrl(request);
   if (canonical) return NextResponse.redirect(canonical, 307);
   const appUrl = LMS_HOST;
+  if (request.nextUrl.searchParams.get('end') === '1') {
+    const response = NextResponse.redirect('https://admin.elevateforhumanity.org/impersonate');
+    clearUserPreviewCookies(response);
+    clearHostShopPreviewCookies(response);
+    return response;
+  }
+
   const targetUserId = request.nextUrl.searchParams.get('user_id')?.trim();
   const handoffToken = request.nextUrl.searchParams.get('handoff')?.trim();
   const handoff = handoffToken ? verifyPortalPreviewHandoff(handoffToken) : null;
@@ -112,13 +119,6 @@ export async function GET(request: NextRequest) {
   const { data: actor } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (!ADMIN_ROLES.has(String(actor?.role || ''))) {
     return NextResponse.redirect(new URL('/unauthorized', request.url));
-  }
-
-  if (request.nextUrl.searchParams.get('end') === '1') {
-    const response = NextResponse.redirect('https://admin.elevateforhumanity.org/impersonate');
-    clearUserPreviewCookies(response);
-    clearHostShopPreviewCookies(response);
-    return response;
   }
 
   if (!requestedTargetId)

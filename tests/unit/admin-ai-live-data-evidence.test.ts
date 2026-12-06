@@ -31,9 +31,9 @@ it('uses the connected employer records for employer lookups', async () => {
 it('stages the complete admissions audience without putting recipient IDs in the model prompt', async () => {
   state.crm = Array.from({ length: 150 }, (_, index) => ({ id: 'lead-' + index, profile_id: 'profile-' + index,
     stage: 'new', status: 'open', created_at: '2025-01-01', email: 'fixture@example.invalid' }));
-  state.chat.mockResolvedValue({ content: 'Ready for confirmation. ACTION:{"type":"send_reminder","audience":"overdue_admissions","params":{"userIds":["invented"]}}' });
+  state.chat.mockResolvedValue({ content: 'Ready for confirmation. ACTION:{"type":"send_reminder","audience":"overdue_admissions","params":{"userIds":["invented"],"message":"Applications close on Friday."}}' });
   const result = await (await POST(request('Remind overdue CRM leads'))).json();
   expect(state.chat.mock.calls[0][0].messages[0].content).not.toContain('profile-149');
   expect(result.action.targetCount).toBe(150);
-  expect(state.staged.mock.calls[0][0]).toMatchObject({ target_ids: state.crm.map(row => row.profile_id), status: 'pending' });
+  expect(state.staged.mock.calls[0][0]).toMatchObject({ target_ids: state.crm.map(row => row.profile_id), params: { message: 'Applications close on Friday.' }, status: 'pending' });
 });

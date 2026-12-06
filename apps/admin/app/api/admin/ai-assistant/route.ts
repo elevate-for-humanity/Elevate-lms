@@ -757,7 +757,7 @@ export async function POST(request: NextRequest) {
   const hint = intentResult.actionHint;
   const actionHintBlock = intentResult.serverReminderAudience
     ? hint
-      ? `\n\nThere are ${hint.targetCount} eligible overdue admissions reminders. If the user asks to remind this group, finish with ACTION:{"type":"send_reminder","audience":"overdue_admissions"}. The server will supply the recipients. Omit recipient IDs.`
+      ? `\n\nThere are ${hint.targetCount} eligible overdue admissions reminders. If the user asks to remind this group, finish with ACTION:{"type":"send_reminder","audience":"overdue_admissions"}. Include an optional params.message with the reminder wording requested by the user. The server will supply the recipients. Omit recipient IDs.`
       : '\n\nNo eligible overdue admissions reminder recipients.'
     : hint ? `\n\nSUGGESTED ACTION (use these IDs when asked to act):\n${JSON.stringify(hint)}` : '';
 
@@ -828,7 +828,11 @@ export async function POST(request: NextRequest) {
         if (!intentResult.serverReminderAudience || hint?.type !== 'send_reminder' || parsed.audience !== 'overdue_admissions') {
           throw new Error('Unresolved admissions reminder audience');
         }
-        parsed = hint;
+        const message = parsed.params?.message;
+        if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000)) {
+          throw new Error('Invalid admissions reminder message');
+        }
+        parsed = typeof message === 'string' ? { ...hint, params: { ...hint.params, message: message.trim() } } : hint;
       }
 
       // Stage the action — never execute directly

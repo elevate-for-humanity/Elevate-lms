@@ -39,9 +39,10 @@ test('the required gate waits for exact-head browser evidence within a job timeo
 
 test('browser completion reconciliation is isolated by source repository, branch and exact head', () => {
   const finalizer = readFileSync(new URL('../.github/workflows/resume-ci-browser-gate.yml', import.meta.url), 'utf8');
-  const group = finalizer.match(/^  group: (.+)$/m)?.[1];
+  const { concurrency } = load(finalizer).jobs.resume;
+  const group = concurrency.group;
   assert.equal(group, 'browser-ci-receipt-${{ github.repository }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.head_sha }}');
-  assert.match(finalizer, /^  cancel-in-progress: false$/m);
+  assert.equal(concurrency['cancel-in-progress'], false);
   assert.match(finalizer, /ref: \$\{\{ github\.sha \}\}/, 'Privileged finalizer must keep executing trusted main');
 });
 

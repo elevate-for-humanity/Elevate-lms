@@ -158,8 +158,48 @@ test('slideshow audit pauses presented controls while preserving hidden responsi
 });
 
 
+test('slideshow audit confirms each pause when another gallery becomes visible during the click', async ({ page }) => {
+  await page.setContent(`<main>
+    <button aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow'); document.querySelector('#later').hidden = false">Gallery one</button>
+    <button aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow')">Gallery two</button>
+    <button id="later" hidden aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow')">Later gallery</button>
+  </main>`);
+  await pauseVisibleSlideshows(page);
+  await expect(page.getByRole('button', { name: 'Play slideshow', exact: true })).toHaveCount(3);
+});
+
+test('slideshow audit keeps the clicked gallery when an earlier hidden control becomes visible', async ({ page }) => {
+  await page.setContent(`<main>
+    <button id="early" hidden aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow')">Earlier gallery</button>
+    <button aria-label="Pause slideshow" onclick="this.setAttribute('aria-label', 'Play slideshow'); document.querySelector('#early').hidden = false">Visible gallery</button>
+  </main>`);
+  await pauseVisibleSlideshows(page);
+  await expect(page.getByRole('button', { name: 'Play slideshow', exact: true })).toHaveCount(2);
+});
+
+test('slideshow audit rejects an enabled toggle that pauses a different gallery', async ({ page }) => {
+  await page.setContent(`<main>
+    <button aria-label="Pause slideshow" onclick="document.querySelector('#other').setAttribute('aria-label', 'Play slideshow')">Broken gallery</button>
+    <button id="other" aria-label="Pause slideshow">Other gallery</button>
+  </main>`);
+  await expect(pauseVisibleSlideshows(page, 1_000)).rejects.toThrow(/Clicked slideshow control/);
+});
+
 test('slideshow audit rejects a presented disabled control', async ({ page }) => {
   await page.setContent('<main><button disabled aria-label="Pause slideshow">Visible broken gallery</button></main>');
-  page.setDefaultTimeout(200);
-  await expect(pauseVisibleSlideshows(page)).rejects.toThrow(/Timeout/);
+  await expect(pauseVisibleSlideshows(page, 300)).rejects.toThrow(/Timeout/);
+});
+
+test('slideshow audit has one deadline even when every click introduces a new gallery', async ({ page }) => {
+  await page.setContent(`<main><button aria-label="Pause slideshow">Gallery</button></main>
+    <script>
+      document.querySelector('main').onclick = event => {
+        const next = event.target.cloneNode(true);
+        event.target.setAttribute('aria-label', 'Play slideshow');
+        event.target.after(next);
+      };
+    </script>`);
+  await expect(pauseVisibleSlideshows(page, 500)).rejects.toThrow(/deadline|Timeout|Clicked slideshow control/);
+  expect(await page.getByRole('button', { name: 'Play slideshow' }).count()).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Pause slideshow' })).toHaveCount(1);
 });

@@ -49,7 +49,7 @@ test('public PARIS labels guided fallback instead of masquerading as a live AI r
   const source = readFileSync(new URL('../components/paris/ParisChat.tsx', import.meta.url), 'utf8');
   assert.match(source, /data\.mode === 'guided' \|\| data\.liveAiAvailable === false/);
   assert.match(source, /This is basic program guidance, not a live AI answer/);
-  assert.match(source, /if \(!response\.ok && response\.status === 503/);
+  assert.match(source, /if \(!response\.ok && \[403, 409, 503\]\.includes\(response\.status\) && typeof data\.error === 'string'\)/);
 });
 
 test('all checked-in release source files match their explicitly reviewed local digests before deployment', () => {

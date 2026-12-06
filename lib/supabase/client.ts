@@ -80,6 +80,21 @@ export function createBrowserClient(): SupabaseClient<any> {
       return result;
     };
 
+    // HttpOnly administrator preview cookies are separate from Supabase's
+    // browser session. Clear them before a client-side sign-out navigates away.
+    if (hostname === 'lms.elevateforhumanity.org' || hostname === 'app.elevateforhumanity.org') {
+      const signOut = client.auth.signOut.bind(client.auth);
+      client.auth.signOut = async (options) => {
+        if (options?.scope === 'others') return signOut(options);
+        const [result, response] = await Promise.all([
+          signOut(options),
+          fetch('/api/admin/preview', { method: 'DELETE', credentials: 'same-origin' }),
+        ]);
+        if (!response.ok) throw new Error('Administrator preview could not be cleared during sign-out.');
+        return result;
+      };
+    }
+
     initializedBrowserClients.add(client);
     return client;
   } catch (error) {

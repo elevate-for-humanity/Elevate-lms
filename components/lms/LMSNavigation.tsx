@@ -380,13 +380,12 @@ export function LMSNavigation({ user, profile }: LMSNavigationProps) {
                   <Settings className="w-5 h-5" />
                   Settings
                 </Link>
-                <Link
-                  href="/api/auth/signout"
-                  className="flex items-center gap-3 px-4 py-2 text-brand-red-300 hover:bg-brand-red-500/20 rounded-lg"
-                >
+                <form action="/api/auth/signout" method="post">
+                <button type="submit" className="flex items-center gap-3 px-4 py-2 text-brand-red-300 hover:bg-brand-red-500/20 rounded-lg">
                   <LogOut className="w-5 h-5" />
                   Sign Out
-                </Link>
+                </button>
+              </form>
               </div>
             </div>
           </div>

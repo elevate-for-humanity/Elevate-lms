@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Award, Download } from 'lucide-react';
+import { resolveHostShopAdminPreview } from '@/lib/admin/host-shop-preview';
 import { requireRole } from '@/lib/auth/require-role';
 import { HOST_SHOP_ROLES } from '@/lib/rbac/role-matrix';
 import { getHostShopStudentCertificates } from '@/lib/certificates/host-shop-students';
@@ -8,8 +9,9 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Student Certificates | Elevate Host Shop', robots: { index: false, follow: false } };
 
 export default async function HostShopCertificatesPage() {
-  const { user } = await requireRole(HOST_SHOP_ROLES);
-  const { board, certificates } = await getHostShopStudentCertificates(user.id);
+  const preview = await resolveHostShopAdminPreview();
+  const actorId = preview?.actorId ?? (await requireRole(HOST_SHOP_ROLES)).user.id;
+  const { board, certificates } = await getHostShopStudentCertificates(actorId);
   return <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
     <div><Link href="/host-shop/dashboard" className="text-sm font-bold text-blue-800">Back to dashboard</Link><p className="mt-5 text-sm font-bold text-slate-600">{board.partner.name}</p><h1 className="mt-2 text-3xl font-black text-slate-950">Student certificates</h1><p className="mt-3 max-w-3xl leading-7 text-slate-600">Elevate certificates for your assigned students. New applications appear here automatically once they are linked to your shop. Download a copy for your shop records or print it for the student.</p></div>
     <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-slate-700">Each certificate shows the current record: application received, host-site assignment, or enrollment. Completion credentials are issued separately after program requirements are met.</div>

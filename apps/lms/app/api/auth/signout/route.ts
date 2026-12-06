@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandling, APIErrors } from '@/lib/api';
+import { clearHostShopPreviewCookies, clearUserPreviewCookies } from '@/lib/admin/preview-cookie-cleanup';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -40,11 +41,10 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     }
   }
 
-  if (error) {
-    return NextResponse.redirect(new URL('/login?error=signout-failed', request.url), 303);
-  }
-
-  return NextResponse.redirect(new URL('/', request.url), 303);
+  const response = NextResponse.redirect(new URL(error ? '/login?error=signout-failed' : '/', request.url), 303);
+  clearUserPreviewCookies(response);
+  clearHostShopPreviewCookies(response);
+  return response;
 });
 
 export const runtime = 'nodejs';

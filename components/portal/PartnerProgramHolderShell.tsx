@@ -333,12 +333,11 @@ export function PartnerProgramHolderShell({
             <div className="border-t border-slate-100 px-4 py-3">
               <p className="truncate text-xs font-medium text-slate-700">{userName}</p>
               <p className="truncate text-[11px] text-slate-400">{userEmail}</p>
-              <Link
-                href="/api/auth/signout"
-                className="mt-2 flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700"
-              >
-                <LogOut className="h-3 w-3" /> Sign out
-              </Link>
+              <form action="/api/auth/signout" method="post">
+                <button type="submit" className="mt-2 flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-700">
+                  <LogOut className="h-3 w-3" /> Sign out
+                </button>
+              </form>
             </div>
           </div>
         </aside>

@@ -42,3 +42,18 @@ describe('cached Supabase browser client initialization', () => {
     expect(mocks.client.auth.signOut).not.toHaveBeenCalled();
   });
 });
+
+it('clears a local LMS preview together with browser sign-out', async () => {
+  vi.stubGlobal('window', { location: { hostname: 'lms.elevateforhumanity.org' } });
+  const clearPreview = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal('fetch', clearPreview);
+  try {
+    const original = mocks.client.auth.signOut;
+    const { createBrowserClient } = await import('@/lib/supabase/client');
+    await createBrowserClient().auth.signOut();
+    expect(original).toHaveBeenCalledOnce();
+    expect(clearPreview).toHaveBeenCalledWith('/api/admin/preview', { method: 'DELETE', credentials: 'same-origin' });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

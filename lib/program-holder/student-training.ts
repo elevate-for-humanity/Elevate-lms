@@ -7,7 +7,7 @@ const TRAINING_FIELDS = [
   'start_date', 'completion_date', 'completed_at', 'total_hours_completed', 'lms_completed',
   'practical_skills_verified', 'roster_source', 'enrollment_id', 'work_start_date',
   'work_progress', 'hours_taught', 'hours_required', 'work_site', 'updated_at',
-  'certification_status', 'credential_earned_date', 'certificate_verified_at',
+  'certification_status', 'credential_earned_date', 'certificate_verified_at', 'submitted_hours',
 ] as const;
 
 export function holderTrainingRecord(row: Record<string, unknown>): Record<string, any> {

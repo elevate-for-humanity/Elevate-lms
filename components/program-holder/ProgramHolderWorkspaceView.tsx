@@ -477,6 +477,7 @@ export async function ProgramHolderWorkspaceView({
       <Documents
         students={data.enrollments}
         rows={data.documents}
+        acknowledgements={data.acknowledgements}
         courseAssignments={data.courseAssignments}
         isHvac={isHvac}
         requiresEnchantedHeartsTerms={data.requiresEnchantedHeartsTerms}
@@ -863,6 +864,12 @@ function EnrollmentTable({
                   value={completionAlert(row) || row.next_required_action || 'Continue training'}
                 />
                 <Row label="Recorded training hours" value={trainingHoursDisplay(row)} />
+                {Number(row.submitted_hours) > 0 && (
+                  <Row
+                    label="Submitted hours awaiting verification"
+                    value={`${row.submitted_hours} hours submitted`}
+                  />
+                )}
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link
@@ -973,7 +980,14 @@ function EnrollmentTable({
                       Record progress
                     </Link>
                   </td>
-                  <td className="px-3 py-4 font-bold">{trainingHoursDisplay(row)}</td>
+                  <td className="px-3 py-4 font-bold">
+                    <p>{trainingHoursDisplay(row)}</p>
+                    {Number(row.submitted_hours) > 0 && (
+                      <p className="text-xs font-bold text-slate-600">
+                        {row.submitted_hours} submitted, awaiting verification
+                      </p>
+                    )}
+                  </td>
                   <td className="px-3 py-4 text-xs">
                     <span className="block">Start: {row.training_start_date || 'Missing'}</span>
                     <span className="block">
@@ -1290,6 +1304,9 @@ function Applicants({
 }
 function Programs({ data }: { data: any }) {
   const label = data.programs[0]?.title || data.programs[0]?.name || 'Program Delivery';
+  const syllabi = data.documents.filter((row: any) =>
+    ['training_plan', 'hvac_training_plan', 'syllabus'].includes(row.document_type),
+  );
   return (
     <div className="space-y-6">
       <Hero
@@ -1297,6 +1314,16 @@ function Programs({ data }: { data: any }) {
         title={label}
         description="Review approved program ownership, delivery readiness, credentials, and course assignments."
       />
+      {syllabi.length > 0 && (
+        <p>
+          <Link
+            href="#syllabus-course-builder"
+            className="inline-flex min-h-11 items-center font-bold text-blue-800 underline"
+          >
+            Build a course from your saved syllabus →
+          </Link>
+        </p>
+      )}
       <CourseSyllabus
         syllabus={
           data.programs.some(
@@ -1702,7 +1729,8 @@ function SyllabusUploadStatus({
   if (!syllabi.length) return null;
   return (
     <section
-      className="rounded-2xl border border-blue-200 bg-white p-5 sm:p-6"
+      id="syllabus-course-builder"
+      className="scroll-mt-24 rounded-2xl border border-blue-200 bg-white p-5 sm:p-6"
       aria-label="Uploaded syllabus status"
     >
       <h2 className="text-xl font-black">Your syllabus and course status</h2>
@@ -1777,6 +1805,7 @@ function SyllabusUploadStatus({
 function Documents({
   students,
   rows,
+  acknowledgements,
   courseAssignments,
   isHvac,
   requiresEnchantedHeartsTerms,
@@ -1785,6 +1814,7 @@ function Documents({
 }: {
   students: any[];
   rows: any[];
+  acknowledgements: any[];
   courseAssignments: any[];
   isHvac: boolean;
   requiresEnchantedHeartsTerms: boolean;
@@ -1795,6 +1825,12 @@ function Documents({
     .filter((row) => programHolderDocumentStatus(row) !== 'rejected')
     .map((row) => row.document_type)
     .filter(Boolean))] as string[];
+  // Syllabus uploads are presented with their course-build status in the
+  // dedicated section directly above; listing them again in the register
+  // rendered the same document twice on this page.
+  const registerRows = rows.filter(
+    (row) => !['training_plan', 'hvac_training_plan', 'syllabus'].includes(row.document_type),
+  );
   return (
     <div className="space-y-6">
       <Hero
@@ -1807,12 +1843,16 @@ function Documents({
       <ProgramHolderDocumentUpload isHvac={isHvac} insuranceRequired={insuranceRequired} onFile={onFile} />
       <SyllabusUploadStatus documents={rows} courseAssignments={courseAssignments} />
       <ProgramHolderDocumentUpload materialsOnly students={students} />
-      <ProgramHolderAcknowledgements requiresEnchantedHeartsTerms={requiresEnchantedHeartsTerms} requiresSeparateNda={requiresSeparateNda} />
+      <ProgramHolderAcknowledgements
+        requiresEnchantedHeartsTerms={requiresEnchantedHeartsTerms}
+        requiresSeparateNda={requiresSeparateNda}
+        recordedTypes={(acknowledgements ?? []).map((item) => item.document_type)}
+      />
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-black">Document register</h2>
         <div className="mt-4 space-y-3">
-          {rows.length ? (
-            rows.map((row) => (
+          {registerRows.length ? (
+            registerRows.map((row) => (
               <div
                 key={row.id}
                 className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border p-4"
@@ -1845,8 +1885,9 @@ function Documents({
             ))
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm font-bold text-amber-900">
-              No Program Holder documents are on file. Use the protected upload above to submit
-              onboarding records for review.
+              {rows.length
+                ? 'Your syllabus is listed in the syllabus and course status section above; no other Program Holder documents are on file.'
+                : 'No Program Holder documents are on file. Use the protected upload above to submit onboarding records for review.'}
             </div>
           )}
         </div>

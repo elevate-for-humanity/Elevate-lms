@@ -11,6 +11,8 @@ import { logger } from '@/lib/logger';
 import { verifiedTrainingForEnrollment } from './verified-hours';
 import { hasActiveProgramEnrollment, learnerProgramKey } from './enrollment-identity';
 import { holderCredentialStatus, holderTrainingRecord } from './student-training';
+import { evidenceEnrollment } from './testing-report';
+import { isApprovedDocument } from './document-review';
 import { studentContactProjection } from './contact-privacy';
 import { isIsolatedQaProgramHolderRosterContext, isLearnerRosterProfile } from './roster-eligibility';
 import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
@@ -458,8 +460,51 @@ async function buildProgramHolderWorkspace(
       .filter((row) => typeof row.phone === 'string' && row.phone.trim())
       .map((row) => [row.id, String(row.phone).trim()]),
   );
-  const trainingRecord = (row: any) =>
-    holderTrainingRecord({
+  const trainingRecord = (row: any) => {
+    // Admin reviews the holder's own submitted student evidence (lab
+    // trackers, testing evidence, completion records) on the Program Holder
+    // record, linked to the enrollment in the document description. The
+    // holder's student card must read that same store: reading only
+    // student_credential_uploads made an approved lab tracker render as
+    // "Upload missing" on the card while admin showed it on file.
+    const holderEvidence = (documentsRes.data ?? [])
+      .filter(
+        (doc: any) =>
+          ['testing_evidence', 'lab_tracker', 'student_completion', 'assessment_results'].includes(
+            doc.document_type,
+          ) && evidenceEnrollment(doc.description) === row.id,
+      )
+      .map((doc: any) => ({
+        user_id: row.user_id,
+        program_id: row.program_id,
+        verification_status: isApprovedDocument(doc)
+          ? 'approved'
+          : String(doc.status || '').toLowerCase() === 'rejected'
+            ? 'rejected'
+            : 'pending',
+        credential_earned_date: null,
+        verified_at: doc.reviewed_at || null,
+      }));
+    // Hours the holder submitted that admin has not verified yet are visible
+    // on the admin record as submitted. Surface them on the card so the
+    // verified-only total does not read as "0 hours recorded" for a student
+    // whose training tracker was submitted.
+    const submittedHours = (hoursRes.data ?? [])
+      .filter(
+        (entry: any) =>
+          row.user_id &&
+          entry.user_id === row.user_id &&
+          row.program_slug &&
+          entry.program_slug === row.program_slug &&
+          ['pending', 'submitted'].includes(
+            String(entry.approval_status || entry.status || '').toLowerCase(),
+          ),
+      )
+      .reduce(
+        (sum: number, entry: any) => sum + Number(entry.hours_claimed ?? entry.hours ?? 0),
+        0,
+      );
+    return holderTrainingRecord({
       ...row,
       ...(contactAccessGranted
         ? {
@@ -467,8 +512,10 @@ async function buildProgramHolderWorkspace(
             phone: row.phone || phoneByUserId.get(row.user_id || row.student_id),
           }
         : {}),
-      ...holderCredentialStatus(row, credentialUploads ?? []),
+      submitted_hours: submittedHours,
+      ...holderCredentialStatus(row, [...(credentialUploads ?? []), ...holderEvidence]),
     });
+  };
   const includeIsolatedQaFixtures = isIsolatedQaProgramHolderRosterContext({
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL,
     testMode: process.env.TEST_MODE,

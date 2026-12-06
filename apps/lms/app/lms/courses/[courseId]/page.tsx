@@ -1,3 +1,4 @@
+import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { loadLessonAvailability } from '@/lib/lms/lesson-availability';
@@ -55,8 +56,10 @@ export default async function CourseLandingPage({
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
   const preview = await resolveCoursePreview(courseId);
+  if (!preview.active) throwIfAuthVerificationUnavailable(authError);
   if (!user && !preview.active)
     redirect(`/login?redirect=${encodeURIComponent(`/lms/courses/${courseId}`)}`);
   const db = preview.active ? preview.db : supabase;

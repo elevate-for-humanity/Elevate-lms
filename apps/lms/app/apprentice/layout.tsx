@@ -1,3 +1,4 @@
+import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
@@ -27,6 +28,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
   const h = await headers();
@@ -35,6 +37,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
+  if (!subject.previewing) throwIfAuthVerificationUnavailable(authError);
   if (!subject.userId) redirect(`/login?redirect=${encodeURIComponent(pathname)}`);
   const [{ data: profile }, { data: actorProfile }] = await Promise.all([
     db

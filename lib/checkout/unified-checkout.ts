@@ -1,4 +1,13 @@
 import { z } from 'zod';
+import { readCartShippingAddress } from '@/lib/store/shipping-address';
+
+const checkoutAttemptId = z.string().uuid();
+const shippingAddress = z.unknown().transform((value, context) => {
+  const address = readCartShippingAddress(value);
+  if (address) return address;
+  context.addIssue({ code: 'custom', message: 'A complete shipping address is required.' });
+  return z.NEVER;
+});
 
 /** One checkout entry contract; each product family keeps its own fulfillment. */
 export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
@@ -43,6 +52,8 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
   }),
   z.object({
     flow: z.literal('store_cart'),
+    checkoutAttemptId,
+    shippingAddress: shippingAddress.nullish(),
     items: z
       .array(
         z.object({
@@ -50,6 +61,7 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
           quantity: z.number().int().min(1).max(10).default(1),
         }),
       )
+      .min(1)
       .max(25)
       .optional(),
   }),
@@ -61,6 +73,9 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
   }),
   z.object({
     flow: z.literal('implementation_package'),
+    checkoutAttemptId,
+    buyerName: z.string().trim().min(1),
+    buyerEmail: z.string().trim().email().toLowerCase(),
     packageId: z.string().trim().min(1).max(120),
     paymentChoice: z.enum(['deposit', 'full']).default('deposit'),
   }),
@@ -74,7 +89,7 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
     offerId: z.string().uuid(),
     email: z.string().email(),
     customerName: z.string().trim().min(1).max(160),
-    checkoutAttemptId: z.string().uuid(),
+    checkoutAttemptId,
     successUrl: z.string().url().optional(),
     cancelUrl: z.string().url().optional(),
   }),

@@ -1,3 +1,5 @@
+import { HVAC_WORKBOOK_SLUG } from '../../lib/lms/hvac-workbook-contract';
+import { verifyIsolatedWorkbookPersistence } from './helpers/isolated-workbook-persistence';
 import { appOrigin } from './helpers/app-origins';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -13,7 +15,6 @@ const expectedLmsSha = process.env.EXPECTED_LMS_SHA || '';
 async function signIn(page: Page) {
   expect(email, 'Provisioned QA learner email is mandatory').toBeTruthy();
   expect(password, 'Provisioned QA learner password is mandatory').toBeTruthy();
-  await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
   const username = page.locator('input[type="email"], input[name="email"]').first();
   const secret = page.locator('input[type="password"]').first();
   await expect(username).toBeEnabled({ timeout: 25_000 });
@@ -28,9 +29,7 @@ async function signIn(page: Page) {
 
 test.describe('Authenticated live HVAC lesson media', () => {
   test.describe.configure({ timeout: 150_000 });
-  test('plays actual frames and uses the full screen without losing workbook controls', async ({
-    page,
-  }, info) => {
+  test.beforeEach(async ({ page }) => {
     // Fail rather than silently skipping when a disposable QA login is missing.
     expect(email, 'QA learner missing: do not skip this acceptance').toBeTruthy();
     expect(password, 'QA learner password missing: do not skip this acceptance').toBeTruthy();
@@ -44,9 +43,45 @@ test.describe('Authenticated live HVAC lesson media', () => {
     const health = await healthResponse.json();
     expect(health.ready, 'Serving LMS must report ready').toBe(true);
     expect(health.commit, 'Test must target the verified serving release').toBe(expectedLmsSha);
+  });
+
+  test('opens the standalone workbook after sign-in and navigates its practice screens', async ({ page, browser }, info) => {
+    const path = `/workbooks/${HVAC_WORKBOOK_SLUG}`;
+    await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+    const login = new URL(page.url());
+    expect(login.origin).toBe(new URL(BASE).origin);
+    expect(login.pathname).toBe('/login');
+    expect(login.searchParams.get('redirect')).toBe(path);
+
+    await signIn(page);
+    await expect(page).toHaveURL(BASE + path);
+    await expect(page.getByRole('combobox', { name: 'Choose a workbook section' })).toBeVisible();
+    await expect(page.getByText('Read-only preview.', { exact: false })).toHaveCount(0);
+
+    // Use the first chapter's screen controls without editing answers or marking progress.
+    const progress = page.getByRole('progressbar', { name: 'Section screens' });
+    const navigation = page.getByRole('navigation', { name: 'Workbook screens' });
+    await expect(progress).toHaveAttribute('value', '1');
+    await navigation.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(progress).toHaveAttribute('value', '2');
+    await navigation.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(progress).toHaveAttribute('value', '1');
+    if (info.project.name === 'desktop-chrome' && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) {
+      await verifyIsolatedWorkbookPersistence(page, browser, info);
+    }
+    await info.attach('standalone-workbook-navigation', {
+      contentType: 'application/json',
+      body: JSON.stringify({ servingSha: expectedLmsSha, device: info.project.name, path, screens: [1, 2, 1] }),
+    });
+  });
+
+  test('plays actual frames and uses the full screen without losing workbook controls', async ({
+    page,
+  }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
+    await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
     await signIn(page);
     const response = await page.goto(`${BASE}/lms/courses/${COURSE_ID}/lessons/${LESSON_ID}`, {
       waitUntil: 'domcontentloaded',

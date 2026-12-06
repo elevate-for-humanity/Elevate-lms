@@ -30,9 +30,18 @@ const nextConfig = {
 
   images: {
     unoptimized: false,
-    formats: ['image/avif', 'image/webp'],
+    // WebP only — AVIF is disabled on purpose. Measured with this repo's
+    // sharp (0.35.5): a 1600px hero photo takes ~3-13s to encode as AVIF vs
+    // ~0.1-0.5s as WebP, and the AVIF files came out larger, not smaller.
+    // Every release starts Cloud Run revisions with a cold optimizer cache,
+    // so first-hit AVIF encodes queue behind each other and public hero and
+    // gallery images miss their load budget (release acceptance audit,
+    // run 47621744210: barber-hero-main.webp, the J Noelle salon photo and
+    // even the 32px header logo timed out at 10s). WebP keeps first-hit
+    // latency low; variants are still cached for 30 days below.
+    formats: ['image/webp'],
     // Optimized variants are cached for 30 days so repeat visitors and new
-    // Cloud Run instances avoid re-encoding (1-2s cold MISS per image).
+    // Cloud Run instances avoid re-encoding.
     minimumCacheTTL: 2592000,
     // Next defaults deviceSizes up to 3840px, so a full-width hero shipped a
     // ~200KB 3840px variant to every visitor. Cap at 1920px (covers standard

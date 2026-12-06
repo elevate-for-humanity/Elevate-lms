@@ -65,6 +65,10 @@ const SPECS: Record<E2EApp, string[]> = {
 
 // This production-only authenticated fixture requires two GitHub-provisioned shops.
 // Never include it in general browser suites without its isolated QA lifecycle.
+if (process.env.QA_BOOKKEEPING_ACCEPTANCE === '1') {
+  SPECS.lms.push('bookkeeping-workbook-persistence.spec.ts');
+}
+
 if (process.env.QA_CROSS_SHOP_ACCEPTANCE === '1') {
   SPECS.lms.push('host-shop-cross-shop-production.spec.ts');
 }

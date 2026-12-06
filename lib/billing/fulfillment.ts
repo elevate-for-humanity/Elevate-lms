@@ -1,5 +1,4 @@
 import { fulfillCleaningPayment } from '@/lib/cleaning/fulfillment';
-import { fulfillHvacCourseBundle } from '@/lib/store/fulfill-hvac-course';
 import 'server-only';
 import { queueApprenticeshipWelcome, queuePaidProgramWelcome } from '@/lib/enrollment/apprenticeship-welcome';
 import { grantPaidEnrollmentAccess } from '@/lib/enrollment/paid-access.mjs';
@@ -480,86 +479,14 @@ export async function fulfillPaidBillingInvoice(
   }
 
   if (job.fulfillment_type === 'store_order') {
-    const { data: order, error: orderError } = await db
-      .from('store_orders')
-      .select('id,user_id,status,total_cents,items')
-      .eq('id', payload.store_order_id)
-      .maybeSingle();
-    if (orderError || !order) throw new Error(orderError?.message || 'Store order was not found.');
-    if (order.status === 'paid') return;
-    if (
-      order.status !== 'pending' ||
-      order.user_id !== payload.user_id ||
-      Number(order.total_cents) !== Number(payload.amount_cents)
-    )
-      throw new Error('Store order payment does not match its pending snapshot.');
-    const now = new Date().toISOString();
-    const items = Array.isArray(order.items) ? order.items : [];
-    for (const item of items.filter((row: any) => !row.requires_shipping)) {
-      const values = {
-        name: item.name,
-        description: `Store purchase: ${item.name}`,
-        status: 'active',
-        entitlement_type: item.type || 'store_product',
-        granted_at: now,
-        billing_provider: 'quickbooks',
-        provider_payment_id: job.billing_invoice_id,
-        updated_at: now,
-      };
-      const existing = await db
-        .from('user_entitlements')
-        .select('id')
-        .eq('user_id', order.user_id)
-        .eq('product_id', item.product_id)
-        .maybeSingle();
-      const entitlement = existing.data?.id
-        ? await db.from('user_entitlements').update(values).eq('id', existing.data.id)
-        : await db
-            .from('user_entitlements')
-            .insert({ user_id: order.user_id, product_id: item.product_id, ...values });
-      if (entitlement.error) throw new Error(entitlement.error.message);
-    }
-    await fulfillHvacCourseBundle(db, job.billing_invoice_id, order);
-    const paid = await db
-      .from('store_orders')
-      .update({
-        status: 'paid',
-        shipping_address: payload.shipping_address || {},
-        notes: `QuickBooks payment confirmed ${now}`,
-        updated_at: now,
-      })
-      .eq('id', order.id)
-      .eq('status', 'pending')
-      .select('id')
-      .maybeSingle();
-    if (paid.error || !paid.data)
-      throw new Error(paid.error?.message || 'Store order was already changed.');
-    await db
-      .from('cart_items')
-      .delete()
-      .eq('user_id', order.user_id)
-      .in(
-        'product_id',
-        items.map((item: any) => item.product_id),
-      );
-    for (const item of items.filter((row: any) => row.track_inventory)) {
-      const product = await db
-        .from('products')
-        .select('inventory_quantity')
-        .eq('id', item.product_id)
-        .maybeSingle();
-      if (product.data?.inventory_quantity != null)
-        await db
-          .from('products')
-          .update({
-            inventory_quantity: Math.max(
-              0,
-              Number(product.data.inventory_quantity) - Number(item.quantity || 0),
-            ),
-          })
-          .eq('id', item.product_id)
-          .eq('inventory_quantity', product.data.inventory_quantity);
-    }
+    const completed = await db.rpc('complete_paid_store_order', {
+      p_billing_invoice_id: job.billing_invoice_id,
+      p_order_id: payload.store_order_id,
+    });
+    if (!completed.error && completed.data === null)
+      throw new Error('Payment received. Resolve the Store order fulfillment hold and retry delivery.');
+    if (completed.error || !completed.data || completed.data !== payload.store_order_id)
+      throw new Error(completed.error?.message || 'Store order completion could not be verified.');
     return;
   }
 
@@ -706,25 +633,12 @@ export async function fulfillPaidBillingInvoice(
     return;
   }
 
-  if (job.fulfillment_type === 'implementation_package') {
-    const paidCents = Number(payload.amount_cents || 0);
-    const packageTotal = Number(payload.package_total_cents || 0);
-    const status = payload.payment_choice === 'full' ? 'paid_in_full' : 'deposit_paid';
-    const result = await db
-      .from('implementation_orders')
-      .update({
-        status,
-        amount_paid_cents: paidCents,
-        balance_due_cents: Math.max(0, packageTotal - paidCents),
-        customer_name: payload.buyer_name,
-        customer_email: payload.buyer_email,
-        billing_provider: 'quickbooks',
-        paid_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', payload.implementation_order_id)
-      .in('status', ['pending', 'payment_failed']);
-    if (result.error) throw new Error(result.error.message);
+  if (job.fulfillment_type === 'implementation_package' || job.fulfillment_type === 'implementation_installment') {
+    const result = await db.rpc('settle_paid_implementation_order', {
+      p_billing_invoice_id: job.billing_invoice_id,
+    });
+    if (result.error || result.data !== payload.implementation_order_id)
+      throw new Error(result.error?.message || 'Implementation payment settlement could not be verified.');
     return;
   }
 

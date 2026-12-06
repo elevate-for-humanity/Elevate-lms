@@ -89,7 +89,21 @@ export default function LoginPage() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setSearchParams(new URLSearchParams(window.location.search));
+    const params = new URLSearchParams(window.location.search);
+    const fragment = window.location.hash;
+    // Browsers carry the original fragment to /login, outside the redirect
+    // parameter: fragments are never sent to the middleware.
+    if (/^#section-[a-z0-9_-]+$/i.test(fragment)) {
+      const key = params.get('next') ? 'next' : 'redirect';
+      const requested = validateRedirect(params.get(key), '');
+      if (requested) {
+        const target = new URL(requested, siteUrls.lms);
+        if (target.origin === siteUrls.lms && /^\/workbooks\/[a-z0-9_-]+\/?$/i.test(target.pathname) && !target.hash) {
+          params.set(key, requested + fragment);
+        }
+      }
+    }
+    setSearchParams(params);
     setHydrated(true);
   }, []);
 

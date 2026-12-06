@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
 import { validWorkbookSave } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { logger } from '@/lib/logger';
@@ -39,6 +40,14 @@ export async function POST(
       data: { user },
       error: authError,
     } = await db.auth.getUser();
+    if (isTemporaryAuthVerificationError(authError)) {
+      const unavailable = reply(
+        { error: 'Sign-in verification is temporarily unavailable. Keep your draft open and retry saving.' },
+        503,
+      );
+      unavailable.headers.set('Retry-After', '30');
+      return unavailable;
+    }
     if (authError || !user) return reply({ error: 'Please sign in to save your answers.' }, 401);
     if (request.headers.get('x-workbook-owner') !== user.id)
       return reply(

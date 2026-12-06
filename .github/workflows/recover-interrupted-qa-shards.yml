@@ -1,0 +1,68 @@
+name: Recover interrupted isolated QA shards
+on:
+  workflow_run:
+    workflows: [E2E desktop-chrome]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Terminal E2E desktop-chrome workflow run ID
+        required: true
+        type: string
+      attempt:
+        description: Exact source run attempt
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: qa-teardown-${{ inputs.run_id || github.event.workflow_run.id }}-${{ inputs.attempt || github.event.workflow_run.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: >-
+      ${{ github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOURCE_RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+      SOURCE_ATTEMPT: ${{ inputs.attempt || github.event.workflow_run.run_attempt }}
+    steps:
+      # Only use the trusted default-branch checkout. Never execute source PR code.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate terminal source jobs and original cleanup outcomes
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qa/recover-interrupted-shard.mjs plan
+      - uses: pnpm/action-setup@v6
+        if: steps.plan.outputs.needed == 'true'
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v6
+        if: steps.plan.outputs.needed == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install trusted cleanup dependencies
+        if: steps.plan.outputs.needed == 'true'
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
+      - name: Attest QA ownership and recover only incomplete fixture groups
+        if: steps.plan.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/qa/recover-interrupted-shard.mjs recover
+      - name: Surface missing original receipts
+        if: ${{ !cancelled() && steps.plan.outputs.missing == 'true' }}
+        run: exit 1

@@ -4,6 +4,17 @@ import {
   authenticatePartnerPortalGuidance,
   executePortalReadCommand,
 } from '@/lib/paris/portal-read-tools';
+import {
+  appendParisConversationTurns,
+  buildParisConversationSessionId,
+  isValidParisConversationId,
+  loadParisConversationHistory,
+  mergeParisConversationTurns,
+  newParisConversationTurns,
+  PARIS_CONVERSATION_CONTEXT_LIMIT,
+  type ParisConversationSurface,
+  type ParisConversationTurn,
+} from '@/lib/paris/conversation-memory';
 import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -83,6 +94,45 @@ async function hasAuthenticatedPortalSession(): Promise<boolean> {
     data: { user },
   } = await supabase.auth.getUser();
   return Boolean(user);
+}
+
+type ParisMemoryContext = {
+  db: Awaited<ReturnType<typeof createClient>>;
+  userId: string;
+  sessionId: string;
+  stored: ParisConversationTurn[];
+  clientTurns: ParisConversationTurn[];
+};
+
+/**
+ * Resolve server-side conversation memory for an authenticated surface.
+ * The user id comes from the session (the guard), never from the request
+ * body; the client only supplies an opaque conversation id. Returns null
+ * whenever memory cannot engage (public surface, invalid id, no session) —
+ * the chat then behaves exactly as it did before memory existed.
+ */
+async function resolveParisMemory(
+  surface: ParisConversationSurface | null,
+  conversationId: unknown,
+  clientMessages: readonly { role: string; content: string }[],
+): Promise<ParisMemoryContext | null> {
+  if (!surface || !isValidParisConversationId(conversationId)) return null;
+  const db = await createClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return null;
+  const sessionId = buildParisConversationSessionId(surface, conversationId);
+  const stored = await loadParisConversationHistory(db, user.id, sessionId);
+  // The locally rendered greeting is client chrome, not conversation: stored
+  // turns start at the first real user message.
+  const normalized: ParisConversationTurn[] = clientMessages.map((message) => ({
+    role: message.role === 'user' ? 'user' : 'assistant',
+    content: message.content,
+  }));
+  const firstUserIndex = normalized.findIndex((message) => message.role === 'user');
+  const clientTurns = firstUserIndex >= 0 ? normalized.slice(firstUserIndex) : [];
+  return { db, userId: user.id, sessionId, stored, clientTurns };
 }
 
 const PORTAL_SYSTEM_PROMPT = `${PARIS_SYSTEM_IDENTITY}\n\nYou are PARIS, the authenticated portal assistant for ${PLATFORM_DEFAULTS.orgName}.
@@ -178,6 +228,22 @@ async function _POST(req: NextRequest) {
 
     learnerRequested = body.context?.surface === 'learner';
     portalRequested = body.context?.surface === 'portal';
+    const memory = await resolveParisMemory(
+      learnerRequested ? 'learner' : portalRequested ? 'portal' : null,
+      body.context?.conversationId,
+      messages,
+    );
+    // Persist the turns this request added (the new client turns plus the
+    // assistant reply) once a reply exists. Never persist on error paths, so
+    // storage never records a dangling user turn without its answer.
+    const persistTurns = async (assistantReply: string) => {
+      if (!memory) return;
+      const fresh = newParisConversationTurns(memory.stored, memory.clientTurns);
+      await appendParisConversationTurns(memory.db, memory.userId, memory.sessionId, [
+        ...fresh,
+        { role: 'assistant', content: assistantReply },
+      ]);
+    };
     const learnerContext = learnerRequested ? await loadTrustedLearnerContext() : null;
     if (learnerRequested && !learnerContext) {
       return NextResponse.json(
@@ -190,8 +256,10 @@ async function _POST(req: NextRequest) {
         messages.at(-1)?.content || '',
         String(body.context?.page || ''),
       );
-      if (commandReply)
+      if (commandReply) {
+        await persistTurns(commandReply);
         return NextResponse.json({ reply: commandReply, provider: 'portal-records' });
+      }
     }
     if (
       portalRequested &&
@@ -209,15 +277,25 @@ async function _POST(req: NextRequest) {
         ? PORTAL_SYSTEM_PROMPT
         : PARIS_SYSTEM_PROMPT;
 
+    // When memory is active the model sees the merged server + client
+    // history (one continuous conversation), still capped at the usual
+    // context window. Without memory this is exactly the client history.
+    const modelMessages = memory
+      ? mergeParisConversationTurns(memory.stored, memory.clientTurns).slice(
+          -PARIS_CONVERSATION_CONTEXT_LIMIT,
+        )
+      : messages;
+
     try {
       const result = await aiChat({
-        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        messages: [{ role: 'system', content: systemPrompt }, ...modelMessages],
         providerPolicy: 'owned-only',
         temperature: 0.25,
         maxTokens: 700,
         signal: AbortSignal.timeout(110_000),
       });
       if (!result.content.trim()) throw new Error('PARIS_EMPTY_REPLY');
+      await persistTurns(result.content);
       return NextResponse.json({ reply: result.content, provider: result.provider });
     } catch (error) {
       logger.error(
@@ -240,6 +318,7 @@ async function _POST(req: NextRequest) {
     // Use smart fallback
     const fallbackReply = getSmartFallback(userMessage, learnerContext);
 
+    await persistTurns(fallbackReply);
     return NextResponse.json({ reply: fallbackReply, provider: 'demo' });
   } catch (error) {
     logger.error(
@@ -259,3 +338,38 @@ async function _POST(req: NextRequest) {
 }
 
 export const POST = withRuntime(withApiAudit('/api/ai-chat', _POST));
+
+/**
+ * Return the signed-in user's own stored PARIS conversation turns so the
+ * portal chat can restore its history after a reload or remount. The user
+ * id is resolved from the session; a conversation id on its own returns
+ * nothing for anyone else's rows.
+ */
+async function _GET(req: NextRequest) {
+  const conversationId = req.nextUrl.searchParams.get('conversationId');
+  const surfaceParam = req.nextUrl.searchParams.get('surface');
+  if (
+    !isValidParisConversationId(conversationId) ||
+    (surfaceParam !== 'learner' && surfaceParam !== 'portal')
+  ) {
+    return NextResponse.json({ error: 'Invalid conversation request' }, { status: 400 });
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Authenticated session is unavailable.' },
+      { status: 401 },
+    );
+  }
+  const messages = await loadParisConversationHistory(
+    supabase,
+    user.id,
+    buildParisConversationSessionId(surfaceParam, conversationId),
+  );
+  return NextResponse.json({ messages });
+}
+
+export const GET = withRuntime(withApiAudit('/api/ai-chat', _GET));

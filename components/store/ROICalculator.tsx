@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Calculator, TrendingUp, Clock, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -19,6 +19,7 @@ export function ROICalculator({
   const [hoursPerStudent, setHoursPerStudent] = useState(defaultHours);
   const [currentCostPerHour, setCurrentCostPerHour] = useState(defaultRate);
   const [platformCost, setPlatformCost] = useState(99);
+  const id = useId();
 
   // Calculations
   const currentTotalHours = students * hoursPerStudent;
@@ -30,7 +31,10 @@ export function ROICalculator({
   
   const annualSavings = currentAnnualCost - newAnnualCost;
   const roi = ((annualSavings / (platformCost * 12)) * 100).toFixed(0);
-  const paybackMonths = Math.round((platformCost * 12) / (annualSavings / 12));
+  const monthlyLaborSavings = (currentTotalHours - newTotalHours) * currentCostPerHour / 12;
+  const payback = annualSavings >= 0 && monthlyLaborSavings > 0
+    ? `${Math.ceil(platformCost * 12 / monthlyLaborSavings)} mo`
+    : 'No payback';
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-lg">
@@ -46,10 +50,11 @@ export function ROICalculator({
           {/* Inputs */}
           <div className="space-y-5">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label htmlFor={`${id}-students`} className="block text-sm font-semibold text-slate-700 mb-2">
                 Students per Year
               </label>
               <input
+                id={`${id}-students`}
                 type="range"
                 min={10}
                 max={500}
@@ -66,10 +71,11 @@ export function ROICalculator({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label htmlFor={`${id}-hours`} className="block text-sm font-semibold text-slate-700 mb-2">
                 Hours per Student (Training + Admin)
               </label>
               <input
+                id={`${id}-hours`}
                 type="range"
                 min={5}
                 max={200}
@@ -86,10 +92,11 @@ export function ROICalculator({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label htmlFor={`${id}-rate`} className="block text-sm font-semibold text-slate-700 mb-2">
                 Your Cost per Hour ($/hr)
               </label>
               <input
+                id={`${id}-rate`}
                 type="range"
                 min={15}
                 max={150}
@@ -106,10 +113,11 @@ export function ROICalculator({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label htmlFor={`${id}-subscription`} className="block text-sm font-semibold text-slate-700 mb-2">
                 Platform Cost ($/mo)
               </label>
               <input
+                id={`${id}-subscription`}
                 type="range"
                 min={29}
                 max={499}
@@ -156,15 +164,15 @@ export function ROICalculator({
               </div>
               <div className="bg-purple-50 rounded-xl p-4 text-center">
                 <Clock className="w-6 h-6 text-purple-600 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-purple-700">{paybackMonths} mo</p>
-                <p className="text-xs text-purple-600">Payback</p>
+                <p className="text-2xl font-bold text-purple-700">{payback}</p>
+                <p className="text-xs text-purple-600">Time to recover the annual platform cost</p>
               </div>
             </div>
 
             <div className="bg-slate-900 rounded-xl p-4 text-white text-center">
               <p className="text-sm text-slate-300 mb-1">Estimated Annual Savings</p>
               <p className="text-3xl font-bold text-emerald-400">
-                ${annualSavings.toLocaleString()}
+                {annualSavings.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}
               </p>
             </div>
           </div>

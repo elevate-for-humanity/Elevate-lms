@@ -44,6 +44,7 @@ export async function resolveCoursePreview(courseId?: string) {
       const runtime = await resolveApprenticeshipRuntimeContext(db, {
         userId: subject.userId,
         requireRegisteredStandard: false,
+        previewing: subject.previewing,
       });
       if (runtime?.enrollment.course_id !== courseId)
         return { active: false as const, db: null };

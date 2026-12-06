@@ -1,21 +1,26 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { verifyLearnerHolderReceipt } from '../../scripts/qa/qa-learner-holder-cleanup-receipt.mjs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync('scripts/qa/provision-learner-program-holder-e2e.mjs', 'utf8');
-const cleanup = source.slice(
-  source.indexOf('async function cleanup() {'),
-  source.indexOf("\nif (action === 'provision')"),
-);
-const mustHelper = source.slice(
-  source.indexOf('async function must('),
-  source.indexOf('\n', source.indexOf('async function must(')),
-);
-const runId = '12345-2-4',
-  marker = `qa-portal-e2e-${runId}`;
+const fixtureScript = ts.createSourceFile('provision.mjs', source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+
+function fixtureFunction(name: string) {
+  const declaration = fixtureScript.statements.find(
+    (statement) => ts.isFunctionDeclaration(statement) && statement.name?.text === name,
+  );
+  if (!declaration) throw new Error('Missing fixture function: ' + name);
+  return declaration.getText(fixtureScript);
+}
+
+const cleanup = fixtureFunction('cleanup');
+const mustHelper = fixtureFunction('must');
+const defaultRunId = '12345-2-4';
 const courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
 type Row = Record<string, any>;
 const id = (name: string) => {
@@ -48,7 +53,8 @@ function normalizeIds(value: any): void {
   }
 }
 
-function harness() {
+function harness(runId = defaultRunId, isProductionDisposable = false) {
+  const marker = 'qa-portal-e2e-' + runId;
   const state: Row = {
     runId,
     marker,
@@ -155,6 +161,15 @@ function harness() {
         },
         eq: (column: string, value: unknown) => {
           if (!mode) throw new Error('PostgREST requires select/update/delete before filters');
+          if (column === 'answers' && typeof value === 'string') {
+            const jsonb = JSON.parse(value);
+            predicates.push((row) => isDeepStrictEqual(row[column], jsonb));
+          } else {
+            predicates.push((row) => row[column] === value);
+          }
+          return query;
+        },
+        is: (column: string, value: null) => {
           predicates.push((row) => row[column] === value);
           return query;
         },
@@ -233,6 +248,7 @@ function harness() {
       verifyLearnerHolderReceipt,
       statePath: 'private-state',
       QA_HVAC_COURSE_ID: courseId,
+      isProductionDisposable,
       marker,
       runId,
       readFile: async () => JSON.stringify(state),
@@ -254,6 +270,7 @@ function harness() {
 }
 
 function addExtraFixtures(f: ReturnType<typeof harness>) {
+  const { runId, marker } = f.state;
   f.state.holderRoster = [];
   for (const [kind, role] of [
     ['apprentice', 'apprentice'],
@@ -456,5 +473,51 @@ describe('run-owned Program Holder fixture cleanup', () => {
     const f = harness();
     f.keepRows.add('programs');
     await expect(f.run()).rejects.toThrow('QA cleanup incomplete: programs');
+  });
+});
+
+describe('production bookkeeping disposable cleanup', () => {
+  function bookkeepingFixture() {
+    const run = '12345-2-bookkeeping';
+    const f = harness(run, true);
+    const learner = f.state.learner;
+    f.users.splice(1);
+    f.tables.profiles.splice(1);
+    for (const field of ['qaProgramId', 'holderId', 'holderProgramId', 'hvacEnrollmentId', 'holderEnrollmentId', 'programHolder', 'holderStudent']) delete f.state[field];
+    f.state.bookkeepingSectionId = id('chapter-two');
+    f.state.bookkeepingEnrollmentId = id('bookkeeping-enrollment');
+    f.state.bookkeepingProgramId = id('existing-bookkeeping-program');
+    f.tables.program_enrollments = [{
+      id: f.state.bookkeepingEnrollmentId, program_id: f.state.bookkeepingProgramId,
+      user_id: learner.id, student_id: learner.id, email: learner.email,
+      course_id: null, program_slug: 'bookkeeping', source: 'qa-e2e',
+    }];
+    const answer = {
+      user_id: learner.id, section_id: f.state.bookkeepingSectionId, version: 1, reviewed: false,
+      answers: { notes: 'Workbook persistence QA ' + run, practice1: '', practice2: '', practice3: '', nextGoal: '' },
+    };
+    const otherLearner = { ...answer, user_id: id('other-learner') };
+    const otherSection = { ...answer, section_id: id('other-section') };
+    f.tables.digital_workbook_responses = [answer, otherLearner, otherSection];
+    return { f, answer, otherLearner, otherSection };
+  }
+
+  it('removes the exact disposable answer and enrollment, preserves unrelated answers and supports replay', async () => {
+    const { f, otherLearner, otherSection } = bookkeepingFixture();
+    await f.run();
+    expect(f.tables.digital_workbook_responses).toEqual([otherLearner, otherSection]);
+    expect(f.tables.program_enrollments).toEqual([]);
+    expect(f.users[0].deleted_at).toBeTruthy();
+    const writeCount = f.writes.length;
+    await f.run();
+    expect(f.writes).toHaveLength(writeCount);
+  });
+
+  it('stops before removing a later revision or deleting its learner identity', async () => {
+    const { f, answer } = bookkeepingFixture();
+    answer.version = 2;
+    await expect(f.run()).rejects.toThrow('bookkeeping answer changed before cleanup');
+    expect(f.tables.digital_workbook_responses).toContain(answer);
+    expect(f.users[0].deleted_at).toBeUndefined();
   });
 });

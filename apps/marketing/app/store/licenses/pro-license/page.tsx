@@ -99,10 +99,10 @@ export default function ProLicensePage() {
                   Start Free Trial
                 </Link>
                 <Link
-                  href="/store/licenses/checkout/pro-license"
+                  href="/contact?topic=platform-licensing&product=pro-license"
                   className="block w-full text-center bg-purple-600 text-white py-4 rounded-lg font-bold text-lg hover:bg-purple-700 transition-colors"
                 >
-                  Purchase Now
+                  Request license delivery
                 </Link>
               </div>
             </div>
@@ -305,10 +305,10 @@ export default function ProLicensePage() {
               Start Free Trial
             </Link>
             <Link
-              href="/store/licenses/checkout/pro-license"
+              href="/contact?topic=platform-licensing&product=pro-license"
               className="inline-flex items-center justify-center gap-2 bg-white text-purple-900 px-8 py-4 rounded-lg font-bold text-lg hover:bg-purple-50 transition-colors"
             >
-              Purchase Now - ${LICENSE_DATA.price}
+              Request license delivery - ${LICENSE_DATA.price}
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>

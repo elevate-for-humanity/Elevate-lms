@@ -72,6 +72,25 @@ const patch = [
   { type: 'complete', summary: 'Candidate requires independent validation.' },
 ];
 
+it('applies an inherited rejected anchor only after the current branch now contains its unique span', async () => {
+  const {replaceActionKey,barredEditsForAdmittedRebase}=await import('../../lib/devstudio/paris-edit-recovery.mjs');
+  const action=patch[0];
+  const key=replaceActionKey(action);
+  const history=[{event:'unmodified-planner-generation-rebased',attempt:2,
+    checkpoint:{baseSha:'d'.repeat(40),writes:0,changedFiles:[],commits:[],editHistory:[key,key]}}];
+  const getRebasedBarredEdits=vi.fn(baseSha=>barredEditsForAdmittedRebase(history,2,baseSha));
+  let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
+  const save=async (value: NonNullable<typeof checkpoint>)=>{checkpoint=structuredClone(value);};
+  h.actions=[{type:'read',path:'lib/example.ts'},action];
+  await stageParisCodeRepair('Fix retry','repair','owner',{getRebasedBarredEdits,save});
+  expect(getRebasedBarredEdits).toHaveBeenCalledExactlyOnceWith(h.baseSha);
+  expect(checkpoint?.barredEdits?.entries[0]).toMatchObject({key,recheckSource:true});
+  await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save});
+  expect(h.writes).toEqual(['lib/example.ts']);
+  expect(h.files['lib/example.ts']).toBe('export const retries = 1;\n');
+  expect(checkpoint?.barredEdits?.entries).toEqual([]);
+});
+
 it('advances one durable turn per request and resumes the same branch through validation handoff', async () => {
   h.actions = [{type:'read',path:'lib/example.ts'}, ...patch];
   let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;

@@ -41,7 +41,7 @@ export async function verifyCourseAccess(courseId: string): Promise<CourseAccess
   if (enrollError || !enrollment) {
     // Direct course enrollments are a canonical enrollment source too:
     // loadLearnerCourseIds lists them, and verified paid store fulfillment
-    // (lib/store/fulfill-hvac-course.ts) creates ONLY a course_enrollments
+    // (complete_paid_store_order) creates ONLY a course_enrollments
     // row. Previously this boundary consulted program_enrollments alone,
     // so a directly-enrolled learner was reported as not enrolled and
     // bounced to the enroll page. Direct rows exist only from verified

@@ -20,6 +20,7 @@ export default async function ApprenticeTheoryPage() {
   const runtime = await resolveApprenticeshipRuntimeContext(db, {
     userId: subject.userId,
     requireRegisteredStandard: false,
+    previewing: subject.previewing,
   });
   if (runtime?.enrollment.course_id) {
     // A learner portal route must never hand a student (or an administrator

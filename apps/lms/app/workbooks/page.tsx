@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { workbookLoginHref } from '@/lib/lms/workbook-lesson-links';
+import type { PageSearchParams } from '@/lib/page-params';
 import { loadMyDigitalWorkbooks } from '@/lib/lms/digital-workbooks';
 
 export const dynamic = 'force-dynamic';
@@ -9,9 +11,9 @@ export const metadata = {
   robots: { index: false, follow: false, noarchive: true },
 };
 
-export default async function WorkbooksPage() {
+export default async function WorkbooksPage({ searchParams }: { searchParams?: PageSearchParams } = {}) {
   const { user, workbooks } = await loadMyDigitalWorkbooks();
-  if (!user) redirect('/login?redirect=/workbooks');
+  if (!user) redirect(await workbookLoginHref(null, searchParams));
   return (
     <main className="min-h-screen bg-stone-50 px-4 py-8 text-slate-900">
       <div className="mx-auto max-w-4xl">

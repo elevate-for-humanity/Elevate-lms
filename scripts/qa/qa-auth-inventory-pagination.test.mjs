@@ -107,3 +107,90 @@ test('scan rejects a repeated page instead of looping over a shifting inventory'
   };
   await assert.rejects(() => scanQaAuthInventory(db, () => {}), /repeated Auth inventory page/);
 });
+
+// Regression for the PR #3149 shard-4 cleanup failure: every test passed,
+// then the post-test cleanup threw 'QA cleanup incomplete Auth inventory'
+// even though the fixtures were all present. GoTrue computes the total
+// and the page rows in separate statements over a live table, so while
+// parallel jobs create and remove Auth users the terminal page can
+// report a total a few users larger than the tail it delivered. That is
+// drift in the count, not a truncated scan: a fresh pass over the
+// settled inventory must certify completeness.
+test('scan restarts when the terminal total reflects mid-scan drift, then completes', async () => {
+  let passes = 0;
+  const calls = [];
+  const db = {
+    auth: {
+      admin: {
+        async listUsers({ page, perPage }) {
+          calls.push(page);
+          if (page === 1) passes += 1;
+          const total = 250;
+          const start = (page - 1) * perPage;
+          const count = Math.max(0, Math.min(perPage, total - start));
+          const users = Array.from({ length: count }, (_, i) => ({
+            id: `user-${start + i}`,
+            email: `user-${start + i}@qa.invalid`,
+          }));
+          return {
+            data: {
+              users,
+              nextPage: start + count < total ? page + 1 : null,
+              // First pass only: the count was taken before three users
+              // were removed, so it overstates the delivered tail by 3.
+              total: passes === 1 && page === 3 ? total + 3 : total,
+            },
+          };
+        },
+      },
+    },
+  };
+  const seen = new Set();
+  await scanQaAuthInventory(db, (users) => users.forEach((user) => seen.add(user.id)), { perPage: 100 });
+  assert.equal(seen.size, 250);
+  assert.deepEqual(calls, [1, 2, 3, 1, 2, 3]);
+});
+
+test('scan still fails closed when every pass reports an incomplete inventory', async () => {
+  let calls = 0;
+  const db = {
+    auth: {
+      admin: {
+        async listUsers() {
+          calls += 1;
+          return { data: { users: [], nextPage: null, total: 1200 } };
+        },
+      },
+    },
+  };
+  await assert.rejects(() => scanQaAuthInventory(db, () => {}), /incomplete Auth inventory/);
+  assert.equal(calls, 3);
+});
+
+test('scan does not restart when the reported total is stale-low', async () => {
+  const calls = [];
+  const db = {
+    auth: {
+      admin: {
+        async listUsers({ page, perPage }) {
+          calls.push(page);
+          const total = 250;
+          const start = (page - 1) * perPage;
+          const count = Math.max(0, Math.min(perPage, total - start));
+          const users = Array.from({ length: count }, (_, i) => ({
+            id: `user-${start + i}`,
+            email: `user-${start + i}@qa.invalid`,
+          }));
+          // The count understates the inventory: the scan received more
+          // users than the total claims, so nothing can have been missed
+          // and no restart is warranted.
+          return { data: { users, nextPage: start + count < total ? page + 1 : null, total: total - 10 } };
+        },
+      },
+    },
+  };
+  const seen = [];
+  await scanQaAuthInventory(db, (users) => seen.push(...users), { perPage: 100 });
+  assert.equal(seen.length, 250);
+  assert.deepEqual(calls, [1, 2, 3]);
+});

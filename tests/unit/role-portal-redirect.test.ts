@@ -16,6 +16,38 @@ describe('all role dashboard destinations', () => {
     expect(resolveRoleCompatiblePostLoginUrl(portal.defaultPath, role, [role])).toBe(expected);
   });
 
+  it.each([
+    ['redirect', 'https://lms.elevateforhumanity.org', '/workbooks/intuit-bookkeeping-guided-practice?mode=practice#section-6'],
+    ['next', 'https://app.elevateforhumanity.org', '/workbooks/intuit-bookkeeping-guided-practice#section-2'],
+    ['redirect', 'https://lms.elevateforhumanity.org', '/workbooks'],
+  ])('keeps a relayed %s from %s on the requested learner workbook', (parameter, origin, path) => {
+    const login = new URL('/login', siteUrls.lms);
+    login.searchParams.set(parameter, origin + path);
+    const requested = login.searchParams.get('next') || login.searchParams.get('redirect');
+    const validated = validateRedirect(requested, '');
+    expect(validated).toBe(siteUrls.lms + path);
+    expect(resolveRoleCompatiblePostLoginUrl(validated, 'student', ['student'])).toBe(siteUrls.lms + path);
+  });
+
+  it.each([
+    'https://third-party.example/workbooks/intuit-bookkeeping-guided-practice',
+    'https://lms.elevateforhumanity.org.example/workbooks',
+    'https://lms.elevateforhumanity.org/other',
+    'https://lms.elevateforhumanity.org/workbooks-preview',
+    'https://lms.elevateforhumanity.org/workbooks/example/settings',
+    'https://lms.elevateforhumanity.org:8443/workbooks',
+    'https://visitor@lms.elevateforhumanity.org/workbooks',
+    'https://visitor@app.elevateforhumanity.org/workbooks',
+  ])('keeps other absolute destinations outside the workbook return rule: %s', input => {
+    expect(validateRedirect(input, '')).toBe('');
+  });
+
+  it('retains role filtering for workbook returns', () => {
+    const destination = validateRedirect('https://lms.elevateforhumanity.org/workbooks/intuit-bookkeeping-guided-practice');
+    expect(isSharedPostLoginDestination(destination)).toBe(false);
+    expect(resolveRoleCompatiblePostLoginUrl(destination, 'staff', ['staff'])).toBe(getRoleDestinationUrl('staff'));
+  });
+
   it('does not allow cross-role dashboard access from a requested return path', () => {
     const student = getRoleDestinationUrl('student');
     const employer = getRoleDestinationUrl('employer');

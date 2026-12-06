@@ -2,23 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
-import { nextInvoiceDate } from '@/lib/billing/schedule';
 import { getIndividualAppCatalog } from '@/lib/apps/individual-app-plans';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * Self-serve checkout for the standalone Course Builder subscription.
- *
- * Mirrors /api/apps/upgrade, with two differences that are the point of this
- * route: the fulfillment type is 'course_builder_subscription' (payment
- * delivery provisions the buyer's personal workspace and grants it the
- * `course_builder` entitlement via apply_paid_course_builder_subscription),
- * and the billing schedule is written only after QuickBooks returns a
- * confirmed Pay Now link — an unpaid, link-less invoice must never leave an
- * active schedule behind.
- */
+/** Issue the standalone invoice. Paid delivery provisions the workspace and starts renewal. */
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const {
@@ -80,6 +69,8 @@ export async function POST(request: NextRequest) {
           user_id: user.id,
           customer_email: user.email,
           customer_name: displayName,
+          renewal_name: `${catalog.displayName} — ${plan.name}`,
+          renewal_description: catalog.tagline,
           plan_id: plan.id,
           amount_cents: amountCents,
         },
@@ -92,7 +83,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // The Pay Now link must be confirmed before any billing schedule exists.
   if (!invoice.paymentUrl)
     return NextResponse.json(
       {
@@ -102,36 +92,8 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
 
-  const schedule = await db.from('billing_schedules').upsert(
-    {
-      customer_external_key: `user:${user.id}`,
-      customer_name: displayName,
-      customer_email: user.email,
-      canonical_product_key: 'individual-app-course-builder',
-      product_name: `${catalog.displayName} — ${plan.name}`,
-      product_description: catalog.tagline,
-      provider: 'quickbooks',
-      amount_cents: amountCents,
-      cadence: 'monthly',
-      next_invoice_date: nextInvoiceDate(new Date().toISOString().slice(0, 10), 'monthly'),
-      status: 'active',
-      fulfillment_type: 'course_builder_subscription',
-      fulfillment_payload: {
-        user_id: user.id,
-        customer_email: user.email,
-        customer_name: displayName,
-        plan_id: plan.id,
-        amount_cents: amountCents,
-      },
-    },
-    { onConflict: 'provider,customer_external_key,canonical_product_key' },
-  );
-  // The invoice and its Pay Now link are real at this point, and delivery is
-  // driven by the paid invoice — so a schedule write failure must not strand
-  // the buyer. Return the genuine link and flag the schedule for follow-up.
   return NextResponse.json({
     checkoutUrl: invoice.paymentUrl,
     invoiceId: invoice.providerInvoiceId,
-    ...(schedule.error ? { warning: 'schedule_not_saved' } : {}),
   });
 }

@@ -68,6 +68,7 @@ it('stops only owned manual QuickBooks Store schedules and keeps paid access int
   expect((await POST(request())).status).toBe(200);
   expect(state.filters).toContainEqual(['customer_external_key', ['user:owner']]);
   expect(state.filters).toContainEqual(['collection_mode', 'manual_invoice']);
+  expect(state.filters).toContainEqual(['fulfillment_type', expect.arrayContaining(['host_shop_subscription'])]);
   expect(state.filters).toContainEqual(['provider', 'quickbooks']);
   expect(state.updates[0].status).toBe('canceled');
   expect(state.updates[0]).not.toHaveProperty('current_period_end');

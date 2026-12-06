@@ -219,7 +219,7 @@ export default async function HostShopProfilePage({ params }: PageProps) {
             </div>
           </div>
           <div className="min-w-0">
-            {items.length || videoUrl ? <HostShopMediaCarousel shopName={approved.name} items={items} videoUrl={videoUrl} videoScript={authoredVideoScript} /> : address ? <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:rounded-3xl"><iframe title={`Approved worksite map — ${approved.name}`} src={mapEmbedUrl(address)} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div> : null}
+            {items.length || videoUrl ? <HostShopMediaCarousel prioritizeLead shopName={approved.name} items={items} videoUrl={videoUrl} videoScript={authoredVideoScript} /> : address ? <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:rounded-3xl"><iframe title={`Approved worksite map — ${approved.name}`} src={mapEmbedUrl(address)} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div> : null}
           </div>
         </div>
       </section>
@@ -283,7 +283,7 @@ function ApprovedHostShopProfile({ shop }: { shop: HostShop & { booking?: string
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <section data-scroll-narration data-narration={`Welcome to ${shop.name}. ${shop.description} Explore the approved training location and apply through Elevate to ask about current placement availability.`} className="border-b border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-brand-blue-950 px-4 py-16 text-white sm:px-6 sm:py-24">
         <div className="mx-auto max-w-7xl">
-          {shop.mediaGallery?.length || shop.videoUrl ? <div className="mb-7"><HostShopMediaCarousel shopName={shop.name} items={shop.mediaGallery ?? []} videoUrl={shop.videoUrl} spacious /></div> : null}
+          {shop.mediaGallery?.length || shop.videoUrl ? <div className="mb-7"><HostShopMediaCarousel prioritizeLead shopName={shop.name} items={shop.mediaGallery ?? []} videoUrl={shop.videoUrl} spacious /></div> : null}
           <p className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black uppercase tracking-[0.16em] text-emerald-950"><ShieldCheck className="h-4 w-4" /> Approved Elevate Host Site</p>
           <h1 className="mt-5 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">{shop.name}</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-200">{shop.description}</p>
@@ -405,7 +405,7 @@ function FeaturedHostShopProfile({ shop }: { shop: FeaturedHostPartner }) {
               {shop.websiteUrl ? <a href={shop.websiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-extrabold">Shop website <ExternalLink className="h-4 w-4" /></a> : null}
             </div>
           </div>
-          <div className="order-first lg:order-none"><HostShopMediaCarousel shopName={shop.dba ?? shop.name} items={imageItems} /></div>
+          <div className="order-first lg:order-none"><HostShopMediaCarousel prioritizeLead={!videoUrl} shopName={shop.dba ?? shop.name} items={imageItems} /></div>
         </div>
       </section>
 

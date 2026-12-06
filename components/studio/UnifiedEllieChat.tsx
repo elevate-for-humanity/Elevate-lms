@@ -164,7 +164,7 @@ function ConversationActivity({ conversationId }: { conversationId: string | nul
       return;
     }
     const response = await fetch(
-      `/api/admin/dev-studio/tasks?conversationId=${encodeURIComponent(conversationId)}&limit=20`,
+      `/api/admin/dev-studio/tasks?conversationId=${encodeURIComponent(conversationId)}&limit=20&view=current`,
       { cache: 'no-store' },
     );
     if (!response.ok) return;
@@ -666,7 +666,7 @@ export default function UnifiedEllieChat({
     const refresh=async()=>{
       if(pending)return;pending=true;
       try{
-        const response=await fetch('/api/admin/dev-studio/tasks?conversationId='+encodeURIComponent(conversationId)+'&limit=20',
+        const response=await fetch('/api/admin/dev-studio/tasks?conversationId='+encodeURIComponent(conversationId)+'&limit=20&view=current',
           {cache:'no-store',signal:controller.signal});
         if(!response.ok)return;
         const body=await response.json();

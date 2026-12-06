@@ -29,6 +29,7 @@ export default function HostShopMediaCarousel({
   videoScript,
   compact = false,
   spacious = false,
+  prioritizeLead = false,
 }: {
   shopName: string;
   items: MediaItem[];
@@ -36,6 +37,7 @@ export default function HostShopMediaCarousel({
   videoScript?: string;
   compact?: boolean;
   spacious?: boolean;
+  prioritizeLead?: boolean;
 }) {
   const media = useMemo(() => {
     const candidates = items.filter((item) => item.type !== 'video');
@@ -170,9 +172,9 @@ export default function HostShopMediaCarousel({
                     style={{
                       opacity: item.url === active.url && !failedUrls.has(item.url) ? 1 : 0,
                     }}
-                    loading={!compact && itemIndex === 0 ? 'eager' : 'lazy'}
+                    loading={itemIndex === 0 && prioritizeLead ? 'eager' : 'lazy'}
                     decoding="async"
-                    fetchPriority={!compact && itemIndex === 0 ? 'high' : 'auto'}
+                    fetchPriority={itemIndex === 0 && prioritizeLead ? 'high' : 'auto'}
                     onLoad={() => {
                       setLoadedUrls((current) => new Set(current).add(item.url));
                       if (item.url === requested.url || !lastLoadedUrl) setLastLoadedUrl(item.url);

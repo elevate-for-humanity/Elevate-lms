@@ -1,6 +1,9 @@
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
+import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from '@/lib/admin/host-shop-preview-cookie';
+import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 
 /**
  * Authenticated LMS namespaces. This is a defense-in-depth request boundary;
@@ -69,6 +72,31 @@ function loginPathFor(pathname: string) {
   return '/login';
 }
 
+/**
+ * Portal namespaces a signed cross-domain administrator preview can open
+ * (the destinations of portalPreviewDestination). A preview arrives with
+ * the signed handoff session cookie instead of an LMS Supabase session, so
+ * the session gate below must not bounce it through /login before the
+ * page-level resolver can verify it.
+ */
+const PORTAL_PREVIEW_PREFIXES = ['/program-holder', '/host-shop', '/apprentice', '/lms'] as const;
+
+function isPortalPreviewPath(pathname: string) {
+  return PORTAL_PREVIEW_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+function hasVerifiedPortalPreviewHandoff(req: NextRequest) {
+  const token = req.cookies.get(PORTAL_PREVIEW_SESSION_COOKIE)?.value;
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  if (token && verifyPortalPreviewHandoff(token)) return true;
+  const pathname = req.nextUrl.pathname;
+  if (pathname !== '/host-shop/dashboard' && !pathname.startsWith('/host-shop/dashboard/')) return false;
+  const shopToken = req.cookies.get(HOST_SHOP_PREVIEW_SESSION_COOKIE)?.value;
+  return Boolean(shopToken && verifyPortalPreviewHandoff(shopToken));
+}
+
 function authCookieOptions(
   name: string,
   options: Record<string, unknown> | undefined,
@@ -118,7 +146,14 @@ export async function middleware(req: NextRequest) {
   // Public entry points (especially /login and /host-shop/login) must render
   // without a network session refresh. A stale cross-subdomain cookie used to
   // make the public login shell wait on Supabase during an outage.
-  if (protectedPath) {
+  // A verified signed preview handoff is a first-class credential for the
+  // preview-capable portals: skip the Supabase session requirement and let
+  // the page-level resolver re-verify the actor and target profiles and fail
+  // closed. Forged or expired handoffs fall through to the session gate.
+  const previewHandoffVerified =
+    protectedPath && isPortalPreviewPath(pathname) && hasVerifiedPortalPreviewHandoff(req);
+
+  if (protectedPath && !previewHandoffVerified) {
     // Do not spend the bounded Supabase network timeout proving that a request
     // with no session cookie is anonymous. This keeps every role-specific PWA
     // entry point responsive during a Supabase slowdown or cold start.

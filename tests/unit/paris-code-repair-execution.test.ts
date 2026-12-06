@@ -7,8 +7,8 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
  if(table==='profiles'){
   const profile:any={select:()=>profile,eq:()=>profile,maybeSingle:async()=>({data:h.ownerRole?{role:h.ownerRole}:null,error:h.ownerError})};return profile;
  }
- let values:any;const eqs:any[]=[];
- const q:any={select:()=>q,eq:(k:any,v:any)=>{eqs.push([k,v]);return q;},in:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>({data:h.row,error:null}),
+ let values:any;let projection='*';const eqs:any[]=[];
+ const q:any={select:(fields='*')=>{projection=fields;return q;},eq:(k:any,v:any)=>{eqs.push([k,v]);return q;},in:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>({data:h.row,error:null}),
   maybeSingle:async()=>{
    // A read has no pending update; only a compare-and-swap transition records a
    // write, and it must match the owning run and expected state (eq filters).
@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
    if(h.onOwnedWrite){const hook=h.onOwnedWrite;h.onOwnedWrite=null;hook();}
    if(!eqs.every(([k,v])=>h.row?.[k]===v))return {data:null,error:null};
    h.updates.push(values);h.row={...h.row,...values};values=undefined;eqs.length=0;
-   return {data:{id:h.row.id},error:null};
+   return {data:projection==='*'?h.row:{id:h.row.id},error:null};
   },
   then:(resolve:any)=>{if(values)h.updates.push(values);return Promise.resolve(resolve({data:h.row,error:null}));}};return q;
 }})}));
@@ -38,6 +38,28 @@ beforeEach(()=>{
   if(url.endsWith('/actions/runs/7'))return new Response(JSON.stringify({path:'.github/workflows/other.yml',event:'workflow_dispatch',head_branch:'main'}));
   throw Error('Unexpected HTTP '+url);
  }));
+});
+it.each([false,true])('recovers archived zero-write edits under the authenticated new base (archive already saved: %s)',async archived=>{
+ const engine=await import('@/lib/devstudio/paris-code-engineer');
+ const stage=vi.spyOn(engine,'stageParisCodeRepair');
+ const oldBase=h.branchSha;
+ const key='replace:'+JSON.stringify(['lib/example.ts','const value = 1;']);
+ const checkpoint={branch:'studio/task',baseSha:oldBase,headSha:oldBase,nextTurn:14,writes:0,commits:[],changedFiles:[],editHistory:[key,key]};
+ h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:archived?'patching':'dispatched',
+  workflow_run_id:7,attempt_count:2,candidate:archived?null:{kind:'planner-checkpoint',checkpoint},
+  attempt_history:archived?[{event:'unmodified-planner-generation-rebased',attempt:2,checkpoint}]:[]};
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress'}));
+ stage.mockImplementationOnce(async(_goal,_id,_owner,continuation)=>{
+  expect(continuation?.checkpoint).toBeUndefined();
+  expect(continuation?.getRebasedBarredEdits?.(oldBase)?.entries[0]).toMatchObject({key});
+  expect(continuation?.getRebasedBarredEdits?.('c'.repeat(40))?.entries[0]).toMatchObject({key,recheckSource:true});
+  return Response.json({pending:true,turn:1},{status:202}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>;
+ });
+ try {
+  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,turn:1});
+  expect(stage).toHaveBeenCalledTimes(1);
+  expect(h.row.attempt_history).toHaveLength(1);
+ } finally {stage.mockRestore();}
 });
 it.each([
  ['demoted owner','student',null,false],

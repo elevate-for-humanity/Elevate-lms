@@ -113,12 +113,11 @@ export function PortalShell({
                 )}
                 {userEmail && <p className="text-xs text-slate-500 truncate">{userEmail}</p>}
               </div>
-              <Link
-                href="/api/auth/signout"
-                className="p-1 text-slate-400 hover:text-slate-600 rounded"
-              >
-                <LogOut className="w-4 h-4" />
-              </Link>
+              <form action="/api/auth/signout" method="post">
+                <button type="submit" className="p-1 text-slate-400 hover:text-slate-600 rounded">
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </form>
             </div>
           </div>
         )}

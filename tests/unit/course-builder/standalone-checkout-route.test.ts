@@ -109,7 +109,7 @@ describe('standalone Course Builder checkout', () => {
     expect(state.schedules).toHaveLength(0);
   });
 
-  it('creates the schedule only against the confirmed payment link', async () => {
+  it('returns the initial invoice link while renewal remains inactive until payment', async () => {
     const res = await POST(request({}));
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -126,14 +126,8 @@ describe('standalone Course Builder checkout', () => {
     });
     expect(invoice.lines[0].unitAmountCents).toBe(13000);
 
-    expect(state.schedules).toHaveLength(1);
-    const schedule = state.schedules[0];
-    expect(schedule.fulfillment_type).toBe(invoice.fulfillment.type);
-    expect(schedule.fulfillment_payload).toEqual(invoice.fulfillment.payload);
-    expect(schedule.amount_cents).toBe(13000);
-    expect(schedule.canonical_product_key).toBe('individual-app-course-builder');
-    expect(schedule.cadence).toBe('monthly');
-    expect(schedule.status).toBe('active');
+    expect(state.schedules).toHaveLength(0);
+    expect(invoice.fulfillment.payload.renewal_name).toContain('Course Builder');
   });
 
   it('keeps the generic individual-app checkout from selling Course Builder', async () => {

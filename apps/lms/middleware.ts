@@ -1,5 +1,6 @@
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 /**
  * Authenticated LMS namespaces. This is a defense-in-depth request boundary;
@@ -140,6 +141,24 @@ export async function middleware(req: NextRequest) {
       data: { user },
       error,
     } = await supabase.auth.getUser();
+
+    // A provider timeout or refresh throttle does not invalidate a learner's
+    // session. Keep the protected page closed and let the same URL be retried,
+    // rather than sending an already signed-in learner through login again.
+    if (error && (error.status === 429 || isAuthRetryableFetchError(error))) {
+      const unavailable = new NextResponse(
+        'Sign-in verification is temporarily unavailable. Refresh this page shortly to reopen your workbook or course. Your saved work has not changed.',
+        { status: 503, headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'private, no-store, max-age=0',
+          'Retry-After': '30',
+          'Vary': 'Cookie',
+          'X-Robots-Tag': 'noindex, nofollow, noarchive',
+        } },
+      );
+      for (const cookie of response.cookies.getAll()) unavailable.cookies.set(cookie);
+      return unavailable;
+    }
 
     if (error || !user) {
       const redirect = redirectToLogin(req, pathname);

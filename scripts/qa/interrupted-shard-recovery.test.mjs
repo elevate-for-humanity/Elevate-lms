@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmod, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -23,7 +24,7 @@ function shard(cleanup) {
 }
 function receipts() {
   const remaining={runId:owner,users:[{id:uuid,kind:'employer',role:'employer',email:'qa-portal-e2e-' + owner + '-employer@qa.invalid',
-    password:'fixture-password-DO-NOT-EXPORT',employerId:uuid,documentId:uuid,objectPath:uuid + '/qa/' + owner + '.pdf'}]};
+    password:randomUUID(),employerId:uuid,documentId:uuid,objectPath:uuid + '/qa/' + owner + '.pdf'}]};
   for (const kind of ['admin','instructor','staff','case-manager']) remaining.users.push({id:uuid,
     email:'qa-portal-e2e-' + owner + '-' + kind + '@qa.invalid',kind,role:kind.replace('-','_')});
   const learner={runId:owner,marker:'qa-portal-e2e-' + owner,

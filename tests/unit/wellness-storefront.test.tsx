@@ -64,6 +64,34 @@ describe('Curvature shopping flow', () => {
   });
 });
 
+it('keeps the image nodes from first render attached across bag hydration and later state changes', () => {
+  localStorage.setItem('wellness-cart:wellness-test', JSON.stringify({ '/products/p5': 1 }));
+  const many = structuredClone(site);
+  many.config.products = Array.from({ length: 12 }, (_, i) => ({
+    name: `Product ${i}`, href: `/products/p${i}`, price: '10.00',
+    image: `/img/p${i}.webp`, description: `Description ${i}`,
+  }));
+  const { container } = render(<WellnessStorefront site={many} pathname="/" basePath="/sites/meri-gold-round">{null}</WellnessStorefront>);
+  const images = [...container.querySelectorAll('main img')];
+  // Hero, four featured product cards, story photo and the slideshow frame.
+  expect(images).toHaveLength(7);
+  const expectStable = () => {
+    const current = [...container.querySelectorAll('main img')];
+    expect(current).toHaveLength(images.length);
+    current.forEach((img, index) => expect(img).toBe(images[index]));
+  };
+  // Advancing the slideshow re-renders the storefront; the product cards
+  // must reconcile in place rather than remount. A remount replaces their
+  // <img> nodes, which is what detached the nodes the public navigation
+  // audit had just enumerated on /sites/meri-gold-round.
+  fireEvent.click(screen.getByRole('button', { name: 'Next ritual' }));
+  expectStable();
+  // Adding to the bag re-renders through the bag state as well.
+  fireEvent.click(screen.getAllByRole('button', { name: /add to bag/i })[0]);
+  expect(screen.getByRole('button', { name: /Shopping bag, \d+ items/ })).toBeTruthy();
+  expectStable();
+});
+
 it('filters the shopping collection and restores it after an empty search',()=>{
  show();
  fireEvent.change(screen.getByRole('searchbox',{name:'Search products'}),{target:{value:'not in this catalog'}});

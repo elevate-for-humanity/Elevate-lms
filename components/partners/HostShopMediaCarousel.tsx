@@ -148,6 +148,13 @@ export default function HostShopMediaCarousel({
             />
           ) : (
             <>
+              {/*
+                Lead-photo loading: the first slide of a spacious carousel is
+                a hero-class visual (shop profile header, placement-guide
+                card), so it loads eager/high even when compact chrome is
+                used. Compact-only directory cards keep a lazy lead so a grid
+                of cards does not fire every photo at once.
+              */}
               {media.map((item, itemIndex) =>
                 itemIndex === safeIndex ||
                 (inView && playing && itemIndex === (safeIndex + 1) % media.length) ||
@@ -170,9 +177,9 @@ export default function HostShopMediaCarousel({
                     style={{
                       opacity: item.url === active.url && !failedUrls.has(item.url) ? 1 : 0,
                     }}
-                    loading={!compact && itemIndex === 0 ? 'eager' : 'lazy'}
+                    loading={itemIndex === 0 && (!compact || spacious) ? 'eager' : 'lazy'}
                     decoding="async"
-                    fetchPriority={!compact && itemIndex === 0 ? 'high' : 'auto'}
+                    fetchPriority={itemIndex === 0 && (!compact || spacious) ? 'high' : 'auto'}
                     onLoad={() => {
                       setLoadedUrls((current) => new Set(current).add(item.url));
                       if (item.url === requested.url || !lastLoadedUrl) setLastLoadedUrl(item.url);

@@ -43,6 +43,14 @@ describe('Host Shop mobile media loading', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next image' }));
     expect(screen.getByAltText('Second photo')).toBeTruthy();
   });
+  it('loads the lead photo eager in a spacious carousel even with compact chrome', () => {
+    render(<HostShopMediaCarousel shopName="Test shop" compact spacious items={items} />);
+    expect(screen.getByAltText('First photo')).toHaveAttribute('loading', 'eager');
+    expect(screen.getByAltText('First photo')).toHaveAttribute(
+      'sizes',
+      '(max-width: 767px) 100vw, 560px',
+    );
+  });
   it('does not advance a playing gallery outside the viewport', () => {
     render(<HostShopMediaCarousel shopName="Test shop" items={items} />);
     act(() => { vi.advanceTimersByTime(15000); });

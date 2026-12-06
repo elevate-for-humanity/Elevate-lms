@@ -29,11 +29,12 @@ test('the actual required-gate script accepts only a completely successful diagn
 });
 
 
-test('pending exact-head browser evidence exits normally before the CI job timeout so the completion finalizer can retry', () => {
+test('the required gate waits for exact-head browser evidence within a job timeout that exceeds the evidence budget', () => {
   const step = gate.split('      - name: Require completed exact-head browser acceptance for pull requests\n')[1];
   assert.ok(step, 'The required exact-head browser receipt must remain present');
-  assert.match(step, /^\s+E2E_EVIDENCE_TIMEOUT_MS:\s*'0'\s*$/m, 'Use a single evidence check; the trusted completion finalizer handles pending browsers');
+  assert.match(step, /^\s+E2E_EVIDENCE_TIMEOUT_MS:\s*'3300000'\s*$/m, 'The gate waits for browser evidence up to the evidence script default budget instead of failing before any evidence exists');
   assert.match(step, /^\s+run: node scripts\/ci\/require-exact-pr-browser-evidence\.mjs\s*$/m);
+  assert.match(gate, /^\s+timeout-minutes: 65\s*$/m, 'The gate job timeout must exceed the maximum evidence budget (60 minutes)');
 });
 
 test('browser completion reconciliation is isolated by source repository, branch and exact head', () => {

@@ -1,6 +1,6 @@
 import { isGoogleDeploymentConfigured } from '@/lib/gcp/dispatch-production-workflow';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CommandCenterSnapshot } from './types';
+import { RETIRED_OPENHANDS_TOOL, type CommandCenterSnapshot } from './types';
 
 function isMissingTable(error: { code?: string } | null): boolean {
   return error?.code === '42P01' || error?.code === 'PGRST205';
@@ -10,6 +10,7 @@ async function countByStatus(db: SupabaseClient, table: string, status: string):
   const { count, error } = await db
     .from(table)
     .select('*', { count: 'exact', head: true })
+    .isDistinct('tool_name', RETIRED_OPENHANDS_TOOL)
     .eq('status', status);
   if (isMissingTable(error)) return 0;
   return count ?? 0;
@@ -33,6 +34,7 @@ export async function resolveStudioAgentActivityScope(
 function activeStudioAgentQuery(db: SupabaseClient, scope: AgentActivityScope, head: boolean) {
   let query = db.from('ai_agents')
     .select('id, active_tasks:ai_tasks!ai_tasks_agent_id_fkey!inner(id)', { count: 'exact', head })
+    .isDistinct('active_tasks.tool_name', RETIRED_OPENHANDS_TOOL)
     .in('active_tasks.status', ['planning', 'running']);
   if (scope.kind === 'tenant') query = query.eq('active_tasks.tenant_id', scope.tenantId);
   if (scope.kind === 'actor') {
@@ -99,6 +101,7 @@ export async function buildCommandCenterSnapshot(
     db
       .from('ai_tasks')
       .select('id, status, title, created_at, result_json')
+      .isDistinct('tool_name', RETIRED_OPENHANDS_TOOL)
       .in('status', ['completed', 'failed', 'running'])
       .order('created_at', { ascending: false })
       .limit(1),

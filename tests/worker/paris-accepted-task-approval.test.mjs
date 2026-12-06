@@ -55,9 +55,9 @@ function harness(input = task()) {
   return {approve: id => approve(db, taskId, id, {actorRoles:['admin']}), writes, dispatches:()=>dispatches};
 }
 
-test('accepted PARIS OpenHands task requires confirmation in the original provider conversation',async()=>{
+test('retired PARIS task stays historical without directing an operator to the provider',async()=>{
   const h = harness();
-  await assert.rejects(h.approve(owner),/OPENHANDS_PROVIDER_CONFIRMATION_REQUIRED/);
+  await assert.rejects(h.approve(owner),/OPENHANDS_PROVIDER_RETIRED/);
   assert.equal(h.writes.length,0);
   assert.equal(h.dispatches(),0);
 });
@@ -73,4 +73,11 @@ test('wrong owner, missing receipt and altered approval reason fail closed',asyn
     assert.equal(h.writes.length,0);
     assert.equal(h.dispatches(),0);
   }
+});
+
+test('standalone retired-provider approvals never enter the generic approval RPC', async () => {
+  const h = harness({...task(), correlation_id: null});
+  await assert.rejects(h.approve(owner), /OPENHANDS_PROVIDER_RETIRED/);
+  assert.equal(h.writes.length, 0);
+  assert.equal(h.dispatches(), 0);
 });

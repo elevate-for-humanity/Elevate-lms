@@ -10,7 +10,7 @@ export interface CancelledBrowserRequest {
   time: number;
 }
 
-/** A request that reached the server and returned a success status. */
+/** A tracked request that received an HTTP response, including failures. */
 export interface CompletedBrowserRequest {
   url: string;
   status: number;
@@ -66,7 +66,8 @@ export function isSettlingClientRead(
  *
  *  1. A paired `requestfailed` cancellation ("Load request cancelled").
  *  2. The exact URL completed with a 2xx response, scoped by the caller to the
- *     tracked read endpoints.
+ *     tracked read endpoints. A different timestamped notification URL is a
+ *     different request; a nearby success or cancellation cannot attest it.
  *
  * Without any of this evidence the error stays a failure, so an actual CORS or
  * authorization regression is never hidden.
@@ -88,16 +89,23 @@ export function isConfirmedWebKitCancellation(
   )?.[1];
   if (!fragment) return false;
   const normalize = (value: string) => value.replace(/^https?:\/\//, '');
+  const isExactRead = (request: { url: string; time: number }) =>
+    normalize(request.url) === fragment && Math.abs(request.time - error.time) <= 3000;
+  // Preserve a failure recorded for the specific read even when another
+  // poll of the same query succeeded or was cancelled during navigation.
+  if (completedRequests.some(request => isExactRead(request) && request.status >= 300) ||
+      requests.some(request => isExactRead(request) && request.errorText !== 'Load request cancelled')) return false;
+  const matches = (requestUrl: string) => normalize(requestUrl) === fragment;
   const cancelled = requests.some(
     (request) =>
-      normalize(request.url) === fragment &&
+      matches(request.url) &&
       request.errorText === 'Load request cancelled' &&
       Math.abs(request.time - error.time) <= 250,
   );
   if (cancelled) return true;
   return completedRequests.some(
     (request) =>
-      normalize(request.url) === fragment && request.status >= 200 && request.status < 300 &&
+      matches(request.url) && request.status >= 200 && request.status < 300 &&
       Math.abs(request.time - error.time) <= 3000,
   );
 }

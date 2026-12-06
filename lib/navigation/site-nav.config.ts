@@ -79,6 +79,11 @@ export const headerNavigation: NavGroup[] = [
         description: 'Tax prep, entrepreneurship',
       },
       {
+        label: 'Financial Literacy/Bookkeeping',
+        href: '/programs/bookkeeping',
+        description: 'Bookkeeping, QuickBooks, financial literacy',
+      },
+      {
         label: 'Technology',
         href: '/programs/technology',
         description: 'IT and tech careers',

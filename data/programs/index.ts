@@ -14,6 +14,7 @@ import {
 import { sanitizePublicFundingText } from '@/lib/programs/public-funding-copy';
 import { isRAPIDSProgram } from '@/lib/compliance/rapids-config';
 import { BUSINESS_ADMIN } from './business-administration';
+import { BOOKKEEPING } from './bookkeeping';
 import { AI_ENGINEERING } from './ai-engineering';
 import { CAD_DRAFTING } from './cad-drafting';
 import { CONSTRUCTION_TRADES } from './construction-trades-certification';
@@ -68,6 +69,7 @@ const STATIC_PROGRAMS: ProgramSchema[] = [
   HOSPITALITY,
   TECHNOLOGY,
   BUSINESS_ADMIN,
+  BOOKKEEPING,
   CAD_DRAFTING,
   CONSTRUCTION_TRADES,
   CPR_FIRST_AID,

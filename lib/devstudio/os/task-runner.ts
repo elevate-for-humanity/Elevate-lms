@@ -767,20 +767,21 @@ export async function approveTask(
   const { data: task } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
   if (!task) throw new Error('Task not found');
 
-  // PARIS already has an accepted OpenHands conversation. Cloud's
-  // waiting_for_confirmation is a provider-side decision on pending actions,
-  // not approval of a new local command. Approve it in the original OpenHands
-  // conversation. Never invoke runTaskExecution or fabricate a local approval.
-  if (task.tool_name === 'openhands.execute' &&
-      typeof task.correlation_id === 'string' && task.correlation_id.startsWith('paris-repair:')) {
-    if (task.user_id !== reviewerId || (task.tenant_id ?? null) !== null ||
+  // Legacy provider tasks retain their original receipts and pending decisions.
+  // A Studio approval must not dispatch them through the owned runtime.
+  if (task.tool_name === 'openhands.execute') {
+    const isParisRepair = typeof task.correlation_id === 'string' &&
+      task.correlation_id.startsWith('paris-repair:');
+    if (task.user_id !== reviewerId || (isParisRepair && (
+        (task.tenant_id ?? null) !== null ||
         task.status !== 'awaiting_approval' ||
         !isProviderConfirmationSnapshot(task) ||
         task.tool_input?.repository !== 'elevate-for-humanity/Elevate-lms' ||
-        !/^studio\/[a-zA-Z0-9/_-]+$/.test(task.tool_input?.branch ?? '')) {
+        !/^studio\/[a-zA-Z0-9/_-]+$/.test(task.tool_input?.branch ?? '')
+    ))) {
       throw new Error('OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH');
     }
-    throw new Error('OPENHANDS_PROVIDER_CONFIRMATION_REQUIRED');
+    throw new Error('OPENHANDS_PROVIDER_RETIRED');
   }
 
   const { data: mode, error } = await db.rpc('approve_studio_task_atomic_v1', {

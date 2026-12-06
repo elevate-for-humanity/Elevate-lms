@@ -36,9 +36,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return jsonOk({ task, approved: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
-    if (message === 'OPENHANDS_PROVIDER_CONFIRMATION_REQUIRED') {
+    if (message === 'OPENHANDS_PROVIDER_RETIRED') {
       return NextResponse.json({
-        error: 'Confirm the pending action in the original OpenHands conversation. The existing provider task was not replayed.',
+        error: 'OpenHands is retired. This task and its original approval record are available in Studio history.',
         code: message,
       }, { status: 409 });
     }

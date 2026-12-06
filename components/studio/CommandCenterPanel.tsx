@@ -61,7 +61,7 @@ export default function CommandCenterPanel() {
       const [wfRes, agentsRes, tasksRes] = await Promise.all([
         fetch('/api/admin/dev-studio/workflows'),
         fetch('/api/admin/dev-studio/agents'),
-        fetch('/api/admin/dev-studio/tasks?limit=15'),
+        fetch('/api/admin/dev-studio/tasks?limit=15&view=current'),
       ]);
 
       const wfData = await wfRes.json().catch(() => ({}));

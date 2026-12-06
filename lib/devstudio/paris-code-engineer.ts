@@ -828,14 +828,21 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
             // proposal can be copied from real text; when no distinctive
             // line can be located, say exactly that instead.
             const span = correctiveSourceSpan(current.content, normalizeEscapedProposal(action.old));
-            blockedFeedback += span
-              ? ` ACTUAL CURRENT TEXT of ${current.path} around line ${span.anchorLine} (the proposed block does not appear verbatim in the file; copy the old block from these exact bytes):\n${span.text}`
-              : ' NONE of the proposed block\'s distinctive lines could be located verbatim in the current file; re-read the file and copy the old block from the current source text.';
+            // Discard an older blob without promoting a replacement action to an
+            // explicit source read or replacing the task-focused discovery excerpt.
+            verifiedSourceExcerpts = verifiedSourceExcerpts.filter(entry =>
+              entry?.path !== current.path || entry.sha === current.sha);
+            blockedFeedback = `REPLACE BLOCKED ${current.path}: ${edit.reason} (blob ${current.sha}); choose a different unique contiguous block.`;
+            if (budget.decision === 'redirect') blockedFeedback += ' STRATEGY CHANGE REQUIRED: do not repeat the blocked edit.';
+            if (span) {
+              blockedFeedback += ` ACTUAL CURRENT TEXT of ${current.path}, lines ${span.fromLine}-${span.toLine} (copy from these exact bytes):\n${span.text}`;
+            } else {
+              blockedFeedback += ' No bounded unique source anchor was found; re-read the file before editing.';
+            }
+          } else if (budget.decision === 'redirect') {
+            blockedFeedback += ' STRATEGY CHANGE REQUIRED: re-read the file and choose a different unique block.';
           }
-          observations.push(blockedFeedback +
-            (budget.decision === 'redirect'
-              ? ' STRATEGY CHANGE REQUIRED: this identical edit has now been blocked twice. Do not submit the same old block again; re-read the file and anchor on the current exact text, or choose a different repair approach.'
-              : ''));
+          observations.push(blockedFeedback);
           continue;
         }
         const next = edit.content;

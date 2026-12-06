@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
         'platform_subscription',
         'individual_app_subscription',
         'course_builder_subscription',
+        'host_shop_subscription',
       ])
       .in('status', ['active', 'paused', 'canceled'])
       .select('id')

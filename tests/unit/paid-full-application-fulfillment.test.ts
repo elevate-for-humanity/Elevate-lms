@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ writes: [] as any[], welcome: vi.fn() }));
-vi.mock('@/lib/store/fulfill-hvac-course', () => ({ fulfillHvacCourseBundle: vi.fn() }));
 vi.mock('@/lib/platform/fulfillment', () => ({ fulfillPlatformSaasSubscription: vi.fn() }));
 vi.mock('@/lib/enrollment/apprenticeship-welcome', () => ({ queuePaidProgramWelcome: state.welcome, queueApprenticeshipWelcome: state.welcome }));
 vi.mock('@/lib/email/sendgrid', () => ({ sendEmail: vi.fn() }));

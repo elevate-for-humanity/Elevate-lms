@@ -75,7 +75,7 @@ export default function StarterTrialPage() {
   };
 
   const handlePurchaseLicense = () => {
-    window.location.href = `/store/licenses/checkout/${LICENSE.slug}`;
+    window.location.href = `/contact?topic=platform-licensing&product=${LICENSE.slug}`;
   };
 
   return (
@@ -125,10 +125,9 @@ export default function StarterTrialPage() {
                   <span className="text-blue-600 font-bold">3</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900">Buy the license when ready</h3>
+                  <h3 className="font-bold text-slate-900">Request license delivery</h3>
                   <p className="text-slate-600 text-sm">
-                    Starter license is ${LICENSE.price} one-time via secure checkout (sign-in
-                    required).
+                    Starter license is ${LICENSE.price} one-time. Elevate confirms delivery and license terms before invoicing.
                   </p>
                 </div>
               </div>
@@ -256,12 +255,11 @@ export default function StarterTrialPage() {
                 onClick={handlePurchaseLicense}
                 className="w-full mt-3 border-2 border-slate-300 text-slate-800 py-3 rounded-lg font-semibold hover:bg-slate-50"
               >
-                Buy license now (${LICENSE.price} one-time)
+                Request license terms (${LICENSE.price} one-time)
               </button>
 
               <p className="text-xs text-slate-500 text-center">
-                Platform trial does not require a card. License purchase creates a QuickBooks invoice
-                (sign-in required).
+                Platform trial does not require a card. The licensing team confirms delivery before invoicing.
               </p>
             </form>
 
@@ -269,7 +267,7 @@ export default function StarterTrialPage() {
               <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
                 <div className="flex items-center gap-1">
                   <Shield className="w-4 h-4" />
-                  Secure checkout
+                  Assisted licensing
                 </div>
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />

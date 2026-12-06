@@ -112,14 +112,14 @@ export default function EnterpriseLicensePage() {
                   Start Free Trial
                 </Link>
                 <Link
-                  href="/store/licenses/checkout/enterprise-clone-license"
+                  href="/contact?topic=platform-licensing&product=enterprise-clone-license"
                   className="block w-full text-center bg-slate-800 text-white py-4 rounded-lg font-bold text-lg hover:bg-slate-700 transition-colors"
                 >
-                  Purchase Now
+                  Request license delivery
                 </Link>
               </div>
               <p className="text-xs text-slate-500 mt-4 text-center">
-                Trial requires payment info. Cancel anytime before trial ends.
+                The platform trial starts without payment information.
               </p>
             </div>
           </div>
@@ -321,10 +321,10 @@ export default function EnterpriseLicensePage() {
               Start Free Trial
             </Link>
             <Link
-              href="/store/licenses/checkout/enterprise-clone-license"
+              href="/contact?topic=platform-licensing&product=enterprise-clone-license"
               className="inline-flex items-center justify-center gap-2 bg-white text-slate-900 px-8 py-4 rounded-lg font-bold text-lg hover:bg-slate-100 transition-colors"
             >
-              Purchase Now - ${LICENSE_DATA.price.toLocaleString()}
+              Request license delivery - ${LICENSE_DATA.price.toLocaleString()}
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>

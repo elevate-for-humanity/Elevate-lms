@@ -1,3 +1,6 @@
+import { dedicatedPurchasePath } from '@/lib/store/assisted-purchase';
+import { catalogUnitPriceCents, hasCartStock, isOneTimeCartProduct } from '@/lib/store/cart-product';
+import { STORE_INVOICE_TYPES } from '@/lib/store/customer-billing';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -34,6 +37,8 @@ export default async function AdminStorePage() {
     { data: licensePurchases, count: licenseCount, error: licenseError },
     { data: recentPurchases, error: recentPurchaseError },
     { data: recentLicenses, error: recentLicenseError },
+    { data: invoices, count: invoiceCount, error: invoiceError },
+    { count: failedInvoices, error: failedInvoiceError },
   ] = await Promise.all([
     supabase
       .from('products')
@@ -41,9 +46,10 @@ export default async function AdminStorePage() {
       .order('name')
       .order('id'),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('store_orders').select('id, total_cents, status, created_at, items', { count: 'exact' })
+    supabase.from('store_orders').select('id, total_cents, status, created_at, items, notes', { count: 'exact' })
       .order('created_at', { ascending: false }).limit(10),
-    supabase.from('store_orders').select('total_cents', { count: 'exact' }).eq('status', 'paid').limit(500),
+    supabase.from('store_orders').select('total_cents', { count: 'exact' })
+      .in('status', ['paid', 'paid_review', 'shipped', 'delivered']).limit(500),
     supabase
       .from('purchases')
       .select('id, amount_cents, status, created_at', { count: 'exact' })
@@ -62,6 +68,12 @@ export default async function AdminStorePage() {
       .select('id, amount_cents, status, created_at, contact_name, contact_email')
       .order('created_at', { ascending: false })
       .limit(10),
+    supabase.from('billing_invoices')
+      .select('id, invoice_number, total_cents, currency, status, fulfillment_type', { count: 'exact' })
+      .eq('provider', 'quickbooks').in('fulfillment_type', STORE_INVOICE_TYPES)
+      .order('created_at', { ascending: false }).order('id').limit(10),
+    supabase.from('billing_invoices').select('id', { count: 'exact', head: true })
+      .eq('provider', 'quickbooks').in('fulfillment_type', STORE_INVOICE_TYPES).eq('status', 'failed'),
   ]);
 
   const catalogTruncated = productCount != null && productCount > (storeProducts?.length ?? 0);
@@ -152,7 +164,7 @@ export default async function AdminStorePage() {
             <p className="text-2xl font-bold text-slate-900">
               {revenueIncomplete ? 'Unavailable' : `$${totalRevenue.toLocaleString()}`}
             </p>
-            <p className="text-sm text-slate-700 mt-1">Total Revenue</p>
+            <p className="text-sm text-slate-700 mt-1">Cart and legacy sales</p>
             <p className="text-xs text-slate-700 mt-0.5">Completed orders</p>
           </div>
           <div className="bg-white rounded-xl shadow-sm border p-5">
@@ -190,8 +202,8 @@ export default async function AdminStorePage() {
             <div className="divide-y">
               {storeProducts && storeProducts.length > 0 ? (
                 storeProducts.map((prod) => {
-                  const cents = Number(prod.price_cents) > 0 ? Number(prod.price_cents) :
-                    prod.price == null ? prod.price_cents : Math.round(Number(prod.price) * 100);
+                  const cents = catalogUnitPriceCents(prod);
+                  const purchasePath = dedicatedPurchasePath(prod);
                   return (
                   <div key={prod.id} className="px-5 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -206,9 +218,8 @@ export default async function AdminStorePage() {
                           {cents != null && cents > 0 && prod.recurring_interval ? ` / ${prod.recurring_interval}` : ''}
                           {' · '}{prod.slug}
                         </p>
-                        {prod.is_active && cents > 0 && (!prod.billing_type || prod.billing_type === 'one_time') &&
-                          prod.type !== 'subscription' && !prod.requires_approval &&
-                          (!prod.track_inventory || Number(prod.inventory_quantity) > 0) && (
+                        {prod.is_active && purchasePath && <Link className="text-xs text-brand-blue-700 underline" href={`https://store.elevateforhumanity.org${purchasePath}`}>View purchase options</Link>}
+                        {cents != null && cents > 0 && isOneTimeCartProduct(prod) && hasCartStock(prod, 1) && (
                             <Link className="text-xs text-brand-blue-700 underline" href={`https://store.elevateforhumanity.org/store/cart?add=${encodeURIComponent(prod.slug)}`}>
                               Open cart
                             </Link>
@@ -258,7 +269,8 @@ export default async function AdminStorePage() {
                   </div>
                   <div className="text-right">
                     <p>${(Number(order.total_cents) / 100).toFixed(2)}</p>
-                    <span className="capitalize">{order.status}</span>
+                    <span className="capitalize">{order.status === 'paid_review' ? 'Payment received · fulfillment review' : order.status}</span>
+                    {order.status === 'paid_review' && <p className="text-xs text-amber-800">{order.notes}</p>}
                   </div>
                 </div>
               ))}
@@ -299,6 +311,26 @@ export default async function AdminStorePage() {
             </div>
           </div>
         </div>
+
+        <section className="mb-6 rounded-xl border bg-white p-5" aria-labelledby="store-invoices">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="store-invoices" className="font-semibold">Store invoices</h2>
+            <Link className="text-sm underline" href="/billing/invoices">Open billing ledger</Link>
+          </div>
+          {invoiceError || failedInvoiceError ? (
+            <p role="alert">Store invoice totals are unavailable.</p>
+          ) : (
+            <p className="my-2 text-sm">{invoiceCount} total · {failedInvoices} failed</p>
+          )}
+          <ul className="divide-y">
+            {(invoices ?? []).map((invoice) => (
+              <li key={invoice.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                <span>{invoice.invoice_number || invoice.id.slice(0, 8)} · {invoice.fulfillment_type.replaceAll('_', ' ')}</span>
+                <span>{new Intl.NumberFormat('en-US', { style: 'currency', currency: invoice.currency || 'USD' }).format(invoice.total_cents / 100)} · {invoice.status}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* Recent License Purchases */}
         {recentLicenses && recentLicenses.length > 0 && (

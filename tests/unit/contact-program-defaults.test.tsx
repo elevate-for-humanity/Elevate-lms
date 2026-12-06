@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import ContactPage from '@/apps/marketing/app/contact/page';
 import { getStaticProgram } from '@/data/programs/index';
 import { COURSE_BUILDER_REQUESTS } from '@/lib/course-builder/offer';
+import LicensesPage from '@/apps/marketing/app/store/licenses/page';
+import { CLONE_LICENSES, STORE_PRODUCTS } from '@/lib/data/store-products';
 
 type ContactParams = Record<string, string | string[] | undefined>;
 
@@ -19,6 +21,29 @@ async function renderContact(params: ContactParams = {}) {
 }
 
 describe('contact destination defaults', () => {
+  it('preserves the licensing topic and SKU from every public license card through the native inquiry form', async () => {
+    render(<LicensesPage />);
+    const links = screen.getAllByRole('link').map(link => new URL((link as HTMLAnchorElement).href));
+    const review = links.filter(url => url.pathname === '/contact' && url.searchParams.get('topic') === 'platform-licensing');
+    const selected = review.map(url => url.searchParams.get('product')).filter(Boolean);
+    const offers = [...STORE_PRODUCTS.filter(item => item.id.startsWith('efh-')), ...CLONE_LICENSES];
+    expect(selected.sort()).toEqual(offers.map(item => item.slug).sort());
+    expect(review.some(url => !url.searchParams.has('product'))).toBe(true);
+    expect(links.some(url => url.pathname.includes('/checkout') || url.pathname === '/store/cart')).toBe(false);
+    cleanup();
+    for (const url of review) {
+      const { subject, message, formData } = await renderContact(Object.fromEntries(url.searchParams));
+      expect(subject).toHaveValue('platform-licensing');
+      expect(formData.get('interest')).toBe(url.searchParams.get('product') || 'platform-licensing');
+      expect((message as HTMLTextAreaElement).value).toContain('license terms, deployment scope, delivery schedule and final pricing');
+      cleanup();
+    }
+  });
+  it('retains assisted Store product and delivery topic on the submitted form', async () => {
+    const { subject, formData } = await renderContact({ topic: 'store-delivery', product: 'grant-guide' });
+    expect(subject).toHaveValue('store-delivery');
+    expect(formData.get('interest')).toBe('grant-guide');
+  });
   it.each(['forklift', 'cna'])('uses the canonical program title and enrollment subject for %s inquiries', async (slug) => {
     const { subject, message, formData } = await renderContact({ program: slug });
 

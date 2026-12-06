@@ -102,3 +102,40 @@ allows those exact gaps with `--include-all`. Production already contains
 `20261129210222`, later than both reviewed canonical versions. The bounded flag
 permits those versions without renaming them or changing existing ledger rows.
 It is never run against the repository migration directory.
+
+### Legacy paid cart delivery review
+
+A verified QuickBooks payment can put an older Store cart in `paid_review`.
+The Store Admin order notes identify a missing delivery address, unknown tracked
+stock, or both. The buyer sees payment received. The order retains its complete
+cart snapshot while delivery is on hold.
+
+Confirm the address with the buyer and record it on the specific held order
+using the existing `address`, `city`, `state`, and `zip_code` shipping fields.
+When the hold concerns tracked stock, verify the real count before correcting
+the affected catalog product. Coordinate any shortage or refund through the
+existing merchant process. The fulfillment worker retries the original paid
+invoice and delivers the mixed order atomically once its requirements are met.
+
+If the existing job has already exhausted retries, an authorized operator may
+requeue that same failed job after correcting the source records. Bind the
+order UUID as `$1` and the invoice UUID as `$2` in the approved database
+client. Confirm the returned job ID before checking the next worker receipt.
+
+```sql
+UPDATE public.billing_fulfillment_jobs AS job
+SET status = 'pending', attempts = 0, last_error = NULL, updated_at = now()
+FROM public.billing_invoices AS invoice, public.store_orders AS sale
+WHERE sale.id = $1 AND invoice.id = $2
+  AND sale.status = 'paid_review' AND sale.billing_provider = 'quickbooks'
+  AND invoice.provider = 'quickbooks' AND invoice.status = 'paid'
+  AND invoice.provider_invoice_id = sale.provider_invoice_id
+  AND invoice.fulfillment_type = 'store_order'
+  AND invoice.fulfillment_payload->>'store_order_id' = sale.id::text
+  AND job.billing_invoice_id = invoice.id AND job.fulfillment_type = 'store_order'
+  AND job.status = 'failed' AND job.attempts >= 5
+RETURNING job.id;
+```
+
+Verify the same order is paid, the original job is completed, and the stock and
+purchased access reflect exactly one delivery.

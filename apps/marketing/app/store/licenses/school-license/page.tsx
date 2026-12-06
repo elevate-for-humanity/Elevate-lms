@@ -36,8 +36,8 @@ export default function SchoolLicensePage() {
             <Link href="/contact?subject=School%20License" className="bg-white text-slate-900 px-6 py-3 rounded-lg font-bold hover:bg-slate-100">
               Book Walkthrough
             </Link>
-            <Link href="/store/cart?add=school-license" className="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700">
-              Purchase Now
+            <Link href="/contact?topic=platform-licensing&product=school-license" className="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700">
+              Request license delivery
             </Link>
           </div>
         </div>
@@ -350,10 +350,10 @@ export default function SchoolLicensePage() {
               Book Walkthrough
             </Link>
             <Link 
-              href="/store/cart?add=school-license"
+              href="/contact?topic=platform-licensing&product=school-license"
               className="bg-orange-700 text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-orange-800 border-2 border-orange-500"
             >
-              Get Started — $15,000
+              Request license terms — $15,000
             </Link>
           </div>
           <p className="mt-8 text-orange-200">

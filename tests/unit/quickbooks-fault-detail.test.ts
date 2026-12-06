@@ -21,7 +21,7 @@ describe('QuickBooks fault surfacing', () => {
       status: 400,
       json: async () => ({ Fault: { Error: [{ code: '6240', Message: 'Duplicate Name Exists Error', Detail: 'The name supplied already exists.' }] } }),
     }));
-    await expect(quickBooksRequest({}, config, 'customer')).rejects.toThrow(/6240/);
+    await expect(quickBooksRequest({}, config, 'customer')).rejects.toMatchObject({ httpStatus: 400, faultCode: '6240' });
     await expect(quickBooksRequest({}, config, 'customer')).rejects.toThrow(/Duplicate Name Exists Error/);
   });
 

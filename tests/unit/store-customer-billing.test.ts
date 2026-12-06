@@ -50,6 +50,17 @@ describe('Store billing ownership and QuickBooks delivery', () => {
     expect(f.calls[0].filters).toContainEqual(['in', 'role', ['owner', 'admin']]);
     expect(f.calls[1].filters).toContainEqual(['eq', 'status', 'active']);
   });
+  it('makes host billing available only through an active partner billing membership', async () => {
+    const f = fixture({ partner_users: [{ partner_id: 'shop' }] });
+    expect(await storeBillingKeys(f.db, user)).toEqual(['user:' + user, 'partner:shop']);
+    const member = f.calls.find(call => call.table === 'partner_users');
+    expect(member.filters).toContainEqual(['eq', 'status', 'active']);
+    expect(member.filters).toContainEqual(['in', 'role', ['owner', 'partner_admin', 'admin']]);
+    await loadStoreBilling(f.db, user);
+    for (const call of f.calls.filter(c => ['billing_invoices', 'billing_schedules'].includes(c.table))) {
+      expect(call.filters).toContainEqual(['in', 'fulfillment_type', expect.arrayContaining(['host_shop_subscription'])]);
+    }
+  });
   it('fails closed if membership lookup fails', async () => {
     await expect(storeBillingKeys(fixture({}, 'tenant_memberships').db, user)).rejects.toThrow(
       'ownership',

@@ -23,6 +23,8 @@ const CONTACT_TOPIC_MAILBOXES = new Map([
   ['job-placement', 'employers@elevateforhumanity.org'],
   ['technical', 'support@elevateforhumanity.org'],
   ['course-builder', 'support@elevateforhumanity.org'],
+  ['store-delivery', 'support@elevateforhumanity.org'],
+  ['platform-licensing', 'info@elevateforhumanity.org'],
 ]);
 
 // Validation schema for contact form

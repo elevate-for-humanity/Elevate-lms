@@ -1,5 +1,9 @@
+import { redirect } from 'next/navigation';
+import { dedicatedPurchasePath } from '@/lib/store/assisted-purchase';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { catalogUnitPriceCents, hasCartStock, isOneTimeCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
+import { parseIndividualAppCartProduct, resolveCartAddParam } from '@/lib/store/resolve-cart-add';
 import type { StoreProduct } from '@/lib/store/products';
 import StoreCartView from '@/components/store/StoreCartView';
 
@@ -35,20 +39,24 @@ export default async function CartPage({
   if (slug && /^[a-z0-9-]{1,160}$/.test(slug)) {
     const db = await createClient();
     const { data: row } = await db.from('products')
-      .select('id,slug,name,description,image_url,price,price_cents,type,billing_type,requires_shipping,track_inventory,inventory_quantity,requires_approval')
+      .select('id,slug,name,description,image_url,price,price_cents,currency,type,is_active,billing_type,requires_shipping,track_inventory,inventory_quantity,requires_approval')
       .eq('slug', slug).eq('is_active', true).maybeSingle();
-    const cents = Number(row?.price_cents) > 0 ? Number(row?.price_cents) : Math.round(Number(row?.price ?? 0) * 100);
-    if (row && cents > 0 && (!row.billing_type || row.billing_type === 'one_time') &&
-        row.type !== 'subscription' && !row.requires_approval &&
-        (!row.track_inventory || Number(row.inventory_quantity) > 0)) {
+    const destination = row && dedicatedPurchasePath(row);
+    if (destination) redirect(destination);
+    const cents = row && catalogUnitPriceCents(row);
+    if (row && cents != null && cents > 0 && isOneTimeCartProduct(row) && hasCartStock(row, 1)) {
+      const shipping = requiresCartShipping(row);
       catalogProduct = {
         id: row.id, slug: row.slug, name: row.name, price: cents / 100,
-        category: row.requires_shipping ? 'physical-product' : row.type === 'license' ? 'license' : 'template',
+        category: shipping ? 'physical-product' : row.type === 'license' ? 'license' : 'template',
         description: row.description || '',
         image: typeof row.image_url === 'string' && row.image_url.startsWith('/') && !row.image_url.startsWith('//')
           ? row.image_url : '/images/pages/store-hero.webp',
-        inStock: true, featured: false, digital: !row.requires_shipping,
+        inStock: true, featured: false, digital: !shipping,
       };
+    } else if (!row) {
+      const appPlan = resolveCartAddParam(slug);
+      if (appPlan && parseIndividualAppCartProduct(appPlan.id)) catalogProduct = appPlan;
     }
   }
 

@@ -40,3 +40,25 @@ it('links the purchased workbook to the matching LMS account resource',async()=>
  render(await Orders({searchParams:Promise.resolve({})}));
  expect(screen.getByRole('link',{name:'Open workbook'})).toHaveAttribute('href','https://app.elevateforhumanity.org/workbooks/prestige-elevation-cosmetology');
 });
+it('distinguishes a recorded software license purchase from confirmed delivery', async () => {
+  state.access = [{ id: 'ent', name: 'Starter license', product_id: 'product', entitlement_type: 'license', status: 'active' }];
+  render(await Orders({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByText(/license purchase recorded/i)).toBeInTheDocument();
+  expect(screen.queryByText('Active access')).not.toBeInTheDocument();
+});
+
+it('legacy license and trial links use verified account and plan pages', async () => {
+  const { default: license } = await import('@/apps/marketing/app/store/licenses/success/page');
+  const { default: trial } = await import('@/apps/marketing/app/store/licenses/trial-success/page');
+  const { default: upgrade } = await import('@/apps/marketing/app/store/trial/convert/page');
+  expect(() => license()).toThrow('redirect:/store/orders');
+  expect(() => trial()).toThrow('redirect:/store/subscription-success');
+  expect(() => upgrade()).toThrow('redirect:/store/plans');
+});
+
+it('shows a verified paid order that is awaiting staff fulfillment', async () => {
+  state.orders = [{ id: 'order', status: 'paid_review', total_cents: 9000, items: [] }];
+  render(await Orders({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByText('Payment received · fulfillment review')).toBeInTheDocument();
+  expect(screen.queryByText('Awaiting payment confirmation')).not.toBeInTheDocument();
+});

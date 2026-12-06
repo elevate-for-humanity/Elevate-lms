@@ -164,7 +164,7 @@ export default function CapitalReadinessGuidePage() {
               </p>
               
               <div className="flex flex-wrap gap-4 mb-8">
-                <BuyButton productId="capital-readiness-guide" price="$39" />
+                <BuyButton productId="capital-readiness-guide" />
                 <Link
                   href="#preview"
                   className="inline-flex items-center gap-2 px-8 py-4 border border-slate-200 text-slate-900 font-semibold rounded-lg hover:bg-white transition"
@@ -346,9 +346,9 @@ export default function CapitalReadinessGuidePage() {
             </p>
             
             <div className="text-5xl font-bold mb-2">$39</div>
-            <p className="text-white mb-8">One-time purchase • Lifetime updates</p>
+            <p className="text-white mb-8">One-time price. Elevate confirms availability and delivery before invoicing.</p>
             
-            <BuyButton productId="capital-readiness-guide" price="$39" variant="white" />
+            <BuyButton productId="capital-readiness-guide" variant="white" />
             
             <p className="text-sm text-white mt-6">
               Free inside Elevate programs • Included with enterprise licenses

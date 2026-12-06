@@ -260,7 +260,7 @@ export async function canAccessCourse(courseId: string): Promise<boolean> {
 
   // Direct course enrollments are a canonical enrollment source too:
   // loadLearnerCourseIds lists them, and verified paid store fulfillment
-  // (lib/store/fulfill-hvac-course.ts) creates ONLY a course_enrollments
+  // (complete_paid_store_order) creates ONLY a course_enrollments
   // row. Previously this gate consulted program_enrollments alone, so a
   // directly-enrolled learner was told they were not enrolled and could
   // not click into their course. Revoked rows never grant access.

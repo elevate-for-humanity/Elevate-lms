@@ -132,11 +132,15 @@ export default function ParisApplicationWorkspace({
   initialProgram,
   applicationIntent = 'inquiry',
   paymentSessionId = '',
+  paymentPreference,
+  fundingPreference,
 }: {
   programs: ProgramOption[];
   initialProgram?: string;
   applicationIntent?: 'inquiry' | 'enrollment';
   paymentSessionId?: string;
+  paymentPreference?: 'full' | 'plan' | 'bnpl';
+  fundingPreference?: string;
 }) {
   const router = useRouter();
   const [session, setSession] = useState<InterviewResponse | null>(null);
@@ -455,6 +459,8 @@ export default function ParisApplicationWorkspace({
   const standardApplicationHref = `/apply/student/form?${new URLSearchParams({
     ...(initialProgram ? { program: initialProgram } : {}),
     intent: applicationIntent,
+    ...(paymentPreference ? { payment: paymentPreference } : {}),
+    ...(fundingPreference ? { funding: fundingPreference } : {}),
     ...(paymentSessionId ? { billing_invoice_id: paymentSessionId } : {}),
   })}`;
 

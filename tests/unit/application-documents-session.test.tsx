@@ -113,11 +113,14 @@ describe('application document session lifecycle', () => {
       json: async () => ({ ok: false, error: 'Temporarily unavailable' }),
     });
     vi.stubGlobal('fetch', fetch);
-    render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" />);
+    render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" paymentPreference="plan" fundingPreference="workone" />);
+    expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+      'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone',
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
-      'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry',
+      'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone',
     );
     expect(screen.queryByRole('region', { name: 'Session document panel' })).not.toBeInTheDocument();
   });

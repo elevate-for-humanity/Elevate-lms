@@ -163,11 +163,12 @@ test.describe('Canonical application flow', () => {
       await route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } });
     });
     try {
-      await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry', { waitUntil: 'domcontentloaded' });
+      await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone', { waitUntil: 'domcontentloaded' });
       await expect(page.getByText('Preparing PARIS…', { exact: true })).toBeVisible();
       const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
       await expect(fallback).toBeVisible();
-      await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');
+      await expect(page.getByRole('link', { name: 'Use standard form instead', exact: true })).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone');
+      await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone');
     } finally {
       releaseResume();
     }

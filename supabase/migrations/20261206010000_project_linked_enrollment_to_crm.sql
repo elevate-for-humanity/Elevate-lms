@@ -13,6 +13,16 @@ update public.crm_leads set email = lower(btrim(email))
 -- Reuse the foreign-key index already present in production.
 create index if not exists idx_fk_applications_4997f7095e60 on public.applications (enrollment_id);
 
+-- Public intake can start an application, but only the existing privileged
+-- admissions writers may record a decision or attach an enrollment/duplicate.
+-- The separate admin_all and service_role_all policies retain their authority.
+alter policy public_insert on public.applications with check (
+  email is not null and length(email) <= 255
+  and email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$'
+  and status in ('submitted', 'pending_funding', 'pending_admin_review', 'pending_workone')
+  and enrollment_id is null and duplicate_of_application_id is null
+);
+
 -- Only the canonical application, learner and program can supply a conversion.
 -- This helper has no public execute permission and does not change any record.
 create function public.verified_admissions_crm_enrollment(target_application uuid)

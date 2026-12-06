@@ -23,7 +23,7 @@ export const reviewedMigrations = Object.freeze([
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
   { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
   ...parisReviewedMigrations,
-  { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'fa67ab29b0fccdaf76ebdc42973fb448e4d9f5873429db6b4b28aa62285dcf7f' },
+  { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'd4230f5684bd931954e1cfc5bda2e894c22232bda8a7023de3180381e4563f55' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -74,6 +74,20 @@ export const learnerPaperworkQuery = `select jsonb_build_object(
 ) as learner_paperwork_state`;
 // The ledger alone cannot establish which events reach the CRM projection.
 export const enrollmentCrmProjectionQuery = `select count(*)=3
+  and exists (
+    select 1 from pg_catalog.pg_policies p
+    join pg_catalog.pg_class c on c.oid=to_regclass('public.applications') and c.relrowsecurity
+    where p.schemaname='public' and p.tablename='applications' and p.policyname='public_insert'
+      and p.cmd='INSERT' and p.permissive='PERMISSIVE'
+      and p.roles=array['anon','authenticated']::name[]
+      and encode(sha256(convert_to(p.with_check, 'UTF8')), 'hex')='a93f1f1afa5dcf0cb4cc89c2ee11c0c8c510a356c5b1aa18901021f21a8f9fc3'
+  )
+  and not exists (
+    select 1 from pg_catalog.pg_policies p
+    where p.schemaname='public' and p.tablename='applications' and p.permissive='PERMISSIVE'
+      and p.cmd in ('ALL','INSERT') and p.roles && array['public','anon','authenticated']::name[]
+      and p.policyname not in ('public_insert','admin_all')
+  )
   and exists (
     select 1 from pg_catalog.pg_proc helper
     where helper.oid=to_regprocedure('public.verified_admissions_crm_enrollment(uuid)')

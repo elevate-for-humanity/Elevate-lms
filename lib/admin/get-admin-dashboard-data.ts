@@ -873,7 +873,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       submissions: !submissionsRes.error,
       programHolders: !holdersRes.error && typeof holdersRes.count === 'number',
       holderDocuments: !holderDocsRes.error && typeof holderDocsRes.count === 'number',
-      operationalAlerts: !applicationsRes.error && !enrollmentsRes.error && !outcomesRes.error && !complianceRes.error,
+      operationalAlerts: !applicationsRes.error && !enrollmentsRes.error && !outcomesRes.error && !complianceRes.error && !leadsRes.error,
     },
     enrollmentSummary: {totalRecords: enrollments.filter((row: any) => !row.revoked_at).length, available: !enrollmentsRes.error},
     counts,

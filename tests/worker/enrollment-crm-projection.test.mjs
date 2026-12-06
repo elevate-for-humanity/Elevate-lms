@@ -26,7 +26,7 @@ test('the CRM records only verified enrollment evidence', async t => {
     await db.exec('create role anon; create role authenticated;');
   }
   await db.exec(`
-    create table profiles(id uuid primary key, email text);
+    create table profiles(id uuid primary key, email text, role text);
     create table programs(id uuid primary key, slug text not null);
     create table program_enrollments(id uuid primary key, user_id uuid, student_id uuid, program_id uuid not null,
       program_slug text, status text, enrollment_state text, revoked_at timestamptz, cancelled_at timestamptz);
@@ -40,6 +40,21 @@ test('the CRM records only verified enrollment evidence', async t => {
   `);
   const apply = async filename => db.exec(await readFile(new URL(filename, migrations), 'utf8'));
   await apply('20261012045610_canonical_application_duplicates.sql');
+  await db.exec(`
+    create schema if not exists auth;
+    create or replace function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    grant usage on schema auth to authenticated;
+    grant select on profiles to authenticated;
+    alter table applications enable row level security;
+    grant insert on applications to anon, authenticated;
+    create policy admin_all on applications for all to authenticated
+      using (exists (select 1 from profiles where id=auth.uid() and role in ('admin','super_admin','staff','org_admin')))
+      with check (exists (select 1 from profiles where id=auth.uid() and role in ('admin','super_admin','staff','org_admin')));
+    create policy public_insert on applications for insert to anon, authenticated
+      with check (email is not null);
+  `);
 
   const program = randomUUID();
   await db.query("insert into programs values ($1, 'test-program')", [program]);
@@ -70,6 +85,38 @@ test('the CRM records only verified enrollment evidence', async t => {
   const padded = randomUUID();
   await db.query("insert into crm_leads (id,email,full_name,stage,status) values($1,' Legacy@Example.invalid  ','Historical Lead','new','open')", [padded]);
   await apply('20261206010000_project_linked_enrollment_to_crm.sql');
+  await t.test('public intake accepts ordinary applications and reserves admission decisions for authorized staff', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      const application = () => db.query("insert into applications(id,email,status) values($1,'applicant@example.invalid',$2)",
+        [randomUUID(),'submitted']);
+      await db.exec('set role ' + role);
+      try {
+        await application();
+        await assert.rejects(
+          db.query("insert into applications(id,email,status) values($1,'applicant@example.invalid','approved')", [randomUUID()]),
+          error => error.code === '42501');
+        for (const column of ['enrollment_id','duplicate_of_application_id']) {
+          await assert.rejects(
+            db.query("insert into applications(id,email,status," + column + ") values($1,'applicant@example.invalid','submitted',$2)", [randomUUID(),randomUUID()]),
+            error => error.code === '42501');
+        }
+      } finally {
+        await db.exec('reset role');
+      }
+    }
+  });
+  await t.test('the existing authenticated staff policy can still submit an approved application', async () => {
+    const staff = randomUUID();
+    await db.query("insert into profiles(id,email,role) values($1,'staff@example.invalid','staff')", [staff]);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [staff]);
+    await db.exec('set role authenticated');
+    try {
+      await db.query("insert into applications(id,email,status) values($1,'learner@example.invalid','approved')", [randomUUID()]);
+    } finally {
+      await db.exec('reset role');
+      await db.query("select set_config('request.jwt.claim.sub','',false)");
+    }
+  });
   await t.test('canonical email survives intake retries and historical whitespace', async () => {
     assert.equal((await read({lead:padded})).email,'legacy@example.invalid');
     await db.query("insert into crm_leads (email,full_name,stage,status) values(' New@Example.invalid  ','New Lead','new','open')");
@@ -81,6 +128,20 @@ test('the CRM records only verified enrollment evidence', async t => {
   await t.test('deployment readback checks active triggers and restricted helper access', async () => {
     const ready = async () => (await db.query(enrollmentCrmProjectionQuery)).rows[0].enrollment_crm_projection_ready;
     assert.equal(await ready(), true);
+    await db.exec('begin');
+    try {
+      await db.exec('alter policy public_insert on applications with check (true)');
+      assert.equal(await ready(), false);
+    } finally {
+      await db.exec('rollback');
+    }
+    await db.exec('begin');
+    try {
+      await db.exec('create policy extra_intake on applications for insert to anon with check (true)');
+      assert.equal(await ready(), false);
+    } finally {
+      await db.exec('rollback');
+    }
     await db.exec('alter table crm_leads disable trigger project_linked_enrollment_before_lead_write');
     assert.equal(await ready(), false);
     await db.exec('alter table crm_leads enable trigger project_linked_enrollment_before_lead_write');

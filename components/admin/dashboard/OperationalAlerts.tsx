@@ -57,7 +57,8 @@ export function OperationalAlerts({ data }: { data: AdminDashboardData }) {
   const noOutcomeEnrollments = Array.isArray(data.noOutcomeEnrollments) ? data.noOutcomeEnrollments : [];
   const missingFundingEnrollments = Array.isArray(data.missingFundingEnrollments) ? data.missingFundingEnrollments : [];
   const openComplianceAlerts: any[] = Array.isArray(data.complianceAlerts) ? data.complianceAlerts : [];
-  const totalAlerts = stalledApplications.length + noOutcomeEnrollments.length + missingFundingEnrollments.length + openComplianceAlerts.length;
+  const staleLeads = Array.isArray(data.staleLeads) ? data.staleLeads : [];
+  const totalAlerts = staleLeads.length + stalledApplications.length + noOutcomeEnrollments.length + missingFundingEnrollments.length + openComplianceAlerts.length;
 
   const complete = data.sourceAvailability?.operationalAlerts === true;
   if (totalAlerts === 0 && !complete) {
@@ -80,6 +81,12 @@ export function OperationalAlerts({ data }: { data: AdminDashboardData }) {
         <p className="text-sm font-bold text-slate-700 uppercase tracking-widest text-xs">Needs Attention</p>
         <span className="text-xs font-bold bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">{totalAlerts}</span>
       </div>
+
+      <AlertSection icon={<Clock className="h-4 w-4 text-amber-600" />} title="Admissions leads due for follow-up" count={staleLeads.length} viewAllHref="/crm">
+        {staleLeads.slice(0, ALERT_PREVIEW_LIMIT).map((lead) => (
+          <AlertRow key={lead.id} href={lead.href} label={lead.name ?? 'Admissions lead'} detail={`${lead.days_stale} days since last activity`} />
+        ))}
+      </AlertSection>
 
       <AlertSection icon={<Clock className="h-4 w-4 text-amber-600" />} title="Applications stalled 7+ days" count={stalledApplications.length} viewAllHref={APPLICATION_REVIEW_URL}>
         {stalledApplications.slice(0, ALERT_PREVIEW_LIMIT).map((app: any) => {

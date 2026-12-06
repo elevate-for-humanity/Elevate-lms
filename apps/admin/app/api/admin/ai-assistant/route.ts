@@ -1,4 +1,4 @@
-import { staleAdmissionsReminderRecipients, staleAdmissionsCountFilter } from '@/lib/admissions/stale-lead';
+import { loadStaleAdmissionsReminderRecipients, staleAdmissionsCountFilter } from '@/lib/admissions/stale-lead';
 import type { SupabaseClient } from '@supabase/supabase-js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -557,7 +557,7 @@ async function resolveIntent(message: string, db: SupabaseClient): Promise<Inten
       .limit(20);
     if (data?.length) {
       const cutoff = Date.now() - 7 * 86_400_000;
-      const recipientIds = staleAdmissionsReminderRecipients(data, cutoff);
+      const recipientIds = await loadStaleAdmissionsReminderRecipients(db, cutoff);
       return {
         text: `CRM LEADS (${data.length}):\n${data.map((l: any) =>
           `• ${l.full_name} (${l.email}) — ${l.program_interest ?? 'unknown interest'} — status: ${l.status} — last contact: ${l.last_contact_at ? new Date(l.last_contact_at).toLocaleDateString() : 'never'}`

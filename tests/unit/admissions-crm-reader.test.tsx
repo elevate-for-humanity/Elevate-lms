@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import ReviewApplicationPage from '@/apps/admin/app/applications/review/[id]/page';
-import { staleAdmissionsReminderRecipients } from '@/lib/admissions/stale-lead';
+import { loadStaleAdmissionsReminderRecipients, staleAdmissionsReminderRecipients } from '@/lib/admissions/stale-lead';
 
 const stubs = vi.hoisted(() => ({
   role: 'staff',
@@ -57,4 +57,32 @@ it('targets verified profile links for overdue reminders only', () => {
     { ...old, profile_id: 'converted', stage: 'converted' }, { ...old, profile_id: 'won', status: 'won' },
   ], Date.parse('2026-11-29'));
   expect(recipients).toEqual(['existing-profile']);
+});
+
+it('includes overdue linked profiles past the first page, once per person', async () => {
+  const cutoff = Date.parse('2026-11-29');
+  const lead = { stage: 'new', status: 'open', last_contact_at: null, created_at: '2026-01-01' };
+  const rows = Array.from({ length: 501 }, (_, index) => ({
+    ...lead, id: String(index).padStart(4, '0'), profile_id: index < 500 ? 'first-profile' : 'older-profile',
+  }));
+  const cursors: string[] = [];
+  const db = {
+    from(table: string) {
+      expect(table).toBe('crm_leads');
+      let after = '';
+      const query = {
+        select: () => query,
+        not: (col: string, op: string, v: unknown) => { expect([col, op, v]).toEqual(['profile_id', 'is', null]); return query; },
+        or: (filter: string) => { expect(filter).toContain('last_contact_at.lte.2026-11-29'); return query; },
+        order: (key: string) => { expect(key).toBe('id'); return query; },
+        limit: () => query,
+        gt: (key: string, id: string) => { expect(key).toBe('id'); after = id; cursors.push(id); return query; },
+        then: (resolve: (v: unknown) => void) => resolve({ data: rows.filter(r => r.id > after).slice(0, 500), error: null }),
+      };
+      return query;
+    },
+  };
+  const recipients = await loadStaleAdmissionsReminderRecipients(db as unknown as Parameters<typeof loadStaleAdmissionsReminderRecipients>[0], cutoff);
+  expect(recipients).toEqual(['first-profile', 'older-profile']);
+  expect(cursors).toEqual(['0499']);
 });

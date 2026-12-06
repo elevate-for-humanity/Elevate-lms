@@ -130,3 +130,55 @@ it('keeps administrator previews read-only', () => {
   for (const button of screen.getAllByRole('button', { name: 'Save answers' }))
     expect(button).toBeDisabled();
 });
+
+it.each([
+  ['#section-2', 'second-id'],
+  ['#section-second-id', 'second-id'],
+  ['?section=2', 'second-id'],
+  ['?chapter=2', 'second-id'],
+  ['?chapter=1&section=2', 'second-id'],
+  ['?section=2#section-first-id', 'first-id'],
+  ['#section-999', 'first-id'],
+])('opens the requested workbook section for %s', (location, expected) => {
+  const previous = window.location.href;
+  const linkedSections = sections.map((section, index) => ({
+    ...section, id: index === 0 ? 'first-id' : 'second-id',
+  }));
+  try {
+    window.history.replaceState(null, '', '/workbooks/book' + location);
+    render(<DigitalWorkbook accountId="current-user" workbook={workbook} sections={linkedSections} responses={[]} readOnly={false} />);
+    expect(screen.getByLabelText('Choose a workbook section')).toHaveValue(expected);
+  } finally {
+    window.history.replaceState(null, '', previous);
+  }
+});
+
+it('keeps a bookmark for deliberately selected chapters, including next and previous', () => {
+  const previousUrl = window.location.href;
+  const previousState = window.history.state;
+  const originalPath = '/workbooks/book?view=study&tag=a%2Bb';
+  const routerState = { marker: 'existing-router-state' };
+  const reviewed = { section_id: 'section-1', answers: {}, reviewed: true, version: 1, updated_at: '' };
+  const mount = () => render(<DigitalWorkbook accountId="current-user" workbook={workbook} sections={sections} responses={[reviewed]} readOnly={false} />);
+  try {
+    window.history.replaceState(routerState, '', originalPath);
+    const length = window.history.length;
+    const view = mount();
+    expect(window.location.hash).toBe('');
+    fireEvent.change(screen.getByLabelText('Choose a workbook section'), { target: { value: 'section-2' } });
+    const bookmarked = originalPath + '#section-section-2';
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(bookmarked);
+    expect(window.history.state).toEqual(routerState);
+    expect(window.history.length).toBe(length);
+    view.unmount();
+    mount();
+    expect(screen.getByLabelText('Choose a workbook section')).toHaveValue('section-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous chapter' }));
+    expect(window.location.hash).toBe('#section-section-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Next chapter' }));
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(bookmarked);
+    expect(window.history.length).toBe(length);
+  } finally {
+    window.history.replaceState(previousState, '', previousUrl);
+  }
+});

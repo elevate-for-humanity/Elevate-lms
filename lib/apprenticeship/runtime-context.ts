@@ -24,6 +24,8 @@ export async function resolveApprenticeshipRuntimeContext(
     userId?: string | null;
     programSlug?: string | null;
     requireRegisteredStandard?: boolean;
+    /** Set only by a caller that has verified the administrator's portal preview. */
+    previewing?: boolean;
   },
 ): Promise<ApprenticeshipRuntimeContext | null> {
   let enrollmentQuery = db
@@ -119,7 +121,7 @@ export async function resolveApprenticeshipRuntimeContext(
   const courseId = enrollment.course_id || await resolveCourseIdFromDb(
     db,
     programSlug,
-    'learner',
+    input.previewing ? 'verified-preview' : 'learner',
     enrollment.program_id,
   );
 

@@ -188,6 +188,7 @@ export default async function ApprenticePortalPage({
     userId: subject.userId,
     programSlug,
     requireRegisteredStandard: false,
+    previewing: subject.previewing,
   });
   if (!runtime) {
     return (

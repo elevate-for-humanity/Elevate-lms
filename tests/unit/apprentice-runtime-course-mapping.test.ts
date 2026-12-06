@@ -16,6 +16,10 @@ it('uses the assigned program mapping when the individual course field is empty'
   expect(result?.enrollment.course_id).toBe('program-course');
   expect(resolver).toHaveBeenCalledWith(db, 'cosmetology-apprenticeship', 'learner', 'assigned-program');
 });
+it('passes the verified preview audience only for the selected apprentice', async () => {
+  await resolveApprenticeshipRuntimeContext(db, { userId: 'learner', requireRegisteredStandard: false, previewing: true });
+  expect(resolver).toHaveBeenCalledWith(db, 'cosmetology-apprenticeship', 'verified-preview', 'assigned-program');
+});
 it('preserves an explicit individual course without replacing it from a global slug', async () => {
   state.courseId = 'individual-course';
   const result = await resolveApprenticeshipRuntimeContext(db, { userId: 'learner', requireRegisteredStandard: false });

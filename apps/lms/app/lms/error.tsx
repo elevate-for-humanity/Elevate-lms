@@ -1,5 +1,7 @@
 'use client';
 
+import { retryLearningPage } from '@/lib/lms/retry-learning-page';
+
 import { useEffect } from 'react';
 
 export default function ErrorPage({
@@ -27,7 +29,7 @@ export default function ErrorPage({
             We encountered an error loading this page. Please try again.
           </p>
           <button
-            onClick={reset}
+            onClick={() => retryLearningPage(reset)}
             className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
           >
             Try again

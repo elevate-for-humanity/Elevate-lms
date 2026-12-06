@@ -16,7 +16,7 @@ const resolve = load('../lib/course-builder/program-resolver.ts', 'async functio
 const id = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const slug = 'cosmetology-apprenticeship';
 const target = 'direct-published';
-function fixture({ mappingError = false, targetError = false, directError = false, published = true, active = true, hasLessons = true, mapped = false } = {}) {
+function fixture({ mappingError = false, targetError = false, directError = false, published = true, active = true, hasLessons = true, mapped = false, archived = false } = {}) {
   const reads = [];
   const error = { message: 'isolated read error' };
   const db = { from(table) {
@@ -24,7 +24,11 @@ function fixture({ mappingError = false, targetError = false, directError = fals
     const q = {
       select: () => q, order: () => q, limit: () => q,
       eq(key, value) { filters[key] = value; return q; },
-      in(key, value) { ids = value; return q; },
+      in(key, value) {
+        if (key === 'id') ids = value;
+        else filters[key] = value;
+        return q;
+      },
       or(value) { disjunction = value; return q; },
       async range() { reads.push([table, filters]); return { data: mapped ? [{ course_id: 'mapped' }] : [], error: mappingError ? error : null }; },
       async maybeSingle() {
@@ -34,7 +38,15 @@ function fixture({ mappingError = false, targetError = false, directError = fals
         const eligible = published && active && hasLessons && filters.is_active === true && filters.status === 'published' && filters['course_lessons.is_published'] === true;
         return { data: eligible && disjunction === `program_id.eq.${id},slug.eq.${slug}` ? { id: target } : null, error: directError ? error : null };
       },
-      then(accept, reject) { reads.push([table, filters, ids]); return Promise.resolve({ data: mapped ? [{id:'mapped'}] : [], error: targetError ? error : null }).then(accept, reject); },
+      then(accept, reject) {
+        reads.push([table, filters, ids]);
+        const status = archived ? 'archived' : published ? 'published' : 'draft';
+        const eligible = disjunction === 'status.eq.draft,and(status.eq.published,is_active.eq.true)'
+          ? status === 'draft' || (status === 'published' && active)
+          : filters.status === status && active && hasLessons;
+        const data = mapped && ids?.includes('mapped') && eligible ? [{ id: 'mapped' }] : [];
+        return Promise.resolve({ data, error: targetError ? error : null }).then(accept, reject);
+      },
     };
     return q;
   } };
@@ -46,6 +58,18 @@ test('authoritative program UUID and real slug are both retained for a published
   assert.equal(await resolve(db, slug, 'learner', id), target);
   assert.deepEqual(reads[0], ['programs', {id}, '']);
 });
+test('only a verified preview resolves an explicitly mapped draft without published lessons', async () => {
+  const { db } = fixture({ published: false, active: false, hasLessons: false, mapped: true });
+  assert.equal(await resolve(db, slug, 'learner', id), null);
+  assert.equal(await resolve(db, slug, 'verified-preview', id), 'mapped');
+  for (const unavailable of [{ published: true, active: false }, { archived: true, active: false }]) {
+    const course = fixture({ ...unavailable, mapped: true });
+    assert.equal(await resolve(course.db, slug, 'verified-preview', id), null);
+  }
+  const unassigned = fixture({ published: false, hasLessons: false, mapped: false });
+  assert.equal(await resolve(unassigned.db, slug, 'verified-preview', id), null);
+});
+
 for (const options of [{mappingError:true}, {targetError:true,mapped:true}]) {
   test(`failed ${options.mappingError?'mapping':'mapped target'} read uses only published direct fallback`, async () => {
     const {db} = fixture(options);

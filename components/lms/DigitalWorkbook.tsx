@@ -444,14 +444,24 @@ export default function DigitalWorkbook({
   }, [active]);
   useEffect(() => {
     function selectLinkedSection() {
-      const requested = window.location.hash.replace(/^#section-/, '');
-      const index = sections.findIndex((section) => section.id === requested);
-      if (index >= 0) setActive(requested);
+      const query = new URLSearchParams(window.location.search);
+      const requested = window.location.hash.match(/^#section-([a-z0-9_-]+)$/i)?.[1]
+        ?? query.get('section') ?? query.get('chapter');
+      if (!requested) return;
+      const linked = sections.find((section) => section.id === requested)
+        ?? sections.find((section) => String(section.section_number) === requested);
+      if (linked) setActive(linked.id);
     }
     selectLinkedSection();
     window.addEventListener('hashchange', selectLinkedSection);
     return () => window.removeEventListener('hashchange', selectLinkedSection);
   }, [sections]);
+  function selectChapter(id: string) {
+    setActive(id);
+    const url = new URL(window.location.href);
+    url.hash = 'section-' + id;
+    window.history.replaceState(window.history.state, '', url);
+  }
   const reviewSaved = (id: string, reviewed: boolean) => {
     setReviewedIds((previous) => {
       const next = new Set(previous);
@@ -559,7 +569,7 @@ export default function DigitalWorkbook({
           <>
             <div ref={chapterNavigation} tabIndex={-1} className="my-5 scroll-mt-4 rounded-xl border border-slate-300 bg-white p-4 focus:outline focus:outline-2 focus:outline-teal-700">
               <label htmlFor="workbook-section" className="mb-2 block text-lg font-bold">Choose a workbook section</label>
-              <select id="workbook-section" value={active} onChange={(event) => setActive(event.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border border-slate-400 bg-white p-3 text-base">
+              <select id="workbook-section" value={active} onChange={(event) => selectChapter(event.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border border-slate-400 bg-white p-3 text-base">
                 {sections.map((section) => <option key={section.id} value={section.id}>{section.section_number}. {section.title}</option>)}
               </select>
               <p className="mt-3 text-sm leading-relaxed" aria-live="polite">Available chapter {chapterIndex + 1} of {sections.length} · {sections.filter((section) => reviewedIds.has(section.id)).length} reviewed</p>
@@ -582,8 +592,8 @@ export default function DigitalWorkbook({
               />
             ))}
             <nav aria-label="Workbook chapters" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4">
-              <button type="button" disabled={chapterIndex <= 0} onClick={() => setActive(sections[chapterIndex - 1].id)} className="min-h-12 rounded-lg border px-4 py-3 font-bold disabled:opacity-40">Previous chapter</button>
-              <button type="button" disabled={chapterIndex >= sections.length - 1 || !reviewedIds.has(active)} onClick={() => setActive(sections[chapterIndex + 1].id)} className="min-h-12 rounded-lg bg-teal-900 px-4 py-3 font-bold text-white disabled:opacity-40">Next chapter</button>
+              <button type="button" disabled={chapterIndex <= 0} onClick={() => selectChapter(sections[chapterIndex - 1].id)} className="min-h-12 rounded-lg border px-4 py-3 font-bold disabled:opacity-40">Previous chapter</button>
+              <button type="button" disabled={chapterIndex >= sections.length - 1 || !reviewedIds.has(active)} onClick={() => selectChapter(sections[chapterIndex + 1].id)} className="min-h-12 rounded-lg bg-teal-900 px-4 py-3 font-bold text-white disabled:opacity-40">Next chapter</button>
               {!reviewedIds.has(active) ? <p className="w-full text-sm leading-relaxed">Complete the writing and save your chapter review to use Next chapter. You can use the chapter menu to revisit other available work.</p> : null}
               {chapterIndex === sections.length - 1 && reviewedIds.has(active) ? <p className="w-full leading-relaxed">This is the last currently available chapter. Return to your course for assessments and any remaining requirements.</p> : null}
             </nav>

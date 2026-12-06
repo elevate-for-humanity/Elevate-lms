@@ -81,3 +81,13 @@ it.each([null, new AuthApiError('revoked', 400, 'refresh_token_not_found')])('ke
   expect(mocks.getUser).toHaveBeenCalledTimes(1);
   expect(mocks.read).not.toHaveBeenCalled();
 });
+
+it('keeps filters and the selected chapter when the workbook page rechecks an expired session', async () => {
+  mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+  const searchParams = Promise.resolve({ section: '2', tag: ['a+b', 'review'] });
+  const query = '?section=2&tag=a%2Bb&tag=review';
+  await expect(WorkbookPage({ params: Promise.resolve({ slug: book.slug }), searchParams }))
+    .rejects.toThrow('redirect /login?redirect=' + encodeURIComponent('/workbooks/' + book.slug + query));
+  await expect(WorkbooksPage({ searchParams }))
+    .rejects.toThrow('redirect /login?redirect=' + encodeURIComponent('/workbooks' + query));
+});

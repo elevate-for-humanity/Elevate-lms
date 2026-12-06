@@ -20,6 +20,7 @@ vi.mock('next/navigation', () => ({
   notFound: () => { throw new Error('not found'); },
 }));
 import { requireRole } from '@/lib/auth/require-role';
+import MyCoursesPage from '@/apps/lms/app/lms/courses/page';
 import CoursePage from '@/apps/lms/app/lms/courses/[courseId]/page';
 import LessonPage from '@/apps/lms/app/lms/courses/[courseId]/lessons/[lessonId]/page';
 import ApprenticeLayout from '@/apps/lms/app/apprentice/layout';
@@ -29,7 +30,7 @@ const lesson = () => LessonPage({ params: Promise.resolve({ courseId: BOOKKEEPIN
 const alias = () => ApprenticeLayout({ children: null });
 const dashboard = () => requireRole(['student', 'learner']);
 
-it.each([['dashboard', dashboard], ['course', course], ['lesson', lesson], ['apprentice shell', alias]] as const)(
+it.each([['dashboard', dashboard], ['course list', MyCoursesPage], ['course', course], ['lesson', lesson], ['apprentice shell', alias]] as const)(
   'keeps the %s on its protected retry boundary when session verification times out',
   async (_name, entry) => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: new AuthRetryableFetchError('provider timeout', 0) });

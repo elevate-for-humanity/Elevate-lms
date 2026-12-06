@@ -55,11 +55,12 @@ async function resolveProgramId(
   return { id: apData?.id ?? null };
 }
 
-/** A learner course link opens the courses table and a published lesson. */
-async function resolvePublishedCourse(
+/** Resolve a program assignment on the LMS, including a mapped draft for verified preview. */
+async function resolveAssignedCourse(
   db: SupabaseClient,
   programId: string,
   programSlug: string,
+  audience: 'learner' | 'verified-preview',
 ): Promise<string | null> {
   const publishedCourses = () => db.from('courses')
     .select('id,course_lessons!inner(id)')
@@ -69,7 +70,7 @@ async function resolvePublishedCourse(
     .limit(1, { referencedTable: 'course_lessons' });
 
   // program_courses has no FK to courses. Rank mappings first, then discard
-  // missing, archived and unpublished targets before choosing the first match.
+  // missing or ineligible targets before choosing the first match.
   const pageSize = 50;
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await db.from('program_courses')
@@ -85,7 +86,10 @@ async function resolvePublishedCourse(
     }
     const ids = (data ?? []).map(row => row.course_id).filter(Boolean);
     if (ids.length) {
-      const courses = await publishedCourses().in('id', ids);
+      const courses = audience === 'verified-preview'
+        ? await db.from('courses').select('id').in('id', ids)
+          .or('status.eq.draft,and(status.eq.published,is_active.eq.true)')
+        : await publishedCourses().in('id', ids);
       if (courses.error) {
         logger.warn('[program-resolver] learner mapped course lookup unavailable; checking direct course', { programId });
         break;
@@ -113,10 +117,10 @@ async function resolvePublishedCourse(
 export async function resolveCourseIdFromDb(
   db: SupabaseClient,
   programSlug: string,
-  audience: 'catalog' | 'learner' = 'catalog',
-  learnerProgramId?: string | null,
+  audience: 'catalog' | 'learner' | 'verified-preview' = 'catalog',
+  assignedProgramId?: string | null,
 ): Promise<string | null> {
-  const program = await resolveProgramId(db, audience === 'learner' && learnerProgramId ? learnerProgramId : programSlug);
+  const program = await resolveProgramId(db, audience !== 'catalog' && assignedProgramId ? assignedProgramId : programSlug);
   if (program.error) {
     logger.error('[program-resolver] failed to resolve program', undefined, {
       programSlug,
@@ -125,7 +129,7 @@ export async function resolveCourseIdFromDb(
     return null;
   }
   if (!program.id) return null;
-  if (audience === 'learner') return resolvePublishedCourse(db, program.id, programSlug);
+  if (audience !== 'catalog') return resolveAssignedCourse(db, program.id, programSlug, audience);
 
   const { data, error } = await db
     .from('program_courses')

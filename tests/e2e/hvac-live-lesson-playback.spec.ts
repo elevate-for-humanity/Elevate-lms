@@ -1,4 +1,5 @@
 import { HVAC_WORKBOOK_SLUG } from '../../lib/lms/hvac-workbook-contract';
+import { verifyIsolatedWorkbookPersistence } from './helpers/isolated-workbook-persistence';
 import { appOrigin } from './helpers/app-origins';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -44,7 +45,7 @@ test.describe('Authenticated live HVAC lesson media', () => {
     expect(health.commit, 'Test must target the verified serving release').toBe(expectedLmsSha);
   });
 
-  test('opens the standalone workbook after sign-in and navigates its practice screens', async ({ page }, info) => {
+  test('opens the standalone workbook after sign-in and navigates its practice screens', async ({ page, browser }, info) => {
     const path = `/workbooks/${HVAC_WORKBOOK_SLUG}`;
     await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
     const login = new URL(page.url());
@@ -65,6 +66,9 @@ test.describe('Authenticated live HVAC lesson media', () => {
     await expect(progress).toHaveAttribute('value', '2');
     await navigation.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(progress).toHaveAttribute('value', '1');
+    if (info.project.name === 'desktop-chrome' && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) {
+      await verifyIsolatedWorkbookPersistence(page, browser, info);
+    }
     await info.attach('standalone-workbook-navigation', {
       contentType: 'application/json',
       body: JSON.stringify({ servingSha: expectedLmsSha, device: info.project.name, path, screens: [1, 2, 1] }),

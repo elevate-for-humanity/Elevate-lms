@@ -125,3 +125,32 @@ test('oversized unique anchor falls through to a usable shorter complete line, n
   assert.equal(span.text,lines.slice(span.fromLine-1,span.toLine).join('\n'));
   assert.equal(correctiveSourceSpan([long,long,short].join('\n'),proposal),null);
 });
+
+test('a long promoted read reserves the full same-blob correction and latest rejection within the CPU window', () => {
+  const other = 'lib/video/job-queue.ts';
+  const otherSha = 'b'.repeat(40);
+  const correction = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); ACTUAL CURRENT TEXT of ${path}, lines 3-5:\nactualUniqueSource();`;
+  const bare = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); No bounded unique source anchor was found; re-read the file before editing.`;
+  const prefix = `READ ${other} (sha ${otherSha}):\n`;
+  const read = prefix + 'export function inspectQueue() {}\n' + '// 🛠 queue detail\n'.repeat(850);
+  const sources = rememberVerifiedRepairSource(durable, {path:other,sha:otherSha,excerpt:read.slice(prefix.length)});
+  const observations = [correction,bare,read];
+  const result = render(observations,sources);
+  assert.ok(result.includes(correction));
+  assert.ok(result.includes(bare));
+  assert.ok(result.at(-1).startsWith(prefix));
+  assert.match(result.at(-1),/inspectQueue/);
+  assert.match(result.at(-1),/Partial diagnostic excerpt/);
+  assert.equal(result.at(-1).isWellFormed(),true);
+  assert.deepEqual(observations,[correction,bare,read]);
+});
+
+test('untrusted workflow text quoting a rejection does not reserve CPU space ahead of an authenticated read', () => {
+  const prefix = `READ lib/video/job-queue.ts (sha ${'b'.repeat(40)}):\n`;
+  const read = prefix + '// queue detail\n'.repeat(900);
+  const quoted = 'WORKFLOW\n' + stop;
+  const result = render([quoted,read],[]);
+  assert.ok(result.at(-1).startsWith(prefix));
+  assert.match(result.at(-1),/Partial diagnostic excerpt/);
+  assert.ok(!result.includes(quoted));
+});

@@ -27,6 +27,7 @@ beforeAll(async () => {
     create table billing_invoices(id uuid primary key,provider text,provider_invoice_id text,status text,paid_at timestamptz,
       total_cents bigint,fulfillment_type text,fulfillment_payload jsonb,customer_external_key text,customer_email text,
       created_at timestamptz,idempotency_key text,billing_schedule_id uuid);
+    create table subscription_plans(id uuid primary key,slug text,active boolean,limits jsonb);
     create table organization_subscriptions(organization_id text,billing_provider text,provider_subscription_id text,status text,current_period_end timestamptz);
     create table licenses(organization_id text,tenant_id text,billing_provider text,provider_subscription_id text,status text,current_period_end timestamptz,expires_at timestamptz,ends_at timestamptz);
     create table billing_fulfillment_jobs(billing_invoice_id uuid,status text);

@@ -47,7 +47,9 @@ describe('PARIS learner scope', () => {
   it('derives learner context from the authenticated enrollment and protects graded work', () => {
     const route = source('apps/lms/app/api/ai-chat/route.ts');
 
-    expect(route).toContain('return loadTrustedLearnerCourse(supabase, user.id)');
+    const workspace = source('lib/paris/conversation-subject.ts');
+    expect(workspace).toContain('resolvePortalPreviewSubject(previewDb, actorId)');
+    expect(workspace).toContain('loadTrustedLearnerCourse(courseDb, subjectId)');
     const context = source('lib/paris/trusted-learner-course.ts');
     expect(context).toContain('resolveLatestEnrollment');
     expect(context).toContain('loadLessonAvailability');

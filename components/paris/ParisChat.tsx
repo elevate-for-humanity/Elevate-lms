@@ -32,6 +32,7 @@ import { linkifyParisRoutes, resolvePublicNavigation } from '@/lib/paris/public-
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  historyUnavailable?: boolean;
 }
 
 const STORAGE_PREFIX = 'elevate:paris:conversation:';
@@ -135,6 +136,7 @@ interface ParisChatProps {
   courseProgress?: number | null;
   voiceEnabled?: boolean;
   portalRole?: string | null;
+  subjectId?: string | null;
   personName?: string | null;
   portalIssue?: PortalSupportIssue | null;
 }
@@ -198,6 +200,7 @@ export default function ParisChat({
   courseProgress,
   voiceEnabled = false,
   portalRole,
+  subjectId,
   personName,
   portalIssue,
 }: ParisChatProps) {
@@ -226,8 +229,6 @@ export default function ParisChat({
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const requestAbortRef = useRef<AbortController | null>(null);
   const conversationIdRef = useRef<string | null>(null);
-  const messagesRef = useRef<Message[]>([]);
-  messagesRef.current = messages;
   const initialGreetingSpokenRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -311,7 +312,7 @@ export default function ParisChat({
   // alone grants nothing — the server keys every row to the signed-in user.
   useEffect(() => {
     if (!learnerSurface && !portalSurface) return;
-    const storageKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
+    const storageKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}:${subjectId ?? ''}`;
     let conversationId: string | null = null;
     try {
       conversationId = window.sessionStorage.getItem(storageKey);
@@ -324,19 +325,16 @@ export default function ParisChat({
     }
     conversationIdRef.current = conversationId;
     const controller = new AbortController();
+    const params = new URLSearchParams({ conversationId, surface, page: window.location.pathname });
+    if (subjectId) params.set('subjectId', subjectId);
     void fetch(
-      `/api/ai-chat?conversationId=${encodeURIComponent(conversationId)}&surface=${surface}`,
+      '/api/ai-chat?' + params.toString(),
       { credentials: 'same-origin', cache: 'no-store', signal: controller.signal },
     )
       .then((response) => (response.ok ? response.json() : null))
       .then((body) => {
         const stored = body?.messages;
-        if (
-          !Array.isArray(stored) ||
-          stored.length === 0 ||
-          // Never overwrite a conversation the user has already continued.
-          messagesRef.current.length > 1
-        ) {
+        if (controller.signal.aborted || !Array.isArray(stored) || stored.length === 0) {
           return;
         }
         const restored = stored.filter(
@@ -346,7 +344,11 @@ export default function ParisChat({
             typeof item.content === 'string',
         );
         if (restored.length > 0) {
-          setMessages((previous) => [previous[0], ...restored]);
+          setMessages((previous) =>
+            previous.some((item) => item.role === 'user')
+              ? previous
+              : [previous[0], ...restored, ...previous.slice(1)],
+          );
         }
       })
       .catch(() => undefined);
@@ -418,7 +420,7 @@ export default function ParisChat({
 
       const userMessage: Message = { role: 'user', content: trimmed };
       const requestMessages = [...messages, userMessage].slice(-20);
-      setMessages(requestMessages);
+      setMessages((previous) => [...previous, userMessage]);
       setInput('');
       setIsLoading(true);
       setAwaitingFirstToken(true);
@@ -469,6 +471,8 @@ export default function ParisChat({
             context: {
               surface,
               conversationId: conversationIdRef.current,
+              subjectId,
+              exchangeId: createConversationId(),
               courseTitle: courseTitle || null,
               nextLessonTitle: nextLessonTitle || null,
               courseProgress: typeof courseProgress === 'number' ? courseProgress : null,
@@ -534,7 +538,7 @@ export default function ParisChat({
         }
 
         const data = await response.json().catch(() => ({}));
-        if (!response.ok && response.status === 503 && typeof data.error === 'string') {
+        if (!response.ok && [403, 409, 503].includes(response.status) && typeof data.error === 'string') {
           setMessages((previous) => [...previous, { role: 'assistant', content: data.error }]);
           return;
         }
@@ -547,7 +551,9 @@ export default function ParisChat({
         const reply = data.mode === 'guided' || data.liveAiAvailable === false
           ? `Live AI is temporarily unavailable. This is basic program guidance, not a live AI answer.\n\n${data.reply}`
           : data.reply;
-        setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
+        setMessages((previous) => [...previous, {
+          role: 'assistant', content: reply, historyUnavailable: data.historyStatus === 'unavailable',
+        }]);
         if (autoSpeak) {
           void voice.play(plainTextForSpeech(reply), {
             voice: 'coral',
@@ -592,6 +598,7 @@ export default function ParisChat({
       portalIssue,
       portalSurface,
       portalRole,
+      subjectId,
       router,
       storeSurface,
       surface,
@@ -692,6 +699,9 @@ export default function ParisChat({
                 </ReactMarkdown>
               ) : (
                 <p className="whitespace-pre-wrap">{message.content}</p>
+              )}
+              {message.historyUnavailable && (
+                <p className="mt-2 text-sm text-slate-600">PARIS could not confirm this exchange was saved. Copy anything you want to keep before closing the chat.</p>
               )}
             </div>
           </div>

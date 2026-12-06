@@ -46,7 +46,9 @@ test('all authenticated responsive roles map to distinct required QA variable na
 test('broad gate stops bounded failures without marking the suite successful',()=>{
   assert.match(config,/maxFailures: process\.env\.CI \? 12 : undefined/);
   assert.deepEqual(shard.strategy.matrix.shard,[1,2,3,4]);
-  assert.ok(shard.steps.some(step=>step.run?.includes('pnpm test:e2e --shard=')));
+  const broad = shard.steps.find(step=>step.name === 'Run all cases in this desktop-chrome shard').run;
+  assert.match(broad,/node scripts\/qa\/balance-desktop-browser-shard\.mjs .*matrix\.shard.*"\$manifest"/);
+  assert.match(broad,/pnpm test:e2e --test-list "\$manifest" --reporter=line,html,json/);
 });
 test('superseded workflows can cancel and the aggregate admits only a passing matrix',()=>{
   const aggregate=jobs['desktop-chrome'];

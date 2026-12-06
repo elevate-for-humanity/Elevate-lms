@@ -63,8 +63,12 @@ BEGIN
   IF jsonb_typeof(target_order.items) IS DISTINCT FROM 'array' OR jsonb_array_length(target_order.items) NOT BETWEEN 1 AND 25 THEN
     RAISE EXCEPTION 'Invalid store order snapshot';
   END IF;
-  shipping := coalesce(nullif(paid_invoice.fulfillment_payload->'shipping_address','null'::jsonb),
-    CASE WHEN target_order.status = 'paid_review' THEN target_order.shipping_address END, '{}'::jsonb);
+  -- A held order already records the verified invoice address. Staff may
+  -- correct or clear it before retrying; the immutable invoice is the source
+  -- only for the initial settlement.
+  shipping := coalesce(nullif(CASE WHEN target_order.status = 'paid_review'
+    THEN target_order.shipping_address ELSE paid_invoice.fulfillment_payload->'shipping_address' END,
+    'null'::jsonb), '{}'::jsonb);
 
   -- A legacy checkout omitted cart revision keys and allowed physical products
   -- with missing shipping flags or unknown inventory. Verify the entire mixed

@@ -141,3 +141,17 @@ it('keeps current checkout stock protections and a mismatched legacy snapshot cl
   await expect(settle()).rejects.toThrow('paid amount');
   expect(await first('select status from store_orders')).toEqual({status:'paid_review'});
 });
+
+it('keeps a corrected delivery address when a stock-held paid order is retried', async () => {
+  await db.exec("update products set inventory_quantity=1 where type='physical'");
+  expect((await settle()).rows[0].result).toBeNull();
+  const corrected = { ...address, address: 'Confirmed replacement address' };
+  await db.query('update store_orders set shipping_address=$1', [JSON.stringify(corrected)]);
+  expect((await settle()).rows[0].result).toBeNull();
+  expect(await first('select shipping_address from store_orders')).toEqual({shipping_address:corrected});
+  await db.exec("update products set inventory_quantity=2 where type='physical'");
+  expect((await settle()).rows[0].result).toBe(order);
+  expect((await settle()).rows[0].result).toBe(order);
+  expect(await first('select status,shipping_address from store_orders')).toEqual({status:'paid',shipping_address:corrected});
+  expect(await first("select inventory_quantity from products where type='physical'")).toEqual({inventory_quantity:0});
+});

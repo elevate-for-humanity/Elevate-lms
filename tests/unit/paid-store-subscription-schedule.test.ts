@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
 const db = new PGlite();
 const migration = readFileSync('supabase/migrations/20261206055151_schedule_paid_store_subscription.sql','utf8');
-const offers = [
+type Offer = { type: string; key: string; product: string; terms: Record<string, unknown> };
+const offers: Offer[] = [
   {type:'platform_subscription', key:'organization:org', product:'platform-subscription', terms:{organization_id:'org',tenant_id:'tenant',billing_interval:'annual',plan_id:'professional'}},
   {type:'individual_app_subscription', key:'user:buyer', product:'individual-app-grants', terms:{user_id:'buyer',app_slug:'grants',plan_id:'starter'}},
   {type:'course_builder_subscription', key:'user:buyer', product:'individual-app-course-builder', terms:{user_id:'buyer',plan_id:'starter'}},
@@ -106,6 +107,64 @@ it('does not bill last month\'s cadence after a paid switch to annual billing',a
   expect(await row()).toMatchObject({cadence:'monthly',amount_cents:9000,due:'2029-02-28',store_checkout_invoice_id:id(3)});
 });
 
+async function installPlatformAccess(end: string) {
+  await db.query("insert into organization_subscriptions values ('org','quickbooks','schedule:org:platform-subscription','active',$1)", [end]);
+  await db.query("insert into licenses values ('org','tenant','quickbooks','schedule:org:platform-subscription','active',$1,$1,$1)", [end]);
+}
+
+async function expectPlatformCoverage(end: string) {
+  const { rows } = await db.query(`select s.current_period_end = $1::timestamptz as subscription,
+    l.current_period_end = $1::timestamptz as license, l.expires_at = $1::timestamptz as expires, l.ends_at = $1::timestamptz as ends
+    from organization_subscriptions s join licenses l using (organization_id)`, [end]);
+  expect(rows).toEqual([{subscription:true,license:true,expires:true,ends:true}]);
+  expect((await row()).due).toBe(end.slice(0,10));
+}
+
+it.each(['open','paid'])('uses the verified annual renewal payment and never the next invoice date (%s renewal)', async status => {
+  const annual = offers[0];
+  await invoice(annual);
+  const scheduleId = (await settle()).rows[0].id;
+  await invoice(annual,2);
+  await db.query("update billing_invoices set billing_schedule_id=$1, status=$2, paid_at=case when $2='paid' then '2029-02-28 16:30Z'::timestamptz end where id=$3",
+    [scheduleId, status, id(2)]);
+  await db.exec("update billing_schedules set next_invoice_date='2030-03-05'");
+  await invoice({...annual, terms:{...annual.terms,billing_interval:'monthly'}},3);
+  await db.query("update billing_invoices set paid_at='2029-03-02 08:15Z' where id=$1", [id(3)]);
+  await installPlatformAccess('2029-04-02T08:15:00Z');
+  await settle(id(3));
+  await expectPlatformCoverage(status === 'paid' ? '2030-02-28T16:30:00Z' : '2029-04-02T08:15:00Z');
+});
+
+it.each([
+  ['changing plan', 'solo', ['courses'], 'professional', ['courses']],
+  ['adding a paid feature', 'professional', ['courses'], 'professional', ['courses','analytics']],
+  ['reordering unchanged add-ons', 'professional', ['analytics','courses'], 'professional', ['courses','analytics']],
+] as const)('platform checkout carries forward only the purchased entitlement when %s', async (change, oldPlan, oldAddons, newPlan, newAddons) => {
+  const annual = offers[0];
+  await invoice({...annual, terms:{...annual.terms,plan_id:oldPlan,addon_codes:oldAddons}});
+  await settle();
+  await invoice({...annual, terms:{...annual.terms,plan_id:newPlan,addon_codes:newAddons,billing_interval:'monthly'}},2);
+  await installPlatformAccess('2028-03-29T23:59:00Z');
+  await settle(id(2));
+  await expectPlatformCoverage(change === 'reordering unchanged add-ons' ? '2029-02-28T23:59:00Z' : '2028-03-29T23:59:00Z');
+});
+
+it('ignores paid renewal evidence for another tenant and never extends a suspended license', async () => {
+  const annual = offers[0];
+  await invoice(annual);
+  const scheduleId = (await settle()).rows[0].id;
+  await invoice({...annual,terms:{...annual.terms,tenant_id:'other-tenant'}},2);
+  await db.query("update billing_invoices set billing_schedule_id=$1, paid_at='2029-03-01 16:30Z' where id=$2",[scheduleId,id(2)]);
+  await invoice({...annual,terms:{...annual.terms,billing_interval:'monthly'}},3);
+  await db.query("update billing_invoices set paid_at='2029-03-02 08:15Z' where id=$1",[id(3)]);
+  await installPlatformAccess('2029-04-02T08:15:00Z');
+  await db.exec("update licenses set status='suspended', expires_at='2029-01-01'");
+  await settle(id(3));
+  expect((await row()).due).toBe('2029-04-02');
+  const {rows} = await db.query("select status, expires_at::date::text as expires from licenses");
+  expect(rows).toEqual([{status:'suspended',expires:'2029-01-01'}]);
+});
+
 it('restarts canceled billing only for a checkout created after cancellation, and honors staff holds',async()=>{
   await invoice();await settle();
   await db.exec("update billing_schedules set status='canceled',updated_at='2028-02-20 02:30Z'");
@@ -122,11 +181,11 @@ it('reconciles an existing delivered manual subscription without activating prio
   await invoice();
   await db.exec(`insert into billing_fulfillment_jobs select id,'completed' from billing_invoices;
     insert into billing_schedules(provider,canonical_product_key,customer_external_key,fulfillment_type,status,next_invoice_date)
-    values ('quickbooks','platform-subscription','organization:org','platform_subscription','active',current_date+10),
+    values ('quickbooks','platform-subscription','organization:org','platform_subscription','active','2030-09-11'),
            ('quickbooks','individual-app-grants','user:unpaid','individual_app_subscription','paused',current_date+10);`);
   await db.exec(migration);
-  expect((await db.query("select store_checkout_invoice_id,collection_mode from billing_schedules where status='active'")).rows[0])
-    .toEqual({store_checkout_invoice_id:id(1),collection_mode:'manual_invoice'});
+  expect((await db.query("select store_checkout_invoice_id,collection_mode,next_invoice_date::text as due from billing_schedules where status='active'")).rows[0])
+    .toEqual({store_checkout_invoice_id:id(1),collection_mode:'manual_invoice',due:'2030-09-11'});
   expect((await db.query("select store_checkout_invoice_id,status from billing_schedules where customer_external_key='user:unpaid'")).rows[0])
     .toEqual({store_checkout_invoice_id:null,status:'paused'});
   await invoice(offers[0],2);

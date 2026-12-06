@@ -84,28 +84,48 @@ BEGIN
      OR schedule.provider_status IS DISTINCT FROM 'not_configured' THEN
     RAISE EXCEPTION 'An existing provider collection agreement requires review';
   END IF;
+  -- Issuing a renewal advances its invoice date before payment. Read the
+  -- paid receipts for this buyer's exact platform entitlement instead.
+  IF invoice.fulfillment_type='platform_subscription' AND schedule.status='active' THEN
+    SELECT max(((prior.paid_at AT TIME ZONE 'UTC') +
+      CASE prior.fulfillment_payload->>'billing_interval'
+        WHEN 'annual' THEN interval '1 year' WHEN 'monthly' THEN interval '1 month' END) AT TIME ZONE 'UTC')
+      INTO coverage_until
+      FROM public.billing_invoices prior
+      WHERE prior.provider='quickbooks' AND prior.status='paid' AND prior.paid_at <= invoice.paid_at
+        AND prior.id <> invoice.id AND nullif(prior.provider_invoice_id,'') IS NOT NULL
+        AND prior.total_cents > 0 AND prior.fulfillment_payload->>'amount_cents' = prior.total_cents::text
+        AND prior.customer_external_key=buyer_key AND prior.fulfillment_type='platform_subscription'
+        AND prior.fulfillment_payload->>'organization_id' = terms->>'organization_id'
+        AND prior.fulfillment_payload->>'tenant_id' = terms->>'tenant_id'
+        AND prior.fulfillment_payload->>'plan_id' = nullif(terms->>'plan_id','')
+        AND jsonb_typeof(coalesce(terms->'addon_codes','[]'::jsonb))='array'
+        AND coalesce(prior.fulfillment_payload->'addon_codes','[]'::jsonb) @> coalesce(terms->'addon_codes','[]'::jsonb)
+        AND coalesce(prior.fulfillment_payload->'addon_codes','[]'::jsonb) <@ coalesce(terms->'addon_codes','[]'::jsonb)
+        AND (prior.id=schedule.store_checkout_invoice_id OR prior.billing_schedule_id=schedule.id
+          OR (split_part(prior.idempotency_key,':',1)='schedule' AND split_part(prior.idempotency_key,':',2)=schedule.id::text)
+          OR EXISTS (SELECT 1 FROM public.billing_fulfillment_jobs job
+            WHERE job.billing_invoice_id=prior.id AND job.status='completed'));
+    next_date := greatest(next_date,(coverage_until AT TIME ZONE 'UTC')::date);
+  END IF;
   UPDATE public.billing_schedules SET
     customer_name=coalesce(nullif(terms->>'customer_name',''),schedule.customer_name),
     customer_email=invoice.customer_email, product_name=coalesce(nullif(terms->>'renewal_name',''),schedule.product_name),
     product_description=coalesce(terms->>'renewal_description',schedule.product_description),
     amount_cents=invoice.total_cents,cadence=CASE WHEN invoice.fulfillment_type='platform_subscription'
       THEN terms->>'billing_interval' ELSE 'monthly' END,
-    -- A switch cannot shorten an already prepaid term or a later manually deferred due date.
-    next_invoice_date=CASE WHEN schedule.status='active'
+    -- Preserve the existing invoice date when binding a legacy schedule or a
+    -- non-platform product. An established platform plan switch uses paid coverage.
+    next_invoice_date=CASE WHEN schedule.status='active' AND
+      (schedule.store_checkout_invoice_id IS NULL OR invoice.fulfillment_type <> 'platform_subscription')
       THEN greatest(schedule.next_invoice_date,next_date) ELSE next_date END,status='active',
     collection_mode='manual_invoice',collection_provider='none',fulfillment_payload=terms,
     store_checkout_invoice_id=invoice.id,updated_at=now()
-    WHERE id=schedule.id RETURNING next_invoice_date INTO next_date;
+    WHERE id=schedule.id;
 
-  -- An early downgrade must carry the prepaid period into the access records
-  -- written by this checkout. Never extend another provider or a suspended license.
-  IF invoice.fulfillment_type='platform_subscription' AND schedule.status='active' THEN
-    SELECT greatest(next_date::timestamp AT TIME ZONE 'UTC',
-      ((prior.paid_at AT TIME ZONE 'UTC') + CASE prior.fulfillment_payload->>'billing_interval'
-        WHEN 'annual' THEN interval '1 year' ELSE interval '1 month' END) AT TIME ZONE 'UTC')
-      INTO coverage_until FROM public.billing_invoices prior WHERE prior.id=schedule.store_checkout_invoice_id
-        AND prior.provider='quickbooks' AND prior.status='paid' AND prior.customer_external_key=buyer_key;
-    coverage_until := coalesce(coverage_until,next_date::timestamp AT TIME ZONE 'UTC');
+  -- Fulfillment already installed the newly paid term. Extend it only when
+  -- this same set of features has an independently verified later expiration.
+  IF coverage_until IS NOT NULL THEN
     UPDATE public.organization_subscriptions SET
       current_period_end=CASE WHEN current_period_end < coverage_until THEN coverage_until ELSE current_period_end END
       WHERE organization_id::text=terms->>'organization_id' AND billing_provider='quickbooks'

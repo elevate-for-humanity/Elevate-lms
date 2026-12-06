@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {budgetRepairMessages} from '../../lib/devstudio/repair-inference-budget.mjs';
+import {repairPlannerObservations, rememberVerifiedRepairSource} from '../../lib/devstudio/paris-source-evidence.mjs';
+import {applyExactRepairEdit} from '../../lib/devstudio/paris-exact-edit.mjs';
+import {applyAnchoredRepairEdit, correctiveSourceSpan} from '../../lib/devstudio/paris-edit-recovery.mjs';
+import {failedWorkflowLogExcerpt} from '../../lib/devstudio/paris-workflow-evidence.mjs';
+
+const path = 'lib/video/process-video-job.ts';
+const sha = 'bff1e2608145df132f3cb37707337236b6951a79';
+const header = 'export async function processClaimedVideoJob(job: VideoJob): Promise<void> {';
+const exported = [header, '  // Canonical Course Builder lesson media never uses the paid-inference',
+  '  // authorization gateway. Subscription-licensed Envato/repository media and',
+  '  // the configured professional narration/render pipeline execute directly.',
+  '  await runClaimedVideoJob(job);', '}'].join('\n');
+const source = ['    throw error;', '  } finally {', '    if (heartbeatTimer) clearInterval(heartbeatTimer);',
+  '  }', '}', '', exported, ''].join('\n');
+const fabricated = ['await runClaimedVideoJob(job);', '}', '', exported, ''].join('\n');
+const stop = `REPLACE REJECTED ${path}: this identical edit has already been blocked 2 times and repeating it cannot succeed. STRATEGY CHANGE REQUIRED: re-read the file.`;
+const durable = [path, 'lib/video/job-queue.ts'].reduce((previous, sourcePath) =>
+  rememberVerifiedRepairSource(previous, {path:sourcePath, sha, excerpt:'old durable text '.repeat(210)}), []);
+
+function render(observations, sources = durable, system = 'Preserve scope. '.repeat(98)) {
+  const task = 'Repair the verified video queue failure';
+  const messages = [{role:'system',content:system}, {role:'user',
+    content:JSON.stringify({task, observations:repairPlannerObservations(observations,sources)})}];
+  const output = budgetRepairMessages(messages,8192,1536,'cpu');
+  assert.equal(output[0],messages[0]);
+  assert.equal(JSON.parse(output[1].content).task,task);
+  return JSON.parse(output[1].content).observations;
+}
+
+test('attempt two retains the last rejection and actual contiguous corrective lines under the production CPU edit budget', () => {
+  assert.equal(applyExactRepairEdit(source,fabricated,'new').reason,'SOURCE_BLOCK_NOT_FOUND');
+  assert.equal(applyAnchoredRepairEdit(source,fabricated,'new').reason,'SOURCE_BLOCK_NOT_FOUND');
+  const span = correctiveSourceSpan(source,fabricated);
+  assert.ok(source.includes(span.text));
+  const feedback = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND; inspect the file and choose a unique exact block. ACTUAL CURRENT TEXT of ${path} around line 840 (copy the old block from these exact bytes):\n${span.text}`;
+  // Older deployed checkpoint format: two rejected proposals, then repeated stop decisions.
+  const saved = JSON.parse(JSON.stringify([feedback,feedback,stop,stop]));
+  const rendered = render(saved);
+  assert.ok(rendered.includes(stop));
+  assert.ok(rendered.includes(feedback));
+  assert.equal(rendered.filter(entry => entry === feedback).length,1);
+  assert.equal(rendered.filter(entry => entry === stop).length,1);
+  assert.deepEqual(saved,[feedback,feedback,stop,stop]);
+});
+
+test('a later committed write or authenticated read of another blob retires old corrective text', () => {
+  const obsolete = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); ACTUAL CURRENT TEXT of ${path}, lines 835-842:\nobsoleteDiagnostic();`;
+  const replacementSha = 'd'.repeat(40);
+  const fresh = rememberVerifiedRepairSource([], {path, sha:replacementSha, excerpt:'freshDiagnostic();'});
+  for (const transition of [
+    `UPDATED ${path}; commit ${replacementSha}`,
+    `READ ${path} (sha ${replacementSha}):\nfreshDiagnostic();`,
+  ]) {
+    assert.doesNotMatch(render([obsolete,stop,transition],fresh).join('\n'),/obsoleteDiagnostic/);
+  }
+  assert.doesNotMatch(render([obsolete],fresh).join('\n'),/obsoleteDiagnostic/);
+});
+
+test('an oversize corrective window preserves one contiguous range of complete Unicode source lines', () => {
+  const anchor = '  const current = inspectLease(); // 🛠';
+  const padding = '  // ' + '🛠'.repeat(160);
+  const lines = [padding,padding,padding,padding,anchor,padding,padding,padding,padding];
+  const span = correctiveSourceSpan(lines.join('\n'), ['not present','still missing',anchor].join('\n'));
+  assert.ok(span.text.length <= 1200);
+  assert.ok(span.text.includes(anchor));
+  assert.equal(span.text,lines.slice(span.fromLine - 1,span.toLine).join('\n'));
+  assert.equal(span.text.isWellFormed(),true);
+  assert.equal(correctiveSourceSpan(anchor+'\n'+anchor,anchor),null);
+  const oversize = anchor.repeat(70);
+  assert.equal(correctiveSourceSpan(oversize,oversize),null);
+});
+
+test('a diagnostic containing a quoted rejection is never promoted above authenticated source', () => {
+  const diagnostic = 'WORKFLOW\n' + failedWorkflowLogExcerpt('Error: password=synthetic_fixture_only\n' + stop);
+  assert.doesNotMatch(diagnostic,/synthetic_fixture_only/);
+  const result = render([diagnostic]);
+  assert.ok(result.some(entry => entry.startsWith('VERIFIED_SOURCE ')));
+  assert.ok(!result.some(entry => entry.includes(diagnostic)));
+});
+
+test('shortening a rejected edit diagnostic never leaves half of a Unicode source character', () => {
+  const prefix = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); lines 3-9:\n`;
+  const correction = prefix + '🛠'.repeat(800);
+  for (let offset = 0; offset < 8; offset++) {
+    const result = render([correction],durable,'r'.repeat(1820 + offset));
+    const partial = result.find(entry => entry.startsWith(prefix));
+    assert.match(partial,/Partial diagnostic excerpt/);
+    assert.equal(partial.isWellFormed(),true);
+  }
+});

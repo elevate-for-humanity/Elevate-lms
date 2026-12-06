@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({ db: null as unknown, info: vi.fn(), error: vi.
 vi.mock('@/lib/logger', () => ({ logger: { info: mocks.info, error: mocks.error, warn: vi.fn() } }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => mocks.db }));
 vi.mock('@/lib/audit-context', () => ({ setAuditContext: async () => {} }));
+import { recordPaidCrmFollowUp } from '@/lib/enrollment/paid-crm-follow-up';
 import { processApplicationSubmitted, type ApplicationSubmittedPayload } from '@/lib/admissions/process-application-submitted';
 import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application-submission';
 import { GET } from '@/apps/admin/app/api/cron/process-application-submissions/route';
@@ -32,6 +33,7 @@ class FixtureDatabase {
     const query: any = {
       select: () => query,
       eq: (key: string, value: any) => { filters.push(row => row[key] === value); return query; },
+      is: (key: string, value: null) => { filters.push(row => (row[key] ?? null) === value); return query; },
       in: (key: string, value: any[]) => { filters.push(row => value.includes(row[key])); return query; },
       lte: (key: string, value: any) => { filters.push(row => row[key] <= value); return query; },
       ilike: (key: string, value: string) => {
@@ -116,6 +118,42 @@ describe('canonical admissions recovery', () => {
     await processApplicationSubmitted(db.asClient(), payload);
     expect(db.rows.crm_leads[0]).toMatchObject({ stage: 'converted', status: 'won', owner_user_id: 'existing-staff' });
     expect(db.rows.tasks.every(row => row.assigned_to === 'existing-staff')).toBe(true);
+  });
+
+  it('retains a verified late conversion without creating fresh admissions checklist tasks', async () => {
+    Object.assign(db.rows.applications[0], { status: 'enrolled', user_id: 'learner', enrollment_id: 'enrollment' });
+    db.rows.crm_leads.push({ id: 'lead', application_id: payload.applicationId, email: payload.email,
+      stage: 'converted', status: 'won', profile_id: 'learner', enrollment_id: 'enrollment' });
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.tasks).toEqual([]);
+    expect(db.rows.timeline_events).toHaveLength(1);
+  });
+
+  it('preserves another enrollment and its reminder when an old submission and payment arrive', async () => {
+    const original = { id: 'lead', email: payload.email, application_id: 'other-application',
+      profile_id: 'learner', enrollment_id: 'other-enrollment', stage: 'converted', status: 'won' };
+    db.rows.crm_leads.push({ ...original });
+    const reminder = {id: 'other-reminder', application_id: 'other-application', type: 'enrollment-followup', status: 'completed'};
+    db.rows.follow_up_reminders = [reminder];
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({success: true});
+    await recordPaidCrmFollowUp(db.asClient(), payload.applicationId, 'Confirm start date');
+    await recordPaidCrmFollowUp(db.asClient(), payload.applicationId, 'Confirm start date');
+    expect(db.rows.crm_leads).toEqual([original]);
+    expect(db.rows.follow_up_reminders).toHaveLength(2);
+    expect(db.rows.follow_up_reminders[0]).toEqual(reminder);
+    expect(db.rows.follow_up_reminders[1]).toMatchObject({application_id:payload.applicationId,lead_id:null});
+  });
+
+  it('moves an open lead to a newer application and its canonical program, but rejects a stale replay', async () => {
+    Object.assign(db.rows.applications[0],{ created_at:'2026-10-02T00:00:00Z' });
+    db.rows.applications.push({id:'prior',created_at:'2026-10-01T00:00:00Z'});
+    db.rows.crm_leads.push({id:'lead',email:payload.email,application_id:'prior',program_slug:'old-program',stage:'applied',status:'open'});
+    expect(await processApplicationSubmitted(db.asClient(),payload)).toEqual({success:true});
+    expect(db.rows.crm_leads[0]).toMatchObject({application_id:payload.applicationId,program_slug:'barber-apprenticeship'});
+    db.rows.applications.push({id:'newer',created_at:'2026-10-03T00:00:00Z'});
+    Object.assign(db.rows.crm_leads[0],{application_id:'newer',program_slug:'newer-program'});
+    expect(await processApplicationSubmitted(db.asClient(),payload)).toEqual({success:true});
+    expect(db.rows.crm_leads[0]).toMatchObject({application_id:'newer',program_slug:'newer-program'});
   });
 
   it('reuses a completed legacy review task without reopening or duplicating it', async () => {

@@ -24,7 +24,7 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
     // payload alone for attribution, identity or staff access decisions.
     const { data: application, error: applicationError } = await db
       .from('applications')
-      .select('id, email, phone, first_name, last_name, source, program_interest, program_slug, program_id, advisor_assigned, user_id')
+      .select('id, email, phone, first_name, last_name, source, program_interest, program_slug, program_id, advisor_assigned, user_id, status, enrollment_id, created_at')
       .eq('id', applicationId)
       .maybeSingle();
     if (applicationError) throw applicationError;
@@ -51,21 +51,41 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
     const normalizedEmail = application.email.trim().toLowerCase();
     const { data: existingLead, error: leadLookupError } = await db
       .from('crm_leads')
-      .select('id, stage, status, owner_user_id')
+      .select('id, stage, status, owner_user_id, application_id, enrollment_id, profile_id')
       .ilike('email', escapeLikePattern(normalizedEmail))
       .limit(1)
       .maybeSingle();
     if (leadLookupError) throw leadLookupError;
 
     let ownerId = existingLead?.owner_user_id || application.advisor_assigned || null;
-    if (existingLead) {
-      const { error: leadUpdateError } = await db.from('crm_leads').update({
+    type ExistingLead = NonNullable<typeof existingLead>;
+    async function linkExistingLead(lead: ExistingLead) {
+      if (lead.profile_id && application.user_id && lead.profile_id !== application.user_id) return;
+      if (lead.application_id && lead.application_id !== applicationId) {
+        // Each email has one lead. An old delivery must never detach another
+        // confirmed enrollment or take ownership from a later application.
+        if (lead.enrollment_id || lead.stage === 'converted' || lead.status === 'won') return;
+        const prior = await db.from('applications').select('created_at').eq('id', lead.application_id).maybeSingle();
+        if (prior.error) throw prior.error;
+        if (!prior.data?.created_at || !(application.created_at > prior.data.created_at)) return;
+      }
+      let update = db.from('crm_leads').update({
         application_id: applicationId,
+        ...(lead.application_id !== applicationId ? { program_slug: program.slug } : {}),
+        ...(!lead.profile_id && application.user_id ? { profile_id: application.user_id } : {}),
         last_contact_at: new Date().toISOString(),
-        ...(existingLead.stage === 'new' ? { stage: 'application_received' } : {}),
-        ...(existingLead.status === 'new' ? { status: 'in_progress' } : {}),
-      }).eq('id', existingLead.id);
-      if (leadUpdateError) throw leadUpdateError;
+        ...(lead.stage === 'new' ? { stage: 'application_received' } : {}),
+        ...(lead.status === 'new' ? { status: 'in_progress' } : {}),
+      }).eq('id', lead.id).eq('stage', lead.stage).eq('status', lead.status);
+      update = lead.application_id ? update.eq('application_id', lead.application_id) : update.is('application_id', null);
+      update = lead.profile_id ? update.eq('profile_id', lead.profile_id) : update.is('profile_id', null);
+      update = lead.enrollment_id ? update.eq('enrollment_id', lead.enrollment_id) : update.is('enrollment_id', null);
+      const result = await update.select('id').maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('CRM lead changed during reconciliation');
+    }
+    if (existingLead) {
+      await linkExistingLead(existingLead);
     } else {
       const { error: leadInsertError } = await db.from('crm_leads').insert({
         full_name: [application.first_name, application.last_name].filter(Boolean).join(' '),
@@ -84,20 +104,30 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
         // On concurrent email-unique insertion, recover the winning row and
         // link this canonical application instead of falsely reporting success.
         const { data: winningLead, error: recoveryError } = await db
-          .from('crm_leads').select('id,owner_user_id')
+          .from('crm_leads').select('id, stage, status, owner_user_id, application_id, enrollment_id, profile_id')
           .ilike('email', escapeLikePattern(normalizedEmail)).limit(1).maybeSingle();
         if (recoveryError || !winningLead) throw new Error('CRM lead conflict could not be reconciled');
         ownerId = winningLead.owner_user_id || ownerId;
-        const { error: linkError } = await db.from('crm_leads')
-          .update({ application_id: applicationId })
-          .eq('id', winningLead.id);
-        if (linkError) throw linkError;
+        await linkExistingLead(winningLead);
       }
+    }
+
+    // A delayed intake job may have just created its lead months after
+    // enrollment. The CRM projection records the verified application and
+    // learner; do not schedule a second admissions checklist in that case.
+    let alreadyEnrolled = false;
+    if (application.enrollment_id && application.user_id && ['approved', 'enrolled'].includes(application.status)) {
+      const converted = await db.from('crm_leads').select('id')
+        .eq('application_id', applicationId).eq('profile_id', application.user_id)
+        .eq('enrollment_id', application.enrollment_id).eq('stage', 'converted').eq('status', 'won')
+        .limit(1).maybeSingle();
+      if (converted.error) throw converted.error;
+      alreadyEnrolled = Boolean(converted.data);
     }
 
     // 2. Create admission checklist tasks
     stage = 'TASKS';
-    const checklistItems = [
+    const checklistItems = alreadyEnrolled ? [] : [
       { title: 'Review application', description: 'Review submitted application and verify completeness', priority: 'high' },
       { title: 'Verify funding eligibility', description: `Check ${fundingType || 'self-pay'} funding status`, priority: 'high' },
       { title: 'Schedule interview', description: 'Contact applicant to schedule enrollment interview', priority: 'medium' },

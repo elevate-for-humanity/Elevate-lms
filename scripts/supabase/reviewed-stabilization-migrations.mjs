@@ -22,6 +22,7 @@ export const reviewedMigrations = Object.freeze([
   { version: '20261203120000', name: 'interoffice_sms_alerts_from_preferences_with_content', sha256: 'a56ae2c8b42d7fb2f790365668fa5d3f4d62bbe5e37d6adfa34544692a117845' },
   { version: '20261203120947', name: 'retire_unrelated_beauty_enrollment_paperwork', sha256: '6c6d01ffb8b56d166bfc034e17e50e918337b1aafaf5a86ede2a169827beabf1' },
   ...parisReviewedMigrations,
+  { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: '94454cd51254f5ded74d055238dfabc69cdfb496193dda280a61781d1907d578' },
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -70,6 +71,26 @@ export const learnerPaperworkQuery = `select jsonb_build_object(
     from pg_proc where oid=to_regprocedure('public.verify_enrollment_complete_internal(uuid)')
   )
 ) as learner_paperwork_state`;
+// The ledger alone cannot establish which events reach the CRM projection.
+export const enrollmentCrmProjectionQuery = `select count(*)=3 as enrollment_crm_projection_ready
+from (values
+  ('public.crm_leads', 'project_linked_enrollment_before_lead_write', 'public.project_linked_enrollment_before_lead_write()', 23, false,
+   array['application_id','email','enrollment_id','profile_id','program_slug','stage','status'], 'ecd1e30ac5cb8faac7f10482ff4506cb26d7306cec9dfaa7dedc99c144bb6ce0'),
+  ('public.applications', 'project_linked_enrollment_after_application_write', 'public.refresh_linked_enrollment_crm()', 21, true,
+   array['duplicate_of_application_id','email','enrollment_id','program_id','program_slug','revoked_at','status','user_id'], 'a3603dcfcdcb66f5d43cab873bab871942decf239191e960603d6f1e818ba980'),
+  ('public.program_enrollments', 'project_linked_enrollment_after_enrollment_write', 'public.refresh_linked_enrollment_crm()', 17, false,
+   array['cancelled_at','enrollment_state','program_id','program_slug','revoked_at','status','student_id','user_id'], 'a3603dcfcdcb66f5d43cab873bab871942decf239191e960603d6f1e818ba980')
+) as expected(relation, trigger_name, routine, trigger_type, has_condition, columns, body_digest)
+join pg_catalog.pg_trigger t on t.tgrelid=to_regclass(expected.relation) and t.tgname=expected.trigger_name
+join pg_catalog.pg_proc p on p.oid=t.tgfoid and p.oid=to_regprocedure(expected.routine)
+where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type and t.tgnargs=0
+  and (t.tgqual is not null)=expected.has_condition
+  and (select array_agg(a.attname::text order by a.attname) from pg_catalog.pg_attribute a
+       where a.attrelid=t.tgrelid and a.attnum=any(t.tgattr))=expected.columns
+  and p.prosecdef and p.proconfig=array['search_path=pg_catalog']
+  and not has_function_privilege('anon',p.oid,'execute')
+  and not has_function_privilege('authenticated',p.oid,'execute')
+  and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
 const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
   where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
 
@@ -231,7 +252,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const other = pending.filter(item=>!originals.has(item.version)&&item.version!==checkpointVersion&&item.version!==mergeFenceVersion);
+  const other = pending.filter(item=>!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -350,6 +372,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [other,{before:installedProfile}],
       [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
+      [afterMergeFence,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -369,6 +392,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           paperwork?.learner_paperwork_state?.learner_document_classifier_matches !== true ||
           paperwork?.learner_paperwork_state?.learner_document_verifier_matches !== true) {
         throw Error('REVIEWED_MIGRATION_LEARNER_PAPERWORK_READBACK_FAILED');
+      }
+      const [crm] = await query(enrollmentCrmProjectionQuery);
+      if (crm?.enrollment_crm_projection_ready !== true) {
+        throw Error('REVIEWED_MIGRATION_ENROLLMENT_CRM_READBACK_FAILED');
       }
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       const [currentPolicies] = await query(parisPolicyQuery);

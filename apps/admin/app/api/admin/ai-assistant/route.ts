@@ -1,3 +1,4 @@
+import { staleAdmissionsReminderRecipients, staleAdmissionsCountFilter } from '@/lib/admissions/stale-lead';
 import type { SupabaseClient } from '@supabase/supabase-js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -204,7 +205,7 @@ async function getLiveDataSnapshot(db: SupabaseClient): Promise<string> {
     db.from('document_signatures').select('id', { count: 'exact', head: true }).is('signed_at', null),
     db.from('mou_documents').select('id', { count: 'exact', head: true }),
     db.from('grants').select('id', { count: 'exact', head: true }).in('status', ['draft', 'in_progress', 'submitted']),
-    db.from('crm_leads').select('id', { count: 'exact', head: true }).or(`last_contact_at.lt.${cutoff7d},last_contact_at.is.null`).neq('status', 'closed'),
+    db.from('crm_leads').select('id', { count: 'exact', head: true }).or(staleAdmissionsCountFilter(cutoff7d)),
     db.from('workflows').select('id', { count: 'exact', head: true }).in('status', ['pending', 'in_progress']),
     db.from('curriculum_lessons').select('id', { count: 'exact', head: true }).eq('status', 'published'),
     db.from('program_enrollments').select('programs(name), status').eq('status', 'active').limit(200),
@@ -551,23 +552,24 @@ async function resolveIntent(message: string, db: SupabaseClient): Promise<Inten
   if (lower.includes('lead') || lower.includes('crm') || lower.includes('prospect') || lower.includes('pipeline')) {
     const { data } = await db
       .from('crm_leads')
-      .select('id, full_name, email, status, program_interest:program_slug, last_contact_at, created_at')
+      .select('id, profile_id, full_name, email, stage, status, program_interest:program_slug, last_contact_at, created_at')
       .order('created_at', { ascending: false })
       .limit(20);
     if (data?.length) {
-      const stale = data.filter((l: any) => !l.last_contact_at || new Date(l.last_contact_at) < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+      const cutoff = Date.now() - 7 * 86_400_000;
+      const recipientIds = staleAdmissionsReminderRecipients(data, cutoff);
       return {
         text: `CRM LEADS (${data.length}):\n${data.map((l: any) =>
           `• ${l.full_name} (${l.email}) — ${l.program_interest ?? 'unknown interest'} — status: ${l.status} — last contact: ${l.last_contact_at ? new Date(l.last_contact_at).toLocaleDateString() : 'never'}`
         ).join('\n')}`,
-        actionHint: stale.length ? {
+        actionHint: recipientIds.length ? {
           type: 'send_reminder' as EllieActionType,
-          label: `Follow Up ${stale.length} Stale Leads`,
+          label: `Follow Up ${recipientIds.length} Stale Leads`,
           params: {
-            userIds: stale.map((l: any) => l.id).filter(Boolean),
+            userIds: recipientIds,
             message: 'Following up on your interest in our programs.',
           },
-          targetCount: stale.length,
+          targetCount: recipientIds.length,
         } : undefined,
       };
     }

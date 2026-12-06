@@ -96,6 +96,22 @@ describe('executed admin dashboard data loader',()=>{
   expect(data.operational.newLeadsToday).toBe(1);
   expect(data.staleLeads.map(l=>l.id)).toEqual(['edited-old']);
  });
+ it('omits terminal admissions leads from outreach and links exact application records',async()=>{
+  const created_at='2020-01-01T00:00:00Z';
+  state.rows.crm_leads=[
+   {id:'admissions-lead',application_id:'saved-application',status:'in_progress',stage:'application_received',email:'person@school.org',created_at},
+   {id:'preapplication',status:'open',stage:'qualified',email:'other@school.org',created_at},
+   {id:'paid',status:'won',stage:'converted',created_at},
+   {id:'lost',status:'lost',stage:'lost',created_at},
+   {id:'converted-stage',status:'open',stage:'converted',created_at},
+  ];
+  const data=await getAdminDashboardData();
+  expect(data.staleLeads.map(row=>[row.id,row.href])).toEqual([
+   ['admissions-lead','/applications/review/saved-application'],
+   ['preapplication','mailto:other@school.org'],
+  ]);
+  expect(data.priorities.find(item=>item.id==='stale-leads')?.href).toBe('/applications/review/saved-application');
+ });
  it('uses actual lesson activity instead of enrollment record edits for inactivity',async()=>{
   const today=new Date().toISOString();
   state.rows.program_enrollments=[{id:'active-lesson',user_id:'learner-1',status:'active',created_at:'2020-01-01T00:00:00Z',updated_at:'2020-01-01T00:00:00Z'},{id:'only-admin-edit',user_id:'learner-2',status:'active',created_at:'2020-01-01T00:00:00Z',updated_at:today}];

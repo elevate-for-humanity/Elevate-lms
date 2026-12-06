@@ -68,7 +68,7 @@ export const QA_AUTH_INVENTORY_PER_PAGE = 100;
 export const QA_AUTH_INVENTORY_MAX_PAGES = 10_000;
 
 /**
- * Enumerate the complete Auth inventory, invoking onUsers(users) for each
+ * Enumerate the complete Auth inventory, invoking onUsers(users, page) for each
  * page in order. Resolves once the inventory is certified exhausted;
  * rejects on a list error, on malformed/repeated pagination (via
  * validateQaAuthInventoryPage), or when the safety bound is exceeded.
@@ -77,10 +77,8 @@ export const QA_AUTH_INVENTORY_MAX_PAGES = 10_000;
  * restarted from page 1 (see QaAuthInventoryIncompleteError): on a live
  * project the count and the rows are not one snapshot, so one
  * disagreement is drift, not truncation. Only when every attempt
- * disagrees does the scan reject as incomplete. Because a restart
- * re-delivers earlier pages, onUsers must be idempotent — the receipt
- * verifier's callback is (it accumulates a Set and throws
- * deterministically on a mismatched identity).
+ * disagrees does the scan reject as incomplete. A retry re-delivers earlier
+ * pages. Callers tracking pass-local state must reset it on page 1.
  */
 export const QA_AUTH_INVENTORY_MAX_SCAN_ATTEMPTS = 3;
 
@@ -104,7 +102,7 @@ async function scanQaAuthInventoryPass(db, onUsers, { perPage, maxPages }) {
   for (let page = 1; page <= maxPages; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage });
     if (error || !Array.isArray(data?.users)) throw new Error('QA cleanup could not verify Auth inventory');
-    if (onUsers) await onUsers(data.users);
+    if (onUsers) await onUsers(data.users, page);
     if (validateQaAuthInventoryPage(data, page, perPage, seenPages)) return;
   }
   throw new Error('QA cleanup Auth inventory exceeded bounded verification limit');

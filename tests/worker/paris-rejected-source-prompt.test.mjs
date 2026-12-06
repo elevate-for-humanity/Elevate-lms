@@ -154,3 +154,21 @@ test('untrusted workflow text quoting a rejection does not reserve CPU space ahe
   assert.match(result.at(-1),/Partial diagnostic excerpt/);
   assert.ok(!result.includes(quoted));
 });
+
+test('a quote-heavy prefix cannot displace the diagnostic line of a fitting reserved read', () => {
+  const task = "Fix TS2304: Cannot find name 'retryClaim'";
+  const prefix = `READ lib/video/job-queue.ts (sha ${'b'.repeat(40)}):\n`;
+  const feedback = `REPLACE BLOCKED ${path}: SOURCE_BLOCK_NOT_FOUND (blob ${sha}); use the current source.`;
+  const read = prefix + '"'.repeat(750) + '\n' + '// context\n'.repeat(60) +
+    'await retryClaim(job);\n' + '// trailing details\n'.repeat(150);
+  const system = {role:'system', content:'s'.repeat(2480)};
+  const observations = repairPlannerObservations([feedback,read],[]);
+  const output = budgetRepairMessages([system, {role:'user', content:JSON.stringify({task, observations})}],
+    8192,1536,'cpu');
+  const result = JSON.parse(output[1].content).observations;
+  assert.equal(result[0],feedback);
+  assert.ok(result[1].startsWith(prefix));
+  assert.match(result[1],/await retryClaim\(job\);/);
+  assert.match(result[1],/Partial diagnostic excerpt/);
+  assert.ok(output[0].content.length + output[1].content.length <= (3072 - 1536 - 512 - 2 * 12) * 3);
+});

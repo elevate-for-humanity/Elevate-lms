@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   fetch: vi.fn(),
 }));
-vi.mock('@/lib/admin/guards', () => ({ apiRequireAdmin: mocks.auth }));
+vi.mock('@/lib/admin/guards', () => ({ apiRequireAdmin: mocks.auth, apiRequireRoles: mocks.auth }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: mocks.ratelimit }));
 vi.mock('@/lib/secrets', () => ({
   getSelectedRuntimeSecrets: mocks.read,
@@ -31,8 +31,8 @@ vi.mock('@/lib/google/runtime-configuration', () => ({
 }));
 import { POST } from '@/apps/admin/app/api/admin/ai-provider-status/test/route';
 const credential = 'fixture-provider-key';
-function request(body: Record<string, unknown>) {
-  return new NextRequest('http://localhost/api/admin/ai-provider-status/test', {
+function request(body: Record<string, unknown>, path = '/api/admin/ai-provider-status/test') {
+  return new NextRequest('http://localhost' + path, {
     method: 'POST',
     body: JSON.stringify(body),
   });
@@ -48,7 +48,12 @@ beforeEach(() => {
   mocks.read.mockResolvedValue({ XAI_API_KEY: ' ', GROK_API_TOKEN: credential });
   mocks.fetch.mockResolvedValue(Response.json({ data: [{ id: 'fixture-model' }] }));
   mocks.db.mockResolvedValue({ rpc: mocks.rpc });
-  mocks.rpc.mockResolvedValue({ error: null });
+  mocks.rpc.mockImplementation(async (name, args) => {
+    const allowed = ['p_key', 'p_value', 'p_description', 'p_category'];
+    if (name !== 'set_platform_secret' || !Object.keys(args).every(key => allowed.includes(key)))
+      return { error: { code: 'PGRST202' } };
+    return { error: null };
+  });
   mocks.save.mockResolvedValue({ revision: 'rev-1' });
 });
 afterEach(() => {
@@ -81,7 +86,7 @@ describe('scoped xAI configuration and admin connection check', () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({ provider: 'xai', valid: true, action: 'test' });
       expect(mocks.read).toHaveBeenCalledWith([...XAI_SECRET_KEYS], {
-        signal: expect.any(AbortSignal),
+        signal: expect.any(AbortSignal), fresh: true,
       });
       expect(mocks.fetch).toHaveBeenCalledWith(
         'https://api.x.ai/v1/models',
@@ -185,10 +190,28 @@ describe('scoped xAI configuration and admin connection check', () => {
     expect(mocks.rpc).toHaveBeenCalledWith('set_platform_secret', {
       p_key: 'AI_PROVIDER',
       p_value: 'xai',
-      p_scope: 'runtime',
     });
     expect(mocks.refresh).toHaveBeenCalledOnce();
     expect(mocks.reset).toHaveBeenCalledOnce();
+  });
+  it('lets an admin test, save a replacement, retest and activate with independent bounded quotas', async () => {
+    for (const key of ['REDIS_URL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) vi.stubEnv(key, '');
+    const { applyRateLimit } = await vi.importActual<typeof import('@/lib/api/withRateLimit')>('@/lib/api/withRateLimit');
+    mocks.ratelimit.mockImplementation(applyRateLimit);
+    mocks.db.mockResolvedValue({ rpc: mocks.rpc, from: () => ({ insert: vi.fn() }) });
+    mocks.fetch.mockResolvedValueOnce(Response.json({}, { status: 401 }))
+      .mockImplementation(async () => Response.json({ data: [] }));
+    const { POST: save } = await import('@/apps/admin/app/api/admin/env-vars/route');
+    const check = () => POST(request({ provider: 'xai' }));
+    const activate = () => POST(request({ provider: 'xai', action: 'activate' }));
+    expect((await check()).status).toBe(422);
+    expect((await save(request({ entries: [{ key: 'GROK_API_TOKEN', value: credential }] }, '/api/admin/env-vars'))).status).toBe(200);
+    expect((await check()).status).toBe(200);
+    expect((await activate()).status).toBe(200);
+    expect((await check()).status).toBe(200);
+    expect((await check()).status).toBe(429);
+    expect((await activate()).status).toBe(200);
+    expect((await activate()).status).toBe(429);
   });
   it('reports reconciliation if canonical selection cannot be persisted after Cloud Run succeeds', async () => {
     mocks.rpc.mockResolvedValue({ error: { message: credential } });

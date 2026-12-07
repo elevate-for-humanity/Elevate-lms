@@ -1,11 +1,18 @@
 // @vitest-environment node
+import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   legacy: {} as Record<string, string>, canonical: {} as Record<string, string>,
   reads: [] as { table: string; keys?: string[] }[], failure: false, hang: false,
+  save: vi.fn(),
   fetch: null as null | ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>),
 }));
+vi.mock('@/lib/admin/guards', () => ({ apiRequireAdmin: async () => ({ id: 'admin' }) }));
+vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
+vi.mock('@/lib/ai/ai-service', () => ({ resetProviders: vi.fn() }));
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ rpc: async () => ({ error: null }) }) }));
+vi.mock('@/lib/google/runtime-configuration', () => ({ saveGoogleRuntimeConfiguration: state.save }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: (_url: string, _key: string, options: { global: { fetch: typeof fetch } }) => {
   state.fetch = options.global.fetch;
@@ -65,6 +72,41 @@ describe('scoped diagnostic secret reads', () => {
     expect(await secrets.getSelectedRuntimeSecrets(['TEST_HEALTH_KEY'])).toEqual({ TEST_HEALTH_KEY: 'new-canonical-value' });
     expect(state.reads).toHaveLength(reads);
     expect(process.env.TEST_HEALTH_KEY).toBe('deployment-value');
+  });
+
+  it('activates a rotated alias from Vault even when a previous canonical key was hydrated by this instance', async () => {
+    for (const key of ['XAI_API_KEY', 'GROK_API_KEY', 'XAI_API_TOKEN', 'GROK_API_TOKEN']) vi.stubEnv(key, '');
+    state.canonical = { XAI_API_KEY: 'old-canonical', GROK_API_TOKEN: 'old-alias' };
+    const secrets = await import('@/lib/secrets');
+    await secrets.hydrateProcessEnv();
+    expect(process.env.XAI_API_KEY).toBe('old-canonical');
+    state.canonical = { GROK_API_TOKEN: 'rotated-alias' };
+    const vendor = vi.fn(async () => Response.json({ data: [] }));
+    vi.stubGlobal('fetch', vendor);
+    state.save.mockResolvedValue({ revision: 'fixture-revision' });
+    const { POST } = await import('@/apps/admin/app/api/admin/ai-provider-status/test/route');
+    const result = await POST(new NextRequest('http://localhost/api/admin/ai-provider-status/test', {
+      method: 'POST', body: JSON.stringify({ provider: 'xai', action: 'activate' }),
+    }));
+    expect(result.status).toBe(200);
+    expect(vendor).toHaveBeenCalledWith('https://api.x.ai/v1/models', expect.objectContaining({
+      headers: { Authorization: 'Bearer rotated-alias' },
+    }));
+    expect(state.save).toHaveBeenCalledWith('admin', [
+      { key: 'XAI_API_KEY', value: 'rotated-alias' }, { key: 'AI_PROVIDER', value: 'xai' },
+    ]);
+  });
+
+  it('fails closed on unreadable Vault values or missing bootstrap credentials despite a warm cache', async () => {
+    state.canonical = { TEST_HEALTH_KEY: 'old-value' };
+    const secrets = await import('@/lib/secrets');
+    await secrets.getSecrets(['TEST_HEALTH_KEY']);
+    state.canonical.TEST_HEALTH_KEY = '';
+    await expect(secrets.getSelectedRuntimeSecrets(['TEST_HEALTH_KEY'], { fresh: true })).rejects.toThrow('RUNTIME_SECRET_READ_UNAVAILABLE');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+    await expect(secrets.getSelectedRuntimeSecrets(['TEST_HEALTH_KEY'], { fresh: true })).rejects.toThrow('RUNTIME_SECRET_READ_UNAVAILABLE');
+    vi.stubEnv('ELEVATE_RUNTIME_CONFIG_PROVIDER', 'google-secret-manager');
+    expect(await secrets.getSelectedRuntimeSecrets(['TEST_HEALTH_KEY'], { fresh: true })).toEqual({ TEST_HEALTH_KEY: 'deployment-value' });
   });
 
   it('does not cache a failing scoped read as missing and recovers on the next request', async () => {

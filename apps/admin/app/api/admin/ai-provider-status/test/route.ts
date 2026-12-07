@@ -25,8 +25,9 @@ function failure(status: number, code: string, error: string, upstreamStatus?: n
 }
 
 export async function POST(request: NextRequest) {
-  const rateLimited = await applyRateLimit(request, 'strict');
-  if (rateLimited) return rateLimited;
+  // Bound authentication and parsing separately from the two action quotas.
+  const ingressLimit = await applyRateLimit(request, 'api', undefined, 'ai-provider-connection');
+  if (ingressLimit) return ingressLimit;
   const auth = await apiRequireAdmin(request);
   if (auth.error) return auth.error;
 
@@ -38,13 +39,18 @@ export async function POST(request: NextRequest) {
   if (action !== 'test' && action !== 'activate')
     return safeError('action must be test or activate', 400);
 
+  const rateLimited = action === 'test'
+    ? await applyRateLimit(request, 'strict', undefined, 'ai-provider-connection')
+    : await applyRateLimit(request, 'strict');
+  if (rateLimited) return rateLimited;
+
   const timeout = AbortSignal.timeout(20_000);
   const signal = AbortSignal.any([timeout, request.signal]);
   const key = provider === 'xai' ? 'XAI_API_KEY' : 'ANTHROPIC_API_KEY';
   let secret: string;
   try {
     const aliases = provider === 'xai' ? XAI_SECRET_KEYS : ANTHROPIC_KEY_ALIASES;
-    const values = await getSelectedRuntimeSecrets([...aliases], { signal });
+    const values = await getSelectedRuntimeSecrets([...aliases], { signal, fresh: true });
     secret = provider === 'xai' ? resolveXAIAPIKey(values) : getAnthropicAPIKey(values);
     if (!secret)
       return failure(409, 'credential_missing', `No ${provider} credential is configured.`);
@@ -118,7 +124,6 @@ export async function POST(request: NextRequest) {
     const { error } = await db.rpc('set_platform_secret', {
       p_key: 'AI_PROVIDER',
       p_value: provider,
-      p_scope: 'runtime',
     });
     if (error)
       return NextResponse.json(

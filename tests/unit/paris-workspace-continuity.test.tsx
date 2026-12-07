@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import * as navigation from 'next/navigation';
 import ParisChat from '@/components/paris/ParisChat';
 
 vi.mock('@/components/voice/useNaturalVoice', () => ({ useNaturalVoice: () => ({}) }));
@@ -206,4 +207,45 @@ it('keeps an unverified workspace closed after an explicit access denial', async
   expect(screen.queryByRole('button', { name: 'Documents' })).toBeNull();
   fireEvent.keyDown(screen.getByLabelText('Ask PARIS a question'), { key: 'Enter' });
   expect(fetcher.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
+});
+
+it('preserves the command and draft when navigation is declined and prompts once when accepted', async () => {
+  const events = new EventTarget();
+  vi.stubGlobal('navigation', events);
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const push = vi.fn((href: string) => {
+    const event = Object.assign(new Event('navigate', { cancelable: true }), {
+      destination: { url: new URL(href, location.href).href, sameDocument: true },
+    });
+    expect(events.dispatchEvent(event)).toBe(true);
+  });
+  const router = navigation.useRouter();
+  const useRouter = vi.spyOn(navigation, 'useRouter').mockReturnValue({ ...router, push });
+  const fetcher = vi.fn(async (input: string) => Response.json(
+    input.includes('/documents') ? { documents: [], nextOffset: null } : { messages: [] },
+  ));
+  vi.stubGlobal('fetch', fetcher);
+  try {
+    render(chat());
+    fireEvent.click(await screen.findByRole('button', { name: 'Documents' }));
+    await screen.findByText('No saved documents in this conversation.');
+    fireEvent.click(screen.getByRole('button', { name: 'New document' }));
+    fireEvent.change(screen.getByLabelText('Document text'), { target: { value: 'Draft notes' } });
+    const command = 'Open my profile';
+    type(command);
+    fireEvent.click(sendButton());
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Ask PARIS a question')).toHaveValue(command);
+    expect(screen.getByLabelText('Document text')).toHaveValue('Draft notes');
+    expect(screen.queryByText('Opening your profile.')).toBeNull();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockReturnValue(true);
+    fireEvent.click(sendButton());
+    expect(push).toHaveBeenCalledExactlyOnceWith('/account/profile');
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  } finally {
+    confirm.mockRestore();
+    useRouter.mockRestore();
+  }
 });

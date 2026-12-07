@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 
 interface Version { version: number; updatedAt: string }
 interface DocumentSummary extends Version { id: string; title: string }
@@ -11,7 +11,16 @@ interface DocumentScope {
   page: string;
   subjectId?: string | null;
 }
-interface Props extends DocumentScope { reply?: string; onAccessDenied?: () => void; onDirtyChange?: (dirty: boolean) => void }
+export interface DocumentNavigationGuard {
+  confirmCommand: (href: string) => boolean;
+  clearCommand: () => void;
+}
+interface Props extends DocumentScope {
+  reply?: string;
+  onAccessDenied?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  navigationGuard?: RefObject<DocumentNavigationGuard | null>;
+}
 
 const endpoint = '/api/ai-chat/documents';
 const field = 'block w-full min-w-0 rounded-lg border border-slate-400 bg-white px-3 py-2 text-base text-slate-950';
@@ -19,12 +28,26 @@ const button = 'min-h-11 rounded-lg border border-slate-400 bg-white px-3 py-2 t
 const maxContent = 32_000;
 
 // Browsers without the Navigation API still support link capture and beforeunload.
-function guardDocumentNavigation() {
+function guardDocumentNavigation(guard?: RefObject<DocumentNavigationGuard | null>) {
   type NavigationEvent = Event & { destination: { url: string; sameDocument: boolean } };
   const navigation = (window as Window & { navigation?: EventTarget }).navigation;
   const confirmLeave = () => window.confirm('Leave this page and discard your unsaved PARIS document changes?');
   const changesPage = (url: URL) => url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search;
   let approvedLink: string | null = null;
+  let approvedCommand: string | null = null;
+  if (guard) {
+    guard.current = {
+      confirmCommand(href) {
+        const url = new URL(href, location.href);
+        approvedCommand = null;
+        if (!changesPage(url)) return true;
+        if (!confirmLeave()) return false;
+        approvedCommand = url.href;
+        return true;
+      },
+      clearCommand() { approvedCommand = null; },
+    };
+  }
   let allowUnload = false;
   let approvalTimer: number | undefined;
   const click = (event: MouseEvent) => {
@@ -45,7 +68,8 @@ function guardDocumentNavigation() {
   const navigate = (event: Event) => {
     const { destination } = event as NavigationEvent;
     if (!destination || !changesPage(new URL(destination.url))) return;
-    const approved = approvedLink === destination.url;
+    const approved = approvedLink === destination.url || approvedCommand === destination.url;
+    approvedCommand = null;
     approvedLink = null;
     if (!destination.sameDocument) {
       allowUnload = approved;
@@ -62,6 +86,7 @@ function guardDocumentNavigation() {
   navigation?.addEventListener('navigate', navigate);
   window.addEventListener('beforeunload', beforeUnload);
   return () => {
+    if (guard) guard.current = null;
     window.clearTimeout(approvalTimer);
     document.removeEventListener('click', click, true);
     navigation?.removeEventListener('navigate', navigate);
@@ -69,7 +94,7 @@ function guardDocumentNavigation() {
   };
 }
 
-export function ParisDocuments({ conversationId, surface, page, subjectId, reply, onAccessDenied, onDirtyChange }: Props) {
+export function ParisDocuments({ conversationId, surface, page, subjectId, reply, onAccessDenied, onDirtyChange, navigationGuard }: Props) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -94,12 +119,12 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
   useEffect(() => {
     onDirtyChange?.(dirty);
     if (!dirty) return;
-    const removeNavigationGuard = guardDocumentNavigation();
+    const removeNavigationGuard = guardDocumentNavigation(navigationGuard);
     return () => {
       removeNavigationGuard();
       onDirtyChange?.(false);
     };
-  }, [dirty, onDirtyChange]);
+  }, [dirty, onDirtyChange, navigationGuard]);
 
   function edit(document: ChatDocument, history: Version[], historyOffset: number | null = null) {
     setCurrent(document);

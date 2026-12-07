@@ -43,6 +43,41 @@ async function verifyActor(context) {
   return sessionUser.id;
 }
 
+async function verifyDraftNavigation(page, panel) {
+  const workspaceUrl = page.url();
+  const command = "Open my profile";
+  const draft = "Unsaved navigation check";
+  const composer = page.getByLabel("Ask PARIS a question");
+  const send = page.getByRole("button", { name: "Send message" });
+  const prompts = [];
+  let approve = false;
+  const handleDialog = async dialog => {
+    prompts.push({ type: dialog.type(), message: dialog.message() });
+    if (approve) await dialog.accept();
+    else await dialog.dismiss();
+  };
+  await panel.getByRole("button", { name: "New document" }).click();
+  await panel.getByLabel("Document text").fill(draft);
+  page.on("dialog", handleDialog);
+  try {
+    await composer.fill(command);
+    await send.click();
+    await expect(composer).toHaveValue(command);
+    await expect(panel.getByLabel("Document text")).toHaveValue(draft);
+    await expect(page).toHaveURL(workspaceUrl);
+    const expected = { type: "confirm", message: "Leave this page and discard your unsaved PARIS document changes?" };
+    expect(prompts).toEqual([expected]);
+
+    approve = true;
+    await send.click();
+    await expect(page).toHaveURL(new URL("/account/profile", workspaceUrl).href);
+    await expect(page.getByRole("heading", { name: "Edit Profile" })).toBeVisible();
+    expect(prompts).toEqual([expected, expected]);
+  } finally {
+    page.off("dialog", handleDialog);
+  }
+}
+
 async function main() {
   guard(
     process.env.GITHUB_REF === "refs/heads/main" &&
@@ -242,6 +277,7 @@ async function main() {
       docs.getByRole("heading", { name: "Version 1 · " + marker }),
     ).toBeVisible();
     await expect(docs.getByText(verifiedReply, { exact: true })).toBeVisible();
+    await verifyDraftNavigation(fresh, docs);
     guard(emitted === 1, "PARIS_QA_UNEXPECTED_REGENERATION");
     const after = await verifyServingPair(sha);
     writeReceipt("paris-production-receipt.json", {
@@ -255,6 +291,7 @@ async function main() {
       savedReplyRecovered: true,
       documentVersions: [1, 2],
       reopenedUnderSameAccount: true,
+      unsavedDraftNavigationVerified: true,
       verifiedAt: new Date().toISOString(),
     });
   } finally {

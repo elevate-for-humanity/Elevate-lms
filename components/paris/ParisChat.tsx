@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
   ArrowRight,
@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
 import ParisAvatar from './ParisAvatar';
-import { ParisDocuments } from './ParisDocuments';
+import { type DocumentNavigationGuard, ParisDocuments } from './ParisDocuments';
 import { useParisReplyRecovery, type RecoveryScope } from './useParisReplyRecovery';
 import { usePathname, useRouter } from 'next/navigation';
 import { resolvePortalNavigation } from '@/lib/paris/portal-navigation';
@@ -223,6 +223,11 @@ function ScopedParisChat({
   const voice = useNaturalVoice();
   const router = useRouter();
   const pathname = usePathname();
+  const documentNavigation = useRef<DocumentNavigationGuard | null>(null);
+  const [navigating, startNavigation] = useTransition();
+  useEffect(() => {
+    if (!navigating) documentNavigation.current?.clearCommand();
+  }, [navigating]);
   const [messages, setMessages] = useState<Message[]>([
     learnerSurface
       ? learnerGreeting(courseTitle, nextLessonTitle)
@@ -506,6 +511,15 @@ function ScopedParisChat({
       const trimmed = content.trim();
       if (!trimmed || sendingBlocked || requestAbortRef.current || hasPending()) return;
 
+      const destination = portalSurface
+        ? resolvePortalNavigation(trimmed, pathname)
+        : surface === 'public' ? resolvePublicNavigation(trimmed) : null;
+      // Next may unmount the editor before it publishes its history update.
+      if (destination && documentNavigation.current?.confirmCommand(destination.href) === false) {
+        setInput(content);
+        return;
+      }
+
       const userMessage: Message = { role: 'user', content: trimmed };
       const requestMessages = [...messages, userMessage].slice(-20).map(({ role, content }) => ({ role, content }));
       setMessages((previous) => [...previous, userMessage]);
@@ -518,37 +532,18 @@ function ScopedParisChat({
       let recoverable = false;
 
       try {
-        if (surface === 'public') {
-          const destination = resolvePublicNavigation(trimmed);
-          if (destination) {
-            const reply = `Opening ${destination.label}.`;
-            setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
-            if (autoSpeak)
-              void voice.play(plainTextForSpeech(reply), {
-                voice: 'coral',
-                style: 'assistant',
-                rate: 1,
-                allowBrowserFallback: false,
-              });
-            router.push(destination.href);
-            return;
-          }
-        }
-        if (portalSurface) {
-          const command = resolvePortalNavigation(trimmed, pathname);
-          if (command) {
-            const reply = `Opening ${command.label}.`;
-            setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
-            if (autoSpeak)
-              void voice.play(plainTextForSpeech(reply), {
-                voice: 'coral',
-                style: 'assistant',
-                rate: 1,
-                allowBrowserFallback: false,
-              });
-            router.push(command.href);
-            return;
-          }
+        if (destination) {
+          const reply = `Opening ${destination.label}.`;
+          setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
+          if (autoSpeak)
+            void voice.play(plainTextForSpeech(reply), {
+              voice: 'coral',
+              style: 'assistant',
+              rate: 1,
+              allowBrowserFallback: false,
+            });
+          startNavigation(() => router.push(destination.href));
+          return;
         }
         recoverable = Boolean(verifiedConversationId && verifiedConversationId === conversationIdRef.current);
         if (recoverable) remember(exchangeId);
@@ -715,6 +710,7 @@ function ScopedParisChat({
       portalRole,
       subjectId,
       router,
+      startNavigation,
       storeSurface,
       surface,
       voice,
@@ -952,6 +948,7 @@ function ScopedParisChat({
             key={verifiedConversationId}
             onAccessDenied={clearPrivateWorkspace}
             onDirtyChange={onDocumentDirtyChange}
+            navigationGuard={documentNavigation}
             conversationId={verifiedConversationId}
             surface={portalSurface ? 'portal' : 'learner'}
             subjectId={subjectId}

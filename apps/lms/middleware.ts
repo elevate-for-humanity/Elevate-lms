@@ -135,7 +135,8 @@ export async function middleware(req: NextRequest) {
     const destination = pathname === '/login'
       ? req.nextUrl.searchParams.get('next') || req.nextUrl.searchParams.get('redirect') || ''
       : pathname;
-    if (/^\/workbooks(?:[/?#]|$)/.test(destination)) {
+    const learnerContent = /^\/(?:workbooks|lms\/courses)(?:[/?#]|$)/.test(destination);
+    if (learnerContent && !hasVerifiedPortalPreviewHandoff(req)) {
       return NextResponse.redirect(new URL(pathname + req.nextUrl.search, LMS_HOST), {
         status: 307,
         headers: { 'Cache-Control': 'private, no-store' },

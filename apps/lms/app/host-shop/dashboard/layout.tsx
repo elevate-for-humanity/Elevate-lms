@@ -51,8 +51,11 @@ export default async function HostShopDashboardLayout({ children }: { children: 
     // shop cookie is present, use the exact same readiness contract shown to
     // the owner so reports and every sub-page cannot hide compliance gaps.
     let readinessItems = null;
+    let partnerId: string | null = null;
     try {
-      readinessItems = getHostShopReadinessItems(await getHostShopBoard(auth.user.id));
+      const board = await getHostShopBoard(auth.user.id);
+      partnerId = board.partner.id;
+      readinessItems = getHostShopReadinessItems(board);
     } catch (error) {
       if (
         !(error instanceof Error) ||
@@ -75,6 +78,7 @@ export default async function HostShopDashboardLayout({ children }: { children: 
             last_name: actorProfile?.last_name || undefined,
             avatar_url: actorProfile?.avatar_url || undefined,
           }}
+          paris={{ subjectId: 'host-shop-overview' }}
           role="host_shop"
         >
           <main className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -115,6 +119,7 @@ export default async function HostShopDashboardLayout({ children }: { children: 
           last_name: actorProfile?.last_name || undefined,
           avatar_url: actorProfile?.avatar_url || undefined,
         }}
+        paris={{ subjectId: partnerId ?? 'host-shop-overview' }}
         role="host_shop"
       >
         {readinessItems ? <HostShopReadinessBanner items={readinessItems} /> : null}
@@ -163,6 +168,7 @@ export default async function HostShopDashboardLayout({ children }: { children: 
         last_name: profile?.last_name || undefined,
         avatar_url: profile?.avatar_url || undefined,
       }}
+      paris={{ subjectId: board.partner.id }}
       role="host_shop"
     >
       <HostShopReadinessBanner items={readinessItems} />

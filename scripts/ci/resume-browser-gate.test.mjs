@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { load } from 'js-yaml';
 import test from 'node:test';
 import { resumeBrowserGate } from './resume-browser-gate.mjs';
 const repository = 'elevate-for-humanity/Elevate-lms', sha = 'a'.repeat(40), branch = 'fix/memory';
@@ -35,16 +37,83 @@ function harness(changes = {}, eventId = 200) {
     if (value === undefined) throw Error('Unexpected API call ' + path);
     return { ok: true, status: 200, json: async () => structuredClone(typeof value === 'function' ? value(reads) : value) };
   };
-  return { posts, reads, run: () => resumeBrowserGate({ repository, token: 'test-only', event: { workflow_run: { id: eventId } }, request }) };
+  return { posts, reads, run: (deliveryId = eventId) => resumeBrowserGate({ repository, token: 'test-only', event: { workflow_run: { id: deliveryId } }, request }) };
 }
 test('only the failed receipt is retried after all exact-head browser and CI evidence passes', async () => {
   const h = harness(); const result = await h.run();
   assert.equal(result.state, 'resumed');
   assert.deepEqual(h.posts, [`/repos/${repository}/actions/jobs/999/rerun`]);
 });
-test('already retried CI cannot create an automatic rerun loop', async () => {
+test('a later CI attempt without new browser completion evidence cannot create a rerun loop', async () => {
   const h = harness({ '/actions/workflows/ci.yml/runs': { workflow_runs: [{ ...ci, run_attempt: 2 }] } });
   assert.equal((await h.run()).state, 'ignored'); assert.equal(h.posts.length, 0);
+});
+
+test('after diagnostics were retried, browser completion during or after the gate can resume only that gate', async () => {
+  for (const eventId of [100, 200]) {
+    for (const completion of ['2026-12-06T05:04:45Z', '2026-12-06T05:06:10Z']) {
+      const h = laterAttemptHarness({ completion, eventId });
+      assert.equal((await h.run()).state, 'resumed');
+      assert.deepEqual(h.posts, [`/repos/${repository}/actions/jobs/999/rerun`]);
+    }
+  }
+});
+
+function laterAttemptHarness({ attempt = 2, gateAttempt = attempt, start = '2026-12-06T05:04:00Z',
+  completion = '2026-12-06T05:06:10Z', browserJobData, eventId = 200 } = {}) {
+  const retried = { ...ci, run_attempt: attempt };
+  const retriedJobs = jobs.map(job => job.id !== 999 ? job : {
+    ...job, run_attempt: gateAttempt, completed_at: '2026-12-06T05:05:00Z',
+    steps: job.steps.map(step => step.conclusion === 'failure' ? { ...step, started_at: start } : step),
+  });
+  const completedJobs = browserJobData ?? browserJobs.map(job => ({ ...job, completed_at: completion }));
+  return harness({
+    '/actions/runs/100': retried,
+    '/actions/workflows/ci.yml/runs': { workflow_runs: [retried] },
+    '/actions/runs/100/jobs': { total_count: retriedJobs.length, jobs: retriedJobs },
+    '/actions/runs/200/jobs': { total_count: completedJobs.length, jobs: completedJobs },
+  }, eventId);
+}
+
+test('replaying both completion notifications spends the same browser evidence only once', async () => {
+  const completedJobs = browserJobs.map(job => ({ ...job, completed_at: '2026-12-06T05:06:10Z' }));
+  const run = () => ({ ...ci, run_attempt: h.posts.length ? 3 : 2 });
+  const currentJobs = () => ({
+    total_count: jobs.length,
+    jobs: jobs.map(job => job.id !== 999 ? job : {
+      ...job, id: h.posts.length ? 1000 : 999, run_attempt: run().run_attempt,
+      steps: job.steps.map(step => step.conclusion !== 'failure' ? step : {
+        ...step, started_at: h.posts.length ? '2026-12-06T05:10:00Z' : '2026-12-06T05:04:00Z',
+      }),
+    }),
+  });
+  const h = harness({
+    '/actions/runs/100': run,
+    '/actions/workflows/ci.yml/runs': () => ({ workflow_runs: [run()] }),
+    '/actions/runs/100/jobs': currentJobs,
+    '/actions/runs/200/jobs': { total_count: completedJobs.length, jobs: completedJobs },
+  });
+
+  assert.equal((await h.run(browser.id)).state, 'resumed');
+  assert.equal((await h.run(ci.id)).reason, 'NO_NEW_BROWSER_EVIDENCE');
+  assert.equal((await h.run(browser.id)).reason, 'NO_NEW_BROWSER_EVIDENCE');
+  assert.deepEqual(h.posts, [`/repos/${repository}/actions/jobs/999/rerun`]);
+});
+
+test('a later gate cannot reuse prior browser completion, unrelated jobs, or incomplete timing evidence', async () => {
+  const prior = '2026-12-06T05:03:00Z';
+  const later = '2026-12-06T05:06:10Z';
+  for (const changes of [
+    { completion: prior }, { completion: '2026-12-06T05:04:00Z' },
+    { gateAttempt: 1 }, { start: null }, { completion: null },
+    { browserJobData: browserJobs.map((job, i) => ({ ...job, completed_at: i === 0 ? null : later })) },
+    { browserJobData: [...browserJobs.map(job => ({ ...job, completed_at: prior })),
+      { name: 'Unrelated cleanup', completed_at: later }] },
+  ]) {
+    const h = laterAttemptHarness(changes);
+    assert.equal((await h.run()).reason, 'NO_NEW_BROWSER_EVIDENCE');
+    assert.deepEqual(h.posts, []);
+  }
 });
 test('failed, absent or skipped diagnostics never become green through a receipt retry', async () => {
   for (const selected of [jobs.slice(1), jobs.map((job, i) => i === 0 ? { ...job, conclusion: 'failure' } : job), jobs.map((job, i) => i === 0 ? { ...job, conclusion: 'skipped' } : job)]) {
@@ -100,4 +169,32 @@ test('an old CI completion cannot retry a newer or incomplete CI run', async () 
   assert.equal((await h.run()).state, 'ignored'); assert.equal(h.posts.length, 0);
   const pending = harness({ '/actions/workflows/ci.yml/runs': { workflow_runs: [{ ...ci, status: 'in_progress', conclusion: null }] } });
   assert.equal((await pending.run()).state, 'ignored'); assert.equal(pending.posts.length, 0);
+});
+
+test('only failed CI and successful browser completions can reserve a finalizer runner', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/resume-ci-browser-gate.yml', import.meta.url), 'utf8');
+  const parsed = load(workflow);
+  const condition = parsed.jobs.resume.if;
+  assert.equal(condition,
+    "github.event.workflow_run.event == 'pull_request' && ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'failure') || (github.event.workflow_run.name == 'E2E desktop-chrome' && github.event.workflow_run.conclusion == 'success'))");
+  assert.equal(parsed.concurrency, undefined, 'Irrelevant completion events must never reserve a workflow-wide slot');
+  assert.equal(parsed.jobs.resume.concurrency.queue, 'max', 'Retain both genuine completion events on this head');
+});
+
+test('irrelevant terminal conclusions stop after authenticating the source record', async () => {
+  for (const original of [ci, browser]) {
+    const required = original === ci ? 'failure' : 'success';
+    for (const conclusion of ['cancelled', 'skipped', 'timed_out', 'neutral', 'success', 'failure'].filter(x => x !== required)) {
+      const h = harness({ ['/actions/runs/' + original.id]: { ...original, conclusion } }, original.id);
+      assert.equal((await h.run()).state, 'ignored');
+      assert.deepEqual(h.reads, [`/repos/${repository}/actions/runs/${original.id}`]);
+      assert.deepEqual(h.posts, []);
+    }
+  }
+});
+
+test('failed CI completion still reconciles when browsers finished first', async () => {
+  const h = harness({}, ci.id);
+  assert.equal((await h.run()).state, 'resumed');
+  assert.deepEqual(h.posts, [`/repos/${repository}/actions/jobs/999/rerun`]);
 });

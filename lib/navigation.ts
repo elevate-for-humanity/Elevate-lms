@@ -18,7 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
     { name: 'Esthetics & Skincare', href: ROUTES.programsEsthetician },
     { name: 'Nail Technology', href: ROUTES.programsNailTech },
     { name: 'Business', href: '/programs/business-administration' },
-    { name: 'Bookkeeping & Financial Literacy', href: '/programs/bookkeeping' },
+    { name: 'Financial Literacy/Bookkeeping', href: '/programs/bookkeeping' },
     { name: 'Technology', href: ROUTES.programsTechnology },
     { name: 'All Microcourses', href: '/microclasses' },
   ] },

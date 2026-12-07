@@ -58,7 +58,27 @@ describe('public enrollment program metadata', () => {
   });
 
   it('does not expose the internal title field', async () => {
-    expect((await (await get()).json()).program).not.toHaveProperty('title');
+    state.row!.enrollment_state = 'open';
+    const { program } = await (await get()).json();
+    expect(program).not.toHaveProperty('title');
+    expect(program).not.toHaveProperty('enrollment_state');
+  });
+
+  it.each(['bookkeeping', 'bd503ebf-d8e1-4c79-9efe-a72c001589b4'])(
+    'rejects a withdrawn enrollment identifier %s before catalog access', async (id) => {
+      const response = await get(id);
+      expect(response.status).toBe(410);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(state.select).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns 410 for a published program with enrollment closed', async () => {
+    state.row!.enrollment_state = 'closed';
+    const response = await get();
+    expect(response.status).toBe(410);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect((await response.json()).program).toBeUndefined();
   });
 
   it('still rejects missing programs and database failures', async () => {

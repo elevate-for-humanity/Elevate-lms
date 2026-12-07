@@ -22,7 +22,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -218,6 +218,12 @@ export async function prepareParisRepair(id:string,runId:number){
   // evidence in attempt history. New repairs and planner checkpoints use
   // the owned internal engine, and a historical OpenHands checkpoint is
   // restaged on the owned engine rather than waiting.
+  // A stored candidate of a foreign kind is the only shape that can skip
+  // the owned engine below. Record that before staging replaces it, so the
+  // completion accounting further down can be demanded of exactly the
+  // candidates that never passed the planner's own gates.
+  const bypassedEngine=Boolean(candidate) && candidate.kind!=='planner-checkpoint' &&
+   candidate.kind!=='openhands-checkpoint';
   if(!candidate || candidate.kind==='planner-checkpoint' ||
    candidate.kind==='openhands-checkpoint') {
    let sourceEvidence;
@@ -241,6 +247,18 @@ export async function prepareParisRepair(id:string,runId:number){
    if(!response.ok)throw Error('PARIS_PATCH_FAILED: '+String(candidate.error??'no patch').slice(0,300));
   }
   if(!/^[a-f0-9]{40}$/.test(candidate.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(candidate.base_sha??''))throw Error('REPAIR_CANDIDATE_EVIDENCE_REQUIRED');
+  if(bypassedEngine){
+   // This candidate never passed through the owned planner, so neither
+   // the deliverable gate nor the goal-part gate has accounted for it.
+   // Prove the same completion accounting against its actual diff before
+   // it may enter validation; an unverifiable or incomplete candidate
+   // fails closed as blocked, never verified.
+   const comparison=await gh(`/compare/${candidate.base_sha}...${candidate.branch.sha}`);
+   if(!Array.isArray(comparison.files)||comparison.files.length>=300)throw Error('COMPLETE_REPAIR_FILE_INVENTORY_REQUIRED');
+   const completion=prebuiltCandidateCompletion(claimed.goal,comparison.files);
+   if(completion.unaddressedParts.length)throw Error('PARIS_REPAIR_GOAL_PARTS_UNADDRESSED');
+   if(completion.deliverablesMissing)throw Error('PARIS_REPAIR_DELIVERABLES_UNADDRESSED');
+  }
   await updateOwnedRepair(id,runId,'patching',{status:'validating',candidate});
   return {sha:candidate.branch.sha,baseSha:candidate.base_sha,branch:candidate.branch.name};
  }catch(error){

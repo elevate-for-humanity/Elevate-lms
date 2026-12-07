@@ -56,6 +56,13 @@ for (const route of [
     expect(new URL(page.url()).pathname).toBe(destination);
     await expect(page.locator('main').first()).toBeVisible();
     await expect(page.locator('h1').first()).toBeVisible();
+    if (route === '/programs/bookkeeping') {
+      expect(response?.status()).toBe(200);
+      const main = page.getByRole('main').first();
+      await expect(main.getByRole('heading', { name: 'Financial Literacy/Bookkeeping', exact: true })).toBeVisible();
+      await expect(main.getByRole('heading', { name: 'Program outline', exact: true })).toBeVisible();
+      await expect(main.getByText('New enrollment for this offering is currently closed.', { exact: false })).toBeVisible();
+    }
     if (route === '/apply/student') {
       await expect(
         page.getByRole('heading', {
@@ -151,3 +158,19 @@ for (const route of [
     await page.screenshot({ path: testInfo.outputPath('render.png'), fullPage: true });
   });
 }
+
+test('closed bookkeeping application and enrollment entry points return 410', async ({ request }) => {
+  for (const path of [
+    '/apply/student?program=bookkeeping',
+    '/apply/student/form?program=bookkeeping&intent=enrollment',
+    '/programs/bookkeeping/apply',
+    '/enroll/bookkeeping',
+    '/enroll/bd503ebf-d8e1-4c79-9efe-a72c001589b4',
+    '/api/enroll/program/bookkeeping',
+    '/api/enroll/program/bd503ebf-d8e1-4c79-9efe-a72c001589b4',
+  ]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(410);
+    expect(response.headers()['cache-control'], path).toBe('no-store');
+  }
+});

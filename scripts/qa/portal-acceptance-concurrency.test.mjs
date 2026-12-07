@@ -200,7 +200,8 @@ test('production authenticated acceptance never uploads request-body traces with
   // Browser traces include request payloads, including login passwords. Keep
   // all functional checks and separate screenshot/HTML evidence intact.
   const commands = job.match(/^\s*run: pnpm exec playwright test .*$/gm) || [];
-  assert.equal(commands.length, 6, 'Every production authenticated browser step must be guarded');
+  assert.equal(commands.length, 7, 'Every production authenticated browser step must be guarded');
+  assert.equal(commands.filter(command => command.includes('--project=store-account')).length, 1);
   for (const command of commands) {
     assert.match(command, /--trace off(?:\s|$)/, 'Production test must opt out of request-body tracing');
     assert.doesNotMatch(command, /--trace retain-on-failure/);
@@ -246,19 +247,28 @@ test('isolated QA cleanup deletes and verifies disposable career resumes before 
 
 test('production browsers require successful identity preflight and never run after missing setup', () => {
   const sections = job.split(/(?=^      - name: )/m).filter(section => /^        run: pnpm exec playwright test /m.test(section));
-  assert.equal(sections.length, 6);
+  assert.equal(sections.length, 7);
+  assert.equal(sections.filter(section => section.includes('--project=store-account')).length, 1);
   assert.match(job, /- name: Require all nine roles so authenticated tests cannot silently skip\n        id: portal-identities/);
   for (const section of sections) {
     const expression = section.match(/^        if: \$\{\{ (.+) \}\}$/m)?.[1];
     assert.ok(expression);
     const gate = section.includes('hvac-live-lesson-playback.spec.ts') ? 'hvac-learner-identity' : 'portal-identities';
     const evaluate = Function('inputs', 'github', 'steps', 'cancelled', 'return (' + expression.replaceAll('steps.' + gate, "steps['" + gate + "']") + ');');
-    const inputs = {component:'lms', deployed_sha:'a'.repeat(40), deployment_run_id:'123', employer_only:false};
+    const isStore = section.includes('--project=store-account');
+    const inputs = {component:isStore ? 'store' : 'lms', deployed_sha:'a'.repeat(40), deployment_run_id:'123', employer_only:false};
     const github = {event_name:'workflow_dispatch', event:{workflow_run:{}}};
     for (const outcome of ['skipped', 'failure', 'cancelled', 'success']) {
       assert.equal(Boolean(evaluate(inputs, github, {[gate]:{outcome}}, () => false)), outcome === 'success');
     }
     assert.equal(Boolean(evaluate(inputs, github, {[gate]:{outcome:'success'}}, () => true)), false);
+    if (isStore) {
+      const ready = {[gate]:{outcome:'success'}};
+      for (const key of ['component','deployed_sha','deployment_run_id']) {
+        assert.equal(Boolean(evaluate({...inputs,[key]:''},github,ready,()=>false)), false);
+      }
+      assert.equal(Boolean(evaluate({...inputs,employer_only:true},github,ready,()=>false)), false);
+    }
   }
 });
 

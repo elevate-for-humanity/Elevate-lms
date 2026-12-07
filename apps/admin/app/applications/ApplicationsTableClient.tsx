@@ -188,11 +188,19 @@ export default function ApplicationsTableClient({
               app.full_name ||
               'Unknown';
             const status = overrides[app.id] ?? app.status;
+            // Dec 7, 2026: 'pending_admin_review' (Kimberly Pritchett's row),
+            // 'funding_review' and 'ready_to_enroll' were missing here, so
+            // those rows rendered with NO Approve/Reject controls even though
+            // the approve endpoint accepts exactly those statuses
+            // (APPROVABLE_APPLICATION_STATUSES in lib/enrollment/approve.ts).
             const isActionable = [
               'pending',
               'submitted',
               'in_review',
               'under_review',
+              'pending_admin_review',
+              'funding_review',
+              'ready_to_enroll',
               'pending_workone',
               'waitlisted',
             ].includes(status);

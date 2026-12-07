@@ -5,7 +5,10 @@ import { verifyPaidApplication } from '@/lib/enrollment/paid-application';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { resolveSlug } from '@/lib/program-registry';
-import { ALL_PROGRAMS } from '@/lib/programs/static-registry';
+import {
+  fallbackApplicationProgramOptions,
+  loadApplicationProgramOptions,
+} from '@/lib/programs/application-program-options';
 import { getAdminClient } from '@/lib/supabase/admin';
 import ParisApplicationWorkspace from './ParisApplicationWorkspace';
 
@@ -24,20 +27,13 @@ async function loadApplicationPrograms() {
   try {
     const db = await getAdminClient();
     if (!db) throw new Error('Supabase admin client unavailable');
-    const { data, error } = await db
-      .from('programs')
-      .select('slug,title')
-      .eq('is_active', true)
-      .eq('published', true)
-      .in('enrollment_state', ['open', 'waitlist'])
-      .order('display_order', { ascending: true, nullsFirst: false })
-      .order('title', { ascending: true })
-      .abortSignal(AbortSignal.timeout(10000));
-    if (error) throw error;
-    if (data?.length) {
-      return data
-        .filter((program) => Boolean(program.slug && program.title) && !isEmtInquiryOnly(program.slug))
-        .map((program) => ({ slug: program.slug as string, title: program.title as string }));
+    // Canonical list (Dec 7, 2026): published DB programs with kind='program'
+    // only — partner short courses (CPR, TB validation, skills labs) are
+    // catalog offerings, not application programs. Same source and titles as
+    // the public catalog and the standard form.
+    const options = await loadApplicationProgramOptions(db, { requireOpenEnrollment: true });
+    if (options?.length) {
+      return options.filter((program) => !isEmtInquiryOnly(program.slug));
     }
   } catch (error) {
     console.error(
@@ -48,8 +44,7 @@ async function loadApplicationPrograms() {
 
   // Recovery fallback only. Canonical application submission still resolves the
   // selected slug against public.programs before accepting the application.
-  return ALL_PROGRAMS.filter((program) => !isEmtInquiryOnly(program.slug))
-    .map((program) => ({ slug: program.slug, title: program.title }));
+  return fallbackApplicationProgramOptions().filter((program) => !isEmtInquiryOnly(program.slug));
 }
 
 export default async function ParisStudentApplicationPage({

@@ -9,6 +9,10 @@ import { workforceSourceOfferedFor } from '@/lib/programs/funding-options';
 import { resolveSlug } from '@/lib/program-registry';
 import StudentApplicationForm from '../StudentApplicationForm';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import {
+  fallbackApplicationProgramOptions,
+  loadApplicationProgramOptions,
+} from '@/lib/programs/application-program-options';
 import { hostShopStudentPrograms } from '@/lib/partners/host-shop-student-links';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +82,19 @@ export default async function StandardStudentApplicationPage({
     );
   }
   const isHvacApplication = initialProgram === 'hvac-technician';
+
+  // Canonical program list (Dec 7, 2026): the same published DB programs the
+  // catalog and PARIS use — replaces the form's former hard-coded 12.
+  let programOptions: { value: string; label: string }[] | undefined;
+  try {
+    const db = await requireAdminClient();
+    const options = await loadApplicationProgramOptions(db);
+    programOptions = (options ?? fallbackApplicationProgramOptions())
+      .filter((program) => !isEmtInquiryOnly(program.slug))
+      .map((program) => ({ value: program.slug, label: program.title }));
+  } catch {
+    programOptions = undefined;
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-950">
@@ -149,6 +166,7 @@ export default async function StandardStudentApplicationPage({
             lockedProgram={Boolean(initialProgram)}
             initialHostShopName={hostShopName}
             initialFundingSource={fundedPathDeclared ? declaredFunding : ''}
+            programOptions={programOptions}
           />
         </div>
       </div>

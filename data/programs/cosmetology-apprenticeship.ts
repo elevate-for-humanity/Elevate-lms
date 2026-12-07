@@ -324,7 +324,7 @@ export const COSMETOLOGY: ProgramSchema = {
     { label: 'Programs', href: '/programs' },
     { label: 'Cosmetology Apprenticeship' },
   ],
-  metaTitle: 'Cosmetology Apprenticeship | Indiana Licensed | Indianapolis',
+  metaTitle: 'Cosmetology Apprenticeship | Elevate for Humanity',
   metaDescription:
     'Explore a registered hybrid cosmetology apprenticeship with a 2,000–2,500-hour term, 154 RTI hours, self-pay tuition, and supervised Host Salon training.',
 };

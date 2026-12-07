@@ -7,6 +7,11 @@ import {
   learnerId,
   enrollmentNeedsReview,
 } from './records';
+import {
+  resolveWorkforceAdminPreview,
+  resolveWorkforcePartnerForUser,
+  loadWorkforcePartnerParticipantIds,
+} from '@/lib/admin/workforce-preview';
 
 export async function allRows(makeQuery: () => any): Promise<any[]> {
   const rows: any[] = [];
@@ -49,6 +54,29 @@ export async function getWorkforceContext() {
   if (auth.profile.is_active === false || auth.profile.suspended === true)
     throw new Error('WORKFORCE_ACCOUNT_INACTIVE');
   const db = await requireAdminClient();
+
+  // Dec 7, 2026: workforce-partner scoping. Two entry paths: (1) an admin's
+  // selected-partner preview (the employer-preview pattern), checked first
+  // so the preview actually narrows an admin's global view; (2) a signed-in
+  // partner user linked to a workforce_partners record, checked in the
+  // person-scope branch below (after tenant validation). A partner sees
+  // only participants named by that partner's referrals — previously no
+  // partner record existed at all, so there was nothing to scope to.
+  const preview = await resolveWorkforceAdminPreview().catch(() => null);
+  if (preview && preview.actorId === auth.user.id) {
+    const { userIds, referrals } = await loadWorkforcePartnerParticipantIds(db, preview.partner);
+    return {
+      ...auth,
+      db,
+      global: false,
+      ids: userIds,
+      tenantId: null,
+      partner: preview.partner,
+      referrals,
+      previewing: true,
+    };
+  }
+
   const global = isPlatformOversight(auth.effectiveRoles);
   let ids: string[] | null = null;
   let tenantId: string | null = null;
@@ -56,6 +84,20 @@ export async function getWorkforceContext() {
     tenantId = auth.profile.tenant_id ?? null;
     if (!tenantId) throw new Error('WORKFORCE_TENANT_REQUIRED');
   } else if (!global) {
+    const partner = await resolveWorkforcePartnerForUser(db, auth.user.id).catch(() => null);
+    if (partner) {
+      const { userIds, referrals } = await loadWorkforcePartnerParticipantIds(db, partner);
+      return {
+        ...auth,
+        db,
+        global: false,
+        ids: userIds,
+        tenantId: null,
+        partner,
+        referrals,
+        previewing: false,
+      };
+    }
     const assignments = await allRows(() =>
       db
         .from('case_manager_assignments')
@@ -76,7 +118,7 @@ export async function getWorkforceContext() {
       ...new Set([...applications, ...wioa].map((row) => row.user_id).filter(Boolean)),
     ] as string[];
   }
-  return { ...auth, db, global, ids, tenantId };
+  return { ...auth, db, global, ids, tenantId, partner: null, referrals: [], previewing: false };
 }
 
 export type WorkforceContext = Awaited<ReturnType<typeof getWorkforceContext>>;

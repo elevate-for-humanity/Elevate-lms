@@ -1,5 +1,6 @@
 import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { getHvacAccessMode } from '@/lib/lms/hvac-access-mode';
+import { stripStoredOptionPrefix } from '@/lib/lms/quiz-option-text';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -408,6 +409,16 @@ export default async function LessonPage({
               <CheckCircle2 className="h-4 w-4" /> {questions.length} knowledge checks
             </span>
           ) : null}
+          {questions.length && ['checkpoint', 'quiz', 'exam'].includes(lessonType) ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2">
+              {/* Dec 7, 2026 (T4): the passing rule was stated NOWHERE on
+                  the landing page — the one real rule lived inside a video
+                  slide. Show the threshold the server actually enforces:
+                  the lesson's configured passing_score, else the platform
+                  default the checkpoint API applies (80%). */}
+              Passing score: {passingScore}%{lesson.passing_score == null ? ' (platform default)' : ''}
+            </span>
+          ) : null}
         </div>
       </div>
     </header>
@@ -618,7 +629,7 @@ export default async function LessonPage({
                               (option: any, optionIndex: number) => (
                                 <li key={optionIndex}>
                                   {typeof option === 'string'
-                                    ? option
+                                    ? stripStoredOptionPrefix(option, optionIndex)
                                     : option.text || option.label || JSON.stringify(option)}
                                 </li>
                               ),
@@ -628,24 +639,40 @@ export default async function LessonPage({
                             <summary className="cursor-pointer font-bold">
                               Inspect saved answer and rationale
                             </summary>
-                            <pre className="mt-2 whitespace-pre-wrap break-words text-sm">
-                              {JSON.stringify(
-                                {
-                                  answer:
+                            {/* Dec 7, 2026 (T7): this rendered the answer key
+                                as raw JSON. Format it as a readable review
+                                (admin preview only — this section renders
+                                only in the administrator branch). */}
+                            <div className="mt-2 space-y-1 text-sm">
+                              <p>
+                                <span className="font-bold">Correct answer: </span>
+                                {(() => {
+                                  const rawAnswer =
                                     question.correctAnswer ??
                                     question.correct_answer ??
                                     question.correct ??
-                                    question.answer ??
-                                    'No answer key saved',
-                                  explanation:
-                                    question.explanation ??
-                                    question.rationale ??
-                                    'No rationale saved',
-                                },
-                                null,
-                                2,
-                              )}
-                            </pre>
+                                    question.answer;
+                                  const options = (question.options || question.choices || []) as any[];
+                                  const index =
+                                    typeof rawAnswer === 'number'
+                                      ? rawAnswer
+                                      : typeof rawAnswer === 'string' && /^[A-D]$/i.test(rawAnswer.trim())
+                                        ? rawAnswer.trim().toUpperCase().charCodeAt(0) - 65
+                                        : typeof rawAnswer === 'string' && /^\d+$/.test(rawAnswer.trim())
+                                          ? Number(rawAnswer.trim())
+                                          : -1;
+                                  if (index >= 0 && options[index] != null) {
+                                    const option = options[index];
+                                    return `${String.fromCharCode(65 + index)}. ${typeof option === 'string' ? option : option.text || option.label || ''}`;
+                                  }
+                                  return rawAnswer != null ? String(rawAnswer) : 'No answer key saved';
+                                })()}
+                              </p>
+                              <p>
+                                <span className="font-bold">Rationale: </span>
+                                {question.explanation ?? question.rationale ?? 'No rationale saved'}
+                              </p>
+                            </div>
                           </details>
                         </article>
                       ))}

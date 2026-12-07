@@ -8,7 +8,7 @@ import {
   verifyPortalPreviewHandoff,
 } from '@/lib/admin/portal-preview-handoff';
 import { EMPLOYER_PREVIEW_SESSION_COOKIE } from '@/lib/admin/employer-preview';
-import { clearHostShopPreviewCookies, clearUserPreviewCookies } from '@/lib/admin/preview-cookie-cleanup';
+import { clearHostShopPreviewCookies, clearUserPreviewCookies, clearWorkforcePreviewCookies } from '@/lib/admin/preview-cookie-cleanup';
 import { canonicalPreviewUrl } from '@/lib/admin/preview-origin';
 import { LMS_HOST } from '@/lib/routing/portal-map';
 
@@ -82,6 +82,7 @@ async function selectEmployer(request: NextRequest, postedHandoff = '') {
   // any shop or user preview bound to this browser.
   clearUserPreviewCookies(response);
   clearHostShopPreviewCookies(response);
+  clearWorkforcePreviewCookies(response);
   return response;
 }
 

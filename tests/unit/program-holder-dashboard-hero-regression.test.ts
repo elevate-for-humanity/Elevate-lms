@@ -57,8 +57,10 @@ describe('program-holder dashboard hero', () => {
   });
 
   it('loads hands-on training clocks only for the Hours page', () => {
+    // Dec 7, 2026 (F9): sections load through the section-scoped loader;
+    // the online-study clocks remain Hours-only, now via the loader option.
     expect(workspace).toContain(
-      "section === 'hours' ? getProgramHolderWorkspaceWithOnlineStudy() : getProgramHolderWorkspace()",
+      "getProgramHolderWorkspaceForSection(section, { onlineStudy: section === 'hours' })",
     );
     expect(holderData).toMatch(
       /includeOnlineStudy\s*\? await loadHolderOnlineStudy\(db, enrolledRoster\)\s*: \[\]/,

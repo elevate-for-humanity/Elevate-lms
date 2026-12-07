@@ -29,6 +29,44 @@ export function verifiedTransferHours(hours?: number | null, verified?: boolean 
   return verified === true && Number.isFinite(Number(hours)) ? Math.max(0, Number(hours)) : 0;
 }
 
+/** Source types that count as on-the-job learning in hour_entries. */
+export const OJL_SOURCE_TYPES = ['ojl', 'host_shop', 'timeclock', 'manual'] as const;
+
+/**
+ * Approved OJL hours from hour_entries rows — the exact computation the
+ * apprentice hours-summary API performs (status 'approved', OJL source
+ * types, accepted_hours falling back to hours_claimed). The admin
+ * Apprenticeships list previously summed a different ledger
+ * (progress_entries via a separate model) against the RTI figure stored
+ * on the enrollment row, producing "1549.03/260h" for an apprentice whose
+ * portal reads 1,548.54 of 2,000 — same rows, two answers (Dec 7, 2026).
+ */
+export function approvedOjlHoursFromEntries(
+  entries: Array<{
+    user_id?: string | null;
+    program_slug?: string | null;
+    status?: string | null;
+    source_type?: string | null;
+    accepted_hours?: number | string | null;
+    hours_claimed?: number | string | null;
+  }>,
+  userId: string,
+  programSlug: string | undefined,
+): number {
+  if (!programSlug) return 0;
+  return roundHours(
+    entries
+      .filter(
+        (entry) =>
+          entry.user_id === userId &&
+          entry.program_slug?.toLowerCase() === programSlug.toLowerCase() &&
+          entry.status === 'approved' &&
+          OJL_SOURCE_TYPES.includes((entry.source_type ?? '') as (typeof OJL_SOURCE_TYPES)[number]),
+      )
+      .reduce((sum, entry) => sum + (Number(entry.accepted_hours ?? entry.hours_claimed) || 0), 0),
+  );
+}
+
 export function creditedHoursTotal(input: {
   approvedOjlHours: number;
   transferHours?: number | null;

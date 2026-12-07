@@ -120,7 +120,14 @@ export default function PendingAccessPanel({ enrollments }: Props) {
           const name = e.profile?.full_name || 'Unknown';
           const email = e.profile?.email || '—';
           const program = e.program_slug?.replace(/-/g, ' ') || 'Unknown program';
-          const paid = e.amount_paid_cents ? `$${(e.amount_paid_cents / 100).toFixed(0)}` : 'Paid';
+          // Dec 7, 2026: this read `amount_paid_cents ? $X : 'Paid'` — every
+          // student with $0 recorded was labelled "Paid". Show the real state.
+          const paid =
+            e.amount_paid_cents && e.amount_paid_cents > 0
+              ? `$${(e.amount_paid_cents / 100).toFixed(0)} paid`
+              : e.payment_status === 'paid'
+                ? 'Paid'
+                : 'Unpaid';
           const onboarded = e.profile?.onboarding_completed;
           const enrolledDate = new Date(e.enrolled_at).toLocaleDateString('en-US', {
             timeZone: 'UTC',
@@ -144,7 +151,7 @@ export default function PendingAccessPanel({ enrollments }: Props) {
                   <p className="text-sm text-slate-700 truncate">{email}</p>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <span className="text-xs text-slate-700 capitalize">{program}</span>
-                    <span className="text-xs font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${paid === 'Unpaid' ? 'text-red-700 bg-red-50' : 'text-green-700 bg-green-50'}`}>
                       {paid}
                     </span>
                     <span className="text-xs text-slate-700">Enrolled {enrolledDate}</span>
@@ -158,6 +165,13 @@ export default function PendingAccessPanel({ enrollments }: Props) {
                       </span>
                     )}
                   </div>
+                  {!onboarded ? (
+                    <p className="mt-1.5 text-xs font-semibold text-amber-800">
+                      Grant Access is disabled until this student completes onboarding. The
+                      grant endpoint also checks payment/funding and enrollment requirements —
+                      if a grant attempt fails, the reason appears above this list.
+                    </p>
+                  ) : null}
                 </div>
                 <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1 sm:flex sm:shrink-0 sm:items-center">
                   <button

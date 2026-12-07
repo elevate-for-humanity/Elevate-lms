@@ -168,6 +168,7 @@ export default async function PublicProgramPage({
       />
       <ProgramDetailPage
         program={resolved}
+        synthesized={loaded.synthesized}
         banner={banner}
         heroOverride={
           isBookkeepingProgram ? (

@@ -46,7 +46,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { formatUsPhone } from '@/lib/phone/config';
-import { getProgramHolderWorkspace, getProgramHolderWorkspaceWithOnlineStudy, programTitle } from '@/lib/program-holder/workspace';
+import { getProgramHolderWorkspace, getProgramHolderWorkspaceForSection, programTitle } from '@/lib/program-holder/workspace';
 import { ProgramHolderDocumentUpload } from './ProgramHolderDocumentUpload';
 import { ProgramHolderTrainingLogForm } from './ProgramHolderTrainingLogForm';
 import { ProgramHolderStudentCloseoutForm } from './ProgramHolderStudentCloseoutForm';
@@ -92,8 +92,11 @@ export async function ProgramHolderWorkspaceView({
   studentStatus?: string;
   reportEnrollmentId?: string;
 }) {
+  // Section-scoped load (Dec 7, 2026, F9): each section fetches only the
+  // query groups it renders instead of the full workspace build.
   const data =
-    workspace || (await (section === 'hours' ? getProgramHolderWorkspaceWithOnlineStudy() : getProgramHolderWorkspace()));
+    workspace ||
+    (await getProgramHolderWorkspaceForSection(section, { onlineStudy: section === 'hours' }));
   const coordinatorRole =
     data.mode === 'holder'
       ? String(

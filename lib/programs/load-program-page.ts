@@ -43,11 +43,15 @@ async function fetchPublishedDbProgram(slug: string): Promise<PublishedProgramLo
   try {
     const { data: row, error } = await db
       .from('programs')
-      .select('slug,title,description,short_description,credential,duration_weeks,image_url,category,published,is_active,status')
+      .select('slug,title,description,short_description,credential,duration_weeks,estimated_weeks,tuition,image_url,category,published,is_active,status')
       .eq('slug', slug)
       .eq('published', true)
       .eq('is_active', true)
       .neq('status', 'archived')
+      // Dec 7, 2026: this lookup had NO timeout, so a stalled DB call
+      // blocked notFound() indefinitely and unknown slugs rendered as an
+      // endless spinner instead of the not-found page.
+      .abortSignal(AbortSignal.timeout(8000))
       .maybeSingle();
 
     if (error) return { status: 'unavailable' };

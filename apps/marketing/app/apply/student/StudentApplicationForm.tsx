@@ -10,6 +10,7 @@ import {
 } from '@/lib/applications/upload-transfer-hours-evidence';
 import ApprenticeshipFundingNotice from '@/components/apply/ApprenticeshipFundingNotice';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
+import { resolveProgram } from '@/lib/program-registry';
 import { safeStudentApplicationNextStep, isExternalStudentApplicationNextStep } from '@/lib/enrollment/paid-admission-response';
 import {
   fundingOptionsForProgram,
@@ -38,6 +39,8 @@ interface StudentApplicationFormProps {
   applicationIntent?: 'inquiry' | 'enrollment';
   paymentSessionId?: string;
   initialFundingSource?: string;
+  /** Canonical program list from the server (published DB programs). */
+  programOptions?: { value: string; label: string }[];
 }
 
 type SubmissionResult = {
@@ -94,19 +97,24 @@ type DraftData = {
   apprenticeshipFundingConfirmed?: boolean;
 };
 
-const PROGRAMS = [
+// Fallback only — the form page passes the canonical published-program list
+// (lib/programs/application-program-options) as programOptions. This static
+// list exists so the form still renders if that load fails; labels match the
+// catalog's canonical titles.
+const FALLBACK_PROGRAMS = [
   { value: 'cna', label: 'Certified Nursing Assistant (CNA)' },
   { value: 'medical-assistant', label: 'Medical Assistant' },
   { value: 'hvac-technician', label: 'HVAC Technician' },
   { value: 'cdl-training', label: 'CDL Training (Class A/B)' },
   { value: 'barber-apprenticeship', label: 'Barber Apprenticeship' },
-  { value: 'cosmetology-apprenticeship', label: 'Cosmetology Apprenticeship' },
+  { value: 'cosmetology-apprenticeship', label: 'Hair Stylist Apprenticeship' },
   { value: 'esthetician-apprenticeship', label: 'Esthetician Apprenticeship' },
   { value: 'nail-technician-apprenticeship', label: 'Nail Technician Apprenticeship' },
   { value: 'phlebotomy', label: 'Phlebotomy Technician' },
   { value: 'qma', label: 'Qualified Medication Aide (QMA)' },
   { value: 'it-help-desk', label: 'IT Help Desk' },
   { value: 'welding', label: 'Welding' },
+  { value: 'bookkeeping', label: 'Financial Literacy/Bookkeeping' },
   { value: 'other', label: 'Other / Not sure yet' },
 ];
 
@@ -191,7 +199,21 @@ export default function StudentApplicationForm({
   lockedProgram = false,
   initialHostShopName = '',
   initialFundingSource = '',
+  programOptions,
 }: StudentApplicationFormProps) {
+  const basePrograms = programOptions?.length
+    ? [...programOptions, { value: 'other', label: 'Other / Not sure yet' }]
+    : FALLBACK_PROGRAMS;
+  // A locked program (e.g. a host-shop link) must always render even if it is
+  // not in the published application list.
+  const PROGRAMS =
+    lockedProgram && initialProgram && !basePrograms.some((p) => p.value === initialProgram)
+      ? [
+          ...basePrograms.filter((p) => p.value !== 'other'),
+          { value: initialProgram, label: resolveProgram(initialProgram)?.name ?? initialProgram },
+          ...basePrograms.filter((p) => p.value === 'other'),
+        ]
+      : basePrograms;
   const router = useRouter();
   const [form, setForm] = useState<StudentForm>(() => ({
     ...createEmptyForm(initialProgram, initialFundingSource),
@@ -522,7 +544,7 @@ export default function StudentApplicationForm({
         error:
           error instanceof Error
             ? error.message
-            : 'The application service could not be reached. Your progress is saved on this device. Please try again. If the issue continues, call (317) 314-3757.',
+            : 'The application service could not be reached. Your progress is saved on this device. Please try again. If the issue continues, call (463) 240-1404.',
       });
     } finally {
       setSubmitting(false);

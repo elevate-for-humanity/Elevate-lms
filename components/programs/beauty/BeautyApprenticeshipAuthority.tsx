@@ -216,12 +216,18 @@ export default function BeautyApprenticeshipAuthority({ program }: { program: Pr
                 id={`${program.slug}-authority-heading`}
                 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl"
               >
-                Train in a real Indiana {shopNoun} with a clearly documented pathway.
+                Train in a real {shopNoun} in your state, with a clearly documented pathway.
               </h2>
               <p className="mt-4 max-w-3xl text-base font-medium leading-7 text-slate-700">
                 Elevate separates the training model, self-pay tuition, host-site relationship, and
                 licensing requirements so applicants and workforce partners can see exactly what
                 applies to this track.
+              </p>
+              <p className="mt-4 max-w-3xl text-base font-medium leading-7 text-slate-700">
+                Elevate&apos;s Registered Apprenticeship is registered with the U.S. Department of
+                Labor, so enrollment is not limited to Indiana: related instruction is completed
+                remotely, and hands-on training happens at an approved employer in your own
+                state. Licensing requirements are set by your state&apos;s licensing board.
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">

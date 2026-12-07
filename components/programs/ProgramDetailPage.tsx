@@ -69,6 +69,9 @@ interface Props {
   featuredContent?: React.ReactNode;
   /** Supplemental compliance, instructor, or authority content shown after the core template. */
   children?: React.ReactNode;
+  /** True when the schema was synthesized from a DB row with no rich
+   * static record — placeholder-prone blocks stay hidden (Dec 7, 2026). */
+  synthesized?: boolean;
 }
 
 export default function ProgramDetailPage({
@@ -79,6 +82,7 @@ export default function ProgramDetailPage({
   visualContent,
   featuredContent,
   children,
+  synthesized = false,
 }: Props) {
   // Dev-time validation
   if (process.env.NODE_ENV === 'development') {
@@ -139,6 +143,15 @@ export default function ProgramDetailPage({
       : p.programType === 'apprenticeship'
         ? 'Competency-based'
         : 'Schedule varies';
+  // Adjective form for "This is a ___ pathway" sentences — interpolating
+  // the count phrase produced "This is a 8 weeks hybrid pathway" (Dec 7,
+  // 2026 sweep, P8).
+  const durationAdjective =
+    p.durationWeeks > 0
+      ? `${p.durationWeeks}-week`
+      : p.programType === 'apprenticeship'
+        ? 'competency-based'
+        : 'flexible-schedule';
   const hasIndianaFunding = isWorkforceFunded;
   const requestInfoHref =
     p.cta?.requestInfoHref || `/contact?program=${encodeURIComponent(p.slug)}`;
@@ -405,8 +418,8 @@ export default function ProgramDetailPage({
               {isApprenticeship
                 ? 'This is an earn-while-you-learn pathway combining supervised work at an approved Host Site with required related instruction, progress tracking, and completion documentation.'
                 : p.deliveryMode === 'hybrid'
-                  ? `This is a ${durationLabel} hybrid pathway. Most training begins with self-paced coursework you complete from home, followed by scheduled hands-on training at a real training, lab, or employer site. You complete intake, lessons, practical competencies, assessments, and the listed credential requirements, with career-support services available throughout the pathway.`
-                  : `This is a ${durationLabel} ${p.deliveryMode === 'online' ? 'online' : 'in-person'} training pathway. You apply, complete intake, follow the published training and assessment plan, earn the listed credentials when requirements are met, and receive career-support services.`}
+                  ? `This is a ${durationAdjective} hybrid pathway. Most training begins with self-paced coursework you complete from home, followed by scheduled hands-on training at a real training, lab, or employer site. You complete intake, lessons, practical competencies, assessments, and the listed credential requirements, with career-support services available throughout the pathway.`
+                  : `This is a ${durationAdjective} ${p.deliveryMode === 'online' ? 'online' : 'in-person'} training pathway. You apply, complete intake, follow the published training and assessment plan, earn the listed credentials when requirements are met, and receive career-support services.`}
             </p>
           </div>
 
@@ -636,7 +649,14 @@ export default function ProgramDetailPage({
             </div>
             {enrollmentTracks.selfPay.available && selfPayNumeric > 0 && (
               <div className="mt-6" id="payment-calculator">
-                <PaymentPlanCalculator programSlug={p.slug} />
+                <PaymentPlanCalculator
+                  programSlug={p.slug}
+                  initialPricing={{
+                    tuitionCents: Math.round(selfPayNumeric * 100),
+                    depositCents: bnplDepositStart ? Math.round(bnplDepositStart * 100) : undefined,
+                    programName: p.title,
+                  }}
+                />
               </div>
             )}
             <div className="mt-4 grid gap-3">
@@ -706,32 +726,37 @@ export default function ProgramDetailPage({
             </div>
             <div>
               <div className="text-2xl font-extrabold text-slate-900">
-                {registeredTerm?.displayedTerm ?? (instructionHours > 0 ? `${instructionHours.toLocaleString()} hrs` : hoursRange)}
+                {/* Dec 7, 2026: the RAPIDS term renders in its own section
+                    above; repeating it here printed the same fact twice. */}
+                {instructionHours > 0 ? `${instructionHours.toLocaleString()} hrs` : hoursRange}
               </div>
               <div className="text-xs text-slate-500 mt-0.5">
-                {registeredTerm
-                  ? 'Registered term shown in RAPIDS'
-                  : isApprenticeship
-                    ? 'Listed course hours; review workplace requirements separately'
-                    : 'Total training hours'}
+                {isApprenticeship
+                  ? 'Listed course hours; review workplace requirements separately'
+                  : 'Total training hours'}
               </div>
             </div>
-            <div>
-              <div className="text-2xl font-extrabold text-slate-900">
-                {`${p.credentials.length} credential${p.credentials.length !== 1 ? 's' : ''}`}
+            {p.credentials.length > 0 ? (
+              <div>
+                <div className="text-2xl font-extrabold text-slate-900">
+                  {`${p.credentials.length} credential${p.credentials.length !== 1 ? 's' : ''}`}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  {p.credentials[0]?.issuingBody ?? 'Industry recognized'}
+                </div>
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                {p.credentials[0]?.issuingBody ?? 'Industry recognized'}
+            ) : null}
+            {p.laborMarket?.growthRate &&
+            p.laborMarket.growthRate !== 'See O*NET data below' ? (
+              <div>
+                <div className="text-2xl font-extrabold text-slate-900">
+                  {p.laborMarket.growthRate}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Job growth ({p.laborMarket?.sourceYear ?? ''})
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-2xl font-extrabold text-slate-900">
-                {p.laborMarket?.growthRate ?? '—'}
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                Job growth ({p.laborMarket?.sourceYear ?? ''})
-              </div>
-            </div>
+            ) : null}
           </div>
           {(p.complianceAlignment?.length ?? 0) > 0 && (
             <div className="mt-6 pt-6 border-t border-slate-100 flex flex-wrap items-center gap-2 justify-center">
@@ -818,7 +843,11 @@ export default function ProgramDetailPage({
         </section>
       )}
 
-      {/* CURRICULUM */}
+      {/* CURRICULUM — Dec 7, 2026: a synthesized schema carries only the
+          fabricated single "Program Core" module; rendering it presented
+          placeholder copy as the curriculum. Hide the section for
+          synthesized pages until a real curriculum record exists. */}
+      {!synthesized && (
       <section id="curriculum" className="py-12">
         <div className="max-w-6xl mx-auto px-4">
           <h2 className="text-2xl font-extrabold text-slate-900 mb-2">What You&apos;ll Learn</h2>
@@ -853,6 +882,7 @@ export default function ProgramDetailPage({
           </div>
         </div>
       </section>
+      )}
 
       {/* WHAT'S INCLUDED */}
       {((p.partnerCourses && p.partnerCourses.length > 0) ||
@@ -1178,26 +1208,22 @@ export default function ProgramDetailPage({
             This pathway is aligned to active hiring demand. Placement follows intake profile
             matching, employer-ready credential completion, and supported introductions.
           </p>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className={`grid gap-6 ${employerPartners.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+            {employerPartners.length > 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">
                 Employer and Host Site Context
               </p>
               <ul className="space-y-2">
-                {employerPartners.length > 0 ? (
-                  employerPartners.map((partner) => (
+                {employerPartners.map((partner) => (
                     <li key={partner} className="flex items-start gap-2 text-sm text-slate-700">
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-red-500 flex-shrink-0" />
                       <span>{partner}</span>
                     </li>
-                  ))
-                ) : (
-                  <li className="text-sm text-slate-600">
-                    Employer partner list is being finalized for this pathway.
-                  </li>
-                )}
+                  ))}
               </ul>
             </div>
+            ) : null}
             <div className="rounded-xl border border-slate-200 bg-white p-5">
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">
                 Placement Pipeline

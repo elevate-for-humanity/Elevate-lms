@@ -1,6 +1,11 @@
 import { Metadata } from 'next';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/auth/require-role';
+import {
+  directoryEnrollmentState,
+  isDirectoryActiveEnrollment,
+} from '@/lib/admin/student-directory-enrollments';
+import { isTestOrAuditProfile } from '@/lib/admin/operational-profile-query';
 import { TrendingUp, Users, CheckCircle, AlertTriangle, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { AdminPageShell, AdminFilterBar } from '@/components/admin/AdminPageShell';
@@ -52,15 +57,33 @@ export default async function AdminEnrollmentsPage({
     .order('program_slug');
   const programOptions = [...new Set((programRows ?? []).map((row: any) => String(row.program_slug || '').trim()).filter(Boolean))];
 
-  let enrollmentsQuery = db
-    .from('program_enrollments')
-    .select('*, course:courses(id, title)')
-    .order('enrolled_at', { ascending: false });
-  if (programFilter) enrollmentsQuery = enrollmentsQuery.eq('program_slug', programFilter);
-  if (statusFilter) enrollmentsQuery = enrollmentsQuery.eq('enrollment_state', statusFilter);
-
-  const { data: rawEnrollments, error: enrollmentsError } = await enrollmentsQuery;
-  if (enrollmentsError) console.error('[Enrollments] query failed:', enrollmentsError.message);
+  // Dec 7, 2026: this fetch was unpaginated, so PostgREST silently capped
+  // the list (~1,000 rows) while the dashboard paginates the same table —
+  // the two pages counted different populations and contradicted each other.
+  // Paginate fully, then apply the dashboard's own predicates and QA
+  // exclusion so both surfaces agree by construction.
+  const rawEnrollmentRows: any[] = [];
+  {
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      let pageQuery = db
+        .from('program_enrollments')
+        .select('*, course:courses(id, title)')
+        .order('enrolled_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (programFilter) pageQuery = pageQuery.eq('program_slug', programFilter);
+      if (statusFilter) pageQuery = pageQuery.eq('enrollment_state', statusFilter);
+      const { data: pageRows, error: pageError } = await pageQuery;
+      if (pageError) {
+        console.error('[Enrollments] query failed:', pageError.message);
+        break;
+      }
+      rawEnrollmentRows.push(...(pageRows ?? []));
+      if (!pageRows || pageRows.length < pageSize) break;
+    }
+  }
+  const rawEnrollments = rawEnrollmentRows.filter((row: any) => !isTestOrAuditProfile(row));
 
   // Supporting data — degrade gracefully if unavailable
   const { data: users } = await db
@@ -91,14 +114,22 @@ export default async function AdminEnrollmentsPage({
     .order('name');
 
   const allEnrollments = enrollments;
+  // Stats use the dashboard's shared state predicates (directoryEnrollmentState
+  // / isDirectoryActiveEnrollment) over the same non-revoked, QA-excluded
+  // population the dashboard counts — previously this page counted
+  // status==='active' only on a capped, unfiltered fetch.
+  const countableEnrollments = allEnrollments.filter((e: any) => !e.revoked_at);
   const stats = {
-    total: allEnrollments.length,
-    active: allEnrollments.filter((e: any) => (e.enrollment_state ?? e.status) === 'active').length,
-    completed: allEnrollments.filter((e: any) => (e.enrollment_state ?? e.status) === 'completed')
-      .length,
-    atRisk: allEnrollments.filter((e: any) => e.at_risk).length,
-    pending: allEnrollments.filter((e: any) =>
-      ['applied', 'onboarding', 'orientation_complete', 'documents_complete'].includes(e.enrollment_state ?? e.status),
+    total: countableEnrollments.length,
+    active: countableEnrollments.filter((e: any) => isDirectoryActiveEnrollment(e)).length,
+    completed: countableEnrollments.filter(
+      (e: any) => directoryEnrollmentState(e) === 'completed',
+    ).length,
+    atRisk: countableEnrollments.filter((e: any) => e.at_risk).length,
+    pending: countableEnrollments.filter((e: any) =>
+      ['applied', 'onboarding', 'orientation_complete', 'documents_complete'].includes(
+        directoryEnrollmentState(e) ?? '',
+      ),
     ).length,
   };
 

@@ -130,7 +130,7 @@ test('production readback requires the installed learner paperwork guard and exa
  }
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);

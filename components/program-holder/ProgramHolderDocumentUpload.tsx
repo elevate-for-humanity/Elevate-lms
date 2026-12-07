@@ -17,9 +17,8 @@ const extraOptions = [
 ] as const;
 
 function uploadOptions(isHvac: boolean, insuranceRequired: boolean) {
-  const required = requiredProgramHolderDocuments(isHvac, {})
-    .filter((type) => insuranceRequired || type !== 'insurance')
-    .map((type) => [type, documentTypeLabel(type)] as const);
+  const required = requiredProgramHolderDocuments(isHvac, { insurance_required: insuranceRequired })
+    .map(({ type }) => [type, documentTypeLabel(type)] as const);
   const extras = [
     ...extraOptions,
     ...(isHvac ? ([['hvac_training_plan', 'HVAC syllabus and training plan']] as const) : []),

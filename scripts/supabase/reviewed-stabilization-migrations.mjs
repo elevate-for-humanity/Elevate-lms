@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
+import { holderMouReceiptMigration, holderMouReceiptSchemaQuery } from './holder-mou-receipt-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -32,6 +33,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisReviewedMigrations,
   { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'd4230f5684bd931954e1cfc5bda2e894c22232bda8a7023de3180381e4563f55' },
   ...storeReviewedMigrations,
+  holderMouReceiptMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -335,7 +337,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
-  const afterMergeFence = pending.filter(item=>!storeVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -456,6 +459,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
       [afterMergeFence,{before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
+      [holderMouPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -480,6 +484,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (crm?.enrollment_crm_projection_ready !== true) {
         throw Error('REVIEWED_MIGRATION_ENROLLMENT_CRM_READBACK_FAILED');
       }
+      const [holderMou] = await query(holderMouReceiptSchemaQuery);
+      if (holderMou?.holder_mou_receipts_protected !== true) throw Error('REVIEWED_MIGRATION_HOLDER_MOU_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');

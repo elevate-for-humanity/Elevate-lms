@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { RESERVED_PROOF_ID, reservedProofOffer, requestReservedProof } from '@/lib/ai/runtime/reserved-proof.mjs';
+import { getAppVersion } from '@/lib/version/getAppVersion';
+import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { PARIS_IDENTITY } from '@/lib/ai/paris-identity';
 import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.mjs';
 
@@ -8,6 +11,44 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const MONITOR_STALL_MS = 30 * 60 * 1000;
+
+function ownerProofRow(db:Awaited<ReturnType<typeof requireAdminClient>>, actorId:string) {
+  return db.from('paris_code_repairs').select('id,actor_id,fingerprint,status,attempt_count,attempt_history,error_code,ledger_revision,candidate,verification,source_job_id,release_sha')
+    .eq('id',RESERVED_PROOF_ID).eq('actor_id',actorId).eq('status','blocked').maybeSingle();
+}
+
+export async function POST(req:NextRequest) {
+  // This cookie-authenticated action can be issued only by this site's owner UI.
+  if (req.headers.get('origin') !== req.nextUrl.origin ||
+      req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return NextResponse.json({error:'Same-origin JSON request required.'},{status:403});
+  }
+  const auth = await apiRequireAdmin(req);
+  if (auth.error) return auth.error;
+  const limited = await applyRateLimit(req,'api');
+  if (limited) return limited;
+  const intent = await req.json().catch(()=>null);
+  if (intent?.action !== 'authorize-final-proof' || intent.repairId !== RESERVED_PROOF_ID ||
+      intent.attempt !== 3 || !Number.isSafeInteger(intent.revision) || intent.revision < 0) {
+    return NextResponse.json({error:'Exact proof and ledger revision required.'},{status:400});
+  }
+  try {
+    const db=await requireAdminClient();
+    const policy=await db.from('paris_autopilot_policy').select('actor_id,enabled').eq('id',true).maybeSingle();
+    if(policy.error) throw policy.error;
+    if(!policy.data?.enabled || policy.data.actor_id!==auth.id || !['admin','super_admin'].includes(auth.role??'')) {
+      return NextResponse.json({error:'The active repair owner must authorize this attempt.'},{status:403});
+    }
+    const row=await ownerProofRow(db,auth.id);
+    if(row.error) throw row.error;
+    if(!await requestReservedProof(db,row.data,auth.id,intent,getAppVersion())) {
+      return NextResponse.json({error:'Proof changed or is already authorized. Refresh supervision.'},{status:409});
+    }
+    return NextResponse.json({authorized:true},{status:202,headers:{'Cache-Control':'no-store'}});
+  } catch {
+    return NextResponse.json({error:'Proof authorization unavailable.'},{status:503});
+  }
+}
 
 /** Real durable observations, never synthetic registry heartbeats. */
 export async function GET(req: NextRequest) {
@@ -94,13 +135,23 @@ export async function GET(req: NextRequest) {
     (!lastTickAt || Date.now()-Date.parse(lastTickAt)>MONITOR_STALL_MS);
   const policy=repairPolicy.data?{enabled:repairPolicy.data.enabled,max_daily_repairs:repairPolicy.data.max_daily_repairs,
     authorized_at:repairPolicy.data.authorized_at,last_tick_at:lastTickAt}:repairPolicy.data;
+  let reservedProof = null;
+  let proofUnavailable = false;
+  if(!buildId && repairPolicy.data?.enabled && repairPolicy.data.actor_id===auth.id &&
+      ['admin','super_admin'].includes(auth.role??'')){
+    try {
+      const proof=await ownerProofRow(db,auth.id);
+      if(proof.error)proofUnavailable=true;
+      else reservedProof=reservedProofOffer(proof.data,auth.id,getAppVersion());
+    } catch { proofUnavailable=true; }
+  }
   return NextResponse.json({identity:PARIS_IDENTITY,observedAt:new Date().toISOString(),
     status:events.data.length ? 'observed' : 'no_observations',
     coverage:{inference:'shared aiChat gateway',commands:'shared governed command executor',
       workflows:'API handlers using withApiAudit',courses:'canonical course queue monitor'},
     events:events.data,courses:jobs.data,
     monitor_stalled:monitorStalled,
-    codeRepair:{available:!repairs.error&&!repairPolicy.error,policy,monitor_stalled:monitorStalled,summary:repairSummary,repairs:repairs.data??[]},
+    codeRepair:{available:!repairs.error&&!repairPolicy.error,policy,reservedProof,proofUnavailable,monitor_stalled:monitorStalled,summary:repairSummary,repairs:repairs.data??[]},
     limits:['Recent failures are historical observations, not proof a service is still failing.',
       'Uninstrumented endpoints and external services are not covered.',
       'Code repair uses independent tests, bounded dispatch and exact deployment verification; protected failures remain blocked.']},

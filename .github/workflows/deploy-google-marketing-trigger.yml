@@ -401,7 +401,7 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import { normalizeHomepageText, assertHomepageHostShopContract, assertBookkeepingVideoContract, assertBookkeepingNavigationContract } from './scripts/gcp/homepage-content.mjs';
+          import { normalizeHomepageText, assertHomepageHostShopContract, assertBookkeepingSpotlightContract, assertBookkeepingNavigationContract } from './scripts/gcp/homepage-content.mjs';
           import { assertApprenticeshipPaymentContract } from './scripts/gcp/apprenticeship-payment-contract.mjs';
           const root='https://www.elevateforhumanity.org';
           const required=['Esthetics Apprenticeship','Nail Technician Apprenticeship','HVAC Technician','CDL Training','Business & Entrepreneurship','Join as a Host Shop','Meet our Host Shops'];
@@ -425,10 +425,10 @@ jobs:
                 assertBookkeepingNavigationContract(html);
                 const spotlight=await fetch(root+'/programs/bookkeeping',{cache:'no-store',signal:AbortSignal.timeout(20000)});
                 if(spotlight.status!==200) throw new Error('Approved bookkeeping spotlight failed: HTTP '+spotlight.status);
-                assertBookkeepingVideoContract(await spotlight.text());
+                assertBookkeepingSpotlightContract(await spotlight.text());
                 for(const path of ['/programs/bookkeeping/apply','/programs/financial-literacy','/apply/student?program=bookkeeping','/enroll/bookkeeping']) {
                   const response=await fetch(root+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});
-                  if(response.status!==410) throw new Error('Withdrawn program entry remains: '+path+' HTTP '+response.status);
+                  if(path==='/programs/financial-literacy'){if(response.status!==410) throw new Error('Withdrawn program entry remains: '+path+' HTTP '+response.status);}else if(response.status===410) throw new Error('Reinstated bookkeeping entry is still withdrawn: '+path+' HTTP '+response.status);
                 }
                 const paths=['/programs/esthetician-apprenticeship','/programs/barber-apprenticeship','/barber-beauty-network','/jobs','/partners/host-shops'];
                 const results=await Promise.all(paths.map(async path => {

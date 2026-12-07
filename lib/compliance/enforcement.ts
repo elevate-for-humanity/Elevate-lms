@@ -24,6 +24,7 @@ export async function updateOnboardingProgress(
     agreements: 'agreements_completed',
     handbook: 'handbook_acknowledged',
     documents: 'documents_uploaded',
+    orientation: 'orientation_completed',
   };
 
   const column = columnMap[step];
@@ -56,20 +57,26 @@ export async function getOnboardingProgress(userId: string): Promise<Record<stri
   }
 
   try {
+    // One flag row per learner. This previously reduced (step, status)
+    // rows into a per-step map — but the row's single `step` column only
+    // ever names the last step touched and its `status` is the overall
+    // rollup, so no step could ever read 'completed' from it.
     const { data } = await supabase
       .from('onboarding_progress')
-      .select('step, status')
-      .eq('user_id', userId);
+      .select('profile_completed, agreements_completed, handbook_acknowledged, documents_uploaded, orientation_completed')
+      .eq('user_id', userId)
+      .maybeSingle();
 
     if (!data) return {};
 
-    return data.reduce(
-      (acc, row) => {
-        acc[row.step] = row.status;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
+    const flag = (value: boolean | null | undefined) => (value ? 'completed' : 'pending');
+    return {
+      profile: flag(data.profile_completed),
+      agreements: flag(data.agreements_completed),
+      handbook: flag(data.handbook_acknowledged),
+      documents: flag(data.documents_uploaded),
+      orientation: flag(data.orientation_completed),
+    };
   } catch (error) {
     logger.error('[Compliance] Failed to get onboarding progress:', error);
     return {};

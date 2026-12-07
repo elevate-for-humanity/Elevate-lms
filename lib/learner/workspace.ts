@@ -6,6 +6,11 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { getUserEnrollments, type NormalizedEnrollment } from '@/lib/enrollments/getUserEnrollments';
 import { getRequiredAgreementsForProgram, type RequiredAgreement } from '@/lib/legal/requiredAgreements';
 import { learnerDocumentApplies } from '@/lib/apprenticeship/document-checklist';
+import {
+  resolveHandbookStep,
+  resolveOrientationStep,
+  resolveProfileStep,
+} from '@/lib/onboarding/step-state';
 
 export type LearnerRequirement = {
   id: string;
@@ -55,9 +60,9 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   const primaryEnrollment = selectOnboardingEnrollment(enrollmentResult.enrollments);
   const trainingEnrollment = selectTrainingEnrollment(enrollmentResult.enrollments);
 
-  const [profileResult, progressResult, requirementResult, agreementResult, binderResult] = await Promise.all([
-    supabase.from('profiles').select('full_name,phone,onboarding_completed,orientation_completed').eq('id', userId).maybeSingle(),
-    supabase.from('onboarding_progress').select('completed_at,profile_completed,profile_completed_at,agreements_completed,agreements_completed_at,handbook_acknowledged,handbook_acknowledged_at,documents_uploaded,documents_uploaded_at,status,step').eq('user_id', userId).maybeSingle(),
+  const [profileResult, progressResult, requirementResult, agreementResult, binderResult, orientationResult, handbookAckResult] = await Promise.all([
+    supabase.from('profiles').select('full_name,phone,onboarding_completed,orientation_completed,orientation_completed_at,handbook_acknowledged_at').eq('id', userId).maybeSingle(),
+    supabase.from('onboarding_progress').select('completed_at,profile_completed,profile_completed_at,agreements_completed,agreements_completed_at,handbook_acknowledged,handbook_acknowledged_at,documents_uploaded,documents_uploaded_at,orientation_completed,orientation_completed_at,status,step').eq('user_id', userId).maybeSingle(),
     primaryEnrollment
       ? supabase
           .from('enrollment_requirements')
@@ -74,6 +79,25 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .select('id,status,enrollment_id')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    // Orientation evidence written by the program orientation video flow,
+    // which records ONLY orientation_completions (never the profile flag).
+    supabase
+      .from('orientation_completions')
+      .select('completed_at')
+      .eq('user_id', userId)
+      .order('completed_at', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    // Handbook evidence written by the marketing/compliance acknowledgment
+    // flow, which records handbook_acknowledgments instead of an agreement
+    // acceptance.
+    supabase
+      .from('handbook_acknowledgments')
+      .select('acknowledged_at')
+      .eq('user_id', userId)
+      .order('acknowledged_at', { ascending: true })
       .limit(1)
       .maybeSingle(),
   ]);
@@ -97,11 +121,29 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   const normalizedRole = role.trim().toLowerCase();
   const agreementRole = ['student', 'learner', 'apprentice', 'barber_apprentice', 'cosmetology_apprentice']
     .includes(normalizedRole) ? normalizedRole : 'student';
-  const agreements = getRequiredAgreementsForProgram(agreementRole, primaryEnrollment?.program_slug).map((agreement) => ({
-    ...agreement,
-    signed: signed.has(`${agreement.type}:${agreement.version}`),
-    acceptedAt: signed.get(`${agreement.type}:${agreement.version}`) ?? null,
-  }));
+  const handbookState = resolveHandbookStep({
+    acceptanceSigned: signed.has('handbook:1.0') || [...signed.keys()].some((key) => key.startsWith('handbook:')),
+    acceptanceAt: [...signed.entries()].find(([key]) => key.startsWith('handbook:'))?.[1] ?? null,
+    acknowledgmentAt: handbookAckResult.data?.acknowledged_at ?? null,
+    progress,
+    profileHandbookAcknowledgedAt: profileResult.data?.handbook_acknowledged_at ?? null,
+  });
+  const agreements = getRequiredAgreementsForProgram(agreementRole, primaryEnrollment?.program_slug).map((agreement) => {
+    const acceptanceSigned = signed.has(`${agreement.type}:${agreement.version}`);
+    const acceptanceAt = signed.get(`${agreement.type}:${agreement.version}`) ?? null;
+    // The handbook step is recorded by two surfaces into two legal stores
+    // (agreement acceptance in the LMS, handbook_acknowledgments in the
+    // marketing/compliance flow). Honor both so the checklist agrees with
+    // whichever surface the learner actually used.
+    if (agreement.type === 'handbook') {
+      return {
+        ...agreement,
+        signed: acceptanceSigned || handbookState.complete,
+        acceptedAt: acceptanceAt ?? handbookState.completedAt,
+      };
+    }
+    return { ...agreement, signed: acceptanceSigned, acceptedAt: acceptanceAt };
+  });
   // Funding authorization is an agency/admin record, never a learner upload.
   // Keep it out of learner onboarding so WIOA/ITA amounts and funding evidence
   // cannot be exposed or used as a learner-facing completion blocker. The
@@ -124,14 +166,28 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   const pendingRequirements = requirements.filter((row) => row.status === 'completed');
   const documentsUnavailable = !primaryEnrollment || Boolean(requirementResult.error);
   const documentsUnconfigured = configuredRequirements.length === 0;
-  const profileComplete = Boolean(progress?.profile_completed || (profileResult.data?.full_name && profileResult.data?.phone));
-  const orientationComplete = Boolean(profileResult.data?.orientation_completed || progress?.status === 'completed' || progress?.completed_at);
+  const profileState = resolveProfileStep({
+    progress,
+    fullName: profileResult.data?.full_name,
+    phone: profileResult.data?.phone,
+  });
+  const profileComplete = profileState.complete;
+  const orientationState = resolveOrientationStep({
+    profileOrientationCompleted: profileResult.data?.orientation_completed,
+    profileOrientationCompletedAt: profileResult.data?.orientation_completed_at,
+    progress,
+    orientationCompletionsAt: orientationResult.data?.completed_at ?? null,
+  });
+  // Legacy fallback: a progress row the old rollup marked fully completed
+  // had already verified orientation through the profile flag at that time.
+  const orientationComplete = orientationState.complete || progress?.status === 'completed';
+  const orientationCompletedAt = orientationState.completedAt ?? (orientationComplete ? progress?.completed_at ?? null : null);
 
   const onboardingSteps: LearnerOnboardingStep[] = [
     { id: 'profile', title: 'Complete your profile', description: 'Confirm your name and contact information.', href: '/lms/profile', status: profileComplete ? 'complete' : 'missing', completedAt: progress?.profile_completed_at ?? null, blocking: true },
     { id: 'documents', title: 'Submit required documents', description: documentsUnavailable ? 'Required documents could not be determined for this enrollment.' : documentsUnconfigured ? 'Program staff are setting up the document checklist.' : `${missingRequirements.length} requirement${missingRequirements.length === 1 ? '' : 's'} still need attention.`, href: '/lms/documents', status: documentsUnavailable || documentsUnconfigured ? 'blocked' : missingRequirements.length > 0 ? 'missing' : pendingRequirements.length > 0 ? 'pending_review' : 'complete', completedAt: progress?.documents_uploaded_at ?? null, blocking: true },
     ...agreements.map((agreement) => ({ id: `agreement:${agreement.type}`, title: agreement.title, description: agreement.description, href: agreement.type === 'handbook' ? '/lms/handbook' : '/lms/agreements', status: agreement.signed ? 'complete' as const : 'missing' as const, completedAt: agreement.acceptedAt, blocking: true })),
-    { id: 'orientation', title: 'Complete learner orientation', description: 'Review how training, support, progress, and credentials work.', href: '/lms/orientation', status: orientationComplete ? 'complete' : 'missing', completedAt: progress?.completed_at ?? null, blocking: true },
+    { id: 'orientation', title: 'Complete learner orientation', description: 'Review how training, support, progress, and credentials work.', href: '/lms/orientation', status: orientationComplete ? 'complete' : 'missing', completedAt: orientationCompletedAt, blocking: true },
     { id: 'course_assignment', title: 'Confirm course assignment', description: trainingEnrollment ? 'Your program or course assignment is recorded.' : 'A course or external-provider assignment has not been connected yet.', href: '/lms/courses', status: trainingEnrollment ? 'complete' : 'blocked', completedAt: null, blocking: true },
     {
       id: 'course_access',

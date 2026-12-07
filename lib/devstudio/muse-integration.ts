@@ -45,7 +45,7 @@ export const PARIS_GITHUB_APP = {
   repository: 'elevate-for-humanity/Elevate-lms',
   credential: 'GitHub App installation token, server memory only (lib/devstudio/github-app-token.ts)',
   usedBy: [
-    'lib/devstudio/paris-openhands-adapter.ts (OpenHands repair flow)',
+    'lib/devstudio/engineering-execution.ts (owned Paris repair flow; OpenHands execution removed)',
     'apps/admin/app/api/admin/dev-studio/git/route.ts (branch/commit via API)',
     'lib/devstudio/muse-loop.ts (Muse-style loop, no OpenHands)',
   ],

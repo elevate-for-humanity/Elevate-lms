@@ -4,7 +4,7 @@ import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
 import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
 import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
-import type { CreateTaskInput, TaskPlanStep } from './types';
+import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput, type TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
@@ -127,6 +127,12 @@ export async function createAiTask(
     toolName: input.toolName,
     toolInput: input.toolInput,
   });
+  // The retired OpenHands tool is not in the registry, so the planner can
+  // never resolve to it; fail closed anyway so no future registry change
+  // can resurrect a provider execution path from a pinned tool name.
+  if (plannedTool?.name === RETIRED_OPENHANDS_TOOL) {
+    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+  }
   const tool = plannedTool ? getAITool(plannedTool.name) : null;
   const riskTags = Array.from(
     new Set([...detectRiskTags(command), ...(tool?.approvalRequired ? [`tool:${tool.name}`] : [])]),
@@ -292,6 +298,13 @@ export async function runTaskExecution(
   const { data: task, error: lookupError } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
   if (lookupError) throw lookupError;
   if (!task) throw new Error('Task not found');
+
+  // Historical OpenHands rows are preserved for the record but can never
+  // execute again: the provider execution path is removed. Approval and
+  // recovery disposition those rows; execution fails closed.
+  if (task.tool_name === RETIRED_OPENHANDS_TOOL) {
+    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+  }
 
   if (task.status === 'awaiting_approval') {
     throw new Error('Task is awaiting approval');

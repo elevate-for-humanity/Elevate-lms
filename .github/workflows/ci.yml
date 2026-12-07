@@ -95,7 +95,7 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           node --test scripts/run-critical-cron.test.mjs
-          pnpm exec vitest run tests/unit/openhands-reconciliation-queue.test.ts tests/unit/openhands-exact-reconcile-contract.test.ts tests/unit/cron-scheduler-session.test.ts
+          pnpm exec vitest run tests/unit/openhands-reconciliation-queue.test.ts tests/unit/devstudio-inhouse-execution.test.ts tests/unit/cron-scheduler-session.test.ts
       - name: Verify isolated admissions recovery dispatch
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/cron/admissions-selected-dispatch.node.test.mjs

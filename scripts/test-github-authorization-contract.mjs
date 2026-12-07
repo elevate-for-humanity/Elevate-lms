@@ -23,7 +23,7 @@ test('protected Admin releases validate and pin the selected repair engine', asy
   assert.ok(guard);
   const binding = 'PARIS_GITHUB_APP_SOURCE=workflow,PARIS_REPAIR_ENGINE=$PARIS_REPAIR_ENGINE';
   assert.ok(workflow.indexOf(binding) > guard.index);
-  for (const [engine, expected] of [['internal', 0], ['openhands', 0], ['unrecognized', 1], ['openhands,OTHER=value', 1]]) {
+  for (const [engine, expected] of [['internal', 0], ['openhands', 1], ['unrecognized', 1], ['openhands,OTHER=value', 1]]) {
     const result = spawnSync('bash', ['-c', guard[0]], { env: { PARIS_REPAIR_ENGINE: engine } });
     assert.equal(result.status, expected);
   }

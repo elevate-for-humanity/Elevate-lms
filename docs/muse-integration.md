@@ -50,13 +50,15 @@ dependency. Admin-only, plus the `access_dev_tools` permission. It opens
 draft PRs and reports CI state; it never merges.
 
 Why a separate loop exists at all: Dev Studio's existing code-fix engine
-is OpenHands, and OpenHands has 0 completed tasks in this repo (29 tasks,
+was OpenHands, and OpenHands has 0 completed tasks in this repo (29 tasks,
 22 failed; key untested since 2026-09-15). The Muse loop is the working
 replacement, and the own engine (`docs/own-engine.md`) now drives it with
-the owned model. OpenHands is opt-in-only (`PARIS_REPAIR_ENGINE=openhands`)
-and is not required to be proven live. See
-`lib/devstudio/capability-registry.ts` — OpenHands is marked `unproven`
-with the own engine as its fallback.
+the owned model. OpenHands execution has since been removed entirely
+(Dec 2026): the provider client, dispatch runtime, and Paris adapter are
+deleted, and engineering execution goes through the shared in-house
+service, `lib/devstudio/engineering-execution.ts`. See
+`lib/devstudio/capability-registry.ts` — OpenHands is marked `removed`
+with the own engine as its replacement.
 
 ## What remains unproven
 

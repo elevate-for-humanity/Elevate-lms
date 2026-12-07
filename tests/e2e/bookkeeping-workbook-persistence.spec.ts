@@ -91,8 +91,11 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   }
   async function checkAssignedCourse(page: Page) {
     await expect(page).toHaveURL(courses, { timeout: 45_000 });
-    const assignedCourse = page.getByRole('link', { name: 'Continue', exact: true });
-    await expect(assignedCourse).toHaveAttribute('href', new URL(course).pathname);
+    const expectedPath = new URL(course).pathname;
+    const assignedCourse = page.getByRole('link', { name: 'Continue', exact: true })
+      .and(page.locator(`a[href="${expectedPath}"]`));
+    await expect(assignedCourse).toHaveCount(1);
+    await expect(assignedCourse).toHaveAttribute('href', expectedPath);
     await assignedCourse.click();
     await expect(page).toHaveURL(course);
     const me = await page.request.get(origin + '/api/auth/me');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { assertIsolatedDocumentTarget } from './helpers/apprentice-synthetic-documents';
 
 /**
  * Application Flow E2E Tests
@@ -34,10 +35,15 @@ test.describe('Application Flow', () => {
 
   test('should submit valid application', async ({ page }) => {
     await page.goto(standardIntake);
+    const runId = process.env.QA_PORTAL_E2E_RUN_ID;
+    const email = `e2e-${runId}-${crypto.randomUUID()}@qa.invalid`;
+    assertIsolatedDocumentTarget({
+      appUrl: page.url(), databaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, email, runId,
+    });
     await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Browser');
     await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('QA');
     await page.getByLabel('Date of Birth', { exact: true }).fill('1990-01-01');
-    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(`e2e-${crypto.randomUUID()}@qa.invalid`);
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email);
     await page.getByRole('textbox', { name: 'Phone', exact: true }).fill('317-555-1234');
     await page.getByRole('textbox', { name: 'Street Address', exact: true }).fill('100 QA Test Way');
     await page.getByRole('textbox', { name: 'City', exact: true }).fill('Indianapolis');
@@ -51,6 +57,21 @@ test.describe('Application Flow', () => {
     await page.getByLabel(/How do you plan to pay/).selectOption('not_sure');
     await next.click();
     await next.click();
+    await expect(page.getByRole('heading', { name: 'Identity verification' })).toBeVisible();
+    // An unassignable 000-area SSN and a one-pixel PNG exercise the isolated QA intake.
+    await page.getByLabel('Social Security Number', { exact: true }).fill('000-01-0001');
+    await page.getByLabel('Government-Issued ID Type *', { exact: true }).selectOption('drivers_license');
+    await page.getByLabel('Issuing State', { exact: true }).fill('IN');
+    await page.getByLabel('ID Expiration Date', { exact: true }).fill('2099-01-01');
+    const image = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTj2FAAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    for (const [label, name] of [['ID Front *', 'front'], ['ID Back *', 'back'], ['Current Selfie *', 'selfie']]) {
+      await page.getByLabel(label, { exact: true }).setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: image });
+    }
+    await next.click();
+    await expect(page.getByRole('heading', { name: 'Review and certify' })).toBeVisible();
     await page.getByRole('checkbox', { name: /I certify that the information provided is accurate/ }).check();
 
     const submission = page.waitForResponse((response) =>
@@ -59,6 +80,9 @@ test.describe('Application Flow', () => {
     );
     await page.getByRole('button', { name: 'Submit Intake Application' }).click();
     const receipt = await submission;
+    const documentIds: string[] = receipt.request().postDataJSON().identityDocumentIds;
+    expect(documentIds).toHaveLength(3);
+    expect(new Set(documentIds).size).toBe(3);
     const result = await receipt.json();
     expect(receipt.ok(), `Intake returned HTTP ${receipt.status()}: ${result.error || 'no error detail'}`).toBe(true);
     expect(result).toMatchObject({

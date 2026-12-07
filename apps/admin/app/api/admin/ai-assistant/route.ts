@@ -1,3 +1,4 @@
+import { loadStaleAdmissionsReminderRecipients, staleAdmissionsCountFilter } from '@/lib/admissions/stale-lead';
 import type { SupabaseClient } from '@supabase/supabase-js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -204,7 +205,7 @@ async function getLiveDataSnapshot(db: SupabaseClient): Promise<string> {
     db.from('document_signatures').select('id', { count: 'exact', head: true }).is('signed_at', null),
     db.from('mou_documents').select('id', { count: 'exact', head: true }),
     db.from('grants').select('id', { count: 'exact', head: true }).in('status', ['draft', 'in_progress', 'submitted']),
-    db.from('crm_leads').select('id', { count: 'exact', head: true }).or(`last_contact_at.lt.${cutoff7d},last_contact_at.is.null`).neq('status', 'closed'),
+    db.from('crm_leads').select('id', { count: 'exact', head: true }).or(staleAdmissionsCountFilter(cutoff7d)),
     db.from('workflows').select('id', { count: 'exact', head: true }).in('status', ['pending', 'in_progress']),
     db.from('curriculum_lessons').select('id', { count: 'exact', head: true }).eq('status', 'published'),
     db.from('program_enrollments').select('programs(name), status').eq('status', 'active').limit(200),
@@ -311,6 +312,7 @@ interface IntentResult {
   text: string;
   // Structured action payload extracted from the lookup — used to pre-populate
   // the ACTION block so Ellie has real IDs to work with, not placeholders.
+  serverReminderAudience?: true;
   actionHint?: {
     type: EllieActionType;
     label: string;
@@ -551,23 +553,25 @@ async function resolveIntent(message: string, db: SupabaseClient): Promise<Inten
   if (lower.includes('lead') || lower.includes('crm') || lower.includes('prospect') || lower.includes('pipeline')) {
     const { data } = await db
       .from('crm_leads')
-      .select('id, full_name, email, status, program_interest:program_slug, last_contact_at, created_at')
+      .select('id, profile_id, full_name, email, stage, status, program_interest:program_slug, last_contact_at, created_at')
       .order('created_at', { ascending: false })
       .limit(20);
     if (data?.length) {
-      const stale = data.filter((l: any) => !l.last_contact_at || new Date(l.last_contact_at) < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+      const cutoff = Date.now() - 7 * 86_400_000;
+      const recipientIds = await loadStaleAdmissionsReminderRecipients(db, cutoff);
       return {
+        serverReminderAudience: true,
         text: `CRM LEADS (${data.length}):\n${data.map((l: any) =>
           `• ${l.full_name} (${l.email}) — ${l.program_interest ?? 'unknown interest'} — status: ${l.status} — last contact: ${l.last_contact_at ? new Date(l.last_contact_at).toLocaleDateString() : 'never'}`
         ).join('\n')}`,
-        actionHint: stale.length ? {
+        actionHint: recipientIds.length ? {
           type: 'send_reminder' as EllieActionType,
-          label: `Follow Up ${stale.length} Stale Leads`,
+          label: `Follow Up ${recipientIds.length} Stale Leads`,
           params: {
-            userIds: stale.map((l: any) => l.id).filter(Boolean),
+            userIds: recipientIds,
             message: 'Following up on your interest in our programs.',
           },
-          targetCount: stale.length,
+          targetCount: recipientIds.length,
         } : undefined,
       };
     }
@@ -750,11 +754,12 @@ export async function POST(request: NextRequest) {
     ? `${dataSnapshot}\n\nADDITIONAL LOOKUP DATA:\n${intentData}`
     : dataSnapshot;
 
-  // If the intent resolver found a natural action hint (e.g. "show at-risk" → send_reminder),
-  // inject it into the context so Ellie knows the real IDs and can include them in her ACTION block.
-  const actionHintBlock = intentResult.actionHint
-    ? `\n\nSUGGESTED ACTION (use these real IDs in your ACTION block if the user asks to act):\n${JSON.stringify(intentResult.actionHint, null, 2)}`
-    : '';
+  const hint = intentResult.actionHint;
+  const actionHintBlock = intentResult.serverReminderAudience
+    ? hint
+      ? `\n\nThere are ${hint.targetCount} eligible overdue admissions reminders. If the user asks to remind this group, finish with ACTION:{"type":"send_reminder","audience":"overdue_admissions"}. Include an optional params.message with the reminder wording requested by the user. The server will supply the recipients. Omit recipient IDs.`
+      : '\n\nNo eligible overdue admissions reminder recipients.'
+    : hint ? `\n\nSUGGESTED ACTION (use these IDs when asked to act):\n${JSON.stringify(hint)}` : '';
 
   const systemPrompt = `${SYSTEM_PROMPT}\n\n${contextBlock}${actionHintBlock}`;
   const recentHistory = history.slice(-20);
@@ -810,13 +815,25 @@ export async function POST(request: NextRequest) {
   const actionMatch = reply.match(/ACTION:(\{.*?\})\s*$/s);
   if (actionMatch) {
     try {
-      const parsed = JSON.parse(actionMatch[1]) as {
+      let parsed = JSON.parse(actionMatch[1]) as {
+        audience?: string;
         type: EllieActionType;
         label: string;
         params?: Record<string, unknown>;
         targetCount?: number;
       };
       cleanReply = reply.slice(0, actionMatch.index).trimEnd();
+
+      if (parsed.type === 'send_reminder' && (intentResult.serverReminderAudience || parsed.audience === 'overdue_admissions')) {
+        if (!intentResult.serverReminderAudience || hint?.type !== 'send_reminder' || parsed.audience !== 'overdue_admissions') {
+          throw new Error('Unresolved admissions reminder audience');
+        }
+        const message = parsed.params?.message;
+        if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000)) {
+          throw new Error('Invalid admissions reminder message');
+        }
+        parsed = typeof message === 'string' ? { ...hint, params: { ...hint.params, message: message.trim() } } : hint;
+      }
 
       // Stage the action — never execute directly
       const { data: staged } = await db

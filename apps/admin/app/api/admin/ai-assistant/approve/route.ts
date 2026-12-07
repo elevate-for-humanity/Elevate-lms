@@ -50,29 +50,18 @@ export async function POST(request: NextRequest) {
   }
 
   const age = Date.now() - new Date(pending.created_at as string).getTime();
-  if (age > 30 * 60 * 1000) {
-    await db
-      .from('ellie_pending_actions')
-      .update({ status: 'rejected', resolved_at: new Date().toISOString(), result: { reason: 'expired' } })
-      .eq('id', actionId);
-    return NextResponse.json({ error: 'Action expired (>30 min). Ask Ellie again.' }, { status: 410 });
-  }
-
+  const expired = age > 30 * 60 * 1000;
+  const status = expired || decision === 'reject' ? 'rejected' : 'approved';
+  const { data: claimed, error: claimError } = await db.from('ellie_pending_actions')
+    .update({ status, resolved_at: new Date().toISOString(), ...(expired ? { result: { reason: 'expired' } } : {}) })
+    .eq('id', actionId).eq('requested_by', auth.id).eq('status', 'pending').select('id').maybeSingle();
+  if (claimError) return NextResponse.json({ error: 'The pending action could not be claimed.' }, { status: 503 });
+  if (!claimed) return NextResponse.json({ error: 'Another request already resolved this action.' }, { status: 409 });
+  if (expired) return NextResponse.json({ error: 'Action expired (>30 min). Ask Ellie again.' }, { status: 410 });
   if (decision === 'reject') {
-    await db
-      .from('ellie_pending_actions')
-      .update({ status: 'rejected', resolved_at: new Date().toISOString() })
-      .eq('id', actionId);
-
     await writeAuditLog(db, auth.id, pending.action_type as string, pending.params as Record<string, unknown>, { cancelled: true }, 'rejected');
-
     return NextResponse.json({ ok: true, status: 'rejected' });
   }
-
-  await db
-    .from('ellie_pending_actions')
-    .update({ status: 'approved', resolved_at: new Date().toISOString() })
-    .eq('id', actionId);
 
   let result;
   try {
@@ -98,14 +87,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 
+  const outcome = result.success ? 'executed' : 'failed';
   await db
     .from('ellie_pending_actions')
-    .update({ status: 'executed', result })
+    .update({ status: outcome, result })
     .eq('id', actionId);
 
   await writeAuditLog(db, auth.id, pending.action_type as string, pending.params as Record<string, unknown>, result, result.success ? 'executed' : 'failed');
 
-  return NextResponse.json({ ok: true, status: 'executed', result });
+  return NextResponse.json({ ok: result.success, status: outcome, result });
 }
 
 async function writeAuditLog(

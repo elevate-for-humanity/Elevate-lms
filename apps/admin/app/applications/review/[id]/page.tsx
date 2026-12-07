@@ -1,3 +1,6 @@
+import { requireRole } from '@/lib/auth/require-role';
+import { hasAnyRole } from '@/lib/rbac/role-matrix';
+import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -72,6 +75,7 @@ export default async function ReviewApplicationPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const auth = await requireRole(['admin', 'staff', 'org_admin', 'instructor']);
   const { id } = await params;
   const isUuid = UUID_RE.test(id);
   const isLegacyIntakeId = id.startsWith('intake-');
@@ -102,6 +106,20 @@ export default async function ReviewApplicationPage({
   }
 
   if (!application) notFound();
+
+  // The admissions pipeline links to an application by FK. Commercial leads and
+  // email matches cannot establish this enrollment relationship.
+  let crmLead: { stage: string; status: string; enrollment_id: string | null } | null = null;
+  let crmReadFailed = false;
+  if (isUuid && hasAnyRole(auth.effectiveRoles, ['admin', 'staff'])) {
+    const crmDb = await getAuthorizedAdminDataClient(auth);
+    const { data, error } = await crmDb.from('crm_leads')
+      .select('stage,status,enrollment_id')
+      .eq('application_id', application.id)
+      .maybeSingle();
+    crmLead = data;
+    crmReadFailed = Boolean(error);
+  }
 
   const status = application.revoked_at ? 'revoked' : application.status || 'pending';
   const resolvedProgram = await resolveProgram(
@@ -178,6 +196,24 @@ export default async function ReviewApplicationPage({
                   })}
                 </div>
               </section>
+
+              {(crmLead || crmReadFailed) && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h2 className="text-lg font-black text-slate-950">Admissions CRM</h2>
+                  {crmReadFailed ? (
+                    <p className="mt-2 text-sm text-slate-700">The linked admissions CRM record is unavailable.</p>
+                  ) : crmLead && (
+                    <div className="mt-2 space-y-2 text-sm text-slate-700">
+                      <p>Stage: {crmLead.stage} · Status: {crmLead.status}</p>
+                      {crmLead.enrollment_id && (
+                        <Link href={`/enrollments/${crmLead.enrollment_id}`} className="font-semibold text-brand-blue-700">
+                          View linked enrollment
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {(application.support_notes || application.review_notes) && (
                 <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">

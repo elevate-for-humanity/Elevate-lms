@@ -192,6 +192,29 @@ test('a migration-mentioning source part that names its file stays a source part
   assert.deepEqual(parts[0].paths, ['lib/db/migrate.ts']);
 });
 
+test('a migration uses the first named target before later supporting code', () => {
+  const [migration] = extractGoalParts('FIX (bounded):\n' +
+    '1. New migration: revise claim_video_jobs to support `runClaimedVideoJob` inspection');
+  assert.deepEqual(migration.primarySymbols, ['claim_video_jobs']);
+  const path = 'supabase/migrations/20261206120000_claim_video_jobs.sql';
+  assert.equal(goalPartAddressedByWrite(migration, {type: 'create', path,
+    text: 'alter function public.claim_video_jobs() stable;'}), true);
+  assert.equal(goalPartAddressedByWrite(migration, {type: 'create', path,
+    text: 'select runClaimedVideoJob();'}), false);
+});
+
+test('a pathless request to test a migration is fulfilled by a regression test', () => {
+  for (const wording of ['Regression test for the migration path', 'Add a regression test for the migration path',
+    'Write tests for the new migration']) {
+    const parts = extractGoalParts('FIX (bounded):\n' +
+      '1. New migration: revise claim_video_jobs.\n' +
+      '2. ' + wording + ' that backs claim_video_jobs');
+    assert.deepEqual(parts.map(part => part.kind), ['migration', 'test']);
+    assert.equal(goalPartAddressedByWrite(parts[1], {type: 'create',
+      path: 'tests/worker/claim-video-jobs.test.mjs', text: 'claim_video_jobs'}, parts), true);
+  }
+});
+
 test('a migration part whose subject follows the colon is not addressed by an unrelated migration (planner-target gap R2-G2)', () => {
   // Before the fix the subject came only from the text before the colon,
   // so this part had no subject symbol and ANY migration create — even a

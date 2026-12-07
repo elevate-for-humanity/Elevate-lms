@@ -19,6 +19,8 @@ type IdentityFields = {
   idExpiration: string;
 };
 
+export type IdentityPrefillFields = Partial<Omit<IdentityFields, 'ssn'>>;
+
 const EMPTY_FIELDS: IdentityFields = {
   firstName: '',
   middleName: '',
@@ -38,9 +40,25 @@ const EMPTY_FIELDS: IdentityFields = {
 const FILE_ACCEPT = 'image/jpeg,image/png,image/webp';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-export function SecureIdentityVerificationForm({ providerVerified = false }: { providerVerified?: boolean }) {
+export function SecureIdentityVerificationForm({
+  providerVerified = false,
+  initialFields,
+}: {
+  providerVerified?: boolean;
+  /**
+   * Defense-in-depth prefill (Dec 7 2026): values the application already
+   * collected (profile/application/document metadata) so a student whose
+   * packet is incomplete is never re-asked from a blank form. The SSN is
+   * never prefilled.
+   */
+  initialFields?: IdentityPrefillFields;
+}) {
   const router = useRouter();
-  const [fields, setFields] = useState<IdentityFields>(EMPTY_FIELDS);
+  const [fields, setFields] = useState<IdentityFields>({
+    ...EMPTY_FIELDS,
+    ...(initialFields ?? {}),
+    ssn: '',
+  });
   const [idFront, setIdFront] = useState<File | null>(null);
   const [idBack, setIdBack] = useState<File | null>(null);
   const [selfie, setSelfie] = useState<File | null>(null);

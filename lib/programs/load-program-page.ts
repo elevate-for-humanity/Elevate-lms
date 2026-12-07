@@ -11,6 +11,7 @@ import { createPublicClient } from '@/lib/supabase/public';
 import { buildProgramSchemaFromDb, type DbProgramRow } from '@/lib/programs/build-program-schema';
 import type { ProgramSchema } from '@/lib/programs/program-schema';
 import { getProgramHeroImage, getProgramImageAlt } from '@/lib/images/programImages';
+import { isWithdrawnProgram } from './withdrawn-programs.mjs';
 
 export type LoadedProgramPage = {
   program: ProgramSchema;
@@ -79,7 +80,9 @@ export async function loadProgramForPage(rawSlug: string): Promise<LoadedProgram
   // fallback record.
   if (lookup.status === 'not_found') return null;
   if (lookup.status === 'unavailable') {
-    if (staticProgram?.slug !== slug) return null;
+    // A static teaching record does not authorize reopening a withdrawn offering.
+    // The separate approved bookkeeping video page does not use this loader.
+    if (isWithdrawnProgram(slug) || staticProgram?.slug !== slug) return null;
     return {
       program: withCanonicalProgramMedia(staticProgram, slug),
       synthesized: false,

@@ -8,7 +8,7 @@ export const PROGRAMS: ProgramEntry[] = [
   { slug: 'administrative-assistant', name: 'Administrative Assistant', category: 'business', formType: 'apply', active: true },
   { slug: 'automotive-technician', name: 'Automotive Technician', category: 'trades', formType: 'apply', active: true },
   { slug: 'barber-apprenticeship', name: 'Barber Apprenticeship', category: 'beauty', formType: 'apply', active: true },
-  { slug: 'bookkeeping', name: 'Bookkeeping', category: 'business', formType: 'apply', active: true },
+  { slug: 'bookkeeping', name: 'Financial Literacy/Bookkeeping', category: 'business', formType: 'apply', active: true },
   { slug: 'building-maintenance-wrg', name: 'Building Maintenance Technician', category: 'trades', formType: 'apply', active: true },
   { slug: 'business-administration', name: 'Business Administration', category: 'business', formType: 'apply', active: true },
   { slug: 'business-startup', name: 'Business Start-Up', category: 'business', formType: 'apply', active: true },

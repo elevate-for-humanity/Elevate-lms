@@ -10,6 +10,7 @@ import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-paymen
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getProgramEnrollmentState } from '@/lib/programs/program-state';
+import { isWithdrawnProgram } from '@/lib/programs/withdrawn-programs.mjs';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getRedisClient } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
@@ -235,6 +236,14 @@ async function _POST(req: Request) {
 
     // Program is required but can come from different field names
     const program = resolveCanonicalSlug(String(body.program || body.programSlug || ''));
+    if (isWithdrawnProgram(program) || isWithdrawnProgram(body.program)) {
+      const headers = new Headers(corsHeadersForOrigin(origin, allowedOrigins));
+      headers.set('Cache-Control', 'no-store');
+      return NextResponse.json(
+        { error: 'This program is not currently accepting applications.' },
+        { status: 410, headers },
+      );
+    }
     if (isEmtInquiryOnly(program) || isEmtInquiryOnly(body.program)) {
       return NextResponse.json(
         { error: EMT_INQUIRY_MESSAGE, inquiryUrl: EMT_INQUIRY_HREF },
@@ -294,6 +303,29 @@ async function _POST(req: Request) {
     if (!catalogResult.data)
       return NextResponse.json({ error: 'Program not found.' },
         { status: 404, headers: corsHeadersForOrigin(origin, allowedOrigins) });
+
+    // Reject closed or waitlisted intake before inspecting any payment evidence.
+    const enrollmentState = await getProgramEnrollmentState(supabase, program);
+    if (enrollmentState === 'waitlist') {
+      return NextResponse.json(
+        {
+          error:
+            'This program is currently waitlisted. Join the waitlist to be notified when the next cohort opens.',
+          waitlisted: true,
+          waitlistUrl: `/programs/${program}`,
+        },
+        { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
+      );
+    }
+    if (enrollmentState === 'closed') {
+      const headers = new Headers(corsHeadersForOrigin(origin, allowedOrigins));
+      headers.set('Cache-Control', 'no-store');
+      return NextResponse.json(
+        { error: 'This program is not currently accepting applications.' },
+        { status: 410, headers },
+      );
+    }
+
     const requiresSelfPayPayment = requiresSelfPayProgramPayment(catalogResult.data, body.fundingType);
     const requestedFunding = String(body.fundingType || '').trim().toLowerCase();
     const usesWorkOne = ['wioa', 'wrg', 'workone'].includes(requestedFunding);
@@ -325,26 +357,6 @@ async function _POST(req: Request) {
         return NextResponse.json({ error: 'Payment could not be verified for this applicant and program.' },
           { status: 402, headers: corsHeadersForOrigin(origin, allowedOrigins) });
       verifiedPaidInvoice = paidResult.data;
-    }
-
-    // Program state gate - reject submissions for waitlisted or closed programs
-    const enrollmentState = await getProgramEnrollmentState(supabase, program);
-    if (enrollmentState === 'waitlist') {
-      return NextResponse.json(
-        {
-          error:
-            'This program is currently waitlisted. Join the waitlist to be notified when the next cohort opens.',
-          waitlisted: true,
-          waitlistUrl: `/programs/${program}`,
-        },
-        { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
-      );
-    }
-    if (enrollmentState === 'closed') {
-      return NextResponse.json(
-        { error: 'This program is not currently accepting applications.' },
-        { status: 410, headers: corsHeadersForOrigin(origin, allowedOrigins) },
-      );
     }
 
     const fullEnrollment = body.applicationIntent === 'enrollment';

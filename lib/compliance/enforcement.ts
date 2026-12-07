@@ -157,12 +157,23 @@ export async function recordAgreementAcceptance(
         organizationId: params.organizationId,
       }),
     });
-    const result = await res.json();
-    if (!res.ok || !result.success) throw new Error(result.error || 'Failed');
+    const result = await res.json().catch(() => null);
+    if (!res.ok || !result?.success) {
+      // Surface the server's specific reason (validation, email mismatch,
+      // database error). Swallowing it into a generic message made every
+      // recording failure undiagnosable — including a missing API route,
+      // which presented to every student as "Failed to record agreement".
+      const serverError =
+        (result && typeof result.error === 'string' && result.error) ||
+        `Agreement recording failed (HTTP ${res.status})`;
+      logger.error('[Compliance] Failed to record agreement acceptance:', serverError);
+      return { success: false, error: serverError };
+    }
     return { success: true, acceptanceId: result.acceptanceId };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     logger.error('[Compliance] Failed to record agreement acceptance:', error);
-    return { success: false, error: 'Failed to record agreement' };
+    return { success: false, error: `Failed to record agreement: ${message}` };
   }
 }
 
@@ -192,11 +203,18 @@ export async function recordHandbookAcknowledgment({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'handbook_acknowledgment', handbookVersion }),
     });
-    const result = await res.json();
-    if (!res.ok || !result.success) throw new Error(result.error || 'Failed');
+    const result = await res.json().catch(() => null);
+    if (!res.ok || !result?.success) {
+      const serverError =
+        (result && typeof result.error === 'string' && result.error) ||
+        `Handbook acknowledgment failed (HTTP ${res.status})`;
+      logger.error('[Compliance] Failed to record handbook acknowledgment:', serverError);
+      return { success: false, error: serverError };
+    }
     return { success: true };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     logger.error('[Compliance] Failed to record handbook acknowledgment:', error);
-    return { success: false, error: 'Failed to record acknowledgment' };
+    return { success: false, error: `Failed to record acknowledgment: ${message}` };
   }
 }

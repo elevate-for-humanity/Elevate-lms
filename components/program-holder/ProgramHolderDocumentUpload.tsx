@@ -2,8 +2,7 @@
 import { GuidedInvoiceFields } from './GuidedInvoiceFields';
 import { FormEvent, useEffect, useState } from 'react';
 
-import { BUSINESS_REGISTRATION_GUIDANCE } from '@/lib/program-holder/document-requirements';
-import { requiredProgramHolderDocuments } from '@/lib/program-holder/onboarding-readiness';
+import { BUSINESS_REGISTRATION_GUIDANCE, requiredProgramHolderDocuments } from '@/lib/program-holder/document-requirements';
 import { documentTypeLabel } from '@/lib/program-holder/status-labels';
 
 // The upload dropdown is derived from the canonical requirement list so

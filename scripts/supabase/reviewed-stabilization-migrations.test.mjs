@@ -109,7 +109,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,5);
  assert.deepEqual(s.applyBatches.at(-2),['20261206010000']);
-  assert.deepEqual(s.applyBatches.at(-1),['20261206054804','20261206054805','20261206054849','20261206055151']);
+  assert.deepEqual(s.applyBatches.at(-1),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));

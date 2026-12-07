@@ -7,6 +7,7 @@ import { writeAdminAuditEvent } from '@/lib/audit';
 import { sendInternalEmail } from '@/lib/email/send-internal';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
 
 // ── Auth guard ────────────────────────────────────────────────────────────────
 async function requireAdminAction() {
@@ -127,6 +128,15 @@ export async function createEnrollment(data: {
     target_type: 'enrollment',
     target_id: enrollment.id,
     metadata: { user_id: data.user_id, course_id: data.course_id },
+  });
+  // Link the student's application for this program to the new enrollment.
+  // Agreement recording and other downstream flows resolve the application
+  // through applications.enrollment_id and fail when it is left NULL.
+  // Best-effort: the resolver reports instead of throwing.
+  await ensureApplicationEnrollmentLink(db, {
+    userId: data.user_id,
+    enrollmentId: enrollment.id,
+    programId,
   });
   return enrollment;
 }

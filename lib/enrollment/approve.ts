@@ -384,6 +384,30 @@ export async function approveApplication(
     }
   }
 
+  if (!enrollmentId && userId && resolvedProgramId) {
+    // The enrollment may already exist from a path that never linked it
+    // back to this application (admin create-enrollment, the enforced or
+    // direct enrollment endpoints, manual repair). Resolve it so the
+    // approval update below writes applications.enrollment_id whenever an
+    // enrollment exists: downstream agreement recording resolves the
+    // application through this link and hard-fails when it is NULL.
+    const { data: existingEnrollment } = await db
+      .from('program_enrollments')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('program_id', resolvedProgramId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existingEnrollment?.id) enrollmentId = existingEnrollment.id;
+  }
+  if (!enrollmentId && assignedRole === 'student') {
+    logger.warn('[approve] no enrollment resolved for application; enrollment link left unset', {
+      applicationId,
+      userId,
+    });
+  }
+
   const { error: approvalUpdateError } = await db
     .from('applications')
     .update({

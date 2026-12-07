@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 // Branch refreshed to pick up main (a11d77d8): CI Preflight test fixes for the worker-start dispatcher/resume changes.
 // Branch refreshed to pick up main (e8b0e402): fresh CI after E2E shard 3/4 environment failure on the 71e31a22 base.
 import Link from 'next/link';
+import indianaCounties from '@/lib/payroll/indiana-counties-2026.json';
 import Image from 'next/image';
 import { HOST_SHOP_REGIONS } from '@/lib/marketing/host-shop-regions';
 import { getHostShopNetwork } from '@/lib/programs/host-shop-network';
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
   title: 'Indiana Apprenticeships and Host Shop Directory',
   description,
   alternates: { canonical },
+  openGraph: { title: "Indiana Apprenticeships and Host Shop Directory", description, url: canonical },
 };
 
 const positions: Record<string, string> = {
@@ -67,10 +69,7 @@ export default async function IndianaApprenticeships({
   const shops = (await getHostShopNetwork())
     .filter((shop) => /^(IN|Indiana)$/i.test(shop.state))
     .map((shop) => ({ ...shop, county: publicHostCounty(shop.city) }));
-  const counties = [...new Set([
-    ...HOST_SHOP_REGIONS.flatMap((area) => area.counties),
-    ...Object.values(publicHostCounties),
-  ])].sort();
+  const counties = Object.values(indianaCounties).map(({ name }) => name).sort();
   const county = counties.find((entry) => entry === params.county) ?? '';
   const requestedRegion = region?.slug ?? '';
   const filterKey = new URLSearchParams({ q: search, county, region: requestedRegion, occupation, availability }).toString();
@@ -117,6 +116,13 @@ export default async function IndianaApprenticeships({
           <h1 className="max-w-3xl text-4xl font-black tracking-tight sm:text-6xl">Find an apprenticeship Host Shop in Indiana</h1>
           <p className="mt-5 max-w-2xl text-lg text-slate-200">{description}</p>
           <p className="mt-3 max-w-2xl text-slate-300">An approved shop may be able to host apprentices. Ask Elevate to confirm openings, supervision, and program eligibility.</p>
+          <div className="mt-6 space-y-3">
+            <p>Own a licensed Indiana barbershop? Shops in any Indiana county can apply to host barber apprentices.</p>
+            <div className="flex flex-wrap gap-4 font-bold">
+              <Link href="/partners/host-shop/apply?program=barber" className="underline">Apply to host barber apprentices</Link>
+              <Link href="/programs/barber-apprenticeship" className="underline">Explore barber apprenticeship</Link>
+            </div>
+          </div>
           <div className="relative mt-8 aspect-[16/7] max-w-3xl overflow-hidden rounded-2xl">
             <Image
               src="/images/pages/partner-page-6.jpg"

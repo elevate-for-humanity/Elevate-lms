@@ -1,0 +1,7 @@
+# Legacy 83 About hero image — review selection only
+
+**Publication status: NOT CLEARED.** The AI-generated owner-and-successor illustration was selected for the isolated Legacy 83 standalone review site on November 20, 2026. That selection is not a grant of customer-site publication rights. The source provenance records no generator/photographer or license. The generator/version, governing terms and customer publication permission must be documented before importing the image into any Elevate customer-facing build. Do not publish, copy into a public directory, save into the customer draft, or change the existing publication freeze on the basis of this note.
+
+[Review selection](https://github.com/elevate-for-humanity/legacy83-unified-platform/pull/8) · [Source provenance](https://github.com/elevate-for-humanity/legacy83-unified-platform/blob/7808752ce5aa7b2c507a0a9baddef99a3cb60235/public/images/legacy83/PROVENANCE.md)
+
+The source asset remains in its separate repository at [the original Git object](https://github.com/elevate-for-humanity/legacy83-unified-platform/blob/7808752ce5aa7b2c507a0a9baddef99a3cb60235/public/images/legacy83/review-leadership-to-legacy.webp), blob `b8a769b6fae08e5de15c0cf437a31024386b3803` (149,060 bytes; 1,402 × 1,122). The selected alt text is “A business owner and her successor review a transition plan together”. If rights and separate editor/publication approval are obtained, restrict use to the Legacy 83 About hero and verify the exact source blob. No duplicate public asset is staged in Elevate pending that clearance.

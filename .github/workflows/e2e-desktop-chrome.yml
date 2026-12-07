@@ -110,6 +110,15 @@ jobs:
       - name: Provision disposable Apprentice and Host Shop QA identities
         id: provision_apprenticeship
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
+      - name: Seal credential-free isolated QA teardown receipt
+        run: node scripts/qa/interrupted-shard-receipt.mjs
+      - name: Save sealed QA teardown receipt before browser execution
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}
+          path: ${{ runner.temp }}/qa-cleanup-receipt.bin
+          retention-days: 3
+          if-no-files-found: error
       - name: Verify provisioned role credentials and isolated QA schema before full browser suite
         run: node scripts/qa/verify-e2e-service-config.mjs
       - name: Ensure canonical enrollment catalog exists in isolated QA
@@ -189,6 +198,8 @@ jobs:
           # which includes the spec file name.
           # Stop broad execution before the job timeout so failed or stalled tests
           # cannot consume the time reserved for reports and exact-run teardown.
+          manifest="$RUNNER_TEMP/desktop-browser-cases-${{ matrix.shard }}.txt"
+          node scripts/qa/balance-desktop-browser-shard.mjs "${{ matrix.shard }}" "$manifest"
           remaining=$(( QA_DESKTOP_BODY_DEADLINE - $(date +%s) ))
           if (( remaining <= 0 )); then
             echo "::error::Browser setup consumed the shard execution budget"
@@ -196,7 +207,7 @@ jobs:
           fi
           status=0
           timeout --signal=INT --kill-after=45s "${remaining}s" \
-            pnpm test:e2e --shard=${{ matrix.shard }}/4 --reporter=line,html,json --grep-invert registered-apprenticeship-authenticated "${args[@]}" || status=$?
+            pnpm test:e2e --test-list "$manifest" --reporter=line,html,json --grep-invert registered-apprenticeship-authenticated "${args[@]}" || status=$?
           if (( status == 124 || status == 137 )); then
             echo "::error::Browser shard exceeded its execution budget; results are incomplete"
           fi
@@ -323,6 +334,15 @@ jobs:
       - name: Provision disposable Apprentice and Host Shop QA identities
         id: provision_apprenticeship
         run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
+      - name: Seal credential-free isolated QA teardown receipt
+        run: node scripts/qa/interrupted-shard-receipt.mjs
+      - name: Save sealed QA teardown receipt before browser execution
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}
+          path: ${{ runner.temp }}/qa-cleanup-receipt.bin
+          retention-days: 3
+          if-no-files-found: error
       - name: Verify preinstalled Playwright browsers
         run: node scripts/verify-playwright-runtime.mjs chromium
       - name: Require dedicated authenticated role credentials

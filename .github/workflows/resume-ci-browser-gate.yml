@@ -5,11 +5,6 @@ on:
     workflows: [CI, E2E desktop-chrome]
     types: [completed]
 
-concurrency:
-  # Serialize reconciliation of the same head without displacing other PRs.
-  group: browser-ci-receipt-${{ github.repository }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.head_sha }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
   pull-requests: read
@@ -17,7 +12,16 @@ permissions:
 
 jobs:
   resume:
-    if: github.event.workflow_run.event == 'pull_request'
+    # A receipt can first become actionable on either of these two completions.
+    # Other conclusions cannot supply new passing evidence for this PR.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'failure') ||
+      (github.event.workflow_run.name == 'E2E desktop-chrome' && github.event.workflow_run.conclusion == 'success'))
+    concurrency:
+      group: browser-ci-receipt-${{ github.repository }}-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

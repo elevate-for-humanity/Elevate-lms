@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node ../../scripts/prepare-lms-dev-flight.mjs && next dev",
     "prebuild": "node ../../scripts/check-build-memory-policy.mjs && node ../../scripts/sync-pwa-public.mjs lms",
     "build": "node ../../scripts/run-bounded-build.mjs -- node ../../scripts/build-next-app.mjs",
     "prestart": "node ../../scripts/sync-pwa-public.mjs lms",

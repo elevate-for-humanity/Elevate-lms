@@ -414,7 +414,7 @@ export default async function StaffDashboard() {
               </a>
 
               <Link
-                href="/applications"
+                href="/staff-portal/admissions"
                 className="flex items-start gap-4 p-4 bg-white border border-slate-200 rounded-xl hover:border-brand-blue-500 hover:shadow-sm transition-all"
               >
                 <div className="w-10 h-10 rounded-lg bg-brand-blue-50 flex items-center justify-center flex-shrink-0">
@@ -423,7 +423,7 @@ export default async function StaffDashboard() {
                 <div>
                   <div className="font-semibold text-slate-900 text-sm">Applicant Review</div>
                   <div className="text-xs text-slate-500 mt-0.5">
-                    Review and process incoming applications
+                    View your assigned applications and linked enrollments
                   </div>
                 </div>
               </Link>

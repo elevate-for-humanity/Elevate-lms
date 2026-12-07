@@ -1,0 +1,159 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { createClient } from '@supabase/supabase-js';
+import { expect, test, type Page } from '@playwright/test';
+import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '../../lib/lms/bookkeeping-workbook-contract';
+import { LEGACY_LMS_ORIGIN } from '../../lib/routing/lms-host';
+import { emptyWorkbookAnswers } from '../../lib/lms/workbook-validation';
+import { waitForHydratedForm } from './helpers/form-hydration';
+
+const origin = 'https://lms.elevateforhumanity.org';
+const courses = origin + '/lms/courses';
+const course = courses + '/' + BOOKKEEPING_COURSE_ID;
+const workbook = origin + '/workbooks/' + BOOKKEEPING_WORKBOOK_SLUG;
+const noteLabel = 'My key ideas, words to define, and questions for my instructor';
+
+test('an enrolled bookkeeping learner saves an answer and sees it after signing in again', async ({ browser }, info) => {
+  test.setTimeout(150_000);
+  const runId = process.env.QA_PORTAL_E2E_RUN_ID ?? '';
+  expect(runId).toMatch(/^[0-9]+-[0-9]+-bookkeeping$/);
+  expect(process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES).toBe('1');
+  expect(process.env.QA_BOOKKEEPING_ACCEPTANCE).toBe('1');
+  expect(info.project.name).toBe('desktop-chrome');
+  const database = 'https://cuxzzpsyufcewtmicszk.supabase.co';
+  expect(process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '')).toBe(database);
+  const db = createClient(database, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const fixture = JSON.parse(await readFile(process.env.QA_PORTAL_E2E_STATE_PATH!, 'utf8'));
+  expect(fixture.runId).toBe(runId);
+  const learner = fixture.learner;
+  const email = 'qa-portal-e2e-' + runId + '-learner@qa.invalid';
+  const identity = await db.auth.admin.getUserById(learner.id);
+  expect(identity.error).toBeNull();
+  expect(identity.data.user).toMatchObject({ id: learner.id, email, app_metadata: {
+    qa_e2e: true, qa_run_id: runId, role: 'student',
+  } });
+  expect(learner.email).toBe(email);
+  const enrollment = await db.from('program_enrollments').select('id').eq('id', fixture.bookkeepingEnrollmentId)
+    .eq('user_id', learner.id).eq('student_id', learner.id).is('course_id', null).eq('program_id', fixture.bookkeepingProgramId)
+    .eq('program_slug', 'bookkeeping')
+    .eq('payment_status', 'waived').eq('source', 'qa-e2e').single();
+  expect(enrollment.error).toBeNull();
+
+  const section = fixture.bookkeepingSectionId;
+  const responseRow = () => db.from('digital_workbook_responses').select('answers,reviewed,version')
+    .eq('user_id', learner.id).eq('section_id', section).maybeSingle();
+  const progressRows = async () => {
+    const rows = await db.from('lesson_progress').select('lesson_id,completed').eq('user_id', learner.id)
+      .eq('course_id', BOOKKEEPING_COURSE_ID).order('lesson_id');
+    expect(rows.error).toBeNull();
+    return rows.data!;
+  };
+  const before = await responseRow();
+  expect(before.error).toBeNull();
+  expect(before.data, 'A new fixture must start without a stored answer').toBeNull();
+  const baseline = await progressRows();
+  const expectedSha = process.env.EXPECTED_LMS_SHA;
+  expect(expectedSha).toMatch(/^[a-f0-9]{40}$/);
+  async function verifySignedOut(page: Page) {
+    const health = await page.request.get(origin + '/api/health');
+    expect(health.status()).toBe(200);
+    expect(await health.json()).toMatchObject({ service: 'lms', ready: true, commit: expectedSha });
+    expect((await page.request.get(origin + '/api/auth/me')).status()).toBe(401);
+  }
+  async function signIn(page: Page) {
+    const login = new URL(page.url());
+    expect([origin, LEGACY_LMS_ORIGIN]).toContain(login.origin);
+    expect(login.pathname).toBe('/login');
+    const submit = page.locator('button[type="submit"]').first();
+    await waitForHydratedForm(submit, 30000);
+    await page.locator('input[type="email"]').first().fill(email);
+    await page.locator('input[type="password"]').first().fill(learner.password);
+    await submit.click();
+  }
+  async function checkAssignedCourse(page: Page) {
+    await expect(page).toHaveURL(courses, { timeout: 45_000 });
+    const assignedCourse = page.getByRole('link', { name: 'Continue', exact: true });
+    await expect(assignedCourse).toHaveAttribute('href', new URL(course).pathname);
+    await assignedCourse.click();
+    await expect(page).toHaveURL(course);
+    const me = await page.request.get(origin + '/api/auth/me');
+    expect(me.status()).toBe(200);
+    expect(await me.json()).toMatchObject({ user: { id: learner.id, email }, profile: { role: 'student' } });
+    const progress = page.getByRole('progressbar', { name: 'Published lesson completion' });
+    await expect(progress).toHaveAttribute('value', String(baseline.filter(row => row.completed).length));
+    await expect(progress).toHaveAttribute('max', /^[1-9][0-9]*$/);
+    return progress.getAttribute('max');
+  }
+  const marker = 'Workbook persistence QA ' + runId;
+  const notes = (page: Page) => page.getByRole('textbox', { name: noteLabel, exact: true });
+  const first = await browser.newContext();
+  const target = new URL(workbook);
+  target.hash = 'section-' + section;
+  let legacyLink: URL;
+  let published;
+  try {
+    const page = await first.newPage();
+    await verifySignedOut(page);
+    await page.goto(courses, { waitUntil: 'domcontentloaded' });
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe(new URL(courses).pathname);
+    await signIn(page);
+    published = await checkAssignedCourse(page);
+    await page.getByRole('region', { name: 'Bookkeeping study steps' }).getByRole('link', { name: 'Open my workbook' }).click();
+    await expect(page).toHaveURL(workbook);
+    const chapter = page.locator('#workbook-section');
+    await expect(chapter.locator('option:checked')).toHaveText(/^1\./);
+    await expect(chapter.locator('option').filter({ hasText: /^2\./ })).toHaveAttribute('value', section);
+    await chapter.selectOption(section);
+    await expect(page).toHaveURL(target.href);
+    // A legacy bookmark differs only by its former host. Keep the exact path,
+    // query and chapter fragment the learner can copy from the address bar.
+    legacyLink = new URL(page.url());
+    legacyLink.host = new URL(LEGACY_LMS_ORIGIN).host;
+    await expect(notes(page)).toHaveAttribute('id', section + '-notes');
+    await expect(notes(page)).toHaveValue('');
+    const saved = page.waitForResponse(r => r.url() === origin + '/api/workbooks/sections/' + section &&
+      r.request().method() === 'POST' && r.request().postDataJSON()?.answers?.notes === marker);
+    await notes(page).fill(marker);
+    const receipt = await saved;
+    expect(receipt.status()).toBe(200);
+    expect(await receipt.json()).toMatchObject({ section_id: section, version: 1 });
+    const stored = await responseRow();
+    expect(stored.error).toBeNull();
+    expect(stored.data).toEqual({ answers: { ...emptyWorkbookAnswers(), notes: marker }, reviewed: false, version: 1 });
+    await page.goto(origin + '/lms/settings');
+    const signOutReceipt = page.waitForResponse(response =>
+      response.url() === origin + '/api/auth/signout' && response.request().method() === 'POST');
+    await page.getByRole('button', { name: /sign out of your account on this device/i }).click();
+    const signOut = await signOutReceipt;
+    expect(signOut.status()).toBe(303);
+    expect(new URL(signOut.headers().location, origin).pathname).toBe('/');
+    await expect.poll(async () => (await page.request.get(origin + '/api/auth/me')).status()).toBe(401);
+  } finally {
+    await first.close();
+  }
+  const fresh = await browser.newContext();
+  try {
+    const page = await fresh.newPage();
+    await verifySignedOut(page);
+    // Enter the legacy bookmark while signed out. Navigate through the actual
+    // sign-in screen; direct browser navigation after login would mask a lost chapter.
+    await page.goto(legacyLink.href, { waitUntil: 'domcontentloaded' });
+    await signIn(page);
+    await expect(page).toHaveURL(target.href, { timeout: 45_000 });
+    await expect(page.locator('#workbook-section')).toHaveValue(section);
+    await expect(notes(page)).toHaveAttribute('id', section + '-notes');
+    await expect(notes(page)).toHaveValue(marker);
+    await page.goto(courses);
+    expect(await checkAssignedCourse(page)).toBe(published);
+    expect(await progressRows()).toEqual(baseline);
+  } finally {
+    await fresh.close();
+  }
+  const evidence = { revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
+    freshSignIns: 2, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
+    publishedLessons: Number(published) };
+  const evidenceFile = info.outputPath('bookkeeping-persistence.json');
+  await writeFile(evidenceFile, JSON.stringify(evidence));
+  await info.attach('bookkeeping-persistence', { contentType: 'application/json', path: evidenceFile });
+});

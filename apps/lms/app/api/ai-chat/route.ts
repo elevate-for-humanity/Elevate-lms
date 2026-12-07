@@ -1,12 +1,25 @@
-import { loadTrustedLearnerCourse } from '@/lib/paris/trusted-learner-course';
+import { randomUUID } from 'node:crypto';
+import { ParisAccessDenied, ParisWorkspaceChanged, resolveParisWorkspace, resolveSignedHolderWorkspace } from '@/lib/paris/conversation-subject';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
 import {
   authenticatePartnerPortalGuidance,
   executePortalReadCommand,
 } from '@/lib/paris/portal-read-tools';
+import {
+  buildParisConversationSessionId,
+  persistParisExchange,
+  isValidParisConversationId,
+  loadParisConversationHistory,
+  PARIS_CONVERSATION_CONTEXT_LIMIT,
+  PARIS_CONTEXT_CHARS_PER_TURN,
+  type ParisConversationSurface,
+  type ParisConversationTurn,
+} from '@/lib/paris/conversation-memory';
 import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getAdminClient } from '@/lib/supabase/admin';
+import { getPortalKeyFromPath } from '@/lib/routing/portal-map';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { withRuntime } from '@/lib/api/withRuntime';
@@ -85,6 +98,51 @@ async function hasAuthenticatedPortalSession(): Promise<boolean> {
   return Boolean(user);
 }
 
+type ParisMemoryContext = {
+  db: Awaited<ReturnType<typeof getAdminClient>>;
+  userId: string;
+  sessionId: string;
+  stored: ParisConversationTurn[] | null;
+  question: ParisConversationTurn;
+};
+
+function transcriptReadKeys(surface: ParisConversationSurface, conversationId: string, namespace: string, actorId: string) {
+  const current = buildParisConversationSessionId(surface, conversationId, namespace);
+  // The old learner route always resolved the signed-in actor's own course.
+  // Never consult its unscoped namespace for another subject or a portal.
+  return surface === 'learner' && namespace === actorId + ':learner'
+    ? [current, buildParisConversationSessionId('learner', conversationId)]
+    : current;
+}
+
+// Workspace authorization is shared by transcript reads, writes and model context.
+// The signed-in actor owns storage, including when viewing an authorized preview.
+async function resolveParisRequest(
+  surface: ParisConversationSurface | null,
+  conversationId: unknown,
+  question: ParisConversationTurn,
+  visibleSubject: unknown,
+  page: string,
+): Promise<{ memory: ParisMemoryContext | null; learnerContext: TrustedLearnerContext | null; signedHolderPreview?: true }> {
+  if (!surface) return { memory: null, learnerContext: null };
+  const db = await createClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) {
+    if (surface === 'portal' && getPortalKeyFromPath(page) === 'programholder' && isValidParisConversationId(conversationId)) {
+      await resolveSignedHolderWorkspace(visibleSubject);
+      return { memory: null, learnerContext: null, signedHolderPreview: true };
+    }
+    return { memory: null, learnerContext: null };
+  }
+  const { namespace, learnerContext } = await resolveParisWorkspace(db, user.id, surface, visibleSubject, page);
+  if (!isValidParisConversationId(conversationId)) return { memory: null, learnerContext };
+  const sessionId = buildParisConversationSessionId(surface, conversationId, namespace);
+  // Only history lookup can degrade. Authorization and enrollment errors propagate.
+  const storage = await getAdminClient();
+  const stored = storage ? await loadParisConversationHistory(storage, user.id, transcriptReadKeys(surface, conversationId, namespace, user.id)).catch(() => null) : null;
+  return { memory: { db: storage, userId: user.id, sessionId, stored, question }, learnerContext };
+}
+
 const PORTAL_SYSTEM_PROMPT = `${PARIS_SYSTEM_IDENTITY}\n\nYou are PARIS, the authenticated portal assistant for ${PLATFORM_DEFAULTS.orgName}.
 
 REGISTERED BEAUTY APPRENTICESHIP FACTS — 2Exclusive LLC-S, 2025-IN-132301:
@@ -103,16 +161,6 @@ PORTAL OPERATING RULES:
 - The human user must review and submit official hours, milestones, compliance records, agreements, certifications, payments, and outbound messages.
 - Do not request or expose sensitive student data. Do not guess private information or claim access to dashboard records.
 - Keep answers under 180 words and give one clear next step.`;
-
-async function loadTrustedLearnerContext(): Promise<TrustedLearnerContext | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-
-  return loadTrustedLearnerCourse(supabase, user.id);
-}
 
 function getSmartFallback(
   userMessage: string,
@@ -173,25 +221,49 @@ async function _POST(req: NextRequest) {
 
     const messages = body.messages.slice(-20).map((item: any) => ({
       role: item.role === 'user' ? 'user' : 'assistant',
-      content: String(item.content || '').slice(0, 2000),
+      content: String(item.content || '').slice(0, PARIS_CONTEXT_CHARS_PER_TURN),
     }));
 
     learnerRequested = body.context?.surface === 'learner';
     portalRequested = body.context?.surface === 'portal';
-    const learnerContext = learnerRequested ? await loadTrustedLearnerContext() : null;
+    const question = messages.at(-1);
+    if ((learnerRequested || portalRequested) && (question.role !== 'user' || !question.content.trim()))
+      return NextResponse.json({ error: 'A current user message is required.' }, { status: 400 });
+    const exchangeId = body.context?.exchangeId ?? randomUUID();
+    if ((learnerRequested || portalRequested) && !isValidParisConversationId(exchangeId))
+      return NextResponse.json({ error: 'Invalid exchange id.' }, { status: 400 });
+    const { memory, learnerContext, signedHolderPreview } = await resolveParisRequest(
+      learnerRequested ? 'learner' : portalRequested ? 'portal' : null,
+      body.context?.conversationId,
+      question, body.context?.subjectId, String(body.context?.page || ''),
+    );
     if (learnerRequested && !learnerContext) {
-      return NextResponse.json(
-        { error: 'Authenticated learner course context is unavailable.' },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: 'Authenticated learner course context is unavailable.' }, { status: 403 });
     }
+    // Persist only this exchange. Browser history may contain expired or
+    // locally generated messages and cannot renew their retention.
+    const replyWithHistory = async (reply: string, provider: string) => {
+      if (!memory) {
+        const historyStatus = portalRequested && isValidParisConversationId(body.context?.conversationId) ? 'unavailable' : undefined;
+        return NextResponse.json({ reply, provider, historyStatus });
+      }
+      const result = memory.stored === null || !memory.db
+        ? { status: 'unavailable' as const }
+        : await persistParisExchange(memory.db, memory.userId, memory.sessionId, exchangeId, memory.question, reply);
+      if (result.status === 'conflict') {
+        return NextResponse.json({ error: 'This exchange id already belongs to a different message.' }, { status: 409 });
+      }
+      if (result.status === 'saved') return NextResponse.json({ reply: result.reply, provider });
+      return NextResponse.json({ reply, provider, historyStatus: 'unavailable' });
+    };
     if (portalRequested) {
       const commandReply = await executePortalReadCommand(
         messages.at(-1)?.content || '',
         String(body.context?.page || ''),
       );
-      if (commandReply)
-        return NextResponse.json({ reply: commandReply, provider: 'portal-records' });
+      if (commandReply) {
+        return await replyWithHistory(commandReply, 'portal-records');
+      }
     }
     if (
       portalRequested &&
@@ -209,16 +281,23 @@ async function _POST(req: NextRequest) {
         ? PORTAL_SYSTEM_PROMPT
         : PARIS_SYSTEM_PROMPT;
 
+    // Only the server transcript and current user message enter remembered conversations.
+    const modelMessages = memory
+      ? [...(memory.stored ?? []), memory.question]
+          .slice(-PARIS_CONVERSATION_CONTEXT_LIMIT)
+          .map(turn => ({ role: turn.role, content: turn.content.slice(0, PARIS_CONTEXT_CHARS_PER_TURN) }))
+      : portalRequested && !signedHolderPreview && isValidParisConversationId(body.context?.conversationId) ? [question] : messages;
+
     try {
       const result = await aiChat({
-        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        messages: [{ role: 'system', content: systemPrompt }, ...modelMessages],
         providerPolicy: 'owned-only',
         temperature: 0.25,
         maxTokens: 700,
         signal: AbortSignal.timeout(110_000),
       });
       if (!result.content.trim()) throw new Error('PARIS_EMPTY_REPLY');
-      return NextResponse.json({ reply: result.content, provider: result.provider });
+      return await replyWithHistory(result.content, result.provider);
     } catch (error) {
       logger.error(
         'PARIS owned inference unavailable',
@@ -240,8 +319,10 @@ async function _POST(req: NextRequest) {
     // Use smart fallback
     const fallbackReply = getSmartFallback(userMessage, learnerContext);
 
-    return NextResponse.json({ reply: fallbackReply, provider: 'demo' });
+    return await replyWithHistory(fallbackReply, 'demo');
   } catch (error) {
+    if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});
+    if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message}, {status: 409});
     logger.error(
       'Chat API error',
       normalizeError(error, 'Chat API failed'),
@@ -259,3 +340,45 @@ async function _POST(req: NextRequest) {
 }
 
 export const POST = withRuntime(withApiAudit('/api/ai-chat', _POST));
+
+/**
+ * Return the signed-in user's own stored PARIS conversation turns so the
+ * portal chat can restore its history after a reload or remount. The user
+ * id is resolved from the session; a conversation id on its own returns
+ * nothing for anyone else's rows.
+ */
+async function _GET(req: NextRequest) {
+  const conversationId = req.nextUrl.searchParams.get('conversationId');
+  const surfaceParam = req.nextUrl.searchParams.get('surface');
+  if (
+    !isValidParisConversationId(conversationId) ||
+    (surfaceParam !== 'learner' && surfaceParam !== 'portal')
+  ) {
+    return NextResponse.json({ error: 'Invalid conversation request' }, { status: 400 });
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Authenticated session is unavailable.' },
+      { status: 401 },
+    );
+  }
+  try {
+    const workspace = await resolveParisWorkspace(supabase, user.id, surfaceParam,
+      req.nextUrl.searchParams.get('subjectId'), req.nextUrl.searchParams.get('page') || '');
+    const readKeys = transcriptReadKeys(surfaceParam, conversationId, workspace.namespace, user.id);
+    const storage = await getAdminClient();
+    if (!storage) throw new Error('PARIS_TRANSCRIPT_STORAGE_UNAVAILABLE');
+    const messages = await loadParisConversationHistory(storage, user.id, readKeys);
+    return NextResponse.json({ messages }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (error) {
+    if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});
+    if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message}, {status: 409});
+    return NextResponse.json({error: 'Conversation history is temporarily unavailable.'}, {status: 503});
+  }
+}
+
+export const GET = withRuntime(withApiAudit('/api/ai-chat', _GET));

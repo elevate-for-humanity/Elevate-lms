@@ -9,6 +9,7 @@
  */
 
 import { logger } from '@/lib/logger';
+import { recordPaidCrmFollowUp } from './paid-crm-follow-up';
 import type { SupabaseClient } from '@/lib/supabase';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
@@ -226,36 +227,8 @@ export async function runBarberPostPayment(
 
   // ── Step 4: Create follow-up reminder for admin ───────────────────────────
   try {
-    // Find CRM lead
-    const { data: lead } = await db
-      .from('crm_leads')
-      .select('id')
-      .eq('email', studentEmail.toLowerCase().trim())
-      .maybeSingle();
-
-    await db.from('follow_up_reminders').insert({
-      due_at: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(), // 4 hours
-      status: 'pending',
-      type: 'enrollment-followup',
-      lead_id: lead?.id ?? null,
-      application_id: applicationId,
-      note: `Paid barber student ${studentName} (${studentEmail}) — confirm host shop and start date.`,
-    });
-
-    // Advance CRM lead stage
-    if (lead?.id) {
-      await db
-        .from('crm_leads')
-        .update({
-          stage: 'paid_awaiting_approval',
-          priority: 'urgent',
-          self_pay_interest: true,
-          application_id: applicationId,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', lead.id);
-    }
-
+    await recordPaidCrmFollowUp(db, applicationId,
+      `Paid barber student ${studentName} (${studentEmail}) — confirm host shop and start date.`);
     steps['crm_reminder'] = 'ok';
   } catch (err) {
     logger.error('[barber-post-payment] CRM reminder failed (non-fatal)', err);

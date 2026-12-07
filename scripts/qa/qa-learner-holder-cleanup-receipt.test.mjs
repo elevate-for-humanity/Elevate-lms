@@ -88,3 +88,32 @@ test('the shared upstream pagination guard retains complete scans and rejects ma
  assert.throws(()=>validateQaAuthInventoryPage(data(101,null),1,100,new Set()),/inventory page size/);
 });
 
+
+test('a complete retry validates each fixture again after an incomplete scan', async () => {
+  const { state, users } = sample();
+  let scans = 0;
+  const inventory = db(users);
+  inventory.auth.admin.listUsers = async () => {
+    scans += 1;
+    return { data: { users, nextPage: null, total: users.length + (scans === 1 ? 1 : 0) } };
+  };
+  const entries = await verifyLearnerHolderReceipt({ db: inventory, state, runId });
+  assert.equal(entries.length, users.length);
+  assert.equal(scans, 2);
+});
+
+test('duplicate fixture identities on different pages of a retried scan still fail closed', async () => {
+  const { state, users } = sample();
+  const pages = [];
+  const fullPage = [...users, ...Array.from({ length: 100 - users.length }, (_, i) => ({ id: 'other-' + i }))];
+  let scans = 0;
+  const inventory = db(users);
+  inventory.auth.admin.listUsers = async ({ page }) => {
+    pages.push(page);
+    if (page === 1) scans += 1;
+    if (scans === 1) return { data: { users, nextPage: null, total: users.length + 1 } };
+    return { data: { users: page === 1 ? fullPage : [users[0]], nextPage: page === 1 ? 2 : null, total: 101 } };
+  };
+  await assert.rejects(() => verifyLearnerHolderReceipt({ db: inventory, state, runId }), /mismatched Auth/);
+  assert.deepEqual(pages, [1, 1, 2]);
+});

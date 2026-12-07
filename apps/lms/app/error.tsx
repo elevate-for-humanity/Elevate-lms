@@ -1,5 +1,7 @@
 'use client';
 
+import { retryLearningPage } from '@/lib/lms/retry-learning-page';
+
 import { useEffect } from 'react';
 import { captureError } from '@/lib/monitoring/index';
 
@@ -28,7 +30,7 @@ export default function LmsError({
         <p className="text-sm font-bold uppercase tracking-wide text-red-700">Workspace unavailable</p>
         <h1 className="mt-2 text-2xl font-black text-slate-950">We could not load this portal screen.</h1>
         <p className="mt-3 text-sm leading-6 text-slate-700">
-          Your session has not been discarded. Retry the screen. If the problem continues, sign out and sign back in before contacting support.
+          Try again to reload this page. If it still won’t open, contact student support.
         </p>
         {error.digest && (
           <p className="mt-3 break-all text-xs text-slate-500">Reference: {error.digest}</p>
@@ -36,7 +38,7 @@ export default function LmsError({
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
-            onClick={reset}
+            onClick={() => retryLearningPage(reset)}
             className="min-h-11 rounded-lg bg-brand-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-500 focus-visible:ring-offset-2"
           >
             Try again

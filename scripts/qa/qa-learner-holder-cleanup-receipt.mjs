@@ -18,13 +18,14 @@ export async function verifyLearnerHolderReceipt({db,state,runId}) {
       throw new Error('QA cleanup invalid or duplicate fixture receipt');
     ids.add(fixture.id); kinds.add(kind);
   }
-  for (const field of ['hvacEnrollmentId','apprenticeEnrollmentId','holderEnrollmentId','holderProgramId','holderId','qaProgramId'])
+  for (const field of ['bookkeepingEnrollmentId','bookkeepingProgramId','bookkeepingSectionId','hvacEnrollmentId','apprenticeEnrollmentId','holderEnrollmentId','holderProgramId','holderId','qaProgramId'])
     if (state[field] != null && !uuid(state[field])) throw new Error('QA cleanup invalid dependent receipt');
   for (const {fixture} of entries) if (fixture.enrollmentId != null && !uuid(fixture.enrollmentId)) throw new Error('QA cleanup invalid roster enrollment receipt');
   const allowed = new Set([...baseRoles.map(([,kind])=>kind),...rosterKinds].map(kind=>`${state.marker}-${kind}@qa.invalid`));
   const byEmail = new Map(entries.map(entry=>[entry.fixture.email,entry]));
   const observed=new Set();
-  await scanQaAuthInventory(db, (users) => {
+  await scanQaAuthInventory(db, (users, page) => {
+    if (page === 1) observed.clear();
     for (const user of users) {
       const email=String(user.email||'').toLowerCase();
       if (user.deleted_at || !allowed.has(email)) continue;

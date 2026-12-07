@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 it('allows only the verified preview subject assigned draft without learner enrollment', async () => {
   expect((await resolveCoursePreview('draft-course')).active).toBe(true);
-  expect(state.runtime).toHaveBeenCalledWith(db, { userId: 'apprentice', requireRegisteredStandard: false });
+  expect(state.runtime).toHaveBeenCalledWith(db, { userId: 'apprentice', requireRegisteredStandard: false, previewing: true });
   expect((await resolveCoursePreview('unrelated-course')).active).toBe(false);
 });
 it('never grants ordinary learners draft preview access', async () => {

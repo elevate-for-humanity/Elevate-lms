@@ -17,6 +17,7 @@ export function ParisFloatingButton({
   nextLessonTitle,
   courseProgress,
   portalRole,
+  subjectId,
   personName,
   autoOpenOnDashboard = false,
   Chat = LazyParisChat,
@@ -182,6 +183,7 @@ export function ParisFloatingButton({
                   nextLessonTitle={nextLessonTitle}
                   courseProgress={courseProgress}
                   portalRole={portalRole}
+                  subjectId={subjectId}
                   personName={personName}
                   portalIssue={portalIssue}
                   // The public site bubble is text-only by product decision

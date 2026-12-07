@@ -88,7 +88,9 @@ test('valid portal preview uses the authenticated administrator identity', async
 test('verified portal preview can inspect only its exact assigned draft course', async () => {
   const f = fixture({ userId: 'admin', portalActor: 'admin', enrolled: false, assignedCourse: 'draft-course' });
   assert.equal((await f.resolve('draft-course')).active, true);
-  assert.deepEqual(f.assignments, [{ userId: 'selected-learner', requireRegisteredStandard: false }]);
+  assert.deepEqual(f.assignments, [
+    { userId: 'selected-learner', requireRegisteredStandard: false, previewing: true },
+  ]);
   assert.equal((await f.resolve('unrelated-course')).active, false);
 });
 test('operational assignment cannot bypass failed enrollment lookup or ordinary learner authorization', async () => {

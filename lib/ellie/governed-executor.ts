@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { loadReminderProfiles } from './reminder-recipients';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { issueProgramCertificate } from '@/lib/certificates/compiler';
@@ -21,49 +23,39 @@ async function executeCanonicalReminder(
 
   if (!userIds.length) return { success: false, message: 'No user IDs provided.' };
 
-  const { data: profiles, error: profileError } = await db
-    .from('profiles')
-    .select('id, full_name, email')
-    .in('id', userIds);
-
-  if (profileError) throw new Error(`Failed to load reminder recipients: ${profileError.message}`);
-  if (!profiles?.length) return { success: false, message: 'No matching profiles found.' };
+  const profiles = await loadReminderProfiles(db, userIds);
+  if (!profiles) return { success: false, message: 'A reminder recipient is unavailable. Review the audience before retrying.' };
 
   const message = text(params.message) || 'You have an action waiting in your Elevate account.';
-  const rows = profiles
-    .filter((profile: { email?: string | null }) => Boolean(profile.email))
-    .map((profile: { id: string; full_name?: string | null; email: string }) => ({
-      to_email: profile.email,
-      channel: 'email',
-      template_key: 'ellie_reminder',
-      template_data: {
-        recipient_name: profile.full_name || 'there',
-        message,
-      },
-      status: 'queued',
-      attempts: 0,
-      max_attempts: 5,
-      scheduled_for: new Date().toISOString(),
-      entity_type: 'profile',
-      entity_id: profile.id,
-    }));
+  const rows = profiles.map(profile => ({
+    id: randomUUID(),
+    to_email: profile.email,
+    channel: 'email',
+    template_key: 'ellie_reminder',
+    template_data: {
+      recipient_name: profile.full_name || 'there',
+      message,
+    },
+    status: 'queued',
+    attempts: 0,
+    max_attempts: 5,
+    scheduled_for: new Date().toISOString(),
+    entity_type: 'profile',
+    entity_id: profile.id,
+  }));
 
-  if (!rows.length) return { success: false, message: 'No reminder recipients have an email address.' };
-
-  const { data: queued, error } = await db
-    .from('notification_outbox')
-    .insert(rows)
-    .select('id, to_email, status');
-
+  // One insert commits the complete audience. Generate receipt IDs before insertion so
+  // PostgREST's maximum returned rows cannot truncate the accepted queue receipts.
+  const { error } = await db.from('notification_outbox').insert(rows);
   if (error) throw new Error(`Failed to queue reminders: ${error.message}`);
 
   return {
     success: true,
-    message: `${queued?.length || rows.length} reminder(s) queued through the canonical notification outbox.`,
+    message: `${rows.length} reminder(s) queued through the canonical notification outbox.`,
     data: {
-      count: queued?.length || rows.length,
-      notificationIds: (queued || []).map((item: { id: string }) => item.id),
-      recipients: (queued || []).map((item: { to_email: string }) => item.to_email),
+      count: rows.length,
+      notificationIds: rows.map(item => item.id),
+      recipients: rows.map(item => item.to_email),
     },
   };
 }

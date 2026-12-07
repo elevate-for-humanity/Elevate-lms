@@ -8,6 +8,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EllieActionType } from './actions';
+import { loadReminderProfiles } from './reminder-recipients';
 
 export interface ExecuteResult {
   success: boolean;
@@ -23,15 +24,11 @@ async function sendReminder(params: Params, db: SupabaseClient): Promise<Execute
   const userIds = (params.userIds as string[]) ?? (params.userId ? [params.userId as string] : []);
   if (!userIds.length) return { success: false, message: 'No user IDs provided.' };
 
-  const { data: profiles } = await db
-    .from('profiles')
-    .select('id, full_name, email')
-    .in('id', userIds);
-
-  if (!profiles?.length) return { success: false, message: 'No matching profiles found.' };
+  const profiles = await loadReminderProfiles(db, userIds);
+  if (!profiles) return { success: false, message: 'A reminder recipient is unavailable. Review the audience before retrying.' };
 
   // Insert delivery_logs rows — the existing email automation picks these up
-  const rows = profiles.map((p: { id: string; full_name: string; email: string }) => ({
+  const rows = profiles.map(p => ({
     channel: 'email',
     template_name: 'ellie_reminder',
     recipient: p.email,
@@ -46,7 +43,7 @@ async function sendReminder(params: Params, db: SupabaseClient): Promise<Execute
   return {
     success: true,
     message: `${profiles.length} reminder${profiles.length !== 1 ? 's' : ''} queued for delivery.`,
-    data: { count: profiles.length, recipients: profiles.map((p: { full_name: string }) => p.full_name) },
+    data: { count: profiles.length, recipients: profiles.map(p => p.full_name) },
   };
 }
 

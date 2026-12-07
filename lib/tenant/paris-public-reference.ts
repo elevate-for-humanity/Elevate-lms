@@ -31,3 +31,33 @@ export function buildTenantParisPublicReference(config: TenantSiteConfig, messag
   }
   return JSON.stringify({ pages: pages.slice(0, 20), sections: selected });
 }
+
+function asksForServiceList(message: string, siteName: string): boolean {
+  const question = message.trim().toLowerCase().replace(/[?.!]$/, '').trim().replace(/\s+/g, ' ');
+  if (/^(?:(?:what|which) services do you (?:offer|provide)|(?:what|which) are your services|(?:please )?list your services)$/.test(question)) return true;
+  const match = /^(?:what|which) services does (.+) (?:offer|provide)$/.exec(question);
+  if (!match) return false;
+  const name = siteName.trim().toLowerCase().replace(/\s+/g, ' ');
+  return match[1] === 'this business' || match[1] === name || match[1] === name.replace(/\s+business$/, '');
+}
+
+/** A menu question needs only the titles of cards visibly rendered as services. */
+export function tenantServiceListAnswer(config: TenantSiteConfig, siteName: string, message: string): string | null {
+  if (!asksForServiceList(message, siteName)) return null;
+  const titles = new Map<string, string>();
+  for (const page of config.pages || []) {
+    for (const section of page.sections) {
+      if (section.type !== 'services' || section.visible === false || section.settings?.source || !Array.isArray(section.content.items)) continue;
+      for (const item of section.content.items) {
+        if (!item || typeof item !== 'object') continue;
+        const title = typeof item.title === 'string' && item.title ? item.title : item.name;
+        if (typeof title !== 'string') continue;
+        const label = title.trim();
+        if (label && label.length <= 160 && !titles.has(label.toLowerCase())) titles.set(label.toLowerCase(), label);
+      }
+    }
+  }
+  if (!titles.size) return null;
+  const names = [...titles.values()].slice(0, 12);
+  return 'Services listed on this website include ' + names.join(', ') + '.';
+}

@@ -78,3 +78,17 @@ describe('authorized onboarding after ordinary password sign-in', () => {
     expect(state.assign).toHaveBeenCalledWith(`${LMS_HOST}/lms/dashboard`);
   });
 });
+
+describe('workbook section after password sign-in', () => {
+  it.each([
+    ['/workbooks/bookkeeping?view=review', '#section-2', '/workbooks/bookkeeping?view=review#section-2'],
+    ['/workbooks/bookkeeping?view=review#section-chapter-b', '#section-2', '/workbooks/bookkeeping?view=review#section-chapter-b'],
+    ['/workbooks/bookkeeping?view=review', '#access_token=sensitive', '/workbooks/bookkeeping?view=review'],
+    ['/onboarding/learner', '#section-2', '/onboarding/learner'],
+  ])('resumes %s with only its applicable section fragment', async (requested, inherited, expected) => {
+    currentUrl.searchParams.set('redirect', requested);
+    currentUrl.hash = inherited;
+    await signIn();
+    expect(state.assign).toHaveBeenCalledWith(LMS_HOST + expected);
+  });
+});

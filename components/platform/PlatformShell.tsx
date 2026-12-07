@@ -508,6 +508,7 @@ export function PlatformShell({
           surface={
             paris?.surface ?? (role === 'student' || role === 'apprentice' ? 'learner' : 'portal')
           }
+          subjectId={paris?.subjectId ?? user.id}
           portalRole={paris?.portalRole ?? ROLE_DISPLAY_NAMES[role]}
           personName={paris?.personName ?? user.full_name ?? user.first_name ?? null}
           courseTitle={paris?.courseTitle}

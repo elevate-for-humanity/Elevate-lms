@@ -31,3 +31,16 @@ it('does not present an undated application as received today',()=>{
  expect(screen.getByText(/Date unavailable/)).toBeInTheDocument();
  expect(screen.queryByText(/today/)).toBeNull();
 });
+
+it('opens linked applications and offers email for unlinked overdue admissions leads', () => {
+  const data = normalizeAdminDashboardData({
+    staleLeads: [
+      { id: 'lead1', name: 'Linked lead', href: '/applications/review/application1', days_stale: 8, status: 'open', updated_at: null },
+      { id: 'lead2', name: 'Unlinked lead', href: 'mailto:applicant@example.org', days_stale: 10, status: 'open', updated_at: null },
+    ],
+  });
+  render(<OperationalAlerts data={data} />);
+  expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/crm/admissions-follow-up');
+  expect(screen.getByRole('link', { name: /^Linked lead/ })).toHaveAttribute('href', '/applications/review/application1');
+  expect(screen.getByRole('link', { name: /^Unlinked lead/ })).toHaveAttribute('href', 'mailto:applicant@example.org');
+});

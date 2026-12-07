@@ -270,6 +270,7 @@ jobs:
         id: install-dependencies
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
       - name: Install Chromium and WebKit
+        id: install-browsers
         run: pnpm exec playwright install chromium webkit --with-deps
       - name: Verify identity validation contracts
         id: identity-contract
@@ -343,6 +344,21 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/responsive
         run: pnpm exec playwright test tests/e2e/portal-responsive-design.spec.ts --config playwright.config.ts --output=test-results/responsive --trace off --project=desktop-chrome --project=laptop-chrome --project=tablet-chrome --project=iphone-webkit --project=android-chrome
+      - name: Verify the public Store buying journey on its deployed revision
+        if: ${{ !cancelled() && steps.install-browsers.outcome == 'success' && !inputs.employer_only && inputs.component == 'store' && inputs.deployed_sha != '' && inputs.deployment_run_id != '' }}
+        env:
+          EXPECTED_STORE_SHA: ${{ inputs.deployed_sha }}
+        run: |
+          env -i HOME="$HOME" PATH="$PATH" CI=true EXPECTED_STORE_SHA="$EXPECTED_STORE_SHA" \
+            PLAYWRIGHT_BASE_URL=https://store.elevateforhumanity.org \
+            pnpm exec playwright test --config playwright.store.config.ts --reporter=line \
+              --project=desktop-chrome --project=laptop-chrome --project=tablet-chrome \
+              --project=iphone-webkit --project=android-chrome --output=test-results/store-public
+      - name: Verify Store sign-in and purchases with the existing QA learner
+        if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only && inputs.component == 'store' && inputs.deployed_sha != '' && inputs.deployment_run_id != '' }}
+        env:
+          QA_STORE_ACCOUNT_ACCEPTANCE: '1'
+        run: pnpm exec playwright test --config playwright.store.config.ts --project=store-account --reporter=line --trace off --output="$RUNNER_TEMP/store-account-acceptance"
       - name: Require the attested release to remain live through acceptance
         if: ${{ !cancelled() && inputs.deployment_run_id != '' }}
         env:

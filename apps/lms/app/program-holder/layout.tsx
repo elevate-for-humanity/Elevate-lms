@@ -68,7 +68,7 @@ export default async function ProgramHolderPortalLayout({
         avatar_url: context.profile.avatar_url || undefined,
       }}
       role={context.profile.role === 'site_coordinator' ? 'site_coordinator' : 'program_holder'}
-      paris={{ personName: context.profile.full_name || undefined, autoOpenOnDashboard: false }}
+      paris={{ subjectId: context.profile.id + ':' + (context.holderId ?? 'oversight'), personName: context.profile.full_name || undefined, autoOpenOnDashboard: false }}
     >
       <div className="program-holder-portal min-w-0 overflow-x-clip">
         <nav aria-label="Partner onboarding" className="mx-auto max-w-6xl px-4 py-3">

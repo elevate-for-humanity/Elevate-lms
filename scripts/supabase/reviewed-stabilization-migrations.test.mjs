@@ -9,6 +9,7 @@ const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
+const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true};
 const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_matches:true,learner_document_classifier_matches:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const parisBaseline=canonical.filter(({version})=>version>='20261204112000'&&version<='20261204115500');
@@ -18,7 +19,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -43,7 +44,9 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
    phases.push(phase);
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
   }
+  if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
+  if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
   throw Error('Unexpected metadata query');
  };
@@ -96,10 +99,17 @@ test('schema readback requires actual publication coverage, protected RPC and co
  for(const patch of [{publication_table:false},{publication_rls:false},{publication_client_access:true},{rpc_client_access:true},{rpc_security_invoker:false},{revision_actor_required:false},{draft_generation_function_match:false},{publication_cutover_guard:false},{publication_functions_match:false},{barber_discrepancy:1}])assert.throws(()=>validateReviewedSchema({...goodState,...patch},0),/READBACK_FAILED/);
  assert.throws(()=>validateReviewedSchema(goodState,1),/READBACK_FAILED/);
 });
+test('production readback rejects a recorded CRM migration with an inactive projection', async () => {
+ const s=setup({initial:canonical,state:{...goodState,enrollment_crm_projection_ready:false}});
+ await assert.rejects(s.run(),/ENROLLMENT_CRM_READBACK_FAILED/);
+ assert.equal(s.applyBatches.length,0);
+});
 test('official fetch retains history including legacy long versions and applies only the reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
  assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,3);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,5);
+ assert.deepEqual(s.applyBatches.at(-2),['20261206010000']);
+  assert.deepEqual(s.applyBatches.at(-1),['20261206054804','20261206054805','20261206054849','20261206055151']);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
@@ -117,6 +127,17 @@ test('production readback requires the installed learner paperwork guard and exa
   const s=setup({initial:canonical,paperwork:{...goodPaperwork,[field]:false}});
   await assert.rejects(s.run(),/LEARNER_PAPERWORK_READBACK_FAILED/);
   assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
+ }
+});
+test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151'];
+ const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
+ await s.run();
+ assert.deepEqual(s.applyBatches,[versions]);
+ for (const field of Object.keys(goodStore)) {
+  const missing=setup({initial:canonical,store:{...goodStore,[field]:false}});
+  await assert.rejects(missing.run(),/STORE_SCHEMA_READBACK_FAILED/);
+  assert.deepEqual(missing.applyBatches,[]);
  }
 });
 test('reviewed audit mode never applies pending SQL and does not claim schema verification',async()=>{
@@ -162,7 +183,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.schemaVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,6);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,10);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

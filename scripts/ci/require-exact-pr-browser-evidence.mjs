@@ -96,6 +96,10 @@ export async function verifyExactPrBrowserEvidence({
           finalPr.head?.ref !== branch || finalPr.head?.repo?.full_name !== sourceRepository ||
           finalPr.base?.ref !== expectedBase || finalPr.base?.repo?.full_name !== repository)
         throw Error('E2E_PR_HEAD_OR_BASE_CHANGED');
+      const completionTimes = jobs.filter(job => REQUIRED_JOBS.includes(job.name))
+        .map(job => Date.parse(job.completed_at));
+      if (completionTimes.every(Number.isFinite))
+        return { ...result, completedAtMs: Math.max(...completionTimes) };
       return result;
     }
     if (Date.now() + pollMs >= deadline) break;

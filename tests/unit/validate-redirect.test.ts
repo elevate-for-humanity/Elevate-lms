@@ -50,6 +50,12 @@ describe('validateRedirect', () => {
     expect(validateRedirect(admin, '/')).toBe(admin);
   });
 
+  it.each(['/workbooks/book?chapter=%', '/workbooks/book?chapter=%E0%A4'])(
+    'uses a safe fallback for a malformed encoded return path %s', (path) => {
+      expect(validateRedirect(path, '/safe')).toBe('/safe');
+    },
+  );
+
   it('blocks external open redirects', () => {
     expect(validateRedirect('https://evil.com/phish', '/safe')).toBe('/safe');
     expect(validateRedirect('//evil.com', '/safe')).toBe('/safe');

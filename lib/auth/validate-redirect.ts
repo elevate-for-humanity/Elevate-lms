@@ -1,4 +1,5 @@
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
+import { LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
@@ -32,7 +33,7 @@ const TRUSTED_HOSTS = [
   PLATFORM_DEFAULTS.canonicalDomain,
   'www.elevateforhumanity.org',
   'admin.elevateforhumanity.org',
-  'app.elevateforhumanity.org',
+  new URL(LEGACY_LMS_ORIGIN).host,
   'store.elevateforhumanity.org',
 ];
 
@@ -79,6 +80,15 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (trimmed.startsWith('https://')) {
     try {
       const parsed = new URL(trimmed);
+      // Marketing forwards absolute workbook returns from both LMS hostnames.
+      // Normalize only the workbook index and detail pages before role routing.
+      if (
+        (parsed.origin === siteUrls.lms || parsed.origin === LEGACY_LMS_ORIGIN) &&
+        /^\/workbooks(?:\/[a-z0-9_-]+)?\/?$/.test(parsed.pathname)
+      ) {
+        if (parsed.username || parsed.password) return fallback;
+        return `${siteUrls.lms}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
       if (TRUSTED_HOSTS.includes(parsed.host)) return trimmed;
     } catch {
       // invalid URL — fall through to path checks
@@ -94,7 +104,12 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (/[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return fallback;
 
   // Block encoded variants of the above
-  const decoded = decodeURIComponent(trimmed);
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    return fallback;
+  }
   if (decoded.startsWith('//')) return fallback;
   if (/[a-zA-Z][a-zA-Z0-9+.-]*:/.test(decoded)) return fallback;
 

@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 const state = vi.hoisted(() => ({
-  stored: [] as any[], products: [] as any[], prior: null as any, invoices: [] as any[], inserted: [] as any[],
+  paymentUrl: 'https://connect.intuit.com/portal/test-invoice', stored: [] as any[], products: [] as any[], prior: null as any, invoices: [] as any[], inserted: [] as any[],
 }));
 vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'buyer',email:'buyer@example.test'}}})}})}));
 vi.mock('@/lib/logger',()=>({logger:{error:vi.fn()}}));
 vi.mock('@/lib/billing/providers/quickbooks',()=>({createQuickBooksBillingProvider:()=>({createManualInvoice:async(input:any)=>{
- state.invoices.push(input);return {paymentUrl:'https://invoice.example.test/pay',providerInvoiceId:'invoice'};
+ state.invoices.push(input);return {paymentUrl:state.paymentUrl,providerInvoiceId:'invoice'};
 }})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
  let op='read';const q:any={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,update:()=>{op='update';return q;},
@@ -22,11 +22,11 @@ const attempt='12345678-1234-1234-1234-123456789abc';
 const request=(items:any,accept='application/json')=>new NextRequest('https://store.example.test/api/store/cart-checkout',{
  method:'POST',headers:{'Content-Type':'application/json',Accept:accept},body:JSON.stringify({items,checkoutAttemptId:attempt}),
 });
-beforeEach(()=>{state.stored=[];state.products=[product('current')];state.prior=null;state.invoices=[];state.inserted=[];});
+beforeEach(()=>{state.paymentUrl='https://connect.intuit.com/portal/test-invoice';state.stored=[];state.products=[product('current')];state.prior=null;state.invoices=[];state.inserted=[];});
 it('invoices the displayed browser cart even when an older saved cart exists',async()=>{
  state.stored=[{id:'old',quantity:1,product:product('old')}];
  const response=await POST(request([{slug:'current',quantity:2}]));
- expect(response.status).toBe(200);expect(await response.json()).toMatchObject({checkoutUrl:'https://invoice.example.test/pay'});
+ expect(response.status).toBe(200);expect(await response.json()).toMatchObject({checkoutUrl:'https://connect.intuit.com/portal/test-invoice'});
  expect(state.invoices[0].lines).toEqual([expect.objectContaining({name:'current',quantity:2,unitAmountCents:9000})]);
 });
 it.each([[null],[{slug:'current',quantity:0}],[{slug:'current',quantity:1.5}],[{slug:'current'},{}],[]])('rejects malformed cart items without creating invoices: %j',async(...items)=>{
@@ -44,4 +44,65 @@ it('can retry an unchanged cart with the same order and invoice idempotency key'
  state.prior={id:'old-order',user_id:'buyer',total_cents:9000,items:[{product_id:'current',quantity:1,unit_price_cents:9000,type:'digital',requires_shipping:false,track_inventory:false}]};
  expect((await POST(request([{slug:'current'}]))).status).toBe(200);
  expect(state.inserted).toHaveLength(0);expect(state.invoices[0].idempotencyKey).toBe('store-order:old-order');
+});
+
+it.each([
+  { billing_type: 'subscription' },
+  { type: 'subscription' },
+  { requires_approval: true },
+  { currency: 'CAD' },
+  { track_inventory: true, inventory_quantity: null },
+  { price_cents: 0, price: 90 },
+])('applies the catalog terms before issuing a one-time invoice (%o)', async terms => {
+  state.products = [{ ...product('current'), ...terms }];
+  expect((await POST(request([{ slug: 'current' }]))).status).toBe(409);
+  expect(state.invoices).toHaveLength(0);
+  expect(state.inserted).toHaveLength(0);
+});
+
+it('treats a physical SKU with a stale shipping flag as shippable and verifies an address before opening an order', async () => {
+  state.products = [{ ...product('current'), type: 'physical', requires_shipping: false }];
+  const missing = await POST(request([{ slug: 'current' }]));
+  expect(missing.status).toBe(422);
+  expect(await missing.json()).toMatchObject({ needsShippingAddress: true });
+  expect(state.inserted).toHaveLength(0);
+  expect(state.invoices).toHaveLength(0);
+
+  const shippingAddress = { address: '10 Example St', city: 'Indianapolis', state: 'IN', zip_code: '46204' };
+  const body = { items: [{ slug: 'current' }], checkoutAttemptId: attempt, shippingAddress };
+  const req = new NextRequest('https://store.example.test/api/store/cart-checkout', {
+    method: 'POST', headers: { Accept: 'application/json' }, body: JSON.stringify(body),
+  });
+  expect((await POST(req)).status).toBe(200);
+  expect(state.inserted[0].items[0]).toMatchObject({ requires_shipping: true, cart_item_id: null });
+  expect(state.invoices[0].fulfillment.payload.shipping_address).toEqual(shippingAddress);
+});
+it('saves the revision of a server-side cart item for fulfillment', async () => {
+  state.stored = [{ id: 'saved-row', quantity: 1, updated_at: '2026-12-03T00:00:00Z', product: product('current') }];
+  const req = new NextRequest('https://store.example.test/api/store/cart-checkout', {
+    method: 'POST', headers: { Accept: 'application/json' }, body: JSON.stringify({ checkoutAttemptId: attempt }),
+  });
+  expect((await POST(req)).status).toBe(200);
+  expect(state.inserted[0].items[0]).toMatchObject({ cart_item_id: 'saved-row', cart_item_updated_at: '2026-12-03T00:00:00Z' });
+});
+
+it.each([
+  ['starter-license', 'license', '/contact?topic=platform-licensing&product=starter-license'],
+  ['school-license', 'license', '/contact?topic=platform-licensing&product=school-license'],
+  ['tax-toolkit', 'digital', '/contact?topic=store-delivery&product=tax-toolkit'],
+  ['community-hub', 'addon', '/store/add-ons/community-hub'],
+  ['sam-gov-assistant', 'digital', '/store/sam-gov-assistant'],
+])('returns the dedicated path for %s before creating any invoice', async (slug, type, productUrl) => {
+  state.products = [{ ...product(slug), type }];
+  const response = await POST(request([{ slug }]));
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({ productUrl });
+  expect(state.inserted).toHaveLength(0);
+  expect(state.invoices).toHaveLength(0);
+});
+it('does not return a payment redirect outside the configured QuickBooks provider', async () => {
+  state.paymentUrl = 'https://outside.example.test/payment';
+  const response = await POST(request([{ slug: 'current' }]));
+  expect(response.status).toBe(500);
+  expect(await response.json()).not.toHaveProperty('checkoutUrl');
 });

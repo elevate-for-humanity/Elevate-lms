@@ -54,7 +54,9 @@ export default async function GradesPage() {
 
   // Hydrate course titles from the same metadata grants as other learner tabs.
   const gradeCourseIds = await loadLearnerCourseIds(recordsDb, user.id, true);
-  const lessonAssessments = await loadLessonAssessmentResults(recordsDb, user.id, gradeCourseIds);
+  const lessonAssessments = await loadLessonAssessmentResults(recordsDb, user.id, gradeCourseIds, {
+    includeUnreleased: true,
+  });
   const { data: gradeCourses, error: courseError } = gradeCourseIds.length
     ? await (subject.previewing ? previewDb : supabase)
         .from('courses')
@@ -87,10 +89,13 @@ export default async function GradesPage() {
 
   const checkpointResults = lessonAssessments.filter((result) => result.bestScore !== null);
 
-  // Calculate overall statistics
+  // Calculate overall statistics. Dec 7, 2026 (T1): the Quizzes counter
+  // counts the same assigned assessments the page lists below
+  // (lessonAssessments), not only the ones already attempted — a learner
+  // with 14 assigned, 0 attempted quizzes read as "0 Quizzes".
   const stats = {
     totalAssignments: assignmentSubmissions?.length || 0,
-    totalQuizzes: (quizAttempts?.length || 0) + checkpointResults.length,
+    totalQuizzes: (quizAttempts?.length || 0) + lessonAssessments.length,
     avgAssignmentGrade: 0,
     avgQuizScore: 0,
     coursesWithGrades: new Set<string>(),
@@ -287,8 +292,11 @@ export default async function GradesPage() {
                 <BookOpen className="w-5 h-5 text-brand-blue-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">
-                  {stats.coursesWithGrades.size}
+                <div className="min-w-0 break-words text-2xl font-bold text-slate-900">
+                  {/* Enrolled courses, not only courses that already have graded
+                      work — an enrolled learner with nothing graded yet is not
+                      enrolled in "0 Courses". */}
+                  {Math.max(gradeCourses?.length ?? 0, stats.coursesWithGrades.size)}
                 </div>
                 <div className="text-xs text-slate-600">Courses</div>
               </div>
@@ -301,7 +309,7 @@ export default async function GradesPage() {
                 <FileText className="w-5 h-5 text-brand-green-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">{stats.totalAssignments}</div>
+                <div className="min-w-0 break-words text-2xl font-bold text-slate-900">{stats.totalAssignments}</div>
                 <div className="text-xs text-slate-600">Assignments</div>
               </div>
             </div>
@@ -313,7 +321,7 @@ export default async function GradesPage() {
                 <Circle className="w-5 h-5 text-brand-blue-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">{stats.totalQuizzes}</div>
+                <div className="min-w-0 break-words text-2xl font-bold text-slate-900">{stats.totalQuizzes}</div>
                 <div className="text-xs text-slate-600">Quizzes</div>
               </div>
             </div>
@@ -325,7 +333,7 @@ export default async function GradesPage() {
                 <TrendingUp className="w-5 h-5 text-brand-orange-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">{overallAverage}%</div>
+                <div className="min-w-0 break-words text-2xl font-bold text-slate-900">{overallAverage}%</div>
                 <div className="text-xs text-slate-600">Average</div>
               </div>
             </div>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, Bot, GraduationCap, Settings, ShieldCheck, Route } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'AI Assistants | PARS, ELLIE, LIZZY & ZORA | Elevate Store',
+  title: 'AI Assistants | PARIS, ELLIE, LIZZY & ZORA | Elevate Store',
   description:
     'Explore Elevate role-based AI assistants for admissions, student support, operations, compliance, career placement, and intent routing.',
   alternates: {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const assistants = [
   {
-    name: 'PARS / PARIS',
+    name: 'PARIS',
     icon: Bot,
     purpose: 'Admissions & eligibility',
     description: 'Supports admission interviews, eligibility assessment, program questions, and application workflows.',

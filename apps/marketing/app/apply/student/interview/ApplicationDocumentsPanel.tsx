@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FileText, Loader2, RefreshCw, UploadCloud, XCircle } from 'lucide-react';
+import { interviewDocumentTitle } from '@/lib/paris/interview-document-requirements';
 
 interface Requirement {
   id: string;
@@ -166,7 +167,7 @@ export default function ApplicationDocumentsPanel({ locale = 'en' }: { locale?: 
                     <FileText className="mt-0.5 h-5 w-5 flex-none text-slate-600" />
                     <div className="min-w-0">
                       <h3 className="text-sm font-black text-slate-950">
-                        {requirement.name || requirement.document_type.replace(/_/g, ' ')}
+                        {interviewDocumentTitle(requirement)}
                       </h3>
                       <p className="mt-1 text-xs font-bold text-slate-500">
                         {isRequired(requirement) ? text.required : text.optional}

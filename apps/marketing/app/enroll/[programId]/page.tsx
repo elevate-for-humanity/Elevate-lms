@@ -10,6 +10,8 @@ import { logger } from '@/lib/logger';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 import ProgramDepositCalculator from '@/components/programs/ProgramDepositCalculator';
 import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
+import { getEnchantedHeartsProgram, ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
+import { enrollmentFundingSource, workforceFundingOfferedFor } from '@/lib/programs/funding-options';
 
 function getClientSearchParam(name: string) {
   if (typeof window === 'undefined') return null;
@@ -34,9 +36,8 @@ export default function EnrollPage() {
   const params = useParams();
   const router = useRouter();
   const programId = params.programId as string;
-  const onlineSchoolProgram = ['healthcare-training', 'enchanted-hearts'].includes(
-    getClientSearchParam('partner') || '',
-  );
+  const onlineSchoolProgram = ['healthcare-training', 'enchanted-hearts'].includes(getClientSearchParam('partner') || '') &&
+    Boolean(getEnchantedHeartsProgram(programId) || ENCHANTED_HEARTS.programs.some((item) => item.programId === programId));
 
   const [program, setProgram] = useState<Program | null>(null);
   const [licenseKey, setLicenseKey] = useState('');
@@ -101,6 +102,13 @@ export default function EnrollPage() {
       }
 
       setProgram(data);
+      // Workforce funding may be offered only for programs in the verified
+      // registry (lib/programs/funding-options). A ?funding=wioa deep link
+      // must not route an applicant for a self-pay-only program (e.g. the
+      // beauty apprenticeships) into the funded application.
+      if (!onlineSchoolProgram && !workforceFundingOfferedFor(data.slug)) {
+        setFundingPath((current) => (current === 'funded' ? 'undecided' : current));
+      }
       if (!/apprentice/i.test(data.slug || '') && !getClientSearchParam('payment_plan')) setPaymentPlan('full');
 
       // Public program details must not wait for a separate authenticated RPC.
@@ -157,17 +165,18 @@ export default function EnrollPage() {
     }
   };
 
-  const fundedApplicationUrl = () =>
-    `/apply/student/form?program=${encodeURIComponent(program?.slug || programId)}&intent=enrollment&funding=${
-      fundingPath === 'employer' ? 'employer_sponsored' : 'wioa'
-    }`;
-
   const goFundedApplication = () => {
+    const slug = program?.slug || programId;
+    const source = enrollmentFundingSource(slug, onlineSchoolProgram ? 'partner' : fundingPath, getClientSearchParam('funding'));
+    if (!source) {
+      setMessage('Workforce funding is not offered for this program. Choose employer sponsorship or self-pay to continue.');
+      return;
+    }
     if (/apprentice/i.test(program?.slug || '') && !apprenticeshipDisclosureAccepted) {
       setMessage('Please review and acknowledge the apprenticeship training, licensing, materials and payment disclosures before continuing.');
       return;
     }
-    router.push(fundedApplicationUrl());
+    router.push(`/apply/student/form?${new URLSearchParams({ program: slug, intent: 'enrollment', funding: source })}`);
   };
 
   const handleEnroll = async () => {
@@ -177,7 +186,9 @@ export default function EnrollPage() {
     // no application collected, and the funded result was presented with
     // payment copy.
     if (!program?.is_free && (program?.price || program?.total_cost) && fundingPath === 'undecided') {
-      setMessage('Choose how you will fund this program first: workforce funding, employer sponsorship, or self-pay.');
+      setMessage(workforceFundingOfferedFor(program?.slug)
+        ? 'Choose how you will fund this program first: workforce funding, employer sponsorship, or self-pay.'
+        : 'Choose how you will fund this program first: employer sponsorship or self-pay.');
       return;
     }
     if (/apprentice/i.test(program?.slug || '') && !apprenticeshipDisclosureAccepted) {
@@ -360,7 +371,7 @@ export default function EnrollPage() {
                       <span className="px-3 py-1 bg-brand-green-500 text-white text-sm font-bold rounded-full">
                         FREE
                       </span>
-                    ) : program.funding_eligible ? (
+                    ) : workforceFundingOfferedFor(program.slug) ? (
                       <span className="px-3 py-1 bg-brand-green-500 text-white text-sm font-bold rounded-full">
                         FREE with WIOA/WRG
                       </span>
@@ -378,7 +389,7 @@ export default function EnrollPage() {
                 </div>
               </div>
               <p className="text-base sm:text-lg text-blue-50">{program.description}</p>
-              {program.funding_eligible && (program.price || program.total_cost) && (
+              {workforceFundingOfferedFor(program.slug) && (program.price || program.total_cost) && (
                 <p className="text-sm text-blue-200 mt-2">
                   Self-pay option: ${(program.price || program.total_cost || 0).toLocaleString()}
                 </p>
@@ -391,10 +402,12 @@ export default function EnrollPage() {
                   <legend className="px-1 text-xl font-bold">How will you fund this program?</legend>
                   <p className="mt-2">Choose your funding path first. A deposit is required only if you are self-paying. Funded applications require Admissions review — no deposit is asked while your funding is verified. Complete orientation, required documents, and any required Host Shop placement before training starts.</p>
                   <div className="mt-4 grid gap-3">
+                    {workforceFundingOfferedFor(program.slug) ? (
                     <label className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 bg-white p-4 ${fundingPath === 'funded' ? 'border-blue-600' : 'border-slate-200'}`}>
                       <input type="radio" name="funding-path" value="funded" checked={fundingPath === 'funded'} onChange={() => setFundingPath('funded')} className="mt-1" />
-                      <span><span className="font-bold text-slate-950">Workforce funding (WIOA / WorkOne / WRG / agency)</span><span className="mt-1 block text-sm text-slate-700">No deposit. Submit your application and Admissions will review it and coordinate with your funding agency.</span></span>
+                      <span><span className="font-bold text-slate-950">Workforce funding reviewed by Admissions</span><span className="mt-1 block text-sm text-slate-700">No deposit. Submit your application and Admissions will review it and coordinate with your funding agency.</span></span>
                     </label>
+                    ) : null}
                     <label className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 bg-white p-4 ${fundingPath === 'employer' ? 'border-blue-600' : 'border-slate-200'}`}>
                       <input type="radio" name="funding-path" value="employer" checked={fundingPath === 'employer'} onChange={() => setFundingPath('employer')} className="mt-1" />
                       <span><span className="font-bold text-slate-950">Employer sponsored</span><span className="mt-1 block text-sm text-slate-700">No deposit. Submit your application and Admissions will verify the sponsorship with your employer.</span></span>

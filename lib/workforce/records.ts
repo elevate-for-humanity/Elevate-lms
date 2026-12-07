@@ -47,10 +47,18 @@ export function enrollmentNeedsReview(row: {
   const name = String(row.profile?.full_name ?? '')
     .trim()
     .toLowerCase();
+  const email = String(row.profile?.email ?? '').trim().toLowerCase();
   return (
     ['qa_e2e', 'test', 'demo', 'seed_test'].includes(String(row.source ?? '').toLowerCase()) ||
     name.startsWith('[qa') ||
     name === 'test barber student' ||
+    // Dec 7, 2026: two leak shapes the shared roster rule does not catch —
+    // a profile with NO recorded name (rendered "Name not recorded" as
+    // participant row 1 in the sweep) and test mailboxes on the bare
+    // test.com domain (openhands-test-2024@test.com), which is not in
+    // TEST_EMAIL_DOMAINS and does not end in .test.
+    name === '' ||
+    email.endsWith('@test.com') ||
     !row.profile ||
     !isLearnerRosterProfile(row.profile)
   );

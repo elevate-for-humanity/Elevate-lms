@@ -42,6 +42,7 @@ export const PROGRAM_SOC_MAP: Record<string, string> = {
   'esthetician-apprenticeship': '39-5094.00',
   'nail-technician-apprenticeship': '39-5092.00', // Manicurists and Pedicurists
   'culinary-apprenticeship': '35-1011.00', // Chefs and Head Cooks
+  'youth-culinary-apprenticeship': '35-1011.00', // Chefs and Head Cooks
 
   // ── Technology ────────────────────────────────────────────────────────────
   'cybersecurity-analyst': '15-1212.00', // Information Security Analysts

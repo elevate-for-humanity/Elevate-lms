@@ -228,7 +228,7 @@ export const PROGRAMS: ProgramData[] = [
       'Turn your passion for cooking into a career through our Registered Apprenticeship! Earn while you learn in professional kitchens. Master food preparation, kitchen safety, menu planning, nutrition, and restaurant operations through hands-on training. Graduate ready for line cook, prep cook, or food service management positions in restaurants, hotels, and catering.',
     funding: 'Registered Apprenticeship • WIOA • WRG',
     duration: '12–18 Months • Earn While You Learn',
-    image: getProgramCardImage('culinary-apprenticeship'),
+    image: getProgramCardImage('youth-culinary-apprenticeship'),
     etplApproved: true,
   },
 ];

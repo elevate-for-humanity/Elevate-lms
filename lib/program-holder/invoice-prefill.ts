@@ -14,6 +14,10 @@ type Schedule = {
 type Transaction = { status: string; amount_cents: number; installment: number };
 
 /** Suggestions only; edits never modify the agreement or approve payment. */
+export const INVOICE_ENROLLMENT_STATUSES = [
+  'active', 'enrolled', 'in_progress', 'confirmed', 'funded', 'completed', 'graduated',
+] as const;
+
 export function invoicePrefill(
   features: unknown,
   signed: boolean,

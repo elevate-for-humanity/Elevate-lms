@@ -18,3 +18,19 @@ export function clearUserPreviewCookies(response: NextResponse) {
     response.cookies.set(name, '', { expires: new Date(0), path: '/' });
   }
 }
+
+/** Selecting any other portal preview supersedes an employer preview. */
+export function clearEmployerPreviewCookies(response: NextResponse) {
+  response.cookies.set('elevate_employer_preview_session', '', {
+    expires: new Date(0),
+    path: '/',
+  });
+}
+
+/** Selecting any other portal preview supersedes a workforce-partner preview. */
+export function clearWorkforcePreviewCookies(response: NextResponse) {
+  response.cookies.set('elevate_workforce_preview_session', '', {
+    expires: new Date(0),
+    path: '/',
+  });
+}

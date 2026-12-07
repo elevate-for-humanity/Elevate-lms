@@ -1,3 +1,4 @@
+import { selectProgramCardEnrollments } from '@/lib/learner/onboarding-enrollment';
 import AssignedLearningMaterials from '@/components/lms/AssignedLearningMaterials';
 import { loadMyDigitalWorkbooks } from '@/lib/lms/digital-workbooks';
 import { resolveAssignedLearnerHome } from '@/lib/portal/assigned-learner-home';
@@ -284,7 +285,7 @@ export default async function StudentDashboard() {
       .order('issued_at', { ascending: true }),
   ]);
 
-  const programEnrollments = workspace.enrollments
+  const programEnrollments = selectProgramCardEnrollments(workspace.enrollments
     .filter((row) => row.program_id || row.program_slug)
     .map((row) => ({
       id: row.enrollment_id,
@@ -293,7 +294,7 @@ export default async function StudentDashboard() {
       program_id: row.program_id,
       program_slug: row.program_slug,
       programs: { id: row.program_id, title: row.program_title, slug: row.program_slug },
-    }));
+    })));
   const courseEnrollments = workspace.enrollments
     .filter((row) => row.course_id)
     .map((row) => ({

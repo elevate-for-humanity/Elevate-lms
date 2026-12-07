@@ -42,6 +42,16 @@ export type NormalizedEnrollment = {
   continue_url: string;
   created_at: string;
   updated_at: string | null;
+  /** Published lesson count for the linked internal course (null when not applicable). */
+  published_lessons?: number | null;
+  /**
+   * Whether the learner can actually start learning: an internal course with
+   * zero published lessons is NOT ready, even when an explicit course_id was
+   * assigned to the enrollment (explicit assignments bypass the published-
+   * lessons requirement in the program resolver). Partner/external delivery
+   * is always treated as ready — that content is not ours to verify.
+   */
+  course_ready?: boolean;
 };
 
 export type EnrollmentQueryResult = {
@@ -313,6 +323,45 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
     };
     enrollment.continue_url = getContinueLearningUrl(mode, enrollment);
     results.push(enrollment);
+  }
+
+  // Readiness enrichment: count published lessons for every linked internal
+  // course so learner surfaces never present a course with zero published
+  // lessons as "Ready to begin" (an archived course with 63 unpublished
+  // lessons was presented as ACTIVE/ready to a learner this way).
+  const internalCourseIds = [
+    ...new Set(
+      results
+        .filter((item) => item.course_id && item.delivery_mode !== 'partner')
+        .map((item) => item.course_id as string),
+    ),
+  ];
+  if (internalCourseIds.length) {
+    // The learner's RLS session can see only released lessons. For each authorized
+    // enrollment, count published lessons without retrieving their content.
+    const catalog = await requireAdminClient();
+    const entries = await Promise.all(internalCourseIds.map(async (courseId) => {
+      const [published, available] = await Promise.all([
+        catalog.from('course_lessons').select('id', { count: 'exact', head: true })
+          .eq('course_id', courseId).eq('is_published', true),
+        isPreview ? Promise.resolve(null) : supabase.from('course_lessons')
+          .select('id', { count: 'exact', head: true }).eq('course_id', courseId).eq('is_published', true),
+      ]);
+      return [courseId, { published, available }] as const;
+    }));
+    const byCourse = new Map(entries);
+    for (const item of results) {
+      if (!item.course_id) continue;
+      if (item.delivery_mode === 'partner') {
+        item.published_lessons = null;
+        item.course_ready = true;
+      } else {
+        const counts = byCourse.get(item.course_id);
+        item.published_lessons = counts?.published.error ? null : counts?.published.count ?? null;
+        const visible = counts?.available;
+        item.course_ready = visible && !visible.error && visible.count !== null ? visible.count > 0 : undefined;
+      }
+    }
   }
 
   results.sort((a, b) => Number(a.assignment_kind === 'secondary') - Number(b.assignment_kind === 'secondary') || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());

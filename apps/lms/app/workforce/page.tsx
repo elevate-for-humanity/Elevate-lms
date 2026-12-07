@@ -15,6 +15,18 @@ const actions = [
     icon: Users,
   },
   {
+    title: 'Funding & Vouchers',
+    description: 'ITA vouchers and enrollment funding records for your participants — including WorkOne/WRG authorizations.',
+    href: '/workforce/funding',
+    icon: FileText,
+  },
+  {
+    title: 'Documents',
+    description: 'Documents on file for your participants — enrollment paperwork, FAA forms, and voucher records.',
+    href: '/workforce/documents',
+    icon: FileText,
+  },
+  {
     title: 'Placements',
     description: 'Review verified and pending employment placement records.',
     href: '/workforce/placements',

@@ -2,6 +2,7 @@
 
 import { TimeclockAttendanceNotice } from '@/components/timeclock/TimeclockAttendanceNotice';
 import { getTimeclockWorkDate } from '@/lib/timeclock/work-date';
+import { formatHours } from '@/lib/apprenticeship/hours-summary';
 import { offlineQueue } from '@/lib/pwa/offline-queue';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -549,7 +550,7 @@ export default function TimeclockPage() {
             <div className="flex justify-between text-sm mb-1">
               <span className="text-brand-blue-700 font-medium">Hours Progress</span>
               <span className="text-brand-blue-700">
-                {context.hoursCompleted} / {context.hoursRequired}
+                {formatHours(context.hoursCompleted)} / {formatHours(context.hoursRequired)}
               </span>
             </div>
             <div className="w-full bg-brand-blue-200 rounded-full h-2">
@@ -574,18 +575,18 @@ export default function TimeclockPage() {
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">OJL this week</p>
                 <p className="text-brand-blue-700">
-                  {context.weeklyOjlHours} / {context.weeklyOjlMaxHours} hours
+                  {formatHours(context.weeklyOjlHours)} / {formatHours(context.weeklyOjlMaxHours)} hours
                 </p>
               </div>
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">Recorded theory</p>
                 <p className="text-brand-blue-700">
-                  {context.weeklyTheoryRecordedHours} / {context.weeklyTheoryMaxHours} hours
+                  {formatHours(context.weeklyTheoryRecordedHours)} / {formatHours(context.weeklyTheoryMaxHours)} hours
                 </p>
               </div>
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">Verified RTI</p>
-                <p className="text-brand-blue-700">{context.weeklyTheoryVerifiedHours} hours</p>
+                <p className="text-brand-blue-700">{formatHours(context.weeklyTheoryVerifiedHours)} hours</p>
               </div>
             </div>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-800">

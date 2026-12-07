@@ -1250,6 +1250,38 @@ export function UltimateBuildPanel({
 
   async function publish() {
     if (!latest) return;
+    // Dec 7, 2026 (C1): completeness override gate. Publishing an
+    // incomplete course is allowed only through an explicit confirmation
+    // that NAMES the gaps — incompleteness is never silent again. If the
+    // completeness check itself is unavailable, publishing stops rather
+    // than proceeding unchecked.
+    try {
+      const check = await fetch(
+        `/api/admin/courses/completeness?courseId=${encodeURIComponent(course.id)}`,
+        { cache: 'no-store' },
+      );
+      const checkPayload = await readJson(check);
+      if (!check.ok || !checkPayload?.course?.completeness) {
+        throw new Error(checkPayload?.error || 'Completeness check unavailable');
+      }
+      const completeness = checkPayload.course.completeness as {
+        complete: boolean;
+        gaps: string[];
+      };
+      if (!completeness.complete) {
+        const confirmed = window.confirm(
+          `This course is INCOMPLETE:\n\n${completeness.gaps.map((gap) => `• ${gap}`).join('\n')}\n\nPublish it anyway? The gaps stay listed on the Course Completeness report until they are fixed.`,
+        );
+        if (!confirmed) return;
+      }
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? `Publishing stopped: ${reason.message}`
+          : 'Publishing stopped: completeness could not be verified',
+      );
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -1663,9 +1695,16 @@ export function UltimateBuildPanel({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" onClick={()=>void publish()} disabled={busy || latest?.status!=='built'}
           className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 font-bold disabled:opacity-50">
-          {latest?.status==='published' ? 'Published' : 'Publish course'}
+          {latest?.status==='published' || course.status==='published' ? 'Published' : 'Publish course'}
         </button>
-        <p className="text-sm text-slate-300">{latest?.status==='built' ? 'Ready for the release checks.' : latest?.status==='published' ? 'This course is live.' : 'Publication becomes available after build acceptance.'}</p>
+        <p className="text-sm text-slate-300">{latest?.status==='built' ? 'Ready for the release checks.' : latest?.status==='published' || course.status==='published' ? 'This course is live.' : 'Publication becomes available after build acceptance.'}</p>
+        {course.status==='published' && latest && latest.status!=='published' ? (
+          <p className="w-full text-sm text-amber-300">
+            Note: the LMS course record is already Published and enrolled — the line above reflects
+            the live course of record. The build record ({latest.status}) tracks rebuilds only;
+            publishing a rebuild releases its accepted lessons.
+          </p>
+        ) : null}
       </div>
       <div className="mt-5 rounded-xl border border-violet-800 bg-slate-950 p-4 text-white">
         <p className="text-xs font-black uppercase tracking-[0.18em] text-violet-300">

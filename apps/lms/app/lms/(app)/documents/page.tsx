@@ -5,19 +5,28 @@ import { createClient } from '@/lib/supabase/server';
 import { BillingAuthorizationUpload } from './BillingAuthorizationUpload';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
+import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LearnerDocumentsPage() {
   const { user } = await requireRole(['student', 'learner', 'apprentice', 'barber_apprentice', 'cosmetology_apprentice', 'admin']);
-  const workspace = await loadLearnerWorkspace(user.id);
-  const db = await createClient();
   const admin = await requireAdminClient();
-  const billingRequirement = await loadLearnerBillingRequirement(admin, user.id);
+  // Dec 7, 2026: this page keyed everything to the signed-in user's own id,
+  // so in an admin portal preview the #billing-authorization section never
+  // rendered the previewed learner's release — every "payment setup" link
+  // from the billing surfaces landed on an empty section. Resolve the
+  // preview subject the same way the Billing page does.
+  const subject = await resolvePortalPreviewSubject(admin, user.id);
+  const subjectId = subject.userId ?? user.id;
+  const readOnly = subject.previewing;
+  const workspace = await loadLearnerWorkspace(subjectId);
+  const db = await createClient();
+  const billingRequirement = await loadLearnerBillingRequirement(admin, subjectId);
   const { data: billingAuthorizations } = await db
     .from('billing_migration_authorizations')
     .select('id,billing_schedule_id,product_name,amount_cents,cadence,status,document_name,rejection_reason')
-    .eq('user_id', user.id)
+    .eq('user_id', subjectId)
     .in('status', ['requested', 'submitted', 'approved', 'rejected'])
     .order('created_at', { ascending: false });
   const scheduleIds = (billingAuthorizations || [])
@@ -147,8 +156,13 @@ export default async function LearnerDocumentsPage() {
               >
                 Approve automatic payments in PayPal
               </a>
-            ) : !releaseApproved && authorization.status !== 'submitted' ? (
+            ) : !releaseApproved && authorization.status !== 'submitted' && !readOnly ? (
               <BillingAuthorizationUpload authorizationId={authorization.id} />
+            ) : !releaseApproved && authorization.status !== 'submitted' && readOnly ? (
+              <p className="mt-3 text-sm font-semibold">
+                Admin preview is read-only — the learner completes this upload in their own
+                sign-in.
+              </p>
             ) : releaseApproved ? (
               <p className="mt-3 text-sm font-semibold">
                 Elevate billing is preparing your PayPal approval link.

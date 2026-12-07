@@ -17,6 +17,8 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
   readonly name = 'openai' as const;
   private client: OpenAI | null = null;
 
+  constructor(private readonly options: { maxRetries?: number } = {}) {}
+
   private static readonly PLACEHOLDER_KEYS = ['placeholder-build-key', 'sk-placeholder-build-key'];
 
   private getClient(): OpenAI {
@@ -26,7 +28,7 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
     if (!apiKey || OpenAIProvider.PLACEHOLDER_KEYS.includes(apiKey)) {
       throw new Error('OPENAI_API_KEY not configured');
     }
-    this.client = new OpenAI({ apiKey });
+    this.client = new OpenAI({ apiKey, ...this.options });
     return this.client;
   }
 
@@ -43,7 +45,7 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens || 2048,
       ...(requestsJson(options) ? { response_format: { type: 'json_object' as const } } : {}),
-    });
+    }, { signal: options.signal });
 
     const choice = res.choices[0];
     return {

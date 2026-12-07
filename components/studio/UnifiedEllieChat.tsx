@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import ParisCouncilPanel from './ParisCouncilPanel';
 import styles from './UnifiedEllieChat.module.css';
 import {courseResultId,courseResultLessonId} from '@/lib/course-builder/workspace-receipt.mjs';
 import {
@@ -88,6 +89,7 @@ interface ChatMessage {
 }
 
 interface UnifiedEllieChatProps {
+  council?: 'expanded' | 'collapsed';
   attachmentInputId?: string;
   onOpenDeploy?: () => void;
   onOpenPreview?: () => void;
@@ -635,6 +637,7 @@ function ActionCard({
 }
 
 export default function UnifiedEllieChat({
+  council,
   attachmentInputId,
   onOpenDeploy,
   onOpenPreview,
@@ -1211,6 +1214,10 @@ export default function UnifiedEllieChat({
         </div>
       )}
 
+      {council && <ParisCouncilPanel expanded={council === 'expanded'} onDraft={review => {
+        setInput(current => current.trim() ? `${current}\n\n${review}` : review);
+        inputRef.current?.focus();
+      }} />}
       {aiOk === false && (
         <div className="flex shrink-0 items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

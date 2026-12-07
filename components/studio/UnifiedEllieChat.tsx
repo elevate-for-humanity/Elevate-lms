@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './UnifiedEllieChat.module.css';
+import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
 import {courseResultId,courseResultLessonId} from '@/lib/course-builder/workspace-receipt.mjs';
 import {
   Activity,
@@ -515,6 +516,7 @@ function CanonicalRunActivity({ runId }: { runId: string | null }) {
 }
 
 const QUICK = [
+  { label: 'Ask the Elevate AI team', text: '/team ' },
   {
     label: 'Build a course',
     text: 'Build a complete workforce course from my instructions, including modules, lessons, assessments, objectives, and completion rules. Show me the draft before saving.',
@@ -685,6 +687,7 @@ export default function UnifiedEllieChat({
   const [restoringConversation, setRestoringConversation] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [input, setInput] = useState('');
+  const pendingTeamReview = useRef<{ conversationId: string; brief: string; id: string } | null>(null);
   const [composerToolsOpen, setComposerToolsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [health, setHealth] = useState('checking…');
@@ -1043,7 +1046,8 @@ export default function UnifiedEllieChat({
     setListening(false);
     setInput('');
     setLoading(true);
-    const route = attachment ? 'platform' : routeEllieMessage(text);
+    const teamReview = isOwnedTeamReviewRequest(text);
+    const route = teamReview || attachment ? 'platform' : routeEllieMessage(text);
     const agent = selectStudioAgent(text);
     const userMsg: ChatMessage = { role: 'user', content: text, route, agent };
     setMessages((prev) => [...prev, userMsg]);
@@ -1052,6 +1056,9 @@ export default function UnifiedEllieChat({
 
     try {
       const canonicalConversationId = await ensureConversation([...messages, userMsg]);
+      if (teamReview && (pendingTeamReview.current?.conversationId !== canonicalConversationId || pendingTeamReview.current?.brief !== text)) {
+        pendingTeamReview.current = { conversationId: canonicalConversationId, brief: text, id: crypto.randomUUID() };
+      }
       {
         setMessages((prev) => [
           ...prev,
@@ -1080,7 +1087,7 @@ export default function UnifiedEllieChat({
           });
         };
 
-        if (shouldOrchestrateMessage(command)) {
+        if (!teamReview && shouldOrchestrateMessage(command)) {
           onCommandStart?.(command);
           // Outcome requests use the durable Codex-style runtime: persisted
           // plan → registered tools → evaluator → retry/approval checkpoint.
@@ -1094,12 +1101,13 @@ export default function UnifiedEllieChat({
           // Questions retain conversation context and the unified provider
           // fallback path instead of being forced through a stateless command.
           await streamPlatformChat(
-            [...messages.map(({ role, content }) => ({ role, content })), userMsg],
+            teamReview ? [userMsg] : [...messages.map(({ role, content }) => ({ role, content })), userMsg],
             {
               agent: 'ADMIN_AI',
               conversationId: canonicalConversationId,
-              fileContext,
-              documentsContext: attachment?.context,
+              teamReviewSubmissionId: teamReview ? pendingTeamReview.current?.id : undefined,
+              fileContext: teamReview ? undefined : fileContext,
+              documentsContext: teamReview ? undefined : attachment?.context,
               provider: OWNED_STUDIO_PROVIDER,
               onToken: (token) => {
                 spokenText += token;
@@ -1117,6 +1125,7 @@ export default function UnifiedEllieChat({
                 });
               },
               onDone: (meta) => {
+                if (meta.teamReviewComplete) pendingTeamReview.current = null;
                 for(const call of meta.toolCalls??[]){
                   if(!['build_course','edit_course'].includes(call.tool))continue;
                   const id=courseResultId(call.result);if(id)courseResultCallback.current?.(id,courseResultLessonId(call.result)??undefined);

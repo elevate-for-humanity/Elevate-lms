@@ -14,6 +14,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { canExecuteStep, type Plan, type PlanStep } from '@/lib/platform/planner';
 import { prepareMasterStudioPlan } from '@/lib/studio/master-runtime';
+import { parisCapabilityRole } from '@/lib/ai/paris-identity';
 import { emitEvent } from '@/lib/platform/events';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createAiTask, runTaskExecution } from '@/lib/devstudio/os/task-runner';
@@ -122,6 +123,14 @@ function taskEvidence(task: Record<string, any> | null): unknown {
   if (task.tool_output !== undefined && task.tool_output !== null) return task.tool_output;
   if (task.result_json?.payload !== undefined) return task.result_json.payload;
   return task.result_json ?? task.result ?? null;
+}
+
+// An assignment alone does not prove participation. Only use the original
+// executor's completion receipt after its output has passed evaluation.
+function completedCapability(task: Record<string, any> | null) {
+  const receipt = task?.result_json;
+  if (!task?.tool_name || receipt?.tool !== task.tool_name || receipt.status !== 'completed' || receipt.executed !== true) return undefined;
+  return parisCapabilityRole(receipt.capability_role);
 }
 
 function evaluatePlanTask(task: Record<string, any>, step: PlanStep) {
@@ -396,11 +405,14 @@ export async function POST(req: NextRequest) {
             step.status = evaluation.status === 'PASS' ? 'done' : 'failed';
             step.error = step.status === 'failed' ? evaluation.reasons.join(' | ') : undefined;
             if (step.status === 'done') {
+              const capability = completedCapability(task);
               await verifyCanonicalStudioStep(db, canonicalRun, step, {
                 source: 'original_task_resume', task_id: step.task_id, evaluation: evaluation.status,
                 tool: task.tool_name ?? null,
+                ...(capability ? { capability_role: capability } : {}),
               }, task);
               write(`${PASS} Saved step verified: ${step.title}`);
+              if (capability) write(`${DIM}Verified role: ${capability} · ${task.tool_name}${RST}`);
             } else {
               await failCanonicalStudioStep(db, canonicalRun, step, step.error ?? 'Saved task failed verification', task);
               write(`${FAIL} Saved step failed verification: ${step.title}`);
@@ -467,6 +479,9 @@ export async function POST(req: NextRequest) {
                   title: `[${plan.id}] ${step.title}`,
                   description: `Synthetic-intelligence plan step ${step.id} for goal: ${plan.goal}`,
                   command: step.command,
+                  // A role is assigned to the original durable task. Infrastructure
+                  // runners retain their dedicated adapters and dispatch contracts.
+                  agentSlug: parisCapabilityRole(step.runner)?.toLowerCase(),
                   // The engineering stage is explicitly bound to its registered
                   // execution adapter. A lengthy goal mentioning PARIS must not
                   // silently route repository work into advisory supervision.
@@ -607,13 +622,16 @@ export async function POST(req: NextRequest) {
 
               if (evaluation.status === 'PASS') {
                 step.status = 'done';
+                const capability = completedCapability(task);
                 await verifyCanonicalStudioStep(db, canonicalRun, step, {
                   source: 'ai_task_evaluator',
                   task_id: step.task_id,
                   evaluation: evaluation.status,
                   tool: task?.tool_name ?? null,
+                  ...(capability ? { capability_role: capability } : {}),
                 }, task!);
                 write(`${PASS} Step ${step.order} verified: ${step.title}`);
+                if (capability) write(`${DIM}Verified role: ${capability} · ${task?.tool_name}${RST}`);
                 const evidence = safeEvidenceSummary(taskEvidence(task));
                 write(
                   evidence

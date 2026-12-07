@@ -1,196 +1,128 @@
-/**
- * @deprecated Route to lib/ai/orchestrator.ts for new callers.
- * This endpoint is preserved for backwards compatibility.
- * Migration: runAITask({ task: 'general_chat' | 'instructor_support', ... })
- */
+import { NextResponse } from 'next/server';
+import { apiAuthGuard } from '@/lib/admin/guards';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { isApprovedPaidEnrollment } from '@/lib/learner/approved-paid-admission.mjs';
+import { GATE_ROW_COLUMNS } from '@/lib/enrollment/paid-access.mjs';
+import { generateDeterministicId } from '@/lib/utils/id-generator';
+import { answerLearner, learnerConversation } from '@/lib/ai-instructor/learner-conversation';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { requireAdminClient } from '@/lib/supabase/admin';
-import { aiChat } from '@/lib/ai/ai-service';
-import { toErrorMessage } from '@/lib/safe';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { logger } from '@/lib/logger';
-import { withApiAudit } from '@/lib/audit/withApiAudit';
+type Database = Awaited<ReturnType<typeof requireAdminClient>>;
 
+async function resolveProgram(db: Database, studentId: string, requestedSlug?: string) {
+  const { data, error } = await db.from('program_enrollments')
+    .select(`${GATE_ROW_COLUMNS},program_id,program_slug,program:program_id(slug)`)
+    .or(`user_id.eq.${studentId},student_id.eq.${studentId}`);
+  if (error) throw new Error('Enrollment read unavailable');
+  const allowed = new Map<string, string>();
+  for (const row of data ?? []) {
+    const program = Array.isArray(row.program) ? row.program[0] : row.program;
+    const slug = program?.slug || row.program_slug;
+    if (slug && row.program_id && isApprovedPaidEnrollment(row)) allowed.set(slug, row.program_id);
+  }
+  const slug = requestedSlug || (allowed.size === 1 ? [...allowed.keys()][0] : undefined);
+  if (!slug && allowed.size > 1) {
+    return NextResponse.json({ error: 'Choose a program to open its instructor chat.' }, { status: 409 });
+  }
+  if (!slug || !allowed.has(slug)) {
+    return NextResponse.json({ error: 'An active program enrollment is required.' }, { status: 403 });
+  }
+  return { slug, id: allowed.get(slug)! };
+}
 
+async function findInstructor(db: Database, studentId: string, program: { slug: string; id: string }) {
+  const assignment = await db.from('ai_instructor_assignments').select('instructor_id')
+    .eq('student_id', studentId).eq('program_slug', program.slug).eq('status', 'active')
+    .order('created_at', { ascending: false }).order('id').limit(1).maybeSingle();
+  if (assignment.error) throw new Error('Assignment read unavailable');
+  let instructorId = assignment.data?.instructor_id;
+  if (!instructorId) {
+    // Older enrollment writers linked an instructor to the program UUID.
+    const legacy = await db.from('student_ai_instructors').select('instructor_id')
+      .eq('student_id', studentId).eq('program_id', program.id).eq('is_active', true)
+      .order('created_at').order('id').limit(1).maybeSingle();
+    if (legacy.error) throw new Error('Assignment read unavailable');
+    instructorId = legacy.data?.instructor_id;
+  }
+  if (!instructorId) return null;
+  // No generated foreign-key relationship is required for either assignment layout.
+  const instructor = await db.from('ai_instructors').select('id,system_prompt')
+    .eq('id', instructorId).eq('active', true).maybeSingle();
+  if (instructor.error) throw new Error('Instructor read unavailable');
+  return instructor.data;
+}
 
-async function _POST(req: Request) {
+async function findSession(db: Database, studentId: string, slug: string) {
+  const result = await db.from('ai_chat_sessions').select('id')
+    .eq('student_id', studentId).eq('program_slug', slug)
+    .order('created_at', { ascending: false }).order('id').limit(1).maybeSingle();
+  if (result.error) throw new Error('Session read unavailable');
+  return result.data;
+}
+
+async function handle(request: Request, write: boolean) {
+  const rateLimited = await applyRateLimit(request, 'api');
+  if (rateLimited) return rateLimited;
+  const auth = await apiAuthGuard(request);
+  if (auth.error) return auth.error;
+  const studentId = auth.userId;
+  const body = write ? await request.json().catch(() => null) : null;
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+  const requestedSlug = write ? body?.programSlug : new URL(request.url).searchParams.get('programSlug');
+  if ((write && !message) || (requestedSlug != null && (typeof requestedSlug !== 'string' || !requestedSlug.trim()))) {
+    return NextResponse.json({ error: 'Invalid instructor chat request.' }, { status: 400 });
+  }
+
   try {
-    const rateLimited = await applyRateLimit(req, 'api');
-    if (rateLimited) return rateLimited;
-
-    const { message } = await req.json();
-
-    if (!message || typeof message !== 'string') {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+    const db = await requireAdminClient();
+    const program = await resolveProgram(db, studentId, requestedSlug?.trim());
+    if (program instanceof NextResponse) return program;
+    const session = await findSession(db, studentId, program.slug);
+    if (!write) {
+      if (!session) return NextResponse.json({ messages: [] });
+      const history = await db.from('chat_messages').select('role,content,created_at')
+        .eq('session_id', session.id).order('created_at').order('id');
+      if (history.error) throw new Error('History read unavailable');
+      return NextResponse.json({ messages: history.data ?? [] });
     }
 
-    const supabase = await createClient();
-    const db = (await requireAdminClient()) || supabase;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const instructor = await findInstructor(db, studentId, program);
+    if (!instructor) return NextResponse.json({ error: 'No active instructor is assigned to this program.' }, { status: 403 });
 
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Get AI assignment
-    const { data: assignment, error: assignmentError } = await db
-      .from('student_ai_assignments')
-      .select(
-        `
-        instructor_id,
-        program_slug,
-        ai_instructors(system_prompt, name)
-      `,
-      )
-      .eq('student_id', user.id)
-      .maybeSingle();
-
-    if (!assignment || assignmentError) {
-      return NextResponse.json(
-        { error: 'No AI instructor assigned. Please contact support.' },
-        { status: 400 },
-      );
-    }
-
-    // Get or create chat session
-    let { data: session } = await db
-      .from('ai_chat_sessions')
-      .select('*')
-      .eq('student_id', user.id)
-      .eq('program_slug', assignment.program_slug)
-      .maybeSingle();
-
+    const sessionId = session?.id ?? generateDeterministicId(`learner-instructor:${studentId}:${program.slug}`);
     if (!session) {
-      const { data: newSession, error: sessionError } = await db
-        .from('ai_chat_sessions')
-        .insert({
-          student_id: user.id,
-          instructor_id: assignment.instructor_id,
-          program_slug: assignment.program_slug,
-        })
-        .select()
-        .single();
-
-      if (sessionError) {
-        // Error: $1
-        return NextResponse.json({ error: 'Failed to create chat session' }, { status: 500 });
-      }
-
-      session = newSession;
+      // Two first turns can arrive together. Use one session ID and preserve any existing session.
+      const created = await db.from('ai_chat_sessions').upsert({
+        id: sessionId, student_id: studentId, program_slug: program.slug, instructor_id: instructor.id,
+      }, { onConflict: 'id', ignoreDuplicates: true });
+      if (created.error) throw new Error('Session write unavailable');
     }
+    const history = await db.from('chat_messages').select('role,content')
+      .eq('session_id', sessionId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(19);
+    if (history.error) throw new Error('History read unavailable');
 
-    // Save user message
-    await db.from('chat_messages').insert({
-      session_id: session.id,
-      role: 'user',
-      content: message,
+    // Append this request explicitly so the current question survives long histories and concurrent writes.
+    const saved = await db.from('chat_messages').insert({ session_id: sessionId, role: 'user', content: message });
+    if (saved.error) throw new Error('Message write unavailable');
+    const reply = await answerLearner({
+      teachingContext: instructor.system_prompt ?? '',
+      messages: [...learnerConversation([...(history.data ?? [])].reverse()), { role: 'user', content: message }],
+      maxTokens: 500, signal: request.signal,
     });
-
-    // Mark AI instructor met on first message
-    try {
-      await db
-        .from('student_onboarding')
-        .update({ ai_instructor_met: true })
-        .eq('student_id', user.id)
-        .eq('ai_instructor_met', false);
-    } catch (onboardingError) {
-      logger.error(
-        'Unhandled error',
-        onboardingError instanceof Error ? onboardingError : undefined,
-      );
-    }
-
-    // Pull recent history
-    const { data: history } = await db
-      .from('chat_messages')
-      .select('role, content')
-      .eq('session_id', session.id)
-      .order('created_at', { ascending: true })
-      .limit(20);
-
-    // Use shared AI service — provider fallback chain handled in lib/ai/ai-service.ts
-    const result = await aiChat({
-      model: 'gpt-4.1-mini',
-      messages: [
-        {
-          role: 'system',
-          content:
-            (assignment.ai_instructors as any)?.system_prompt || 'You are a helpful instructor.',
-        },
-        ...(history || []).map((msg: any) => ({
-          role: msg.role as 'user' | 'assistant',
-          content: msg.content,
-        })),
-      ],
-      temperature: 0.7,
-      maxTokens: 500,
-    });
-
-    const reply = result.content || "I'm here to help!";
-
-    // Save assistant message
-    await db.from('chat_messages').insert({
-      session_id: session.id,
-      role: 'assistant',
-      content: reply,
-    });
-
+    const recorded = await db.from('chat_messages').insert({ session_id: sessionId, role: 'assistant', content: reply });
+    if (recorded.error) throw new Error('Reply write unavailable');
+    await db.from('student_onboarding').update({ ai_instructor_met: true })
+      .eq('student_id', studentId).eq('ai_instructor_met', false);
     return NextResponse.json({ reply });
-  } catch (error) {
-    // Error: $1
-    return NextResponse.json(
-      { error: toErrorMessage(error) || 'Failed to process chat' },
-      { status: 500 },
-    );
+  } catch {
+    return NextResponse.json({ error: 'Instructor chat is temporarily unavailable.' }, { status: 503 });
   }
 }
 
-// Get chat history
-async function _GET(req: Request) {
-  try {
-    const rateLimited = await applyRateLimit(req, 'api');
-    if (rateLimited) return rateLimited;
-
-    const supabase = await createClient();
-    const db = (await requireAdminClient()) || supabase;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Get session
-    const { data: session } = await db
-      .from('ai_chat_sessions')
-      .select('id')
-      .eq('student_id', user.id)
-      .maybeSingle();
-
-    if (!session) {
-      return NextResponse.json({ messages: [] });
-    }
-
-    // Get messages
-    const { data: messages } = await db
-      .from('chat_messages')
-      .select('role, content, created_at')
-      .eq('session_id', session.id)
-      .order('created_at', { ascending: true });
-
-    return NextResponse.json({ messages: messages || [] });
-  } catch (error) {
-    // Error: $1
-    return NextResponse.json({ error: 'Failed to load chat history' }, { status: 500 });
-  }
-}
-export const GET = withApiAudit('/api/ai/chat', _GET);
-export const POST = withApiAudit('/api/ai/chat', _POST);
+export const GET = withApiAudit('/api/ai/chat', (req: Request) => handle(req, false));
+export const POST = withApiAudit('/api/ai/chat', (req: Request) => handle(req, true));

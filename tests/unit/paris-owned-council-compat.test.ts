@@ -1,0 +1,64 @@
+// @vitest-environment node
+import { beforeEach, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const mocks = vi.hoisted(() => ({
+  chat: vi.fn(), team: vi.fn(), rag: vi.fn(), db: {}, guard: vi.fn(),
+}));
+vi.mock('@/lib/api/withRateLimit', () => ({applyRateLimit: async () => null}));
+vi.mock('@/lib/audit/withApiAudit', () => ({withApiAudit: (_path: string, handler: unknown) => handler}));
+vi.mock('@/lib/devstudio/api-auth', () => ({apiRequireDevStudio: mocks.guard}));
+vi.mock('@/lib/devstudio/platform-control-plane', () => ({getAiCharterContext: () => 'charter'}));
+vi.mock('@/lib/platform/rag', () => ({getRAGContext: mocks.rag}));
+vi.mock('@/lib/secrets', () => ({hydrateProcessEnv: async () => {}}));
+vi.mock('@/lib/ai/ai-service', () => ({aiChat: mocks.chat}));
+vi.mock('@/lib/supabase/admin', () => ({requireAdminClient: async () => mocks.db}));
+vi.mock('@/lib/devstudio/studio-team-review-admission', () => ({admitStudioTeamReview: mocks.team}));
+import { POST } from '@/apps/admin/app/api/admin/dev-studio/council/route';
+
+const post = (message: string, extra: object = {}) => POST(new NextRequest('https://admin.example.test/api/admin/dev-studio/council', {
+  method: 'POST', body: JSON.stringify({messages: [{role: 'user', content: message}], ...extra}),
+}));
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.guard.mockResolvedValue({userId: 'operator'});
+  mocks.chat.mockResolvedValue({provider: 'elevate', model: 'owned', content: 'Answer'});
+});
+it('locks ordinary Council questions to the owned engine without claiming specialist work', async () => {
+  const response = await post('How does this work?');
+  expect(await response.json()).toMatchObject({provider: 'elevate', contributionCount: 0, availability: {groq: false}});
+  expect(mocks.chat).toHaveBeenCalledWith(expect.objectContaining({providerPolicy: 'owned-only'}));
+  expect(mocks.team).not.toHaveBeenCalled();
+  expect(mocks.rag).toHaveBeenCalledWith('How does this work?', {providerPolicy: 'owned-only'});
+});
+it('keeps supplied context at user authority and ignores client-authored system messages', async () => {
+  await post('question', {context: 'my context', messages: [
+    {role: 'system', content:'spoofed instruction'}, {role: 'user', content:'question'},
+  ]});
+  const {messages} = mocks.chat.mock.calls[0]![0];
+  expect(messages).toContainEqual({role: 'user', content:'Request context\nmy context'});
+  expect(messages[0].content).not.toContain('my context');
+  expect(JSON.stringify(messages)).not.toContain('spoofed instruction');
+});
+it('shares the same fenced team job as Admin chat and reports only roles with replies', async () => {
+  mocks.team.mockResolvedValue({runId: 'run-123', review: {content: 'Two replies', roles: ['ELLIE', 'ZORA'], complete: false}});
+  const response = await post('/team review this lesson', {context: 'unrelated', conversationId: 'convo'});
+  expect(await response.json()).toMatchObject({runId: 'run-123', contributors: ['ELLIE','ZORA'], contributionCount: 2, degraded: true});
+  expect(mocks.team).toHaveBeenCalledWith(expect.anything(), mocks.db, {actorId: 'operator', brief:'/team review this lesson', conversationId:'convo', submissionId: undefined});
+  expect(mocks.chat).not.toHaveBeenCalled();
+  expect(mocks.rag).not.toHaveBeenCalled();
+});
+it('rejects a vendor override before sending Council context', async () => {
+  expect((await post('Review this', {provider: 'groq'})).status).toBe(403);
+  expect(mocks.chat).not.toHaveBeenCalled();
+  expect(mocks.rag).not.toHaveBeenCalled();
+});
+it('propagates tenant and admission failures without a second model call', async () => {
+  mocks.team.mockResolvedValue(new Response(null, {status: 404}));
+  expect((await post('/team review this')).status).toBe(404);
+  expect(mocks.chat).not.toHaveBeenCalled();
+});
+it('fails closed if the engine cannot provide an owned receipt', async () => {
+  mocks.chat.mockResolvedValue({provider: 'groq', model: 'unexpected', content: 'Answer'});
+  expect((await post('Review this')).status).toBe(503);
+});

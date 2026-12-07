@@ -7,6 +7,7 @@ import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mj
 import type { CreateTaskInput, TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
+import { parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
@@ -50,7 +51,28 @@ function normalizePriority(value?: number): string {
   return 'low';
 }
 
+// Platform operator profiles run through the four owned capabilities. Their
+// individual database identity still owns the task and its execution receipt.
+const operatorCapabilities = new Map<string, ParisCapabilityRole>([
+  ['ai-architect', 'LIZZY'],
+  ['ai-business-operations-manager', 'LIZZY'],
+  ['ai-compliance-assistant', 'ZORA'],
+  ['ai-debugger', 'LIZZY'],
+  ['ai-developer', 'LIZZY'],
+  ['ai-devops-engineer', 'LIZZY'],
+  ['ai-lms-builder', 'ELLIE'],
+  ['ai-qa-tester', 'ZORA'],
+  ['ai-website-manager', 'LIZZY'],
+  ['ai-workflow-builder', 'LIZZY'],
+]);
+
+function registeredCapability(slug?: string | null) {
+  return parisCapabilityRole(slug) ?? operatorCapabilities.get(slug ?? '');
+}
+
 function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AIAgentId {
+  const canonicalRole = registeredCapability(slug);
+  if (canonicalRole) return canonicalRole;
   const haystack = `${slug ?? ''} ${role ?? ''}`.toLowerCase();
   if (haystack.includes('paris') || haystack.includes('public_guide')) return 'PARIS';
   if (haystack.includes('ellie') || haystack.includes('curriculum')) return 'ELLIE';
@@ -144,11 +166,14 @@ export async function createAiTask(
     role?: string | null;
   } | null = null;
   if (input.agentSlug) {
-    const { data } = await db
+    const { data, error } = await db
       .from('ai_agents')
       .select('id, slug, name, role')
       .eq('slug', input.agentSlug)
       .maybeSingle();
+    if (registeredCapability(input.agentSlug) && (error || !data)) {
+      throw new Error(`Assigned PARIS role could not be loaded: ${input.agentSlug}`);
+    }
     agent = data ?? null;
   }
   if (!agent) {
@@ -676,6 +701,9 @@ export async function runTaskExecution(
           message: result.message,
           tool: result.tool ?? null,
           provider: result.provider ?? null,
+          ...(result.status === 'completed' && result.executed && result.tool &&
+            registeredCapability(agentRecord?.slug) === runtimeAgent
+            ? { capability_role: runtimeAgent, operator_slug: agentRecord?.slug } : {}),
           trace_id: result.traceId ?? null,
         },
         tool_output: result.payload ?? null,

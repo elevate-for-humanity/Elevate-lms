@@ -156,6 +156,7 @@ export async function streamPlatformChat(
   opts: {
     agent?: 'ADMIN_AI';
     conversationId?: string;
+    teamReviewSubmissionId?: string;
     fileContext?: string;
     documentsContext?: string;
     provider?: string;
@@ -166,6 +167,7 @@ export async function streamPlatformChat(
       provider?: string;
       model?: string;
       capabilitiesUsed?: string[];
+      teamReviewComplete?: boolean;
     }) => void;
   },
 ): Promise<void> {
@@ -176,6 +178,7 @@ export async function streamPlatformChat(
       messages,
       agent: opts.agent,
       conversationId: opts.conversationId,
+      teamReviewSubmissionId: opts.teamReviewSubmissionId,
       fileContext: opts.fileContext,
       documentsContext: opts.documentsContext,
       provider: opts.provider,
@@ -196,6 +199,7 @@ export async function streamPlatformChat(
       provider: chunk.provider,
       model: chunk.model,
       capabilitiesUsed: chunk.capabilitiesUsed,
+      teamReviewComplete: chunk.teamReviewComplete,
     });
   });
 }

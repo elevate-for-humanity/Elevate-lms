@@ -1,5 +1,7 @@
 import type { ChatMessage } from './types';
-import { aiChat, getActiveProviderName, isAIAvailable } from './ai-service';
+import { aiChat } from './ai-service';
+import { ElevateProvider } from './providers/elevate';
+import { PARIS_SYSTEM_IDENTITY } from './paris-identity';
 
 export type ElevateCouncilProvider = 'openai' | 'anthropic' | 'gemini' | 'groq';
 
@@ -22,17 +24,16 @@ export interface ElevateCouncilResult {
 /**
  * Compatibility status for the former multi-model council UI.
  *
- * Only the canonical configured provider is reported active. Keeping this
- * shape avoids breaking existing admin clients while preventing parallel model
- * execution.
+ * The configured owned endpoint is eligible. Actual participation comes from
+ * a result receipt. Preserve the four vendor keys for older clients.
  */
-export function getElevateCouncilAvailability(): Record<ElevateCouncilProvider, boolean> {
-  const active = getActiveProviderName();
+export function getElevateCouncilAvailability(): Record<ElevateCouncilProvider | 'elevate', boolean> {
   return {
-    openai: active === 'openai',
-    anthropic: active === 'anthropic',
-    gemini: active === 'gemini' || active === 'google',
-    groq: active === 'groq',
+    elevate: new ElevateProvider().isAvailable(),
+    openai: false,
+    anthropic: false,
+    gemini: false,
+    groq: false,
   };
 }
 
@@ -47,16 +48,16 @@ export async function runElevateCouncil(options: {
   systemPrompt: string;
   maxTokens?: number;
   temperature?: number;
+  signal?: AbortSignal;
 }): Promise<ElevateCouncilResult> {
-  if (!isAIAvailable()) {
-    throw new Error('The canonical Elevate AI provider is not configured.');
-  }
-
   const result = await aiChat({
+    providerPolicy: 'owned-only',
+    signal: options.signal,
     messages: [
       {
         role: 'system',
         content: [
+          PARIS_SYSTEM_IDENTITY,
           options.systemPrompt,
           '',
           'Act as Elevate\'s production review authority.',
@@ -72,9 +73,12 @@ export async function runElevateCouncil(options: {
     maxTokens: Math.min(Math.max(options.maxTokens ?? 1800, 512), 4096),
   });
 
+  if (result.provider !== 'elevate' || !result.model?.trim() || !result.content?.trim()) {
+    throw new Error('The Council did not receive an Elevate-owned completion.');
+  }
   return {
     content: result.content,
-    provider: result.provider || getActiveProviderName(),
+    provider: result.provider,
     model: result.model,
     contributors: [],
     contributions: [],

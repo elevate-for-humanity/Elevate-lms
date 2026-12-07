@@ -33,5 +33,5 @@ export const MASTER_STUDIO_CAPABILITIES: readonly CapabilityAdapter[] = [
   { id: 'data', authority: 'Supabase', execution: 'tool-registry', retainedCapabilities: ['query','persistence','RLS','storage','realtime'] },
   { id: 'evaluation', authority: 'Studio Evaluation/Evidence', execution: 'tool-registry', retainedCapabilities: ['QA','validation','claims','evidence','auto-repair'] },
   { id: 'memory', authority: 'Governed Memory/RAG', execution: 'tool-registry', retainedCapabilities: ['retrieval','knowledge-graph','conversation-context','operational-memory'] },
-  { id: 'engineering', authority: 'OpenHands specialist', execution: 'specialist', retainedCapabilities: ['multi-file-code','repository-analysis','implementation','verification'] },
+  { id: 'engineering', authority: 'PARIS owned engineering runner', execution: 'specialist', retainedCapabilities: ['multi-file-code','repository-analysis','implementation','verification'] },
 ] as const;

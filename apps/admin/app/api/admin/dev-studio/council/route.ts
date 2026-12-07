@@ -11,6 +11,12 @@ import {
 } from '@/lib/ai/elevate-council';
 import type { ChatMessage } from '@/lib/ai/types';
 import { logger } from '@/lib/logger';
+import { isOwnedStudioProviderRequest } from '@/lib/devstudio/owned-provider-policy';
+import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
+import { admitStudioTeamReview } from '@/lib/devstudio/studio-team-review-admission';
+import { requireAdminClient } from '@/lib/supabase/admin';
+
+export const maxDuration = 300;
 
 type RequestMessage = {
   role?: unknown;
@@ -22,7 +28,7 @@ function normalizeMessages(input: unknown): ChatMessage[] {
 
   return input.flatMap((item: RequestMessage) => {
     if (!item || typeof item !== 'object') return [];
-    if (!['user', 'assistant', 'system'].includes(String(item.role))) return [];
+    if (!['user', 'assistant'].includes(String(item.role))) return [];
     if (typeof item.content !== 'string') return [];
 
     const content = item.content.trim();
@@ -48,6 +54,9 @@ async function _POST(req: NextRequest) {
     await hydrateProcessEnv();
 
     const body = await req.json().catch(() => null);
+    if (!isOwnedStudioProviderRequest(body?.provider)) {
+      return NextResponse.json({error: 'Studio Council uses Elevate-owned inference.'}, {status: 403});
+    }
     const messages = normalizeMessages(body?.messages);
     if (messages.length === 0) {
       return NextResponse.json(
@@ -66,7 +75,24 @@ async function _POST(req: NextRequest) {
       );
     }
 
-    const ragContext = await getRAGContext(lastUserMessage);
+    if (isOwnedTeamReviewRequest(lastUserMessage)) {
+      const admitted = await admitStudioTeamReview(req, await requireAdminClient(), {
+        actorId: auth.userId,
+        conversationId: body?.conversationId,
+        submissionId: body?.teamReviewSubmissionId,
+        brief: lastUserMessage,
+      });
+      if (admitted instanceof Response) return admitted;
+      const {runId, review} = admitted;
+      return NextResponse.json({
+        runId, message: review.content, provider: review.roles.length ? 'elevate' : null,
+        model: review.synthesisModel ?? null, contributors: review.roles,
+        contributionCount: review.roles.length, degraded: !review.complete,
+        availability: getElevateCouncilAvailability(),
+      }, {headers: {'Cache-Control': 'private, no-store'}});
+    }
+
+    const ragContext = await getRAGContext(lastUserMessage, {providerPolicy: 'owned-only'});
     const systemPrompt = [
       'You are the Elevate AI Council for production engineering and workforce-platform operations.',
       'Use the supplied platform charter and retrieved context as evidence. Do not invent repository state, test results, deployments, approvals, credentials, or live observations.',
@@ -76,16 +102,16 @@ async function _POST(req: NextRequest) {
       getAiCharterContext(),
       '',
       ragContext ? `## Retrieved platform context\n${ragContext}` : '',
-      typeof body?.context === 'string'
-        ? `## Request context\n${body.context.slice(0, 20_000)}`
-        : '',
     ]
       .filter(Boolean)
       .join('\n');
 
     const result = await runElevateCouncil({
-      messages,
+      messages: typeof body?.context === 'string' && body.context.trim()
+        ? [{role: 'user', content: `Request context\n${body.context.slice(0, 20_000)}`}, ...messages]
+        : messages,
       systemPrompt,
+      signal: req.signal,
       maxTokens:
         typeof body?.maxTokens === 'number'
           ? Math.min(Math.max(body.maxTokens, 512), 4096)

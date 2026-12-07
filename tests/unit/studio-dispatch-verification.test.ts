@@ -26,6 +26,38 @@ import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
 
 describe('Studio dispatch and negative verification', () => {
+  it.each([
+    ['paris', 'PARIS'], ['ellie', 'ELLIE'], ['lizzy', 'LIZZY'], ['zora', 'ZORA'],
+    ['ai-architect', 'LIZZY'], ['ai-business-operations-manager', 'LIZZY'],
+    ['ai-compliance-assistant', 'ZORA'], ['ai-debugger', 'LIZZY'], ['ai-developer', 'LIZZY'],
+    ['ai-devops-engineer', 'LIZZY'], ['ai-lms-builder', 'ELLIE'], ['ai-qa-tester', 'ZORA'],
+    ['ai-website-manager', 'LIZZY'], ['ai-workflow-builder', 'LIZZY'],
+  ])('binds the original %s task to its assigned %s capability', async (slug, role) => {
+    const capture = vi.fn().mockResolvedValue({error: {message: 'Captured original task'}});
+    const lookup = vi.fn().mockReturnValue({
+      maybeSingle: async () => ({data: {id: slug + '-id', slug, role: 'specialist'}}),
+    });
+    const db = { from: () => ({select: () => ({eq: lookup})}), rpc: capture };
+    await expect(createAiTask(db as never, {
+      title: 'Get platform state', command: 'Get live platform state', agentSlug: slug,
+      requestedBy: 'admin', studioRunId: 'shared-run', studioRunStepId: slug + '-step',
+    })).rejects.toThrow('Captured original task');
+    expect(lookup).toHaveBeenCalledExactlyOnceWith('slug', slug);
+    expect(capture).toHaveBeenCalledWith('bind_original_studio_task_v1', expect.objectContaining({
+      p_task: expect.objectContaining({agent_type: role, agent_id: slug + '-id', studio_run_id: 'shared-run'}),
+    }));
+  });
+
+  it('does not substitute an unrelated developer when the assigned capability cannot be loaded', async () => {
+    const lookup = vi.fn().mockReturnValue({maybeSingle: async () => ({data: null})});
+    const db = { from: () => ({select: () => ({eq: lookup})}), rpc: vi.fn() };
+    await expect(createAiTask(db as never, {
+      title: 'Check status', agentSlug: 'zora', requestedBy: 'admin',
+    })).rejects.toThrow('Assigned PARIS role could not be loaded: zora');
+    expect(lookup).toHaveBeenCalledExactlyOnceWith('slug', 'zora');
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
   it.each(['system.health', 'devstudio.health', 'workflows.inspect'])(
     'does not verify an explicit failed result from %s',
     (tool) => {

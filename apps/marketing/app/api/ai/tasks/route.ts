@@ -11,7 +11,8 @@ import { AIAgent, TaskStatus, AgentIntent, TaskPriority } from '@/lib/ai/types';
 
 export async function GET(request: NextRequest) {
   try {
-    await apiRequireDevStudio(request);
+    const auth = await apiRequireDevStudio(request);
+    if (auth.error) return auth.error;
     const { searchParams } = new URL(request.url);
     const orchestrator = getTaskOrchestrator();
 

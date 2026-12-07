@@ -213,9 +213,18 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 
 // A failure that can be produced by a `next dev` restart mid-check: the
 // document or a sub-resource 503s, the load aborts, a chunk fails to load,
-// or the page briefly serves a loading shell / upstream-error body.
+// or the page briefly serves a loading shell / upstream-error body. A
+// refused connection belongs on the same list: once the server process has
+// exited and its listener is closed (restart under way, or the process gone
+// until the CLI relaunches it), page.goto reports ERR_CONNECTION_REFUSED
+// instead of an aborted load. Run 47761569933 attempts 2-3: the matcher
+// missed it, so the page loop below rethrew instantly on every route while
+// the marketing server was cycling and burned the shard's 12-failure cap in
+// ~26 seconds; the link check in this file, which waits on any failure,
+// rode out the same churn. waitForServerReady still bounds the wait, and a
+// server that never answers rethrows the original error.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ChunkLoadError|no healthy upstream|returned 5\d\d/i;
+  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|ChunkLoadError|no healthy upstream|returned 5\d\d/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];
@@ -323,6 +332,28 @@ async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   }
 }
 
+// The link crawls open with a plain goto to collect hrefs. If the dev
+// server is mid-restart at that moment, the goto itself is refused before
+// assertAllLinksResolve's wait-and-retry can run (run 47761569933 attempt 3:
+// the directory crawl failed on its opening goto while the server cycled).
+// Give the opening navigation the same one-time restart tolerance the page
+// checks already have.
+async function gotoWithRestartTolerance(
+  page: Page,
+  request: APIRequestContext,
+  route: string,
+) {
+  try {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+    const ready = await waitForServerReady(request);
+    if (!ready) throw error;
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+  }
+}
+
 test.describe('page-by-page public production audit', () => {
   // The link checks run FIRST, while the dev server's heap is still low (only
   // `/` compiled). The 25 page renders below each compile a route on demand
@@ -334,7 +365,7 @@ test.describe('page-by-page public production audit', () => {
     // Headroom above the 60s global test timeout for a cold / under-load dev
     // server, plus a full restart cycle (see assertAllLinksResolve).
     test.setTimeout(300_000);
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, request, '/');
     const links = await collectInternalLinks(page, 'header a[href], footer a[href]');
     expect(links.length, 'No internal header or footer links were discovered').toBeGreaterThan(5);
     await assertAllLinksResolve(request, links, 'navigation integrity');
@@ -342,7 +373,7 @@ test.describe('page-by-page public production audit', () => {
 
   test('program directory links resolve', async ({ page, request }) => {
     test.setTimeout(300_000);
-    await page.goto('/programs', { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, request, '/programs');
     const links = await collectInternalLinks(page, 'main a[href^="/programs/"]');
     expect(links.length, 'No program links were discovered').toBeGreaterThan(0);
     await assertAllLinksResolve(request, links, 'program route');

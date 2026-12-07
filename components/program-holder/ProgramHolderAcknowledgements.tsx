@@ -6,11 +6,28 @@ export function ProgramHolderAcknowledgements({
   requiresEnchantedHeartsTerms = false,
   requiresSeparateNda = false,
   cnaRevisionId,
+  recordedTypes = [],
 }: {
   requiresEnchantedHeartsTerms?: boolean;
   requiresSeparateNda?: boolean;
   cnaRevisionId?: string | null;
+  recordedTypes?: string[];
 }) {
+  // The workspace already loads this holder's recorded acknowledgements from
+  // program_holder_acknowledgements — the same table Compliance and admin
+  // read. Render recorded items as completed instead of presenting them as
+  // outstanding work; only unrecorded items stay actionable.
+  const rightsRecorded = recordedTypes.includes('rights');
+  const ndaRecorded = ['nda', 'non_disclosure', 'confidentiality'].some((type) =>
+    recordedTypes.includes(type),
+  );
+  const nonCompeteRecorded = recordedTypes.includes('non_compete');
+  const enchantedRecorded = recordedTypes.includes('enchanted_hearts_referral_terms');
+  const allRecorded =
+    !cnaRevisionId &&
+    rightsRecorded &&
+    (requiresSeparateNda || (ndaRecorded && nonCompeteRecorded)) &&
+    (!requiresEnchantedHeartsTerms || enchantedRecorded);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   async function submit(formData: FormData) {
@@ -53,6 +70,22 @@ export function ProgramHolderAcknowledgements({
       </a>
     );
   }
+  if (allRecorded) {
+    return (
+      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+        <h2 className="text-lg font-black">Required onboarding acknowledgements</h2>
+        <p className="mt-1 text-sm text-slate-700">
+          All required acknowledgements are on file. Nothing further is outstanding here.
+        </p>
+        <ul className="mt-3 space-y-2 text-sm font-semibold">
+          <li>Rights and responsibilities — Recorded</li>
+          {!requiresSeparateNda && <li>Confidentiality and student privacy — Recorded</li>}
+          {!requiresSeparateNda && <li>Non-compete and non-solicitation — Recorded</li>}
+          {requiresEnchantedHeartsTerms && <li>Enchanted Hearts referral terms — Recorded</li>}
+        </ul>
+      </section>
+    );
+  }
   return (
     <form action={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-black">Required onboarding acknowledgements</h2>
@@ -77,22 +110,35 @@ export function ProgramHolderAcknowledgements({
       </div>
       <div className="mt-4 space-y-3">
         <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
-          <input name="rights" value="yes" type="checkbox" required className="mt-1" /> I reviewed
+          <input name="rights" value="yes" type="checkbox" required={!rightsRecorded} defaultChecked={rightsRecorded} disabled={rightsRecorded} className="mt-1" /> I reviewed
           and accept the rights and responsibilities.
+          {rightsRecorded && (
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800">Recorded</span>
+          )}
         </label>
         {!requiresSeparateNda && (
           <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
-            <input name="nda" value="yes" type="checkbox" required className="mt-1" />
+            <input name="nda" value="yes" type="checkbox" required={!ndaRecorded} defaultChecked={ndaRecorded} disabled={ndaRecorded} className="mt-1" />
             I reviewed and accept the confidentiality and student privacy obligations in the full Program Holder agreement linked above.
+            {ndaRecorded && (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800">Recorded</span>
+            )}
           </label>
         )}
         {!requiresSeparateNda && (
           <label className="flex items-start gap-3 rounded-xl border p-4 text-sm font-semibold">
-            <input name="non_compete" value="yes" type="checkbox" required className="mt-1" /> I
+            <input name="non_compete" value="yes" type="checkbox" required={!nonCompeteRecorded} defaultChecked={nonCompeteRecorded} disabled={nonCompeteRecorded} className="mt-1" /> I
             reviewed and agree to the Program Holder non-compete and non-solicitation terms.
+            {nonCompeteRecorded && (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black text-emerald-800">Recorded</span>
+            )}
           </label>
         )}
-        {requiresEnchantedHeartsTerms ? (
+        {requiresEnchantedHeartsTerms && enchantedRecorded ? (
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold">
+            Enchanted Hearts referral, pricing, and payment terms — Recorded
+          </p>
+        ) : requiresEnchantedHeartsTerms ? (
           <div className="rounded-xl border-2 border-fuchsia-200 bg-fuchsia-50 p-4 text-sm text-slate-800">
             <h3 className="font-black text-slate-950">
               Enchanted Hearts referral, pricing, and payment terms

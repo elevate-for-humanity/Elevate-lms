@@ -6,6 +6,7 @@ import {
   getInstructorCurriculumLicenseStatus,
 } from '@/lib/legal/instructorCurriculumLicense';
 import { hasRecruitingAssignment } from '@/lib/program-holder/recruiting-access';
+import onboardingMedia from '@/lib/program-holder/onboarding-media.json';
 import type { Metadata } from 'next';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
@@ -58,6 +59,31 @@ export default async function ProgramHolderPortalLayout({
   const needsAgreement = license && ['unsigned', 'no_license', 'revoked'].includes(license.reason);
   const needsSignature = needsAgreement && signingAvailable;
   const needsSupport = licenseUnavailable || (license && !license.authorized && !needsAgreement);
+  // The "Start here" banner is an onboarding call to action, so it must read
+  // the same truth as Compliance: the PARIS onboarding acknowledgement row in
+  // program_holder_acknowledgements. Once that acknowledgement is recorded,
+  // the banner stops presenting completed onboarding as outstanding on every
+  // page. On lookup failure, keep showing it rather than hiding real work.
+  // Compliance reads the full acknowledgement list and treats any matching
+  // row as recorded, so this lookup must tolerate duplicate rows the same
+  // way: order + limit(1) keeps maybeSingle from erroring (and hiding the
+  // recorded state) when more than one row exists for the holder.
+  let parisOnboardingOutstanding = true;
+  if (context.holderId) {
+    try {
+      const { data: parisAck } = await context.db
+        .from('program_holder_acknowledgements')
+        .select('id')
+        .eq('user_id', context.profile.id)
+        .eq('document_type', onboardingMedia.version)
+        .order('acknowledged_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      parisOnboardingOutstanding = !parisAck;
+    } catch {
+      parisOnboardingOutstanding = true;
+    }
+  }
   return (
     <PlatformShell
       recruitingEnabled={hasRecruitingAssignment(assignment.data?.features)}
@@ -71,14 +97,16 @@ export default async function ProgramHolderPortalLayout({
       paris={{ subjectId: context.profile.id + ':' + (context.holderId ?? 'oversight'), personName: context.profile.full_name || undefined, autoOpenOnDashboard: false }}
     >
       <div className="program-holder-portal min-w-0 overflow-x-clip">
-        <nav aria-label="Partner onboarding" className="mx-auto max-w-6xl px-4 py-3">
-          <Link
-            href="/program-holder/orientation"
-            className="inline-flex min-h-11 items-center rounded-xl border border-blue-200 bg-white px-4 font-bold text-blue-900"
-          >
-            Start here: PARIS onboarding, forms and signatures
-          </Link>
-        </nav>
+        {parisOnboardingOutstanding && (
+          <nav aria-label="Partner onboarding" className="mx-auto max-w-6xl px-4 py-3">
+            <Link
+              href="/program-holder/orientation"
+              className="inline-flex min-h-11 items-center rounded-xl border border-blue-200 bg-white px-4 font-bold text-blue-900"
+            >
+              Start here: PARIS onboarding, forms and signatures
+            </Link>
+          </nav>
+        )}
         {needsSignature && (
           <section
             role="alert"

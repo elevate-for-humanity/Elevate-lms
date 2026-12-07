@@ -1,3 +1,7 @@
+import { learnerProfileId } from './enrollment-identity';
+import { evidenceEnrollment } from './testing-report';
+import { isApprovedDocument } from './document-review';
+
 /** Explicit disclosure contract. New database fields are private by default. */
 const TRAINING_FIELDS = [
   'id', 'user_id', 'full_name', 'email', 'phone', 'applicant_name', 'applicant_email',
@@ -7,7 +11,8 @@ const TRAINING_FIELDS = [
   'start_date', 'completion_date', 'completed_at', 'total_hours_completed', 'lms_completed',
   'practical_skills_verified', 'roster_source', 'enrollment_id', 'work_start_date',
   'work_progress', 'hours_taught', 'hours_required', 'work_site', 'updated_at',
-  'certification_status', 'credential_earned_date', 'certificate_verified_at',
+  'certification_status', 'credential_earned_date', 'certificate_verified_at', 'training_evidence_status',
+  'submitted_hours',
 ] as const;
 
 export function holderTrainingRecord(row: Record<string, unknown>): Record<string, any> {
@@ -34,11 +39,26 @@ export function completionAlert(row: Record<string, any>, today = new Intl.DateT
 
 /** A submitted file is evidence awaiting review, never automatic certification. */
 export function holderCredentialStatus(row: Record<string, any>, uploads: Record<string, any>[]) {
-  const matching = uploads.filter(c => row.user_id && c.user_id === row.user_id && c.program_id === row.program_id);
+  const learnerId = learnerProfileId(row);
+  const matching = uploads.filter(c => learnerId && row.program_id &&
+    c.user_id === learnerId && c.program_id === row.program_id);
   const approved = matching.filter(c => c.verification_status === 'approved').sort((a, b) => String(b.verified_at || '').localeCompare(String(a.verified_at || '')))[0];
   return {
     certification_status: approved ? 'Approved evidence' : matching.some(c => c.verification_status === 'pending') ? 'Submitted for review' : matching.some(c => c.verification_status === 'rejected') ? 'Rejected — resubmit' : 'Upload missing',
     credential_earned_date: approved?.credential_earned_date || null,
     certificate_verified_at: approved?.verified_at || null,
   };
+}
+
+const TRAINING_EVIDENCE_TYPES = new Set(['testing_evidence', 'lab_tracker', 'student_completion', 'assessment_results']);
+
+export function holderTrainingEvidenceStatus(row: Record<string, any>, documents: Record<string, any>[]) {
+  const enrollmentId = row.roster_source === 'holder_student' ? row.enrollment_id : row.id;
+  const matching = enrollmentId ? documents.filter(document =>
+    TRAINING_EVIDENCE_TYPES.has(document.document_type) &&
+    evidenceEnrollment(document.description) === enrollmentId) : [];
+  if (matching.some(isApprovedDocument)) return 'Approved evidence';
+  if (matching.some(document => String(document.status).toLowerCase() !== 'rejected')) return 'Submitted for review';
+  if (matching.length) return 'Rejected — resubmit';
+  return null;
 }

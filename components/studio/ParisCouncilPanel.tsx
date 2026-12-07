@@ -86,6 +86,14 @@ export default function ParisCouncilPanel({ expanded = false, onDraft }: { expan
           !isOutcomeList(data.outcomes) || !Object.prototype.hasOwnProperty.call(resultLabels, data.collaborationStatus)) {
         throw new Error('PARIS returned an incomplete review receipt.');
       }
+      // Receiving a valid synthesis completes this job. A failed or interrupted
+      // response keeps its idempotency key for recovery after a refresh.
+      identity.current = null;
+      try {
+        if (JSON.parse(sessionStorage.getItem(retryKey) || 'null')?.id === job.id) {
+          sessionStorage.removeItem(retryKey);
+        }
+      } catch { /* Tab storage is optional. */ }
       setReview(data);
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Review unavailable.');

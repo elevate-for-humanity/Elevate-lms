@@ -42,6 +42,11 @@ it('uses one explicit brief, accurately shows participation and hands its synthe
   expect(onDraft.mock.calls[0][0]).toContain('Check competency alignment.');
   expect(onDraft.mock.calls[0][0]).toContain(payload.requestId);
   expect(request).toHaveBeenCalledOnce();
+  cleanup();
+  render(<ParisCouncilPanel expanded onDraft={vi.fn()} />);
+  submit();
+  expect(await screen.findByRole('heading', { name: 'One reviewer contributed' })).toBeVisible();
+  expect(JSON.parse(request.mock.calls[1][1].body).requestId).not.toEqual(payload.requestId);
 });
 it('reuses the same job ID after an interrupted response, including after reloading the panel', async () => {
   const request = vi.fn(async (_url, _options) => ({ ok: false, status: 503, json: async () => ({ error: 'Review interrupted' }) }));

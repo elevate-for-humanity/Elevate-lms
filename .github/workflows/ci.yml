@@ -82,6 +82,7 @@ jobs:
           node tests/integration/practical-authorization-postgres.mjs
           node tests/integration/classroom-conflict-index-postgres.mjs
           node tests/integration/payment-integrity-evidence-postgres.mjs
+          node --test tests/integration/studio-council-reservations-postgres.mjs
           node tests/integration/native-epa-postgres.mjs
           node tests/integration/supersonic-payroll-postgres.mjs
           node --experimental-strip-types --test lib/testing/native-exam-policy.test.mjs

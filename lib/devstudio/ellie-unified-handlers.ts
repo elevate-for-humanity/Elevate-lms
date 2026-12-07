@@ -41,6 +41,7 @@ export async function streamOrchestratedPlan(
   options: {
     planId?: string;
     documentIds?: string[];
+    councilReference?: string;
     conversationId?: string;
     onCheckpoint?: (checkpoint: OrchestratedPlanCheckpoint) => void;
     onRunId?: (runId: string) => void;
@@ -53,6 +54,7 @@ export async function streamOrchestratedPlan(
       goal,
       planId: options.planId,
       documentIds: options.documentIds ?? [],
+      councilReference: options.councilReference,
       conversationId: options.conversationId,
     }),
   });

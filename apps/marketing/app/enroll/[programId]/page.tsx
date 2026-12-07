@@ -12,7 +12,9 @@ import ProgramDepositCalculator from '@/components/programs/ProgramDepositCalcul
 import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
 import { getEnchantedHeartsProgram, ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
 import { enrollmentFundingSource, workforceFundingOfferedFor } from '@/lib/programs/funding-options';
-import { PAYER_IDENTITY_REQUIRED_ERROR, isPayerEmail } from '@/lib/billing/payer-identity';
+import { ACCOUNT_EMAIL_REQUIRED_ERROR, isPayerEmail } from '@/lib/billing/payer-identity';
+import { paymentSetupTarget } from '@/lib/enrollment/payment-setup-target';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 function getClientSearchParam(name: string) {
   if (typeof window === 'undefined') return null;
@@ -55,13 +57,9 @@ export default function EnrollPage() {
   const [couponCode, setCouponCode] = useState(
     () => getClientSearchParam('coupon')?.toUpperCase() || '',
   );
-  // Payer identity for the QuickBooks invoice, collected before payment
-  // (the store checkout's pattern). Prefilled from the signed-in learner's
-  // profile or from the application flow — a submitted application's
-  // reference arrives as ?ref= and the checkout route resolves the
-  // applicant's name/email from it server-side.
-  const [payerName, setPayerName] = useState(() => getClientSearchParam('payer_name') || '');
-  const [payerEmail, setPayerEmail] = useState(() => getClientSearchParam('payer_email') || '');
+  // Account identity is hydrated from the verified session, never URL data.
+  const [payerName, setPayerName] = useState('');
+  const [payerEmail, setPayerEmail] = useState('');
   const [applicationRef] = useState(() => getClientSearchParam('ref') || '');
   const [paymentPlan, setPaymentPlan] = useState<'full' | 'installments'>(() =>
     getClientSearchParam('payment_plan') === 'full' ? 'full' : 'installments',
@@ -94,9 +92,7 @@ export default function EnrollPage() {
   }, [programId]);
 
   useEffect(() => {
-    // A signed-in learner never re-enters their invoice identity: prefill
-    // the payer fields from their account. Values already present (typed,
-    // or carried from the application flow) are kept.
+    // Rehydrate the invoice identity from the signed-in account, not a URL.
     const prefillPayerIdentity = async () => {
       const {
         data: { user },
@@ -108,7 +104,7 @@ export default function EnrollPage() {
         .eq('id', user.id)
         .maybeSingle();
       setPayerName((current) => current || profile?.full_name || '');
-      setPayerEmail((current) => current || profile?.email || user.email || '');
+      setPayerEmail(user.email || '');
     };
     void prefillPayerIdentity();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,21 +224,19 @@ export default function EnrollPage() {
     setEnrolling(true);
     setMessage('');
 
-    // The checkout route binds the enrollment to the learner's account.
-    // When it answers account_required, route to sign-in with every
-    // checkout choice — including the payer identity — preserved in the
-    // return destination, so payment resumes instead of starting over.
+    // Preserve only non-identity checkout choices across the canonical LMS
+    // login. Names and emails are rehydrated after authentication.
     const signInToContinue = () => {
-      setMessage('Please sign in or create your free account to finish paying — your payment details stay filled in.');
+      setMessage('Please sign in or create your free account to finish paying.');
       const query = new URLSearchParams(window.location.search);
       query.set('payment_plan', paymentPlan);
       query.set('payment_method', paymentMethod);
       query.set('down_payment', downPayment);
+      if (fundingPath === 'self_pay' || fundingPath === 'employer') query.set('funding', fundingPath);
       if (couponCode.trim()) query.set('coupon', couponCode.trim());
-      if (payerName.trim()) query.set('payer_name', payerName.trim());
-      if (payerEmail.trim()) query.set('payer_email', payerEmail.trim());
+      else query.delete('coupon');
       if (applicationRef) query.set('ref', applicationRef);
-      const destination = `/enroll/${programId}?${query.toString()}`;
+      const destination = new URL(paymentSetupTarget(programId, query), siteUrls.site).toString();
       router.push(`/login?redirect=${encodeURIComponent(destination)}`);
     };
 
@@ -264,11 +258,13 @@ export default function EnrollPage() {
       const useSelfPayCheckout = Boolean(isPaid && fundingPath === 'self_pay');
 
       if (useSelfPayCheckout) {
-        // QuickBooks cannot create the invoice without the payer's name and
-        // email — they are collected on this page first (the store
-        // checkout's pattern) instead of letting the payment step fail.
-        if (!payerName.trim() || !isPayerEmail(payerEmail)) {
-          setMessage(PAYER_IDENTITY_REQUIRED_ERROR);
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) {
+          signInToContinue();
+          return;
+        }
+        if (!isPayerEmail(user.email)) {
+          setMessage(ACCOUNT_EMAIL_REQUIRED_ERROR);
           setEnrolling(false);
           return;
         }
@@ -289,7 +285,7 @@ export default function EnrollPage() {
             partner_key: getClientSearchParam('partner') || undefined,
             require_full_application: !onlineSchoolProgram,
             payer_name: payerName.trim(),
-            payer_email: payerEmail.trim(),
+            payer_email: user.email,
             application_ref: applicationRef || undefined,
           }),
         });
@@ -584,8 +580,7 @@ export default function EnrollPage() {
                       Who is the invoice for?
                     </legend>
                     <p className="mt-2 text-sm text-slate-600">
-                      QuickBooks uses your name and email to create your invoice. Use the same
-                      email you will use on your enrollment application.
+                      QuickBooks uses the email on your signed-in Elevate account. Sign in to continue; your account email will be filled in securely.
                     </p>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <label className="grid gap-1 text-sm font-semibold text-slate-700">
@@ -606,7 +601,7 @@ export default function EnrollPage() {
                           autoComplete="email"
                           required
                           value={payerEmail}
-                          onChange={(event) => setPayerEmail(event.target.value)}
+                          readOnly
                           className="rounded-lg border border-slate-300 px-3 py-3 text-base font-normal text-slate-950 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200"
                         />
                       </label>

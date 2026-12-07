@@ -97,7 +97,7 @@ import {
   ACCOUNT_EMAIL_REQUIRED_ERROR,
   resolvePayerIdentity,
 } from '../../lib/billing/payer-identity';
-import { paymentSetupTarget } from '../../lib/enrollment/payment-setup-target';
+import { enrollmentCheckoutReturn, paymentSetupTarget } from '../../lib/enrollment/payment-setup-target';
 
 const CNA_ID = PROGRAMS.cna.id;
 const request = (extra = {}) =>
@@ -260,19 +260,44 @@ describe('resolvePayerIdentity', () => {
 });
 
 describe('payment-setup post-submission pay path', () => {
-  it('carries the application reference and payer identity to the enroll page', () => {
+  it('carries the reference and payment choices but removes payer identity', () => {
     const target = paymentSetupTarget(
       'barber-apprenticeship',
-      '?ref=EFH-TEST-1&payer_name=Jordan%20Payer&payer_email=jordan%40example.test&utm_source=ad',
+      '?ref=EFH-TEST-1&payer_name=Jordan%20Payer&payer_email=jordan%40example.test&utm_source=ad&payment_plan=installments&funding=self_pay&down_payment=600',
     );
     expect(target.startsWith('/enroll/barber-apprenticeship?')).toBe(true);
     expect(target).toContain('ref=EFH-TEST-1');
-    expect(target).toContain('payer_email=jordan%40example.test');
+    expect(target).toContain('payment_plan=installments');
+    expect(target).toContain('funding=self_pay');
+    expect(target).toContain('down_payment=600');
+    expect(target).not.toContain('payer_email');
+    expect(target).not.toContain('payer_name');
     expect(target).not.toContain('utm_source');
     expect(target).not.toContain('/login');
   });
 
   it('falls back to the bare enroll path when there is no checkout context', () => {
     expect(paymentSetupTarget('cna', '')).toBe('/enroll/cna');
+  });
+});
+
+describe('Marketing checkout login return', () => {
+  const marketing = 'https://www.elevateforhumanity.org';
+
+  it('normalizes a relative or absolute enrollment URL and strips identity fields', () => {
+    const path = '/enroll/barber-apprenticeship?funding=self_pay&payer_email=other%40example.test&payment_plan=full';
+    const expected = marketing + '/enroll/barber-apprenticeship?payment_plan=full&funding=self_pay';
+    expect(enrollmentCheckoutReturn(path, marketing)).toBe(expected);
+    expect(enrollmentCheckoutReturn(marketing + path, marketing)).toBe(expected);
+  });
+
+  it('rejects off-origin, nested, and credential-bearing returns', () => {
+    for (const path of [
+      'https://evil.example/enroll/barber-apprenticeship',
+      '//evil.example/enroll/barber-apprenticeship',
+      'https://user@www.elevateforhumanity.org/enroll/barber-apprenticeship',
+      '/enroll/barber-apprenticeship/extra',
+      '/admin/dashboard',
+    ]) expect(enrollmentCheckoutReturn(path, marketing)).toBeNull();
   });
 });

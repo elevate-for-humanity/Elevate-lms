@@ -166,6 +166,8 @@ test('closed bookkeeping application and enrollment entry points return 410', as
     '/programs/bookkeeping/apply',
     '/enroll/bookkeeping',
     '/enroll/bd503ebf-d8e1-4c79-9efe-a72c001589b4',
+    '/api/enroll/program/bookkeeping',
+    '/api/enroll/program/bd503ebf-d8e1-4c79-9efe-a72c001589b4',
   ]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(410);

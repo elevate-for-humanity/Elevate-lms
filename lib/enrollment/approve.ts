@@ -389,6 +389,7 @@ export async function approveApplication(
       status: 'approved',
       user_id: userId,
       program_id: resolvedProgramId,
+      ...(enrollmentId ? { enrollment_id: enrollmentId } : {}),
       // Admission grants access; eligibility is owned by its separate review.
       // In particular, an audited payment-gate exception is not funding proof.
       updated_at: new Date().toISOString(),
@@ -446,23 +447,14 @@ export async function approveApplication(
   }
 
   try {
-    await db
-      .from('crm_leads')
-      .update({
-        stage: 'converted',
-        status: 'won',
-        profile_id: userId ?? null,
-        enrollment_id: enrollmentId ?? null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('application_id', applicationId);
-    await db
+    const { error } = await db
       .from('follow_up_reminders')
       .update({ status: 'completed' })
       .eq('application_id', applicationId)
       .eq('status', 'pending');
+    if (error) throw error;
   } catch (crmErr) {
-    logger.warn('[approve] CRM lead update failed (non-fatal)', crmErr);
+    logger.warn('[approve] CRM reminder update failed (non-fatal)', crmErr);
   }
 
   logger.info('[approve] Application approved', {

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { resolveCanonicalSlug } from '@/lib/programs/slug';
 import { generateDeterministicId } from '@/lib/utils/id-generator';
-import { ensureApplicationBinderChecklist, escapeLikePattern } from '@/lib/admissions/on-application-submitted';
+import { ensureApplicationBinderChecklist } from '@/lib/admissions/on-application-submitted';
 
 export interface ApplicationSubmittedPayload {
   applicationId: string;
@@ -24,13 +24,19 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
     // payload alone for attribution, identity or staff access decisions.
     const { data: application, error: applicationError } = await db
       .from('applications')
-      .select('id, email, phone, first_name, last_name, source, program_interest, program_slug, program_id, advisor_assigned, user_id')
+      .select('id, email, phone, first_name, last_name, source, program_interest, program_slug, program_id, advisor_assigned, user_id, status, enrollment_id, revoked_at, duplicate_of_application_id, created_at')
       .eq('id', applicationId)
       .maybeSingle();
     if (applicationError) throw applicationError;
     if (!application) throw new Error('APPLICATION_NOT_FOUND');
     if (application.email?.trim().toLowerCase() !== email.trim().toLowerCase()) {
       throw new Error('APPLICATION_IDENTITY_MISMATCH');
+    }
+
+    // A queued delivery can outlive the application's intake eligibility.
+    if (application.duplicate_of_application_id || application.revoked_at
+        || ['duplicate', 'revoked'].includes(application.status)) {
+      return { success: true };
     }
 
     stage = 'PROGRAM';
@@ -51,21 +57,44 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
     const normalizedEmail = application.email.trim().toLowerCase();
     const { data: existingLead, error: leadLookupError } = await db
       .from('crm_leads')
-      .select('id, stage, status, owner_user_id')
-      .ilike('email', escapeLikePattern(normalizedEmail))
+      .select('id, stage, status, owner_user_id, application_id, enrollment_id, profile_id')
+      .eq('email', normalizedEmail)
       .limit(1)
       .maybeSingle();
     if (leadLookupError) throw leadLookupError;
 
-    let ownerId = existingLead?.owner_user_id || application.advisor_assigned || null;
-    if (existingLead) {
-      const { error: leadUpdateError } = await db.from('crm_leads').update({
+    let ownerId = application.advisor_assigned || null;
+    type ExistingLead = NonNullable<typeof existingLead>;
+    async function linkExistingLead(lead: ExistingLead) {
+      if (lead.profile_id && application.user_id && lead.profile_id !== application.user_id) return;
+      if (lead.application_id && lead.application_id !== applicationId) {
+        // Each email has one lead. An old delivery must never detach another
+        // confirmed enrollment or take ownership from a later application.
+        if (lead.enrollment_id || lead.stage === 'converted' || lead.status === 'won') return;
+        const prior = await db.from('applications')
+          .select('created_at, enrollment_id, duplicate_of_application_id').eq('id', lead.application_id).maybeSingle();
+        if (prior.error) throw prior.error;
+        if (!prior.data?.created_at || prior.data.enrollment_id || !(application.created_at > prior.data.created_at)) return;
+        if (prior.data.duplicate_of_application_id && prior.data.duplicate_of_application_id !== applicationId) return;
+      }
+      let update = db.from('crm_leads').update({
         application_id: applicationId,
+        ...(lead.application_id !== applicationId ? { program_slug: program.slug } : {}),
+        ...(!lead.profile_id && application.user_id ? { profile_id: application.user_id } : {}),
         last_contact_at: new Date().toISOString(),
-        ...(existingLead.stage === 'new' ? { stage: 'application_received' } : {}),
-        ...(existingLead.status === 'new' ? { status: 'in_progress' } : {}),
-      }).eq('id', existingLead.id);
-      if (leadUpdateError) throw leadUpdateError;
+        ...(lead.stage === 'new' ? { stage: 'application_received' } : {}),
+        ...(lead.status === 'new' ? { status: 'in_progress' } : {}),
+      }).eq('id', lead.id).eq('stage', lead.stage).eq('status', lead.status);
+      update = lead.application_id ? update.eq('application_id', lead.application_id) : update.is('application_id', null);
+      update = lead.profile_id ? update.eq('profile_id', lead.profile_id) : update.is('profile_id', null);
+      update = lead.enrollment_id ? update.eq('enrollment_id', lead.enrollment_id) : update.is('enrollment_id', null);
+      const result = await update.select('id').maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('CRM lead changed during reconciliation');
+      ownerId = lead.owner_user_id || application.advisor_assigned || null;
+    }
+    if (existingLead) {
+      await linkExistingLead(existingLead);
     } else {
       const { error: leadInsertError } = await db.from('crm_leads').insert({
         full_name: [application.first_name, application.last_name].filter(Boolean).join(' '),
@@ -84,20 +113,40 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
         // On concurrent email-unique insertion, recover the winning row and
         // link this canonical application instead of falsely reporting success.
         const { data: winningLead, error: recoveryError } = await db
-          .from('crm_leads').select('id,owner_user_id')
-          .ilike('email', escapeLikePattern(normalizedEmail)).limit(1).maybeSingle();
+          .from('crm_leads').select('id, stage, status, owner_user_id, application_id, enrollment_id, profile_id')
+          .eq('email', normalizedEmail).limit(1).maybeSingle();
         if (recoveryError || !winningLead) throw new Error('CRM lead conflict could not be reconciled');
-        ownerId = winningLead.owner_user_id || ownerId;
-        const { error: linkError } = await db.from('crm_leads')
-          .update({ application_id: applicationId })
-          .eq('id', winningLead.id);
-        if (linkError) throw linkError;
+        await linkExistingLead(winningLead);
+      }
+    }
+
+    // Email is unique across leads, so a genuine enrollment may belong to an
+    // application whose lead was claimed by a different submission.
+    stage = 'ENROLLMENT';
+    let alreadyEnrolled = false;
+    if (application.enrollment_id && application.user_id && ['approved', 'enrolled'].includes(application.status)
+        && normalizedEmail
+        && (application.program_id || application.program_slug === program.slug)
+        && (!application.program_slug || application.program_slug === program.slug)) {
+      const { data: enrollment, error } = await db.from('program_enrollments')
+        .select('user_id, student_id, program_slug, enrollment_state')
+        .eq('id', application.enrollment_id).eq('program_id', program.id)
+        .in('status', ['active', 'enrolled', 'paused', 'completed', 'graduated'])
+        .is('revoked_at', null).is('cancelled_at', null).maybeSingle();
+      if (error) throw error;
+      if (enrollment && (enrollment.user_id ?? enrollment.student_id) === application.user_id
+          && (!enrollment.student_id || enrollment.student_id === application.user_id)
+          && (!enrollment.program_slug || enrollment.program_slug === program.slug)
+          && !['withdrawn', 'cancelled', 'revoked', 'refunded'].includes(enrollment.enrollment_state)) {
+        const profile = await db.from('profiles').select('email').eq('id', application.user_id).maybeSingle();
+        if (profile.error) throw profile.error;
+        alreadyEnrolled = profile.data?.email?.trim().toLowerCase() === normalizedEmail;
       }
     }
 
     // 2. Create admission checklist tasks
     stage = 'TASKS';
-    const checklistItems = [
+    const checklistItems = alreadyEnrolled ? [] : [
       { title: 'Review application', description: 'Review submitted application and verify completeness', priority: 'high' },
       { title: 'Verify funding eligibility', description: `Check ${fundingType || 'self-pay'} funding status`, priority: 'high' },
       { title: 'Schedule interview', description: 'Contact applicant to schedule enrollment interview', priority: 'medium' },

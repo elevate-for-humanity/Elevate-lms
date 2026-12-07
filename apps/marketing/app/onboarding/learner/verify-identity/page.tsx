@@ -85,7 +85,7 @@ export default async function VerifyIdentityPage() {
         </p>
         <h1 className="mt-2 text-3xl font-black text-slate-950">Verify your identity</h1>
         <p className="mt-3 max-w-3xl text-base leading-7 text-slate-700">
-          Enrollment and workforce-funded training require identity verification. Complete your
+          We ask every student to complete identity verification. It is tracked separately and will not hold up your enrollment or course access. Complete your
           Social Security number verification and upload a clear government-issued photo ID plus a
           current selfie. These records are handled separately from the general application.
         </p>

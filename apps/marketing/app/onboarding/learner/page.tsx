@@ -59,12 +59,13 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'verify-identity',
     title: 'Verify Your Identity',
     description:
-      'Confirm your identity with a government-issued ID and selfie verification.',
+      'Confirm your identity with a government-issued ID and selfie verification. We still ask for this, but it will not hold up your enrollment or course access.',
     href: '/onboarding/learner/verify-identity',
     icon: ShieldCheck,
     image: '/images/pages/admin-employers-onboarding-hero.webp',
     imageAlt: 'Identity verification process',
-    required: true,
+    // Owner policy (Dec 7, 2026): requested and tracked, never gating.
+    required: false,
   },
   {
     id: 'documents',
@@ -322,8 +323,13 @@ export default async function LearnerOnboardingPage({
     completedSteps.push('documents');
   }
 
-  // 'verification' is tracked internally but has no step card in ONBOARDING_STEPS —
-  // do not push it into completedSteps or the progress bar exceeds 100%.
+  // Identity verification has a step card but is non-gating (owner policy,
+  // Dec 7, 2026): record it as complete when it is done so the card and the
+  // next-step pointer reflect reality, but never let it block completion —
+  // see the gating-steps computation below.
+  if (identityVerified) {
+    completedSteps.push('verify-identity');
+  }
 
   if (handbookAcknowledged) {
     completedSteps.push('handbook');
@@ -341,8 +347,14 @@ export default async function LearnerOnboardingPage({
     completedSteps.push('schedule');
   }
 
-  const progress = Math.round((completedSteps.length / ONBOARDING_STEPS.length) * 100);
-  const allComplete = completedSteps.length === ONBOARDING_STEPS.length;
+  // Onboarding completion is computed over the gating steps only:
+  // 'verify-identity' is excluded, so a student who finishes every other
+  // step completes onboarding with the photo left as an outstanding
+  // to-do (owner policy, Dec 7, 2026).
+  const gatingSteps = ONBOARDING_STEPS.filter((s) => s.id !== 'verify-identity');
+  const completedGatingSteps = gatingSteps.filter((s) => completedSteps.includes(s.id));
+  const progress = Math.round((completedGatingSteps.length / gatingSteps.length) * 100);
+  const allComplete = completedGatingSteps.length === gatingSteps.length;
 
   const isOnboardingComplete = allComplete || profile?.onboarding_completed;
 
@@ -399,8 +411,10 @@ export default async function LearnerOnboardingPage({
   const studentName = profile?.first_name || 'Student';
   const programName = enrollmentProgramName || 'your selected program';
 
-  // Find next incomplete step
-  const nextStep = ONBOARDING_STEPS.find((s) => !completedSteps.includes(s.id));
+  // Find next incomplete step — gating steps first, so the non-gating
+  // identity step is only pointed to once everything else is done.
+  const nextStep = gatingSteps.find((s) => !completedSteps.includes(s.id))
+    ?? ONBOARDING_STEPS.find((s) => !completedSteps.includes(s.id));
 
   return (
     <div className="min-h-screen bg-white">
@@ -456,7 +470,7 @@ export default async function LearnerOnboardingPage({
             <div className="max-w-md mt-4">
               <div className="flex items-center justify-between text-sm mb-2">
                 <span className="text-slate-500">
-                  {completedSteps.length} of {ONBOARDING_STEPS.length} steps complete
+                  {completedGatingSteps.length} of {gatingSteps.length} steps complete
                 </span>
                 <span className="font-bold text-slate-700">{progress}%</span>
               </div>

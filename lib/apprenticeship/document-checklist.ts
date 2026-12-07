@@ -159,3 +159,42 @@ export function apprenticeDocumentChecklist<
     configured: requirements.length > 0,
   };
 }
+
+/**
+ * Photo requirement types: the government-issued photo ID / identity /
+ * selfie item, under every key it appears with (enrollment_requirements
+ * rows key on `government_id` or `identity`; identity-verification
+ * documents key on `photo_id` / `selfie`).
+ *
+ * Owner policy (Dec 7, 2026): the photo is still REQUESTED and collected,
+ * and staff can still see who has not provided one — but a missing or
+ * unverified photo must never gate a student's progression. The student
+ * can complete onboarding, sign agreements, and receive course access
+ * while the photo is outstanding; it stays visible as an outstanding
+ * to-do for the student and a follow-up item for staff. It is never
+ * silently marked verified — it simply stops blocking.
+ */
+export const PHOTO_REQUIREMENT_TYPES = [
+  'government_id',
+  'identity',
+  'photo_id',
+  'selfie',
+] as const;
+
+export function isPhotoRequirementType(documentType: unknown): boolean {
+  return (PHOTO_REQUIREMENT_TYPES as readonly string[]).includes(
+    String(documentType || '').trim().toLowerCase(),
+  );
+}
+
+/**
+ * True when a requirement/document row gates student progression.
+ * Every requirement gates exactly as before EXCEPT the photo item,
+ * which is tracked but non-blocking (owner policy, Dec 7, 2026).
+ */
+export function requirementGatesProgression(row: {
+  requirement_type?: string | null;
+  document_type?: string | null;
+}): boolean {
+  return !isPhotoRequirementType(row.requirement_type ?? row.document_type);
+}

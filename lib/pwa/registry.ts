@@ -10,6 +10,12 @@ export const PWA_APPLICATIONS = {
   // every release) can never churn the registration that owns the phone's
   // call-wake push subscription.
   phone: { workerPath: '/sw-phone.js', cachePrefix: 'elevate-phone-', manifestPath: '/manifest-phone.json', scope: '/phone/' },
+  // Dev Studio is its own application on the Admin origin: its worker is
+  // scoped to /studio/ so Admin deploys (which restamp sw-admin.js on every
+  // release) can never churn the installed standalone app's registration or
+  // caches. Its manifest is the workspace manifest route
+  // (/manifest-dev-studio.json), not a static packaged file.
+  'dev-studio': { workerPath: '/sw-dev-studio.js', cachePrefix: 'elevate-dev-studio-', manifestPath: '/manifest-dev-studio.json', scope: '/studio/' },
 } as const;
 
 export type PwaApplication = keyof typeof PWA_APPLICATIONS;

@@ -20,7 +20,7 @@ export default async function MOUPage({
   const holder = (await searchParams).holder;
   const holderId =
     holder && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(holder) ? holder : undefined;
-  const selected = holderId ? await supabase.from('program_holders').select('id,user_id,organization_name').eq('id', holderId).maybeSingle()
+  const selected = holderId ? await supabase.from('program_holders').select('id,user_id,organization_name,mou_status,mou_admin_signed_at').eq('id', holderId).maybeSingle()
     : { data: null, error: null };
   const signatureQuery = supabase
     .from('mou_signatures')
@@ -76,6 +76,8 @@ export default async function MOUPage({
   return (
     <MouAdminClient
       filteredHolder={Boolean(holderId)}
+      holderCountersignedAt={selected.data?.mou_admin_signed_at ?? null}
+      holderCountersigned={Boolean(selected.data?.mou_admin_signed_at || ['countersigned', 'fully_executed'].includes(selected.data?.mou_status ?? ''))}
       unavailable={Boolean(
         selected.error || mouError ||
           templateError ||

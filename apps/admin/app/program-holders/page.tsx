@@ -57,17 +57,9 @@ export default async function AdminProgramHoldersPage() {
     if (signature.program_holder_id && !signatureByHolder.has(signature.program_holder_id))
       signatureByHolder.set(signature.program_holder_id, signature);
   }
-  const countersignedAtByHolder = new Map(
-    (holders ?? []).map((holder: any) => {
-      const signature = signatureByHolder.get(holder.id);
-      const holderCountersignedAt =
-        holder.mou_admin_signed_at ||
-        (['countersigned', 'fully_executed'].includes(holder.mou_status)
-          ? holder.mou_signed_at
-          : null);
-      return [holder.id, signature?.countersigned_at || holderCountersignedAt || null];
-    }),
-  );
+  const countersignedByHolder = new Set((holders ?? [])
+    .filter((holder: any) => holder.mou_admin_signed_at || ['countersigned', 'fully_executed'].includes(holder.mou_status) || signatureByHolder.get(holder.id)?.countersigned_at)
+    .map((holder: any) => holder.id));
 
   const countMap: Record<string, number> = {};
   (programCounts || []).forEach((pc: any) => {
@@ -237,13 +229,13 @@ export default async function AdminProgramHoldersPage() {
                               href={`/mou?holder=${h.id}`}
                               className="font-semibold text-brand-blue-700 underline"
                             >
-                              {countersignedAtByHolder.get(h.id)
+                              {countersignedByHolder.has(h.id)
                                 ? 'Countersigned'
                                 : 'Signature recorded'}
                             </Link>
                           ) : (
                             <span>
-                              {countersignedAtByHolder.get(h.id)
+                              {countersignedByHolder.has(h.id)
                                 ? 'Countersigned'
                                 : 'Signature recorded'}
                             </span>

@@ -61,6 +61,8 @@ interface Props {
   requestLogUnavailable: boolean;
   unavailable: boolean;
   filteredHolder: boolean;
+  holderCountersignedAt: string | null;
+  holderCountersigned: boolean;
   templates: Template[];
   signatures: Signature[];
   sigCount: number | null;
@@ -89,6 +91,8 @@ export default function MouAdminClient({
   sigCount,
   unavailable,
   filteredHolder,
+  holderCountersignedAt,
+  holderCountersigned,
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(
@@ -371,6 +375,11 @@ export default function MouAdminClient({
       {/* ── SIGNATURES TAB ── */}
       {tab === 'signatures' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          {filteredHolder && holderCountersigned && (
+            <p className="border-b p-4 text-sm font-semibold text-slate-800">
+              Holder agreement countersigned{holderCountersignedAt ? ` on ${new Date(holderCountersignedAt).toLocaleDateString('en-US', { timeZone: 'America/Indiana/Indianapolis' })}` : ' (date unavailable)'}.
+            </p>
+          )}
           {signatures.length === 0 ? (
             <div className="p-10 text-center text-slate-400">No signatures recorded yet.</div>
           ) : (
@@ -420,7 +429,7 @@ export default function MouAdminClient({
                     <td className="px-4 py-3 text-slate-600">
                       {sig.countersigned_at
                         ? new Date(sig.countersigned_at).toLocaleDateString()
-                        : 'Not recorded'}
+                        : 'No date on this version'}
                     </td>
                   </tr>
                 ))}

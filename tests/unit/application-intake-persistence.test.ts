@@ -13,6 +13,7 @@ const insertedPayloads: Record<string, any>[] = [];
 
 const PROGRAMS: Record<string, any> = {
   'hvac-technician': { id: 'prog-hvac', slug: 'hvac-technician', title: 'HVAC Technician', is_apprenticeship: false, is_free: false, price: 5000, tuition: 5000, total_cost: 5000 },
+  'peer-recovery-specialist': { id: 'prog-peer', slug: 'peer-recovery-specialist', title: 'Peer Recovery Specialist', is_free: false, price: 5000 },
   'barber-apprenticeship': { id: 'prog-barber', slug: 'barber-apprenticeship', title: 'Barber Apprenticeship', is_apprenticeship: true, is_free: false, price: 4980, tuition: 4980, total_cost: 4980 },
 };
 
@@ -157,6 +158,14 @@ describe('POST /api/applications — intake persistence and funding branch', () 
     expect(res.status).toBe(402);
     expect(data.paymentRequired).toBe(true);
     expect(insertedPayloads).toHaveLength(0);
+  });
+
+  it.each(['self_pay', 'employer', 'unsure'])('saves Peer Recovery intake with offered funding %s', async (fundingType) => {
+    currentSlug = 'peer-recovery-specialist';
+    const result = await submit({ applicationIntent: 'inquiry', fundingType, source: 'program-page' });
+    expect(result.status).toBe(200);
+    expect(insertedPayloads).toHaveLength(1);
+    expect(insertedPayloads[0]).toMatchObject({ funding_type: fundingType });
   });
 
   it('keeps permitted employer sponsorship on an apprenticeship intake', async () => {

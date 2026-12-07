@@ -2,8 +2,7 @@
 import { GuidedInvoiceFields } from './GuidedInvoiceFields';
 import { FormEvent, useEffect, useState } from 'react';
 
-import { BUSINESS_REGISTRATION_GUIDANCE } from '@/lib/program-holder/document-requirements';
-import { requiredProgramHolderDocuments } from '@/lib/program-holder/onboarding-readiness';
+import { BUSINESS_REGISTRATION_GUIDANCE, requiredProgramHolderDocuments } from '@/lib/program-holder/document-requirements';
 import { documentTypeLabel } from '@/lib/program-holder/status-labels';
 
 // The upload dropdown is derived from the canonical requirement list so
@@ -18,9 +17,8 @@ const extraOptions = [
 ] as const;
 
 function uploadOptions(isHvac: boolean, insuranceRequired: boolean) {
-  const required = requiredProgramHolderDocuments(isHvac, {})
-    .filter((type) => insuranceRequired || type !== 'insurance')
-    .map((type) => [type, documentTypeLabel(type)] as const);
+  const required = requiredProgramHolderDocuments(isHvac, { insurance_required: insuranceRequired })
+    .map(({ type }) => [type, documentTypeLabel(type)] as const);
   const extras = [
     ...extraOptions,
     ...(isHvac ? ([['hvac_training_plan', 'HVAC syllabus and training plan']] as const) : []),

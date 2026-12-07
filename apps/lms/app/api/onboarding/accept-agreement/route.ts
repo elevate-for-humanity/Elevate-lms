@@ -7,6 +7,8 @@ import { recordAgreementAcceptance } from '@/lib/legal/recordAgreementAcceptance
 import { getUserEnrollments } from '@/lib/enrollments/getUserEnrollments';
 import { selectOnboardingEnrollment } from '@/lib/learner/onboarding-enrollment';
 import { apiRequireRoles } from '@/lib/admin/guards';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
 
 export async function POST(req: NextRequest) {
   const rateLimited = await applyRateLimit(req, 'api');
@@ -47,6 +49,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Learner enrollment could not be verified' }, { status: 503 });
     }
     const primaryEnrollment = selectOnboardingEnrollment(enrollmentResult.enrollments);
+    // Best-effort repair of the application ↔ enrollment link before
+    // recording. Agreement recording and onboarding consumers resolve the
+    // application through applications.enrollment_id; enrollments created
+    // outside the approval pipeline (or repaired by hand) can leave that
+    // column NULL, which previously hard-failed signing. A missing or
+    // unresolvable link must never block a legitimate signature — the
+    // resolver heals the link when it can and reports instead of throwing.
+    if (primaryEnrollment?.enrollment_id) {
+      try {
+        const adminDb = await requireAdminClient();
+        if (adminDb) {
+          await ensureApplicationEnrollmentLink(adminDb, {
+            userId: user.id,
+            enrollmentId: primaryEnrollment.enrollment_id,
+            programId: primaryEnrollment.program_id ?? null,
+          });
+        }
+      } catch (linkError) {
+        logger.error(
+          'Application enrollment link check failed (non-fatal)',
+          linkError instanceof Error ? linkError : undefined,
+        );
+      }
+    }
     // Match the learner workspace requirements without changing employment
     // agreements or the primary role retained in the signature audit trail.
     const allowedAgreements = [...getRequiredAgreementsForProgram('student', primaryEnrollment?.program_slug)];

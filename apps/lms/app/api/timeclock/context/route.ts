@@ -34,14 +34,18 @@ async function _GET(request: NextRequest) {
     .maybeSingle();
   if (apprenticeError) return NextResponse.json({ error: 'Apprentice context unavailable' }, { status: 503 });
   const apprenticeSiteScopeId = apprentice?.shop_id || apprentice?.employer_id || null;
-  const { data: identityDocuments, error: identityError } = apprentice
+  // Identity state is informational only (owner policy, Dec 7, 2026): it is
+  // reported on the response for follow-up and never gates clock-in, so a
+  // failed identity lookup falls back to "no documents on file" instead of
+  // taking the whole timeclock context down.
+  const { data: identityDocuments } = apprentice
     ? await db
         .from('documents')
         .select('document_type,status,verification_status,verified,metadata')
         .eq('user_id', subject.userId)
         .eq('document_type', 'photo_id')
-    : { data: [], error: null };
-  const { data: providerIdentity, error: providerError } = apprentice
+    : { data: [] };
+  const { data: providerIdentity } = apprentice
     ? await db
         .from('id_verifications')
         .select('id')
@@ -49,8 +53,7 @@ async function _GET(request: NextRequest) {
         .in('status', ['approved', 'verified'])
         .limit(1)
         .maybeSingle()
-    : { data: null, error: null };
-  if (identityError || providerError) return NextResponse.json({ error: 'Identity verification unavailable' }, { status: 503 });
+    : { data: null };
   const identity = evaluateIdentityClockEligibility(
     apprentice?.created_at,
     identityDocuments || [],
@@ -218,16 +221,14 @@ async function _GET(request: NextRequest) {
     weeklyTheoryMaxHours: APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours,
     weeklyCombinedMaxHours: APPRENTICE_TIME_POLICY.weeklyCombinedMaxHours,
     outsideGeofenceGraceMinutes: APPRENTICE_TIME_POLICY.outsideGeofenceGraceMinutes,
-    canClock: Boolean(enrollment && apprentice && allowedSites.length && identity.eligible && !subject.previewing && !completedToday && weeklyOjlHours < APPRENTICE_TIME_POLICY.weeklyOjlMaxHours),
+    canClock: Boolean(enrollment && apprentice && allowedSites.length && !subject.previewing && !completedToday && weeklyOjlHours < APPRENTICE_TIME_POLICY.weeklyOjlMaxHours),
     identityVerification: identity,
     previewing: subject.previewing,
     configurationMessage: !apprentice
       ? 'Apprentice record is not configured.'
       : !allowedSites.length
         ? 'Host Shop geofence coordinates must be verified before clock-in is enabled.'
-        : !identity.eligible
-          ? 'Complete secure ID and selfie verification before clock-in is enabled.'
-        : completedToday
+      : completedToday
           ? 'Today’s shift is already complete.'
         : !enrollment
           ? 'An active apprenticeship enrollment is required to start a shift.'

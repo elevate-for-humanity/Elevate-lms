@@ -181,3 +181,37 @@ it('resumes saved team-review submissions after reload and gives new reviews a f
   await submit('Send request', 4);
   expect(ids[3]).not.toBe(ids[2]);
 });
+
+it.each(['reservation', 'completion'] as const)('preserves newer turns on a stale %s save', async phase => {
+  const first = '2026-12-07T01:00:00.000001Z';
+  const accepted = '2026-12-07T01:00:00.000002Z';
+  const latest = '2026-12-07T01:00:00.000003Z';
+  const brief = '/team Review this plan';
+  const newer = { role: 'assistant', content: 'Answer saved by the other tab' };
+  let puts = 0;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path.includes('tasks?')) return Response.json({ tasks: [] });
+    if (init?.method === 'PUT') {
+      const change = JSON.parse(String(init.body));
+      expect(change.expectedUpdatedAt).toBe(puts++ ? accepted : first);
+      if (phase === 'completion' && puts === 1)
+        return Response.json({ conversation: { id: 'owned', updated_at: accepted } });
+      return Response.json({ conversation: { id: 'owned', updated_at: latest, messages: [newer] } }, { status: 409 });
+    }
+    return Response.json({ conversations: [{ id: 'owned', updated_at: first, messages: [] }] });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  vi.mocked(streamPlatformChat).mockImplementation(async (_, options) => {
+    options.onToken('Completed review');
+    options.onDone({ teamReviewComplete: true });
+  });
+  render(<UnifiedEllieChat embedded selectedConversationId="owned" />);
+  const composer = screen.getByRole('textbox', { name: 'Tell Paris what you need done...' });
+  fireEvent.change(composer, {target: {value: brief}});
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Send request'})).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', {name: 'Send request'}));
+  expect(await screen.findByText(newer.content)).toBeInTheDocument();
+  expect(composer).toHaveValue(brief);
+  expect(screen.getByText(/updated in another tab/)).toBeInTheDocument();
+  expect(streamPlatformChat).toHaveBeenCalledTimes(phase === 'reservation' ? 0 : 1);
+});

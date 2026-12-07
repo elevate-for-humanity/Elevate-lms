@@ -110,6 +110,8 @@ interface UnifiedEllieChatProps {
   onCourseResult?: (courseId:string,lessonId?:string)=>void;
 }
 
+class ConversationHistoryConflict extends Error {}
+
 const ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
 function findElevatePreviewUrl(value: unknown): string | null {
@@ -663,6 +665,8 @@ export default function UnifiedEllieChat({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [restoreError, setRestoreError] = useState('');
+  const [conversationVersion, setConversationVersion] = useState<string | undefined>();
+  const [historyNotice, setHistoryNotice] = useState('');
   useEffect(()=>{
     if(!conversationId || !courseResultCallback.current)return;
     let cancelled=false,pending=false;
@@ -727,6 +731,7 @@ export default function UnifiedEllieChat({
   useEffect(() => {
     if (!restoreLatest && !selectedConversationId) {
       setConversationId(null);
+      setConversationVersion(undefined);
       setMessages([]);
       onConversationChange?.(null);
       return;
@@ -747,6 +752,7 @@ export default function UnifiedEllieChat({
         if (cancelled || !conversation?.id) return;
         const restoredId = String(conversation.id);
         setConversationId(restoredId);
+        setConversationVersion(conversation.updated_at);
         onConversationChange?.(restoredId);
         if (Array.isArray(conversation.messages)) {
           setMessages(
@@ -778,8 +784,8 @@ export default function UnifiedEllieChat({
     setCanonicalRunId(restoredCheckpoint?.runId ?? null);
   }, [restoredCheckpoint]);
 
-  async function ensureConversation(nextMessages: ChatMessage[]): Promise<string> {
-    if (conversationId) return conversationId;
+  async function ensureConversation(nextMessages: ChatMessage[]) {
+    if (conversationId) return { id: conversationId, version: conversationVersion };
     const response = await fetch('/api/admin/dev-studio/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -797,22 +803,31 @@ export default function UnifiedEllieChat({
     }
     const id = String(payload.conversation.id);
     setConversationId(id);
+    setConversationVersion(payload.conversation.updated_at);
     onConversationChange?.(id);
-    return id;
+    return { id, version: payload.conversation.updated_at as string | undefined };
   }
 
-  async function persistConversation(id: string, nextMessages: ChatMessage[]) {
+  async function persistConversation(id: string, nextMessages: ChatMessage[], expectedUpdatedAt?: string) {
     const firstUser = nextMessages.find((message) => message.role === 'user');
     const response = await fetch('/api/admin/dev-studio/conversations', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        id,
+        id, expectedUpdatedAt,
         title: firstUser?.content.slice(0, 100) || 'Studio conversation',
         messages: nextMessages,
       }),
     });
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 409 && payload.conversation?.id === id && Array.isArray(payload.conversation.messages)) {
+      setMessages(payload.conversation.messages);
+      setConversationVersion(payload.conversation.updated_at);
+      throw new ConversationHistoryConflict();
+    }
     if (!response.ok) throw new Error('Could not save Studio conversation history.');
+    setConversationVersion(payload.conversation?.updated_at);
+    return payload.conversation?.updated_at as string | undefined;
   }
 
   async function uploadAttachment(file: File) {
@@ -1055,6 +1070,7 @@ export default function UnifiedEllieChat({
     setListening(false);
     setInput('');
     setLoading(true);
+    setHistoryNotice('');
     const teamReview = isOwnedTeamReviewRequest(text);
     const route = teamReview || attachment ? 'platform' : routeEllieMessage(text);
     const agent = selectStudioAgent(text);
@@ -1067,10 +1083,12 @@ export default function UnifiedEllieChat({
     let spokenText = '';
 
     try {
-      const canonicalConversationId = await ensureConversation([...messages, userMsg]);
+      const saved = await ensureConversation([...messages, userMsg]);
+      const canonicalConversationId = saved.id;
+      let version = saved.version;
       // New conversations already include this user turn in their initial insert.
       // Save the submission ID before dispatch so a reload can resume the same server run.
-      if (submissionId && conversationId) await persistConversation(canonicalConversationId, [...messages, userMsg]);
+      if (submissionId && conversationId) version = await persistConversation(canonicalConversationId, [...messages, userMsg], version);
       let teamReviewComplete = false;
       {
         setMessages((prev) => [
@@ -1173,9 +1191,14 @@ export default function UnifiedEllieChat({
             route,
             agent,
           },
-        ]);
+        ], version);
       }
     } catch (error) {
+      if (error instanceof ConversationHistoryConflict) {
+        setInput(text);
+        setHistoryNotice('This conversation was updated in another tab. The latest messages are shown and your request is in the composer.');
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -1302,6 +1325,7 @@ export default function UnifiedEllieChat({
           Restoring your conversation…
         </p>
       ) : null}
+      {historyNotice && <p role="status">{historyNotice}</p>}
       {restoreError ? (
         <div
           role="alert"

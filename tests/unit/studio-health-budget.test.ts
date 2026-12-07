@@ -5,7 +5,7 @@ import { runHealthProbe } from '@/lib/devstudio/health-probes.mjs';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), secrets: vi.fn(), ai: vi.fn(), cloudflare: vi.fn(), token: vi.fn() }));
 vi.mock('@/lib/devstudio/api-auth', () => ({ apiRequireDevStudio: mocks.auth }));
-vi.mock('@/lib/ai/provider-runtime', () => ({ readAIHealthSecrets: mocks.secrets, resolveAIRuntimeState: mocks.ai, probeCloudflareWorkersAI: mocks.cloudflare }));
+vi.mock('@/lib/ai/provider-runtime', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/ai/provider-runtime')>()), readAIHealthSecrets: mocks.secrets, resolveAIRuntimeState: mocks.ai, probeCloudflareWorkersAI: mocks.cloudflare }));
 vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubToken: mocks.token }));
 vi.mock('@/lib/google/runtime', () => ({ isGoogleRuntimeReady: () => true, googleProjectId: () => 'fixture-project', getGoogleServices: () => [{ key: 'marketing', id: 'marketing-service' }] }));
 
@@ -57,6 +57,9 @@ describe('bounded concurrent Studio health', () => {
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     expect(body).toMatchObject({ githubTokenValid: true, hasCloudflare: true, hasElevate: false, execution: { ready: false, status: 'verification-incomplete' } });
     expect(body.probes.ai.status).toBe('timed_out');
+    expect(body.probes.credentials.status).toBe('completed');
+    expect(body.hasOpenAI).toBe(true);
+    expect(body.hasXAI).toBe(false);
     expect(body.probes.github.status).toBe('completed');
     expect(body.google.services).toEqual([{ key: 'marketing', id: 'marketing-service' }]);
     expect(abort).toHaveBeenCalledOnce();
@@ -74,9 +77,26 @@ describe('bounded concurrent Studio health', () => {
     expect(body.githubTokenValid).toBe(true);
     expect(body.probes.ai.status).toBe('timed_out');
     expect(body.probes.cloudflare.status).toBe('timed_out');
+    expect(body.probes.credentials.status).toBe('timed_out');
+    expect(body.hasXAI).toBeNull();
+    expect(body.hasOpenAI).toBeNull();
     expect(mocks.ai).not.toHaveBeenCalled();
     expect(mocks.cloudflare).not.toHaveBeenCalled();
     expect(abort).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an xAI alias and a resolved GitHub credential even if model or repository verification stalls', async () => {
+    mocks.secrets.mockResolvedValue({ GROK_API_TOKEN: 'fixture-credential-for-test' });
+    mocks.ai.mockRejectedValue(new Error('model unavailable'));
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const pending = handle(request());
+    await vi.advanceTimersByTimeAsync(8000);
+    const body = await (await pending).json();
+    expect(body).toMatchObject({
+      hasXAI: true, hasGitHub: true, githubTokenValid: false,
+      probes: { credentials: { status: 'completed' }, ai: { status: 'unavailable' }, github: { status: 'timed_out' } },
+    });
+    expect(JSON.stringify(body)).not.toContain('fixture-credential-for-test');
   });
 
   it('does not remove verified core prerequisites when the optional Cloudflare check times out', async () => {

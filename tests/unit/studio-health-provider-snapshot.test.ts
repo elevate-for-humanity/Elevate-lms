@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({ active: vi.fn(), hydrate: vi.fn(), secrets: vi
 vi.mock('@/lib/ai/ai-service', () => ({ getActiveProviderName: mocks.active }));
 vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: mocks.hydrate, getSecrets: mocks.secrets, getSelectedRuntimeSecrets: vi.fn() }));
 vi.mock('@/lib/ai/providers/owned-model-health.mjs', () => ({ probeOwnedModel: mocks.owned }));
-import { resolveAIRuntimeState } from '@/lib/ai/provider-runtime';
+import { providerCredentialFlags, configuredHealthProvider, resolveAIRuntimeState } from '@/lib/ai/provider-runtime';
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.owned.mockResolvedValue({ configured: true, verified: true, status: 'reachable' });
@@ -39,4 +39,12 @@ it('retains existing hydrated provider resolution for ordinary runtime callers',
   expect(await resolveAIRuntimeState()).toMatchObject({ activeProvider: 'elevate', configuredProvider: 'elevate' });
   expect(mocks.hydrate).toHaveBeenCalledOnce();
   expect(mocks.active).toHaveBeenCalledOnce();
+});
+
+it('uses the same supported credentials as inference and keeps provider preference distinct from access', () => {
+  expect(providerCredentialFlags({XAI_API_KEY:'  ', GROK_API_TOKEN:'usable-fixture-token', ANTHROPIC_API_TOKEN:'usable-claude-fixture'}))
+    .toMatchObject({xai:true,anthropic:true,openai:false});
+  expect(providerCredentialFlags({XAI_API_KEY:'bad'}).xai).toBe(false);
+  expect(configuredHealthProvider({AI_PROVIDER_ORDER:'none, groq, elevate'})).toBe('groq');
+  expect(configuredHealthProvider({})).toBe('elevate');
 });

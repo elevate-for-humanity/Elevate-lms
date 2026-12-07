@@ -61,7 +61,7 @@ async function createQaUser(kind, role, fullName, tenantId) {
 // A separate per-run learner keeps the existing HVAC, portal and production QA identities untouched.
 async function provisionBookkeeping() {
   if (!isProductionDisposable || !allowProductionDisposables ||
-      !/^[0-9]+-[0-9]+-bookkeeping$/.test(runId)) throw new Error('Invalid production bookkeeping fixture scope');
+      !/^[0-9]+-[0-9]+-(?:[0-2]-)?bookkeeping$/.test(runId)) throw new Error('Invalid production bookkeeping fixture scope');
   const course = await must(db.from('courses').select('id,program_id').eq('id', BOOKKEEPING_COURSE_ID)
     .eq('is_active', true).eq('status', 'published').single(), 'verify bookkeeping course');
   const program = await must(db.from('programs').select('id,tenant_id,slug').eq('id', course.program_id)

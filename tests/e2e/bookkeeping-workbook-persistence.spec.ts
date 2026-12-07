@@ -12,13 +12,22 @@ const course = courses + '/' + BOOKKEEPING_COURSE_ID;
 const workbook = origin + '/workbooks/' + BOOKKEEPING_WORKBOOK_SLUG;
 const noteLabel = 'My key ideas, words to define, and questions for my instructor';
 
-test('an enrolled bookkeeping learner saves an answer and sees it after signing in again', async ({ browser }, info) => {
+test('an enrolled bookkeeping learner saves an answer and sees it after signing in again', async ({
+  browser, browserName, viewport, userAgent, deviceScaleFactor, hasTouch, isMobile,
+}, info) => {
   test.setTimeout(150_000);
   const runId = process.env.QA_PORTAL_E2E_RUN_ID ?? '';
-  expect(runId).toMatch(/^[0-9]+-[0-9]+-bookkeeping$/);
+  expect(runId).toMatch(/^[0-9]+-[0-9]+-[0-2]-bookkeeping$/);
   expect(process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES).toBe('1');
   expect(process.env.QA_BOOKKEEPING_ACCEPTANCE).toBe('1');
-  expect(info.project.name).toBe('desktop-chrome');
+  const project = info.project.name;
+  expect(['desktop-chrome', 'android-chrome', 'iphone-webkit']).toContain(project);
+  expect(project).toBe(process.env.QA_BOOKKEEPING_PROJECT);
+  const mobile = project !== 'desktop-chrome';
+  expect(browserName).toBe(project === 'iphone-webkit' ? 'webkit' : 'chromium');
+  expect(Boolean(isMobile)).toBe(mobile);
+  expect(Boolean(hasTouch)).toBe(mobile);
+  const deviceContext = { viewport, userAgent, deviceScaleFactor, hasTouch, isMobile };
   const database = 'https://cuxzzpsyufcewtmicszk.supabase.co';
   expect(process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '')).toBe(database);
   const db = createClient(database, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -56,6 +65,15 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   const expectedSha = process.env.EXPECTED_LMS_SHA;
   expect(expectedSha).toMatch(/^[a-f0-9]{40}$/);
   async function verifySignedOut(page: Page) {
+    expect(page.viewportSize()).toEqual(viewport);
+    if (mobile) {
+      const device = await page.evaluate(() => ({
+        userAgent: navigator.userAgent,
+        touchPoints: navigator.maxTouchPoints,
+      }));
+      expect(device.userAgent).toMatch(project === 'iphone-webkit' ? /iPhone/ : /Android/);
+      expect(device.touchPoints).toBeGreaterThan(0);
+    }
     const health = await page.request.get(origin + '/api/health');
     expect(health.status()).toBe(200);
     expect(await health.json()).toMatchObject({ service: 'lms', ready: true, commit: expectedSha });
@@ -87,7 +105,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   }
   const marker = 'Workbook persistence QA ' + runId;
   const notes = (page: Page) => page.getByRole('textbox', { name: noteLabel, exact: true });
-  const first = await browser.newContext();
+  const first = await browser.newContext(deviceContext);
   const target = new URL(workbook);
   target.hash = 'section-' + section;
   let legacyLink: URL;
@@ -136,7 +154,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   } finally {
     await first.close();
   }
-  const fresh = await browser.newContext();
+  const fresh = await browser.newContext(deviceContext);
   try {
     const page = await fresh.newPage();
     await verifySignedOut(page);
@@ -181,7 +199,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   } finally {
     await fresh.close();
   }
-  const evidence = { revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
+  const evidence = { project, browserName, viewport, mobile, revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
     freshSignIns: 2, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
     publishedLessons: Number(published) };
   const evidenceFile = info.outputPath('bookkeeping-persistence.json');

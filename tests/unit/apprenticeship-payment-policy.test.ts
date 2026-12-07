@@ -26,7 +26,7 @@ describe('apprenticeship funding policy (owner rule 2026-11-28)', () => {
   it('does not change evidenced non-apprenticeship funding paths', () => {
     expect(apprenticeshipPaymentError('cdl-training', 'wrg')).toBeNull();
   });
-  it('offers funded apprentices the full funding options, including WorkOne fields', () => {
+  it('retains declared WorkOne intake fields without advertising unverified beauty funding', () => {
     const state = createApplicationInterviewState('en');
     const required = getRequiredInterviewFields({ program: 'barber-apprenticeship', fundingSource: 'wioa', hasWorkOneReferral: 'yes' });
     expect(required).toContain('workoneCenter');
@@ -38,8 +38,34 @@ describe('apprenticeship funding policy (owner rule 2026-11-28)', () => {
     asking.confirmed = required.filter((field) => field !== 'fundingSource');
     const question = getNextApplicationInterviewQuestion(asking);
     expect(question?.field).toBe('fundingSource');
-    expect(question?.options?.map((option) => option.value)).toContain('wioa');
-    expect(question?.options?.map((option) => option.value)).toContain('self_pay');
+    const values = question?.options?.map((option) => option.value);
+    expect(values).not.toContain('wioa');
+    expect(values).not.toContain('wrg');
+    expect(values).toContain('self_pay');
+  });
+  // The later Dec 4 program-specific rule governs the offered choices, not
+  // preservation of a declared funding answer for admissions review.
+  it.each([
+    ['barber-apprenticeship', false, false],
+    ['cosmetology-apprenticeship', false, false],
+    ['esthetician-apprenticeship', false, false],
+    ['nail-technician-apprenticeship', false, false],
+    ['hvac-technician', true, true],
+    ['cdl-training', false, true],
+  ] as const)('offers only verified workforce choices for %s', (program, wioa, wrg) => {
+    const asking = createApplicationInterviewState('en');
+    const required = getRequiredInterviewFields({ program, fundingSource: '' });
+    asking.answers = { ...Object.fromEntries(required.map((field) => [field, 'yes'])), program, fundingSource: '' };
+    asking.confirmed = required.filter((field) => field !== 'fundingSource');
+    const question = getNextApplicationInterviewQuestion(asking);
+    expect(question?.field).toBe('fundingSource');
+    const values = question?.options?.map((option) => option.value) ?? [];
+    expect(values.includes('wioa')).toBe(wioa);
+    expect(values.includes('wrg')).toBe(wrg);
+    expect(values).toContain('self_pay');
+    expect(values).toContain('payment_plan');
+    expect(values).toContain('employer');
+    expect(values).toContain('not_sure');
   });
   it('accepts a typed funded choice for an apprentice and keeps it in the payload', () => {
     const state = createApplicationInterviewState('en');

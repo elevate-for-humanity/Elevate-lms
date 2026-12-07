@@ -269,7 +269,14 @@ export default async function LearnerOnboardingPage({
   const signedAgreementTypes = new Set(
     (agreementsResult.data || []).map((a: any) => a.agreement_key),
   );
-  const handbookAcknowledged = (handbookResult.data?.length || 0) > 0;
+  // The LMS signing flow records the handbook as an agreement acceptance
+  // and the step handler stamps profiles.handbook_acknowledged_at; this
+  // page's own flow records handbook_acknowledgments. Honor all three so
+  // the step agrees with whichever surface the learner used.
+  const handbookAcknowledged =
+    (handbookResult.data?.length || 0) > 0 ||
+    Boolean((profile as { handbook_acknowledged_at?: string | null } | null)?.handbook_acknowledged_at) ||
+    signedAgreementTypes.has('handbook');
   // Identity verified if user has uploaded a photo_id document
   const identityVerified = !!idDocResult.data;
   const orientationDone =

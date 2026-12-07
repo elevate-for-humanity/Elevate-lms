@@ -217,9 +217,16 @@ test('service submission is native even when resuming the original job after int
 
 test('independent cutover runs once after all web tests and cannot race Studio rebinding',()=>{
  const stage=root.slice(root.indexOf('  independent-cutover:'));
- assert.match(stage,/needs: \[admin, marketing, marketing-acceptance, lms, store, release, studio-browser\]/);
+ assert.match(stage,/needs: \[admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections\]/);
  assert.match(stage,/studio_required == 'true' && needs\.studio-browser\.result == 'success'/);
  assert.match(stage,/studio_required == 'false' && needs\.studio-browser\.result == 'skipped'/);
+ assert.match(stage,/needs\.holder-receipt-protections\.result == 'success'/);
+ assert.match(root,/holder-writer-rollback:\n    needs: \[lms, marketing, marketing-acceptance\]/);
+ assert.match(root,/holder-receipt-protections:\n    needs: \[holder-writer-rollback\]/);
+ assert.match(root,/holder_mou_phase: after-web/);
+ for (const service of ['lms','marketing']) {
+  assert.ok(root.includes('holder_mou_'+service+'_rollback_url: ${{ needs.holder-writer-rollback.outputs.'+service+' }}'));
+ }
  assert.match(stage,/expected_component: all/);
  assert.match(stage,/expected_commit: .*github\.sha/);
 });

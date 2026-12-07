@@ -10,7 +10,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandling, APIErrors } from '@/lib/api';
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { createAuthResponseClient } from '@/lib/supabase/auth-response';
+import { getServerPublicSupabaseConfig } from '@/lib/supabase/public-config';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { signInSchema } from '@/lib/api/validation-schemas';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
@@ -22,7 +23,8 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
   const rateLimited = await applyRateLimit(request, 'auth');
   if (rateLimited) return rateLimited as NextResponse;
 
-  if (!isSupabaseConfigured()) {
+  const config = getServerPublicSupabaseConfig();
+  if (!config) {
     return NextResponse.json(
       { error: 'Authentication service is temporarily unavailable.', code: 'AUTH_UNAVAILABLE' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
@@ -48,7 +50,7 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   const { email, password } = validated.data;
-  const supabase = await createClient();
+  const { client: supabase, writeCookies } = createAuthResponseClient(config, () => request.cookies.getAll());
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
@@ -65,22 +67,29 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     throw APIErrors.internal('Authentication failed');
   }
 
+  const response = NextResponse.json(
+    {
+      success: true,
+      user: {
+        id: data.user.id,
+        email: data.user.email,
+        firstName: data.user.user_metadata?.first_name,
+        lastName: data.user.user_metadata?.last_name,
+      },
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store, private, max-age=0',
+      },
+    },
+  );
+  writeCookies(response, request.headers.get('host') ?? request.nextUrl.hostname);
+
   // Notify the platform owner when a real user signs in to any portal.
   // Delivery is isolated so a mail-provider failure never blocks authentication.
   try {
     if (isQaE2EIdentity(data.user.email)) {
-      return NextResponse.json(
-        {
-          success: true,
-          user: {
-            id: data.user.id,
-            email: data.user.email,
-            firstName: data.user.user_metadata?.first_name,
-            lastName: data.user.user_metadata?.last_name,
-          },
-        },
-        { headers: { 'Cache-Control': 'no-store, private, max-age=0' } },
-      );
+      return response;
     }
     const db = await requireAdminClient();
     const [{ data: profile }, { data: apprentice }, { data: partnerLinks }] = await Promise.all([
@@ -129,22 +138,7 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     // Authentication succeeded; monitoring is best-effort and isolated.
   }
 
-  return NextResponse.json(
-    {
-      success: true,
-      user: {
-        id: data.user.id,
-        email: data.user.email,
-        firstName: data.user.user_metadata?.first_name,
-        lastName: data.user.user_metadata?.last_name,
-      },
-    },
-    {
-      headers: {
-        'Cache-Control': 'no-store, private, max-age=0',
-      },
-    },
-  );
+  return response;
 });
 
 export const runtime = 'nodejs';

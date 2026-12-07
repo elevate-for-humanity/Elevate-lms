@@ -4,6 +4,8 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
 import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from '@/lib/admin/host-shop-preview-cookie';
 import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
+import { LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
+import { LMS_HOST } from '@/lib/routing/portal-map';
 
 /**
  * Authenticated LMS namespaces. This is a defense-in-depth request boundary;
@@ -127,6 +129,19 @@ function redirectToLogin(req: NextRequest, pathname: string) {
  */
 export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
+
+  const host = req.headers.get('host') ?? req.nextUrl.host;
+  if ((req.method === 'GET' || req.method === 'HEAD') && host === new URL(LEGACY_LMS_ORIGIN).host) {
+    const destination = pathname === '/login'
+      ? req.nextUrl.searchParams.get('next') || req.nextUrl.searchParams.get('redirect') || ''
+      : pathname;
+    if (/^\/workbooks(?:[/?#]|$)/.test(destination)) {
+      return NextResponse.redirect(new URL(pathname + req.nextUrl.search, LMS_HOST), {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
+  }
 
   const protectedPath = isProtectedPath(pathname);
 

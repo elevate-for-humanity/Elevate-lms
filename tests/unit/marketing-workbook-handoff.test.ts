@@ -68,3 +68,27 @@ describe('learner workbook links on the public Marketing site', () => {
     expect(result.headers.get('location')).toBeNull();
   });
 });
+
+describe('learner workbook links on the retired LMS host', () => {
+  const oldHost = 'https://app.elevateforhumanity.org';
+  const workbook = '/workbooks/intuit-bookkeeping-guided-practice?view=study&tag=a%2Bb';
+
+  it.each(['GET', 'HEAD'])('moves %s workbook navigation before checking the session', async (method) => {
+    const handoff = await lms(request(oldHost, workbook, method));
+    expect(handoff.status).toBe(307);
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + workbook);
+    expect(handoff.headers.get('cache-control')).toContain('no-store');
+  });
+
+  it('moves a bookmarked workbook sign-in while preserving its return path', async () => {
+    const path = '/login?redirect=' + encodeURIComponent(workbook);
+    const handoff = await lms(request(oldHost, path));
+    expect(handoff.status).toBe(307);
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
+  });
+
+  it('leaves an unrelated LMS sign-in on its current host', async () => {
+    const response = await lms(request(oldHost, '/login?redirect=%2Flms%2Fcourses'));
+    expect(response.headers.get('location')).toBeNull();
+  });
+});

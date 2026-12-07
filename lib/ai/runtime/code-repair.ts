@@ -1,5 +1,6 @@
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
+import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOrigins} from './repair-release-link.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
@@ -91,6 +92,49 @@ async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unk
   .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
  if(error)throw error;
  if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
+}
+/**
+ * THE post-deploy release-SHA link (the one action after a release goes
+ * live): stamp every still-unlinked verified repair whose change is proven
+ * inside the deployed release with that release's SHA. The 102 repairs
+ * verified Oct 22 – Nov 23 2026 predate certifyVerifiedRepair and carry no
+ * release_sha; this is the only mechanism that can ever link them. Proof
+ * per row is assembled here, never asserted: GitHub compare proves the
+ * repair's candidate anchor is contained in the release, the release's own
+ * exact-SHA CI must have succeeded, and every required production origin
+ * must be probed live serving exactly the release SHA. Rows failing any
+ * proof are returned in `skipped` with their reason; see
+ * repair-release-link.mjs for the root-cause record.
+ */
+export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
+ if(!/^[a-f0-9]{40}$/.test(releaseSha))throw Error('PARIS_RELEASE_LINK_SHA_REQUIRED');
+ const db=await requireAdminClient();
+ const {data:rows,error}=await db.from('paris_code_repairs')
+  .select('*').eq('status','verified').is('release_sha',null)
+  .order('created_at',{ascending:true}).limit(2000);
+ if(error)throw error;
+ if(rows?.length===2000)throw Error('PARIS_RELEASE_LINK_SCAN_LIMIT');
+ const runs=await gh(`/actions/runs?head_sha=${releaseSha}&per_page=100`);
+ const ciPassed=(runs.workflow_runs??[]).some((run:any)=>run.name==='CI'&&run.status==='completed'&&run.conclusion==='success');
+ const evidenceByOrigins=new Map<string,Record<string,unknown>>();
+ const proofForRow=async(repair:any)=>{
+  const origins=requiredReleaseLinkOrigins(repair);
+  const key=origins.join('|');
+  if(!evidenceByOrigins.has(key)){
+   const runtime=await verifyParisRuntimeOrigins({origins,releaseSha,protectedMerge:Boolean(repair.verification?.protectedMerge)});
+   evidenceByOrigins.set(key,{releaseSha,
+    tests:ciPassed?'passed':'unverified',
+    deployments:runtime.passed?'passed':'unverified',
+    runtimeOrigins:runtime.origins,runtimeVerifiedAt:runtime.checkedAt});
+  }
+  const inclusionSha=repairInclusionSha(repair);
+  let inclusion:{status:string}|null=null;
+  if(inclusionSha){
+   try{const comparison=await gh(`/compare/${inclusionSha}...${releaseSha}`);inclusion={status:String(comparison?.status??'')};}catch{inclusion=null;}
+  }
+  return {...evidenceByOrigins.get(key),inclusion};
+ };
+ return linkVerifiedRepairsToRelease(db,rows??[],proofForRow);
 }
 /** Transitions originating in a signed repair run must retain that run's
  * ownership and expected state. A stale worker can never overwrite a newer

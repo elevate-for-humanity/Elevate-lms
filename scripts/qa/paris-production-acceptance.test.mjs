@@ -214,6 +214,8 @@ function proofEvidence(change = {}) {
     if (path === "actions/runs/11") return { ...run, ...change.run };
     if (path === "actions/runs/11/attempts/2/jobs?per_page=100&page=1")
       return { total_count: 1, jobs: [{ ...job, ...change.job }] };
+    if (path.startsWith("actions/workflows/"))
+      return { workflow_runs: [], total_count: 0 };
     throw Error("Unexpected proof query: " + path);
   };
 }
@@ -280,6 +282,49 @@ test("a new failure prevents older proof for the same sources from being reused"
   };
   assert.equal(await hasSuccessfulProductionProof(fingerprint, api), false);
 });
+test("a newer cancelled or failed proof without an attempt artifact prevents older success being reused", async () => {
+  for (const [conclusion, expected] of [
+    ["cancelled", false],
+    ["failure", false],
+    ["skipped", true],
+  ]) {
+    const prior = proofEvidence();
+    const unmarked = {
+      ...(await prior("actions/runs/11")),
+      id: 16,
+      status: "completed",
+      conclusion: "failure",
+      updated_at: "2026-12-01T05:12:00Z",
+    };
+    const api = async (path) => {
+      if (
+        path.startsWith(
+          "actions/workflows/release-approved-google-web.yml/runs?",
+        )
+      ) {
+        return { workflow_runs: [unmarked], total_count: 1 };
+      }
+      if (path.startsWith("actions/runs/16/attempts/2/jobs?")) {
+        return {
+          total_count: 1,
+          jobs: [
+            {
+              name: "paris-documents-acceptance / Authenticate, recover and reopen PARIS at the deployed release",
+              started_at: "2026-12-01T05:10:00Z",
+              completed_at: unmarked.updated_at,
+              conclusion,
+            },
+          ],
+        };
+      }
+      return prior(path);
+    };
+    assert.equal(
+      await hasSuccessfulProductionProof(fingerprint, api),
+      expected,
+    );
+  }
+});
 test("unchanged sources still require proof after a missed or unsuccessful run and shared navigation compares on both owners", async () => {
   const inputs = {
     sha,
@@ -307,6 +352,9 @@ test("unchanged sources still require proof after a missed or unsuccessful run a
     ["lms", "lib/auth/post-login-redirect.ts"],
     ["marketing", "lib/routing/lms-host.ts"],
     ["lms", "apps/lms/app/api/auth/signin/route.ts"],
+    ["lms", "lib/paris/conversation-overlap.ts"],
+    ["lms", "lib/paris/portal-navigation.ts"],
+    ["lms", ".github/workflows/registered-apprenticeship-e2e.yml"],
   ]) {
     const hits = [];
     const initial = async () => [{ service: owner, commit: old }];

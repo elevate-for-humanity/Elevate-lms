@@ -23,6 +23,7 @@ import ParisAvatar from './ParisAvatar';
 import { type DocumentNavigationGuard, ParisDocuments } from './ParisDocuments';
 import { useParisReplyRecovery, type RecoveryScope } from './useParisReplyRecovery';
 import { usePathname, useRouter } from 'next/navigation';
+import { storedOverlapCount } from '@/lib/paris/conversation-overlap';
 import { resolvePortalNavigation } from '@/lib/paris/portal-navigation';
 import type { PortalSupportIssue } from '@/lib/paris/portal-support';
 import {
@@ -233,6 +234,7 @@ function ScopedParisChat({
     : 'dashboard-workspace-v1';
   const documentWorkspace = workspaceConversationId || dashboardId;
   const [requestedThread, setRequestedThread] = useState('');
+  const threadSnapshots = useRef(new Map<string, Message[]>());
   const [knownThreads, setKnownThreads] = useState<string[]>([]);
   const [earlierDocuments, setEarlierDocuments] = useState(false);
   const [documentDirty, setDocumentDirty] = useState(false);
@@ -273,6 +275,7 @@ function ScopedParisChat({
   stopVoice.current = voice.stop;
   const clearPrivateWorkspace = useCallback(() => {
     verified.current = false;
+    threadSnapshots.current.clear();
     resetGreetingOnVerify.current = true;
     verificationAttempt.current++;
     requestAbortRef.current?.abort();
@@ -371,15 +374,17 @@ function ScopedParisChat({
     const previousKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
     const storageKey = `${previousKey}:${subjectId ?? ''}`;
     const durableKey = storageKey + ':verified';
-    let conversationId = workspaceConversationId || dashboardId;
-    if (!workspaceConversationId) {
+    const selectedKey = storageKey + ':selected';
+    let conversationId = workspaceConversationId || requestedThread || dashboardId;
+    if (!workspaceConversationId && !requestedThread) {
       // A pre-existing tab can still open its historical thread. Once authorization
       // succeeds, a subject-scoped bookmark also makes that thread visible in fresh tabs.
       try {
-        const previous = sessionStorage.getItem(storageKey) ||
+        const previous = (subjectId ? sessionStorage.getItem(selectedKey) : null) ||
+          sessionStorage.getItem(storageKey) ||
           (learnerSurface ? sessionStorage.getItem(previousKey) : null);
         const bookmark = !previous && subjectId ? localStorage.getItem(durableKey) : null;
-        const legacy = requestedThread || previous || bookmark;
+        const legacy = previous || bookmark;
         if (legacy && /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(legacy)) conversationId = legacy;
       } catch {
         // The deterministic default also works with all browser storage disabled.
@@ -419,6 +424,9 @@ function ScopedParisChat({
         if (!Array.isArray(stored)) throw new Error('Invalid transcript');
         setHistoryUnavailable(false);
         if (!workspaceConversationId && subjectId) {
+          if (requestedThread) {
+            try { sessionStorage.setItem(selectedKey, conversationId); } catch { /* In-memory selection still works. */ }
+          }
           try {
             const first = localStorage.getItem(durableKey);
             if (!first) localStorage.setItem(durableKey, conversationId);
@@ -447,8 +455,17 @@ function ScopedParisChat({
           (item): item is Message => item && (item.role === 'user' || item.role === 'assistant') &&
             typeof item.content === 'string',
         ).map((turn: Message) => ({...turn, documentReply: turn.role === 'assistant'}));
-        if (restored.length) setMessages((previous) => previous.some((item) => item.role === 'user')
-          ? previous : [previous[0], ...restored, ...previous.slice(1)]);
+        const snapshot = threadSnapshots.current.get(conversationId);
+        if (snapshot) {
+          // The server re-authorized this thread. Preserve turns the user had
+          // already seen outside its newest history window, including local metadata.
+          threadSnapshots.current.delete(conversationId);
+          const overlap = storedOverlapCount(snapshot, restored);
+          setMessages([initialGreeting.current, ...snapshot, ...restored.slice(overlap)]);
+        } else if (restored.length) {
+          setMessages((previous) => previous.some((item) => item.role === 'user')
+            ? previous : [previous[0], ...restored, ...previous.slice(1)]);
+        }
       } catch {
         if (!current()) return;
         setHistoryUnavailable(true);
@@ -971,6 +988,7 @@ function ScopedParisChat({
             <select className="block w-full rounded-lg border p-2" value={verifiedConversationId}
               disabled={documentDirty || navigating || sendingBlocked || Boolean(input.trim())}
               onChange={event => {
+                threadSnapshots.current.set(verifiedConversationId, messages.slice(1));
                 verified.current = false;
                 setRecoveryScope(null);
                 setIsVerifyingHistory(true);

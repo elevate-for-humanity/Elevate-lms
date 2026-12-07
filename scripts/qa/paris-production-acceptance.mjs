@@ -11,6 +11,8 @@ const shaPattern = /^[a-f0-9]{40}$/;
 const sharedNavigation = ["lib/utils/site-urls.ts", "lib/routing/lms-host.ts"];
 const relevant = [
   ...sharedNavigation,
+  ".github/workflows/release-approved-google-web.yml",
+  ".github/workflows/registered-apprenticeship-e2e.yml",
   "apps/marketing/middleware.ts",
   "apps/lms/middleware.ts",
   "apps/lms/app/login/page.tsx",
@@ -31,6 +33,8 @@ const relevant = [
   "components/paris/useParisReplyRecovery.ts",
   "lib/paris/conversation-documents.ts",
   "lib/paris/conversation-memory.ts",
+  "lib/paris/conversation-overlap.ts",
+  "lib/paris/portal-navigation.ts",
   "lib/paris/conversation-storage-keys.mjs",
   "lib/paris/document-route.ts",
   "lib/paris/conversation-subject.ts",
@@ -153,7 +157,106 @@ const parentPaths = new Set([
 const publishAttempt = "Record this production verification attempt";
 const retainResult = "Retain the credential-free exact-commit PARIS receipt";
 
-export async function hasSuccessfulProductionProof(fingerprint, api) {
+function proofJobFor(path) {
+  return path.endsWith("release-approved-google-web.yml")
+    ? "paris-documents-acceptance / " + proofJob
+    : proofJob;
+}
+
+async function matchingJobs(api, run, name) {
+  const matches = [];
+  let seen = 0;
+  for (let page = 1; ; page++) {
+    const batch = await api(
+      "actions/runs/" +
+        run.id +
+        "/attempts/" +
+        run.run_attempt +
+        "/jobs?per_page=100&page=" +
+        page,
+    );
+    requireFact(
+      Array.isArray(batch.jobs) && Number.isSafeInteger(batch.total_count),
+      "PARIS_PROOF_JOB_INVENTORY_INVALID",
+    );
+    matches.push(...batch.jobs.filter((job) => job.name === name));
+    seen += batch.jobs.length;
+    if (seen >= batch.total_count) return matches;
+    requireFact(batch.jobs.length === 100, "PARIS_PROOF_JOB_INVENTORY_INVALID");
+  }
+}
+
+async function hasLaterUnprovenAttempt(
+  api,
+  completed,
+  acceptedRun,
+  currentRun,
+) {
+  // A job can be cancelled before its attempt artifact exists. GitHub permits
+  // reruns for 30 days, so include earlier-created workflows updated after proof.
+  const since = new Date(completed - 31 * 86_400_000).toISOString();
+  for (const path of parentPaths) {
+    const workflow = path.split("/").at(-1);
+    let seen = 0;
+    for (let page = 1; ; page++) {
+      const params = new URLSearchParams({
+        branch: "main",
+        event: "workflow_dispatch",
+        created: ">=" + since,
+        per_page: "100",
+        page: String(page),
+      });
+      const batch = await api(
+        "actions/workflows/" + workflow + "/runs?" + params,
+      );
+      requireFact(
+        Array.isArray(batch.workflow_runs) &&
+          Number.isSafeInteger(batch.total_count),
+        "PARIS_PROOF_RUN_INVENTORY_INVALID",
+      );
+      // Filtered Actions inventories have a 1,000-run ceiling. Fresh proof is safe when the horizon cannot be inspected.
+      if (batch.total_count > 1000) return true;
+      for (const run of batch.workflow_runs) {
+        if (
+          run.id === acceptedRun ||
+          run.id === currentRun ||
+          run.conclusion === "success" ||
+          run.path?.split("@")[0] !== path ||
+          run.head_branch !== "main" ||
+          run.event !== "workflow_dispatch" ||
+          run.head_repository?.full_name !== repository ||
+          Date.parse(run.updated_at) <= completed
+        )
+          continue;
+        const jobs = await matchingJobs(api, run, proofJobFor(path));
+        if (
+          jobs.some(
+            (job) =>
+              job.conclusion !== "skipped" &&
+              job.conclusion !== "success" &&
+              Date.parse(
+                job.completed_at || job.started_at || run.updated_at,
+              ) >= completed,
+          )
+        )
+          return true;
+      }
+      seen += batch.workflow_runs.length;
+      if (seen >= batch.total_count) break;
+      requireFact(
+        batch.workflow_runs.length === 100,
+        "PARIS_PROOF_RUN_INVENTORY_INVALID",
+      );
+    }
+  }
+  return false;
+}
+
+export async function hasSuccessfulProductionProof(
+  fingerprint,
+  api,
+  currentRun,
+) {
   requireFact(
     /^[a-f0-9]{64}$/.test(fingerprint),
     "PARIS_SOURCE_FINGERPRINT_INVALID",
@@ -195,40 +298,18 @@ export async function hasSuccessfulProductionProof(fingerprint, api) {
       run.run_attempt < 1
     )
       return false;
-    const expectedName = run.path
-      .split("@")[0]
-      .endsWith("release-approved-google-web.yml")
-      ? "paris-documents-acceptance / " + proofJob
-      : proofJob;
-    const jobs = [];
-    for (let page = 1; ; page++) {
-      const batch = await api(
-        "actions/runs/" +
-          run.id +
-          "/attempts/" +
-          run.run_attempt +
-          "/jobs?per_page=100&page=" +
-          page,
-      );
-      requireFact(
-        Array.isArray(batch.jobs) && Number.isSafeInteger(batch.total_count),
-        "PARIS_PROOF_JOB_INVENTORY_INVALID",
-      );
-      jobs.push(...batch.jobs);
-      if (jobs.length >= batch.total_count) break;
-      requireFact(
-        batch.jobs.length === 100,
-        "PARIS_PROOF_JOB_INVENTORY_INVALID",
-      );
-    }
-    const matches = jobs.filter((j) => j.name === expectedName);
+    const matches = await matchingJobs(
+      api,
+      run,
+      proofJobFor(run.path.split("@")[0]),
+    );
     if (matches.length !== 1) return false;
     const job = matches[0],
       steps = job.steps ?? [];
     const started = Date.parse(job.started_at),
       completed = Date.parse(job.completed_at),
       created = Date.parse(a.created_at);
-    return (
+    const valid =
       job.run_id === run.id &&
       job.run_attempt === run.run_attempt &&
       job.status === "completed" &&
@@ -241,7 +322,10 @@ export async function hasSuccessfulProductionProof(fingerprint, api) {
         retainResult,
       ].every((name) =>
         steps.some((s) => s.name === name && s.conclusion === "success"),
-      )
+      );
+    return (
+      valid &&
+      !(await hasLaterUnprovenAttempt(api, completed, run.id, currentRun))
     );
   }
   return false;
@@ -305,7 +389,11 @@ async function classify(env) {
       Promise.all([marketing, lms].map((origin) => health(origin, fetch))),
     currentBlob: (path) => blobAt(sha, path),
     priorProof: () =>
-      hasSuccessfulProductionProof(sourceFingerprint(sha), github),
+      hasSuccessfulProductionProof(
+        sourceFingerprint(sha),
+        github,
+        Number(env.GITHUB_RUN_ID),
+      ),
     readPreviousBlob: async (commit, path) => {
       const r = await fetch(
         "https://api.github.com/repos/" +

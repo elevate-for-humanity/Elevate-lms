@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { parisExchangeKey as exchangeKey, parisExchangeRowId as exchangeRowId } from './conversation-storage-keys.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { storedOverlapCount } from './conversation-overlap';
+export { storedOverlapCount } from './conversation-overlap';
 
 /**
  * Server-side conversation memory for the general PARIS portal chat
@@ -67,33 +69,6 @@ function normalizeTurns(turns: readonly ParisConversationTurn[]): ParisConversat
       role: turn.role === 'user' ? ('user' as const) : ('assistant' as const),
       content: turn.content,
     }));
-}
-
-function turnsEqual(a: ParisConversationTurn, b: ParisConversationTurn): boolean {
-  return a.role === b.role && a.content === b.content;
-}
-
-/**
- * The largest overlap where the tail of `stored` equals the head of
- * `incoming` — i.e. the part of the client-carried history the server
- * already has. Returns how many leading incoming turns are already stored.
- */
-export function storedOverlapCount(
-  stored: readonly ParisConversationTurn[],
-  incoming: readonly ParisConversationTurn[],
-): number {
-  const max = Math.min(stored.length, incoming.length);
-  for (let k = max; k > 0; k--) {
-    let matches = true;
-    for (let i = 0; i < k; i++) {
-      if (!turnsEqual(stored[stored.length - k + i], incoming[i])) {
-        matches = false;
-        break;
-      }
-    }
-    if (matches) return k;
-  }
-  return 0;
 }
 
 /**

@@ -317,6 +317,84 @@ it('keeps documents saved from a second legacy tab visible in a fresh tab and re
   expect(writes).toEqual([canonical]);
 });
 
+it('reopens the explicitly selected dashboard thread and sends only after the restored selection is verified', async () => {
+  const legacy = 'previous-session-thread';
+  const dashboard = 'dashboard-v1-qa-holder-a';
+  const expectedSessionKey = 'elevate:paris:conversation:id:portal:program_holder:qa-holder-a';
+  sessionStorage.setItem(expectedSessionKey, legacy);
+  const posts: string[] = [];
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      posts.push(JSON.parse(String(init.body)).context.conversationId);
+      return Response.json({ reply: 'Continued on the selected thread.' });
+    }
+    const id = new URL(path, 'https://example.invalid').searchParams.get('conversationId');
+    return Response.json({messages: [{role: 'assistant', content: 'History ' + id}]});
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const first = render(chat());
+  await screen.findByText('History ' + legacy);
+  fireEvent.change(screen.getByLabelText('Dashboard conversation'), {target: {value: dashboard}});
+  await screen.findByText('History ' + dashboard);
+  first.unmount();
+  let authorize!: (response: Response) => void;
+  fetcher.mockImplementationOnce(() => new Promise(resolve => { authorize = resolve; }));
+  render(chat());
+  expect(fetcher.mock.calls.at(-1)?.[0]).toContain('conversationId=' + dashboard);
+  expect(screen.queryByText('History ' + dashboard)).toBeNull();
+  expect(screen.queryByRole('button', {name: 'Documents'})).toBeNull();
+  await act(async () => authorize(Response.json({messages: [{role: 'assistant', content: 'Reopened selected thread'}]})));
+  await screen.findByText('Reopened selected thread');
+  type('Continue our previous discussion');
+  fireEvent.click(sendButton());
+  await screen.findByText('Continued on the selected thread.');
+  expect(posts).toEqual([dashboard]);
+  expect(sessionStorage.getItem(expectedSessionKey)).toBe(legacy);
+});
+
+it('returns to a long conversation without losing older visible turns and clears its snapshot on denial', async () => {
+  const legacy = 'earlier-long-thread';
+  const dashboard = 'dashboard-v1-qa-holder-a';
+  sessionStorage.setItem('elevate:paris:conversation:id:portal:program_holder:qa-holder-a', legacy);
+  const turns = Array.from({length:40}, (_, i) => ({
+    role: i % 2 ? 'assistant' : 'user', content: 'Stored turn ' + (i + 1),
+  }));
+  let deny = false;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      turns.push({role: 'user',content: 'Extra question'}, {role: 'assistant', content: 'Extra answer'});
+      return Response.json({reply: 'Extra answer'});
+    }
+    const id = new URL(path, 'https://example.invalid').searchParams.get('conversationId');
+    if (id === legacy && deny) return new Response(null, {status: 403});
+    return Response.json({messages: id === legacy ? turns.slice(-40) : [{role: 'assistant',content: 'Dashboard history'}]});
+  });
+  vi.stubGlobal('fetch', fetcher);
+  render(chat());
+  await screen.findByText('Stored turn 1');
+  type('Extra question');
+  fireEvent.click(sendButton());
+  await screen.findByText('Extra answer');
+  const select = (id: string) => fireEvent.change(screen.getByLabelText('Dashboard conversation'), {target: {value:id}});
+  select(dashboard);
+  await screen.findByText('Dashboard history');
+  expect(screen.queryByText('Stored turn 1')).toBeNull();
+  select(legacy);
+  await screen.findByText('Extra answer');
+  expect(screen.getByText('Stored turn 1')).toBeVisible();
+  expect(screen.getAllByText('Extra question')).toHaveLength(1);
+  select(dashboard);
+  await screen.findByText('Dashboard history');
+  deny = true;
+  select(legacy);
+  await screen.findByText(/Your session or workspace changed/);
+  expect(screen.queryByText('Stored turn 1')).toBeNull();
+  deny = false;
+  window.dispatchEvent(new Event('online'));
+  await screen.findByText('Extra answer');
+  expect(screen.queryByText('Stored turn 1')).toBeNull();
+});
+
 it('locks the dirty editor only while an approved command transition is pending', async () => {
   let release!: () => void;
   let ready = false;

@@ -14,6 +14,40 @@ function load(path,mocks={},globals={}) {
 function dbFor(handler){return{from(table){const filters=[],writes=[];let operation='select',columns='';const q={select(c){columns=c;return q},eq(k,v){filters.push([k,v]);return q},in(){return q},is(){return q},order(){return q},limit(){return q},maybeSingle(){return q},single(){return q},insert(v){operation='insert';writes.push(v);return q},update(v){operation='update';writes.push(v);return q},then(resolve,reject){return Promise.resolve(handler({table,filters,writes,operation,columns})).then(resolve,reject)}};return q}}}
 const next={NextResponse:{json:(body,options)=>({body,status:options?.status||200}),redirect:url=>({url,headers:new Map()})}};
 
+test('holder hour submission uses the authorized student and canonical program slug', async () => {
+ for (const student of ['student', null]) {
+  const inserted = [];
+  const ctx = {mode:'holder', holderId:'holder', programIds:['program'], user:{email:'holder@example.invalid'}, profile:{},
+   db:dbFor(({table,filters,operation,writes})=>{
+    if (table === 'hour_entries' && operation === 'insert') {
+     inserted.push(writes[0]);
+     return {error:null};
+    }
+    if (table === 'program_enrollments') {
+     assert.ok(filters.some(([key,value])=>key==='program_holder_id' && value==='holder'));
+     return {data:student?{student_id:student,program_id:'program',program_slug:null}:null,error:null};
+    }
+    return {data:{slug:'hvac'},error:null};
+   }),
+  };
+  const api=load('apps/lms/app/api/program-holder/hours-submissions/route.ts', {
+   'next/server':next, '@/lib/auth/require-program-holder':{requireProgramHolder:async()=>ctx},
+   '@/lib/program-holder/enrollment-identity':load('lib/program-holder/enrollment-identity.ts'),
+  });
+  const submit=date=>api.POST({json:async()=>({enrollmentId:'11111111-1111-4111-8111-111111111111',
+   date,hours:2.5,work:'Completed scheduled workshop practice'})});
+  assert.equal((await submit('2026-02-30')).status,400);
+  assert.equal((await submit('2026-10-01')).status,student?201:403);
+  if (student) {
+   assert.equal(inserted.length,1);
+   assert.equal(inserted[0].user_id,student);
+   assert.equal(inserted[0].program_slug,'hvac');
+   assert.equal(inserted[0].accepted_hours,0);
+   assert.equal(inserted[0].approval_status,'pending');
+  } else assert.equal(inserted.length,0);
+ }
+});
+
 test('new and legacy holder links resolve without granting approval or causing redirect loops',async()=>{
  for(const pending of [true,false]){
   const db=dbFor(({table,columns})=>({data:table==='program_holder_programs'?[]:columns==='id'?{id:'owned-holder'}:{user_id:'user',status:pending?'approved_pending_mou':'active',approved_at:pending?null:'2026-10-01',features:{}},error:null}));
@@ -39,7 +73,7 @@ test('onboarding layout permits pending approval while ordinary sections retain 
 });
 
 test('verified hours stay in program, honor accepted hours, and count mirrored clocks once',()=>{
- const {verifiedTrainingForEnrollment:sum}=load('lib/program-holder/verified-hours.ts');const student={user_id:'s',program_id:'p',program_slug:'bookkeeping'};
+ const {verifiedTrainingForEnrollment:sum}=load('lib/program-holder/verified-hours.ts',{'./enrollment-identity':load('lib/program-holder/enrollment-identity.ts')});const student={user_id:'s',program_id:'p',program_slug:'bookkeeping'};
  const hours=[{id:'h',user_id:'s',program_slug:'bookkeeping',approval_status:'approved',hours_claimed:8,accepted_hours:6,progress_entry_id:'c',work_date:'2026-10-20'},{id:'x',user_id:'s',program_slug:'hvac',status:'approved',hours_claimed:24}];
  const progress=[{id:'c',apprentice_id:'s',program_id:'p',status:'verified',hours_worked:8},{id:'d',apprentice_id:'s',program_id:'p',status:'verified',hours_worked:2},{id:'z',apprentice_id:'s',program_id:'other',status:'verified',hours_worked:30}];assert.equal(sum(student,hours,progress).total,8);assert.equal(sum(student,[...hours,hours[0]],[...progress,progress[1]]).total,8);
 });

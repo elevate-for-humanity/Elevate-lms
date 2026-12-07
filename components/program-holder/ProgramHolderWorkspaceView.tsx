@@ -846,6 +846,9 @@ function EnrollmentTable({
                   label="Certification evidence"
                   value={row.certification_status || 'Upload missing'}
                 />
+                {row.training_evidence_status && (
+                  <Row label="Training evidence" value={row.training_evidence_status} />
+                )}
                 {row.credential_earned_date && (
                   <Row label="Credential earned" value={row.credential_earned_date} />
                 )}
@@ -961,7 +964,10 @@ function EnrollmentTable({
                         Completion overdue
                       </p>
                     )}
-                    <p className="text-xs">{row.certification_status || 'Upload missing'}</p>
+                    <p className="text-xs">Certification: {row.certification_status || 'Upload missing'}</p>
+                    {row.training_evidence_status && (
+                      <p className="text-xs">Training evidence: {row.training_evidence_status}</p>
+                    )}
                     {row.credential_earned_date && (
                       <p className="text-xs">Earned: {row.credential_earned_date}</p>
                     )}

@@ -10,9 +10,11 @@ export default function SyllabusBuildRetry({ documentId, needsProgram = false }:
     try {
       const response = await fetch('/api/program-holder/syllabus', { signal });
       const result = await response.json();
-      if (!Array.isArray(result.programs)) throw new Error(result.error || 'Assigned programs unavailable.');
+      if (!response.ok || !Array.isArray(result.programs)) throw new Error(result.error || 'Assigned programs unavailable.');
+      if (signal?.aborted) return;
       setPrograms(result.programs);
       if (result.programs.length === 1) setProgramId(result.programs[0].id);
+      setMessage('');
       setProgramLoad(result.programs.length ? 'loaded' : 'empty');
     } catch (error) {
       if ((error as Error).name === 'AbortError') return;

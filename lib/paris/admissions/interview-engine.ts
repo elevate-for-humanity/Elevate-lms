@@ -1,4 +1,18 @@
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
+import {
+  fundingOptionsForProgram,
+  fundingSourceLabel,
+  workforceFundingOfferedFor,
+} from '@/lib/programs/funding-options';
+
+/** Slug → applicant-readable program name ("barber-apprenticeship" → "Barber Apprenticeship"). */
+function programDisplayName(slug: string): string {
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 export type ApplicationInterviewLocale = 'en' | 'es';
 
 export type ApplicationInterviewField =
@@ -258,12 +272,15 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'text', label: es ? 'Mensaje de texto' : 'Text message' },
         { value: 'email', label: es ? 'Correo electrónico' : 'Email' },
       ];
-    case 'fundingSource':
-      // Owner rule (2026-11-28): apprentices see the same funding paths as
-      // every other applicant. Self-pay is the standard apprenticeship path,
-      // but a declared workforce-funding path is accepted and routed to
-      // Admissions review — never rejected or deposit-gated.
-      return [
+    case 'fundingSource': {
+      // Owner rules, reconciled: (2026-11-28) a declared workforce-funding
+      // path is accepted and routed to Admissions review — never rejected or
+      // deposit-gated; (Dec 4, 2026, later and program-specific) beauty
+      // programs are SELF-PAY ONLY and the WIOA/WRG options must not be
+      // OFFERED for them. The shared funding-options module gates the offer
+      // by the verified registry, so workforce options appear only for
+      // programs they are verified for.
+      const allOptions = [
         { value: 'wioa', label: 'WIOA / WorkOne' },
         { value: 'wrg', label: 'Workforce Ready Grant' },
         { value: 'employer', label: es ? 'Patrocinio del empleador' : 'Employer sponsorship' },
@@ -271,6 +288,8 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'payment_plan', label: es ? 'Plan de pagos' : 'Payment plan' },
         { value: 'not_sure', label: es ? 'No estoy seguro' : 'Not sure yet' },
       ];
+      return fundingOptionsForProgram(answers.program, allOptions);
+    }
     case 'hasWorkOneReferral':
     case 'hasHostShop':
       return [
@@ -300,16 +319,38 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
   }
 }
 
+/** Display form of a stored answer: option-backed fields show their label,
+ * never the raw stored slug ("wioa", "part_time", "barber-apprenticeship"). */
+export function interviewAnswerDisplayValue(
+  field: ApplicationInterviewField,
+  value: string,
+  locale: ApplicationInterviewLocale,
+  answers: ApplicationInterviewAnswers,
+): string {
+  const options = questionOptions(field, locale, answers);
+  const match = options?.find((option) => option.value === value);
+  if (match) return match.label;
+  if (field === 'fundingSource') return fundingSourceLabel(value);
+  if (field === 'program') return programDisplayName(value);
+  return value;
+}
+
 export function getNextApplicationInterviewQuestion(
   state: ApplicationInterviewState,
 ): ApplicationInterviewQuestion | null {
   if (state.pendingConfirmation) {
+    const displayValue = interviewAnswerDisplayValue(
+      state.pendingConfirmation.field,
+      state.pendingConfirmation.value,
+      state.locale,
+      state.answers,
+    );
     return {
       field: state.pendingConfirmation.field,
       prompt:
         state.locale === 'es'
-          ? `Antes de guardar este dato importante, confirme: ${state.pendingConfirmation.value}`
-          : `Before I save this important answer, please confirm: ${state.pendingConfirmation.value}`,
+          ? `Antes de guardar este dato importante, confirme: ${displayValue}`
+          : `Before I save this important answer, please confirm: ${displayValue}`,
       required: true,
       critical: true,
       options: [
@@ -330,7 +371,7 @@ export function getNextApplicationInterviewQuestion(
 
   const help =
     next === 'fundingSource'
-      ? isApprenticeshipProgram(state.answers.program) ? state.locale === 'es' ? 'La matrícula del aprendizaje normalmente se paga por cuenta propia. Si tiene financiamiento de WIOA, WorkOne, WRG o un empleador, su solicitud pasa a revisión de Admisiones sin depósito.' : 'Apprenticeship tuition is normally self-pay. If you have WIOA, WorkOne, WRG, or employer funding, your application goes to Admissions review with no deposit required.' : TEXT[state.locale].fundingHelp
+      ? isApprenticeshipProgram(state.answers.program) ? workforceFundingOfferedFor(state.answers.program) ? state.locale === 'es' ? 'La matrícula del aprendizaje normalmente se paga por cuenta propia. Si tiene financiamiento de WIOA, WorkOne, WRG o un empleador, su solicitud pasa a revisión de Admisiones sin depósito.' : 'Apprenticeship tuition is normally self-pay. If you have WIOA, WorkOne, WRG, or employer funding, your application goes to Admissions review with no deposit required.' : state.locale === 'es' ? 'Este programa de aprendizaje es solo de pago personal: WIOA, WorkOne y la Workforce Ready Grant no lo cubren.' : 'This apprenticeship program is self-pay only — WIOA, WorkOne, and Workforce Ready Grant funding do not cover it.' : TEXT[state.locale].fundingHelp
       : next === 'transferHours'
         ? TEXT[state.locale].transferHelp
         : next === 'applicationCertification'

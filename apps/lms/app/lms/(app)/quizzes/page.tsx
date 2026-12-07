@@ -25,11 +25,17 @@ export default async function QuizzesPage() {
   const user = { id: subject.userId };
 
   const db = await requireAdminClient();
-  const courseIds = await loadLearnerCourseIds(db, user.id);
+  const courseIds = await loadLearnerCourseIds(db, user.id, true);
   // Current courses and course_lessons have UUID identities. The legacy quizzes
   // table has integer course IDs and cannot be joined to these enrollments.
   // Read only assessment metadata here; the lesson route enforces pacing/access.
-  const results = await loadLessonAssessmentResults(db, user.id, courseIds);
+  // Dec 7, 2026: include EVERY assigned assessment across every enrolled
+  // course — including assessments whose lessons are not yet released,
+  // which render with an honest state instead of vanishing (T2/C3). The
+  // course-id scope now matches the Grades page (completed included).
+  const results = await loadLessonAssessmentResults(db, user.id, courseIds, {
+    includeUnreleased: true,
+  });
   const attempted = results.filter((row) => row.bestScore !== null);
   const passed = results.filter((row) => row.passed).length;
   const average = attempted.length

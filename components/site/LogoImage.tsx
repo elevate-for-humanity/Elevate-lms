@@ -16,5 +16,18 @@ export default function LogoImage({
   style,
   ...props
 }: LogoImageProps) {
-  return <Image src="/images/logo.png" alt={alt} quality={quality} style={{ width: 'auto', ...style }} {...props} />;
+  // Dec 7, 2026: the header logo failed to decode on a 404 render — the
+  // WebP-only image optimizer stalls on cold revisions (documented in
+  // apps/marketing/next.config.mjs). The logo is a small fixed asset;
+  // serve it unoptimized so it can never block on the optimizer.
+  return (
+    <Image
+      src="/images/logo.png"
+      alt={alt}
+      quality={quality}
+      unoptimized
+      style={{ width: 'auto', ...style }}
+      {...props}
+    />
+  );
 }

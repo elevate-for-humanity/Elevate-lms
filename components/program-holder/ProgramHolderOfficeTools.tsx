@@ -175,6 +175,11 @@ export function ProgramHolderOfficeTools({ mode }: { mode: 'meetings' | 'mail' }
               {data.applicants?.map((student: any) => (
                 <article key={student.id} className="rounded-xl border p-3">
                   <p className="font-bold">{student.applicant_name}</p>
+                  {student.kind === 'applicant' ? (
+                    <p className="text-xs font-semibold text-slate-600">
+                      Assigned applicant — not enrolled yet
+                    </p>
+                  ) : null}
                   {!student.user_id ? (
                     <p className="text-xs text-amber-800">
                       Student Portal account not yet linked; use email or phone.
@@ -223,7 +228,9 @@ export function ProgramHolderOfficeTools({ mode }: { mode: 'meetings' | 'mail' }
             <option value="">Choose student</option>
             {data.applicants?.map((item: any) => (
               <option key={item.id} value={item.id}>
-                {item.applicant_name} · {item.applicant_email || 'No email on file'}
+                {item.applicant_name}
+                {item.kind === 'applicant' ? ' · Applicant (not enrolled)' : ''} ·{' '}
+                {item.applicant_email || 'No email on file'}
               </option>
             ))}
           </select>

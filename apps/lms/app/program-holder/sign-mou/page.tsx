@@ -1,4 +1,5 @@
-import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, achieveCnaRevisionId, achieveDocumentVersion, hasCurrentAchieveSignature } from '@/lib/program-holder/achieve-cna-agreements';
+import { holderHasSignedMou, holderMouCountersigned } from '@/lib/program-holder/mou-signatures';
+import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, achieveCnaRevisionId, achieveDocumentVersion } from '@/lib/program-holder/achieve-cna-agreements';
 import { PrintDocumentControl } from '@/components/program-holder/PrintDocumentControl';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -17,13 +18,15 @@ export default async function SignMouPage() {
   if (context.mode === 'admin') redirect('/program-holder/dashboard');
   const db = context.db;
   const { data: holder, error } = await db.from('program_holders')
-    .select('id,organization_name,status,approved_at,mou_signed,mou_final_pdf_url,features')
+    .select('id,organization_name,status,approved_at,mou_signed,mou_signed_at,mou_holder_signed_at,mou_admin_signed_at,mou_status,mou_final_pdf_url,features')
     .eq('id', context.holderId).maybeSingle();
   if (error || !holder) throw new Error('Program Holder agreement could not load.');
   const isAchieve = holder.id === ACHIEVE_HOLDER_ID;
   const packet = isAchieve ? achieveCnaAgreements(holder.features) : null;
   const revisionId = isAchieve ? achieveCnaRevisionId(holder.features) : null;
-  const signed = holder.mou_signed && (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest));
+  const signed = holderHasSignedMou(holder);
+  const needsReconciliation = !signed && holderMouCountersigned(holder);
+  const needsNewSignature = !signed && !needsReconciliation && Boolean(holder.mou_signed || holder.mou_signed_at);
   const executedUrl = typeof holder.mou_final_pdf_url === 'string' && /^https:\/\//i.test(holder.mou_final_pdf_url) ? holder.mou_final_pdf_url : null;
   const approvalReady = ['approved', 'active', 'approved_pending_mou'].includes(holder.status) && Boolean(holder.approved_at);
   const requirements: string[] = Array.isArray(holder.features?.custom_mou?.requirements) ? holder.features.custom_mou.requirements.filter((value: unknown): value is string => typeof value === 'string') : [];
@@ -71,7 +74,7 @@ export default async function SignMouPage() {
             rel="noopener noreferrer"
             className="mt-3 inline-flex font-bold text-blue-800 underline"
           >
-            Open the full Program Host terms incorporated into this MOU
+            Open the full Program Holder terms incorporated into this MOU
           </Link>
         </section>}
 
@@ -101,6 +104,9 @@ export default async function SignMouPage() {
             </div>
           ))}</dl>
         </section>}
+        {needsNewSignature && (
+          <p className="mt-6 rounded-xl bg-amber-50 p-5">Your record includes an earlier agreement date. Review and sign the current MOU to verify your holder signature.</p>
+        )}
         {signed ? (
           <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-950">
             Your Program Holder MOU is recorded as signed. {isAchieve
@@ -111,6 +117,8 @@ export default async function SignMouPage() {
               View other required documents and acknowledgements
             </Link>
           </div>
+        ) : needsReconciliation ? (
+          <p className="mt-6 rounded-xl bg-amber-50 p-5">An administrator has already recorded a countersignature. Contact Elevate through Office Mail to reconcile the original holder signature.</p>
         ) : context.mode === 'preview' ? (
           <p className="mt-6 rounded-xl bg-blue-50 p-5">Administrator preview is read only. The Program Holder must sign from their own account.</p>
         ) : isAchieve && (!packet?.signingArtifactComplete || !revisionId) ? (

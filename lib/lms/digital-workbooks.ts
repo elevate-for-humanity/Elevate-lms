@@ -165,6 +165,10 @@ export async function loadMyDigitalWorkbook(slug: string) {
     responses,
     readOnly: access.data !== true,
     accountId: user.id,
+    // Human-readable license label: learners were shown their raw account
+    // UUID as "Licensed account: <uuid>". The email identifies the account
+    // without exposing an internal identifier.
+    accountLabel: (user as { email?: string | null }).email || 'your Elevate account',
     pdfUrl,
   };
 }

@@ -194,6 +194,29 @@ export async function handleCommunicationEmailGet(
         referencedTable: 'search_mail',
       });
   }
+  // Folders, drafts, and filters do not depend on the thread query;
+  // they used to wait for it in series, adding their full latency to
+  // every inbox load (holder Email tabs measured 30–45s in the
+  // Dec 7, 2026 sweep). Start them now and await them below.
+  const auxPromise = Promise.all([
+    context.db
+      .from('communication_email_folders')
+      .select('id,name')
+      .eq('mailbox_id', selectedMailbox.id)
+      .order('name'),
+    context.db
+      .from('communication_email_drafts')
+      .select('id,thread_id,to_text,cc_text,bcc_text,subject,body,updated_at')
+      .eq('mailbox_id', selectedMailbox.id)
+      .eq('user_id', context.user.id)
+      .order('updated_at', { ascending: false }),
+    context.db
+      .from('communication_email_filters')
+      .select('id,field,contains,action,folder_id,enabled')
+      .eq('mailbox_id', selectedMailbox.id)
+      .order('created_at'),
+  ]);
+  auxPromise.catch(() => undefined);
   const { data: threadRows, error: threadError } = await threadQuery.overrideTypes<
     Array<{
       id: string;
@@ -224,24 +247,7 @@ export async function handleCommunicationEmailGet(
     { data: folders, error: folderError },
     { data: drafts, error: draftError },
     { data: filters, error: filterError },
-  ] = await Promise.all([
-    context.db
-      .from('communication_email_folders')
-      .select('id,name')
-      .eq('mailbox_id', selectedMailbox.id)
-      .order('name'),
-    context.db
-      .from('communication_email_drafts')
-      .select('id,thread_id,to_text,cc_text,bcc_text,subject,body,updated_at')
-      .eq('mailbox_id', selectedMailbox.id)
-      .eq('user_id', context.user.id)
-      .order('updated_at', { ascending: false }),
-    context.db
-      .from('communication_email_filters')
-      .select('id,field,contains,action,folder_id,enabled')
-      .eq('mailbox_id', selectedMailbox.id)
-      .order('created_at'),
-  ]);
+  ] = await auxPromise;
   if (folderError || draftError || filterError)
     return NextResponse.json({ error: 'Mail folders could not be loaded.' }, { status: 500 });
   const selectedThreadId = url.searchParams.get('threadId');

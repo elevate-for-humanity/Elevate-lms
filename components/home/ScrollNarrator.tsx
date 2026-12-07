@@ -418,7 +418,7 @@ export function ScrollNarrator() {
   const controls = (
     <div
       data-public-video-overlay={videoDock ? undefined : ''}
-      className={videoDock ? 'relative z-[80]' : 'fixed bottom-24 left-3 z-[80] sm:bottom-6 sm:left-6'}
+      className={videoDock ? 'relative z-[80]' : 'fixed bottom-4 left-3 z-[80] sm:bottom-6 sm:left-6'}
     >
       <button
         data-page-narrator-control

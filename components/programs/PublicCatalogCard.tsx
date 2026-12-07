@@ -65,6 +65,12 @@ export default function PublicCatalogCard({
           </p>
         ) : null}
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-slate-600">
+          {!inquiryOnly && program.price_label ? (
+            <span className="inline-flex items-center gap-1.5 text-slate-900">
+              <DollarSign className="h-4 w-4" />
+              {program.price_label}
+            </span>
+          ) : null}
           {!inquiryOnly && program.duration ? (
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-4 w-4" />

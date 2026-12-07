@@ -1,4 +1,4 @@
-import { platformSettingDisplayValue } from '@/lib/settings-display.mjs';
+import { platformSettingDisplayValue, isPublicPlatformSetting } from '@/lib/settings-display.mjs';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -24,9 +24,16 @@ export default async function AdminSettingsPage() {
     db.from('platform_settings').select('key, value, updated_at').order('key'),
     db.from('social_media_settings').select('platform, access_token, expires_at'),
   ]);
-  const settingsRows = (rawSettingsRows ?? []).map((row: any) => ({
-    ...row, value: platformSettingDisplayValue(row.key, row.value),
-  }));
+  // Dec 7, 2026 SECURITY FIX: the "All Platform Settings" table rendered
+  // every platform_settings row — values were masked, but the KEY NAMES of
+  // server secrets (SUPABASE_SERVICE_ROLE_KEY, SSN_SALT, …) were displayed
+  // to anyone who can open this page, confirming exactly which secrets
+  // exist. Only the public allowlist is fetched into the render at all now.
+  const settingsRows = (rawSettingsRows ?? [])
+    .filter((row: any) => isPublicPlatformSetting(row.key))
+    .map((row: any) => ({
+      ...row, value: platformSettingDisplayValue(row.key, row.value),
+    }));
   const settings: Record<string, string> = Object.fromEntries(
     (settingsRows ?? []).map((r: any) => [r.key, r.value]),
   );

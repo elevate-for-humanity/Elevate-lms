@@ -77,12 +77,6 @@ export function AddOnMarketplaceSection({ selectedSlugs, onToggle }: Props) {
                     Watch {addon.name} walkthrough
                   </Link>
                 )}
-                <Link
-                  href={`/store/proof#offer-${addon.slug}`}
-                  className="mt-3 text-center text-sm font-black text-emerald-800 underline underline-offset-4"
-                >
-                  Verify claims and source
-                </Link>
               </div>
             );
           })}

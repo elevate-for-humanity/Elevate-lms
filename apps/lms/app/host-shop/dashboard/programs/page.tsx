@@ -137,7 +137,11 @@ export default async function HostShopProgramsPage() {
           })}
           {!board.apprentices.length ? (
             <p className="rounded-xl bg-slate-50 p-4 text-sm font-medium text-slate-600">
-              {assignedSyllabi.length ? assignedSyllabi.map(syllabus => (
+              {board.placementsState === 'error'
+                ? 'Apprentice placements could not be loaded right now. Reload to retry; if this continues, contact Elevate.'
+                : board.placementsState === 'no-shop-linked'
+                  ? 'No shop location is linked to your account yet, so placements cannot be shown. Contact Elevate to link your shop.'
+                  : assignedSyllabi.length ? assignedSyllabi.map(syllabus => (
                 <Link key={syllabus.syllabusHref} href={syllabus.syllabusHref} className="block font-bold text-brand-blue-800 underline">
                   Open the {syllabus.label} syllabus
                 </Link>

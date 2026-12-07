@@ -84,7 +84,11 @@ export function NotificationBell() {
 
       {isOpen && <>
         <button className="fixed inset-0 z-40 cursor-default" aria-label="Close notifications" onClick={() => setIsOpen(false)} />
-        <div className="absolute right-0 z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        {/* Fixed positioning on purpose: as an absolutely-positioned panel the
+            drawer was crushed to a ~40px strip by an ancestor's layout in the
+            learner shell (title rendered letter-by-letter). Anchoring to the
+            viewport keeps the panel at its real width in every shell. */}
+        <div className="fixed right-4 top-16 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
           <div className="flex items-center justify-between border-b border-slate-200 p-4"><div><h3 className="font-black text-slate-900">Notifications</h3><p className="text-xs text-slate-500">Learning and community activity</p></div>{unreadCount > 0 && <button onClick={markAllAsRead} className="text-xs font-black text-brand-blue-600 hover:underline">Mark all read</button>}</div>
           <div className="max-h-[28rem] overflow-y-auto">
             {notifications.length ? notifications.map((notification) => {

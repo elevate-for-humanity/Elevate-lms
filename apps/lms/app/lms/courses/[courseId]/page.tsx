@@ -2,6 +2,7 @@ import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { loadLessonAvailability } from '@/lib/lms/lesson-availability';
+import { visibleObjectives } from '@/lib/lms/visible-objectives';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import Image from 'next/image';
@@ -22,6 +23,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-program-contract';
 import { TheoryWindowNotice } from '@/components/apprenticeship/TheoryWindowNotice';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
+import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { canonicalBeautyApprenticeshipSlug, loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 
@@ -64,16 +66,22 @@ export default async function CourseLandingPage({
     redirect(`/login?redirect=${encodeURIComponent(`/lms/courses/${courseId}`)}`);
   const db = preview.active ? preview.db : supabase;
 
-  let courseQuery = db
+  // Dec 7, 2026 (X1): the non-preview lookup no longer requires
+  // is_active — that flag had drifted on published/enrolled courses and
+  // 404'd their direct URLs while preview and My Courses resolved them.
+  // Resolution is decided explicitly below via courseResolvesFor.
+  const courseQuery = db
     .from('courses')
-    .select('id,title,slug,description,status,is_active,duration_hours,governing_standard_version');
-  if (!preview.active) courseQuery = courseQuery.eq('is_active', true);
-  courseQuery = isUuid(courseId)
-    ? courseQuery.eq('id', courseId)
-    : courseQuery.eq('slug', courseId);
+    .select('id,title,slug,description,status,is_active,program_id,duration_hours,governing_standard_version')
+    .eq(isUuid(courseId) ? 'id' : 'slug', courseId);
   const { data: course, error: courseError } = await courseQuery.maybeSingle();
   if (courseError) throw new Error('COURSE_LOOKUP_UNAVAILABLE');
   if (!course) notFound();
+  if (!preview.active && !courseResolvesFor(course, false)) {
+    const adminDb = await requireAdminClient();
+    const hasAccess = user ? await userHasCourseAccess(adminDb, user.id, course) : false;
+    if (!courseResolvesFor(course, hasAccess)) notFound();
+  }
 
   // Do not disclose unpublished training modules to unpaid beauty applicants
   // who have an intake-created login. Admin previews retain their own guard.
@@ -175,6 +183,16 @@ export default async function CourseLandingPage({
         opensAt: null,
         available: preview.active || availability.get(lesson.id) === true,
       }));
+  // Dec 7, 2026 (X2): students never see empty module shells — a module
+  // with zero (published) lessons renders only in admin preview, where
+  // staff are authoring it. The HVAC course showed 10 empty shells above
+  // its real content. Preview keeps every module; the student view
+  // filters to modules that carry at least one visible lesson.
+  const visibleModules = preview.active
+    ? publishedModules
+    : publishedModules.filter((module) =>
+        syllabusLessons.some((lesson) => lesson.module_id === module.id),
+      );
   const progressRows = preview.active
     ? []
     : await readHoursPages<{ lesson_id: string }>((from, to) =>
@@ -486,7 +504,7 @@ export default async function CourseLandingPage({
       ) : null}
 
       <section className={`${courseWidth} space-y-5 px-4 py-8 sm:px-6`}>
-        {publishedModules.map((module) => {
+        {visibleModules.map((module) => {
           const moduleLessons = syllabusLessons.filter((lesson) => lesson.module_id === module.id);
           return (
             <article
@@ -514,16 +532,11 @@ export default async function CourseLandingPage({
                               : `Lesson ${lesson.order_index ?? index + 1}`}
                         </p>
                         <p className="mt-1 font-bold text-slate-950">{lesson.title}</p>
-                        {Array.isArray(lesson.learning_objectives) ? (
+                        {visibleObjectives(lesson.learning_objectives).length ? (
                           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
-                            {lesson.learning_objectives
-                              .filter(
-                                (objective): objective is string =>
-                                  typeof objective === 'string' && objective.trim().length > 0,
-                              )
-                              .map((objective, index) => (
-                                <li key={index}>{objective}</li>
-                              ))}
+                            {visibleObjectives(lesson.learning_objectives).map((objective, index) => (
+                              <li key={index}>{objective}</li>
+                            ))}
                           </ul>
                         ) : null}
                         <p className="mt-1 text-sm font-medium text-slate-600">
@@ -567,7 +580,7 @@ export default async function CourseLandingPage({
             </article>
           );
         })}
-        {publishedModules.length === 0 ? (
+        {visibleModules.length === 0 ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 font-semibold text-amber-950">
             This course is published, but no published modules are currently available. Contact
             support before continuing.

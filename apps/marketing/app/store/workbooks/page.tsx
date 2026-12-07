@@ -39,7 +39,7 @@ export default function WorkbookStorePage() {
               key={book.id}
               className="overflow-hidden rounded-2xl border border-slate-300 bg-white"
             >
-              <div className="relative mx-auto my-5 aspect-[3/4] w-40 overflow-hidden rounded-r-lg border-l-8 border-slate-800 bg-slate-950 shadow-xl">
+              <div className="relative mx-auto my-5 aspect-[2/3] w-40 overflow-hidden rounded-r-lg border-l-8 border-slate-800 bg-slate-950 shadow-xl">
                 <Image
                   src={book.image}
                   alt={`${book.subject} digital workbook cover illustration`}

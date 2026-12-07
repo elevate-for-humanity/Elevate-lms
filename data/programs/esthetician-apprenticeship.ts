@@ -216,7 +216,7 @@ export const ESTHETICIAN_APPRENTICESHIP: ProgramSchema = {
     { label: 'Programs', href: '/programs' },
     { label: 'Esthetician Apprenticeship Pathway' },
   ],
-  metaTitle: 'Esthetician Apprenticeship Pathway | Indiana | Elevate for Humanity',
+  metaTitle: 'Esthetician Apprenticeship Pathway | Elevate for Humanity',
   metaDescription:
     'Registered competency-based esthetician apprenticeship with 20 occupational competencies, 300 related-instruction hours, supervised practice, and licensing preparation.',
   funding: {

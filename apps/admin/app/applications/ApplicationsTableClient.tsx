@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { humanizeCode } from '@/lib/program-holder/status-labels';
 
 export interface ApplicationRow {
   id: string;
@@ -187,11 +188,19 @@ export default function ApplicationsTableClient({
               app.full_name ||
               'Unknown';
             const status = overrides[app.id] ?? app.status;
+            // Dec 7, 2026: 'pending_admin_review' (Kimberly Pritchett's row),
+            // 'funding_review' and 'ready_to_enroll' were missing here, so
+            // those rows rendered with NO Approve/Reject controls even though
+            // the approve endpoint accepts exactly those statuses
+            // (APPROVABLE_APPLICATION_STATUSES in lib/enrollment/approve.ts).
             const isActionable = [
               'pending',
               'submitted',
               'in_review',
               'under_review',
+              'pending_admin_review',
+              'funding_review',
+              'ready_to_enroll',
               'pending_workone',
               'waitlisted',
             ].includes(status);
@@ -234,7 +243,7 @@ export default function ApplicationsTableClient({
                   <span
                     className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${STATUS_COLORS[status] || 'bg-slate-100 text-slate-900'}`}
                   >
-                    {STATUS_LABELS[status] || status}
+                    {STATUS_LABELS[status] || humanizeCode(status)}
                   </span>
                   {rowError[app.id] && (
                     <div className="text-[10px] text-red-600 mt-0.5">{rowError[app.id]}</div>

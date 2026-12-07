@@ -213,3 +213,55 @@ export function buildHolderStudentRow(
     updated_at: new Date().toISOString(),
   };
 }
+
+/**
+ * Collapse assigned-applicant rows that describe the same person.
+ * Two rows are the same person when ANY canonical identity key matches
+ * (user id, normalized email, normalized name+phone) — the union-find
+ * keeps the earliest row of each identity group. Lives here, with the
+ * identity keys it is built on, so the rule has one home; the holder
+ * workspace re-exports it.
+ */
+export function dedupeApplicantRows<T extends Record<string, any>>(rows: T[]): T[] {
+  const parent = rows.map((_, index) => index);
+  const find = (index: number): number => {
+    let root = index;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[index] !== root) {
+      const next = parent[index];
+      parent[index] = root;
+      index = next;
+    }
+    return root;
+  };
+  const firstRowByKey = new Map<string, number>();
+  rows.forEach((row, index) => {
+    const keys = applicantIdentityKeys({
+      id: String(row.application_id || row.id || index),
+      user_id: row.user_id ?? null,
+      full_name: row.applicant_name ?? null,
+      email: row.applicant_email ?? null,
+      phone: row.applicant_phone ?? null,
+    } as ApplicantRow);
+    // A display name alone cannot identify a learner on a privacy-redacted roster.
+    keys.push(`application:${row.application_id || row.id || index}`);
+    for (const key of keys) {
+      if (key.startsWith('name:')) continue;
+      const existing = firstRowByKey.get(key);
+      if (existing === undefined) {
+        firstRowByKey.set(key, index);
+      } else {
+        const rootA = find(index);
+        const rootB = find(existing);
+        if (rootA !== rootB) parent[Math.max(rootA, rootB)] = Math.min(rootA, rootB);
+      }
+    }
+  });
+  const seenRoots = new Set<number>();
+  return rows.filter((_, index) => {
+    const root = find(index);
+    if (seenRoots.has(root)) return false;
+    seenRoots.add(root);
+    return true;
+  });
+}

@@ -84,7 +84,14 @@ jobs:
       TEST_MODE: 'true'
     steps:
       - name: Reserve time for browser evidence and fixture teardown
-        run: echo "QA_DESKTOP_BODY_DEADLINE=$(( $(date +%s) + 95 * 60 ))" >> "$GITHUB_ENV"
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          minutes=95
+          # This lane twice ended externally after roughly an hour, before
+          # GitHub retained reports or ran its teardown steps.
+          if [[ "$SHARD" == 2 ]]; then minutes=52; fi
+          echo "QA_DESKTOP_BODY_DEADLINE=$(( $(date +%s) + minutes * 60 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
         with:

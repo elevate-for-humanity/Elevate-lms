@@ -32,7 +32,7 @@ export const organizationSchema: WithContext<Organization> = {
   },
   contactPoint: {
     '@type': 'ContactPoint',
-    telephone: '+13173143757',
+    telephone: '+14632401404',
     contactType: 'Admissions',
     email: organization.email,
   },
@@ -51,7 +51,7 @@ export const educationalOrganizationSchema: WithContext<EducationalOrganization>
   url: baseUrl,
   logo: `${baseUrl}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`,
   description: 'Workforce development and career training programs',
-  telephone: '+13173143757',
+  telephone: '+14632401404',
   address: {
     '@type': 'PostalAddress',
     ...organization.postalAddress,

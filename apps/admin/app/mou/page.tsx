@@ -1,3 +1,4 @@
+import { holderMouCountersigned, loadHolderMouSignatures } from '@/lib/program-holder/mou-signatures';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -19,6 +20,8 @@ export default async function MOUPage({
   const holder = (await searchParams).holder;
   const holderId =
     holder && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(holder) ? holder : undefined;
+  const selected = holderId ? await supabase.from('program_holders').select('id,user_id,organization_name,mou_status,mou_admin_signed_at,features,mou_holder_signed_at,mou_holder_name').eq('id', holderId).maybeSingle()
+    : { data: null, error: null };
   const signatureQuery = supabase
     .from('mou_signatures')
     .select(
@@ -47,9 +50,8 @@ export default async function MOUPage({
       .select('id, name, title, content, version, is_active')
       .eq('is_active', true)
       .order('created_at', { ascending: false }),
-    (holderId ? signatureQuery.eq('program_holder_id', holderId) : signatureQuery)
-      .order('signed_at', { ascending: false })
-      .limit(50),
+    holderId ? loadHolderMouSignatures(supabase, selected.data ? [selected.data] : [])
+      : signatureQuery.order('signed_at', { ascending: false }).limit(50),
     supabase.from('partners').select('id,name').order('name'),
     supabase.from('partner_mous').select('id', { count: 'exact', head: true }).eq('status', 'active'),
     supabase.from('partner_mous').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
@@ -74,8 +76,10 @@ export default async function MOUPage({
   return (
     <MouAdminClient
       filteredHolder={Boolean(holderId)}
+      holderCountersignedAt={selected.data?.mou_admin_signed_at ?? null}
+      holderCountersigned={Boolean(selected.data && holderMouCountersigned(selected.data))}
       unavailable={Boolean(
-        mouError ||
+        selected.error || mouError ||
           templateError ||
           signatureError ||
           partnersError ||

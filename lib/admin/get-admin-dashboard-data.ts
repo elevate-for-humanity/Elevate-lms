@@ -11,8 +11,9 @@ import {
   countDirectoryActiveAccess,
   directoryEnrollmentState,
   isDirectoryActiveEnrollment,
-  loadStudentDirectoryProfiles,
+  loadStudentDirectoryProfilesPartial,
 } from './student-directory-enrollments';
+import { pendingDocumentStatuses } from './document-record';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -37,8 +38,8 @@ const DASHBOARD_SOURCE_TIMEOUT_MS = 8_000;
 async function loadDashboardApplications(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await excludeQaProfiles(db
       .from('applications')
       .select(
@@ -48,7 +49,7 @@ async function loadDashboardApplications(db: Awaited<ReturnType<typeof requireAd
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -57,8 +58,8 @@ async function loadDashboardApplications(db: Awaited<ReturnType<typeof requireAd
 async function loadDashboardEnrollments(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db
       .from('program_enrollments')
       .select('id,user_id,student_id,full_name,email,status,enrollment_state,program_id,program_slug,enrolled_at,created_at,updated_at,amount_paid_cents,your_revenue_cents,funding_source,access_granted_at,revoked_at,suspended_at,cancelled_at,paused_at')
@@ -66,7 +67,7 @@ async function loadDashboardEnrollments(db: Awaited<ReturnType<typeof requireAdm
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -75,15 +76,15 @@ async function loadDashboardEnrollments(db: Awaited<ReturnType<typeof requireAdm
 async function loadDashboardLeads(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('crm_leads')
       .select('id,application_id,full_name,email,stage,status,created_at,updated_at,last_contact_at')
       .order('updated_at', { ascending: true })
       .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -119,8 +120,8 @@ export async function getAdmissionsFollowUps() {
 async function loadDashboardSubmissions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('step_submissions')
       .select('id,user_id,course_lesson_id,step_type,status,created_at')
       .in('status', [...SUBMISSION_REVIEW_STATUSES])
@@ -128,7 +129,7 @@ async function loadDashboardSubmissions(db: Awaited<ReturnType<typeof requireAdm
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -137,15 +138,15 @@ async function loadDashboardSubmissions(db: Awaited<ReturnType<typeof requireAdm
 async function loadDashboardPrograms(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('programs')
       .select('id,title,slug,status,published,is_active,archived_at,updated_at')
       .order('title', { ascending: true })
       .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -154,8 +155,8 @@ async function loadDashboardPrograms(db: Awaited<ReturnType<typeof requireAdminC
 async function loadDashboardStripeSessions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('stripe_sessions_staging')
       .select('session_id,email,amount,program_slug,kind,payment_status,created_at')
       .in('payment_status', ['paid', 'completed'])
@@ -163,7 +164,7 @@ async function loadDashboardStripeSessions(db: Awaited<ReturnType<typeof require
       .order('session_id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -172,8 +173,8 @@ async function loadDashboardStripeSessions(db: Awaited<ReturnType<typeof require
 async function loadDashboardBarberSubscriptions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('barber_subscriptions')
       .select('id,customer_email,customer_name,amount_paid_at_checkout,created_at')
       .gt('amount_paid_at_checkout', 0)
@@ -181,7 +182,7 @@ async function loadDashboardBarberSubscriptions(db: Awaited<ReturnType<typeof re
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -190,8 +191,8 @@ async function loadDashboardBarberSubscriptions(db: Awaited<ReturnType<typeof re
 async function loadDashboardCosmetologySubscriptions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('cosmetology_subscriptions')
       .select('id,customer_email,customer_name,amount_paid_at_checkout,created_at')
       .gt('amount_paid_at_checkout', 0)
@@ -199,7 +200,7 @@ async function loadDashboardCosmetologySubscriptions(db: Awaited<ReturnType<type
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -208,8 +209,8 @@ async function loadDashboardCosmetologySubscriptions(db: Awaited<ReturnType<type
 async function loadDashboardBarberPayments(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('barber_payments')
       .select('id,amount_paid,payment_date,created_at')
       .gt('amount_paid', 0)
@@ -217,7 +218,7 @@ async function loadDashboardBarberPayments(db: Awaited<ReturnType<typeof require
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -226,8 +227,8 @@ async function loadDashboardBarberPayments(db: Awaited<ReturnType<typeof require
 async function loadDashboardCompliance(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('admin_alerts')
       .select('id,alert_type,severity,message,created_at,resolved')
       .eq('resolved', false)
@@ -235,7 +236,7 @@ async function loadDashboardCompliance(db: Awaited<ReturnType<typeof requireAdmi
       .order('id', { ascending: false })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -251,14 +252,14 @@ async function loadDashboardPaidInvoices(db: Awaited<ReturnType<typeof requireAd
 async function loadDashboardLearningActivity(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('lesson_progress')
       .select('id,user_id,enrollment_id,last_watched,updated_at')
       .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -267,14 +268,14 @@ async function loadDashboardLearningActivity(db: Awaited<ReturnType<typeof requi
 async function loadDashboardOutcomes(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
-  const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
   for (let offset = 0; ; offset += pageSize) {
+    const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
     const { data, error } = await db.from('employment_outcomes')
       .select('id,user_id,user_uuid,program_slug,outcome_type')
       .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1)
       .abortSignal(signal);
-    if (error) return { data: null, error };
+    if (error) return { data: rows, error };
     rows.push(...(data ?? []));
     if (!data || data.length < pageSize) return { data: rows, error: null };
   }
@@ -348,9 +349,11 @@ function safeRows<T>(
   degraded: DegradedSection[],
   section?: DegradedSection,
 ): T[] {
+  // Dec 7, 2026 contract: a failed source marks its section degraded (the
+  // explicit error state) but no longer silently substitutes an empty list —
+  // rows loaded before the failure are real records and stay visible.
   if (result.error) {
     if (section && !degraded.includes(section)) degraded.push(section);
-    return [];
   }
   return result.data ?? [];
 }
@@ -400,28 +403,36 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     timeboxDashboardQuery(loadDashboardLearningActivity(db), 'learning activity'),
     timeboxDashboardQuery(loadDashboardOutcomes(db), 'employment outcomes'),
     timeboxDashboardQuery(
-      loadStudentDirectoryProfiles(db, AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS)).then(
-        (profiles) => ({ data: profiles.filter((profile) => !isTestOrAuditProfile(profile)), error: null }),
-        (error: unknown) => ({ data: null, error }),
+      loadStudentDirectoryProfilesPartial(db, DASHBOARD_SOURCE_TIMEOUT_MS).then(
+        (result) => ({
+          data: result.profiles.filter((profile) => !isTestOrAuditProfile(profile)),
+          error: result.error,
+        }),
       ),
       'student count',
     ),
     timeboxDashboardQuery(
-      db.from('certificates').select('id', { count: 'exact', head: true }),
+      // Canonical completion table — the same one /certificates reads. The
+      // legacy `certificates` table understated/mismatched the section page.
+      db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
       'certificate count',
     ),
     timeboxDashboardQuery(
       db
-        .from('program_holder_applications')
+        // The KPI links to /program-holders, which lists program_holders —
+        // count that table, not the separate applications queue.
+        .from('program_holders')
         .select('id', { count: 'exact', head: true })
         .eq('status', 'pending'),
       'program-holder applications',
     ),
     timeboxDashboardQuery(
       db
-        .from('program_holder_documents')
+        // The document review queue (/documents/review) reads the documents
+        // table with this pending-status set — count the same population.
+        .from('documents')
         .select('id', { count: 'exact', head: true })
-        .eq('status', 'pending'),
+        .in('status', [...pendingDocumentStatuses]),
       'program-holder documents',
     ),
     timeboxDashboardQuery(
@@ -832,16 +843,16 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       sub: 'with an active enrollment',
     },
     {
-      label: 'Paid Invoices This Month',
+      label: 'Paid Billing Invoices',
       unavailable: !invoiceTotals.monthAvailable,
       value: revenueThisMonthCents,
       delta: 0,
-      deltaLabel: 'Paid invoice value (USD)',
+      deltaLabel: 'Paid billing-invoice value this month (USD)',
       href: '/integrations/quickbooks',
       urgent: false,
       sub: invoiceTotals.allTimeAvailable
-        ? `${(revenueAllTimeCents / 100).toLocaleString('en-US')} paid invoices all time`
-        : 'All-time paid invoice total unavailable',
+        ? `${(revenueAllTimeCents / 100).toLocaleString('en-US')} paid billing invoices all time`
+        : 'All-time paid billing-invoice total unavailable',
     },
     {
       label: 'Certificates Issued',
@@ -867,7 +878,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       value: counts.pendingDocuments,
       delta: 0,
       deltaLabel: 'Awaiting review',
-      href: '/program-holder-documents',
+      href: '/documents/review',
       urgent: counts.pendingDocuments > 0,
     },
   ];

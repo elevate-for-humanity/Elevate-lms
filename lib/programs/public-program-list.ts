@@ -166,7 +166,7 @@ function ensureVerifiedPrograms(items: PublicProgramListItem[]): PublicProgramLi
 export async function loadPublicProgramList(): Promise<PublicProgramListResult> {
   try {
     const db = createPublicClient();
-    const { data } = await db
+    const { data, error } = await db
       .from('programs')
       .select(
         'slug,title,short_description,description,category,duration,duration_weeks,credential,credential_type,credential_name,image_url,published,status,tuition,price',
@@ -175,18 +175,21 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
       .eq('published', true)
       .neq('status', 'archived')
       .order('title');
+    if (error) throw error;
 
     if (data?.length) {
+      const dbSlugs = new Set(data.map((p) => p.slug));
       const programs = data
         .filter((p) => !SUPPRESSED.has(p.slug))
         .map((p) => {
-          // Full static schemas are the public contract for known programs.
-          // The detail page already follows this ownership order; the catalog
-          // must do the same so stale database seeds cannot change duration,
-          // title, credentials, tuition, or apprenticeship disclosures.
-          const staticProgram = getStaticProgram(p.slug);
-          if (staticProgram) return fromProgramSchema(staticProgram);
-
+          // Dec 7, 2026: the DB row is authoritative for every slug it
+          // carries. Previously a static file, when one existed, replaced
+          // the DB values wholesale — while the /programs index reads the
+          // DB — so the same program showed different titles, durations,
+          // and prices on different surfaces, and a DB failure swapped in
+          // an entirely different static catalog. Static data now only
+          // FILLS fields the DB row leaves empty, and static-only slugs
+          // (no DB row) are appended so the union is stable.
           const rawTuition = p.tuition ?? p.price ?? null;
           const tuition = parsePrice(rawTuition);
           const dbProgram = buildProgramSchemaFromDb({
@@ -199,18 +202,38 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
             duration_weeks: p.duration_weeks,
             image_url: p.image_url,
           });
-          return fromProgramSchema(dbProgram, tuition);
+          const item = fromProgramSchema(dbProgram, tuition);
+          const staticProgram = getStaticProgram(p.slug);
+          if (staticProgram) {
+            const staticItem = fromProgramSchema(staticProgram);
+            if (!item.tuition) {
+              item.tuition = staticItem.tuition;
+              item.price_label = staticItem.price_label;
+            }
+            if (!item.duration) item.duration = staticItem.duration;
+            if (!item.credential) item.credential = staticItem.credential;
+            if (!item.description) item.description = staticItem.description;
+          }
+          return item;
         });
+
+      for (const staticItem of fromStaticCatalog()) {
+        if (!dbSlugs.has(staticItem.slug) && !SUPPRESSED.has(staticItem.slug)) {
+          programs.push(staticItem);
+        }
+      }
 
       if (programs.length > 0) {
         return { programs: ensureVerifiedPrograms(programs), source: 'database' };
       }
     }
   } catch {
-    // Use static catalog if public DB is unavailable.
+    // No full-static swap (Dec 7, 2026): a DB failure must not silently
+    // substitute a different catalog than the /programs index serves.
+    // Callers render their explicit empty/error state instead.
   }
 
-  return { programs: ensureVerifiedPrograms(fromStaticCatalog()), source: 'static-catalog' };
+  return { programs: [], source: 'database' };
 }
 
 export type ApplyProgramOption = {

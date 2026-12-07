@@ -1,3 +1,4 @@
+import { holderHasSignedMou } from './mou-signatures';
 import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, hasCurrentAchieveSignature } from './achieve-cna-agreements';
 import media from './onboarding-media.json';
 import { isApprovedDocument } from './document-review';
@@ -72,7 +73,7 @@ export async function getProgramHolderPaymentReadiness(
 ): Promise<ProgramHolderReadiness> {
   const { data: holder, error: holderError } = await db
     .from('program_holders')
-    .select('user_id,mou_signed,mou_status,mou_type,features')
+    .select('id,user_id,mou_signed,mou_holder_signed_at,mou_status,mou_type,features')
     .eq('id', holderId)
     .maybeSingle();
 
@@ -136,11 +137,12 @@ export async function getProgramHolderPaymentReadiness(
   const packet = isAchieve ? achieveCnaAgreements(holder.features) : null;
   const ndaSigned = isAchieve
     ? hasCurrentAchieveSignature(holder.features, 'nda', packet?.digest)
-    : acknowledgedTypes.has('nda');
+    : ['nda', 'non_disclosure', 'confidentiality'].some((type) =>
+        acknowledgedTypes.has(type),
+      );
   const mouSigned =
-    holder.mou_signed === true &&
-    (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest)) &&
-    ['signed', 'fully_executed'].includes(String(holder.mou_status || 'signed'));
+    holderHasSignedMou({ ...holder, id: holderId }) &&
+    ['signed', 'fully_executed', 'countersigned'].includes(String(holder.mou_status || 'signed'));
   const handbookAcknowledged = acknowledgedTypes.has('handbook_signature_v1') || acknowledgedTypes.has('handbook');
   const rightsAcknowledged = acknowledgedTypes.has('rights');
   const isHvac = (assignments || []).some((item: any) => item.programs?.slug === 'hvac-technician');

@@ -429,6 +429,18 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
           icon: Users,
         },
         {
+          id: 'funding',
+          label: 'Funding & Vouchers',
+          href: p('workforce', 'funding'),
+          icon: FileText,
+        },
+        {
+          id: 'documents',
+          label: 'Documents',
+          href: p('workforce', 'documents'),
+          icon: FileText,
+        },
+        {
           id: 'placements',
           label: 'Placements',
           href: p('workforce', 'placements'),

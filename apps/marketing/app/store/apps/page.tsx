@@ -1,9 +1,17 @@
 import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import CommerceCatalogClient from '@/components/store/CommerceCatalogClient';
-import { COMMERCE_CATALOG } from '@/lib/store/commerce-catalog';
+import { COMMERCE_CATALOG, type CommerceCatalogItem } from '@/lib/store/commerce-catalog';
+import { getCatalogProducts } from '@/lib/store/db';
+import { workbookProducts } from '@/lib/store/workbook-products';
 
-export const dynamic = 'force-static';
+// Dec 7, 2026: this page was force-static over the hard-coded
+// COMMERCE_CATALOG only, so store search could never find the DB products
+// or the workbooks ("barber" returned 0 results while the Barbering
+// workbook was on sale). It now server-renders the merged corpus — the
+// curated catalog + the live DB products (the same table admin Store and
+// checkout use) + the workbook products — refreshed on a short ISR window.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Software, Apps & Add-Ons | Elevate Store',
@@ -33,7 +41,45 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AppsPage() {
+export default async function AppsPage() {
+  const dbProducts = await getCatalogProducts().catch(() => []);
+  const knownIds = new Set(COMMERCE_CATALOG.map((item) => item.id));
+  const dbItems: CommerceCatalogItem[] = dbProducts
+    .filter((product) => !knownIds.has(product.slug))
+    .map((product) => {
+      const priced = product.price > 0;
+      return {
+        id: product.slug,
+        name: product.name,
+        description: product.description || '',
+        category: 'education' as const,
+        href: priced
+          ? `/store/cart?add=${product.slug}`
+          : `/contact?subject=${encodeURIComponent(product.name)}`,
+        priceLabel: priced
+          ? `$${(product.price / 100).toFixed(2)}${product.billingType === 'subscription' ? '/mo' : ''}`
+          : 'Contact us for pricing',
+        billingType: product.billingType === 'subscription' ? ('subscription' as const) : ('license' as const),
+        status: priced ? ('sellable' as const) : ('preview' as const),
+        keywords: [product.slug, product.name.toLowerCase()],
+        proofFeatureKeys: [],
+      };
+    });
+  const workbookItems: CommerceCatalogItem[] = workbookProducts
+    .filter((book) => !knownIds.has(book.slug))
+    .map((book) => ({
+      id: book.slug,
+      name: book.name,
+      description: book.description,
+      category: 'education' as const,
+      href: '/store/workbooks',
+      priceLabel: `$${book.price.toFixed(2)}`,
+      billingType: 'license' as const,
+      status: 'sellable' as const,
+      keywords: [book.slug, book.subject.toLowerCase(), 'workbook', book.name.toLowerCase()],
+      proofFeatureKeys: [],
+    }));
+  const items = [...COMMERCE_CATALOG, ...dbItems, ...workbookItems];
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-4">
@@ -53,7 +99,7 @@ export default function AppsPage() {
 
       <section className="px-4 py-12">
         <div className="mx-auto max-w-7xl">
-          <CommerceCatalogClient items={COMMERCE_CATALOG} />
+          <CommerceCatalogClient items={items} />
         </div>
       </section>
     </main>

@@ -17,6 +17,11 @@ import {
   loadLearnerBillingRequirement,
   type LearnerBillingRequirement,
 } from '@/lib/billing/learner-billing-requirement';
+import {
+  deriveTuitionSubscriptionRow,
+  mergeTuitionRow,
+  type DerivedTuitionRow,
+} from '@/lib/billing/derive-tuition-account';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 
 export const metadata: Metadata = {
@@ -45,6 +50,36 @@ type ScheduleRow = {
   provider_subscription_id: string | null;
   provider_approval_url: string | null;
 };
+
+/**
+ * Dec 7, 2026: learners who pay through QuickBooks invoices have no legacy
+ * Stripe-era subscription row. Derive their tuition account from the
+ * enrollment + invoice ledger (lib/billing/derive-tuition-account.ts) so
+ * the Billing page shows the real account state instead of "No barber
+ * tuition account was found".
+ */
+async function loadDerivedTuitionRow(
+  db: Awaited<ReturnType<typeof requireAdminClient>>,
+  userId: string,
+  programSlug: string,
+  program: 'barber' | 'cosmetology',
+  invoices: ApprenticeDashboardInvoice[],
+): Promise<DerivedTuitionRow | null> {
+  const select = 'total_program_fee,balance_remaining,amount_paid,amount_paid_cents,created_at';
+  const [byUser, byStudent] = await Promise.all([
+    db.from('program_enrollments').select(select).eq('user_id', userId).eq('program_slug', programSlug),
+    db.from('program_enrollments').select(select).eq('student_id', userId).eq('program_slug', programSlug),
+  ]);
+  const rows = [...((byUser.data as unknown[]) || []), ...((byStudent.data as unknown[]) || [])] as Array<
+    Record<string, unknown> & { created_at?: string }
+  >;
+  rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  return deriveTuitionSubscriptionRow({
+    program,
+    enrollment: rows[0] ?? null,
+    invoices,
+  });
+}
 
 function summary(
   program: 'barber' | 'cosmetology',
@@ -142,7 +177,7 @@ function InvoiceLedger({
             <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
                 <p className="font-bold text-slate-950">
-                  Invoice {invoice.invoiceNumber || invoice.id.slice(0, 8)}
+                  Invoice {invoice.invoiceNumber || 'payment'}
                 </p>
                     {invoice.descriptions?.length ? (
                       <p className="text-sm text-slate-700">{invoice.descriptions.join(' · ')}</p>
@@ -267,7 +302,15 @@ export default async function ApprenticeBillingPage() {
       .maybeSingle();
     if (error) throw error;
     const sub = data as SubscriptionRow | null;
-    if (!sub && !schedule)
+    const derived = await loadDerivedTuitionRow(
+      db,
+      subject.userId,
+      'barber-apprenticeship',
+      'barber',
+      billingAccess.invoices,
+    );
+    const effectiveSub = sub ? (mergeTuitionRow(sub, derived) as SubscriptionRow) : derived;
+    if (!effectiveSub && !schedule)
       return (
         <BillingFallback
           portalPath={portalPath}
@@ -277,7 +320,7 @@ export default async function ApprenticeBillingPage() {
           invoices={billingAccess.invoices}
         />
       );
-    const billing = summary('barber', sub || {}, schedule);
+    const billing = summary('barber', effectiveSub || {}, schedule);
     return (
       <SubscriptionBilling
         billing={billing}
@@ -301,8 +344,16 @@ export default async function ApprenticeBillingPage() {
       .maybeSingle();
     if (error) throw error;
     const sub = data as SubscriptionRow | null;
-    if (sub || schedule) {
-      const billing = summary('cosmetology', sub || {}, schedule);
+    const derived = await loadDerivedTuitionRow(
+      db,
+      subject.userId,
+      'cosmetology-apprenticeship',
+      'cosmetology',
+      billingAccess.invoices,
+    );
+    const effectiveSub = sub ? (mergeTuitionRow(sub, derived) as SubscriptionRow) : derived;
+    if (effectiveSub || schedule) {
+      const billing = summary('cosmetology', effectiveSub || {}, schedule);
       return (
         <SubscriptionBilling
           billing={billing}

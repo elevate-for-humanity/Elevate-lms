@@ -12,7 +12,7 @@ export function ProgramHolderOnlineStudy({
     >
       <h2 className="text-xl font-black">Hands-on training clock records</h2>
       <p className="mt-2 text-sm text-slate-600">
-        These are saved HVAC hands-on clock-in and clock-out sessions. Students do not use
+        These are saved hands-on clock-in and clock-out sessions for your programs. Students do not use
         a manual clock for online theory. Open sessions and unverified time do not count as approved
         hours. Elevate staff verify attendance in Admin.
       </p>

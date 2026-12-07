@@ -18,6 +18,7 @@ export type PartialProgramInput = {
   durationWeeks?: number | null;
   imageUrl?: string | null;
   applyHref?: string;
+  tuition?: number | string | null;
 };
 
 function sectorFromCategory(category: string | null | undefined): ProgramSchema['sector'] {
@@ -39,25 +40,20 @@ function defaultCredentials(
   title: string,
   credential?: string | null,
 ): ProgramSchema['credentials'] {
-  const primary = credential?.trim() || `${title} Credential`;
+  // Dec 7, 2026: this used to fabricate a fixed trio of generic
+  // credentials ("3 credentials" with invented issuers) for every
+  // DB-synthesized program — placeholder copy published as fact. Now:
+  // the program's real credential when one is recorded, otherwise NO
+  // credentials, and the detail page hides the credentials stat/section
+  // instead of rendering invented ones.
+  const primary = credential?.trim();
+  if (!primary) return [];
   return [
     {
       name: primary,
       issuer: 'Industry-recognized certifying body',
       description: `Credential earned on successful completion of ${title}.`,
       validity: 'Varies by credential',
-    },
-    {
-      name: 'Elevate Program Completion Certificate',
-      issuer: PLATFORM_DEFAULTS.orgName,
-      description: 'Publicly verifiable completion record issued by Elevate for Humanity.',
-      validity: 'Permanent',
-    },
-    {
-      name: 'Career Readiness Portfolio',
-      issuer: PLATFORM_DEFAULTS.orgName,
-      description: 'Documented competencies and employer-aligned skills verification.',
-      validity: 'Permanent',
     },
   ];
 }
@@ -122,7 +118,12 @@ export function buildProgramSchemaFromPartial(input: PartialProgramInput): Progr
     cohortSize: 'Small cohorts with instructor support',
     fundingStatement:
       'No public workforce-funding claim is made for this program unless exact program-level evidence is recorded in the canonical funding registry. Review the published self-pay options or contact admissions.',
-    selfPayCost: 'Contact admissions',
+    selfPayCost: (() => {
+      const parsed = Number(String(input.tuition ?? '').replace(/[^0-9.]/g, ''));
+      return Number.isFinite(parsed) && parsed > 0
+        ? `$${parsed.toLocaleString('en-US')}`
+        : 'Contact admissions';
+    })(),
     credentials: defaultCredentials(title, input.credential),
     outcomes: defaultOutcomes(title),
     careerPathway: [
@@ -177,7 +178,9 @@ export function buildProgramSchemaFromPartial(input: PartialProgramInput): Progr
     laborMarket: {
       medianSalary: 0,
       salaryRange: 'Varies by employer and region',
-      growthRate: 'See O*NET data below',
+      // Dec 7, 2026: was the literal placeholder 'See O*NET data below',
+      // rendered as the page's "Job growth" stat. Empty = no stat shown.
+      growthRate: '',
       source: 'O*NET / BLS',
       sourceYear: new Date().getFullYear(),
       region: 'Indianapolis MSA',
@@ -241,6 +244,8 @@ export type DbProgramRow = {
   short_description?: string | null;
   credential?: string | null;
   duration_weeks?: number | null;
+  estimated_weeks?: number | null;
+  tuition?: number | string | null;
   image_url?: string | null;
   category?: string | null;
 };
@@ -253,7 +258,11 @@ export function buildProgramSchemaFromDb(row: DbProgramRow): ProgramSchema {
     description: row.description ?? row.short_description,
     category: row.category,
     credential: row.credential,
-    durationWeeks: row.duration_weeks,
+    // Dec 7, 2026: estimated_weeks and tuition were never selected/passed,
+    // so every DB-only program silently defaulted to 8 weeks and
+    // 'Contact admissions' pricing (e.g. Welding).
+    durationWeeks: row.duration_weeks ?? row.estimated_weeks,
+    tuition: row.tuition,
     imageUrl: row.image_url,
   });
 }

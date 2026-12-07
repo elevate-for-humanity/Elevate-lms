@@ -24,7 +24,7 @@ export function BusinessNetworkCard({
           <div className="p-5">
             <h2 className="text-2xl font-black">{label}</h2>
             <p className="mt-3 leading-7">
-              Share your salon’s work, meet other beauty professionals, and discuss training.
+              Share your work, meet other professionals in the network, and discuss training.
             </p>
             <Link
               href={href}

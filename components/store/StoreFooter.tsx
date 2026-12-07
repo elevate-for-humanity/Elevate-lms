@@ -7,7 +7,6 @@ export default function StoreFooter() {
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-8">
         <p className="font-bold">Elevate Store</p>
         <nav aria-label="Store policies" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link href="/store/proof" className="inline-flex min-h-11 items-center hover:underline">Offers and limits</Link>
           <Link href="/privacy" className="inline-flex min-h-11 items-center hover:underline">Privacy</Link>
           <Link href="/terms-of-service" className="inline-flex min-h-11 items-center hover:underline">Terms of Service</Link>
           <Link href="/security-and-data-protection" className="inline-flex min-h-11 items-center hover:underline">Security and Data</Link>

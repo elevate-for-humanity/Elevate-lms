@@ -32,3 +32,21 @@ describe('program-holder legacy redirect layout', () => {
     expect(canonical).toContain('ProgramHolderSectionLayout');
   });
 });
+
+describe('program-holder PARIS onboarding banner', () => {
+  const layout = source('apps/lms/app/program-holder/layout.tsx');
+
+  it('reads the same acknowledgement truth as Compliance before showing the banner', () => {
+    expect(layout).toContain("from('program_holder_acknowledgements')");
+    expect(layout).toContain(".eq('document_type', onboardingMedia.version)");
+    expect(layout).toContain('parisOnboardingOutstanding &&');
+    expect(layout).toContain('Start here: PARIS onboarding, forms and signatures');
+  });
+
+  it('tolerates duplicate acknowledgement rows instead of presenting recorded onboarding as outstanding', () => {
+    // Compliance treats any matching row as recorded; a bare maybeSingle()
+    // errors on duplicates and would resurrect the banner for a holder who
+    // has completed PARIS. The lookup must bound the result first.
+    expect(layout).toContain('.limit(1)');
+  });
+});

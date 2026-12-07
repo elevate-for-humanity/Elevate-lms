@@ -3,10 +3,9 @@ import { internalFetch } from '@/lib/api/internal-fetch';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
-import { createClient } from '@/lib/supabase/server';
+import { holderCountersignFields, holderHasSignedMou, holderMouCountersigned, holderMouReviewIdentity, saveHolderCountersignature } from '@/lib/program-holder/mou-signatures';
 import { withAuth } from '@/lib/with-auth';
 import { logger } from '@/lib/logger';
-import { toErrorMessage } from '@/lib/safe';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
@@ -19,11 +18,10 @@ const _POST = withAuth(
     const rateLimited = await applyRateLimit(req, 'strict');
     if (rateLimited) return rateLimited;
     const { user } = context;
-    const supabase = await createClient();
     const body = await req.json();
-    const { programHolderId, name, signatureDataUrl } = body || {};
+    const { programHolderId, name, signatureDataUrl, reviewedAgreement } = body || {};
 
-    if (!programHolderId || !name || !signatureDataUrl) {
+    if (typeof programHolderId !== 'string' || typeof name !== 'string' || !name.trim() || typeof signatureDataUrl !== 'string') {
       return new Response('Missing required fields', { status: 400 });
     }
 
@@ -38,46 +36,44 @@ const _POST = withAuth(
 
     const { data: holder, error: holderError } = await serviceClient
       .from('program_holders')
-      .select('id, mou_status')
+      .select(holderCountersignFields)
       .eq('id', programHolderId)
       .maybeSingle();
 
-    if (holderError || !holder) {
-      return new Response('Program holder not found', { status: 404 });
+    if (holderError) return new Response('Agreement unavailable', { status: 503 });
+    if (!holder) return new Response('Program holder not found', { status: 404 });
+    if (holderMouCountersigned(holder)) return new Response('Agreement already countersigned', { status: 409 });
+    if (!holderHasSignedMou(holder)) return new Response('Holder signature required', { status: 409 });
+
+    if (typeof reviewedAgreement !== 'string' || reviewedAgreement !== holderMouReviewIdentity(holder)) {
+      return new Response('Review the current holder agreement before countersigning.', { status: 409 });
     }
 
-    const path = `program_holders/${programHolderId}/admin_signature.png`;
+    const path = `program_holders/${programHolderId}/admin_signature_${crypto.randomUUID()}.png`;
     const { error: uploadError } = await serviceClient.storage
       .from('agreements')
-      .upload(path, buffer, { contentType: 'image/png', upsert: true });
+      .upload(path, buffer, { contentType: 'image/png', upsert: false });
 
     if (uploadError) {
       logger.error('Upload error:', uploadError);
       return new Response('Failed to upload signature', { status: 500 });
     }
 
-    const now = new Date().toISOString();
-    const { data: updated, error } = await supabase
-      .from('program_holders')
-      .update({
-        mou_status: 'fully_executed',
-        mou_admin_name: name,
-        mou_admin_signed_at: now,
-        mou_admin_sig_url: path,
-      })
-      .eq('id', programHolderId)
-      .select(
-        `id, name, payout_share, mou_status, mou_holder_name, mou_holder_signed_at,
-         mou_holder_sig_url, mou_admin_name, mou_admin_signed_at, mou_admin_sig_url,
-         mou_final_pdf_url`,
-      )
-      .maybeSingle();
-
-    if (error) {
-      logger.error('Update error:', error);
-      return new Response(toErrorMessage(error), { status: 500 });
+    const { data: updated, error } = await saveHolderCountersignature(serviceClient, holder, {
+      name: name.trim(), path,
+    });
+    if (error || !updated) {
+      // A transport failure may follow a committed write. Keep a referenced
+      // file, and only remove this request's unique upload after a confirmed read.
+      const { data: current, error: readError } = await serviceClient.from('program_holders')
+        .select('mou_admin_sig_url').eq('id', programHolderId).maybeSingle();
+      if (!readError && current?.mou_admin_sig_url !== path) {
+        await serviceClient.storage.from('agreements').remove([path]);
+      }
+      if (error) logger.error('Update error:', error);
+      return new Response(error ? 'Countersignature could not be confirmed' : 'Agreement changed. Reload before countersigning.',
+        { status: error ? 503 : 409 });
     }
-    if (!updated) return new Response('Program holder not found after update', { status: 404 });
 
     const archiveEmail = process.env.MOU_ARCHIVE_EMAIL;
     if (archiveEmail) {

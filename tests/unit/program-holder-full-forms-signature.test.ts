@@ -17,18 +17,21 @@ vi.mock('@/lib/auth/require-program-holder', () => ({ requireProgramHolder: asyn
 vi.mock('@/lib/legal/recordAgreementAcceptance', () => ({ recordAgreementAcceptance: mocks.record }));
 vi.mock('@/lib/supabase/admin', () => ({
   requireAdminClient: async () => ({
-    from: () => ({
-      update: (values: unknown) => ({
-        eq: (field: string, id: string) => ({
-          select: (columns: string) => ({
-            maybeSingle: () => {
-              mocks.update(values, field, id, columns);
-              return mocks.savedHolder();
-            },
-          }),
-        }),
-      }),
-    }),
+    from: () => {
+      let values: unknown;
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        is: () => chain,
+        update: (payload: unknown) => { values = payload; return chain; },
+        maybeSingle: async () => {
+          if (!values) return { data: mocks.holder, error: mocks.error };
+          mocks.update(values);
+          return mocks.savedHolder();
+        },
+      };
+      return chain;
+    },
   }),
 }));
 vi.mock('@/lib/program-holder/onboarding-complete', () => ({ checkAndSendOnboardingCompleteEmail: vi.fn() }));
@@ -37,7 +40,7 @@ import { paymentAddendum } from '@/lib/program-holder/payment-addendum';
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.error = null;
-  mocks.holder = { features: { full_forms_status: 'review_pending' } };
+  mocks.holder = { id: 'holder-id', user_id: 'holder-user', approved_at: '2026-11-01', status: 'approved', updated_at: '2026-12-01', features: { full_forms_status: 'review_pending' } };
   mocks.savedHolder.mockResolvedValue({ data: { id: 'holder-id' }, error: null });
 });
 it.each(['typed','drawn'] as const)('records %s MOU acceptance even while full contract details are pending review', async method => {
@@ -56,7 +59,6 @@ it.each(['typed','drawn'] as const)('records %s MOU acceptance even while full c
   }));
   expect(mocks.update).toHaveBeenCalledWith(
     expect.objectContaining({ mou_signed: true, mou_status: 'signed', status: 'active' }),
-    'id', 'holder-id', 'id',
   );
 });
 it('does not report successful activation if no holder row was updated', async () => {

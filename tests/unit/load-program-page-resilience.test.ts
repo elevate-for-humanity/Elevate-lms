@@ -47,17 +47,8 @@ describe('public program page availability', () => {
     await expect(loadProgramForPage('not-a-governed-program')).resolves.toBeNull();
   });
 
-  it('never resurrects a withdrawn program through the static outage fallback', async () => {
+  it('never resurrects withdrawn bookkeeping through the static outage fallback', async () => {
     createPublicClient.mockReturnValue(null);
-    await expect(loadProgramForPage('financial-literacy')).resolves.toBeNull();
-  });
-
-  it('serves reinstated bookkeeping from the static record during a Supabase outage', async () => {
-    createPublicClient.mockReturnValue(null);
-
-    const loaded = await loadProgramForPage('bookkeeping');
-
-    expect(loaded?.program.slug).toBe('bookkeeping');
-    expect(loaded?.synthesized).toBe(false);
+    await expect(loadProgramForPage('bookkeeping')).resolves.toBeNull();
   });
 });

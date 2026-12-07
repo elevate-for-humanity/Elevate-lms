@@ -52,7 +52,7 @@ describe('public page self-service facts', () => {
     expect(facts.length).toBeGreaterThan(0);
     expect(facts.every((fact) => fact.href === '/programs/qma')).toBe(true);
   });
-  it.each(['/programs/financial-literacy', '/programs/bookkeeping-quickbooks'])('does not advertise admission for withdrawn offering %s', (route) => {
+  it.each(['/programs/bookkeeping', '/programs/bookkeeping/', '/programs/financial-literacy', '/programs/bookkeeping-quickbooks'])('does not advertise admission for withdrawn offering %s', (route) => {
     expect(getPublicPageFacts(route).facts).toEqual([]);
   });
   it('keeps a program application linked to the selected program', () => {

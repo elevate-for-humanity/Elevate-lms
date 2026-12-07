@@ -89,7 +89,6 @@ const PROGRAMS = [
   { value: 'phlebotomy', label: 'Phlebotomy Technician' },
   { value: 'qma', label: 'Qualified Medication Aide (QMA)' },
   { value: 'it-help-desk', label: 'IT Help Desk' },
-  { value: 'bookkeeping', label: 'Financial Literacy/Bookkeeping' },
   { value: 'welding', label: 'Welding' },
   { value: 'other', label: 'Other / Not sure yet' },
 ];

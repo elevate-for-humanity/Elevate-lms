@@ -8,9 +8,9 @@ import { loadApprovedSchoolApplicants } from './school-applicants';
 import { after } from 'next/server';
 import { ensureProgramHolderQuickBooksContractor } from '@/lib/integrations/quickbooks-program-holder-contractor';
 import { logger } from '@/lib/logger';
-import { verifiedTrainingForEnrollment } from './verified-hours';
-import { hasActiveProgramEnrollment, learnerProgramKey } from './enrollment-identity';
-import { holderCredentialStatus, holderTrainingRecord } from './student-training';
+import { submittedTrainingHours, verifiedTrainingForEnrollment } from './verified-hours';
+import { hasActiveProgramEnrollment, learnerProfileId, learnerProgramKey } from './enrollment-identity';
+import { holderCredentialStatus, holderTrainingEvidenceStatus, holderTrainingRecord } from './student-training';
 import { studentContactProjection } from './contact-privacy';
 import { isIsolatedQaProgramHolderRosterContext, isLearnerRosterProfile } from './roster-eligibility';
 import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
@@ -30,6 +30,19 @@ function unwrapSettled<T>(outcome: Settled<T>): T {
   // narrowing is inert — discriminate by property presence instead.
   if ('error' in outcome) throw outcome.error;
   return outcome.value;
+}
+
+async function loadTrainingRows(
+  readPage: (start: number, end: number) => PromiseLike<{ data: any[] | null; error: any }>,
+) {
+  const rows: any[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await readPage(offset, offset + pageSize - 1);
+    if (error) return { data: [], error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) return { data: rows, error: null };
+  }
 }
 
 
@@ -286,21 +299,22 @@ async function buildProgramHolderWorkspace(
       ? db
           .from('program_holder_students')
           .select(
-            `id,user_id,student_id,program_holder_id,applicant_name,status,application_status,program_id,label${applicantNotesColumns},call_date,call_outcome,work_start_date,completion_date,work_progress,hours_taught,hours_required,work_site,updated_at${applicantContactColumns}`,
+            `id,user_id,student_id,enrollment_id,program_holder_id,applicant_name,status,application_status,program_id,label${applicantNotesColumns},call_date,call_outcome,work_start_date,completion_date,work_progress,hours_taught,hours_required,work_site,updated_at${applicantContactColumns}`,
           )
           .eq('program_holder_id', holderId)
           .in('program_id', programIds)
           .eq('status', 'enrolled')
           .order('updated_at', { ascending: false })
       : Promise.resolve({ data: [] }),
-    db
+    loadTrainingRows((start, end) => db
       .from('hour_entries')
       .select(
         'id,user_id,status,approval_status,hours,hours_claimed,accepted_hours,progress_entry_id,work_date,program_slug,category,notes,created_at',
       )
       .eq('program_holder_id', holderId)
       .order('work_date', { ascending: false })
-      .limit(5000),
+      .order('id')
+      .range(start, end)),
     db
       .from('program_holder_documents')
       .select('*')
@@ -394,7 +408,7 @@ async function buildProgramHolderWorkspace(
         ...(upcomingRes.data ?? []),
         ...(convertedStudentsRes.data ?? []),
       ]
-        .map((row: any) => row.user_id)
+        .map(learnerProfileId)
         .filter((value: unknown): value is string => typeof value === 'string' && value.length > 0),
     ),
   );
@@ -408,32 +422,48 @@ async function buildProgramHolderWorkspace(
     ),
   );
   const exitReportsPromise = settled(loadHolderExitReports(db, holderId));
+  const loadRosterProgress = async () => {
+    if (!rosterUserIds.length || !programIds.length) return { data: [], error: null };
+    const apprentices = await loadTrainingRows((start, end) => db
+      .from('apprentices').select('id,user_id,program_id')
+      .in('user_id', rosterUserIds).in('program_id', programIds)
+      .order('id').range(start, end));
+    if (apprentices.error) return apprentices;
+    const apprenticeById = new Map(apprentices.data.map(row => [row.id, row]));
+    const progress = await loadTrainingRows((start, end) => db
+      .from('progress_entries')
+      .select('id,apprentice_id,program_id,hour_entry_id,hours_worked,work_date,clock_in_at,clock_out_at,status')
+      .in('apprentice_id', [...new Set([...rosterUserIds, ...apprenticeById.keys()])])
+      .in('program_id', programIds)
+      .in('status', ['verified', 'pending', 'submitted'])
+      .order('work_date', { ascending: false }).order('id').range(start, end));
+    if (progress.error) return progress;
+    return {
+      data: progress.data.flatMap(row => {
+        const apprentice = apprenticeById.get(row.apprentice_id);
+        if (!apprentice) return [row];
+        return apprentice.program_id === row.program_id
+          ? [{ ...row, apprentice_id: apprentice.user_id }] : [];
+      }),
+      error: null,
+    };
+  };
   const [secondaryCourses, progressEntriesRes, rosterProfilesOutcome, credentialOutcome, assignedTeaching] =
     await Promise.all([
       db.from('courses')
         .select('id,metadata')
         .contains('metadata', { assignment_kind: 'secondary', program_holder_id: holderId }),
-      rosterUserIds.length && programIds.length
-        ? db
-            .from('progress_entries')
-            .select(
-              'id,apprentice_id,program_id,hour_entry_id,hours_worked,work_date,clock_in_at,clock_out_at,status',
-            )
-            .in('apprentice_id', rosterUserIds)
-            .in('program_id', programIds)
-            .eq('status', 'verified')
-            .order('work_date', { ascending: false })
-            .limit(5000)
-        : { data: [], error: null },
+      loadRosterProgress(),
       rosterUserIds.length
         ? db.from('profiles').select('id,role,email,phone,full_name').in('id', rosterUserIds)
         : { data: [], error: null },
       rosterUserIds.length && programIds.length
-        ? db
+        ? loadTrainingRows((start, end) => db
             .from('student_credential_uploads')
             .select('user_id,program_id,verification_status,credential_earned_date,verified_at')
             .in('user_id', rosterUserIds)
             .in('program_id', programIds)
+            .order('id').range(start, end))
         : { data: [], error: null },
       db.from('instructor_assignments').select('course_id')
         .eq('instructor_id', profile.id).eq('active', true),
@@ -458,17 +488,26 @@ async function buildProgramHolderWorkspace(
       .filter((row) => typeof row.phone === 'string' && row.phone.trim())
       .map((row) => [row.id, String(row.phone).trim()]),
   );
-  const trainingRecord = (row: any) =>
-    holderTrainingRecord({
+  const programSlugById = new Map((programsRes.data ?? []).map((program: any) => [program.id, program.slug]));
+  const withProgramSlug = (row: any) => ({
+    ...row, program_slug: row.program_slug || programSlugById.get(row.program_id) || null,
+  });
+  const trainingRecord = (raw: any) => {
+    const row = withProgramSlug(raw);
+    const learnerId = learnerProfileId(row);
+    return holderTrainingRecord({
       ...row,
       ...(contactAccessGranted
         ? {
-            email: row.email || emailByUserId.get(row.user_id || row.student_id),
-            phone: row.phone || phoneByUserId.get(row.user_id || row.student_id),
+            email: row.email || (learnerId ? emailByUserId.get(learnerId) : null),
+            phone: row.phone || (learnerId ? phoneByUserId.get(learnerId) : null),
           }
         : {}),
-      ...holderCredentialStatus(row, credentialUploads ?? []),
+      submitted_hours: submittedTrainingHours(row, hoursRes.data, progressEntriesRes.data),
+      training_evidence_status: holderTrainingEvidenceStatus(row, documentsRes.data ?? []),
+      ...holderCredentialStatus(row, credentialUploads),
     });
+  };
   const includeIsolatedQaFixtures = isIsolatedQaProgramHolderRosterContext({
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL,
     testMode: process.env.TEST_MODE,
@@ -485,7 +524,8 @@ async function buildProgramHolderWorkspace(
   );
   const enrolledRoster = (enrollmentsRes.data ?? [])
     .filter((row: any) => !row.user_id || eligibleRosterUserIds.has(row.user_id))
-    .map((row: any) => {
+    .map((raw: any) => {
+      const row = withProgramSlug(raw);
       const verified = verifiedTrainingForEnrollment(
         row,
         hoursRes.data ?? [],
@@ -810,7 +850,6 @@ async function buildProgramHolderWorkspace(
         roster_source: 'holder_student',
         full_name: row.applicant_name || 'Student',
         enrollment_state: row.status,
-        program_slug: null,
         training_start_date: row.work_start_date,
         training_end_date: null,
         total_hours_completed: Number(row.hours_taught || 0),

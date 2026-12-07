@@ -118,7 +118,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,6);
  assert.deepEqual(s.applyBatches.at(-3),['20261206010000']);
- assert.deepEqual(s.applyBatches.at(-2),['20261206054804','20261206054805','20261206054849','20261206055151']);
+ assert.deepEqual(s.applyBatches.at(-2),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
  assert.deepEqual(s.applyBatches.at(-1),studioReviewMigrations.map(item=>item.version));
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -140,7 +140,7 @@ test('production readback requires the installed learner paperwork guard and exa
  }
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);

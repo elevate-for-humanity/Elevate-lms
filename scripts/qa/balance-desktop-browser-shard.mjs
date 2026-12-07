@@ -3,11 +3,30 @@ import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-// These two whole files took roughly seven minutes together on the longest
-// lane. All other tests, including new files, retain Playwright's allocation.
-const movedFiles = new Set(['admin-portal-proof.spec.ts', 'program-holder.spec.ts']);
-const receivingLane = 2;
+// Keep the two large portal suites off the shard that twice lost its runner
+// before publishing results. Move whole files so serial suites stay intact.
+const portalLanes = new Map([['program-holder.spec.ts', 3], ['admin-portal-proof.spec.ts', 4]]);
 const require = createRequire(import.meta.url);
+
+function distributeSecondShard(cases) {
+  const counts = new Map();
+  for (const file of cases.values()) {
+    if (!portalLanes.has(file)) counts.set(file, (counts.get(file) ?? 0) + 1);
+  }
+  const loads = [
+    { lane: 2, assigned: 0, share: 2 },
+    { lane: 3, assigned: 0, share: 1 },
+    { lane: 4, assigned: 0, share: 1 },
+  ];
+  const destinations = new Map();
+  for (const [file, count] of [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))) {
+    const target = loads.reduce((best, lane) =>
+      lane.assigned / lane.share < best.assigned / best.share ? lane : best);
+    destinations.set(file, target.lane);
+    target.assigned += count;
+  }
+  return destinations;
+}
 
 export function parseCollection(output) {
   const lines = output.split(/\r?\n/);
@@ -30,14 +49,23 @@ export function parseCollection(output) {
 export function prepareDesktopShard(lane, outputPath, collect) {
   if (!Number.isInteger(lane) || lane < 1 || lane > 4 || !outputPath) throw new Error('Invalid desktop shard');
   const native = collect([`--shard=${lane}/4`]);
-  const selected = new Set([...native].filter(([, file]) => !movedFiles.has(file)).map(([test]) => test));
-  if (lane === receivingLane) {
-    const moved = collect([...movedFiles].map(file => `${file.replaceAll('.', '\\.')}$`));
+  const selected = new Set(lane === 2 ? [] : [...native].filter(([, file]) => !portalLanes.has(file)).map(([test]) => test));
+  if (lane >= 2) {
+    const second = lane === 2 ? native : collect(['--shard=2/4']);
+    const destinations = distributeSecondShard(second);
+    for (const [test, file] of second) {
+      if (destinations.get(file) === lane) selected.add(test);
+    }
+  }
+  if (lane === 3 || lane === 4) {
+    const moved = collect([...portalLanes.keys()].map(file => `${file.replaceAll('.', '\\.')}$`));
     const seen = new Set(moved.values());
-    if (seen.size !== movedFiles.size || [...seen].some(file => !movedFiles.has(file))) {
+    if (seen.size !== portalLanes.size || [...seen].some(file => !portalLanes.has(file))) {
       throw new Error('Could not verify both reassigned desktop browser files');
     }
-    for (const test of moved.keys()) selected.add(test);
+    for (const [test, file] of moved) {
+      if (portalLanes.get(file) === lane) selected.add(test);
+    }
   }
   if (!selected.size) throw new Error('Desktop browser shard would be empty');
   writeFileSync(outputPath, [...selected].join('\n') + '\n', { flag: 'wx' });

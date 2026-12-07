@@ -6,7 +6,7 @@ import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
 import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
 import type { CreateTaskInput, TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
-import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
+import { canAgentUseTool, getAITool, type AIAgentId, type AIToolDefinition } from '@/lib/ai/tools/registry';
 import { parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
@@ -65,6 +65,11 @@ const operatorCapabilities = new Map<string, ParisCapabilityRole>([
   ['ai-website-manager', 'LIZZY'],
   ['ai-workflow-builder', 'LIZZY'],
 ]);
+
+function compatibleStudioCapability(preferred: ParisCapabilityRole | undefined, tool: AIToolDefinition | null) {
+  if (preferred && tool && !canAgentUseTool(tool, preferred) && canAgentUseTool(tool, 'PARIS')) return 'PARIS';
+  return preferred;
+}
 
 function registeredCapability(slug?: string | null) {
   return parisCapabilityRole(slug) ?? operatorCapabilities.get(slug ?? '');
@@ -165,14 +170,18 @@ export async function createAiTask(
     name?: string | null;
     role?: string | null;
   } | null = null;
-  if (input.agentSlug) {
+  const preferred = parisCapabilityRole(input.agentSlug);
+  const boundRole = input.studioRunId && input.studioRunStepId
+    ? compatibleStudioCapability(preferred, tool) : undefined;
+  const agentSlug = boundRole?.toLowerCase() ?? input.agentSlug;
+  if (agentSlug) {
     const { data, error } = await db
       .from('ai_agents')
       .select('id, slug, name, role')
-      .eq('slug', input.agentSlug)
+      .eq('slug', agentSlug)
       .maybeSingle();
-    if (registeredCapability(input.agentSlug) && (error || !data)) {
-      throw new Error(`Assigned PARIS role could not be loaded: ${input.agentSlug}`);
+    if (registeredCapability(agentSlug) && (error || !data)) {
+      throw new Error(`Assigned PARIS role could not be loaded: ${agentSlug}`);
     }
     agent = data ?? null;
   }
@@ -384,7 +393,7 @@ export async function runTaskExecution(
   // Historical operator profiles and unassigned infrastructure jobs retain the
   // combined runtime. A registered core operator can dispatch as its own role.
   const storedCapability = parisCapabilityRole(agentRecord?.slug);
-  const studioCapability = storedCapability === runtimeAgent ? storedCapability : undefined;
+  const assignedCapability = storedCapability === runtimeAgent ? storedCapability : undefined;
   const command = commandFromTask(task as Record<string, any>);
   const adminOrigin =
     runtime.adminOrigin ??
@@ -416,6 +425,11 @@ export async function runTaskExecution(
     toolName: task.tool_name ?? undefined,
     toolInput: task.tool_input ?? undefined,
   });
+
+  // Existing durable steps may predate compatible binding at creation. The
+  // registered executor still enforces actor role, tenant and confirmation.
+  const studioCapability = task.studio_run_id && task.studio_run_step_id && plannedTool
+    ? compatibleStudioCapability(assignedCapability, getAITool(plannedTool.name)) : assignedCapability;
 
   const hasOwnedDispatch = plannedTool?.name === 'studio.engineering.execute' &&
     task.tool_input?.__studioBoundBeforeDispatch === true;

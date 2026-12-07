@@ -9,19 +9,14 @@ vi.mock('@/lib/devstudio/os/audit', () => ({
   newTraceId: () => 'trace',
   writeDevAuditLog: vi.fn(),
 }));
-vi.mock('@/lib/ai/tools/registry', () => ({
-  getAITool: (name: string) => ({
-    name,
-    approvalRequired: name === 'courses.generate',
-    idempotent: true,
-  }),
-}));
 vi.mock('@/lib/ai/runtime/command-executor', () => ({ executeAICommand: vi.fn() }));
 vi.mock('@/lib/devstudio/studio-run-reconciler', () => ({
   reconcileStudioRunFromTask: vi.fn(),
 }));
 
 import { createAiTask } from '@/lib/devstudio/os/task-runner';
+import { canAgentUseTool, getAITool } from '@/lib/ai/tools/registry';
+import { selectMasterStudioSpecialist } from '@/lib/studio/master-runtime';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
 
@@ -39,13 +34,34 @@ describe('Studio dispatch and negative verification', () => {
     });
     const db = { from: () => ({select: () => ({eq: lookup})}), rpc: capture };
     await expect(createAiTask(db as never, {
-      title: 'Get platform state', command: 'Get live platform state', agentSlug: slug,
+      title: 'Check course health', command: 'Check course health', toolName:'courses.health', agentSlug: slug,
       requestedBy: 'admin', studioRunId: 'shared-run', studioRunStepId: slug + '-step',
     })).rejects.toThrow('Captured original task');
     expect(lookup).toHaveBeenCalledExactlyOnceWith('slug', slug);
     expect(capture).toHaveBeenCalledWith('bind_original_studio_task_v1', expect.objectContaining({
       p_task: expect.objectContaining({agent_type: role, agent_id: slug + '-id', studio_run_id: 'shared-run'}),
     }));
+  });
+
+  it('binds student analytics to an allowed operator before the durable plan step dispatches', async () => {
+    const command = 'Check student analytics';
+    const preferred = selectMasterStudioSpecialist(command);
+    const name = planAIToolFromCommand(command)?.name;
+    expect(preferred).toBe('ELLIE');
+    expect(name).toBe('analytics.read');
+    const tool = getAITool(name!)!;
+    expect(canAgentUseTool(tool,'ELLIE')).toBe(false);
+    const capture = vi.fn().mockResolvedValue({error:{message:'Captured original task'}});
+    const lookup = vi.fn((_column: string, slug: string)=>({maybeSingle:async()=>({data:{id:slug+'-id',slug}})}));
+    const db = {from:()=>({select:()=>({eq:lookup})}),rpc:capture};
+    await expect(createAiTask(db as never, {
+      title:command,command,agentSlug:preferred.toLowerCase(),requestedBy:'existing-actor',
+      studioRunId:'run',studioRunStepId:'step',
+    }, {actorRoles:['admin'],tenantId:'existing-tenant'})).rejects.toThrow('Captured original task');
+    const task=capture.mock.calls[0]?.[1].p_task;
+    expect(task).toMatchObject({tool_name:name,agent_id:'paris-id',agent_type:'PARIS',
+      requested_by:'existing-actor',tenant_id:'existing-tenant'});
+    expect(canAgentUseTool(tool,task.agent_type)).toBe(true);
   });
 
   it('does not substitute an unrelated developer when the assigned capability cannot be loaded', async () => {

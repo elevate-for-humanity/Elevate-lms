@@ -1,11 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import ts from 'typescript';
 
-const source = stripTypeScriptTypes(readFileSync(new URL('../../lib/admin/course-preview.ts', import.meta.url), 'utf8'))
-  .replace(/^import[^\n]*\n/gm, '')
-  .replace(/^export /gm, '');
+function compileModule(filename) {
+  const source = readFileSync(new URL(`../../lib/admin/${filename}`, import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    fileName: filename,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const initialize = new Function('require', 'exports', outputText);
+  return (imports) => {
+    const exports = {};
+    initialize((specifier) => {
+      assert.ok(Object.hasOwn(imports, specifier), `Unexpected import in ${filename}: ${specifier}`);
+      return imports[specifier];
+    }, exports);
+    return exports;
+  };
+}
+
+const loadCoursePreview = compileModule('course-preview.ts');
+const loadCoursePreviewCookie = compileModule('course-preview-cookie.ts');
 
 function fixture({ userId = null, authError = null, handoff = null, portalActor = null,
   role = 'admin', suspended = false, active = true, enrolled = true, enrollmentError = null, assignedCourse = null } = {}) {
@@ -18,23 +34,43 @@ function fixture({ userId = null, authError = null, handoff = null, portalActor 
         : { data: enrolled ? { id: 'enrollment' } : null, error: enrollmentError }; } };
     return q;
   } };
-  const dependencies = {
-    cookies: async () => ({ get: () => ({ value: 'cookie' }) }),
-    createClient: async () => ({ auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: authError }) } }),
-    requireAdminClient: async () => db,
-    resolveApprenticeshipRuntimeContext: async (client, options) => {
-      assert.equal(client, db);
-      assignments.push(options);
-      return assignedCourse ? { enrollment: { course_id: assignedCourse } } : null;
+  const handoffModule = { verifyPortalPreviewHandoff: () => handoff };
+  const cookieModule = loadCoursePreviewCookie({ './portal-preview-handoff': handoffModule });
+  const preview = loadCoursePreview({
+    'server-only': {},
+    'next/headers': {
+      cookies: async () => ({
+        get(name) {
+          assert.equal(name, cookieModule.COURSE_PREVIEW_COOKIE);
+          return { value: 'cookie' };
+        },
+      }),
     },
-    verifyPortalPreviewHandoff: () => handoff,
-    resolvePortalPreviewSubject: async (_, authenticatedId) => {
-      subjects.push(authenticatedId);
-      const previewing = Boolean(portalActor && (!authenticatedId || authenticatedId === portalActor));
-      return { userId: previewing ? 'selected-learner' : authenticatedId, previewing };
+    '@/lib/supabase/server': {
+      createClient: async () => ({
+        auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: authError }) },
+      }),
     },
-  };
-  return { reads, subjects, assignments, resolve: new Function(...Object.keys(dependencies), `${source}; return resolveCoursePreview;`)(...Object.values(dependencies)) };
+    '@/lib/supabase/admin': { requireAdminClient: async () => db },
+    './course-preview-cookie': cookieModule,
+    './portal-preview-handoff': handoffModule,
+    '@/lib/apprenticeship/runtime-context': {
+      async resolveApprenticeshipRuntimeContext(client, options) {
+        assert.equal(client, db);
+        assignments.push(options);
+        return assignedCourse ? { enrollment: { course_id: assignedCourse } } : null;
+      },
+    },
+    './portal-preview': {
+      async resolvePortalPreviewSubject(_, authenticatedId) {
+        subjects.push(authenticatedId);
+        const previewing = Boolean(portalActor && (!authenticatedId || authenticatedId === portalActor));
+        return { userId: previewing ? 'selected-learner' : authenticatedId, previewing };
+      },
+    },
+  });
+  assert.equal(preview.COURSE_PREVIEW_COOKIE, 'elevate_course_preview');
+  return { reads, subjects, assignments, resolve: preview.resolveCoursePreview };
 }
 
 for (const userId of ['amanda', 'other-apprentice', 'student', 'host-shop', 'program-holder']) {

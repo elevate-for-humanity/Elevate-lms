@@ -64,56 +64,67 @@ export async function cleanupParisFixture(db, state, env, wait = delay) {
     );
     await wait(Math.max(0, 135_000 - (Date.now() - state.inFlightAt)));
   }
-  if (state.documentId) {
-    const bucket = db.storage.from('documents');
-    const revisions = async () => {
-      const { data, error } = await bucket.list(scope.folder, { limit: 3 });
-      requireFact(!error && Array.isArray(data), 'PARIS_QA_CLEANUP_STORAGE_READ_FAILED');
-      return data.map((file) => file.name);
-    };
-    const paths = [];
-    for (const name of await revisions()) {
-      requireFact(/^00000000[12]\.json$/.test(name), 'PARIS_QA_CLEANUP_UNEXPECTED_REVISION');
-      const path = scope.folder + '/' + name;
-      const { data, error } = await bucket.download(path);
-      requireFact(!error && data, 'PARIS_QA_CLEANUP_DOCUMENT_READ_FAILED');
-      const doc = JSON.parse(await data.text());
-      requireFact(
-        doc.title === scope.marker &&
-          doc.id === state.documentId &&
-          doc.version === Number(name.slice(0, 9)),
-        'PARIS_QA_CLEANUP_DOCUMENT_MARKER_MISMATCH',
-      );
-      paths.push(path);
-    }
-    if (paths.length) {
-      const { error } = await bucket.remove(paths);
-      requireFact(!error && !(await revisions()).length, 'PARIS_QA_CLEANUP_DOCUMENT_REMOVE_FAILED');
-    }
+  // Both resources are independently bound to this attested run. A storage outage
+  // must not prevent erasing its verified chat, or the reverse.
+  const tasks = [];
+  if (state.documentId) tasks.push(cleanupDocuments(db, state, scope));
+  if (state.exchangeId) tasks.push(cleanupExchange(db, state, scope));
+  const failures = (await Promise.allSettled(tasks))
+    .filter(result => result.status === 'rejected').map(result => result.reason);
+  if (failures.length === 1) throw failures[0];
+  if (failures.length) throw new AggregateError(failures, 'PARIS_QA_CLEANUP_MULTIPLE_FAILURES');
+}
+
+async function cleanupDocuments(db, state, scope) {
+  const bucket = db.storage.from('documents');
+  const revisions = async () => {
+    const { data, error } = await bucket.list(scope.folder, { limit: 3 });
+    requireFact(!error && Array.isArray(data), 'PARIS_QA_CLEANUP_STORAGE_READ_FAILED');
+    return data.map((file) => file.name);
+  };
+  const paths = [];
+  for (const name of await revisions()) {
+    requireFact(/^00000000[12]\.json$/.test(name), 'PARIS_QA_CLEANUP_UNEXPECTED_REVISION');
+    const path = scope.folder + '/' + name;
+    const { data, error } = await bucket.download(path);
+    requireFact(!error && data, 'PARIS_QA_CLEANUP_DOCUMENT_READ_FAILED');
+    const doc = JSON.parse(await data.text());
+    requireFact(
+      doc.title === scope.marker &&
+        doc.id === state.documentId &&
+        doc.version === Number(name.slice(0, 9)),
+      'PARIS_QA_CLEANUP_DOCUMENT_MARKER_MISMATCH',
+    );
+    paths.push(path);
   }
-  if (state.exchangeId) {
-    const scoped = (query) =>
-      query.eq('user_id', state.actor).eq('session_id', scope.session).in('id', scope.ids);
-    const read = async () => {
-      const { data, error } = await scoped(
-        db.from('ai_conversation_memory').select('id,role,content'),
-      );
-      requireFact(!error && Array.isArray(data), 'PARIS_QA_CLEANUP_EXCHANGE_READ_FAILED');
-      return data;
-    };
-    const rows = await read();
-    if (rows.length) {
-      requireFact(
-        rows.length === 2 &&
-          rows.some(
-            (r) => r.id === scope.ids[0] && r.role === 'user' && r.content === scope.question,
-          ) &&
-          rows.some((r) => r.id === scope.ids[1] && r.role === 'assistant'),
-        'PARIS_QA_CLEANUP_EXCHANGE_MARKER_MISMATCH',
-      );
-      const { error } = await scoped(db.from('ai_conversation_memory').delete());
-      requireFact(!error && !(await read()).length, 'PARIS_QA_CLEANUP_EXCHANGE_REMOVE_FAILED');
-    }
+  if (paths.length) {
+    const { error } = await bucket.remove(paths);
+    requireFact(!error && !(await revisions()).length, 'PARIS_QA_CLEANUP_DOCUMENT_REMOVE_FAILED');
+  }
+}
+
+async function cleanupExchange(db, state, scope) {
+  const scoped = (query) =>
+    query.eq('user_id', state.actor).eq('session_id', scope.session).in('id', scope.ids);
+  const read = async () => {
+    const { data, error } = await scoped(
+      db.from('ai_conversation_memory').select('id,role,content'),
+    );
+    requireFact(!error && Array.isArray(data), 'PARIS_QA_CLEANUP_EXCHANGE_READ_FAILED');
+    return data;
+  };
+  const rows = await read();
+  if (rows.length) {
+    requireFact(
+      rows.length === 2 &&
+        rows.some(
+          (r) => r.id === scope.ids[0] && r.role === 'user' && r.content === scope.question,
+        ) &&
+        rows.some((r) => r.id === scope.ids[1] && r.role === 'assistant'),
+      'PARIS_QA_CLEANUP_EXCHANGE_MARKER_MISMATCH',
+    );
+    const { error } = await scoped(db.from('ai_conversation_memory').delete());
+    requireFact(!error && !(await read()).length, 'PARIS_QA_CLEANUP_EXCHANGE_REMOVE_FAILED');
   }
 }
 async function run(env) {
@@ -160,9 +171,9 @@ async function run(env) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   run(process.env).catch((error) => {
-    console.error(
-      /^PARIS_[A-Z_]+$/.test(error.message) ? error.message : 'PARIS_QA_CLEANUP_UNVERIFIED',
-    );
+    for (const cause of error instanceof AggregateError ? error.errors : [error]) {
+      console.error(/^PARIS_[A-Z_]+$/.test(cause?.message) ? cause.message : 'PARIS_QA_CLEANUP_UNVERIFIED');
+    }
     process.exitCode = 1;
   });
 }

@@ -228,6 +228,18 @@ function ScopedParisChat({
   useEffect(() => {
     if (!navigating) documentNavigation.current?.clearCommand();
   }, [navigating]);
+  const dashboardId = subjectId
+    ? 'dashboard-v1-' + subjectId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 110)
+    : 'dashboard-workspace-v1';
+  const documentWorkspace = workspaceConversationId || dashboardId;
+  const [requestedThread, setRequestedThread] = useState('');
+  const [knownThreads, setKnownThreads] = useState<string[]>([]);
+  const [earlierDocuments, setEarlierDocuments] = useState(false);
+  const [documentDirty, setDocumentDirty] = useState(false);
+  const reportDocumentDirty = useCallback((dirty: boolean) => {
+    setDocumentDirty(dirty);
+    onDocumentDirtyChange?.(dirty);
+  }, [onDocumentDirtyChange]);
   const [messages, setMessages] = useState<Message[]>([
     learnerSurface
       ? learnerGreeting(courseTitle, nextLessonTitle)
@@ -359,9 +371,6 @@ function ScopedParisChat({
     const previousKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
     const storageKey = `${previousKey}:${subjectId ?? ''}`;
     const durableKey = storageKey + ':verified';
-    const dashboardId = subjectId
-      ? 'dashboard-v1-' + subjectId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 110)
-      : 'dashboard-workspace-v1';
     let conversationId = workspaceConversationId || dashboardId;
     if (!workspaceConversationId) {
       // A pre-existing tab can still open its historical thread. Once authorization
@@ -370,7 +379,7 @@ function ScopedParisChat({
         const previous = sessionStorage.getItem(storageKey) ||
           (learnerSurface ? sessionStorage.getItem(previousKey) : null);
         const bookmark = !previous && subjectId ? localStorage.getItem(durableKey) : null;
-        const legacy = previous || bookmark;
+        const legacy = requestedThread || previous || bookmark;
         if (legacy && /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(legacy)) conversationId = legacy;
       } catch {
         // The deterministic default also works with all browser storage disabled.
@@ -411,7 +420,20 @@ function ScopedParisChat({
         setHistoryUnavailable(false);
         if (!workspaceConversationId && subjectId) {
           try {
-            if (!localStorage.getItem(durableKey)) localStorage.setItem(durableKey, conversationId);
+            const first = localStorage.getItem(durableKey);
+            if (!first) localStorage.setItem(durableKey, conversationId);
+            // One key per verified thread prevents two tabs overwriting each other's bookmark.
+            const prefix = durableKey + ':';
+            if (conversationId !== dashboardId) localStorage.setItem(prefix + conversationId, '1');
+            const threads = new Set([dashboardId, conversationId]);
+            if (first && /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(first)) threads.add(first);
+            for (let index = 0; index < localStorage.length; index++) {
+              const item = localStorage.key(index);
+              if (!item?.startsWith(prefix)) continue;
+              const id = item.slice(prefix.length);
+              if (/^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(id)) threads.add(id);
+            }
+            setKnownThreads([...threads]);
           } catch { /* Private browsing keeps the server-scoped default. */ }
         }
         if (resetGreetingOnVerify.current) {
@@ -447,7 +469,7 @@ function ScopedParisChat({
       controller.abort();
       window.removeEventListener('online', retryNow);
     };
-  }, [clearPrivateWorkspace, learnerSurface, portalSurface, portalRole, subjectId, surface, workspaceConversationId]);
+  }, [clearPrivateWorkspace, learnerSurface, portalSurface, portalRole, subjectId, surface, workspaceConversationId, dashboardId, requestedThread]);
 
   useEffect(() => {
     if (surface !== 'public' && surface !== 'store') return;
@@ -516,7 +538,6 @@ function ScopedParisChat({
         : surface === 'public' ? resolvePublicNavigation(trimmed) : null;
       // Next may unmount the editor before it publishes its history update.
       if (destination && documentNavigation.current?.confirmCommand(destination.href) === false) {
-        setInput(content);
         return;
       }
 
@@ -944,18 +965,43 @@ function ScopedParisChat({
           </div>
         )}
         {(learnerSurface || portalSurface) && verifiedConversationId && (
+          <>
+          {knownThreads.length > 1 && <label className="block text-sm font-semibold">
+            Dashboard conversation
+            <select className="block w-full rounded-lg border p-2" value={verifiedConversationId}
+              disabled={documentDirty || navigating || sendingBlocked || Boolean(input.trim())}
+              onChange={event => {
+                verified.current = false;
+                setRecoveryScope(null);
+                setIsVerifyingHistory(true);
+                setMessages([initialGreeting.current]);
+                setEarlierDocuments(false);
+                setRequestedThread(event.target.value);
+              }}>
+              {knownThreads.map(id => <option key={id} value={id}>
+                {id === dashboardId ? 'Current dashboard conversation' : 'Earlier conversation · ' + id}
+              </option>)}
+            </select>
+          </label>}
+          {verifiedConversationId !== documentWorkspace && <label className="block text-sm font-semibold">
+            <input type="checkbox" checked={earlierDocuments} disabled={documentDirty || navigating}
+              onChange={event => setEarlierDocuments(event.target.checked)} /> View documents from this earlier conversation
+          </label>}
           <ParisDocuments
-            key={verifiedConversationId}
+            key={earlierDocuments ? verifiedConversationId : documentWorkspace}
             onAccessDenied={clearPrivateWorkspace}
-            onDirtyChange={onDocumentDirtyChange}
+            onDirtyChange={reportDocumentDirty}
+            navigationPending={navigating}
+            readOnly={earlierDocuments}
             navigationGuard={documentNavigation}
-            conversationId={verifiedConversationId}
+            conversationId={earlierDocuments ? verifiedConversationId : documentWorkspace}
             surface={portalSurface ? 'portal' : 'learner'}
             subjectId={subjectId}
             page={pathname}
             reply={!isLoading && messages.at(-1)?.documentReply
               ? messages.at(-1)?.content : undefined}
           />
+          </>
         )}
         <div ref={messagesEndRef} />
       </div>

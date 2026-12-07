@@ -98,3 +98,37 @@ it('requires the user to stop recovery before another operation may take its pla
   });
   expect(JSON.parse(sessionStorage.getItem(key)!).id).toBe('exchange-second');
 });
+
+it('shares one pending recovery read between automatic resume, repeated triggers and equivalent scopes', async () => {
+  sessionStorage.setItem(key, JSON.stringify({ id, created: Date.now() }));
+  let resolveResponse!: (response: Response) => void;
+  const response = new Promise<Response>(resolve => { resolveResponse = resolve; });
+  const fetcher = vi.fn(() => response);
+  vi.stubGlobal('fetch', fetcher);
+  const restore = vi.fn();
+  const view = renderHook(({ current }) => useParisReplyRecovery(current, restore), { initialProps: { current: scope } });
+  await waitFor(() => expect(fetcher).toHaveBeenCalled());
+  act(() => { void view.result.current.recover(id); });
+  view.rerender({ current: { ...scope } });
+  act(() => { void view.result.current.recover(id); });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await act(async () => { resolveResponse(Response.json(saved)); });
+  expect(restore).toHaveBeenCalledExactlyOnceWith(transcript);
+  expect(sessionStorage.getItem(key)).toBeNull();
+});
+
+it('ignores an old workspace response arriving after a scope change', async () => {
+  sessionStorage.setItem(key, JSON.stringify({ id, created: Date.now() }));
+  let finish!: (response: Response) => void;
+  const fetcher = vi.fn((_url: string, _options: RequestInit) => new Promise<Response>(resolve => { finish = resolve; }));
+  vi.stubGlobal('fetch', fetcher);
+  const restore = vi.fn();
+  const view = renderHook(({ current }) => useParisReplyRecovery(current, restore), { initialProps: { current: scope } });
+  await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+  view.rerender({ current: { ...scope, subjectId: 'another-workspace' } });
+  expect(fetcher.mock.calls[0][1].signal?.aborted).toBe(true);
+  await act(async () => { finish(Response.json(saved)); });
+  expect(restore).not.toHaveBeenCalled();
+  expect(sessionStorage.getItem(key)).not.toBeNull();
+  expect(fetcher).toHaveBeenCalledOnce();
+});

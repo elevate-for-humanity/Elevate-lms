@@ -20,6 +20,8 @@ interface Props extends DocumentScope {
   onAccessDenied?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   navigationGuard?: RefObject<DocumentNavigationGuard | null>;
+  navigationPending?: boolean;
+  readOnly?: boolean;
 }
 
 const endpoint = '/api/ai-chat/documents';
@@ -94,7 +96,7 @@ function guardDocumentNavigation(guard?: RefObject<DocumentNavigationGuard | nul
   };
 }
 
-export function ParisDocuments({ conversationId, surface, page, subjectId, reply, onAccessDenied, onDirtyChange, navigationGuard }: Props) {
+export function ParisDocuments({ conversationId, surface, page, subjectId, reply, onAccessDenied, onDirtyChange, navigationGuard, navigationPending = false, readOnly = false }: Props) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -238,10 +240,10 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
         Documents
       </button>
       <div id={panelId} hidden={!expanded} className="mt-2 space-y-3">
-        <fieldset disabled={busy} className="min-w-0 space-y-3" aria-busy={busy}>
+        <fieldset disabled={busy || navigationPending} className="min-w-0 space-y-3" aria-busy={busy}>
           <div className="flex flex-wrap gap-2">
             <button className={button} type="button" onClick={() => list()}>Refresh list</button>
-            <button className={button} type="button" disabled={dirty} onClick={startDraft}>New document</button>
+            {!readOnly && <button className={button} type="button" disabled={dirty} onClick={startDraft}>New document</button>}
           </div>
           {listed && !documents.length && !current && <p className="text-sm">No saved documents in this conversation.</p>}
           {documents.length > 0 && (
@@ -255,12 +257,12 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
           {nextOffset != null && <button className={button} type="button" onClick={() => list(nextOffset)}>More documents</button>}
           {current && <>
             <label className="block text-sm font-semibold">Document title
-              <input className={field} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
+              <input readOnly={readOnly} className={field} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
             <label className="block text-sm font-semibold">Document text
-              <textarea className={field} rows={6} maxLength={maxContent} value={content} onChange={(event) => setContent(event.target.value)} />
+              <textarea readOnly={readOnly} className={field} rows={6} maxLength={maxContent} value={content} onChange={(event) => setContent(event.target.value)} />
             </label>
-            {reply && !proposal && <button type="button" className={button} onClick={() => setProposal(reply)}>Review latest PARIS reply</button>}
+            {!readOnly && reply && !proposal && <button type="button" className={button} onClick={() => setProposal(reply)}>Review latest PARIS reply</button>}
             {proposal && (
               <div className="space-y-2 border-l-2 border-brand-blue-600 pl-3">
                 <p className="text-sm font-semibold">Proposed addition</p>
@@ -273,7 +275,7 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={button} disabled={!dirty || !title.trim() || !content.trim() || conflict} onClick={() => save()}>Save document</button>
+              {!readOnly && <button type="button" className={button} disabled={!dirty || !title.trim() || !content.trim() || conflict} onClick={() => save()}>Save document</button>}
               {dirty && !conflict && <button type="button" className={button} onClick={() => { edit(current, versions, nextHistoryOffset); setNotice('Draft changes discarded.'); }}>Discard draft changes</button>}
             </div>
             {conflict && <div className="flex flex-wrap gap-2">
@@ -298,7 +300,7 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
             {preview && <div className="space-y-2 rounded-lg border border-slate-300 p-3">
               <h3 className="break-words font-semibold">Version {preview.version} · {preview.title}</h3>
               <p className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-sm">{preview.content}</p>
-              <button className={button} type="button" disabled={dirty || conflict} onClick={() => save(preview)}>Restore as new version</button>
+              {!readOnly && <button className={button} type="button" disabled={dirty || conflict} onClick={() => save(preview)}>Restore as new version</button>}
             </div>}
           </>}
         </fieldset>

@@ -54,11 +54,13 @@ export function useParisReplyRecovery(
     ? `paris:pending:${scope.surface}:${scope.subjectId || ''}:${scope.conversationId}`
     : null;
   const pending = useRef<Pending | null>(null);
-  const active = useRef<AbortController | null>(null);
+  const active = useRef<{ controller: AbortController; done: Promise<void> } | null>(null);
+  const callbacks = useRef({ restore, onAccessDenied });
+  useEffect(() => { callbacks.current = { restore, onAccessDenied }; }, [restore, onAccessDenied]);
   const acknowledge = useCallback(
     (id: string) => {
       if (!key || pending.current?.id !== id) return;
-      active.current?.abort();
+      active.current?.controller.abort();
       pending.current = null;
       setStatus(null);
       try {
@@ -76,7 +78,7 @@ export function useParisReplyRecovery(
   const remember = useCallback(
     (id: string) => {
       if (!key || hasPending()) return false;
-      active.current?.abort();
+      active.current?.controller.abort();
       setStatus(null);
       const receipt = { id, created: Date.now() };
       pending.current = receipt;
@@ -89,20 +91,12 @@ export function useParisReplyRecovery(
     },
     [key, hasPending],
   );
-  const recover = useCallback(
-    async (id?: string) => {
-      const receipt = pending.current;
-      if (!scope || !receipt || (id && receipt.id !== id)) return;
-      active.current?.abort();
-      const controller = new AbortController();
-      active.current = controller;
-      const params = new URLSearchParams({
-        surface: scope.surface,
-        conversationId: scope.conversationId,
-        page: scope.page,
-        exchangeId: receipt.id,
-      });
-      if (scope.subjectId) params.set('subjectId', scope.subjectId);
+  const { conversationId, surface, page, subjectId } = scope ?? {};
+  const poll = useCallback(
+    async (receipt: Pending, controller: AbortController) => {
+      if (!conversationId || !surface || !page || controller.signal.aborted) return;
+      const params = new URLSearchParams({ surface, conversationId, page, exchangeId: receipt.id });
+      if (subjectId) params.set('subjectId', subjectId);
       setStatus('checking');
       try {
         for (const delay of delays) {
@@ -119,9 +113,9 @@ export function useParisReplyRecovery(
             if ([400, 401, 403, 409].includes(response.status)) {
               if (response.status === 401 || response.status === 403 ||
                   (response.status === 409 && (await response.json().catch(() => null))?.code === 'workspace_changed')) {
-                if (!controller.signal.aborted) onAccessDenied?.();
+                if (!controller.signal.aborted) callbacks.current.onAccessDenied?.();
               }
-              acknowledge(receipt.id);
+              if (!controller.signal.aborted) acknowledge(receipt.id);
               return;
             }
             if (!response.ok) continue;
@@ -147,7 +141,7 @@ export function useParisReplyRecovery(
                 turns[i + 1]?.role === 'assistant' &&
                 turns[i + 1]?.content === body.reply,
             );
-            restore(
+            callbacks.current.restore(
               includes
                 ? turns
                 : [
@@ -167,13 +161,28 @@ export function useParisReplyRecovery(
         if (!controller.signal.aborted) setStatus('unavailable');
       }
     },
-    [scope, restore, acknowledge, onAccessDenied],
+    [conversationId, surface, page, subjectId, acknowledge],
+  );
+  const recover = useCallback(
+    (id?: string) => {
+      const receipt = pending.current;
+      if (!key || !receipt || (id && id !== receipt.id)) return Promise.resolve();
+      if (active.current && !active.current.controller.signal.aborted) return active.current.done;
+      const controller = new AbortController();
+      // Register this poll before any GET or state change. Overlapping triggers join it.
+      const done = Promise.resolve().then(() => poll(receipt, controller)).finally(() => {
+        if (active.current?.controller === controller) active.current = null;
+      });
+      active.current = { controller, done };
+      return done;
+    },
+    [key, poll],
   );
   useEffect(() => {
     setStatus(null);
     pending.current = key ? stored(key) : null;
     if (pending.current) void recover();
-    return () => active.current?.abort();
+    return () => active.current?.controller.abort();
   }, [key, recover]);
   return { remember, acknowledge, recover, stopChecking, hasPending, status };
 }

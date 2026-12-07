@@ -1,3 +1,4 @@
+import { Suspense, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as navigation from 'next/navigation';
@@ -76,7 +77,7 @@ it.each([false, true])(
     fireEvent.click(await screen.findByRole('button', { name: 'Documents' }));
     await screen.findByRole('option', { name: 'Interview notes' });
     expect(savedScopes).toEqual([savedScopes[0], savedScopes[0]]);
-    if (legacy) expect(savedScopes[0]).toBe('previous-session-thread');
+    expect(savedScopes[0]).toBe('dashboard-v1-qa-holder-a');
   },
 );
 
@@ -231,6 +232,13 @@ it('preserves the command and draft when navigation is declined and prompts once
     await screen.findByText('No saved documents in this conversation.');
     fireEvent.click(screen.getByRole('button', { name: 'New document' }));
     fireEvent.change(screen.getByLabelText('Document text'), { target: { value: 'Draft notes' } });
+    type('A question I have not sent');
+    fireEvent.click(screen.getByRole('button', { name: 'Show my dashboard summary' }));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Ask PARIS a question')).toHaveValue('A question I have not sent');
+    expect(screen.getByLabelText('Document text')).toHaveValue('Draft notes');
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockClear();
     const command = 'Open my profile';
     type(command);
     fireEvent.click(sendButton());
@@ -247,5 +255,101 @@ it('preserves the command and draft when navigation is declined and prompts once
   } finally {
     confirm.mockRestore();
     useRouter.mockRestore();
+  }
+});
+
+it('keeps documents saved from a second legacy tab visible in a fresh tab and reopens both transcripts', async () => {
+  const legacyKey = 'elevate:paris:conversation:id:portal:program_holder:qa-holder-a';
+  const firstId = 'earlier-first-tab';
+  const secondId = 'earlier-second-tab';
+  const canonical = 'dashboard-v1-qa-holder-a';
+  const byThread = new Map<string, {id: string; title: string; content: string; version: number}[]>();
+  byThread.set(secondId, [{ id: '9194acbe-768e-4b29-8bb6-6d9d0a5eec65', title: 'Previous notes', content: 'Original', version: 1 }]);
+  const writes: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    const url = new URL(path, 'https://example.invalid');
+    const thread = url.searchParams.get('conversationId')!;
+    if (url.pathname === '/api/ai-chat') return Response.json({ messages: [{role: 'assistant', content: 'History ' + thread}] });
+    if (init?.method === 'POST') {
+      const data = JSON.parse(String(init.body));
+      writes.push(data.conversationId);
+      const doc = { id: data.documentId, title: data.title, content: data.content, version: 1 };
+      byThread.set(data.conversationId, [doc]);
+      return Response.json({ document: doc });
+    }
+    const records = byThread.get(thread) ?? [];
+    const selected = records.find(doc => doc.id === url.searchParams.get('documentId'));
+    if (selected) return Response.json({ document: selected, versions: [selected], nextHistoryOffset: null });
+    return Response.json({ documents: records, nextOffset: null });
+  }));
+  sessionStorage.setItem(legacyKey, firstId);
+  const first = render(chat());
+  await screen.findByText('History ' + firstId);
+  first.unmount();
+  sessionStorage.setItem(legacyKey, secondId);
+  const second = render(chat());
+  await screen.findByText('History ' + secondId);
+  fireEvent.click(docButton());
+  await screen.findByText('No saved documents in this conversation.');
+  fireEvent.click(screen.getByRole('button', { name: 'New document' }));
+  fireEvent.change(screen.getByLabelText('Document title'), { target: { value: 'Shared notes' } });
+  fireEvent.change(screen.getByLabelText('Document text'), { target: { value: 'Saved from tab two' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save document' }));
+  await screen.findByText('Saved version 1.');
+  expect(writes).toEqual([canonical]);
+  second.unmount();
+  sessionStorage.clear();
+  render(chat());
+  await screen.findByText('History ' + firstId);
+  fireEvent.click(docButton());
+  const shared = await screen.findByRole('option', { name: 'Shared notes' });
+  fireEvent.change(screen.getByLabelText('Saved documents'), { target: { value: shared.getAttribute('value') } });
+  await screen.findByDisplayValue('Saved from tab two');
+  fireEvent.change(screen.getByLabelText('Dashboard conversation'), { target: { value: secondId } });
+  await screen.findByText('History ' + secondId);
+  expect(screen.queryByText('History ' + firstId)).toBeNull();
+  fireEvent.click(screen.getByLabelText('View documents from this earlier conversation'));
+  fireEvent.click(docButton());
+  const previous = await screen.findByRole('option', { name: 'Previous notes' });
+  fireEvent.change(screen.getByLabelText('Saved documents'), { target: { value: previous.getAttribute('value') } });
+  expect(await screen.findByDisplayValue('Original')).toHaveAttribute('readonly');
+  expect(screen.queryByRole('button', { name: 'New document' })).toBeNull();
+  expect(writes).toEqual([canonical]);
+});
+
+it('locks the dirty editor only while an approved command transition is pending', async () => {
+  let release!: () => void;
+  let ready = false;
+  let start!: () => void;
+  const gate = new Promise<void>(resolve => { release = () => { ready = true; resolve(); }; });
+  function SharedLayout() {
+    const [navigated, setNavigated] = useState(false);
+    start = () => setNavigated(true);
+    if (navigated && !ready) throw gate;
+    return chat();
+  }
+  const router = navigation.useRouter();
+  const spy = vi.spyOn(navigation, 'useRouter').mockReturnValue({ ...router, push: () => start() });
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => Response.json(
+    path.includes('/documents') ? { documents: [], nextOffset: null } : { messages: [] }
+  )));
+  try {
+    render(<Suspense fallback="Loading the next route"><SharedLayout /></Suspense>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Documents' }));
+    await screen.findByText('No saved documents in this conversation.');
+    fireEvent.click(screen.getByRole('button', { name: 'New document' }));
+    const body = screen.getByLabelText('Document text');
+    fireEvent.change(body, { target: { value: 'Original draft' } });
+    type('Open my profile');
+    fireEvent.click(sendButton());
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(body).toBeDisabled();
+    await act(async () => { release(); });
+    expect(screen.getByLabelText('Document text')).toBeEnabled();
+    expect(screen.getByLabelText('Document text')).toHaveValue('Original draft');
+  } finally {
+    spy.mockRestore();
+    confirm.mockRestore();
   }
 });

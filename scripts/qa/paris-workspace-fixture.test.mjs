@@ -34,6 +34,7 @@ function fixture() {
     role: i ? 'assistant' : 'user',
     content: i ? 'example reply' : scope.question,
   }));
+  const exchangeOperations = [];
   const db = {
     auth: {
       admin: {
@@ -73,6 +74,7 @@ function fixture() {
                 in: async (key, ids) => {
                   assert.equal(key, 'id');
                   assert.deepEqual(ids, scope.ids);
+                  exchangeOperations.push(remove ? 'delete' : 'read');
                   if (remove) rows.length = 0;
                   return { data: rows.slice() };
                 },
@@ -84,7 +86,7 @@ function fixture() {
       return { select: () => query(false), delete: () => query(true) };
     },
   };
-  return { db, account, objects, rows, scope };
+  return { db, account, objects, rows, scope, exchangeOperations };
 }
 test('deletes only the attested QA exchange and two marked versions; replay is harmless', async () => {
   const { db, rows, objects } = fixture();
@@ -103,8 +105,9 @@ test('rejects unbound run, untrusted actor, extra versions, or mismatched docume
       cleanupParisFixture(db, { ...state, attempt: fault === 'run' ? '3' : state.attempt }, env),
       /PARIS_QA_/,
     );
-    assert.equal(rows.length, 2);
-    assert.ok(objects.size >= 2);
+    // Invalid shared scope blocks both resources. A bad document marker blocks only its own deletion.
+    assert.equal(rows.length, fault === 'run' || fault === 'actor' ? 2 : 0);
+    assert.equal(objects.size, fault === 'extra' ? 3 : 2);
   }
 });
 test('refuses an exchange whose question does not contain this exact fixture marker', async () => {
@@ -115,4 +118,26 @@ test('refuses an exchange whose question does not contain this exact fixture mar
     /EXCHANGE_MARKER_MISMATCH/,
   );
   assert.equal(rows.length, 2);
+});
+
+for (const failedOperation of ['list', 'remove']) {
+  test('still removes and verifies the marked chat when document ' + failedOperation + ' fails', async () => {
+    const { db, rows, objects, exchangeOperations } = fixture();
+    const bucket = db.storage.from('documents');
+    bucket[failedOperation] = async () => ({ error: new Error('test storage outage') });
+    db.storage.from = () => bucket;
+    await assert.rejects(cleanupParisFixture(db, state, env), /PARIS_QA_CLEANUP_(STORAGE_READ|DOCUMENT_REMOVE)_FAILED/);
+    assert.equal(objects.size, 2);
+    assert.equal(rows.length, 0);
+    assert.deepEqual(exchangeOperations, ['read', 'delete', 'read']);
+  });
+}
+
+test('cleans marked revisions independently and preserves a mismatched exchange', async () => {
+  const { db, rows, objects, exchangeOperations } = fixture();
+  rows[0].content = 'Different question';
+  await assert.rejects(cleanupParisFixture(db, state, env), /EXCHANGE_MARKER_MISMATCH/);
+  assert.equal(rows.length, 2);
+  assert.equal(objects.size, 0);
+  assert.deepEqual(exchangeOperations, ['read']);
 });

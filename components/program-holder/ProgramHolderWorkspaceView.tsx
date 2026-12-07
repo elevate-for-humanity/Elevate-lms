@@ -1864,29 +1864,18 @@ function Documents({
   // including the ones still missing, which used to get no row at all, so
   // a holder could not see what was outstanding — plus any extra files on
   // record. Each additional invoice or evidence file keeps its own download link.
-  const latestRowByType = new Map<string, any>();
-  for (const row of rows) {
-    if (row.document_type && !latestRowByType.has(row.document_type)) {
-      latestRowByType.set(row.document_type, row);
-    }
-  }
-  const requirementEntries = requiredDocuments
-    .filter((requirement) => !SYLLABUS_TYPES.includes(requirement.type))
-    .map((requirement) => ({
-      type: requirement.type,
-      label: requirement.label,
-      status: programHolderRequirementStatus(rows, requirement.type),
-      row: latestRowByType.get(requirement.type) ?? null,
-    }));
-  const requiredTypes = new Set(requiredDocuments.map((requirement) => requirement.type));
+  const requirementEntries = requiredDocuments.flatMap((requirement) => {
+    const uploads = rows.filter((row) => row.document_type === requirement.type);
+    if (uploads.length && SYLLABUS_TYPES.includes(requirement.type)) return [];
+    const status = programHolderRequirementStatus(uploads, requirement.type);
+    const row = uploads.find((document) => programHolderDocumentStatus(document) === status) ?? null;
+    return [{ type: requirement.type, label: requirement.label, status, row }];
+  });
+  const shown = new Set(requirementEntries.map((entry) => entry.row?.id).filter(Boolean));
   const extraEntries = rows
-    .filter((row) => row.document_type && !SYLLABUS_TYPES.includes(row.document_type) &&
-      (!requiredTypes.has(row.document_type) || row.id !== latestRowByType.get(row.document_type)?.id))
+    .filter((row) => row.document_type && !SYLLABUS_TYPES.includes(row.document_type) && !shown.has(row.id))
     .map((row) => ({
-      type: row.document_type,
-      label: documentTypeLabel(row.document_type),
-      status: programHolderDocumentStatus(row) as string,
-      row,
+      type: row.document_type, label: documentTypeLabel(row.document_type), status: programHolderDocumentStatus(row), row,
     }));
   const registerEntries = [...requirementEntries, ...extraEntries];
   const registerStatusLabel = (status: string) =>

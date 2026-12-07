@@ -16,6 +16,7 @@ import {
   achieveDocumentVersion,
   type AchieveDocument,
 } from '@/lib/program-holder/achieve-cna-agreements';
+import { holderHasSignedMou, holderMouCountersigned } from '@/lib/program-holder/mou-signatures';
 import { paymentAddendum } from '@/lib/program-holder/payment-addendum';
 import {
   INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE,
@@ -126,7 +127,7 @@ export async function signAgreement(data: {
   const signerName = String(data.typedName || profile?.full_name || user.email).trim();
 
   const result = await recordAgreementAcceptance({
-    supabase: achieveSignature || signingCurriculumIp ? await requireAdminClient() : supabase,
+    supabase: signingMou || achieveSignature || signingCurriculumIp ? await requireAdminClient() : supabase,
     userId: user.id,
     userEmail: user.email,
     userRole: String(profile?.role || 'student'),
@@ -206,36 +207,43 @@ export async function signAgreement(data: {
   if (holderId && (achieveSignature || (signingMou && !signingPaymentAddendum))) {
     const db = await requireAdminClient();
     const signedAt = new Date().toISOString();
-    if (achieveSignature && !result.id) return { success: false, error: 'The signature receipt could not be verified.' };
+    if (!result.id) return { success: false, error: 'The signature receipt could not be verified.' };
+    const { data: current, error: readError } = await db.from('program_holders')
+      .select('id,user_id,features,mou_holder_signed_at,mou_status,mou_admin_signed_at,updated_at,status,approved_at')
+      .eq('id', holderId).maybeSingle();
+    if (readError || !current || current.user_id !== user.id ||
+        !current.approved_at || !['approved', 'active', 'approved_pending_mou'].includes(current.status)) {
+      return { success: false, error: 'Agreement readiness changed. Reload before signing.' };
+    }
+    const features = current.features ?? {};
+    const receiptKey = achieveSignature ? `achieve_cna_signed_${achieveSignature.kind}` : 'program_holder_mou_receipt';
+    if (achieveSignature && (achieveCnaRevisionId(features) !== achieveSignature.revisionId ||
+        achieveCnaAgreements(features)?.digest !== achieveCnaAgreements(achieveSignature.features)?.digest)) {
+      return { success: false, error: 'The agreement changed. Review the current version before signing.' };
+    }
+    if (features[receiptKey]?.acceptance_id === result.id && features[receiptKey]?.version === data.agreementVersion) {
+      return { success: true, id: result.id, alreadyExists: true, timestamp: features[receiptKey].signed_at };
+    }
+    if (signingMou && holderMouCountersigned(current)) {
+      return { success: false, error: 'This agreement has already been countersigned.' };
+    }
+    const holderSignedAt = signingMou && holderHasSignedMou(current) ? current.mou_holder_signed_at : signedAt;
     const updates = {
       updated_at: signedAt,
       ...(signingMou ? {
-        mou_signed: true,
-        mou_signed_at: signedAt,
-        mou_holder_signed_at: signedAt,
-        mou_holder_name: signerName,
-        mou_status: 'signed',
-        status: 'active',
+        mou_signed: true, mou_signed_at: holderSignedAt, mou_holder_signed_at: holderSignedAt,
+        mou_holder_name: signerName, mou_status: 'signed', status: 'active',
       } : {}),
-      ...(achieveSignature ? {
-        features: {
-          ...achieveSignature.features,
-          [`achieve_cna_signed_${achieveSignature.kind}`]: {
-            packet: achieveSignature.packet,
-            revision_id: achieveSignature.revisionId,
-            version: data.agreementVersion,
-            acceptance_id: result.id,
-            signed_at: signedAt,
-          },
+      features: {
+        ...features,
+        [receiptKey]: {
+          ...(achieveSignature ? { packet: achieveSignature.packet, revision_id: achieveSignature.revisionId } : {}),
+          version: data.agreementVersion, acceptance_id: result.id, signed_at: signedAt,
         },
-      } : {}),
+      },
     };
-    let update = db.from('program_holders').update(updates).eq('id', holderId);
-    if (achieveSignature) {
-      update = achieveSignature.updatedAt === null
-        ? update.is('updated_at', null)
-        : update.eq('updated_at', achieveSignature.updatedAt);
-    }
+    let update = db.from('program_holders').update(updates).eq('id', holderId).eq('user_id', user.id);
+    update = current.updated_at === null ? update.is('updated_at', null) : update.eq('updated_at', current.updated_at);
     const { data: saved, error: holderError } = await update.select('id').maybeSingle();
     if (holderError || !saved) {
       return { success: false, error: 'The signature receipt was recorded. Reload the agreement to finish updating your holder record.' };

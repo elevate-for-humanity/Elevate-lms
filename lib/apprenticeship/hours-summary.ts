@@ -25,16 +25,17 @@ export function formatHours(value: number): string {
   });
 }
 
+export function verifiedTransferHours(hours?: number | null, verified?: boolean | null) {
+  return verified === true && Number.isFinite(Number(hours)) ? Math.max(0, Number(hours)) : 0;
+}
+
 export function creditedHoursTotal(input: {
   approvedOjlHours: number;
   transferHours?: number | null;
   transferHoursVerified?: boolean | null;
 }): number {
-  const transfer =
-    input.transferHoursVerified === true
-      ? Math.max(0, Number(input.transferHours) || 0)
-      : 0;
-  return roundHours(Math.max(0, Number(input.approvedOjlHours) || 0) + transfer);
+  return roundHours(Math.max(0, Number(input.approvedOjlHours) || 0) +
+    verifiedTransferHours(input.transferHours, input.transferHoursVerified));
 }
 
 const ENTRY_SOURCE_LABELS: Record<string, string> = {

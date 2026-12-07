@@ -1,4 +1,4 @@
-import { loadHolderMouSignatures } from '@/lib/program-holder/mou-signatures';
+import { holderMouCountersigned, loadHolderMouSignatures } from '@/lib/program-holder/mou-signatures';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -32,7 +32,7 @@ export default async function AdminProgramHoldersPage() {
     supabase
       .from('program_holders')
       .select(
-        'id, organization_name, name, contact_name, contact_email, contact_phone, status, mou_signed, mou_signed_at, mou_status, mou_admin_signed_at, created_at, user_id',
+        'id, organization_name, name, contact_name, contact_email, contact_phone, status, mou_signed, mou_signed_at, mou_status, mou_admin_signed_at, features, mou_holder_signed_at, mou_holder_name, created_at, user_id',
       )
       .order('created_at', { ascending: false }),
     supabase
@@ -58,7 +58,7 @@ export default async function AdminProgramHoldersPage() {
       signatureByHolder.set(signature.program_holder_id, signature);
   }
   const countersignedByHolder = new Set((holders ?? [])
-    .filter((holder: any) => holder.mou_admin_signed_at || ['countersigned', 'fully_executed'].includes(holder.mou_status) || signatureByHolder.get(holder.id)?.countersigned_at)
+    .filter((holder: any) => holderMouCountersigned(holder))
     .map((holder: any) => holder.id));
 
   const countMap: Record<string, number> = {};

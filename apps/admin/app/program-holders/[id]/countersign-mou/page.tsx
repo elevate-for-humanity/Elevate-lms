@@ -1,3 +1,4 @@
+import { holderCountersignFields, holderHasSignedMou, holderMouCountersigned, loadHolderMouSignatures, saveHolderCountersignature } from '@/lib/program-holder/mou-signatures';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -29,47 +30,28 @@ export default async function CountersignMouPage({ params, searchParams }: Props
   const { data: holder } = await db
     .from('program_holders')
     .select(
-      'id, organization_name, contact_name, contact_email, mou_signed, mou_signed_at, mou_final_pdf_url, mou_status, status, user_id',
+      'id, organization_name, contact_name, mou_holder_name, mou_holder_signed_at, mou_admin_signed_at, mou_final_pdf_url, mou_status, features, user_id',
     )
     .eq('id', id)
     .maybeSingle();
 
   if (!holder) notFound();
 
-  // Fetch MOU signature record scoped to this holder's user_id
-  const { data: mouSig } = await db
-    .from('mou_signatures')
-    .select(
-      'id, signer_name, signer_title, supervisor_name, supervisor_license, compensation_model, compensation_rate, mou_version, signed_at, ip_address',
-    )
-    .eq('user_id', holder.user_id)
-    .order('signed_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const evidence = await loadHolderMouSignatures(db, [holder]);
+  if (evidence.error) throw new Error('Signature evidence is temporarily unavailable.');
+  const mouSig = evidence.data[0];
 
-  // Server action: mark MOU as countersigned
   async function countersignMou() {
     'use server';
+    await requireRole(['admin']);
     const db2 = await requireAdminClient();
-    const { error } = await db2
-      .from('program_holders')
-      .update({
-        mou_signed: true,
-        mou_signed_at: new Date().toISOString(),
-        // Canonical executed state: the portal readiness checks accept
-        // 'signed' / 'fully_executed' — this page used to write
-        // 'countersigned', which the portal did not recognise, so a
-        // countersigned holder still read as unsigned in their own
-        // dashboard while admin showed the MOU complete.
-        mou_status: 'fully_executed',
-      })
-      .eq('id', id);
-
-    if (error) {
-      redirect(
-        `/program-holders/${id}/countersign-mou?error=${encodeURIComponent('Failed to countersign MOU — check server logs')}`,
-      );
-    }
+    const { data: latest, error: readError } = await db2.from('program_holders')
+      .select(holderCountersignFields).eq('id', id).maybeSingle();
+    if (readError || !latest) redirect(`/program-holders/${id}/countersign-mou?error=Agreement+unavailable`);
+    if (holderMouCountersigned(latest)) redirect(`/program-holders/${id}`);
+    if (!holderHasSignedMou(latest)) redirect(`/program-holders/${id}/countersign-mou?error=Holder+signature+required`);
+    const { data: saved, error } = await saveHolderCountersignature(db2, latest);
+    if (error || !saved) redirect(`/program-holders/${id}/countersign-mou?error=Agreement+changed.+Reload+and+review.`);
     redirect(
       `/program-holders/${id}?success=${encodeURIComponent('MOU countersigned successfully')}`,
     );
@@ -131,13 +113,13 @@ export default async function CountersignMouPage({ params, searchParams }: Props
             <div>
               <dt className="text-slate-500">MOU Signed by Holder</dt>
               <dd className="flex items-center gap-1 font-medium">
-                {holder.mou_signed ? (
+                {holderHasSignedMou(holder) ? (
                   <>
                     <CheckCircle className="w-4 h-4 text-green-600" />
                     <span className="text-green-700">
                       Yes —{' '}
-                      {holder.mou_signed_at
-                        ? new Date(holder.mou_signed_at).toLocaleDateString()
+                      {holder.mou_holder_signed_at
+                        ? new Date(holder.mou_holder_signed_at).toLocaleDateString()
                         : ''}
                     </span>
                   </>
@@ -220,14 +202,14 @@ export default async function CountersignMouPage({ params, searchParams }: Props
         {/* Countersign Action */}
         <div className="bg-white rounded-xl border-2 border-amber-300 shadow-sm p-6">
           <h2 className="text-lg font-semibold text-slate-900 mb-2">Admin Countersignature</h2>
-          {holder.mou_status === 'countersigned' ? (
+          {holderMouCountersigned(holder) ? (
             <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-lg p-4">
               <CheckCircle className="w-5 h-5 flex-shrink-0" />
               <p className="text-sm font-medium">
                 MOU has already been countersigned by {PLATFORM_DEFAULTS.orgName}.
               </p>
             </div>
-          ) : !holder.mou_signed ? (
+          ) : !holderHasSignedMou(holder) ? (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
               The program holder has not yet signed the MOU. Countersignature is only available
               after the holder signs.

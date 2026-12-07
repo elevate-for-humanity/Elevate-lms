@@ -1,5 +1,5 @@
 import { recordedHours, isOjlEntry } from '@/lib/apprenticeship/recorded-hours';
-import { creditedHoursTotal, roundHours } from '@/lib/apprenticeship/hours-summary';
+import { creditedHoursTotal, roundHours, verifiedTransferHours } from '@/lib/apprenticeship/hours-summary';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -105,7 +105,8 @@ async function _GET(request: NextRequest) {
   const { data: program } = enrollment?.program_id
     ? await db.from('programs').select('name').eq('id', enrollment.program_id).maybeSingle()
     : { data: null };
-  let hoursCompleted = 0;
+  const transferHours = verifiedTransferHours(enrollment?.transfer_hours, enrollment?.transfer_hours_verified);
+  let hoursCompleted = roundHours(transferHours);
   let recordedOjlHours = 0;
   if (enrollment?.program_slug) {
     try {
@@ -197,7 +198,7 @@ async function _GET(request: NextRequest) {
     allowedSites,
     hoursCompleted,
     recordedOjlHours,
-    transferHoursCredited: roundHours(Math.max(0, hoursCompleted - recordedOjlHours)),
+    transferHoursCredited: roundHours(transferHours),
     hoursRequired: getApprenticeshipRequiredHours(enrollment?.program_slug ?? null) ?? 0,
     recentShifts,
     activeShift: activeShift

@@ -380,6 +380,11 @@ export default function MouAdminClient({
               Holder agreement countersigned{holderCountersignedAt ? ` on ${new Date(holderCountersignedAt).toLocaleDateString('en-US', { timeZone: 'America/Indiana/Indianapolis' })}` : ' (date unavailable)'}.
             </p>
           )}
+          {filteredHolder && !holderCountersigned && holderCountersignedAt && (
+            <p className="border-b p-4 text-sm text-slate-700">
+              Historical holder countersignature recorded on {new Date(holderCountersignedAt).toLocaleDateString('en-US', { timeZone: 'America/Indiana/Indianapolis' })}. The current revision awaits a verified countersignature.
+            </p>
+          )}
           {signatures.length === 0 ? (
             <div className="p-10 text-center text-slate-400">No signatures recorded yet.</div>
           ) : (

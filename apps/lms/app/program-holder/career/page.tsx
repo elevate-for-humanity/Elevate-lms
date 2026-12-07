@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { BriefcaseBusiness, ClipboardCheck, GraduationCap } from 'lucide-react';
 import JobCard from '@/components/jobs/JobCard';
 import { getActiveJobs } from '@/lib/data/jobs';
-import { partitionJobsForHolder } from '@/lib/program-holder/career-feed';
+import { loadHolderCareerFeed } from '@/lib/program-holder/career-feed';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -14,18 +14,15 @@ export const metadata = {
 
 export default async function ProgramHolderCareerPage() {
   const ctx = await requireProgramHolder();
-  const jobs = await getActiveJobs({ limit: 12, throwOnError: true });
-  // Separate postings related to this holder's own programs from the
-  // general feed, and label both. Every holder used to be shown the
-  // same first-12 postings in the system as if they were selected for
-  // them (Dec 7, 2026 sweep).
-  const { data: holderPrograms } = ctx.programIds.length
+  const { data: holderPrograms, error: programsError } = ctx.programIds.length
     ? await ctx.db
         .from('programs')
         .select('title,name,credential_name,slug')
         .in('id', ctx.programIds)
-    : { data: [] };
-  const { matching, other } = partitionJobsForHolder(jobs, holderPrograms || []);
+    : { data: [], error: null };
+  if (programsError) throw new Error('Assigned programs are temporarily unavailable.');
+  const { matching, other } = await loadHolderCareerFeed(holderPrograms || [], (offset, limit) =>
+    getActiveJobs({ offset, limit, throwOnError: true }));
   return (
     <main className="space-y-6 px-4 py-6 sm:px-6">
       <section className="relative overflow-hidden rounded-3xl bg-slate-950 text-white shadow-xl">
@@ -81,12 +78,11 @@ export default async function ProgramHolderCareerPage() {
       {other.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-black text-slate-900">
-            {matching.length > 0 ? 'All other current opportunities' : 'Current opportunities'}
+            {matching.length > 0 ? 'Other current opportunities' : 'Current opportunities'}
           </h2>
           {matching.length === 0 && (
             <p className="text-sm text-slate-600">
-              None of the current postings mention your programs specifically; the full feed is
-              shown below.
+              Recent opportunities are shown below.
             </p>
           )}
           <div className="grid gap-4 lg:grid-cols-2">
@@ -96,7 +92,7 @@ export default async function ProgramHolderCareerPage() {
           </div>
         </section>
       )}
-      {jobs.length === 0 && (
+      {matching.length === 0 && other.length === 0 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-sm">
           No active opportunities are published right now. Continue career-readiness coaching and
           check this feed again.

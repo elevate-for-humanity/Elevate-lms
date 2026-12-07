@@ -7,16 +7,12 @@ import { getProgramHolderPaymentReadiness } from '@/lib/program-holder/onboardin
 
 export const dynamic = 'force-dynamic';
 const privateHeaders = { 'Cache-Control': 'private, no-store' };
-async function context() {
-  // API callers get JSON, not a redirect: align with the invoice-options
-  // route (allowPendingApproval) so a pending-approval holder's fetch is
-  // answered by the mode check below instead of following a 307 to an
-  // HTML page and failing with a misleading session error.
-  const ctx = await requireProgramHolder({ allowPendingApproval: true });
+async function context(allowPendingApproval = false) {
+  const ctx = await requireProgramHolder({ allowPendingApproval });
   return ctx.mode === 'holder' ? ctx : null;
 }
 export async function GET() {
-  const ctx = await context();
+  const ctx = await context(true);
   if (!ctx) return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403, headers: privateHeaders });
   try {
     // These three lookups are independent; they used to run strictly in

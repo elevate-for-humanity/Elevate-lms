@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireRoles } from '@/lib/admin/guards';
+import { EMPLOYER_PREVIEW_ROLES, readEmployerPreviewActor } from '@/lib/admin/employer-preview-authority';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import {
   createPortalPreviewHandoff,
@@ -25,7 +26,7 @@ async function selectEmployer(request: NextRequest, postedHandoff = '') {
   const handoff = verifyPortalPreviewHandoff(handoffToken);
   const actor = handoff
     ? null
-    : await apiRequireRoles(request, ['admin', 'super_admin'], { adminOverride: true });
+    : await apiRequireRoles(request, EMPLOYER_PREVIEW_ROLES, { adminOverride: false });
   if (actor?.error) return actor.error;
 
   const authenticatedAdminTarget =
@@ -39,12 +40,13 @@ async function selectEmployer(request: NextRequest, postedHandoff = '') {
 
   const db = await requireAdminClient();
   if (handoff) {
-    const { data: handoffActor } = await db
-      .from('profiles')
-      .select('id,role')
-      .eq('id', handoff.actorId)
-      .maybeSingle();
-    if (!handoffActor?.id || !['admin', 'super_admin'].includes(String(handoffActor.role || ''))) {
+    let handoffActor;
+    try {
+      handoffActor = await readEmployerPreviewActor(db, handoff.actorId);
+    } catch {
+      return NextResponse.json({ error: 'Employer preview authority could not be checked.' }, { status: 503 });
+    }
+    if (!handoffActor) {
       return NextResponse.json({ error: 'Invalid Employer handoff' }, { status: 403 });
     }
   }

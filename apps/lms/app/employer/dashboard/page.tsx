@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Briefcase, Users, FileText, Shield, Building2, TrendingUp } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/require-role';
+import { canPreviewEmployer } from '@/lib/admin/employer-preview-authority';
 import { resolveEmployerPortalReader } from '@/lib/employer/portal-reader';
 import { loadEmployerApprenticeshipData } from '@/lib/employer/apprenticeship-dashboard-data';
 import { MARKETING_HOST } from '@/lib/routing/portal-map';
@@ -34,8 +35,8 @@ export default async function EmployerDashboardOrchestrated() {
   if (!profile) redirect('/unauthorized');
 
   const isEmployer = effectiveRoles.includes('employer') || effectiveRoles.includes('sponsor');
-  const isAdmin = effectiveRoles.includes('admin') || effectiveRoles.includes('super_admin');
-  const { reader: queryClient, employer } = await resolveEmployerPortalReader(supabase, user.id, isAdmin);
+  const isAdmin = canPreviewEmployer(effectiveRoles);
+  const { reader: queryClient, employer, previewing } = await resolveEmployerPortalReader(supabase, user.id, isAdmin);
 
   if (isEmployer && !isAdmin && !employer) {
     return (
@@ -58,9 +59,19 @@ export default async function EmployerDashboardOrchestrated() {
   }
 
   const employerId = employer?.id ?? null;
-  const isVerified = Boolean(employer?.approved || profile.verified || isAdmin);
+  let verifiedProfile = profile.verified;
+  if (previewing) {
+    verifiedProfile = false;
+    if (!employer?.approved && employer?.owner_user_id) {
+      const owner = await queryClient.from('profiles').select('verified').eq('id', employer.owner_user_id).maybeSingle();
+      if (owner.error) throw new Error('EMPLOYER_VERIFICATION_UNAVAILABLE');
+      verifiedProfile = owner.data?.verified === true;
+    }
+  }
+  const isVerified = Boolean(employer?.approved || verifiedProfile);
 
-  if (isEmployer && !isAdmin && !isVerified) {
+
+  if ((previewing || (isEmployer && !isAdmin)) && !isVerified) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
@@ -122,7 +133,7 @@ export default async function EmployerDashboardOrchestrated() {
   });
 
   const companyName =
-    employer?.company_name || employer?.business_name || profile.company_name || 'Your Company';
+    employer?.company_name || employer?.business_name || (!previewing && profile.company_name) || 'Your Company';
 
   return (
     <StateAwareDashboard

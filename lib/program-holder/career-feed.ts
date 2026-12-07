@@ -77,3 +77,21 @@ export function partitionJobsForHolder<T extends JobLike>(
   }
   return { matching, other };
 }
+
+export async function loadHolderCareerFeed<T extends JobLike>(
+  programs: ProgramLike[], readPage: (offset: number, limit: number) => Promise<T[]>,
+) {
+  const matching: T[] = [];
+  const other: T[] = [];
+  const displayLimit = 12;
+  const pageSize = programs.length ? 100 : displayLimit;
+  for (let offset = 0; ; offset += pageSize) {
+    const jobs = await readPage(offset, pageSize);
+    const page = partitionJobsForHolder(jobs, programs);
+    matching.push(...page.matching.slice(0, displayLimit - matching.length));
+    other.push(...page.other.slice(0, displayLimit - other.length));
+    if (jobs.length < pageSize || !programs.length ||
+        (matching.length === displayLimit && other.length === displayLimit)) break;
+  }
+  return { matching, other };
+}

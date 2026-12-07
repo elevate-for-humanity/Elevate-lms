@@ -106,7 +106,7 @@ export default async function StandardStudentApplicationPage({
                   : 'This is the conventional form version. It submits through the same canonical application service used by the PARIS-guided interview.'}
               </p>
             </div>
-            {!isHvacApplication && !hostShopName && (
+            {!isHvacApplication && !hostShopName && !fundedPathDeclared && (
               <Link
                 href={`/apply/student/interview?${new URLSearchParams({
                   ...(initialProgram ? { program: initialProgram } : {}),

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { requireRole } from '@/lib/auth/require-role';
+import { canPreviewEmployer } from '@/lib/admin/employer-preview-authority';
 import { resolveEmployerAdminPreview } from '@/lib/admin/employer-preview';
 import { EmployerPortalUnselected } from '@/components/employer/EmployerPortalUnselected';
 
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function EmployerPortalLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = await requireRole(['employer', 'sponsor', 'admin', 'staff']);
-  const isAdmin = ['admin', 'super_admin'].includes(String(profile.role || ''));
+  const { user, profile, effectiveRoles } = await requireRole(['employer', 'sponsor', 'admin', 'staff']);
+  const isAdmin = canPreviewEmployer(effectiveRoles);
 
   const shellUser = {
     id: user.id,

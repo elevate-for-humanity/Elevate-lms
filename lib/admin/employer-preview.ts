@@ -5,7 +5,7 @@ import { EMPLOYER_PREVIEW_SESSION_COOKIE } from './employer-preview-cookie';
 
 export { EMPLOYER_PREVIEW_SESSION_COOKIE } from './employer-preview-cookie';
 
-const ADMIN_ROLES = new Set(['admin', 'super_admin']);
+import { readEmployerPreviewActor } from './employer-preview-authority';
 
 /**
  * Resolve the admin's selected-employer preview for the Employer portal.
@@ -30,28 +30,17 @@ export async function resolveEmployerAdminPreview() {
   if (!handoff) return null;
 
   const db = await requireAdminClient();
-  const [{ data: actor }, { data: employer }] = await Promise.all([
-    db
-      .from('profiles')
-      .select('id,role,email,is_active,suspended')
-      .eq('id', handoff.actorId)
-      .maybeSingle(),
+  const [actor, employer] = await Promise.all([
+    readEmployerPreviewActor(db, handoff.actorId),
     db.from('employers').select('id').eq('id', handoff.targetId).maybeSingle(),
   ]);
-
-  if (
-    !actor?.id ||
-    actor.is_active === false ||
-    actor.suspended === true ||
-    !ADMIN_ROLES.has(String(actor.role || '')) ||
-    !employer?.id
-  )
-    return null;
+  if (employer.error) throw new Error('EMPLOYER_PREVIEW_TARGET_UNAVAILABLE');
+  if (!actor || !employer.data?.id) return null;
 
   return {
     actorId: actor.id as string,
     actorEmail: (actor.email as string | null) || '',
     actorRole: String(actor.role || 'admin'),
-    employerId: employer.id as string,
+    employerId: employer.data.id as string,
   };
 }

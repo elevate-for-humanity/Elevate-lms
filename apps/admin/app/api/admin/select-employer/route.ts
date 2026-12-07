@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireRoles } from '@/lib/admin/guards';
+import { EMPLOYER_PREVIEW_ROLES } from '@/lib/admin/employer-preview-authority';
+import { LMS_HOST } from '@/lib/routing/portal-map';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 
@@ -11,24 +13,25 @@ export const runtime = 'nodejs';
 // preview session cookie. Before this route existed there was no way
 // anywhere to bind an employer to a portal session (Dec 7, 2026 sweep).
 async function createPreview(request: NextRequest, employerId: string) {
-  const actor = await apiRequireRoles(request, ['admin', 'super_admin', 'org_admin'], {
-    adminOverride: true,
+  const actor = await apiRequireRoles(request, EMPLOYER_PREVIEW_ROLES, {
+    adminOverride: false,
   });
   if (actor.error) return actor.error;
   if (!employerId) return NextResponse.json({ error: 'employer_id is required' }, { status: 400 });
 
   const db = await requireAdminClient();
-  const { data: employer } = await db
+  const { data: employer, error } = await db
     .from('employers')
     .select('id')
     .eq('id', employerId)
     .maybeSingle();
+  if (error) return NextResponse.json({ error: 'Employer records could not be checked.' }, { status: 503 });
   if (!employer?.id)
     return NextResponse.json({ error: 'Employer record not found' }, { status: 404 });
 
   const handoff = createPortalPreviewHandoff(actor.id, employer.id);
   return NextResponse.json({
-    preview_url: 'https://app.elevateforhumanity.org/api/admin/select-employer',
+    preview_url: new URL('/api/admin/select-employer', LMS_HOST).href,
     preview_handoff: handoff,
   });
 }

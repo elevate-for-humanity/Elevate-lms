@@ -97,6 +97,24 @@ export async function scanQaAuthInventory(db, onUsers, {
   }
 }
 
+// The Auth SDK drops HTTP status when an error body is not JSON. Give its
+// inventory parser a status-preserving error envelope, including for empty
+// gateway responses. Other SDK operations keep their native responses.
+export function qaAuthInventoryFetch(supabaseUrl, fetchImpl = globalThis.fetch) {
+  const inventory = new URL(supabaseUrl.replace(/\/+$/, '') + '/auth/v1/admin/users');
+  return async (input, init) => {
+    const response = await fetchImpl(input, init);
+    if (response.status < 400 || response.status > 599) return response;
+    const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (method.toUpperCase() !== 'GET' || url.origin !== inventory.origin || url.pathname !== inventory.pathname) {
+      return response;
+    }
+    void response.body?.cancel().catch(() => {});
+    return Response.json({message: 'Auth inventory read failed'}, {status: response.status});
+  };
+}
+
 // Retry only transient reads, before delivering users to the ownership
 // callback. Never retry permanent errors or accept malformed responses.
 // Emit only sanitized numeric status/page/attempt, not provider bodies.

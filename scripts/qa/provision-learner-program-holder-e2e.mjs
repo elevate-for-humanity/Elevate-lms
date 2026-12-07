@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { qaAuthInventoryFetch } from './qa-auth-inventory-pagination.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '../../lib/lms/bookkeeping-workbook-contract.ts';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -32,7 +33,10 @@ if (qaHostname !== 'isdgjcdabhxxozarmxta.supabase.co') {
   }
 }
 
-const db = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+const db = createClient(supabaseUrl, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+  global: { fetch: qaAuthInventoryFetch(supabaseUrl) },
+});
 const runId = String(process.env.QA_PORTAL_E2E_RUN_ID || process.env.GITHUB_RUN_ID || Date.now());
 const marker = `qa-portal-e2e-${runId}`;
 const QA_HVAC_COURSE_ID = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';

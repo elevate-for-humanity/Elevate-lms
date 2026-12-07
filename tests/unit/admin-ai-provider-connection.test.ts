@@ -44,7 +44,7 @@ function noMutation() {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal('fetch', mocks.fetch);
-  mocks.auth.mockResolvedValue({ user: { id: 'admin' } });
+  mocks.auth.mockResolvedValue({ user: { id: 'admin' }, effectiveRoles: ['admin'] });
   mocks.read.mockResolvedValue({ XAI_API_KEY: ' ', GROK_API_TOKEN: credential });
   mocks.fetch.mockResolvedValue(Response.json({ data: [{ id: 'fixture-model' }] }));
   mocks.db.mockResolvedValue({ rpc: mocks.rpc });
@@ -127,6 +127,14 @@ describe('scoped xAI configuration and admin connection check', () => {
     expect(mocks.read).not.toHaveBeenCalled();
     noMutation();
   });
+  it('preserves staff connection tests while limiting provider changes to platform settings managers', async () => {
+    mocks.auth.mockResolvedValue({ user: { id: 'staff' }, effectiveRoles: ['staff'] });
+    expect((await POST(request({ provider: 'xai', action: 'activate' }))).status).toBe(403);
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect((await POST(request({ provider: 'xai', action: 'test' }))).status).toBe(200);
+    noMutation();
+  });
   it('identifies absent credentials without making service requests', async () => {
     mocks.read.mockResolvedValue({});
     const response = await POST(request({ provider: 'xai', action: 'activate' }));
@@ -176,7 +184,8 @@ describe('scoped xAI configuration and admin connection check', () => {
     expect((await r.json()).code).toBe('invalid_provider_response');
     noMutation();
   });
-  it('activates only on a distinct authenticated request after successful catalog verification', async () => {
+  it.each(['admin', 'super_admin'])('allows %s to activate only after successful catalog verification', async (role) => {
+    mocks.auth.mockResolvedValue({ user: { id: 'manager' }, effectiveRoles: [role] });
     const response = await POST(request({ provider: 'xai', action: 'activate' }));
     expect(await response.json()).toMatchObject({
       action: 'activate',

@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   fetch: null as null | ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>),
 }));
-vi.mock('@/lib/admin/guards', () => ({ apiRequireAdmin: async () => ({ id: 'admin' }) }));
+vi.mock('@/lib/admin/guards', () => ({ apiRequireAdmin: async () => ({ id: 'admin', effectiveRoles: ['admin'] }) }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
 vi.mock('@/lib/ai/ai-service', () => ({ resetProviders: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ rpc: async () => ({ error: null }) }) }));

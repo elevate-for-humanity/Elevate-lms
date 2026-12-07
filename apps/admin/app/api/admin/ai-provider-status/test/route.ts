@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
+import { hasAnyRole, PERMISSIONS } from '@/lib/rbac/role-matrix';
+import { forbidden } from '@/lib/api/responses';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { getSelectedRuntimeSecrets, refreshSecrets } from '@/lib/secrets';
@@ -38,6 +40,10 @@ export async function POST(request: NextRequest) {
     return safeError('provider must be xai or anthropic', 400);
   if (action !== 'test' && action !== 'activate')
     return safeError('action must be test or activate', 400);
+
+  if (action === 'activate' &&
+      !hasAnyRole(auth.effectiveRoles, PERMISSIONS.manage_platform_settings, { adminOverride: false }))
+    return forbidden();
 
   const rateLimited = action === 'test'
     ? await applyRateLimit(request, 'strict', undefined, 'ai-provider-connection')

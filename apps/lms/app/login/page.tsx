@@ -7,6 +7,7 @@ import { builderCustomerEntry } from '@/lib/auth/builder-customer-entry';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { isSharedPostLoginDestination, resolveRoleCompatiblePostLoginUrl } from '@/lib/auth/post-login-redirect';
 import { siteUrls } from '@/lib/utils/site-urls';
+import { preserveLegacyWorkbookOrigin } from '@/lib/routing/lms-host';
 import { resolveStudentHomePath } from '@/lib/portal/resolve-student-home';
 import { resolveDashboardUrl } from '@/lib/routing/dashboard-resolver';
 
@@ -214,7 +215,7 @@ export default function LoginPage() {
         destination = resolveDashboardUrl(profile.role, effectiveRoles);
       }
 
-      window.location.assign(destination);
+      window.location.assign(preserveLegacyWorkbookOrigin(destination, window.location.origin, siteUrls.lms));
     } catch (caughtError) {
       const message =
         caughtError instanceof Error ? caughtError.message : 'Invalid email or password.';

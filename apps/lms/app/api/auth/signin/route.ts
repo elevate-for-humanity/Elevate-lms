@@ -14,7 +14,7 @@ import { createAuthResponseClient } from '@/lib/supabase/auth-response';
 import { getServerPublicSupabaseConfig } from '@/lib/supabase/public-config';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { signInSchema } from '@/lib/api/validation-schemas';
-import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { setVerifiedApiAuditActor, withApiAudit } from '@/lib/audit/withApiAudit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
 import { notifyPortalAuthEvent, resolvePortalKind } from '@/lib/auth/portal-auth-notify';
@@ -84,6 +84,7 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     },
   );
   writeCookies(response, request.headers.get('host') ?? request.nextUrl.hostname);
+  setVerifiedApiAuditActor(request, data.user.id);
 
   // Notify the platform owner when a real user signs in to any portal.
   // Delivery is isolated so a mail-provider failure never blocks authentication.

@@ -1,5 +1,5 @@
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
-import { LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
+import { isLmsCoursePath, isLmsWorkbookPath, LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
@@ -80,11 +80,10 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (trimmed.startsWith('https://')) {
     try {
       const parsed = new URL(trimmed);
-      // Marketing forwards absolute workbook returns from both LMS hostnames.
-      // Normalize only the workbook index and detail pages before role routing.
+      // Normalize supported learner content returns from either LMS host.
       if (
         (parsed.origin === siteUrls.lms || parsed.origin === LEGACY_LMS_ORIGIN) &&
-        /^\/workbooks(?:\/[a-z0-9_-]+)?\/?$/.test(parsed.pathname)
+        (isLmsWorkbookPath(parsed.pathname) || isLmsCoursePath(parsed.pathname))
       ) {
         if (parsed.username || parsed.password) return fallback;
         return `${siteUrls.lms}${parsed.pathname}${parsed.search}${parsed.hash}`;

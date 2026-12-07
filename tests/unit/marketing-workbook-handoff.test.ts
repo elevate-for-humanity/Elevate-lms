@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { middleware as marketing } from '@/apps/marketing/middleware';
 import { middleware as lms } from '@/apps/lms/middleware';
 import { LMS_HOST, MARKETING_HOST } from '@/lib/routing/portal-map';
+import { preserveLegacyWorkbookOrigin } from '@/lib/routing/lms-host';
 
 vi.mock('@/lib/supabase/middleware', () => ({
   hasSupabaseAuthCookie: () => false,
@@ -74,17 +75,39 @@ describe('learner content links on the retired LMS host', () => {
   const workbook = '/workbooks/intuit-bookkeeping-guided-practice?view=study&tag=a%2Bb';
   const course = '/lms/courses/intuit-bookkeeping-professional';
 
-  it.each(['GET', 'HEAD'])('moves %s workbook navigation before checking the session', async (method) => {
+  it.each(['GET', 'HEAD'])('preserves legacy %s workbook navigation for browser-only drafts', async (method) => {
     const handoff = await lms(request(oldHost, workbook, method));
     expect(handoff.status).toBe(307);
-    expect(handoff.headers.get('location')).toBe(LMS_HOST + workbook);
-    expect(handoff.headers.get('cache-control')).toContain('no-store');
+    const signIn = new URL(handoff.headers.get('location')!);
+    expect(signIn.origin).toBe(oldHost);
+    expect(signIn.searchParams.get('redirect')).toBe(workbook);
+    const login = await lms(request(oldHost, signIn.pathname + signIn.search));
+    expect(login.headers.get('location')).toBeNull();
   });
 
-  it('moves a bookmarked workbook sign-in while preserving its return path', async () => {
-    const path = '/login?redirect=' + encodeURIComponent(workbook);
+  it('goes back to the draft origin with the saved section anchor after successful sign-in', () => {
+    const destination = LMS_HOST + workbook + '#section-bookkeeping';
+    expect(preserveLegacyWorkbookOrigin(destination, oldHost, LMS_HOST)).toBe(oldHost + workbook + '#section-bookkeeping');
+    expect(preserveLegacyWorkbookOrigin(destination, LMS_HOST, LMS_HOST)).toBe(destination);
+    expect(preserveLegacyWorkbookOrigin(LMS_HOST + course, oldHost, LMS_HOST)).toBe(LMS_HOST + course);
+  });
+
+  it('moves an explicit canonical workbook return before credentials are entered', async () => {
+    const destination = LMS_HOST + workbook + '#section-bookkeeping';
+    const path = '/login?redirect=' + encodeURIComponent(destination);
     const handoff = await lms(request(oldHost, path));
-    expect(handoff.status).toBe(307);
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
+  });
+
+  it.each([oldHost, 'https://foreign.example.org'])('does not hand off a workbook return on %s', async (host) => {
+    const path = '/login?redirect=' + encodeURIComponent(host + workbook);
+    const response = await lms(request(oldHost, path));
+    expect(response.headers.get('location')).toBeNull();
+  });
+
+  it.each([oldHost, LMS_HOST])('moves a supported absolute course return on %s', async (host) => {
+    const path = '/login?next=' + encodeURIComponent(host + course);
+    const handoff = await lms(request(oldHost, path));
     expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
   });
 

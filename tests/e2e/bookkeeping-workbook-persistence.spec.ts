@@ -140,9 +140,22 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     // sign-in screen; direct browser navigation after login would mask a lost chapter.
     await page.goto(legacyLink.href, { waitUntil: 'domcontentloaded' });
     await signIn(page);
-    await expect(page).toHaveURL(target.href, { timeout: 45_000 });
+    await expect(page).toHaveURL(legacyLink.href, { timeout: 45_000 });
     await expect(page.locator('#workbook-section')).toHaveValue(section);
     await expect(notes(page)).toHaveAttribute('id', section + '-notes');
+    await expect(notes(page)).toHaveValue(marker);
+    const draftMarker = 'Unsaved legacy workbook draft ' + runId;
+    await page.evaluate(({ key, answers }) => {
+      sessionStorage.setItem(key, JSON.stringify({ answers, reviewed: false, expectedVersion: 0 }));
+    }, {
+      key: 'workbook-unsaved:' + learner.id + ':' + section,
+      answers: { ...emptyWorkbookAnswers(), notes: draftMarker },
+    });
+    await page.reload();
+    await expect(page).toHaveURL(legacyLink.href);
+    await page.getByText('Copy unsaved answers from this browser', { exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Unsaved workbook recovery copy' })).toHaveValue(new RegExp(draftMarker));
+    expect((await responseRow()).data?.version).toBe(1);
     await expect(notes(page)).toHaveValue(marker);
     await page.goto(courses);
     expect(await checkAssignedCourse(page)).toBe(published);

@@ -166,3 +166,60 @@ test('incidental field names cannot satisfy declared source or test artifacts',(
  assert.equal(goalPartAddressedByWrite(parts[1],{type:'replace',path:'lib/video/process-video-job.ts',text:'const video_url = "unrelated";'}),false);
  assert.equal(goalPartAddressedByWrite(parts[2],{type:'create',path:'tests/worker/unrelated.test.mjs',text:'test("video_url",()=>{});'},parts),false);
 });
+
+test('a declared migration part binds even when it omits the word "new" (planner-target gap R2-G1)', () => {
+  // Before the fix this part classified as a prose source part, named no
+  // file path, and was filtered out of the gate entirely: completion
+  // never accounted for the migration the owner asked for.
+  const goal = 'FIX (bounded):\n' +
+    '1. Migration revising claim_video_jobs: add an inspection candidate class.\n' +
+    '2. Tests: unit coverage for the inspection branch';
+  const parts = extractGoalParts(goal);
+  assert.equal(parts.length, 2);
+  assert.equal(parts[0].kind, 'migration');
+  assert.deepEqual(missingGoalParts(parts, []).map(part => part.number), [1, 2]);
+  const addressed = addressedGoalPartsAfterWrite(parts, [],
+    {type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql',
+     text: 'create or replace function claim_video_jobs() returns void language sql as $$ select 1 $$;'});
+  assert.deepEqual(missingGoalParts(parts, addressed).map(part => part.number), [2]);
+});
+
+test('a migration-mentioning source part that names its file stays a source part', () => {
+  const parts = extractGoalParts('FIX (bounded):\n' +
+    '1. Update the migration runner in lib/db/migrate.ts to log claim failures\n' +
+    '2. Tests: unit coverage for the runner logging');
+  assert.equal(parts[0].kind, 'source');
+  assert.deepEqual(parts[0].paths, ['lib/db/migrate.ts']);
+});
+
+test('a migration part whose subject follows the colon is not addressed by an unrelated migration (planner-target gap R2-G2)', () => {
+  // Before the fix the subject came only from the text before the colon,
+  // so this part had no subject symbol and ANY migration create — even a
+  // wholly unrelated one — counted as addressing it.
+  const goal = 'FIX (bounded):\n' +
+    '1. New migration: revise claim_video_jobs to add an inspection candidate class.\n' +
+    '2. Tests: unit coverage for the inspection branch';
+  const [migration] = extractGoalParts(goal);
+  assert.equal(migration.kind, 'migration');
+  assert.deepEqual(migration.primarySymbols, ['claim_video_jobs']);
+  assert.equal(goalPartAddressedByWrite(migration,
+    {type: 'create', path: 'supabase/migrations/20261206090000_unrelated.sql', text: 'create table zzz (id int);'}), false);
+  assert.equal(goalPartAddressedByWrite(migration,
+    {type: 'create', path: 'supabase/migrations/20261206090000_claim_video_jobs_inspection.sql',
+     text: 'create or replace function claim_video_jobs() returns void language sql as $$ select 1 $$;'}), true);
+});
+
+test('every declared part gates completion, including beyond the twelfth (planner-target gap R2-G3)', () => {
+  // Before the fix extraction silently truncated at 12 parts, so a
+  // thirteenth declared part could remain unaddressed at completion.
+  const items = Array.from({length: 13}, (_, i) =>
+    `${i + 1}. Edit lib/video/file${i + 1}.ts to call handler${i + 1}Fn`).join('\n');
+  const parts = extractGoalParts('FIX (bounded):\n' + items);
+  assert.equal(parts.length, 13);
+  let addressed = new Set();
+  for (let i = 0; i < 12; i += 1) {
+    addressed = addressedGoalPartsAfterWrite(parts, addressed,
+      {type: 'replace', path: `lib/video/file${i + 1}.ts`, text: `handler${i + 1}Fn();`});
+  }
+  assert.deepEqual(missingGoalParts(parts, addressed).map(part => part.number), [13]);
+});

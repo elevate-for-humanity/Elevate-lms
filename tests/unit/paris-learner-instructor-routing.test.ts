@@ -128,6 +128,12 @@ describe('owned PARIS learner instruction through existing routes', () => {
     ]));
     expect(db.find(q=>q.table==='ai_instructors')?.operations).toContainEqual(['eq','active',true]);
     expect(db.find(q=>q.table==='chat_messages')?.operations).toContainEqual(['order','created_at',{ascending:false}]);
+    const inserts = db.filter(q => q.table === 'chat_messages')
+      .flatMap(q => q.operations.filter(([operation]) => operation === 'insert'));
+    expect(inserts).toEqual([
+      ['insert', { session_id: 'existing-session', sender_id: 'learner-id', role: 'user', is_ai_generated: false, content: 'New question' }],
+      ['insert', { session_id: 'existing-session', sender_id: 'instructor', role: 'assistant', is_ai_generated: true, content: 'One learner response' }],
+    ]);
     expect(db.some(q=>q.table==='student_ai_assignments')).toBe(false);
   });
   it.each([['another-program',admitted],['hvac',{...admitted,suspended_at:'today'}],['hvac',{...admitted,revoked_at:'today'}]])(

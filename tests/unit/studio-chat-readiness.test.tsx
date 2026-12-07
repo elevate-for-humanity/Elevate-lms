@@ -132,3 +132,52 @@ it('exposes the real attachment input to the workspace upload control', () => {
   expect(screen.getByLabelText('Upload files')).toHaveAttribute('type', 'file');
   expect(screen.getByRole('button', { name: 'Attach a file', exact: true })).not.toHaveClass('hidden');
 });
+
+it('resumes saved team-review submissions after reload and gives new reviews a fresh identity', async () => {
+  const brief = '/team Review the lesson plan';
+  let savedMessages: { role: string; content: string; teamReviewSubmissionId?: string; teamReviewComplete?: boolean }[] = [];
+  const ids: string[] = [];
+  let completed = false;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path.includes('tasks?')) return Response.json({ tasks: [] });
+    if (init?.method === 'PUT' || init?.method === 'POST') {
+      savedMessages = JSON.parse(String(init.body)).messages;
+      return Response.json({ conversation: { id: 'owned' } });
+    }
+    return Response.json({ conversations: [{ id: 'owned', messages: savedMessages }] });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  vi.mocked(streamPlatformChat).mockImplementation(async (_, options) => {
+    const id = options.teamReviewSubmissionId!;
+    expect(savedMessages.at(-1)).toMatchObject({ role: 'user', content: brief, teamReviewSubmissionId: id });
+    ids.push(id);
+    options.onToken('Review answer');
+    options.onDone({ teamReviewComplete: completed });
+  });
+  const enterBrief = () => fireEvent.change(screen.getByRole('textbox', { name: 'Tell Paris what you need done...' }), { target: { value: brief } });
+  const submit = async (name: string, expectedCount: number) => {
+    await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name }));
+    await waitFor(() => {
+      expect(ids).toHaveLength(expectedCount);
+      expect(savedMessages.at(-1)).toMatchObject({ role: 'assistant', teamReviewComplete: completed });
+    });
+  };
+  const first = render(<UnifiedEllieChat embedded restoreLatest={false} />);
+  enterBrief();
+  await submit('Send request', 1);
+  first.unmount();
+  render(<UnifiedEllieChat embedded selectedConversationId="owned" />);
+  await screen.findByText('Review answer');
+  enterBrief();
+  await submit('Send request', 2);
+  expect(ids[1]).toBe(ids[0]);
+  enterBrief();
+  completed = true;
+  await submit('Start a new review', 3);
+  expect(ids[2]).not.toBe(ids[0]);
+  enterBrief();
+  expect(screen.queryByRole('button', { name: 'Start a new review' })).toBeNull();
+  await submit('Send request', 4);
+  expect(ids[3]).not.toBe(ids[2]);
+});

@@ -4,7 +4,7 @@ import 'server-only';
 
 import { executeAiTask, type AITask } from '@/lib/ai/execute-ai-task';
 import { logger } from '@/lib/logger';
-import { executeRegisteredAITool, type AIToolExecutionContext } from '@/lib/ai/tools/executor';
+import { executeRegisteredAITool, type AIToolExecutionContext, type AIToolExecutionResult } from '@/lib/ai/tools/executor';
 import { getAITool, getAIToolCatalogForPrompt, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution, requestsOperationalWrite } from '@/lib/ai/command-intent';
@@ -31,6 +31,7 @@ export type AICommandExecutionResult = {
   payload?: unknown;
   traceId?: string | null;
   requiredConfirmation?: string;
+  toolRun?: AIToolExecutionResult['toolRun'];
   dispatchDisposition?: 'rejected_before_dispatch';
 };
 
@@ -227,6 +228,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
       status: 'completed',
       message,
       tool: toolResult.tool,
+      ...(toolResult.toolRun ? { toolRun: toolResult.toolRun } : {}),
       risk: toolResult.risk,
       provider,
       payload: toolResult.payload,

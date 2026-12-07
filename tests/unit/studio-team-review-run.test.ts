@@ -26,7 +26,8 @@ const input = {
 
 function memoryDB() {
   const rows: Array<Record<string, any>> = [];
-  function from() {
+  function from(table: string) {
+    expect(table).toBe('studio_owned_team_review_runs');
     let kind = 'read';
     let values: Record<string, any> = {};
     const filters = new Map<string, unknown>();

@@ -107,14 +107,14 @@ async function handle(request: Request, write: boolean) {
     if (history.error) throw new Error('History read unavailable');
 
     // Append this request explicitly so the current question survives long histories and concurrent writes.
-    const saved = await db.from('chat_messages').insert({ session_id: sessionId, role: 'user', content: message });
+    const saved = await db.from('chat_messages').insert({ session_id: sessionId, sender_id: studentId, role: 'user', is_ai_generated: false, content: message });
     if (saved.error) throw new Error('Message write unavailable');
     const reply = await answerLearner({
       teachingContext: instructor.system_prompt ?? '',
       messages: [...learnerConversation([...(history.data ?? [])].reverse()), { role: 'user', content: message }],
       maxTokens: 500, signal: request.signal,
     });
-    const recorded = await db.from('chat_messages').insert({ session_id: sessionId, role: 'assistant', content: reply });
+    const recorded = await db.from('chat_messages').insert({ session_id: sessionId, sender_id: instructor.id, role: 'assistant', is_ai_generated: true, content: reply });
     if (recorded.error) throw new Error('Reply write unavailable');
     await db.from('student_onboarding').update({ ai_instructor_met: true })
       .eq('student_id', studentId).eq('ai_instructor_met', false);

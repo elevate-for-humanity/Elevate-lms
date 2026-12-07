@@ -82,6 +82,8 @@ interface ChatMessage {
   toolCalls?: ToolCall[];
   action?: EllieAction | null;
   capabilitiesUsed?: string[];
+  teamReviewSubmissionId?: string;
+  teamReviewComplete?: boolean;
   actionOutcome?: {
     status: 'executed' | 'rejected' | 'failed';
     message: string;
@@ -687,7 +689,7 @@ export default function UnifiedEllieChat({
   const [restoringConversation, setRestoringConversation] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [input, setInput] = useState('');
-  const pendingTeamReview = useRef<{ conversationId: string; brief: string; id: string } | null>(null);
+
   const [composerToolsOpen, setComposerToolsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [health, setHealth] = useState('checking…');
@@ -1037,7 +1039,14 @@ export default function UnifiedEllieChat({
     }
   }
 
-  async function send() {
+  const previousReview = input.trim()
+    ? [...messages].reverse().find(message => message.role === 'user' && message.content === input.trim() && message.teamReviewSubmissionId)
+    : undefined;
+  const pendingReviewId = previousReview?.teamReviewSubmissionId && !messages.some(message =>
+    message.role === 'assistant' && message.teamReviewComplete && message.teamReviewSubmissionId === previousReview.teamReviewSubmissionId)
+    ? previousReview.teamReviewSubmissionId : undefined;
+
+  async function send(startFresh = false) {
     const text = input.trim();
     if (!text || loading || restoringConversation || restoreError) return;
 
@@ -1049,16 +1058,20 @@ export default function UnifiedEllieChat({
     const teamReview = isOwnedTeamReviewRequest(text);
     const route = teamReview || attachment ? 'platform' : routeEllieMessage(text);
     const agent = selectStudioAgent(text);
-    const userMsg: ChatMessage = { role: 'user', content: text, route, agent };
+    const submissionId = teamReview ? ((!startFresh && pendingReviewId) || crypto.randomUUID()) : undefined;
+    const userMsg: ChatMessage = {
+      role: 'user', content: text, route, agent, ...(submissionId && { teamReviewSubmissionId: submissionId }),
+    };
     setMessages((prev) => [...prev, userMsg]);
     const assistantIdx = messages.length + 1;
     let spokenText = '';
 
     try {
       const canonicalConversationId = await ensureConversation([...messages, userMsg]);
-      if (teamReview && (pendingTeamReview.current?.conversationId !== canonicalConversationId || pendingTeamReview.current?.brief !== text)) {
-        pendingTeamReview.current = { conversationId: canonicalConversationId, brief: text, id: crypto.randomUUID() };
-      }
+      // New conversations already include this user turn in their initial insert.
+      // Save the submission ID before dispatch so a reload can resume the same server run.
+      if (submissionId && conversationId) await persistConversation(canonicalConversationId, [...messages, userMsg]);
+      let teamReviewComplete = false;
       {
         setMessages((prev) => [
           ...prev,
@@ -1105,7 +1118,7 @@ export default function UnifiedEllieChat({
             {
               agent: 'ADMIN_AI',
               conversationId: canonicalConversationId,
-              teamReviewSubmissionId: teamReview ? pendingTeamReview.current?.id : undefined,
+              teamReviewSubmissionId: submissionId,
               fileContext: teamReview ? undefined : fileContext,
               documentsContext: teamReview ? undefined : attachment?.context,
               provider: OWNED_STUDIO_PROVIDER,
@@ -1125,7 +1138,7 @@ export default function UnifiedEllieChat({
                 });
               },
               onDone: (meta) => {
-                if (meta.teamReviewComplete) pendingTeamReview.current = null;
+                teamReviewComplete = meta.teamReviewComplete === true;
                 for(const call of meta.toolCalls??[]){
                   if(!['build_course','edit_course'].includes(call.tool))continue;
                   const id=courseResultId(call.result);if(id)courseResultCallback.current?.(id,courseResultLessonId(call.result)??undefined);
@@ -1139,6 +1152,7 @@ export default function UnifiedEllieChat({
                       provider: meta.provider ?? row.provider,
                       toolCalls: meta.toolCalls,
                       capabilitiesUsed: meta.capabilitiesUsed,
+                      ...(submissionId && { teamReviewSubmissionId: submissionId, teamReviewComplete }),
                     };
                   }
                   return next;
@@ -1155,6 +1169,7 @@ export default function UnifiedEllieChat({
             role: 'assistant',
             content: spokenText,
             provider: 'admin-ai',
+            ...(submissionId && { teamReviewSubmissionId: submissionId, teamReviewComplete }),
             route,
             agent,
           },
@@ -1586,6 +1601,12 @@ export default function UnifiedEllieChat({
               )}
               <span>{voiceOutputEnabled ? 'Voice on' : 'Voice off'}</span>
             </button>
+            {pendingReviewId && (
+              <button type="button" disabled={loading || restoringConversation || Boolean(restoreError)}
+                className="rounded-xl border border-gray-300 px-3 text-sm" onClick={() => void send(true)}>
+                Start a new review
+              </button>
+            )}
             <button
               type="button"
               aria-label="Send request"
@@ -1598,7 +1619,7 @@ export default function UnifiedEllieChat({
               ) : (
                 <Send className="h-5 w-5" aria-hidden="true" />
               )}
-              <span>Send</span>
+              <span>{pendingReviewId ? 'Resume review' : 'Send'}</span>
             </button>
           </div>
           {speechError ? (

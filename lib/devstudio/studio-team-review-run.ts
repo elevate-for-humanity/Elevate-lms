@@ -61,7 +61,7 @@ export async function getOrRunStudioTeamReview(
     context,
   };
   const claimed = await db
-    .from('studio_runs')
+    .from('studio_owned_team_review_runs')
     .insert({
       ...runValues,
       user_id: actorId,
@@ -78,7 +78,7 @@ export async function getOrRunStudioTeamReview(
   if (claimed.error) {
     if (claimed.error.code !== '23505') throw new Error('Team review reservation unavailable');
     const byOwner = db
-      .from('studio_runs')
+      .from('studio_owned_team_review_runs')
       .select(projection)
       .eq('user_id', actorId)
       .eq('idempotency_key', key);
@@ -100,7 +100,7 @@ export async function getOrRunStudioTeamReview(
       throw new Error('This team review needs an operator to inspect its original run.');
     }
     const recover = db
-      .from('studio_runs')
+      .from('studio_owned_team_review_runs')
       .update({ ...runValues, context: { ...context, attempt: 2 } })
       .eq('user_id', actorId)
       .eq('id', saved.id)
@@ -122,7 +122,7 @@ export async function getOrRunStudioTeamReview(
   const runId = row.id;
   const persist = (values: Record<string, unknown>) => {
     const owned = db
-      .from('studio_runs')
+      .from('studio_owned_team_review_runs')
       .update(values)
       .eq('id', runId)
       .eq('user_id', actorId)

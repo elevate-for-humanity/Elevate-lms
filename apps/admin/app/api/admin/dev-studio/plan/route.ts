@@ -130,7 +130,8 @@ function taskEvidence(task: Record<string, any> | null): unknown {
 function completedCapability(task: Record<string, any> | null) {
   const receipt = task?.result_json;
   if (!task?.tool_name || receipt?.tool !== task.tool_name || receipt.status !== 'completed' || receipt.executed !== true) return undefined;
-  return parisCapabilityRole(receipt.capability_role);
+  if (typeof receipt.tool_run?.id !== 'string' || !receipt.tool_run.id) return undefined;
+  return parisCapabilityRole(receipt.tool_run.agent);
 }
 
 function evaluatePlanTask(task: Record<string, any>, step: PlanStep) {

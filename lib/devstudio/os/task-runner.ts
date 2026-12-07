@@ -701,9 +701,9 @@ export async function runTaskExecution(
           message: result.message,
           tool: result.tool ?? null,
           provider: result.provider ?? null,
-          ...(result.status === 'completed' && result.executed && result.tool &&
-            registeredCapability(agentRecord?.slug) === runtimeAgent
-            ? { capability_role: runtimeAgent, operator_slug: agentRecord?.slug } : {}),
+          assigned_role: runtimeAgent,
+          operator_slug: agentRecord?.slug ?? null,
+          ...(result.toolRun ? { tool_run: result.toolRun } : {}),
           trace_id: result.traceId ?? null,
         },
         tool_output: result.payload ?? null,

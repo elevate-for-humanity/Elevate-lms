@@ -77,3 +77,10 @@ test('a successful action retains its real payload and completed receipt',async(
   assert.equal(result.payload.id,'saved-record');
   assert.ok(f.rows.at(-1).completed_at);
 });
+
+test('reports the persisted tool audit row and the identity that executed it', async () => {
+  const f = fixture({ success: true });
+  const result = await f.run();
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(result.toolRun, { id: 'receipt', agent: f.rows.at(-1).agent_id });
+});

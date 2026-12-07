@@ -1,15 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
 // Exercise the approval pipeline with database/auth boundaries replaced, not a
 // duplicate implementation of its admission or eligibility decisions.
+
+// Build the SSN helpers from their real source (lib/security/ssn.ts) with the
+// same extract-and-eval transforms used for every module in this harness: the
+// identity assembler below imports them, so they must be the production
+// implementations, not stand-ins. ssn.ts's own imports are crypto and logger;
+// its remaining names (getSSNSalt, hashSSN, getSSNLast4, maskSSN) are
+// module-internal and come along with the module source.
+const ssnSource = readFileSync(new URL('../lib/security/ssn.ts', import.meta.url), 'utf8');
+const ssnExecutable = stripTypeScriptTypes(ssnSource.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
+const { isValidSSN, prepareSSNForStorage } = new Function('crypto', 'logger',
+  `${ssnExecutable}\nreturn { isValidSSN, prepareSSNForStorage };`)(
+  crypto,
+  { info() {}, warn() {}, error() {} },
+);
+
+// Build assembleApplicationIdentity from its real source
+// (lib/identity/application-identity.ts) the same way. Its imports are logger
+// plus the SSN helpers above; its other names (evaluateIdentityPacket,
+// linkStagedIdentityDocuments, documentPart, IDENTITY_PARTS,
+// APPLICATION_AUTO_VERIFICATION_PROVIDER) are module-internal and come along
+// with the module source. approveApplication has called this since PR #3191,
+// so the harness must supply it in the eval scope like every other import.
+const identitySource = readFileSync(new URL('../lib/identity/application-identity.ts', import.meta.url), 'utf8');
+const identityExecutable = stripTypeScriptTypes(identitySource.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
+const assembleApplicationIdentity = new Function('logger', 'isValidSSN', 'prepareSSNForStorage',
+  `${identityExecutable}\nreturn assembleApplicationIdentity;`)(
+  { info() {}, warn() {}, error() {} }, isValidSSN, prepareSSNForStorage,
+);
+
 const source = readFileSync(new URL('../lib/enrollment/approve.ts', import.meta.url), 'utf8');
 const executable = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
 const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeForEnrollment',
   'ensureDigitalBinder', 'randomBytes', 'PLATFORM_DEFAULTS', 'resolveServerSupabaseRawEnv',
-  'generateEnrollmentPasswordSetupLink',
+  'generateEnrollmentPasswordSetupLink', 'assembleApplicationIdentity',
   `${executable}\nreturn approveApplication;`)(
   { info() {}, warn() {}, error() {} }, async () => {}, async () => {},
   async () => ({ binderId: 'binder' }),
@@ -17,6 +47,7 @@ const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeF
   { siteUrl: 'https://example.test' },
   () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
   async () => 'https://app.elevateforhumanity.org/reset-password',
+  assembleApplicationIdentity,
 );
 
 for (const eligibility of ['incomplete', 'conditional_review', 'eligible', 'ineligible', null]) {

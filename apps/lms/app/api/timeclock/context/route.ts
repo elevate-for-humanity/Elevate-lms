@@ -226,7 +226,7 @@ async function _GET(request: NextRequest) {
       : !allowedSites.length
         ? 'Host Shop geofence coordinates must be verified before clock-in is enabled.'
         : !identity.eligible
-          ? 'Complete secure ID and selfie verification before clock-in is enabled.'
+          ? 'Complete secure ID verification before clock-in is enabled.'
         : completedToday
           ? 'Today’s shift is already complete.'
         : !enrollment

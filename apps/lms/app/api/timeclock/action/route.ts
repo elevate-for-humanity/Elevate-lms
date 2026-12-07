@@ -334,9 +334,9 @@ async function _POST(request: NextRequest) {
           verification_basis: identity.basis,
           timestamp: new Date().toISOString(),
         });
-        await notifyAdminsOfClockAttempt(db, { userId: user.id, apprenticeId: apprentice.id, siteId: site_id, successful: false, reason: 'Secure ID and selfie verification is incomplete.', code: 'IDENTITY_VERIFICATION_REQUIRED', attemptedAt: new Date().toISOString() });
+        await notifyAdminsOfClockAttempt(db, { userId: user.id, apprenticeId: apprentice.id, siteId: site_id, successful: false, reason: 'Secure ID verification is incomplete.', code: 'IDENTITY_VERIFICATION_REQUIRED', attemptedAt: new Date().toISOString() });
         return NextResponse.json(
-          { error: 'Complete secure ID and selfie verification before clock-in.', code: 'IDENTITY_VERIFICATION_REQUIRED' },
+          { error: 'Complete secure ID verification before clock-in.', code: 'IDENTITY_VERIFICATION_REQUIRED' },
           { status: 403 },
         );
       }

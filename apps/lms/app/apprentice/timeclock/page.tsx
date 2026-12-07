@@ -662,7 +662,7 @@ export default function TimeclockPage() {
                   <p className="text-sm text-yellow-800">
                     {context.configurationMessage || 'Clock-in is not available for this account.'}
                   </p>
-                  {context.configurationMessage?.includes('ID and selfie') && (
+                  {context.configurationMessage?.includes('secure ID verification') && (
                     <Link
                       href="/verify-identity"
                       className="mt-2 inline-flex text-sm font-bold text-brand-blue-700 hover:underline"

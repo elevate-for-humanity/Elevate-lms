@@ -4,18 +4,21 @@ import {readFileSync} from 'node:fs';
 import {load} from 'js-yaml';
 import {normalizeHomepageText, assertHomepageHostShopContract, assertBookkeepingSpotlightContract, assertBookkeepingNavigationContract} from './homepage-content.mjs';
 
-test('reinstated bookkeeping spotlight serves the published program page with enrollment open', () => {
- const html = '<main><h1>Financial Literacy/Bookkeeping</h1><p>Bookkeeping and QuickBooks training with preparation for the Intuit Certified Bookkeeping Professional credential.</p><a href="/apply/student?program=bookkeeping">Apply for this program</a><a href="https://app.elevateforhumanity.org/learner/dashboard">Open student dashboard</a></main>';
+test('Bookkeeping renders its public outline and video with enrollment closed', () => {
+ const html = '<main><h1>Financial Literacy/Bookkeeping</h1><h2>Program outline</h2><iframe src="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l"></iframe><p>New enrollment for this offering is currently closed.</p><a href="https://app.elevateforhumanity.org/learner/dashboard">Open student dashboard</a></main>';
  assert.doesNotThrow(() => assertBookkeepingSpotlightContract(html));
  assert.throws(() => assertBookkeepingSpotlightContract(html.replace('Financial Literacy/Bookkeeping', 'Bookkeeping')));
- assert.throws(() => assertBookkeepingSpotlightContract(html.replace('Bookkeeping and QuickBooks training', 'New enrollment for this offering is currently closed. Bookkeeping and QuickBooks training')));
- assert.throws(() => assertBookkeepingSpotlightContract(html.replace('<a href="/apply/student?program=bookkeeping">Apply for this program</a>', '')));
+ assert.throws(() => assertBookkeepingSpotlightContract(html.replace('<main>', '<section>').replace('</main>', '</section>')));
+ assert.throws(() => assertBookkeepingSpotlightContract(html.replace('New enrollment for this offering is currently closed', 'Apply today')));
+ assert.throws(() => assertBookkeepingSpotlightContract(html.replace('</main>', '<a href="/apply/student?program=bookkeeping">Apply</a></main>')));
  assert.doesNotThrow(() => assertBookkeepingSpotlightContract('<nav><a href="/apply">Apply</a></nav>' + html));
  const {jobs} = load(readFileSync(new URL('../../.github/workflows/deploy-google-marketing-trigger.yml', import.meta.url), 'utf8'));
  const acceptance = jobs.deploy.steps.find(row => row.name === 'Verify public website serves exact commit and requested homepage').run;
  assert.ok(acceptance.includes('assertBookkeepingSpotlightContract(await spotlight.text())'));
  assert.ok(acceptance.includes("'/programs/bookkeeping/apply'"));
  assert.ok(acceptance.includes("'/enroll/bookkeeping'"));
+ assert.ok(acceptance.includes("'/api/enroll/program/bookkeeping'"));
+ assert.ok(acceptance.includes('response.status!==410'));
  assert.ok(acceptance.includes('assertBookkeepingNavigationContract(html)'));
  assert.throws(() => assertBookkeepingSpotlightContract(html + '<section><a href="/programs/financial-literacy">Financial Literacy pathway</a></section>'));
  assert.throws(() => assertBookkeepingSpotlightContract(html + '<section><a href="/apply/student?program=financial-literacy">Apply for this program</a></section>'));
@@ -24,6 +27,7 @@ test('reinstated bookkeeping spotlight serves the published program page with en
 test('approved informational navigation must actually render', () => {
  const link = '<nav><a href="/programs/bookkeeping">Bookkeeping &amp; Financial Literacy</a></nav>';
  assert.doesNotThrow(() => assertBookkeepingNavigationContract(link));
+ assert.doesNotThrow(() => assertBookkeepingNavigationContract(link.replace('Bookkeeping &amp; Financial Literacy', 'Financial Literacy/Bookkeeping')));
  assert.throws(() => assertBookkeepingNavigationContract('<script>' + JSON.stringify(link) + '</script>'));
  assert.throws(() => assertBookkeepingNavigationContract(link.replace('/programs/bookkeeping', '/programs/bookkeeping/apply')));
 });

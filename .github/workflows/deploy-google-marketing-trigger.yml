@@ -426,9 +426,9 @@ jobs:
                 const spotlight=await fetch(root+'/programs/bookkeeping',{cache:'no-store',signal:AbortSignal.timeout(20000)});
                 if(spotlight.status!==200) throw new Error('Approved bookkeeping spotlight failed: HTTP '+spotlight.status);
                 assertBookkeepingSpotlightContract(await spotlight.text());
-                for(const path of ['/programs/bookkeeping/apply','/programs/financial-literacy','/apply/student?program=bookkeeping','/enroll/bookkeeping']) {
-                  const response=await fetch(root+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});
-                  if(path==='/programs/financial-literacy'){if(response.status!==410) throw new Error('Withdrawn program entry remains: '+path+' HTTP '+response.status);}else if(response.status===410) throw new Error('Reinstated bookkeeping entry is still withdrawn: '+path+' HTTP '+response.status);
+                for(const path of ['/programs/bookkeeping/apply','/programs/financial-literacy','/apply/student?program=bookkeeping','/enroll/bookkeeping','/api/enroll/program/bookkeeping']) {
+                  const response=await fetch(root+path,{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(20000)});
+                  if(response.status!==410) throw new Error('Withdrawn program entry remains: '+path+' HTTP '+response.status);
                 }
                 const paths=['/programs/esthetician-apprenticeship','/programs/barber-apprenticeship','/barber-beauty-network','/jobs','/partners/host-shops'];
                 const results=await Promise.all(paths.map(async path => {

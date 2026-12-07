@@ -4,6 +4,7 @@ import {
   routeEllieMessage,
   shouldOrchestrateMessage,
   selectStudioAgent,
+  selectStudioAgentForRoute,
   type StudioSpecialist,
   type EllieMessageRoute,
 } from '@/lib/devstudio/ellie-message-router';
@@ -30,6 +31,7 @@ export {
   routeEllieMessage,
   shouldOrchestrateMessage,
   selectStudioAgent,
+  selectStudioAgentForRoute,
   ELLIE_ROUTE_LABEL,
   type EllieMessageRoute,
   type StudioSpecialist,

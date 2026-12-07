@@ -43,6 +43,7 @@ import {
   fetchAiHealth,
   routeEllieMessage,
   selectStudioAgent,
+  sendOpsMessage,
   shouldOrchestrateMessage,
   streamOrchestratedPlan,
   streamPlatformChat,
@@ -1080,7 +1081,31 @@ export default function UnifiedEllieChat({
           });
         };
 
-        if (shouldOrchestrateMessage(command)) {
+        if (route === 'ops') {
+          // Operations messages are answered by Ellie herself — her governed
+          // executor at /api/admin/ai-assistant (live ops data + actions
+          // staged in ellie_pending_actions for approval). Routing them to
+          // the Paris platform runtime was the label/engine misroute fixed
+          // in Item 2 (Dec 7, 2026): a surface that names Ellie must run Ellie.
+          const ellieResult = await sendOpsMessage(text, [
+            ...messages.map(({ role, content }) => ({ role, content })),
+          ]);
+          spokenText = ellieResult.reply;
+          setMessages((prev) => {
+            const next = [...prev];
+            const row = next[assistantIdx];
+            if (row?.role === 'assistant') {
+              next[assistantIdx] = {
+                ...row,
+                provider: 'ellie',
+                agent: 'ELLIE',
+                content: ellieResult.reply,
+                action: (ellieResult.action as EllieAction | null) ?? null,
+              };
+            }
+            return next;
+          });
+        } else if (shouldOrchestrateMessage(command)) {
           onCommandStart?.(command);
           // Outcome requests use the durable Codex-style runtime: persisted
           // plan → registered tools → evaluator → retry/approval checkpoint.

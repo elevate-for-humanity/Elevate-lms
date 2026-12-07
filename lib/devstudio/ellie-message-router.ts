@@ -66,14 +66,23 @@ export function shouldOrchestrateMessage(message: string): boolean {
   return VERIFIED_OPERATION_RE.test(message) && EXECUTABLE_TARGET_RE.test(message);
 }
 
+/** The agent that actually answers a message on a given route.
+ *
+ * Label truthfulness (Item 2, Dec 7, 2026): 'ops' messages are answered by
+ * Ellie's governed executor (/api/admin/ai-assistant) — the surface must
+ * stamp them ELLIE, never PARIS. Platform/command messages are answered by
+ * the Paris platform runtime and are stamped PARIS. */
+export function selectStudioAgentForRoute(route: EllieMessageRoute): StudioSpecialist {
+  return route === 'ops' ? 'ELLIE' : 'PARIS';
+}
+
 /** All requests enter one orchestrator. The coordinator assigns the lead
  * specialist from intent while the durable plan may hand work to every agent.
- * Users never need to choose a persona or move between separate products. */
-export function selectStudioAgent(_message: string): StudioSpecialist {
-  // PARIS is the single user-facing coordinator. Specialist capabilities are
-  // assigned inside the durable plan instead of making the conversation jump
-  // personas as the user moves between course, compliance, and website work.
-  return 'PARIS';
+ * Users never need to choose a persona or move between separate products.
+ * The returned name is the agent that will actually answer this message:
+ * Ellie for operations messages (her governed executor), Paris otherwise. */
+export function selectStudioAgent(message: string): StudioSpecialist {
+  return selectStudioAgentForRoute(routeEllieMessage(message));
 }
 
 export const ELLIE_ROUTE_LABEL: Record<EllieMessageRoute, string> = {

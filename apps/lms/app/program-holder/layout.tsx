@@ -64,6 +64,10 @@ export default async function ProgramHolderPortalLayout({
   // program_holder_acknowledgements. Once that acknowledgement is recorded,
   // the banner stops presenting completed onboarding as outstanding on every
   // page. On lookup failure, keep showing it rather than hiding real work.
+  // Compliance reads the full acknowledgement list and treats any matching
+  // row as recorded, so this lookup must tolerate duplicate rows the same
+  // way: order + limit(1) keeps maybeSingle from erroring (and hiding the
+  // recorded state) when more than one row exists for the holder.
   let parisOnboardingOutstanding = true;
   if (context.holderId) {
     try {
@@ -72,6 +76,8 @@ export default async function ProgramHolderPortalLayout({
         .select('id')
         .eq('user_id', context.profile.id)
         .eq('document_type', onboardingMedia.version)
+        .order('acknowledged_at', { ascending: false })
+        .limit(1)
         .maybeSingle();
       parisOnboardingOutstanding = !parisAck;
     } catch {

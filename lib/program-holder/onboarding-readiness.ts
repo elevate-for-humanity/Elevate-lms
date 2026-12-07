@@ -136,7 +136,9 @@ export async function getProgramHolderPaymentReadiness(
   const packet = isAchieve ? achieveCnaAgreements(holder.features) : null;
   const ndaSigned = isAchieve
     ? hasCurrentAchieveSignature(holder.features, 'nda', packet?.digest)
-    : acknowledgedTypes.has('nda');
+    : ['nda', 'non_disclosure', 'confidentiality'].some((type) =>
+        acknowledgedTypes.has(type),
+      );
   const mouSigned =
     holder.mou_signed === true &&
     (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest)) &&

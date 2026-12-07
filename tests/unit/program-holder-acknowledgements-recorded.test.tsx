@@ -20,6 +20,12 @@ it('treats a recorded confidentiality acknowledgement under any accepted type as
   expect(screen.getByText(/All required acknowledgements are on file/)).toBeTruthy();
 });
 
+it('treats a non_disclosure acknowledgement row as the recorded confidentiality acknowledgement', () => {
+  render(<ProgramHolderAcknowledgements recordedTypes={['rights', 'non_disclosure', 'non_compete']} />);
+  expect(screen.getByText(/All required acknowledgements are on file/)).toBeTruthy();
+  expect(screen.getByText(/Confidentiality and student privacy — Recorded/)).toBeTruthy();
+});
+
 it('keeps only the unrecorded acknowledgements actionable', () => {
   const { container } = render(
     <ProgramHolderAcknowledgements recordedTypes={['rights', 'nda']} />,

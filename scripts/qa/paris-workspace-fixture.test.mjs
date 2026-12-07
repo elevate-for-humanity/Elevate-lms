@@ -1,0 +1,118 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanupParisFixture, fixtureScope } from './paris-workspace-fixture.mjs';
+
+const env = {
+  GITHUB_RUN_ID: '123',
+  GITHUB_RUN_ATTEMPT: '2',
+  E2E_LEARNER_EMAIL: 'learner@qa.invalid',
+  NEXT_PUBLIC_SUPABASE_URL: 'https://cuxzzpsyufcewtmicszk.supabase.co',
+};
+const state = {
+  runId: '123',
+  attempt: '2',
+  actor: '318e325f-2b3f-43ce-8119-077fb353023f',
+  nonce: '6b5451fb-9823-4332-8e9d-74fe59688d31',
+  exchangeId: '105ecb52-5c2a-426e-867e-b80eba636c43',
+  documentId: '69eb4270-6327-46dd-9ffb-162c4c9a0276',
+};
+function fixture() {
+  const scope = fixtureScope(state, env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT);
+  const account = {
+    id: state.actor,
+    email: env.E2E_LEARNER_EMAIL,
+    app_metadata: { qa_e2e: true, role: 'learner', qa_run_id: '321' },
+  };
+  const objects = new Map(
+    [1, 2].map((version) => [
+      scope.folder + '/00000000' + version + '.json',
+      { id: state.documentId, title: scope.marker, version },
+    ]),
+  );
+  const rows = scope.ids.map((id, i) => ({
+    id,
+    role: i ? 'assistant' : 'user',
+    content: i ? 'example reply' : scope.question,
+  }));
+  const db = {
+    auth: {
+      admin: {
+        getUserById: async (id) => {
+          assert.equal(id, state.actor);
+          return { data: { user: account } };
+        },
+      },
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'documents');
+        return {
+          list: async (folder) => {
+            assert.equal(folder, scope.folder);
+            return { data: [...objects.keys()].map((path) => ({ name: path.split('/').pop() })) };
+          },
+          download: async (path) => ({ data: new Blob([JSON.stringify(objects.get(path))]) }),
+          remove: async (paths) => {
+            for (const path of paths) assert.ok(objects.delete(path));
+            return { error: null };
+          },
+        };
+      },
+    },
+    from(table) {
+      assert.equal(table, 'ai_conversation_memory');
+      const query = (remove) => ({
+        eq(key, actor) {
+          assert.equal(key, 'user_id');
+          assert.equal(actor, state.actor);
+          return {
+            eq(key, session) {
+              assert.equal(key, 'session_id');
+              assert.equal(session, scope.session);
+              return {
+                in: async (key, ids) => {
+                  assert.equal(key, 'id');
+                  assert.deepEqual(ids, scope.ids);
+                  if (remove) rows.length = 0;
+                  return { data: rows.slice() };
+                },
+              };
+            },
+          };
+        },
+      });
+      return { select: () => query(false), delete: () => query(true) };
+    },
+  };
+  return { db, account, objects, rows, scope };
+}
+test('deletes only the attested QA exchange and two marked versions; replay is harmless', async () => {
+  const { db, rows, objects } = fixture();
+  await cleanupParisFixture(db, state, env);
+  assert.equal(rows.length, 0);
+  assert.equal(objects.size, 0);
+  await cleanupParisFixture(db, state, env);
+});
+test('rejects unbound run, untrusted actor, extra versions, or mismatched document marker', async () => {
+  for (const fault of ['run', 'actor', 'extra', 'title']) {
+    const { db, account, rows, objects, scope } = fixture();
+    if (fault === 'actor') account.app_metadata.qa_e2e = false;
+    if (fault === 'extra') objects.set(scope.folder + '/000000003.json', {});
+    if (fault === 'title') objects.values().next().value.title = 'A real draft';
+    await assert.rejects(
+      cleanupParisFixture(db, { ...state, attempt: fault === 'run' ? '3' : state.attempt }, env),
+      /PARIS_QA_/,
+    );
+    assert.equal(rows.length, 2);
+    assert.ok(objects.size >= 2);
+  }
+});
+test('refuses an exchange whose question does not contain this exact fixture marker', async () => {
+  const { db, rows } = fixture();
+  rows[0].content = 'An unrelated conversation';
+  await assert.rejects(
+    cleanupParisFixture(db, { ...state, documentId: undefined }, env),
+    /EXCHANGE_MARKER_MISMATCH/,
+  );
+  assert.equal(rows.length, 2);
+});

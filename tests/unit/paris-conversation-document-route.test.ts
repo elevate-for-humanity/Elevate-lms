@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { logger } from '@/lib/logger';
 import { NextRequest } from 'next/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { GET, POST } from '@/apps/lms/app/api/ai-chat/documents/route';
@@ -101,8 +102,13 @@ it('binds the creation to the server actor/workspace and omits object paths from
   expect(JSON.stringify(result)).not.toMatch(/storagePath|paris-chat-documents|forged/);
 });
 it('fails closed during storage outages instead of returning an empty document inventory', async () => {
-  m.list.mockResolvedValueOnce({ error: { message: 'database or storage detail' } });
+  const logged = vi.spyOn(logger, 'error').mockImplementation(() => {});
+  m.list.mockResolvedValueOnce({ error: { statusCode: '503', message: 'database or storage detail' } });
   const res = await GET(get());
   expect(res.status).toBe(503);
   expect(await res.text()).not.toContain('database or storage detail');
+  expect(logged).toHaveBeenCalledWith('PARIS document request unavailable', expect.any(Error),
+    { operation: 'list_documents', upstreamStatus: 503, method: 'GET' });
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('database or storage detail');
+  logged.mockRestore();
 });

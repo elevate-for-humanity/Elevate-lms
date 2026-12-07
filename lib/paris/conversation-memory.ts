@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { parisExchangeKey as exchangeKey, parisExchangeRowId as exchangeRowId } from './conversation-storage-keys.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 
@@ -147,15 +148,6 @@ export async function loadParisConversationHistory(
 
 // The database assigns one transaction timestamp to the entire batch. Adjacent
 // UUIDs keep its two turns in order even when transactions share a timestamp.
-function exchangeKey(userId: string, sessionId: string, exchangeId: string) {
-  return createHash('sha256').update(JSON.stringify([userId, sessionId, exchangeId])).digest('hex');
-}
-
-function exchangeRowId(key: string, index: number) {
-  return key.slice(0, 8) + '-' + key.slice(8, 12) + '-8' + key.slice(13, 16) +
-    '-a' + key.slice(17, 20) + '-' + key.slice(20, 28) + index.toString(16).padStart(4, '0');
-}
-
 export async function appendParisConversationTurns(
   db: SupabaseClient,
   userId: string,

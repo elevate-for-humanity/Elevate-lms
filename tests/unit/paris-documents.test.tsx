@@ -4,7 +4,7 @@ import { ParisDocuments } from '@/components/paris/ParisDocuments';
 
 const props = { conversationId: 'conversation-a', surface: 'portal' as const, subjectId: 'verified-subject', page: '/host-shop' };
 const doc = { id: 'doc-a', title: 'Interview plan', content: 'First version', version: 1, updatedAt: '2026-12-07T09:00:00Z' };
-const entry = (name: string) => screen.getByRole('button', { name, exact: true });
+const entry = (name: string) => screen.getByRole('button', { name });
 const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 function mockRequests() {
   const fetcher = vi.fn<typeof fetch>();

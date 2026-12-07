@@ -1,6 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { randomUUID } from "node:crypto";
+import { recordParisFixture, fixtureScope } from "../../scripts/qa/paris-workspace-fixture.mjs";
 import {
   lms,
   marketing,
@@ -86,11 +87,21 @@ async function main() {
     await expect(
       panel.getByRole("button", { name: "Documents", exact: true }),
     ).toBeVisible();
-    const marker = "PARIS acceptance " + runId + " " + randomUUID();
-    const question =
-      "Give one short tip for organizing personal notes. Reference " +
-      marker +
-      ".";
+    const fixture = { runId, attempt: process.env.GITHUB_RUN_ATTEMPT, actor, nonce: randomUUID() };
+    const { marker, question } = fixtureScope(fixture, runId, fixture.attempt);
+    recordParisFixture(fixture);
+    await page.route(docEndpoint, async route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      const body = route.request().postDataJSON();
+      if (body.title !== marker || body.conversationId !== 'personal-workspace-v1' ||
+          (fixture.documentId && fixture.documentId !== body.documentId) ||
+          ![0,1].includes(body.expectedVersion)) return route.abort();
+      fixture.documentId = body.documentId;
+      fixture.inFlightAt = Date.now();
+      fixtureScope(fixture, runId, fixture.attempt);
+      recordParisFixture(fixture);
+      return route.continue();
+    });
     let emitted = 0,
       verifiedReply = "",
       exchangeId = "",
@@ -107,7 +118,15 @@ async function main() {
         await route.abort();
         return;
       }
+      const body = route.request().postDataJSON();
+      guard(body.context.conversationId === 'personal-workspace-v1', 'PARIS_QA_UNEXPECTED_CONVERSATION');
+      fixture.exchangeId = body.context.exchangeId;
+      fixture.inFlightAt = Date.now();
+      fixtureScope(fixture, runId, fixture.attempt);
+      recordParisFixture(fixture);
       const upstream = await route.fetch({ maxRedirects: 0, timeout: 120_000 });
+      delete fixture.inFlightAt;
+      recordParisFixture(fixture);
       try {
         const answer = await upstream.json().catch(() => null);
         if (
@@ -166,6 +185,8 @@ async function main() {
       );
       await panel.getByRole("button", { name: "Save document" }).click();
       const r = await saved;
+      delete fixture.inFlightAt;
+      recordParisFixture(fixture);
       guard(r.status() === 201, "PARIS_QA_DOCUMENT_SAVE_FAILED");
       const item = (await r.json()).document;
       guard(

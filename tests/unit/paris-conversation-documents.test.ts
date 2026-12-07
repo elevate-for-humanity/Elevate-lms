@@ -129,7 +129,7 @@ it('paginates folders and history without changing the current document returned
 it('distinguishes a storage failure from absence and validates untrusted document paths and content', async () => {
   const { scope, upload } = fixture();
   upload.mockResolvedValueOnce({ error: { statusCode: '503' } });
-  await expect(scope().append(save(0, 'text'))).rejects.toThrow('save unconfirmed');
+  await expect(scope().append(save(0, 'text'))).rejects.toMatchObject({ operation: 'write_revision', upstreamStatus: 503 });
   for (const candidate of [
     { documentId: '../private' },
     { content: ' ' },

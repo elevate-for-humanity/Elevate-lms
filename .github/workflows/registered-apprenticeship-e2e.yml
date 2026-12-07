@@ -432,6 +432,17 @@ jobs:
           [[ "$COMPONENT" == "lms" && "$SOURCE_SHA" == "$GITHUB_SHA" && "$SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
+      - name: Identify the PARIS sources being verified
+        id: source
+        run: node scripts/qa/paris-production-acceptance.mjs identify
+      - name: Record this production verification attempt
+        uses: actions/upload-artifact@v7
+        with:
+          name: paris-production-attempt-${{ steps.source.outputs.fingerprint }}
+          path: paris-production-attempt.json
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
@@ -445,7 +456,15 @@ jobs:
       - run: node --test scripts/qa/paris-production-acceptance.test.mjs
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
       - run: pnpm exec playwright install chromium --with-deps
+      - name: Attest the synthetic account and cleanup access before writes
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
+          PORTAL_E2E_SECRET_SCOPE: production
+        run: node scripts/qa/paris-workspace-fixture.mjs preflight
       - name: Verify QA identity, owned reply recovery and immutable document reopening
+        id: paris_browser
         env:
           ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -454,6 +473,14 @@ jobs:
           E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
           E2E_LEARNER_PASSWORD: ${{ secrets.PRODUCTION_E2E_LEARNER_PASSWORD }}
         run: node tests/browser/paris-production-workspace.mjs
+      - name: Remove and verify only this run's synthetic drafts and chat exchange
+        if: always() && steps.paris_browser.outcome != 'skipped'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
+          PORTAL_E2E_SECRET_SCOPE: production
+        run: node scripts/qa/paris-workspace-fixture.mjs cleanup
       - name: Retain the credential-free exact-commit PARIS receipt
         uses: actions/upload-artifact@v7
         with:

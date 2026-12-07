@@ -2,6 +2,7 @@ import 'server-only';
 import type { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
+import { logger } from '@/lib/logger';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { buildParisConversationSessionId, isValidParisConversationId } from './conversation-memory';
@@ -13,6 +14,7 @@ import {
 import {
   conversationDocuments,
   DocumentRequestError,
+  ParisDocumentStorageError,
   revisionInput,
   validDocumentId,
 } from './conversation-documents';
@@ -125,6 +127,12 @@ async function handle(request: NextRequest) {
         { code: 'workspace_changed', error: 'The workspace changed. Reopen PARIS in the current dashboard.' },
         409,
       );
+    const failure = error instanceof ParisDocumentStorageError ? error : new Error('PARIS document request unavailable');
+    logger.error('PARIS document request unavailable', failure, {
+      operation: error instanceof ParisDocumentStorageError ? error.operation : 'authorize_or_access',
+      upstreamStatus: error instanceof ParisDocumentStorageError ? error.upstreamStatus : undefined,
+      method: request.method,
+    });
     return response(
       {
         error:

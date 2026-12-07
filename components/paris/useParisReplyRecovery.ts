@@ -69,9 +69,13 @@ export function useParisReplyRecovery(
     },
     [key],
   );
+  const hasPending = useCallback(() => Boolean(key && (pending.current || stored(key))), [key]);
+  const stopChecking = useCallback(() => {
+    if (pending.current) acknowledge(pending.current.id);
+  }, [acknowledge]);
   const remember = useCallback(
     (id: string) => {
-      if (!key) return;
+      if (!key || hasPending()) return false;
       active.current?.abort();
       setStatus(null);
       const receipt = { id, created: Date.now() };
@@ -81,8 +85,9 @@ export function useParisReplyRecovery(
       } catch {
         /* In-memory reconnect still works. */
       }
+      return true;
     },
-    [key],
+    [key, hasPending],
   );
   const recover = useCallback(
     async (id?: string) => {
@@ -170,5 +175,5 @@ export function useParisReplyRecovery(
     if (pending.current) void recover();
     return () => active.current?.abort();
   }, [key, recover]);
-  return { remember, acknowledge, recover, status };
+  return { remember, acknowledge, recover, stopChecking, hasPending, status };
 }

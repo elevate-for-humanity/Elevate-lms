@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
+import { parisDocumentFolder } from './conversation-storage-keys.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const DOC_ID = /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
@@ -21,6 +21,21 @@ export class DocumentRequestError extends Error {
     message: string,
   ) {
     super(message);
+  }
+}
+
+type StorageOperation = 'list_documents' | 'list_revisions' | 'read_revision' | 'decode_revision' | 'write_revision';
+
+export class ParisDocumentStorageError extends Error {
+  readonly upstreamStatus?: number;
+
+  constructor(readonly operation: StorageOperation, upstream?: unknown) {
+    super('PARIS document storage failed: ' + operation);
+    if (upstream && typeof upstream === 'object') {
+      const response = upstream as { statusCode?: string | number; status?: string | number };
+      const value = String(response.statusCode ?? response.status ?? '');
+      if (/^[45]\d\d$/.test(value)) this.upstreamStatus = Number(value);
+    }
   }
 }
 
@@ -86,10 +101,7 @@ function duplicate(error: unknown) {
 // actor id or namespace is accepted by the controller. Only the scoped API can append.
 export function conversationDocuments(db: SupabaseClient, actorId: string, sessionId: string) {
   const store = db.storage.from('documents');
-  const scopeHash = createHash('sha256')
-    .update(JSON.stringify([actorId, sessionId]))
-    .digest('hex');
-  const folder = 'paris-chat-documents/' + scopeHash;
+  const folder = parisDocumentFolder(actorId, sessionId);
 
   async function revisionFiles(id: string, limit: number, offset = 0) {
     const { data, error } = await store.list(folder + '/' + id, {
@@ -97,9 +109,9 @@ export function conversationDocuments(db: SupabaseClient, actorId: string, sessi
       offset,
       sortBy: { column: 'name', order: 'desc' },
     });
-    if (error || !data) throw new Error('Document revision inventory unavailable');
+    if (error || !data) throw new ParisDocumentStorageError('list_revisions', error);
     if (data.some((file) => !REVISION_FILE.test(file.name)))
-      throw new Error('Unexpected document revision');
+      throw new ParisDocumentStorageError('list_revisions');
     return data;
   }
 
@@ -107,8 +119,10 @@ export function conversationDocuments(db: SupabaseClient, actorId: string, sessi
     const path = [folder, id, fileName(version)].join('/');
     const { data, error } = await store.download(path);
     if (notFound(error)) throw new DocumentRequestError(404, 'Document revision not found.');
-    if (error || !data) throw new Error('Document revision unavailable');
-    const value = JSON.parse(await data.text());
+    if (error || !data) throw new ParisDocumentStorageError('read_revision', error);
+    let value;
+    try { value = JSON.parse(await data.text()); }
+    catch { throw new ParisDocumentStorageError('decode_revision'); }
     if (
       !value ||
       value.id !== id ||
@@ -117,7 +131,7 @@ export function conversationDocuments(db: SupabaseClient, actorId: string, sessi
       typeof value.content !== 'string' ||
       typeof value.updatedAt !== 'string'
     )
-      throw new Error('Invalid stored document');
+      throw new ParisDocumentStorageError('decode_revision');
     return value;
   }
 
@@ -127,15 +141,15 @@ export function conversationDocuments(db: SupabaseClient, actorId: string, sessi
       limit: PAGE_SIZE + 1,
       sortBy: { column: 'name', order: 'asc' },
     });
-    if (error || !data) throw new Error('Document inventory unavailable');
+    if (error || !data) throw new ParisDocumentStorageError('list_documents', error);
     const documents: Omit<ParisDocument, 'content'>[] = [];
     const directories = data.slice(0, PAGE_SIZE);
     for (let start = 0; start < directories.length; start += 4) {
       const batch = await Promise.all(
         directories.slice(start, start + 4).map(async ({ name }) => {
-          if (!validDocumentId(name)) throw new Error('Unexpected document directory');
+          if (!validDocumentId(name)) throw new ParisDocumentStorageError('list_documents');
           const [latest] = await revisionFiles(name, 1);
-          if (!latest) throw new Error('Document head unavailable');
+          if (!latest) throw new ParisDocumentStorageError('list_revisions');
           const { id, title, updatedAt, version } = await read(name, versionOf(latest));
           return { id, title, updatedAt, version };
         }),
@@ -196,7 +210,7 @@ export function conversationDocuments(db: SupabaseClient, actorId: string, sessi
       },
     );
     if (duplicate(error)) return replay();
-    if (error) throw new Error('Document save unconfirmed');
+    if (error) throw new ParisDocumentStorageError('write_revision', error);
     return { document, replayed: false };
   }
 

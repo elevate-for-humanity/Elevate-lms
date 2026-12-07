@@ -83,3 +83,18 @@ it('keeps public and unverified chats free of private resume requests', () => {
   expect(sessionStorage.length).toBe(0);
   expect(fetcher).not.toHaveBeenCalled();
 });
+
+it('requires the user to stop recovery before another operation may take its place', () => {
+  const restore = vi.fn();
+  const { result } = renderHook(() => useParisReplyRecovery(scope, restore));
+  act(() => {
+    expect(result.current.remember(id)).toBe(true);
+    expect(result.current.remember('exchange-second')).toBe(false);
+  });
+  expect(JSON.parse(sessionStorage.getItem(key)!).id).toBe(id);
+  act(() => {
+    result.current.stopChecking();
+    expect(result.current.remember('exchange-second')).toBe(true);
+  });
+  expect(JSON.parse(sessionStorage.getItem(key)!).id).toBe('exchange-second');
+});

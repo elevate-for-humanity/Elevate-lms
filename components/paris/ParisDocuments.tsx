@@ -11,14 +11,65 @@ interface DocumentScope {
   page: string;
   subjectId?: string | null;
 }
-interface Props extends DocumentScope { reply?: string; onAccessDenied?: () => void }
+interface Props extends DocumentScope { reply?: string; onAccessDenied?: () => void; onDirtyChange?: (dirty: boolean) => void }
 
 const endpoint = '/api/ai-chat/documents';
 const field = 'block w-full min-w-0 rounded-lg border border-slate-400 bg-white px-3 py-2 text-base text-slate-950';
 const button = 'min-h-11 rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-50';
 const maxContent = 32_000;
 
-export function ParisDocuments({ conversationId, surface, page, subjectId, reply, onAccessDenied }: Props) {
+// Browsers without the Navigation API still support link capture and beforeunload.
+function guardDocumentNavigation() {
+  type NavigationEvent = Event & { destination: { url: string; sameDocument: boolean } };
+  const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+  const confirmLeave = () => window.confirm('Leave this page and discard your unsaved PARIS document changes?');
+  const changesPage = (url: URL) => url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search;
+  let approvedLink: string | null = null;
+  let allowUnload = false;
+  let approvalTimer: number | undefined;
+  const click = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !changesPage(url)) return;
+    if (!confirmLeave()) {
+      event.preventDefault();
+      event.stopImmediatePropagation(); // Prevent Next Link from committing a client-side transition.
+      return;
+    }
+    approvedLink = url.href;
+    window.clearTimeout(approvalTimer);
+    approvalTimer = window.setTimeout(() => { approvedLink = null; allowUnload = false; }, 2_000);
+  };
+  const navigate = (event: Event) => {
+    const { destination } = event as NavigationEvent;
+    if (!destination || !changesPage(new URL(destination.url))) return;
+    const approved = approvedLink === destination.url;
+    approvedLink = null;
+    if (!destination.sameDocument) {
+      allowUnload = approved;
+      return;
+    }
+    if (event.cancelable && !approved && !confirmLeave()) event.preventDefault();
+  };
+  const beforeUnload = (event: BeforeUnloadEvent) => {
+    if (allowUnload) { allowUnload = false; return; }
+    event.preventDefault();
+    event.returnValue = true;
+  };
+  document.addEventListener('click', click, true);
+  navigation?.addEventListener('navigate', navigate);
+  window.addEventListener('beforeunload', beforeUnload);
+  return () => {
+    window.clearTimeout(approvalTimer);
+    document.removeEventListener('click', click, true);
+    navigation?.removeEventListener('navigate', navigate);
+    window.removeEventListener('beforeunload', beforeUnload);
+  };
+}
+
+export function ParisDocuments({ conversationId, surface, page, subjectId, reply, onAccessDenied, onDirtyChange }: Props) {
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -40,6 +91,15 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
   const scope = { conversationId, surface, page, ...(subjectId ? { subjectId } : {}) };
   const dirty = current !== null && (current.title !== title || current.content !== content);
   const combined = content ? content + '\n\n' + proposal : proposal;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    if (!dirty) return;
+    const removeNavigationGuard = guardDocumentNavigation();
+    return () => {
+      removeNavigationGuard();
+      onDirtyChange?.(false);
+    };
+  }, [dirty, onDirtyChange]);
 
   function edit(document: ChatDocument, history: Version[], historyOffset: number | null = null) {
     setCurrent(document);
@@ -59,7 +119,7 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
 
   // A single request owns the editor until it settles. An unmount cancels it
   // before a response can populate the next signed-in chat.
-  async function request(work: (signal: AbortSignal) => Promise<void>) {
+  async function request(work: (signal: AbortSignal) => Promise<void>, attemptedRestore?: ChatDocument) {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -75,6 +135,11 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
         onAccessDenied?.();
         setNotice('Your session no longer has access to these documents. Sign in to the original account to continue.');
       } else if (error instanceof Response && error.status === 409) {
+        if (attemptedRestore) {
+          setTitle(attemptedRestore.title);
+          setContent(attemptedRestore.content);
+          setPreview(null);
+        }
         setConflict(true);
         setNotice('A newer version exists. Your draft is still here. Save it as a separate document or load the latest version.');
       } else {
@@ -138,7 +203,7 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
       setDocuments((items) => [document, ...items.filter((item) => item.id !== document.id)]);
       edit(document, [{ version: document.version, updatedAt: document.updatedAt }, ...versions.filter((v) => v.version !== document.version)], nextHistoryOffset);
       setNotice(restoring ? 'Restored version ' + restoring.version + ' as version ' + document.version + '.' : 'Saved version ' + document.version + '.');
-    });
+    }, restoring);
   }
 
   return (

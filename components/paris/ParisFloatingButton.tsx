@@ -28,11 +28,17 @@ export function ParisFloatingButton({
   const [portalIssue, setPortalIssue] = useState<PortalSupportIssue | null>(null);
   const [issueReceipt, setIssueReceipt] = useState<PortalIssueReceipt | null>(null);
   const reportingSequence = useRef(0);
+  const dirtyDocument = useRef(false);
   const pathname = usePathname();
   const videoDock = useHvacVideoDock(surface === 'public');
 
   const open = useCallback(() => setIsOpen(true), []);
-  const close = useCallback(() => setIsOpen(false), []);
+  const setDocumentDirty = useCallback((dirty: boolean) => { dirtyDocument.current = dirty; }, []);
+  const close = useCallback(() => {
+    if (dirtyDocument.current && !window.confirm('Close PARIS and discard your unsaved document changes?')) return;
+    dirtyDocument.current = false;
+    setIsOpen(false);
+  }, []);
   const reportIssue = useCallback(async (issue: PortalSupportIssue) => {
     const sequence = ++reportingSequence.current;
     setIssueReceipt({status: 'reporting'});
@@ -193,6 +199,7 @@ export function ParisFloatingButton({
                   subjectId={subjectId}
                   personName={personName}
                   portalIssue={portalIssue}
+                  onDocumentDirtyChange={setDocumentDirty}
                   // The public site bubble is text-only by product decision
                   // (2026-11-25): visitors read PARIS replies, nothing is
                   // spoken aloud. Learner and portal bubbles keep voice.

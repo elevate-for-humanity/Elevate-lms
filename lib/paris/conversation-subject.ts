@@ -82,6 +82,12 @@ export async function resolveParisWorkspace(
   const assurance = await db.rpc('hvac_simulation_session_ready');
   if (assurance.error) throw new Error('PARIS_SESSION_ASSURANCE_UNAVAILABLE');
   if (assurance.data !== true) throw new ParisAccessDenied('Verify your account to access PARIS in this workspace.');
+  // A portal preview applies to its dashboard, never to the signed-in actor's
+  // personal workspace. This path only addresses the actor's account namespace.
+  if (surface === 'portal' && page === '/account/ai-team') {
+    const namespace = await authorizePortal(db, actorId, actorId, visibleSubject, page);
+    return { namespace, learnerContext: null };
+  }
   const jar = await cookies();
   let subjectId = actorId;
   let courseDb = db;

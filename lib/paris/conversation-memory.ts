@@ -182,24 +182,68 @@ export async function appendParisConversationTurns(
 
 /** A retry returns the committed reply, even if a second model result differs. */
 export async function persistParisExchange(
-  db: SupabaseClient, userId: string, sessionId: string, exchangeId: string,
-  question: ParisConversationTurn, reply: string,
+  db: SupabaseClient,
+  userId: string,
+  sessionId: string,
+  exchangeId: string,
+  question: ParisConversationTurn,
+  reply: string,
 ): Promise<{ status: 'saved'; reply: string } | { status: 'conflict' | 'unavailable' }> {
-  if (question.role !== 'user' || !question.content.trim() || !reply.trim()) return { status: 'conflict' };
-  const saved = await appendParisConversationTurns(db, userId, sessionId,
-    [question, { role: 'assistant', content: reply }], new Date(), exchangeId);
+  if (question.role !== 'user' || !question.content.trim() || !reply.trim())
+    return { status: 'conflict' };
+  const saved = await appendParisConversationTurns(
+    db,
+    userId,
+    sessionId,
+    [question, { role: 'assistant', content: reply }],
+    new Date(),
+    exchangeId,
+  );
   if (saved) return { status: 'saved', reply };
 
+  const existing = await loadParisExchange(db, userId, sessionId, exchangeId);
+  if (existing.status !== 'saved')
+    return { status: existing.status === 'missing' ? 'unavailable' : existing.status };
+  return existing.question === question.content
+    ? { status: 'saved', reply: existing.reply }
+    : { status: 'conflict' };
+}
+
+/** Read one committed pair. A missing pair says nothing about whether inference is still running. */
+export async function loadParisExchange(
+  db: SupabaseClient,
+  userId: string,
+  sessionId: string,
+  exchangeId: string,
+): Promise<
+  | { status: 'saved'; question: string; reply: string }
+  | { status: 'missing' }
+  | { status: 'unavailable' }
+  | { status: 'conflict' }
+> {
   const key = exchangeKey(userId, sessionId, exchangeId);
   try {
-    const { data, error } = await db.from('ai_conversation_memory').select('id,role,content')
-      .eq('user_id', userId).eq('session_id', sessionId).gt('expires_at', new Date().toISOString())
-      .in('id', [exchangeRowId(key, 0), exchangeRowId(key, 1)]).order('id');
+    const { data, error } = await db
+      .from('ai_conversation_memory')
+      .select('id,role,content')
+      .eq('user_id', userId)
+      .eq('session_id', sessionId)
+      .gt('expires_at', new Date().toISOString())
+      .in('id', [exchangeRowId(key, 0), exchangeRowId(key, 1)])
+      .order('id');
     if (error) throw error;
-    if (!data?.length) return { status: 'unavailable' };
-    if (data.length !== 2 || data[0].role !== 'user' || data[0].content !== question.content ||
-        data[1].role !== 'assistant') return { status: 'conflict' };
-    return { status: 'saved', reply: data[1].content };
+    if (!data?.length) return { status: 'missing' };
+    if (
+      data.length !== 2 ||
+      data[0].role !== 'user' ||
+      data[1].role !== 'assistant' ||
+      typeof data[0].content !== 'string' ||
+      !data[0].content.trim() ||
+      typeof data[1].content !== 'string' ||
+      !data[1].content.trim()
+    )
+      return { status: 'conflict' };
+    return { status: 'saved', question: data[0].content, reply: data[1].content };
   } catch (error) {
     logger.warn('[paris-memory] Failed to verify saved exchange', error);
     return { status: 'unavailable' };

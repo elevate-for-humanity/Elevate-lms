@@ -8,6 +8,7 @@ import {
 import {
   buildParisConversationSessionId,
   persistParisExchange,
+  loadParisExchange,
   isValidParisConversationId,
   loadParisConversationHistory,
   PARIS_CONVERSATION_CONTEXT_LIMIT,
@@ -240,6 +241,15 @@ async function _POST(req: NextRequest) {
     if (learnerRequested && !learnerContext) {
       return NextResponse.json({ error: 'Authenticated learner course context is unavailable.' }, { status: 403 });
     }
+    if (body.context?.exchangeId && memory?.db && memory.stored !== null) {
+      const saved = await loadParisExchange(memory.db, memory.userId, memory.sessionId, exchangeId);
+      if (saved.status === 'saved' && saved.question === question.content) {
+        return NextResponse.json({ reply: saved.reply, provider: 'conversation-memory' });
+      }
+      if (saved.status === 'saved' || saved.status === 'conflict') {
+        return NextResponse.json({ error: 'This exchange id is already in use.' }, { status: 409 });
+      }
+    }
     // Persist only this exchange. Browser history may contain expired or
     // locally generated messages and cannot renew their retention.
     const replyWithHistory = async (reply: string, provider: string) => {
@@ -322,7 +332,7 @@ async function _POST(req: NextRequest) {
     return await replyWithHistory(fallbackReply, 'demo');
   } catch (error) {
     if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});
-    if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message}, {status: 409});
+    if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message, code: 'workspace_changed'}, {status: 409});
     logger.error(
       'Chat API error',
       normalizeError(error, 'Chat API failed'),
@@ -350,7 +360,9 @@ export const POST = withRuntime(withApiAudit('/api/ai-chat', _POST));
 async function _GET(req: NextRequest) {
   const conversationId = req.nextUrl.searchParams.get('conversationId');
   const surfaceParam = req.nextUrl.searchParams.get('surface');
+  const exchangeId = req.nextUrl.searchParams.get('exchangeId');
   if (
+    (exchangeId !== null && !isValidParisConversationId(exchangeId)) ||
     !isValidParisConversationId(conversationId) ||
     (surfaceParam !== 'learner' && surfaceParam !== 'portal')
   ) {
@@ -372,11 +384,43 @@ async function _GET(req: NextRequest) {
     const readKeys = transcriptReadKeys(surfaceParam, conversationId, workspace.namespace, user.id);
     const storage = await getAdminClient();
     if (!storage) throw new Error('PARIS_TRANSCRIPT_STORAGE_UNAVAILABLE');
+    if (exchangeId !== null) {
+      const sessionId = buildParisConversationSessionId(
+        surfaceParam,
+        conversationId,
+        workspace.namespace,
+      );
+      const exchange = await loadParisExchange(storage, user.id, sessionId, exchangeId);
+      const headers = { 'Cache-Control': 'private, no-store' };
+      if (exchange.status === 'unavailable')
+        return NextResponse.json(
+          { error: 'Stored reply temporarily unavailable.' },
+          { status: 503, headers },
+        );
+      if (exchange.status === 'conflict')
+        return NextResponse.json(
+          { error: 'Stored reply is incomplete.' },
+          { status: 409, headers },
+        );
+      if (exchange.status === 'missing')
+        return NextResponse.json({ exchangeStatus: 'not_saved', exchangeId }, { headers });
+      const messages = await loadParisConversationHistory(storage, user.id, readKeys);
+      return NextResponse.json(
+        {
+          exchangeStatus: 'saved',
+          exchangeId,
+          reply: exchange.reply,
+          question: exchange.question,
+          messages,
+        },
+        { headers },
+      );
+    }
     const messages = await loadParisConversationHistory(storage, user.id, readKeys);
     return NextResponse.json({ messages }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});
-    if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message}, {status: 409});
+    if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message, code: 'workspace_changed'}, {status: 409});
     return NextResponse.json({error: 'Conversation history is temporarily unavailable.'}, {status: 503});
   }
 }

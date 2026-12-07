@@ -46,6 +46,8 @@ it('public bubble: chip tap streams a text answer and there is no voice control'
 
   render(<ParisFloatingButton surface="public" />);
   fireEvent.click(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }));
+  expect(screen.getByRole('link', { name: 'Open my saved PARIS chat and documents' }).getAttribute('href'))
+    .toBe('https://lms.elevateforhumanity.org/account/ai-team?view=workspace');
   // No speaker / hear-PARIS control exists in the public bubble.
   expect(screen.queryByRole('button', { name: /Hear PARIS|Stop PARIS voice/i })).toBeNull();
 

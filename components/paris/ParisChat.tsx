@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
 import ParisAvatar from './ParisAvatar';
+import { ParisDocuments } from './ParisDocuments';
+import { useParisReplyRecovery, type RecoveryScope } from './useParisReplyRecovery';
 import { usePathname, useRouter } from 'next/navigation';
 import { resolvePortalNavigation } from '@/lib/paris/portal-navigation';
 import type { PortalSupportIssue } from '@/lib/paris/portal-support';
@@ -137,6 +139,7 @@ interface ParisChatProps {
   voiceEnabled?: boolean;
   portalRole?: string | null;
   subjectId?: string | null;
+  workspaceConversationId?: string;
   personName?: string | null;
   portalIssue?: PortalSupportIssue | null;
 }
@@ -190,7 +193,12 @@ I can guide you through onboarding, the red to-do items on your dashboard, billi
   };
 }
 
-export default function ParisChat({
+export default function ParisChat(props: ParisChatProps) {
+  const identity = [props.surface, props.portalRole, props.subjectId, props.workspaceConversationId];
+  return <ScopedParisChat key={JSON.stringify(identity)} {...props} />;
+}
+
+function ScopedParisChat({
   onComplete,
   showHeader = true,
   className = '',
@@ -202,6 +210,7 @@ export default function ParisChat({
   portalRole,
   subjectId,
   personName,
+  workspaceConversationId,
   portalIssue,
 }: ParisChatProps) {
   const learnerSurface = surface === 'learner';
@@ -220,6 +229,7 @@ export default function ParisChat({
           : PUBLIC_GREETING,
   ]);
   const [input, setInput] = useState('');
+  const [isVerifyingHistory, setIsVerifyingHistory] = useState(learnerSurface || portalSurface);
   const [isLoading, setIsLoading] = useState(false);
   const [awaitingFirstToken, setAwaitingFirstToken] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(voiceEnabled);
@@ -229,6 +239,33 @@ export default function ParisChat({
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const requestAbortRef = useRef<AbortController | null>(null);
   const conversationIdRef = useRef<string | null>(null);
+  const [recoveryScope, setRecoveryScope] = useState<RecoveryScope | null>(null);
+  const verifiedConversationId = recoveryScope?.conversationId ?? null;
+  const verified = useRef(false);
+  const verificationAttempt = useRef(0);
+  const resetGreetingOnVerify = useRef(false);
+  const [accessRevoked, setAccessRevoked] = useState(false);
+  const initialGreeting = useRef(messages[0]);
+  const stopVoice = useRef(voice.stop);
+  stopVoice.current = voice.stop;
+  const clearPrivateWorkspace = useCallback(() => {
+    if (!verified.current) return;
+    verified.current = false;
+    resetGreetingOnVerify.current = true;
+    verificationAttempt.current++;
+    requestAbortRef.current?.abort();
+    recognitionRef.current?.stop();
+    stopVoice.current?.();
+    setAccessRevoked(true);
+    setRecoveryScope(null);
+    setInput('');
+    setMessages([{ role: 'assistant', content: 'Your session or workspace changed. Reopen PARIS in your current account.' }]);
+  }, []);
+  const restoreSavedTurns = useCallback((turns: Message[]) => {
+    if (verified.current) setMessages((previous) => [previous[0], ...turns]);
+  }, []);
+  const { remember, acknowledge, recover, status: recoveryStatus } =
+    useParisReplyRecovery(recoveryScope, restoreSavedTurns, clearPrivateWorkspace);
   const initialGreetingSpokenRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -314,51 +351,68 @@ export default function ParisChat({
     if (!learnerSurface && !portalSurface) return;
     const previousKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
     const storageKey = `${previousKey}:${subjectId ?? ''}`;
-    let conversationId: string | null = null;
-    try {
-      conversationId = window.sessionStorage.getItem(storageKey);
-      if (!conversationId) {
-        // The server restores legacy learner history only for its verified owner.
-        const previousId = learnerSurface ? window.sessionStorage.getItem(previousKey) : null;
-        conversationId = previousId || createConversationId();
-        window.sessionStorage.setItem(storageKey, conversationId);
+    let conversationId = workspaceConversationId;
+    if (!conversationId) {
+      try {
+        const saved = window.sessionStorage.getItem(storageKey);
+        const previousId = !saved && learnerSurface ? window.sessionStorage.getItem(previousKey) : null;
+        conversationId = saved || previousId || createConversationId();
+        if (!saved) window.sessionStorage.setItem(storageKey, conversationId);
+      } catch {
+        conversationId = createConversationId();
       }
-    } catch {
-      conversationId = createConversationId();
     }
+    const scope: RecoveryScope = {
+      conversationId, surface: learnerSurface ? 'learner' : 'portal', page: window.location.pathname,
+      ...(subjectId ? { subjectId } : {}),
+    };
+    setRecoveryScope(null);
     conversationIdRef.current = conversationId;
     const controller = new AbortController();
     const params = new URLSearchParams({ conversationId, surface, page: window.location.pathname });
     if (subjectId) params.set('subjectId', subjectId);
-    void fetch(
-      '/api/ai-chat?' + params.toString(),
-      { credentials: 'same-origin', cache: 'no-store', signal: controller.signal },
-    )
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body) => {
-        const stored = body?.messages;
-        if (controller.signal.aborted || !Array.isArray(stored) || stored.length === 0) {
+    const verify = async () => {
+      const attempt = ++verificationAttempt.current;
+      const current = () => !controller.signal.aborted && attempt === verificationAttempt.current;
+      try {
+        const response = await fetch('/api/ai-chat?' + params.toString(), {
+          credentials: 'same-origin', cache: 'no-store',
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6500)]),
+        });
+        if (!current()) return;
+        if ([401, 403, 409].includes(response.status)) {
+          clearPrivateWorkspace();
           return;
         }
+        if (!response.ok) return;
+        const stored = (await response.json())?.messages;
+        if (!current() || !Array.isArray(stored)) return;
+        if (resetGreetingOnVerify.current) {
+          setMessages([initialGreeting.current]);
+          resetGreetingOnVerify.current = false;
+        }
+        verified.current = true;
+        setAccessRevoked(false);
+        setRecoveryScope(scope);
         const restored = stored.filter(
-          (item): item is Message =>
-            Boolean(item) &&
-            (item.role === 'user' || item.role === 'assistant') &&
+          (item): item is Message => item && (item.role === 'user' || item.role === 'assistant') &&
             typeof item.content === 'string',
         );
-        if (restored.length > 0) {
-          setMessages((previous) =>
-            previous.some((item) => item.role === 'user')
-              ? previous
-              : [previous[0], ...restored, ...previous.slice(1)],
-          );
-        }
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-    // Restore once per mounted chat identity (the wrapper keys remounts).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+        if (restored.length) setMessages((previous) => previous.some((item) => item.role === 'user')
+          ? previous : [previous[0], ...restored, ...previous.slice(1)]);
+      } catch {
+        // A transient connectivity error is not an access decision.
+      } finally {
+        if (!controller.signal.aborted) setIsVerifyingHistory(false);
+      }
+    };
+    void verify();
+    window.addEventListener('online', verify);
+    return () => {
+      controller.abort();
+      window.removeEventListener('online', verify);
+    };
+  }, [clearPrivateWorkspace, learnerSurface, portalSurface, portalRole, subjectId, surface, workspaceConversationId]);
 
   useEffect(() => {
     if (surface !== 'public' && surface !== 'store') return;
@@ -393,9 +447,8 @@ export default function ParisChat({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Closing the bubble unmounts this component. Cancel any in-flight PARIS
-  // request at that moment so closing always takes effect immediately and
-  // the orphaned stream cannot keep the shared model busy.
+  // Detach the browser on close. Signed-in generation can finish under its
+  // independent server deadline and the next mount can retrieve its receipt.
   useEffect(() => {
     return () => {
       requestAbortRef.current?.abort();
@@ -419,7 +472,7 @@ export default function ParisChat({
   const sendToApi = useCallback(
     async (content: string) => {
       const trimmed = content.trim();
-      if (!trimmed || isLoading) return;
+      if (!trimmed || isLoading || isVerifyingHistory || accessRevoked || requestAbortRef.current) return;
 
       const userMessage: Message = { role: 'user', content: trimmed };
       const requestMessages = [...messages, userMessage].slice(-20);
@@ -429,6 +482,8 @@ export default function ParisChat({
       setAwaitingFirstToken(true);
       const controller = new AbortController();
       requestAbortRef.current = controller;
+      const exchangeId = createConversationId();
+      let recoverable = false;
 
       try {
         if (surface === 'public') {
@@ -463,6 +518,8 @@ export default function ParisChat({
             return;
           }
         }
+        recoverable = Boolean(verifiedConversationId && verifiedConversationId === conversationIdRef.current);
+        if (recoverable) remember(exchangeId);
         const response = await fetch('/api/ai-chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
@@ -475,7 +532,7 @@ export default function ParisChat({
               surface,
               conversationId: conversationIdRef.current,
               subjectId,
-              exchangeId: createConversationId(),
+              exchangeId,
               courseTitle: courseTitle || null,
               nextLessonTitle: nextLessonTitle || null,
               courseProgress: typeof courseProgress === 'number' ? courseProgress : null,
@@ -514,6 +571,7 @@ export default function ParisChat({
             }
           };
           const streamed = await readStreamedReply(response.body, appendDelta);
+          if (recoverable) acknowledge(exchangeId);
           const reply =
             streamed.mode === 'guided' || streamed.liveAiAvailable === false
               ? `Live AI is temporarily unavailable. This is basic program guidance, not a live AI answer.\n\n${streamed.text}`
@@ -541,13 +599,23 @@ export default function ParisChat({
         }
 
         const data = await response.json().catch(() => ({}));
+        if (controller.signal.aborted) return;
+        if (recoverable && (response.status === 401 || response.status === 403 ||
+            (response.status === 409 && data.code === 'workspace_changed'))) {
+          acknowledge(exchangeId);
+          clearPrivateWorkspace();
+          return;
+        }
         if (!response.ok && [403, 409, 503].includes(response.status) && typeof data.error === 'string') {
+          if (recoverable) acknowledge(exchangeId);
           setMessages((previous) => [...previous, { role: 'assistant', content: data.error }]);
           return;
         }
         if (!response.ok || typeof data.reply !== 'string') {
           throw new Error('PARIS unavailable');
         }
+
+        if (recoverable) acknowledge(exchangeId);
 
         // Guided navigation is useful during an outage, but it is not an AI reply.
         // Do not present canned guidance as successful live PARIS inference.
@@ -568,6 +636,10 @@ export default function ParisChat({
         onComplete?.([]);
       } catch {
         if (controller.signal.aborted) return;
+        if (recoverable) {
+          void recover(exchangeId);
+          return;
+        }
         setMessages((previous) => [
           ...previous,
           {
@@ -590,9 +662,16 @@ export default function ParisChat({
     },
     [
       autoSpeak,
+      acknowledge,
+      accessRevoked,
+      clearPrivateWorkspace,
+      remember,
+      recover,
+      verifiedConversationId,
       courseProgress,
       courseTitle,
       isLoading,
+      isVerifyingHistory,
       learnerSurface,
       messages,
       nextLessonTitle,
@@ -710,6 +789,18 @@ export default function ParisChat({
           </div>
         ))}
 
+        {recoveryStatus && (
+          <div role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
+            {recoveryStatus === 'checking' ? 'Checking for your saved reply…' : (
+              <>
+                Your reply has not been recovered.{' '}
+                <button type="button" className="font-semibold underline" onClick={() => void recover()}>
+                  Check for a saved reply
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {awaitingFirstToken && (
           <div className="flex gap-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-950 text-white">
@@ -724,7 +815,7 @@ export default function ParisChat({
           </div>
         )}
 
-        {!isLoading && messages.length === 1 && learnerSurface && (
+        {!accessRevoked && !isVerifyingHistory && !isLoading && messages.length === 1 && learnerSurface && (
           <div className="grid gap-2">
             {[
               nextLessonTitle
@@ -768,7 +859,7 @@ export default function ParisChat({
           </div>
         )}
 
-        {!isLoading && messages.length === 1 && portalSurface && (
+        {!accessRevoked && !isVerifyingHistory && !isLoading && messages.length === 1 && portalSurface && (
           <div className="grid gap-2 sm:grid-cols-2">
             {[
               pathname.startsWith('/host-shop')
@@ -811,6 +902,18 @@ export default function ParisChat({
               </button>
             ))}
           </div>
+        )}
+        {(learnerSurface || portalSurface) && verifiedConversationId && (
+          <ParisDocuments
+            key={verifiedConversationId}
+            onAccessDenied={clearPrivateWorkspace}
+            conversationId={verifiedConversationId}
+            surface={portalSurface ? 'portal' : 'learner'}
+            subjectId={subjectId}
+            page={pathname}
+            reply={!isLoading && messages.some((item) => item.role === 'user') && messages.at(-1)?.role === 'assistant'
+              ? messages.at(-1)?.content : undefined}
+          />
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -911,7 +1014,7 @@ export default function ParisChat({
           <button
             type="submit"
             aria-label="Send message"
-            disabled={!input.trim() || isLoading}
+            disabled={!input.trim() || isLoading || isVerifyingHistory || accessRevoked}
             className="inline-flex !h-11 !w-11 !min-w-11 !max-w-11 flex-none items-center justify-center gap-2 rounded-full bg-brand-blue-700 !p-0 font-semibold text-white transition hover:bg-brand-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:!h-auto sm:!min-h-12 sm:!w-auto sm:!min-w-fit sm:!max-w-none sm:rounded-2xl sm:!px-5 sm:!py-3"
           >
             <Send className="h-4 w-4 shrink-0" aria-hidden="true" />

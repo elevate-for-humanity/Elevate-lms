@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server';
+import { createHash } from 'node:crypto';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 type Row = { id: string; role: string; content: string; user_id: string; session_id: string; expires_at: string; created_at: string };
 const fixture = vi.hoisted(() => ({
   actor: 'qa-admin', subject: 'qa-holder-a', failInsert: false, failRead: false,
-  signedIn: true, shop: 'shop-a', allowed: true, assurance: true as unknown, assuranceError: false, command: vi.fn(), chat: vi.fn(), learnerCourse: vi.fn(), rows: [] as Row[], inserts: [] as Row[][],
+  signedIn: true, shop: 'shop-a', allowed: true, assurance: true as unknown, assuranceError: false, command: vi.fn(), chat: vi.fn(), learnerCourse: vi.fn(), documentList: vi.fn(), documentUpload: vi.fn(), rows: [] as Row[], inserts: [] as Row[][],
 }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({
@@ -30,6 +31,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
   },
 }) }));
 function adminClient() { return {
+  storage: { from: () => ({ list: fixture.documentList, upload: fixture.documentUpload }) },
   from: (table: string) => {
     if (table === 'profiles') return profileQuery();
     expect(table).toBe('ai_conversation_memory');
@@ -90,7 +92,9 @@ vi.mock('@/lib/secrets', () => ({ refreshSecrets: async () => undefined }));
 vi.mock('@/lib/api/withRuntime', () => ({ withRuntime: (handler: unknown) => handler }));
 vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_name: string, handler: unknown) => handler }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
+vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
 import { GET, POST } from '@/apps/lms/app/api/ai-chat/route';
+import { GET as documentGet, POST as documentPost } from '@/apps/lms/app/api/ai-chat/documents/route';
 const base = 'https://example.invalid/api/ai-chat';
 const conversationId = 'shared-conversation';
 const message = (content: string, role = 'user') => ({ content, role });
@@ -98,8 +102,8 @@ function write(subjectId: string, exchangeId: string, messages = [message('How m
   return POST(new NextRequest(base, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages, context: { surface: 'portal', page: '/program-holder/dashboard', conversationId, subjectId: subjectId + ':holder-program', exchangeId } }) }));
 }
-function read(subjectId: string) {
-  return GET(new NextRequest(base + '?' + new URLSearchParams({ subjectId: subjectId + ':holder-program', surface: 'portal', conversationId, page: '/program-holder/dashboard' })));
+function read(subjectId: string, exchangeId?: string) {
+  return GET(new NextRequest(base + '?' + new URLSearchParams({ subjectId: subjectId + ':holder-program', surface: 'portal', conversationId, page: '/program-holder/dashboard', ...(exchangeId ? { exchangeId } : {}) })));
 }
 beforeEach(() => {
   vi.resetAllMocks();
@@ -280,4 +284,150 @@ it('supplies visible prior turns to a verified stateless holder follow-up', asyn
   expect(result.status).toBe(200);
   expect(fixture.chat.mock.calls[0][0].messages.slice(1)).toEqual(turns);
   expect(fixture.rows).toHaveLength(0);
+});
+
+
+it('recovers the exact committed reply without rewriting records or running another command or model request', async () => {
+  fixture.command.mockResolvedValueOnce('Original answer').mockResolvedValueOnce('Later answer');
+  await write(fixture.subject, 'exchange-original');
+  await write(fixture.subject, 'exchange-existing');
+  const response = await read(fixture.subject, 'exchange-original');
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  expect(await response.json()).toMatchObject({
+    exchangeStatus: 'saved',
+    exchangeId: 'exchange-original',
+    question: 'How many?',
+    reply: 'Original answer',
+  });
+  expect(await (await read(fixture.subject, 'exchange-unknown')).json()).toEqual({
+    exchangeStatus: 'not_saved',
+    exchangeId: 'exchange-unknown',
+  });
+  expect(await (await write(fixture.subject, 'exchange-original')).json()).toEqual({
+    reply: 'Original answer',
+    provider: 'conversation-memory',
+  });
+  expect(fixture.command).toHaveBeenCalledTimes(2);
+  expect(fixture.chat).not.toHaveBeenCalled();
+  expect(fixture.inserts).toHaveLength(2);
+});
+
+it('rechecks actor, workspace, session assurance and expiration on every recovery request', async () => {
+  fixture.command.mockResolvedValueOnce('Private original');
+  await write(fixture.subject, 'exchange-original');
+  const recover = () => read(fixture.subject, 'exchange-original');
+  fixture.signedIn = false;
+  expect((await recover()).status).toBe(401);
+  fixture.signedIn = true;
+  fixture.assurance = false;
+  expect((await recover()).status).toBe(403);
+  fixture.assurance = true;
+  fixture.subject = 'qa-holder-b';
+  expect((await (await recover()).json()).exchangeStatus).toBe('not_saved');
+  expect((await read('qa-holder-a', 'exchange-original')).status).toBe(409);
+  fixture.subject = 'qa-holder-a';
+  const actor = fixture.actor;
+  try {
+    fixture.actor = 'another-qa-admin';
+    expect((await (await recover()).json()).exchangeStatus).toBe('not_saved');
+  } finally {
+    fixture.actor = actor;
+  }
+  fixture.failRead = true;
+  expect((await recover()).status).toBe(503);
+  fixture.failRead = false;
+  fixture.rows.forEach((row) => {
+    row.expires_at = '2000-01-01T00:00:00Z';
+  });
+  expect((await (await recover()).json()).exchangeStatus).toBe('not_saved');
+  expect((await read(fixture.subject, 'bad')).status).toBe(400);
+  expect(fixture.command).toHaveBeenCalledTimes(1);
+  expect(fixture.inserts).toHaveLength(1);
+});
+
+
+it('uses the signed-in actor for personal chat and document writes while keeping the active holder preview isolated', async () => {
+  const conversationId = 'personal-workspace-v1';
+  const personal = {
+    surface: 'portal',
+    page: '/account/ai-team',
+    subjectId: fixture.actor,
+    conversationId,
+  };
+  const privateGet = (scope: typeof personal) =>
+    GET(new NextRequest(base + '?' + new URLSearchParams(scope)));
+  fixture.command.mockResolvedValue(null);
+  fixture.chat.mockResolvedValue({ content: 'My personal answer', provider: 'owned' });
+  expect(
+    (
+      await POST(
+        new NextRequest(base, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            messages: [message('A private question')],
+            context: { ...personal, exchangeId: 'personal-exchange' },
+          }),
+        }),
+      )
+    ).status,
+  ).toBe(200);
+  const sessionId = 'paris:portal:account:' + fixture.actor + ':' + conversationId;
+  expect(fixture.rows.map((row) => [row.user_id, row.session_id])).toEqual([
+    [fixture.actor, sessionId],
+    [fixture.actor, sessionId],
+  ]);
+  expect((await (await privateGet(personal)).json()).messages.at(-1).content).toBe(
+    'My personal answer',
+  );
+  expect((await privateGet({ ...personal, subjectId: fixture.subject })).status).toBe(409);
+  const partner = {
+    ...personal,
+    page: '/program-holder/dashboard',
+    subjectId: fixture.subject + ':holder-program',
+  };
+  expect(await (await privateGet(partner)).json()).toEqual({ messages: [] });
+  expect((await privateGet({ ...partner, subjectId: fixture.actor })).status).toBe(409);
+  fixture.documentList.mockResolvedValue({ data: [], error: null });
+  fixture.documentUpload.mockResolvedValue({ error: null });
+  const documentId = 'ba4f1a00-3ed9-48c0-9ef6-d0e8ac9ee0e2';
+  const docsUrl = base + '/documents';
+  expect(
+    (
+      await documentPost(
+        new NextRequest(docsUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            ...personal,
+            documentId,
+            title: 'Personal notes',
+            content: 'Private',
+            expectedVersion: 0,
+          }),
+        }),
+      )
+    ).status,
+  ).toBe(201);
+  const prefix =
+    'paris-chat-documents/' +
+    createHash('sha256')
+      .update(JSON.stringify([fixture.actor, sessionId]))
+      .digest('hex');
+  expect(fixture.documentUpload.mock.calls[0][0]).toBe(
+    prefix + '/' + documentId + '/000000001.json',
+  );
+  expect(
+    (await documentGet(new NextRequest(docsUrl + '?' + new URLSearchParams(personal)))).status,
+  ).toBe(200);
+  expect(fixture.documentList.mock.calls.at(-1)?.[0]).toBe(prefix);
+  expect(
+    (await documentGet(new NextRequest(docsUrl + '?' + new URLSearchParams(partner)))).status,
+  ).toBe(200);
+  expect(fixture.documentList.mock.calls.at(-1)?.[0]).not.toBe(prefix);
+  fixture.assurance = false;
+  expect((await privateGet(personal)).status).toBe(403);
+  expect(
+    (await documentGet(new NextRequest(docsUrl + '?' + new URLSearchParams(personal)))).status,
+  ).toBe(403);
 });

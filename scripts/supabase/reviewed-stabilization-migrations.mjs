@@ -21,6 +21,11 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
 ]);
+const documentPolicyMigration = Object.freeze({
+  version: '20261207100023',
+  name: 'paris_chat_document_namespace_server_only',
+  sha256: '24796ccab41ccc273ef9be0a784c239eba79c5ffae65ef031388c503c93ecd7b',
+});
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -32,6 +37,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisReviewedMigrations,
   { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'd4230f5684bd931954e1cfc5bda2e894c22232bda8a7023de3180381e4563f55' },
   ...storeReviewedMigrations,
+  documentPolicyMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -142,6 +148,16 @@ where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type 
   and not has_function_privilege('anon',p.oid,'execute')
   and not has_function_privilege('authenticated',p.oid,'execute')
   and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
+// Compare both PostgreSQL-deparsed predicates: a matching policy name alone
+// does not establish that reads and writes exclude the reserved object prefix.
+export const documentPolicyQuery = `select exists (
+  select 1 from pg_catalog.pg_policies p
+  join pg_catalog.pg_class c on c.oid=to_regclass('storage.objects') and c.relrowsecurity
+  where p.schemaname='storage' and p.tablename='objects' and p.policyname='paris_chat_documents_server_only'
+    and p.cmd='ALL' and p.permissive='RESTRICTIVE' and p.roles=array['anon','authenticated']::name[]
+    and p.qual=$policy$((bucket_id <> 'documents'::text) OR (split_part(name, '/'::text, 1) <> 'paris-chat-documents'::text))$policy$
+    and p.with_check=p.qual
+) as paris_document_policy_ready`;
 export const storeSchemaQuery = `select jsonb_build_object(
   'rpc_contracts', (select count(*)=5 and bool_and(
       not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
@@ -335,7 +351,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
-  const afterMergeFence = pending.filter(item=>!storeVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const documentPolicyPending = pending.filter(item=>item.version===documentPolicyMigration.version);
+  const afterMergeFence = pending.filter(item=>!storeVersions.has(item.version)&&item.version!==documentPolicyMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -456,6 +473,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
       [afterMergeFence,{before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
+      [documentPolicyPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -483,6 +501,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       const [store] = await query(storeSchemaQuery);
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
+      const [documentPolicy] = await query(documentPolicyQuery);
+      if (documentPolicy?.paris_document_policy_ready !== true) {
+        throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');
+      }
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       const [currentPolicies] = await query(parisPolicyQuery);
       requireParisPolicyBaseline(policyBaseline?.paris_policy_state,currentPolicies?.paris_policy_state??null);

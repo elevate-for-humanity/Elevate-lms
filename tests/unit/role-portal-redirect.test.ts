@@ -42,6 +42,15 @@ describe('all role dashboard destinations', () => {
     expect(validateRedirect(input, '')).toBe('');
   });
 
+  it('returns a signed-in account to its own PARIS workspace on the LMS', () => {
+    const path = '/account/ai-team?view=workspace';
+    const target = 'https://lms.elevateforhumanity.org' + path;
+    expect(isSharedPostLoginDestination(target)).toBe(true);
+    expect(resolveRoleCompatiblePostLoginUrl(path, 'staff')).toBe(target);
+    expect(isSharedPostLoginDestination('https://another.example' + path)).toBe(false);
+    expect(isSharedPostLoginDestination(target + '&subjectId=other')).toBe(false);
+  });
+
   it('retains role filtering for workbook returns', () => {
     const destination = validateRedirect('https://lms.elevateforhumanity.org/workbooks/intuit-bookkeeping-guided-practice');
     expect(isSharedPostLoginDestination(destination)).toBe(false);

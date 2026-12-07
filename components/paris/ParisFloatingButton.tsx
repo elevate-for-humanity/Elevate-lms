@@ -7,6 +7,7 @@ import { X, MessageCircle, Mic } from 'lucide-react';
 import ParisAvatar from './ParisAvatar';
 import type { ParisLearnerContext } from './ParisFloatingWrapper';
 import { PARIS_PORTAL_ISSUE_EVENT, reportPortalWorkflowIssue, type PortalIssueReceipt, type PortalSupportIssue } from '@/lib/paris/portal-support';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { useHvacVideoDock } from '@/hooks/useHvacVideoDock';
 
 const LazyParisChat = lazy(() => import('./ParisChat'));
@@ -150,6 +151,12 @@ export function ParisFloatingButton({
                 <span className="hidden min-[380px]:inline">Close</span>
               </button>
             </div>
+
+            {surface === 'public' && (
+              <a href={siteUrls.parisWorkspace} className="shrink-0 border-b border-slate-200 px-4 py-2 text-sm font-semibold text-brand-blue-700 underline sm:px-6">
+                Open my saved PARIS chat and documents
+              </a>
+            )}
 
             {portalIssue && issueReceipt && (
               <div role="status" aria-live="polite" className="shrink-0 border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800">

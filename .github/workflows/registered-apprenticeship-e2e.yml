@@ -15,6 +15,10 @@ on:
       - 'tests/e2e/helpers/public-navigation-audit.ts'
   workflow_dispatch:
     inputs:
+      paris_documents:
+        description: Verify only the signed-in PARIS workspace on both deployed web services
+        type: boolean
+        default: false
       employer_only:
         description: Run only the isolated employer workflow against an attested live release
         type: boolean
@@ -30,6 +34,12 @@ on:
         type: string
   workflow_call:
     inputs:
+      paris_scope_unavailable:
+        type: boolean
+        default: false
+      paris_documents:
+        type: boolean
+        default: false
       employer_only:
         type: boolean
         default: false
@@ -86,7 +96,7 @@ permissions:
 jobs:
   hvac-public-playback:
     name: Public HVAC playback (${{ matrix.device }})
-    if: (inputs.employer_only != true) && (github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/deploy-google-marketing-trigger.yml' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && inputs.component == 'marketing'))))
+    if: (inputs.paris_documents != true) && (inputs.employer_only != true) && (github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/deploy-google-marketing-trigger.yml' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && inputs.component == 'marketing'))))
     strategy:
       fail-fast: false
       matrix:
@@ -186,7 +196,7 @@ jobs:
           retention-days: 14
   production-authenticated-e2e:
     # A verified deployment receipt admits live acceptance; source tests run in isolated desktop QA.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deployment_run_id != '' && inputs.deployed_sha != '' && inputs.component != ''
+    if: inputs.paris_documents != true && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deployment_run_id != '' && inputs.deployed_sha != '' && inputs.component != ''
     concurrency:
       # Full and focused runs share dedicated identities, so serialize both.
       group: registered-apprenticeship-e2e-deployment
@@ -393,3 +403,61 @@ jobs:
                   report.write('Attested deployed commit: `' + os.environ['QA_DEPLOYED_SHA'] + '`\n\n')
               report.write('Inspect the test steps and attached Playwright evidence for individual results. A queued run is not acceptance.\n')
           PYTHON
+
+  paris-document-proof:
+    name: Authenticate, recover and reopen PARIS at the deployed release
+    if: inputs.paris_documents == true && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    concurrency:
+      group: registered-apprenticeship-e2e-deployment
+      queue: max
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - name: Require an attested current-main LMS release
+        env:
+          COMPONENT: ${{ inputs.component }}
+          SOURCE_SHA: ${{ inputs.deployed_sha }}
+          SOURCE_RUN: ${{ inputs.deployment_run_id }}
+          SCOPE_UNAVAILABLE: ${{ inputs.paris_scope_unavailable == true }}
+        run: |
+          set -euo pipefail
+          if [[ "$SCOPE_UNAVAILABLE" == "true" ]]; then
+            echo "::error::Prior release comparison was unavailable. Production PARIS proof could not be admitted."
+            exit 1
+          fi
+          [[ "$COMPONENT" == "lms" && "$SOURCE_SHA" == "$GITHUB_SHA" && "$SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - name: Verify the original LMS deployment run and live commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_COMPONENT: lms
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
+        run: node scripts/gcp/production-acceptance.mjs verify
+      - run: node --test scripts/qa/paris-production-acceptance.test.mjs
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
+      - run: pnpm exec playwright install chromium --with-deps
+      - name: Verify QA identity, owned reply recovery and immutable document reopening
+        env:
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          PORTAL_E2E_SECRET_SCOPE: production
+          E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
+          E2E_LEARNER_PASSWORD: ${{ secrets.PRODUCTION_E2E_LEARNER_PASSWORD }}
+        run: node tests/browser/paris-production-workspace.mjs
+      - name: Retain the credential-free exact-commit PARIS receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: paris-workspace-acceptance-${{ github.run_attempt }}
+          path: paris-production-receipt.json
+          retention-days: 14
+          if-no-files-found: error

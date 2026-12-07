@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { loadCourseCompletenessReport } from '@/lib/admin/course-completeness-report';
+import { loadCourseCompletenessReport, findCourseIdentityIssues } from '@/lib/admin/course-completeness-report';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +24,7 @@ export default async function CourseCompletenessPage() {
   const db = await requireAdminClient();
   const rows = await loadCourseCompletenessReport(db);
   const incomplete = rows.filter((r) => !r.completeness.complete);
+  const identity = findCourseIdentityIssues(rows);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -42,6 +43,51 @@ export default async function CourseCompletenessPage() {
           </p>
         </div>
       </section>
+
+      {identity.duplicatePrograms.length > 0 || identity.orphanCourses.length > 0 ? (
+        <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <h2 className="text-lg font-bold text-amber-950">Course identity needs a decision</h2>
+            <p className="mt-1 text-sm text-amber-900">
+              These records are surfaced, never merged automatically: which course record students
+              are pointed at is an owner decision, backed by the enrollment counts below and data
+              pack 19.
+            </p>
+            {identity.duplicatePrograms.map((group) => (
+              <div key={group.programId} className="mt-4">
+                <p className="text-sm font-bold text-slate-900">
+                  {group.programTitle ?? 'Program'} — {group.courses.length} course records
+                </p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                  {group.courses.map((course) => (
+                    <li key={course.courseId}>
+                      {course.title} ({course.status ?? 'no status'}) —{' '}
+                      {course.completeness.lessonsPublished}/{course.completeness.lessonsTotal}{' '}
+                      lessons published · {course.enrollmentCount} course enrollments
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {identity.orphanCourses.length > 0 ? (
+              <div className="mt-4">
+                <p className="text-sm font-bold text-slate-900">
+                  Courses with no program link ({identity.orphanCourses.length})
+                </p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                  {identity.orphanCourses.map((course) => (
+                    <li key={course.courseId}>
+                      {course.title} ({course.status ?? 'no status'}) —{' '}
+                      {course.completeness.lessonsPublished}/{course.completeness.lessonsTotal}{' '}
+                      lessons published · {course.enrollmentCount} course enrollments
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -62,7 +108,12 @@ export default async function CourseCompletenessPage() {
                 const c = row.completeness;
                 return (
                   <tr key={row.courseId} className="border-b border-slate-100 align-top">
-                    <td className="px-4 py-3 font-bold text-slate-900">{row.title}</td>
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      {row.title}
+                      <span className="block text-xs font-medium text-slate-500">
+                        {row.programTitle ?? 'No program link'} · {row.enrollmentCount} enrollments
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-slate-600">{row.status ?? '—'}</td>
                     <td className="px-4 py-3">
                       {c.complete ? (

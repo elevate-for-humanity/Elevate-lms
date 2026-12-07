@@ -18,6 +18,7 @@ import LearningWorkspace from '@/components/lms/LearningWorkspace';
 import LessonPicker from '@/components/lms/LessonPicker';
 import InteractiveVideoPlayer, { type Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
+import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
 import { assertLessonAccess } from '@/lib/lms/access-control';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveTheoryClockApplies } from '@/lib/lms/theory-clock-scope';
@@ -201,13 +202,21 @@ export default async function LessonPage({
     );
   const db = preview.active ? preview.db : supabase;
 
-  let courseQuery = db.from('courses').select('id,title,slug,is_active,program_id');
-  if (!preview.active) courseQuery = courseQuery.eq('is_active', true);
-  courseQuery = isUuid(courseId)
-    ? courseQuery.eq('id', courseId)
-    : courseQuery.eq('slug', courseId);
+  // Dec 7, 2026 (X1): same direct-URL resolution rule as the course
+  // landing page — no is_active requirement on the course lookup;
+  // published courses resolve, unpublished ones resolve for enrolled
+  // users only (see lib/lms/course-access.ts).
+  const courseQuery = db
+    .from('courses')
+    .select('id,title,slug,is_active,program_id,status')
+    .eq(isUuid(courseId) ? 'id' : 'slug', courseId);
   const { data: course } = await courseQuery.maybeSingle();
   if (!course) notFound();
+  if (!preview.active && !courseResolvesFor(course, false)) {
+    const adminDb = await requireAdminClient();
+    const hasAccess = user ? await userHasCourseAccess(adminDb, user.id, course) : false;
+    if (!courseResolvesFor(course, hasAccess)) notFound();
+  }
   // A direct lesson URL must not bypass the unpaid beauty-apprenticeship gate.
   // This precedes all lesson content and media reads.
   const beautySlug = canonicalBeautyApprenticeshipSlug(course.slug);

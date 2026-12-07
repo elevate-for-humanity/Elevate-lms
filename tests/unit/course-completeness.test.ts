@@ -69,3 +69,63 @@ describe('course completeness evaluation (C1)', () => {
     expect(result.gaps).toContain('No lessons');
   });
 });
+
+describe('audit-derived fixtures (X4, Dec 7 2026 completeness audit shapes)', () => {
+  it('Business & Entrepreneurship — the known-COMPLETE control case', () => {
+    const lessons = Array.from({ length: 35 }, (_, i) =>
+      lesson({
+        id: `b${i}`,
+        duration_minutes: 40 + (i % 5) * 20,
+        lesson_type: i % 6 === 0 ? 'checkpoint' : 'content',
+        quiz_questions: i % 6 === 0 ? Array.from({ length: 25 }, (_, q) => ({ q })) : null,
+        passing_score: i % 6 === 0 ? 80 : null,
+      }),
+    );
+    const result = evaluateCourseCompleteness({
+      lessons,
+      assignments: Array.from({ length: 6 }, (_, i) => ({ id: `cap${i}` })),
+    });
+    expect(result.complete).toBe(true);
+    expect(result.assessments).toHaveLength(6);
+  });
+
+  it('Culinary / EMT / Youth Culinary shape — published course, zero lessons', () => {
+    const result = evaluateCourseCompleteness({ lessons: [], assignments: [] });
+    expect(result.complete).toBe(false);
+    expect(result.gaps).toContain('No lessons');
+  });
+
+  it('Welding / Forklift shape — lessons exist, zero published', () => {
+    const lessons = Array.from({ length: 14 }, (_, i) =>
+      lesson({ id: `w${i}`, is_published: false, duration_minutes: 45 }),
+    );
+    const result = evaluateCourseCompleteness({ lessons, assignments: [{ id: 'a1' }] });
+    expect(result.complete).toBe(false);
+    expect(result.gaps).toContain('14 of 14 lessons unpublished');
+  });
+
+  it('Esthetician shape — first lessons unpublished and every duration zero', () => {
+    const lessons = Array.from({ length: 21 }, (_, i) =>
+      lesson({ id: `e${i}`, is_published: i >= 8, duration_minutes: 0 }),
+    );
+    const result = evaluateCourseCompleteness({ lessons, assignments: [{ id: 'a1' }] });
+    expect(result.gaps).toContain('8 of 21 lessons unpublished');
+    expect(result.gaps).toContain('21 lessons with zero duration');
+  });
+
+  it('ICBP shape — assessments 13 and 17 carry zero questions', () => {
+    const lessons = Array.from({ length: 18 }, (_, i) =>
+      lesson({
+        id: `i${i}`,
+        title: `Lesson ${i + 1}`,
+        lesson_type: 'checkpoint',
+        quiz_questions: i === 12 || i === 16 ? [] : [{ q: 1 }, { q: 2 }],
+        passing_score: 80,
+      }),
+    );
+    const result = evaluateCourseCompleteness({ lessons, assignments: [{ id: 'a1' }] });
+    expect(result.gaps).toContain('Assessment "Lesson 13" has no saved questions');
+    expect(result.gaps).toContain('Assessment "Lesson 17" has no saved questions');
+    expect(result.assessments).toHaveLength(18);
+  });
+});

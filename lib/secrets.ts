@@ -364,14 +364,20 @@ export async function getSecrets<K extends string>(
 /** Read only the requested runtime keys for bounded diagnostics. Reuse the
  * canonical cache when warm; never mark a partial read as a full cache fill. */
 export async function getSelectedRuntimeSecrets<K extends string>(
-  keys: K[], { signal, fresh = false }: { signal?: AbortSignal; fresh?: boolean } = {},
+  keys: K[], { signal, fresh = false, allowInjected = false, aliasGroups = [] }: {
+    signal?: AbortSignal;
+    fresh?: boolean;
+    allowInjected?: boolean;
+    aliasGroups?: readonly (readonly string[])[];
+  } = {},
 ): Promise<Record<K, string | undefined>> {
   signal?.throwIfAborted();
   if (!fresh && successCacheFresh()) return getSecrets(keys);
   const requested = [...new Set(keys.filter(key => !isRetiredPhoneSecret(key) && !usesGoogleRuntimeBindings(key)))];
   const values: Record<string, string> = {};
   const client = requested.length ? getBootstrapClient() : null;
-  if (fresh && requested.length && !client) throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
+  const unreadable = new Set<string>();
+  if (fresh && !allowInjected && requested.length && !client) throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
   if (client) {
     const bounded = <T extends { abortSignal(signal: AbortSignal): T }>(query: T) => signal ? query.abortSignal(signal) : query;
     const [legacy, canonical] = await Promise.all([
@@ -383,22 +389,33 @@ export async function getSelectedRuntimeSecrets<K extends string>(
       throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
     for (const row of legacy.data ?? []) if (requested.includes(row.key)) acceptSecret(values, row.key, row.value);
     await Promise.all((canonical.data ?? []).filter(row => requested.includes(row.key)).map(async row => {
-      const result = await bounded(client.rpc('get_platform_secret', { p_key: row.key }));
-      signal?.throwIfAborted();
-      if (result.error || (fresh && (typeof result.data !== 'string' || !result.data.trim())))
-        throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
-      acceptSecret(values, row.key, result.data);
+      try {
+        const result = await bounded(client.rpc('get_platform_secret', { p_key: row.key }));
+        if (result.error || (fresh && (typeof result.data !== 'string' || !result.data.trim()))) {
+          unreadable.add(row.key);
+        } else {
+          acceptSecret(values, row.key, result.data);
+        }
+      } catch {
+        unreadable.add(row.key);
+      }
     }));
   }
   signal?.throwIfAborted();
   const result = {} as Record<K, string | undefined>;
   for (const key of keys) {
-    if (isRetiredPhoneSecret(key)) result[key] = undefined;
+    if (unreadable.has(key) || isRetiredPhoneSecret(key)) result[key] = undefined;
     else if (usesGoogleRuntimeBindings(key)) result[key] = process.env[key];
     else {
       const fallback = fresh && originalBindings.has(key) ? originalBindings.get(key) : process.env[key];
       result[key] = values[key] ?? fallback;
     }
+  }
+  for (const key of unreadable) {
+    // Ignore an unusable alias only if a higher-priority credential is already authoritative.
+    const family = aliasGroups.find(group => group.includes(key));
+    const superseded = family?.slice(0, family.indexOf(key)).some(higher => result[higher as K]?.trim());
+    if (!superseded) throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
   }
   return result;
 }

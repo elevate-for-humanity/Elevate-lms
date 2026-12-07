@@ -160,3 +160,15 @@ describe('bounded concurrent Studio health', () => {
     expect(mocks.secrets).toHaveBeenCalledTimes(2);
   });
 });
+
+it.each(['GITHUB_TOKEN_REJECTED', 'GITHUB_APP_CONFIGURATION_INVALID', 'GITHUB_APP_PRIVATE_KEY_INVALID', 'GITHUB_APP_REQUEST_HTTP_401'])('marks a definite authentication failure as degraded (%s)', async code => {
+  mocks.token.mockRejectedValue(Object.assign(new Error(code), { code }));
+  const body = await (await handle(request())).json();
+  expect(body).toMatchObject({ githubAuthError: code, execution: { ready: false, status: 'missing-prerequisites' } });
+});
+
+it.each([403, 429, 503])('keeps upstream rate limits and outages inconclusive (HTTP %i)', async status => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status, headers: { 'retry-after': '60' } })));
+  const body = await (await handle(request())).json();
+  expect(body).toMatchObject({ hasGitHub: true, githubTokenValid: false, execution: { status: 'verification-incomplete', repositoryWritesReady: null } });
+});

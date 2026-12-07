@@ -7,6 +7,7 @@ type ProviderKey = 'XAI_API_KEY' | 'ANTHROPIC_API_KEY';
 type SecretStatus = { set?: boolean };
 type ProviderStatus = {
   keys?: Partial<Record<ProviderKey, SecretStatus>>;
+  canActivate?: boolean;
   activeProvider?: string | null;
 };
 type ProviderId = 'xai' | 'anthropic';
@@ -44,6 +45,7 @@ export default function GrokSettingsClient() {
     ANTHROPIC_API_KEY: false,
   });
   const [status, setStatus] = useState<ProviderStatus['keys']>({});
+  const [canActivate, setCanActivate] = useState(false);
   const [checking, setChecking] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const currentRead = useRef<AbortController | null>(null);
@@ -66,6 +68,7 @@ export default function GrokSettingsClient() {
       if (!response.ok || !data?.keys) throw new Error('Unable to read current credential status.');
       if (!controller.signal.aborted) {
         setStatus(data.keys);
+        setCanActivate(data.canActivate === true);
         setSelected(data.activeProvider || null);
         if (PROVIDERS.some((provider) => typeof data.keys?.[provider.key]?.set !== 'boolean')) {
           setError('The status response was incomplete. Refresh to check again.');
@@ -74,6 +77,7 @@ export default function GrokSettingsClient() {
     } catch {
       if (!controller.signal.aborted) {
         setStatus({});
+        setCanActivate(false);
         setSelected(null);
         setError('Unable to read current credential status. Refresh to check again.');
       }
@@ -262,7 +266,7 @@ export default function GrokSettingsClient() {
                     >
                       Test connection
                     </button>
-                    {selected !== provider.provider && (
+                    {canActivate && selected !== provider.provider && (
                       <button
                         type="button"
                         disabled={busy !== null}

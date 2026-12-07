@@ -54,3 +54,10 @@ it('handles denied access without reporting provider configuration or emitting r
   expect(await row('GitHub repository')).toHaveTextContent('unverified');
   expect(screen.queryByText(/private backend details/)).not.toBeInTheDocument();
 });
+
+it.each(['GITHUB_APP_CONFIGURATION_INVALID', 'GITHUB_APP_PRIVATE_KEY_INVALID', 'GITHUB_TOKEN_REJECTED'])('marks definitive credential errors as degraded (%s)', async code => {
+  load({ probes: { github: { status: 'completed' } }, githubTokenValid: false, githubAuthError: code,
+    execution: { ready: false, status: 'missing-prerequisites' } });
+  expect(await row('GitHub repository')).toHaveTextContent('degraded');
+  expect(await row('Admin-native execution')).toHaveTextContent('degraded');
+});

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { getGoogleServices, isGoogleRuntimeReady, googleProjectId } from '@/lib/google/runtime';
+import { isGitHubRateLimited, isPermanentGitHubFailure } from './github-access-status';
 import { getGitHubToken } from '@/lib/devstudio/github-token';
 import { probeCloudflareWorkersAI, resolveAIRuntimeState, readAIHealthSecrets, providerCredentialFlags } from '@/lib/ai/provider-runtime';
 import { runHealthProbe, waitForHealthSignal, STUDIO_HEALTH_BUDGET_MS, STUDIO_HEALTH_SECRET_MS, STUDIO_HEALTH_MODEL_MS } from './health-probes.mjs';
@@ -40,7 +41,7 @@ async function probeGitHub(signal: AbortSignal, recordCredential: (present: bool
       redirect: 'error', cache: 'no-store', signal,
     });
     githubTokenValid = response.ok;
-    if (!response.ok && ![401, 403, 404].includes(response.status)) {
+    if (!response.ok && (isGitHubRateLimited(response) || ![401, 403, 404].includes(response.status))) {
       githubAuthError = 'GITHUB_CREDENTIAL_CHECK_UNAVAILABLE_HTTP_' + response.status;
     }
   }
@@ -81,7 +82,9 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
     const hasAnthropic = providerFlags?.anthropic ?? null;
     const hasCloudflare = cloudflareProbe.reachable;
     const { githubTokenValid, githubAuthError } = github;
-    const incomplete = githubAuthError !== null || [aiProbe, githubProbe].some(probe => probe.status !== 'completed');
+    const denied = isPermanentGitHubFailure(githubAuthError) ||
+      (githubProbe.status === 'completed' && !githubAuthError && !githubTokenValid);
+    const incomplete = !denied && (githubAuthError !== null || [aiProbe, githubProbe].some(probe => probe.status !== 'completed'));
     const activeProvider = ai.activeProvider;
     const hasElevate = ai.elevate;
     const aiConfigured = ai.anyConfigured;
@@ -138,12 +141,12 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
         ready: executionPrerequisitesReady,
         verifiedEndToEnd: false,
         status: incomplete ? 'verification-incomplete' : executionPrerequisitesReady ? 'prerequisites-configured-not-tested' : 'missing-prerequisites',
-        repositoryWritesReady: githubTokenValid ? null : false,
+        repositoryWritesReady: denied ? false : null,
         legacyShellRemoved: true,
       },
       google: {
         provider: 'google-cloud', ready: isGoogleRuntimeReady(), project: googleProjectId(),
-        deploymentDispatchReady: githubTokenValid ? null : false,
+        deploymentDispatchReady: denied ? false : null,
         services: getGoogleServices().map(({ key, id }) => ({ key, id })),
       },
       runtime: 'nodejs',

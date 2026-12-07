@@ -68,7 +68,7 @@ export interface CommandCenterSnapshot {
     googleConfigured: boolean;
   };
   health: {
-    website: boolean;
+    website: boolean | null;
     lms: boolean;
     database: boolean;
   };

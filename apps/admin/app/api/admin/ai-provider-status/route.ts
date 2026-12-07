@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { getSelectedRuntimeSecrets } from '@/lib/secrets';
+import { hasAnyRole, PERMISSIONS } from '@/lib/rbac/role-matrix';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { XAI_SECRET_KEYS, resolveXAIAPIKey } from '@/lib/ai/xai-config';
 import { ANTHROPIC_KEY_ALIASES, getAnthropicAPIKey } from '@/lib/ai/anthropic-config';
@@ -50,6 +51,8 @@ export async function GET(request: NextRequest) {
   try {
     const values = await getSelectedRuntimeSecrets(keys, {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
+      fresh: true, allowInjected: true,
+      aliasGroups: settingsOnly ? [XAI_SECRET_KEYS, ANTHROPIC_KEY_ALIASES] : [],
     });
     const reports = {
       XAI_API_KEY: presence(resolveXAIAPIKey(values)),
@@ -64,6 +67,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         scope: 'admin-runtime',
+        canActivate: hasAnyRole(auth.effectiveRoles, PERMISSIONS.manage_platform_settings, { adminOverride: false }),
         activeProvider: selected && providerNames.has(selected) ? selected : null,
         keys: reports,
         checkedAt: new Date().toISOString(),

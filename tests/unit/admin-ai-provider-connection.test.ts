@@ -86,7 +86,7 @@ describe('scoped xAI configuration and admin connection check', () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({ provider: 'xai', valid: true, action: 'test' });
       expect(mocks.read).toHaveBeenCalledWith([...XAI_SECRET_KEYS], {
-        signal: expect.any(AbortSignal), fresh: true,
+        signal: expect.any(AbortSignal), fresh: true, aliasGroups: [XAI_SECRET_KEYS], allowInjected: true,
       });
       expect(mocks.fetch).toHaveBeenCalledWith(
         'https://api.x.ai/v1/models',

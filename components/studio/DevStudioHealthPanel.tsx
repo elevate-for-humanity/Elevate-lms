@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, AlertTriangle, ExternalLink, Loader2, RefreshCw, Server } from 'lucide-react';
+import { isPermanentGitHubFailure } from '@/lib/devstudio/github-access-status';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
@@ -86,7 +87,7 @@ export default function DevStudioHealthPanel() {
     ? [
         [
           'Container GitHub token',
-          (githubUnknown && health.hasGitHub === true ? 'credential configured; ' + githubUnknown : githubUnknown) ?? (health.githubAuthError ? `not verified (${health.githubAuthError})` : health.hasGitHub == null
+          (githubUnknown && health.hasGitHub === true ? 'credential configured; ' + githubUnknown : githubUnknown) ?? (isPermanentGitHubFailure(health.githubAuthError) ? `access denied (${health.githubAuthError})` : health.githubAuthError ? `not verified (${health.githubAuthError})` : health.hasGitHub == null
             ? 'not reported'
             : !health.hasGitHub
               ? 'missing'

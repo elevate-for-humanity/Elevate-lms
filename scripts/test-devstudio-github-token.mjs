@@ -1,13 +1,15 @@
+import { isGitHubRateLimited } from '../lib/devstudio/github-access-status.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 
-async function resolver({deployed, canonical, statuses = [], storeError, workflow, canonicalReads, app, appError, mode}) {
+async function resolver({deployed, canonical, statuses = [], headers = {}, storeError, workflow, canonicalReads, app, appError, mode}) {
   const source = await readFile(new URL('../lib/devstudio/github-token.ts', import.meta.url), 'utf8');
   const calls = [];
   let storeReads = 0;
   const injected = source
+    .replace("import { isGitHubRateLimited } from './github-access-status';", '')
     .replace("import { getDecryptedPlatformSecret } from '@/lib/secrets';", '')
     .replace("import { currentWorkflowGitHubToken } from './workflow-github-context';", '')
     .replace("import { getGitHubAppToken } from './github-app-token';", '')
@@ -18,10 +20,10 @@ async function resolver({deployed, canonical, statuses = [], storeError, workflo
     .replace("import {\n  GITHUB_APP_403_BRANCH,\n  GITHUB_BRANCH_AUTHORITY_UNKNOWN,\n  classifyRepoBranchPermission,\n  githubBranchAuthorityError,\n} from './github-branch-authority';", '')
     .replaceAll('process.env.GITHUB_TOKEN', 'environment.GITHUB_TOKEN')
     .replaceAll('process.env.PARIS_GITHUB_AUTH_MODE', 'environment.PARIS_GITHUB_AUTH_MODE');
-  const factory = new Function('getDecryptedPlatformSecret', 'fetch', 'environment', 'currentWorkflowGitHubToken', 'getGitHubAppToken',
+  const factory = new Function('isGitHubRateLimited', 'getDecryptedPlatformSecret', 'fetch', 'environment', 'currentWorkflowGitHubToken', 'getGitHubAppToken',
     stripTypeScriptTypes(injected).replaceAll('export ', '') + '\nreturn {getGitHubToken, getGitHubHeaders, getGitHubTokenCandidates};');
-  const api = factory(async () => { storeReads++; if (storeError) throw storeError; return canonicalReads ? canonicalReads.shift() : canonical; },
-    async (url, init) => { calls.push({url, init}); return new Response(null, {status: statuses.shift() ?? 200}); },
+  const api = factory(isGitHubRateLimited, async () => { storeReads++; if (storeError) throw storeError; return canonicalReads ? canonicalReads.shift() : canonical; },
+    async (url, init) => { calls.push({url, init}); return new Response(null, {status: statuses.shift() ?? 200, headers}); },
     {GITHUB_TOKEN: deployed, PARIS_GITHUB_AUTH_MODE: mode}, () => workflow, async () => { if (appError) throw appError; return app ?? null; });
   return {...api, calls, storeReads: () => storeReads};
 }
@@ -107,4 +109,9 @@ test('App-only mode refuses legacy PAT when dashboard/App credentials are not co
  await assert.rejects(r.getGitHubToken(), { message: 'GITHUB_APP_NOT_CONFIGURED' });
  assert.equal(r.storeReads(), 0);
  assert.equal(r.calls.length, 0);
+});
+
+test('a rate-limited authenticated repo read does not invalidate a saved token', async () => {
+  const r = await resolver({ deployed: 'valid-token-fixture', statuses: [403], headers: { 'x-ratelimit-remaining': '0' } });
+  await assert.rejects(r.getGitHubToken(), /GITHUB_CREDENTIAL_CHECK_UNAVAILABLE_HTTP_403/);
 });

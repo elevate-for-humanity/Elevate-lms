@@ -153,3 +153,37 @@ describe('scoped diagnostic secret reads', () => {
     expect(request).toHaveBeenCalledOnce();
   });
 });
+
+it('honors a usable primary when a lower-priority Vault row is unreadable, and fails on an unreadable primary', async () => {
+  const { getSelectedRuntimeSecrets } = await import('@/lib/secrets');
+  const keys = ['XAI_API_KEY', 'GROK_API_KEY'];
+  const options = { fresh: true, aliasGroups: [keys] };
+  state.canonical = { XAI_API_KEY: 'current-primary', GROK_API_KEY: '' };
+  expect((await getSelectedRuntimeSecrets(keys, options)).XAI_API_KEY).toBe('current-primary');
+  state.canonical = { XAI_API_KEY: '', GROK_API_KEY: 'older-alias' };
+  await expect(getSelectedRuntimeSecrets(keys, options)).rejects.toThrow('RUNTIME_SECRET_READ_UNAVAILABLE');
+});
+
+it('allows an injected credential for a read-only test while activation still requires authority', async () => {
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+  vi.stubEnv('XAI_API_KEY', 'injected-fixture');
+  const { POST } = await import('@/apps/admin/app/api/admin/ai-provider-status/test/route');
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [] })));
+  const request = (action: string) => new NextRequest('http://localhost/api/admin/ai-provider-status/test', {
+    method: 'POST', body: JSON.stringify({ provider: 'xai', action }),
+  });
+  expect((await POST(request('test'))).status).toBe(200);
+  expect((await POST(request('activate'))).status).toBe(503);
+});
+
+it('rereads settings after another instance deletes a hydrated credential', async () => {
+  vi.stubEnv('XAI_API_KEY', '');
+  state.canonical = { XAI_API_KEY: 'before-deletion' };
+  const secrets = await import('@/lib/secrets');
+  await secrets.hydrateProcessEnv();
+  state.canonical = {};
+  const { GET } = await import('@/apps/admin/app/api/admin/ai-provider-status/route');
+  const response = await GET(new NextRequest('http://localhost/api/admin/ai-provider-status?view=settings'));
+  expect(response.status).toBe(200);
+  expect((await response.json()).keys.XAI_API_KEY.set).toBe(false);
+});

@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
   let secret: string;
   try {
     const aliases = provider === 'xai' ? XAI_SECRET_KEYS : ANTHROPIC_KEY_ALIASES;
-    const values = await getSelectedRuntimeSecrets([...aliases], { signal, fresh: true });
+    const values = await getSelectedRuntimeSecrets([...aliases], { signal, fresh: true, aliasGroups: [aliases], allowInjected: action === 'test' });
     secret = provider === 'xai' ? resolveXAIAPIKey(values) : getAnthropicAPIKey(values);
     if (!secret)
       return failure(409, 'credential_missing', `No ${provider} credential is configured.`);

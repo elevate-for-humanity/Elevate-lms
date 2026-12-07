@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Settings, RefreshCw, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { GOOGLE_CLOUD_SERVICES } from '@/lib/platform/hosting';
+import { repositoryAccess } from '@/lib/devstudio/github-access-status';
 import { isSupabaseAuthConfigured } from '@/lib/supabase/public-config';
 
 type ProbeStatus = 'completed' | 'timed_out' | 'unavailable';
@@ -35,14 +36,13 @@ function runtimeSettings(health: HealthStatus): HealthCheck[] {
   });
   const github = health.probes?.github?.status;
   const name = 'GitHub repository';
-  if (health.githubTokenValid === true && (!github || github === 'completed')) {
+  const access = repositoryAccess(health);
+  if (access === true) {
     results.push({ name, status: 'healthy', detail: 'The credential could read the main branch of Elevate-lms.' });
+  } else if (access === false && (health.hasGitHub === true || health.githubAuthError)) {
+    results.push({ name, status: 'degraded', detail: 'The configured credentials cannot access the repository.' });
   } else if (health.hasGitHub === true) {
-    const rejected = github === 'completed' && health.githubTokenValid === false
-      && (!health.githubAuthError || health.githubAuthError === 'GITHUB_TOKEN_REJECTED');
-    results.push({ name, status: rejected ? 'degraded' : 'configured',
-      detail: rejected ? 'A credential was found, but GitHub denied access to the repository.'
-        : 'A GitHub credential was found. Repository read access has not been verified.' });
+    results.push({ name, status: 'unverified', detail: 'A GitHub credential was found. Repository read access has not been verified.' });
   } else if (health.hasGitHub === false && github === 'completed' && !health.githubAuthError) {
     results.push({ name, status: 'unconfigured', detail: 'No GitHub credential was resolved.' });
   } else {

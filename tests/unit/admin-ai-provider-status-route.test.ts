@@ -16,7 +16,7 @@ const request = (suffix = '?view=settings') =>
   new NextRequest('https://admin.example/api/admin/ai-provider-status' + suffix);
 beforeEach(() => {
   vi.resetAllMocks();
-  authorize.mockResolvedValue({ error: null });
+  authorize.mockResolvedValue({ error: null, effectiveRoles: ['admin'] });
 });
 
 it('reads only the displayed families and routing setting, honors aliases, and leaks no credential fragments', async () => {
@@ -80,4 +80,10 @@ it('denies anonymous reads before accessing credential metadata', async () => {
   authorize.mockResolvedValue({ error: new Response(null, { status: 403 }) });
   expect((await GET(request())).status).toBe(403);
   expect(read).not.toHaveBeenCalled();
+});
+
+it.each([['staff', false], ['admin', true]])('reports activation permission for the authenticated %s actor', async (role, allowed) => {
+  authorize.mockResolvedValue({ error: null, effectiveRoles: [role] });
+  read.mockResolvedValue({});
+  expect((await (await GET(request())).json()).canActivate).toBe(allowed);
 });

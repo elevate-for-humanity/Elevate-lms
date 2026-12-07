@@ -8,7 +8,7 @@ const fetcher = vi.fn<typeof fetch>();
 const response = (value: unknown, status = 200) => Response.json(value, { status });
 const snapshot = (activeProvider: string | null = null) =>
   response({
-    activeProvider,
+    activeProvider, canActivate: true,
     keys: { XAI_API_KEY: { set: true }, ANTHROPIC_API_KEY: { set: false } },
   });
 const grok = () => within(screen.getByRole('region', { name: 'Grok / xAI' }));
@@ -136,4 +136,11 @@ it('reports a persisted credential separately from a failed runtime synchronizat
     '/api/admin/env-vars',
     statusUrl,
   ]);
+});
+
+it('keeps testing available to staff without activation authority', async () => {
+  fetcher.mockResolvedValue(response({ canActivate: false, keys: { XAI_API_KEY: { set: true }, ANTHROPIC_API_KEY: { set: false } } }));
+  render(<GrokSettingsClient />);
+  expect(await grok().findByRole('button', { name: 'Test connection' })).toBeEnabled();
+  expect(grok().queryByRole('button', { name: 'Activate for Admin runtime' })).toBeNull();
 });

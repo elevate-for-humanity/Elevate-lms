@@ -7,7 +7,8 @@ import { getAiCharterContext } from '@/lib/devstudio/platform-control-plane';
 import { getRAGContext } from '@/lib/platform/rag';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { COUNCIL_BRIEF_MAX_LENGTH, CouncilSynthesisError, getElevateCouncilAvailability, runElevateCouncil } from '@/lib/ai/elevate-council';
-import { logger } from '@/lib/logger';
+import { randomUUID } from 'node:crypto';
+import { recordCouncilFailure, type CouncilFailureStage } from '@/lib/ai/council-diagnostics';
 import type { ChatMessage } from '@/lib/ai/types';
 
 export const maxDuration = 300;
@@ -40,6 +41,9 @@ async function _POST(req: NextRequest) {
   if (auth.error) return auth.error;
 
   const body = await req.json().catch(() => null);
+  const parsedId = z.string().uuid().safeParse(body?.requestId);
+  const correlationId = parsedId.success ? parsedId.data : randomUUID();
+  let stage: CouncilFailureStage = 'configuration';
   try {
     await hydrateProcessEnv();
     let options: Parameters<typeof runElevateCouncil>[0];
@@ -63,6 +67,7 @@ async function _POST(req: NextRequest) {
       }
       const context = typeof body.context === 'string' ? body.context.slice(0, 20_000) : '';
       const { maxTokens, temperature } = body;
+      stage = 'context';
       const ragContext = await getRAGContext(lastUserMessage.content, { providerPolicy: 'owned-only' });
       options = {
         messages: context ? [...messages, { role: 'user', content: context }] : messages,
@@ -72,6 +77,7 @@ async function _POST(req: NextRequest) {
         signal: req.signal,
       };
     }
+    stage = 'synthesis';
     const result = await runElevateCouncil(options);
     return NextResponse.json({
       message: result.content,
@@ -87,6 +93,7 @@ async function _POST(req: NextRequest) {
       requestId: options.collaboration?.requestId,
     });
   } catch (error) {
+    recordCouncilFailure(stage, correlationId, 'elevate', error instanceof CouncilSynthesisError ? error.cause : error);
     if (error instanceof CouncilSynthesisError) {
       const contributors = error.outcomes.filter(outcome => outcome.status === 'fulfilled').map(outcome => outcome.provider);
       return NextResponse.json({
@@ -94,8 +101,7 @@ async function _POST(req: NextRequest) {
         contributors, contributionCount: contributors.length, requestId: body?.requestId,
       }, { status: 503 });
     }
-    logger.error('[devstudio/council] review unavailable');
-    return NextResponse.json({ error: 'The Council review could not finish. Retry the same job to check its status.' }, { status: 503 });
+    return NextResponse.json({ error: 'The Council review could not finish. Retry the same job to check its status.', requestId: correlationId }, { status: 503 });
   }
 }
 

@@ -1,3 +1,4 @@
+import { councilReservationQuery } from '../../scripts/supabase/reviewed-stabilization-migrations.mjs';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
@@ -63,4 +64,14 @@ it('keeps unresolved non-Council transports under the existing concurrency limit
   await db.query('select claim_paid_inference_dispatch_v1($1)', [first.request_id]);
   await db.query("select finish_paid_inference_v1($1,'uncertain',16000)", [first.request_id]);
   assert.equal((await reserve('other', 10)).decision, 'provider_unavailable');
+});
+
+it('recognizes the reviewed reservation RPC only with the intended body and privileges', async () => {
+  assert.equal((await db.query(councilReservationQuery)).rows[0].council_reservation_ready, true);
+  await db.exec('grant execute on function public.reserve_paid_inference_v1(text,uuid,uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,bigint) to authenticated');
+  try {
+    assert.equal((await db.query(councilReservationQuery)).rows[0].council_reservation_ready, false);
+  } finally {
+    await db.exec('revoke execute on function public.reserve_paid_inference_v1(text,uuid,uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,bigint) from authenticated');
+  }
 });

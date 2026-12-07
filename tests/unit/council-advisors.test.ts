@@ -22,6 +22,7 @@ function database(decision = 'approved') {
     }),
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    in: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn(async () => ({
       data: artifact ? { source_request_id: requestId, metadata: artifact.metadata } : { status: 'completed' },
       error: null,
@@ -124,7 +125,8 @@ describe('independent Studio council advisors', () => {
     ledger.decision('duplicate');
     expect(await requestCouncilAdvice(args)).toEqual(first);
     expect(fetch).toHaveBeenCalledTimes(1);
-    for (const [key, value] of Object.entries({ actor_id: actorId, run_id: jobId, status: 'completed', provider: 'anthropic' })) {
+    expect(ledger.table.in).toHaveBeenCalledWith('paid_inference_requests.status', ['completed', 'uncertain', 'reconciling']);
+    for (const [key, value] of Object.entries({ actor_id: actorId, run_id: jobId, provider: 'anthropic' })) {
       expect(ledger.table.eq).toHaveBeenCalledWith('paid_inference_requests.' + key, value);
     }
   });
@@ -167,4 +169,52 @@ describe('independent Studio council advisors', () => {
     expect(JSON.stringify(rpc.mock.calls)).not.toContain('private-test-value');
     expect(JSON.stringify(rpc.mock.calls)).not.toContain(brief);
   });
+});
+
+it('retrieves a validated saved answer after settlement fails without paying again or changing its billing status', async () => {
+  const { createClient } = await import('@supabase/supabase-js');
+  let status = '';
+  let artifact: Record<string, unknown> | undefined;
+  let fingerprint = '', idempotency = '', claims = 0;
+  const db = createClient('https://receipts.invalid', 'fixture', {
+    auth: { persistSession: false },
+    global: { fetch: async (input, init) => {
+      const url = new URL(String(input));
+      const payload = init?.body ? JSON.parse(String(init.body)) : {};
+      if (url.pathname.endsWith('/reserve_paid_inference_v1')) {
+        fingerprint = payload.p_artifact_fingerprint; idempotency = payload.p_idempotency_key;
+        return Response.json([{ decision: status ? 'duplicate' : 'approved', request_id: requestId }]);
+      }
+      if (url.pathname.endsWith('/claim_paid_inference_dispatch_v1')) { claims++; return Response.json(true); }
+      if (url.pathname.endsWith('/finish_paid_inference_v1')) {
+        if (payload.p_status === 'completed') return Response.json(false);
+        status = payload.p_status;
+        return Response.json(true);
+      }
+      if (url.pathname.endsWith('/paid_inference_requests')) return Response.json([{ status }]);
+      if (url.pathname.endsWith('/paid_inference_artifacts') && init?.method === 'POST') {
+        artifact = payload; return new Response(null, { status: 201 });
+      }
+      expect(url.pathname).toMatch(/paid_inference_artifacts$/);
+      if (!artifact) throw new Error('Missing test artifact');
+      const filters = url.searchParams;
+      for (const [key, value] of Object.entries({ actor_id: actorId, run_id: jobId, provider: 'anthropic',
+        scope_key: artifact.scope_key, operation: artifact.asset_type, artifact_fingerprint: fingerprint, idempotency_key: idempotency })) {
+        expect(filters.get('paid_inference_requests.' + key)).toBe('eq.' + value);
+      }
+      expect(filters.get('artifact_fingerprint')).toBe('eq.' + fingerprint);
+      expect(filters.get('validation_status')).toBe('eq.valid');
+      const statuses = filters.get('paid_inference_requests.status') ?? '';
+      return Response.json(statuses.includes(status) ? [{ source_request_id: requestId, metadata: artifact.metadata }] : []);
+    } },
+  }) as unknown as SupabaseClient;
+  const vendor = vi.fn(async () => Response.json({ model: 'reviewed-model', content: [{ type: 'text', text: 'Saved answer' }] }));
+  vi.stubGlobal('fetch', vendor);
+  const options = { ...input, provider: 'anthropic' as const, db };
+  expect((await requestCouncilAdvice(options)).status).toBe('failed');
+  expect(status).toBe('uncertain');
+  expect(await requestCouncilAdvice(options)).toMatchObject({ status: 'fulfilled', requestId, content: 'Saved answer' });
+  expect(status).toBe('uncertain');
+  expect(vendor).toHaveBeenCalledOnce();
+  expect(claims).toBe(1);
 });

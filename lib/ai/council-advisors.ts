@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@/lib/supabase';
 import { executePaidInference, paidArtifactFingerprint, PaidInferenceReconciliationRequired, reservePaidInference } from './paid-inference-gateway';
+import { recordCouncilFailure, type CouncilFailureStage } from './council-diagnostics';
 import type { AIProvider } from './types';
 import { AnthropicProvider } from './providers/anthropic';
 import { GeminiProvider } from './providers/gemini';
@@ -81,6 +82,7 @@ export async function requestCouncilAdvice(input: {
   const deadline = AbortSignal.timeout(16_000);
   const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
   let receipt: string | undefined;
+  let stage: CouncilFailureStage = 'reservation';
   try {
     const result = await executePaidInference({
       db,
@@ -90,6 +92,7 @@ export async function requestCouncilAdvice(input: {
       }),
       dispatch: async requestId => {
         receipt = requestId;
+        stage = 'dispatch';
         let answer: { model: string; content: string };
         try {
           signal.throwIfAborted();
@@ -112,6 +115,7 @@ export async function requestCouncilAdvice(input: {
         }
         // Commit the response before marking the paid request complete. A failed
         // save requires reconciliation and must never purchase the call again.
+        stage = 'artifact-save';
         try {
           const { error } = await db.from('paid_inference_artifacts').insert({
             scope_key: scopeKey, artifact_fingerprint: fingerprint, asset_type: operation,
@@ -123,6 +127,7 @@ export async function requestCouncilAdvice(input: {
         } catch (cause) {
           throw new PaidInferenceReconciliationRequired('Council answer persistence requires reconciliation', { cause });
         }
+        stage = 'settlement';
         return answer;
       },
     });
@@ -132,15 +137,18 @@ export async function requestCouncilAdvice(input: {
     let status: AdvisorStatus = 'unavailable';
     if (result.decision === 'approval_required' || result.decision === 'budget_exceeded') status = result.decision;
     if (result.decision === 'duplicate' || result.decision === 'cache_hit') {
+      stage = 'receipt-lookup';
       const { data, error } = await db.from('paid_inference_artifacts')
         .select('source_request_id,metadata,paid_inference_requests!inner(id)')
         .eq('scope_key', scopeKey).eq('artifact_fingerprint', fingerprint)
         .eq('asset_type', operation).eq('validation_status', 'valid')
         .eq('paid_inference_requests.actor_id', actorId).eq('paid_inference_requests.run_id', jobId)
-        .eq('paid_inference_requests.provider', provider).eq('paid_inference_requests.status', 'completed')
+        .eq('paid_inference_requests.provider', provider).eq('paid_inference_requests.artifact_fingerprint', fingerprint)
+        .eq('paid_inference_requests.idempotency_key', idempotencyKey)
+        .in('paid_inference_requests.status', ['completed', 'uncertain', 'reconciling'])
         .eq('paid_inference_requests.scope_key', scopeKey).eq('paid_inference_requests.operation', operation)
         .maybeSingle();
-      if (error) throw new Error('Advisor receipt lookup failed');
+      if (error) throw new Error('Advisor receipt lookup failed', { cause: error });
       const stored = data?.metadata as { model?: unknown; content?: unknown } | null;
       if (data?.source_request_id && (!result.requestId || data.source_request_id === result.requestId)
         && typeof stored?.model === 'string' && stored.model && typeof stored.content === 'string' && stored.content) {
@@ -150,7 +158,8 @@ export async function requestCouncilAdvice(input: {
     }
     if (result.decision === 'retry_exhausted') status = 'failed';
     return { provider, status, requestId: result.requestId };
-  } catch {
+  } catch (error) {
+    recordCouncilFailure(stage, jobId, provider, error);
     return { provider, status: signal.aborted ? 'cancelled' : 'failed', requestId: receipt };
   }
 }

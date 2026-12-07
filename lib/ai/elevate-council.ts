@@ -1,4 +1,5 @@
 import 'server-only';
+import { recordCouncilFailure } from './council-diagnostics';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { aiChat } from './ai-service';
 import {
@@ -89,14 +90,22 @@ async function gatherAdvice(
           : ''),
     )
     .join('\n');
-  elevateCompletionBudget({
-    messages: [...base, { role: 'user', content: 'Adviser participation: ' + reserve + '.\n' }],
-    maxTokens,
-  });
+  try {
+    elevateCompletionBudget({
+      messages: [...base, { role: 'user', content: 'Adviser participation: ' + reserve + '.\n' }],
+      maxTokens,
+    });
+  } catch (cause) {
+    recordCouncilFailure('budget', requestId, 'elevate', cause);
+    throw cause;
+  }
   const contributions: ElevateCouncilContribution[] = [];
   const outcomes: ElevateCouncilOutcome[] = [];
   // Serial settlement also respects installations which permit only one active paid request.
-  const db = configured.size ? await requireAdminClient().catch(() => null) : null;
+  const db = configured.size ? await requireAdminClient().catch(cause => {
+    recordCouncilFailure('admin-client', requestId, 'elevate', cause);
+    return null;
+  }) : null;
   for (const provider of advisors) {
     signal.throwIfAborted();
     const role = councilAdvisorRoles[provider];
@@ -141,7 +150,8 @@ async function gatherAdvice(
         status: reply.status,
         ...(reply.requestId ? { requestId: reply.requestId } : {}),
       });
-    } catch {
+    } catch (cause) {
+      recordCouncilFailure('dispatch', requestId, provider, cause);
       signal.throwIfAborted();
       outcomes.push({ provider, role, status: 'failed' });
     }
@@ -150,8 +160,8 @@ async function gatherAdvice(
 }
 
 export class CouncilSynthesisError extends Error {
-  constructor(readonly outcomes: ElevateCouncilOutcome[]) {
-    super('Elevate could not complete the final synthesis.');
+  constructor(readonly outcomes: ElevateCouncilOutcome[], cause?: unknown) {
+    super('Elevate could not complete the final synthesis.', { cause });
     this.name = 'CouncilSynthesisError';
   }
 }
@@ -255,8 +265,8 @@ export async function runElevateCouncil(options: {
       outcomes,
       degraded: Boolean(shared) && collaborationStatus !== 'complete',
     };
-  } catch {
+  } catch (cause) {
     options.signal?.throwIfAborted();
-    throw new CouncilSynthesisError(outcomes);
+    throw new CouncilSynthesisError(outcomes, cause);
   }
 }

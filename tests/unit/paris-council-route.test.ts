@@ -80,3 +80,15 @@ it('returns completed adviser receipts even when the final owned synthesis fails
   expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({ synthesisStatus: 'failed', requestId, outcomes, contributors: ['openai'], contributionCount: 1 });
 });
+
+it('correlates a private-context outage without logging upstream content', async () => {
+  const { logger } = await import('@/lib/logger');
+  const privateMessage = 'private-context-sentinel';
+  mocks.rag.mockRejectedValueOnce(new TypeError(privateMessage));
+  const response = await post({ messages: [{ role: 'user', content: 'question' }] });
+  const body = await response.json();
+  expect(response.status).toBe(503);
+  expect(logger.error).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ name: 'TypeError' }),
+    { stage: 'context', correlationId: body.requestId, provider: 'elevate' });
+  expect(JSON.stringify([body, vi.mocked(logger.error).mock.calls])).not.toContain(privateMessage);
+});

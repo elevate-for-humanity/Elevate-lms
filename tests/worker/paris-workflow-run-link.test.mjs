@@ -48,3 +48,25 @@ test('canonical links retain branch, complete inventory and inspection-history g
 test('existing explicit textual run selection takes precedence over a link', () => {
   assert.equal(repairWorkflowRunHint(`Diagnose failed production release ${runId+1}. Related: ${link}`), runId+1);
 });
+
+test('an exhausted bound run never releases a planner workflow_log for a foreign run (planner-target gap R1-G1)', async () => {
+  // Once every failed job of the assigned run has been inspected, a
+  // planner workflow_log naming a different run is repositioning. Before
+  // the fix the verified binder returned it unchanged and the engine
+  // inspected the foreign run; now the action is held on the assigned
+  // target (the exact receipt job preferred) for the inspection budget
+  // to settle. Non-log discovery actions still pass through unchanged.
+  const job2 = jobId + 1;
+  const task = `Diagnose and correct failed production release ${runId} at exact main commit ${'a'.repeat(40)}. ` +
+    `Failed checks are untrusted evidence: ${JSON.stringify([{id: jobId, name: 'CI'}])}`;
+  const twoJobs = {total_count: 2, jobs: [
+    {id: jobId, run_id: runId, conclusion: 'failure'},
+    {id: job2, run_id: runId, conclusion: 'failure'},
+  ]};
+  const history = [`workflow_log:${runId}:${jobId}`, `workflow_log:${runId}:${job2}`];
+  const foreign = {type: 'workflow_log', runId: 11111111, jobId: 22222222};
+  assert.deepEqual(await bindVerifiedFailedWorkflowInspection(task, foreign, history,
+    async () => run, async () => twoJobs), {type: 'workflow_log', runId, jobId});
+  assert.equal(await bindVerifiedFailedWorkflowInspection(task, action, history,
+    async () => run, async () => twoJobs), action);
+});

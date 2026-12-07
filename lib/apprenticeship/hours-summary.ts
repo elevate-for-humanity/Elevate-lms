@@ -100,7 +100,7 @@ export function hourEntryLabel(row: {
   if (/^ADMIN-HOURS/i.test(notes)) return 'Hours recorded by Elevate staff';
   if (/^TRANSFER/i.test(notes)) return 'Transfer hours credit';
   const looksLikeMachineCode =
-    notes.length >= 12 && /^[A-Z0-9_.\-]+$/.test(notes) && /[_.\-]/.test(notes);
+    notes.length >= 12 && /^[A-Z0-9_.-]+$/.test(notes) && /[_.-]/.test(notes);
   if (notes && !looksLikeMachineCode) return notes;
   const source = (row.source_type || '').toLowerCase();
   if (ENTRY_SOURCE_LABELS[source]) return ENTRY_SOURCE_LABELS[source];

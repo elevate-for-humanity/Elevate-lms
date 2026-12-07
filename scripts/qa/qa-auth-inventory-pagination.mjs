@@ -70,7 +70,7 @@ export const QA_AUTH_INVENTORY_MAX_PAGES = 10_000;
 /**
  * Enumerate the complete Auth inventory, invoking onUsers(users, page) for each
  * page in order. Resolves once the inventory is certified exhausted;
- * rejects on a list error, on malformed/repeated pagination (via
+ * rejects on a persistent or non-retryable list error, on malformed/repeated pagination (via
  * validateQaAuthInventoryPage), or when the safety bound is exceeded.
  *
  * A pass whose terminal total disagrees with the delivered users is
@@ -97,11 +97,38 @@ export async function scanQaAuthInventory(db, onUsers, {
   }
 }
 
+// Retry only transient reads, before delivering users to the ownership
+// callback. Never retry permanent errors or accept malformed responses.
+// Emit only sanitized numeric status/page/attempt, not provider bodies.
+const QA_AUTH_READ_ATTEMPTS = 3;
+const transientAuthRead = error => {
+  const status = error?.status;
+  return status === 408 || status === 429 ||
+    (Number.isInteger(status) && status >= 500 && status <= 599) ||
+    ((status == null || status === 0) && error?.name === 'AuthRetryableFetchError');
+};
+async function readQaAuthInventoryPage(db, page, perPage) {
+  for (let attempt = 1; attempt <= QA_AUTH_READ_ATTEMPTS; attempt++) {
+    let response;
+    try {
+      response = await db.auth.admin.listUsers({ page, perPage });
+    } catch (error) {
+      response = { error };
+    }
+    const error = response?.error;
+    if (!error && Array.isArray(response?.data?.users)) return response.data;
+    if (!error || !transientAuthRead(error) || attempt === QA_AUTH_READ_ATTEMPTS) {
+      const status = Number.isInteger(error?.status) ? error.status : 'unknown';
+      throw new Error(`QA cleanup could not verify Auth inventory (page=${page}, status=${status}, attempts=${attempt})`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 250 * 2 ** (attempt - 1)));
+  }
+}
+
 async function scanQaAuthInventoryPass(db, onUsers, { perPage, maxPages }) {
   const seenPages = new Set();
   for (let page = 1; page <= maxPages; page++) {
-    const { data, error } = await db.auth.admin.listUsers({ page, perPage });
-    if (error || !Array.isArray(data?.users)) throw new Error('QA cleanup could not verify Auth inventory');
+    const data = await readQaAuthInventoryPage(db, page, perPage);
     if (onUsers) await onUsers(data.users, page);
     if (validateQaAuthInventoryPage(data, page, perPage, seenPages)) return;
   }

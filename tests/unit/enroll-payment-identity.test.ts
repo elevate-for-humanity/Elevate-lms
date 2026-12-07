@@ -24,6 +24,8 @@ const state = vi.hoisted(() => ({
   program: 'cna' as keyof typeof PROGRAMS,
   application: null as null | { first_name: string; last_name: string; email: string },
   createInvoice: vi.fn(),
+  adminClient: vi.fn(),
+  applicationRead: vi.fn(),
   schedule: vi.fn(),
 }));
 
@@ -46,7 +48,9 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 vi.mock('@/lib/supabase/admin', () => ({
-  requireAdminClient: async () => ({
+  requireAdminClient: async () => {
+    state.adminClient();
+    return {
     from(table: string) {
       const q: any = {
         select: () => q,
@@ -64,7 +68,10 @@ vi.mock('@/lib/supabase/admin', () => ({
         }),
         maybeSingle: async () => {
           if (table === 'programs') return { data: PROGRAMS[state.program], error: null };
-          if (table === 'applications') return { data: state.application, error: null };
+          if (table === 'applications') {
+            state.applicationRead();
+            return { data: state.application, error: null };
+          }
           // The CNA fixture program is an Enchanted Hearts partner program;
           // its holder assignment must read as active (same as the existing
           // school-invoice checkout test's mock).
@@ -74,7 +81,8 @@ vi.mock('@/lib/supabase/admin', () => ({
       };
       return q;
     },
-  }),
+    };
+  },
 }));
 vi.mock('@/lib/billing/providers/quickbooks', () => ({
   createQuickBooksBillingProvider: () => ({ createManualInvoice: state.createInvoice }),
@@ -86,7 +94,7 @@ vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: vi.fn(async () => {}) }));
 
 import { POST } from '../../apps/marketing/app/api/programs/enroll/checkout/route';
 import {
-  PAYER_IDENTITY_REQUIRED_ERROR,
+  ACCOUNT_EMAIL_REQUIRED_ERROR,
   resolvePayerIdentity,
 } from '../../lib/billing/payer-identity';
 import { paymentSetupTarget } from '../../lib/enrollment/payment-setup-target';
@@ -108,6 +116,8 @@ describe('enroll checkout payer identity', () => {
     state.program = 'cna';
     state.application = null;
     state.schedule.mockClear();
+    state.adminClient.mockClear();
+    state.applicationRead.mockClear();
     state.createInvoice
       .mockReset()
       .mockImplementation(
@@ -119,26 +129,20 @@ describe('enroll checkout payer identity', () => {
       );
   });
 
-  it('pay in full: creates the invoice with the payer identity collected on the enroll page', async () => {
-    // A session whose auth user and profile carry no email: before the fix
-    // this died behind the generic "Failed to create QuickBooks invoice".
-    state.user = { id: 'student', email: null };
-    state.profile = null;
+  it('pay in full: uses the account email even when the profile email is stale', async () => {
+    state.profile = { email: 'stale@example.test', full_name: 'Session Student' };
     const response = await POST(request({ ...PAYER }));
     expect(response.status).toBe(200);
     expect(state.createInvoice).toHaveBeenCalledOnce();
     const input = state.createInvoice.mock.calls[0][0];
     expect(input.customer).toMatchObject({
-      displayName: 'Jordan Payer',
-      email: 'jordan@example.test',
+      displayName: 'Session Student',
+      email: 'student@example.test',
     });
-    // The CNA fixture is a partner program; its retail price is $2,200.
     expect(input.lines[0].unitAmountCents).toBe(220000);
   });
 
-  it('deposit + payment plan: creates the deposit invoice with the payer identity', async () => {
-    state.user = { id: 'student', email: null };
-    state.profile = null;
+  it('deposit + payment plan: uses the same account identity for invoice and schedule', async () => {
     state.program = 'nail';
     const response = await POST(
       request({ program_id: 'nails', payment_plan: 'installments', ...PAYER }),
@@ -146,26 +150,26 @@ describe('enroll checkout payer identity', () => {
     expect(response.status).toBe(200);
     const input = state.createInvoice.mock.calls[0][0];
     expect(input.customer).toMatchObject({
-      displayName: 'Jordan Payer',
-      email: 'jordan@example.test',
+      displayName: 'Session Student',
+      email: 'student@example.test',
     });
     expect(input.lines[0].unitAmountCents).toBe(60000);
-    expect(state.schedule).toHaveBeenCalled();
+    expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({
+      customer_email: 'student@example.test',
+      customer_name: 'Session Student',
+    }));
   });
 
-  it('Affirm: creates the invoice with the payer identity', async () => {
-    state.user = { id: 'student', email: null };
-    state.profile = null;
+  it('Affirm: creates the invoice with the account identity', async () => {
     const response = await POST(
       request({ payment_method: 'affirm', payment_plan: 'full', ...PAYER }),
     );
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.url).toContain('/account/payment-methods');
-    const input = state.createInvoice.mock.calls[0][0];
-    expect(input.customer).toMatchObject({
-      displayName: 'Jordan Payer',
-      email: 'jordan@example.test',
+    expect(state.createInvoice.mock.calls[0][0].customer).toMatchObject({
+      displayName: 'Session Student',
+      email: 'student@example.test',
     });
   });
 
@@ -174,47 +178,49 @@ describe('enroll checkout payer identity', () => {
     state.profile = null;
     const response = await POST(request());
     expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe(PAYER_IDENTITY_REQUIRED_ERROR);
+    expect((await response.json()).error).toBe(ACCOUNT_EMAIL_REQUIRED_ERROR);
     expect(state.createInvoice).not.toHaveBeenCalled();
   });
 
   it('no session but a payer identity: specific account-required answer, not a bare 401', async () => {
     state.user = null;
     state.profile = null;
-    const response = await POST(request({ ...PAYER }));
+    const response = await POST(request({ ...PAYER, application_ref: 'EFH-UNOWNED' }));
     expect(response.status).toBe(401);
+    expect(state.adminClient).not.toHaveBeenCalled();
+    expect(state.applicationRead).not.toHaveBeenCalled();
+    expect(state.createInvoice).not.toHaveBeenCalled();
     const body = await response.json();
     expect(body.code).toBe('account_required');
     expect(body.error).not.toBe('Unauthorized');
     expect(body.error).toContain('Sign in');
   });
 
-  it('invoice failure surfaces the real provider error, not the generic string', async () => {
+  it('does not expose raw provider or database errors to the browser', async () => {
     state.createInvoice.mockRejectedValueOnce(
-      new Error('QuickBooks fault: the customer email was rejected by the provider'),
+      new Error('Provider fault: synthetic-sensitive-diagnostic'),
     );
     const response = await POST(request());
     expect(response.status).toBe(500);
     const body = await response.json();
-    expect(body.error).toBe('QuickBooks fault: the customer email was rejected by the provider');
-    expect(body.error).not.toBe('Failed to create QuickBooks invoice');
+    expect(body.error).toBe('Checkout could not be completed. Please try again or contact admissions.');
+    expect(body.error).not.toContain('synthetic-sensitive-diagnostic');
   });
 
-  it('submitted application identity is used when the applicant arrives from the pay path', async () => {
+  it('rejects an arbitrary application reference and form email as invoice identity', async () => {
     state.user = { id: 'student', email: null };
-    state.profile = null;
+    state.profile = { email: 'unverified-profile@example.test', full_name: 'Session Student' };
     state.application = {
-      first_name: 'Applied',
+      first_name: 'Other',
       last_name: 'Applicant',
-      email: 'applicant@example.test',
+      email: 'other@example.test',
     };
-    const response = await POST(request({ application_ref: 'EFH-TEST-1' }));
-    expect(response.status).toBe(200);
-    const input = state.createInvoice.mock.calls[0][0];
-    expect(input.customer).toMatchObject({
-      displayName: 'Applied Applicant',
-      email: 'applicant@example.test',
-    });
+    const response = await POST(request({ application_ref: 'EFH-UNOWNED', ...PAYER }));
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe(ACCOUNT_EMAIL_REQUIRED_ERROR);
+    expect(state.applicationRead).not.toHaveBeenCalled();
+    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
   });
 
   it('session identity wins over form fields (paid-invoice verification matches the account email)', async () => {
@@ -234,18 +240,22 @@ describe('resolvePayerIdentity', () => {
     expect(resolvePayerIdentity({ payerEmail: 'not-an-email' })).toBeNull();
   });
 
-  it('prefers session, then application, then form', () => {
-    expect(
-      resolvePayerIdentity({
-        sessionEmail: 'session@example.test',
-        applicationEmail: 'app@example.test',
-        payerEmail: 'form@example.test',
-      })?.source,
-    ).toBe('session');
-    expect(
-      resolvePayerIdentity({ applicationEmail: 'app@example.test', payerEmail: 'form@example.test' })
-        ?.email,
-    ).toBe('app@example.test');
+  it('never uses a form email to replace the account email or borrows an unrelated name', () => {
+    expect(resolvePayerIdentity({ payerEmail: 'form@example.test' })).toBeNull();
+    expect(resolvePayerIdentity({
+      sessionEmail: 'session@example.test',
+      payerEmail: 'other@example.test',
+      payerName: 'Other Applicant',
+    })).toEqual({
+      displayName: 'session@example.test',
+      email: 'session@example.test',
+      source: 'session',
+    });
+    expect(resolvePayerIdentity({
+      sessionEmail: 'session@example.test',
+      payerEmail: ' SESSION@example.test ',
+      payerName: 'Session Student',
+    })?.displayName).toBe('Session Student');
   });
 });
 

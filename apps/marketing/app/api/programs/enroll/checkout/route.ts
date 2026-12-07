@@ -39,7 +39,7 @@ import { getVerifiedProgramFunding } from '@/lib/programs/funding-registry';
 import {
   ACCOUNT_REQUIRED_ERROR,
   ACCOUNT_REQUIRED_FOR_PAYMENT_ERROR,
-  PAYER_IDENTITY_REQUIRED_ERROR,
+  ACCOUNT_EMAIL_REQUIRED_ERROR,
   resolvePayerIdentity,
   type PayerIdentity,
 } from '@/lib/billing/payer-identity';
@@ -58,7 +58,7 @@ interface CheckoutRequest {
   /** Name/email collected on the enroll page before payment (store-form pattern). */
   payer_name?: string;
   payer_email?: string;
-  /** Reference number of an already-submitted application, when the applicant arrives from the post-submission pay path. */
+  /** Navigation context only; never proof of application ownership or invoice identity. */
   application_ref?: string;
 }
 
@@ -99,60 +99,11 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
 
-    // Read the same published catalog available to anonymous visitors. Keep
-    // authentication and student-owned enrollment checks on the session client.
-    const admin = await requireAdminClient();
-
-    // Payer identity for the QuickBooks invoice customer. QuickBooks cannot
-    // create an invoice without a customer name and email, and this route
-    // used to derive both solely from the session — an applicant whose
-    // session/profile carried no email (or who arrived from a submitted
-    // application with their identity dropped at the payment-setup redirect)
-    // died at invoice creation behind a generic error. Resolve, in order:
-    // the signed-in learner's profile, the submitted application's identity,
-    // and the name/email collected on the enroll page before payment.
-    let profile: { email: string | null; full_name: string | null } | null = null;
-    if (user) {
-      const { data } = await supabase
-        .from('profiles')
-        .select('email, full_name')
-        .eq('id', user.id)
-        .maybeSingle();
-      profile = data;
-    }
-    let applicationIdentity: { name: string; email: string } | null = null;
-    if (body.application_ref) {
-      const { data: application } = await admin
-        .from('applications')
-        .select('first_name, last_name, email')
-        .eq('reference_number', body.application_ref)
-        .maybeSingle();
-      if (application?.email) {
-        applicationIdentity = {
-          name: [application.first_name, application.last_name].filter(Boolean).join(' '),
-          email: application.email,
-        };
-      }
-    }
-    const payerIdentity: PayerIdentity | null = resolvePayerIdentity({
-      sessionName: profile?.full_name,
-      sessionEmail: profile?.email || user?.email,
-      applicationName: applicationIdentity?.name,
-      applicationEmail: applicationIdentity?.email,
-      payerName: body.payer_name,
-      payerEmail: body.payer_email,
-    });
-    // The enrollment and its fulfillment stay bound to the learner's account
-    // (paid-invoice verification matches the enrollment's student), so an
-    // account is still required — but say so specifically instead of a bare
-    // "Unauthorized", so the enroll page can carry the payer identity
-    // through sign-in and resume payment. (The enroll page validates the
-    // payer identity before posting; a signed-in checkout with no identity
-    // from any source is rejected with PAYER_IDENTITY_REQUIRED_ERROR below,
-    // before any invoice is created.)
-    if (!user) {
+    // No privileged reads or checkout side effects before session verification.
+    if (authError || !user) {
       return NextResponse.json(
         {
           error:
@@ -164,6 +115,24 @@ export async function POST(request: NextRequest) {
         { status: 401 },
       );
     }
+
+    // The paid-application verifier compares invoice.customer_email with
+    // auth.getUser().email. A profile email, application reference, or
+    // caller-supplied form email cannot replace that account identity.
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('email, full_name')
+      .eq('id', user.id)
+      .maybeSingle();
+    const payerIdentity: PayerIdentity | null = resolvePayerIdentity({
+      sessionName: profile?.full_name,
+      sessionEmail: user.email,
+      payerName: body.payer_name,
+      payerEmail: body.payer_email,
+    });
+
+    // Read the published catalog only after the account boundary above.
+    const admin = await requireAdminClient();
     const { data: program, error: programError } = await admin
       .from('programs')
       .select(
@@ -309,16 +278,12 @@ export async function POST(request: NextRequest) {
       ? `$${(amountCents / 100).toFixed(2)} down; remaining tuition $${(billingTerms.balanceCents / 100).toFixed(2)} in up to ${billingTerms.installmentCount} ${billingTerms.cadence} payments of $${(billingTerms.installmentCents / 100).toFixed(2)}; final payment $${(billingTerms.finalInstallmentCents / 100).toFixed(2)}.`
       : 'Tuition payment in full.';
 
-    // Invoice customer identity, resolved at the top of this handler from
-    // the session profile, the submitted application, or the enroll page's
-    // payer fields (see resolvePayerIdentity).
+    // Paid invoices must use the same account email as payment verification.
+    // Preserve the existing contact fallback only for non-payment requests.
     const customerEmail = payerIdentity?.email || profile?.email || user.email || '';
-    const customerName = payerIdentity?.displayName || customerEmail;
-    // A self-pay checkout with no invoice identity from any source can never
-    // succeed — say exactly what is missing instead of failing at invoice
-    // creation behind the generic invoice error.
+    const customerName = payerIdentity?.displayName || profile?.full_name || customerEmail;
     if (funding_source === 'self_pay' && amountCents > 0 && !payerIdentity) {
-      return NextResponse.json({ error: PAYER_IDENTITY_REQUIRED_ERROR }, { status: 400 });
+      return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
     }
 
     const lmsUrl = (
@@ -403,7 +368,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!payerIdentity) {
-      return NextResponse.json({ error: PAYER_IDENTITY_REQUIRED_ERROR }, { status: 400 });
+      return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
     }
     if (paymentMethod === 'affirm' && payment_plan !== 'full')
       return NextResponse.json(
@@ -559,14 +524,10 @@ export async function POST(request: NextRequest) {
       'Program enrollment checkout error',
       error instanceof Error ? error : new Error(String(error)),
     );
-    // Surface the specific failure (QuickBooks fault, missing payment link,
-    // schedule failure, …) instead of masking every cause behind one generic
-    // string. The full error is logged above; the messages this flow throws
-    // are written for the applicant and contain no credentials.
-    const specificMessage =
-      error instanceof Error ? error.message.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+    // Unknown provider and database errors can contain credentials or
+    // applicant details. Keep those diagnostics server-side.
     return NextResponse.json(
-      { error: specificMessage || 'Checkout could not be completed. Please try again.' },
+      { error: 'Checkout could not be completed. Please try again or contact admissions.' },
       { status: 500 },
     );
   }

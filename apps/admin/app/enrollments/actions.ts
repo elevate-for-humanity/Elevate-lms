@@ -7,6 +7,7 @@ import { writeAdminAuditEvent } from '@/lib/audit';
 import { sendInternalEmail } from '@/lib/email/send-internal';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { requirementGatesProgression } from '@/lib/apprenticeship/document-checklist';
 import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
 
 // ── Auth guard ────────────────────────────────────────────────────────────────
@@ -207,14 +208,18 @@ export async function approveEnrollment(enrollmentId: string, userId: string) {
   const { data: requirements, error: requirementsError } =
     await db
       .from('enrollment_requirements')
-      .select('id,status')
+      .select('id,status,requirement_type')
       .eq('enrollment_id', enrollmentId);
 
+  // Owner policy (Dec 7, 2026): the photo ID / selfie requirement stays
+  // tracked for staff follow-up but never blocks approval — only
+  // non-photo requirements must be verified first.
   if (
     requirementsError ||
     !requirements?.length ||
     requirements.some(
       (r) =>
+        requirementGatesProgression(r) &&
         r.status !== 'verified' &&
         r.status !== 'not_applicable'
     )

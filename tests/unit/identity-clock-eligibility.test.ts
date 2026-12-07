@@ -12,30 +12,164 @@ const approvedPart = (identity_part: string, id_type = 'drivers_license') => ({
   metadata: { identity_part, id_type },
 });
 
+const pendingPart = (identity_part: string, id_type = 'drivers_license') => ({
+  document_type: 'photo_id',
+  status: 'pending',
+  verification_status: 'pending',
+  verified: false,
+  metadata: { identity_part, id_type },
+});
+
 describe('identity timeclock eligibility', () => {
   it('preserves access for the transition cohort', () => {
     expect(evaluateIdentityClockEligibility('2026-09-06T23:59:59.000Z', [])).toEqual({
       eligible: true,
       basis: 'transition_cohort',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
     });
   });
 
-  it('requires all three approved identity parts for new driver licenses', () => {
+  it('accepts a complete approved ID + selfie package for a new apprentice', () => {
     expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
       approvedPart('front'), approvedPart('back'), approvedPart('selfie'),
-    ])).toEqual({ eligible: true, basis: 'secure_identity_verified' });
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
+    });
   });
 
   it('accepts a passport front plus selfie', () => {
     expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
       approvedPart('front', 'passport'), approvedPart('selfie', 'passport'),
-    ])).toEqual({ eligible: true, basis: 'secure_identity_verified' });
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
+    });
   });
 
-  it('does not accept an incomplete or pending package for a new apprentice', () => {
+  it('treats a provider verification as a complete identity package', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [], true)).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  // Owner policy (Dec 7, 2026): the selfie photo never gates clock-in.
+  it('allows clock-in with an approved ID and NO selfie on file', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedPart('front'), approvedPart('back'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  it('allows clock-in with an approved passport and no selfie', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedPart('front', 'passport'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  it('allows clock-in while the selfie is submitted but still unverified', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedPart('front'), approvedPart('back'), pendingPart('selfie'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  // Owner policy (Dec 7, 2026, second step): identity documents do not gate
+  // clock-in either — "There does not have to be a gate there." Every
+  // scenario below previously returned eligible: false; each now returns
+  // eligible: true with the outstanding state reported for follow-up.
+  it('allows clock-in with an incomplete ID package (front approved, back missing, selfie pending)', () => {
     expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
       approvedPart('front'),
-      { ...approvedPart('selfie'), status: 'pending', verification_status: 'pending', verified: false },
-    ])).toEqual({ eligible: false, basis: 'identity_required' });
+      pendingPart('selfie'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'identity_outstanding',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: true,
+    });
+  });
+
+  it('allows clock-in when the selfie is approved but the ID back is missing', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedPart('front'), approvedPart('selfie'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'identity_outstanding',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: true,
+    });
+  });
+
+  it('allows clock-in for a new apprentice with no identity documents at all', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, []))
+      .toEqual({
+        eligible: true,
+        basis: 'identity_outstanding',
+        selfieOutstanding: true,
+        identityDocumentsOutstanding: true,
+      });
+  });
+
+  it('allows clock-in when the ID front itself is only pending', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      pendingPart('front'), pendingPart('back'), approvedPart('selfie'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'identity_outstanding',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: true,
+    });
+  });
+
+  it('allows clock-in with only the ID front approved (no back, no selfie)', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedPart('front'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'identity_outstanding',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: true,
+    });
+  });
+
+  it('never returns ineligible on identity grounds, whatever the documents', () => {
+    const scenarios: Array<{ createdAt: string | null | undefined; documents: any[]; providerVerified?: boolean }> = [
+      { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [] },
+      { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [pendingPart('front')] },
+      { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [pendingPart('front'), pendingPart('back'), pendingPart('selfie')] },
+      { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [approvedPart('selfie')] },
+      { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [approvedPart('back')] },
+      { createdAt: null, documents: [] },
+      { createdAt: undefined, documents: [] },
+      { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [], providerVerified: true },
+      { createdAt: '2026-09-06T23:59:59.000Z', documents: [] },
+    ];
+    for (const scenario of scenarios) {
+      expect(
+        evaluateIdentityClockEligibility(scenario.createdAt, scenario.documents, scenario.providerVerified).eligible,
+      ).toBe(true);
+    }
   });
 });

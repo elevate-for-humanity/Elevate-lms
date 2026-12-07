@@ -62,16 +62,23 @@ for (const [path, target] of [
     assert.equal(response.headers.get('location'), targetUrl.toString());
   });
 }
-test('bookkeeping information page remains public without reopening enrollment', async () => {
+test('bookkeeping information page remains public', async () => {
   const response = await middleware(new NextRequest('https://www.elevateforhumanity.org/programs/bookkeeping'));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-middleware-next'), '1');
 });
-for (const path of ['/programs/financial-literacy','/apply/student?program=bookkeeping','/enroll/bookkeeping']) {
+for (const path of ['/programs/financial-literacy','/apply/student?program=financial-literacy','/enroll/financial-literacy']) {
   test(`${path} withdraws the offering before auth or tenant lookup`, async () => {
     const response = await middleware(new NextRequest('https://www.elevateforhumanity.org'+path));
     assert.equal(response.status,410);
     assert.equal(response.headers.get('Cache-Control'),'no-store');
+  });
+}
+for (const path of ['/apply/student?program=bookkeeping','/enroll/bookkeeping']) {
+  test(`${path} reaches the reinstated bookkeeping offering`, async () => {
+    const response = await middleware(new NextRequest('https://www.elevateforhumanity.org'+path));
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('x-middleware-next'),'1');
   });
 }
 for (const host of ['169.254.1.1:3000', '10.0.0.2:3000', 'customer.example', 'acme.app.elevateforhumanity.org', 'elevateforhumanity.org']) {

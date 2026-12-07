@@ -18,6 +18,6 @@ describe('program source consolidation', () => {
     expect(program?.curriculum.length).toBeGreaterThan(0);
   });
   it('keeps withdrawn programs closed', async () => {
-    expect(await getProgramBySlug('bookkeeping-fundamentals')).toBeNull();
+    expect(await getProgramBySlug('financial-literacy')).toBeNull();
   });
 });

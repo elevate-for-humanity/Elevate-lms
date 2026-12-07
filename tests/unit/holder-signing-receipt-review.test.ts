@@ -124,3 +124,18 @@ it('requires an intentional signature and retains completed holder evidence', as
   expect((await signAgreement(input)).success).toBe(false);
   expect(state.saved).toBeNull();
 });
+
+it('retains a legacy general signing date when an approved holder signs again', async () => {
+  state.holder.mou_signed = true;
+  state.holder.mou_signed_at = '2026-09-01T12:00:00Z';
+  state.holder.mou_status = 'signed';
+  expect((await signAgreement(input)).success).toBe(true);
+  expect(state.saved.features.historical_mou_record).toEqual({
+    signed: true,
+    signed_at: '2026-09-01T12:00:00Z',
+    status: 'signed',
+  });
+  expect(state.saved.mou_holder_signed_at).toEqual(
+    state.saved.features.program_holder_mou_receipt.signed_at,
+  );
+});

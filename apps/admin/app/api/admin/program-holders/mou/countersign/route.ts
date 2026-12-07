@@ -3,7 +3,7 @@ import { internalFetch } from '@/lib/api/internal-fetch';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
-import { holderCountersignFields, holderHasSignedMou, holderMouCountersigned, saveHolderCountersignature } from '@/lib/program-holder/mou-signatures';
+import { holderCountersignFields, holderHasSignedMou, holderMouCountersigned, holderMouReviewIdentity, saveHolderCountersignature } from '@/lib/program-holder/mou-signatures';
 import { withAuth } from '@/lib/with-auth';
 import { logger } from '@/lib/logger';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
@@ -19,7 +19,7 @@ const _POST = withAuth(
     if (rateLimited) return rateLimited;
     const { user } = context;
     const body = await req.json();
-    const { programHolderId, name, signatureDataUrl } = body || {};
+    const { programHolderId, name, signatureDataUrl, reviewedAgreement } = body || {};
 
     if (typeof programHolderId !== 'string' || typeof name !== 'string' || !name.trim() || typeof signatureDataUrl !== 'string') {
       return new Response('Missing required fields', { status: 400 });
@@ -44,6 +44,10 @@ const _POST = withAuth(
     if (!holder) return new Response('Program holder not found', { status: 404 });
     if (holderMouCountersigned(holder)) return new Response('Agreement already countersigned', { status: 409 });
     if (!holderHasSignedMou(holder)) return new Response('Holder signature required', { status: 409 });
+
+    if (typeof reviewedAgreement !== 'string' || reviewedAgreement !== holderMouReviewIdentity(holder)) {
+      return new Response('Review the current holder agreement before countersigning.', { status: 409 });
+    }
 
     const path = `program_holders/${programHolderId}/admin_signature_${crypto.randomUUID()}.png`;
     const { error: uploadError } = await serviceClient.storage

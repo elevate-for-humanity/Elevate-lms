@@ -7,6 +7,12 @@ import { POST as exchange } from '@/apps/lms/app/api/admin/select-employer/route
 import { resolveEmployerAdminPreview } from '@/lib/admin/employer-preview';
 import EmployerDashboard from '@/apps/lms/app/employer/dashboard/page';
 
+vi.mock('@/lib/config/platform-config', () => ({ PLATFORM_DEFAULTS: { orgName: 'Elevate for Humanity', supportPhone: '555-0100' } }));
+vi.mock('lucide-react', () => ({ Briefcase: () => null, Users: () => null, FileText: () => null, Shield: () => null, Building2: () => null, TrendingUp: () => null }));
+
+vi.mock('@/lib/employer/apprenticeship-dashboard-data', () => ({ loadEmployerApprenticeshipData: vi.fn() }));
+vi.mock('@/lib/orchestration/state-machine', () => ({ getEmployerState: vi.fn() }));
+
 const st = vi.hoisted(() => ({
   primary: 'staff', extra: ['admin'], suspended: false, ownerVerified: false,
   sessionCookie: '', consultedOwners: [] as string[],
@@ -29,7 +35,7 @@ vi.mock('@/lib/admin/guards', () => ({ apiRequireRoles: async (_request: Request
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => adminDb }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => adminDb }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: st.sessionCookie }) }) }));
-vi.mock('@/lib/routing/portal-map', () => ({ LMS_HOST: 'https://lms.qa.example', MARKETING_HOST: 'https://marketing.qa.example' }));
+vi.mock('@/lib/routing/portal-map', () => ({ LMS_HOST: 'https://lms.qa.example', ADMIN_HOST: 'https://admin.qa.example', MARKETING_HOST: 'https://marketing.qa.example' }));
 vi.mock('@/components/portal/BusinessNetworkCard', () => ({ BusinessNetworkCard: () => null }));
 vi.mock('@/components/employer/WorkforceLiveWidget', () => ({ default: () => null }));
 vi.mock('@/components/dashboards/StateAwareDashboard', () => ({ StateAwareDashboard: () => null, SectionCard: () => null }));
@@ -59,6 +65,8 @@ it('moves a secondary platform administrator through issuance, exchange and rend
   expect(await resolveEmployerAdminPreview()).toMatchObject({ actorId: 'actor', employerId: 'employer-a' });
   const html = renderToStaticMarkup(await EmployerDashboard());
   expect(html).toContain('Application Under Review');
+  expect(html).toContain('href="https://admin.qa.example/employers/employer-a/setup"');
+  expect(html).not.toContain('href="/employer/setup"');
   expect(st.consultedOwners).toEqual(['owner-a']);
   st.extra = [];
   expect(await resolveEmployerAdminPreview()).toBeNull();

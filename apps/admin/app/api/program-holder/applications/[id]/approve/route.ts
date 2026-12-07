@@ -256,10 +256,13 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     const existingHolder = holderByUser ?? holderByEmail;
     const now = new Date().toISOString();
     const alreadySigned = Boolean(existingHolder && holderHasSignedMou(existingHolder));
-    if (!alreadySigned && existingHolder && (existingHolder.mou_signed || existingHolder.mou_signed_at || existingHolder.mou_admin_signed_at ||
-        ['signed', 'fully_executed', 'countersigned'].includes(existingHolder.mou_status))) {
-      return NextResponse.json({ error: 'Reconcile the existing MOU evidence before approving this holder.' }, { status: 409 });
+    if (!alreadySigned && existingHolder && holderMouCountersigned(existingHolder)) {
+      return NextResponse.json({ error: 'This agreement has an administrative countersignature. Reconcile the original holder signature before approving.' }, { status: 409 });
     }
+    const historicalMou = !alreadySigned && existingHolder &&
+      (existingHolder.mou_signed || existingHolder.mou_signed_at || existingHolder.mou_status === 'signed')
+      ? { signed: existingHolder.mou_signed, signed_at: existingHolder.mou_signed_at, status: existingHolder.mou_status }
+      : null;
     const holderPayload = {
       user_id: identity.userId,
       updated_at: now,
@@ -279,6 +282,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
         ...(existingHolder?.features && typeof existingHolder.features === 'object'
           ? existingHolder.features
           : {}),
+        ...(historicalMou && !existingHolder?.features?.historical_mou_record ? { historical_mou_record: historicalMou } : {}),
         approved_role: existingData.approved_role || 'Program Holder',
         regional_assignment: existingData.regional_assignment || null,
         custom_mou: existingData.custom_mou || null,

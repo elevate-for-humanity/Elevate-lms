@@ -7,7 +7,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import { canPreviewEmployer } from '@/lib/admin/employer-preview-authority';
 import { resolveEmployerPortalReader } from '@/lib/employer/portal-reader';
 import { loadEmployerApprenticeshipData } from '@/lib/employer/apprenticeship-dashboard-data';
-import { MARKETING_HOST } from '@/lib/routing/portal-map';
+import { ADMIN_HOST, MARKETING_HOST } from '@/lib/routing/portal-map';
 import { safeFormatDate } from '@/lib/format-utils';
 import { getEmployerState } from '@/lib/orchestration/state-machine';
 import { StateAwareDashboard, SectionCard } from '@/components/dashboards/StateAwareDashboard';
@@ -87,7 +87,12 @@ export default async function EmployerDashboardOrchestrated() {
           >
             Call {PLATFORM_DEFAULTS.supportPhone}
           </a>
-          <Link href="/employer/setup" className="mt-4 block rounded-lg bg-blue-700 px-6 py-3 font-semibold text-white">Continue employer setup</Link>
+          <Link
+            href={previewing ? `${ADMIN_HOST}/employers/${encodeURIComponent(employer.id)}/setup` : '/employer/setup'}
+            className="mt-4 block rounded-lg bg-blue-700 px-6 py-3 font-semibold text-white"
+          >
+            {previewing ? 'Review this employer’s setup in Admin' : 'Continue employer setup'}
+          </Link>
         </div>
       </div>
     );

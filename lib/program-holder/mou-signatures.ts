@@ -53,6 +53,22 @@ export function holderMouCountersigned(holder: {
   );
 }
 
+export function holderMouReviewIdentity(
+  holder: Pick<Holder, 'id' | 'features' | 'mou_holder_signed_at'>,
+) {
+  if (!holderHasSignedMou(holder)) return null;
+  const receipt =
+    holder.features?.[
+      holder.id === ACHIEVE_HOLDER_ID ? 'achieve_cna_signed_mou' : 'program_holder_mou_receipt'
+    ];
+  return JSON.stringify([
+    holder.id,
+    holder.mou_holder_signed_at,
+    receipt?.version ?? null,
+    receipt?.acceptance_id ?? null,
+  ]);
+}
+
 export const holderCountersignFields =
   'id,features,mou_status,mou_holder_signed_at,mou_admin_signed_at,mou_admin_name,mou_admin_sig_url,updated_at';
 

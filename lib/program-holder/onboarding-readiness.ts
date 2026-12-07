@@ -1,3 +1,4 @@
+import { holderHasSignedMou } from './mou-signatures';
 import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, hasCurrentAchieveSignature } from './achieve-cna-agreements';
 import media from './onboarding-media.json';
 import { isApprovedDocument } from './document-review';
@@ -72,7 +73,7 @@ export async function getProgramHolderPaymentReadiness(
 ): Promise<ProgramHolderReadiness> {
   const { data: holder, error: holderError } = await db
     .from('program_holders')
-    .select('user_id,mou_signed,mou_status,mou_type,features')
+    .select('id,user_id,mou_signed,mou_holder_signed_at,mou_status,mou_type,features')
     .eq('id', holderId)
     .maybeSingle();
 
@@ -140,10 +141,7 @@ export async function getProgramHolderPaymentReadiness(
         acknowledgedTypes.has(type),
       );
   const mouSigned =
-    holder.mou_signed === true &&
-    (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest)) &&
-    // 'countersigned' = legacy admin countersign stamp; signed (see
-    // onboarding-status.ts).
+    holderHasSignedMou({ ...holder, id: holderId }) &&
     ['signed', 'fully_executed', 'countersigned'].includes(String(holder.mou_status || 'signed'));
   const handbookAcknowledged = acknowledgedTypes.has('handbook_signature_v1') || acknowledgedTypes.has('handbook');
   const rightsAcknowledged = acknowledgedTypes.has('rights');

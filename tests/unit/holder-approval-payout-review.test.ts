@@ -6,15 +6,21 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   guard: vi.fn(),
   holderWrite: vi.fn(),
+  generateLink: vi.fn(),
   notification: vi.fn(),
 }));
-vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from: state.from }) }));
+vi.mock('@/lib/supabase/admin', () => ({
+  requireAdminClient: async () => ({
+    from: state.from,
+    auth: { admin: { generateLink: state.generateLink } },
+  }),
+}));
 vi.mock('@/lib/admin/guards', () => ({
   apiRequireRoles: async () => ({ id: 'admin', email: 'admin@example.test' }),
 }));
 vi.mock('@/lib/email/sendgrid', () => ({ sendEmail: state.notification }));
 vi.mock('@/lib/integrations/quickbooks-program-holder-contractor', () => ({
-  ensureProgramHolderQuickBooksContractor: vi.fn(),
+  ensureProgramHolderQuickBooksContractor: async () => ({ ok: true }),
 }));
 vi.mock('@/lib/auth/require-program-holder', () => ({ requireProgramHolder: state.guard }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
@@ -122,4 +128,73 @@ it('allows pending holders to view payout readiness and denies a pending PayPal 
     false,
   ]);
   expect(state.save).not.toHaveBeenCalled();
+});
+
+it('approves a legacy holder for re-signing without granting signed access or losing the earlier date', async () => {
+  const original = {
+    id: 'holder',
+    user_id: 'account',
+    mou_signed: true,
+    mou_signed_at: '2026-09-01',
+    mou_status: 'signed',
+    mou_holder_signed_at: null,
+    mou_admin_signed_at: null,
+    approved_at: null,
+    updated_at: null,
+    features: { retain: true },
+  };
+  const application = {
+    id: 'app',
+    organization_name: 'Fixture',
+    email: 'holder@example.test',
+    status: 'pending',
+    data: {},
+  };
+  state.notification.mockResolvedValue({ success: true });
+  state.generateLink.mockResolvedValue({
+    data: { properties: { action_link: 'https://example.test/access' } },
+    error: null,
+  });
+  state.from.mockImplementation((table: string) => {
+    let update: any;
+    const q: any = {};
+    for (const m of ['select', 'eq', 'is', 'limit', 'insert', 'maybeSingle']) q[m] = () => q;
+    q.update = (value: any) => {
+      update = value;
+      if (table === 'program_holders') state.holderWrite(value);
+      return q;
+    };
+    q.then = (resolve: any) =>
+      Promise.resolve({
+        data:
+          table === 'program_holders'
+            ? update
+              ? { id: 'holder' }
+              : [original]
+            : table === 'profiles'
+              ? { id: 'account', role: 'program_holder' }
+              : table === 'program_holder_applications'
+                ? application
+                : null,
+        error: null,
+      }).then(resolve);
+    return q;
+  });
+  const result = await approve(
+    new NextRequest('https://example.test/api/approve', { method: 'POST' }),
+    { params: Promise.resolve({ id: 'app' }) },
+  );
+  expect(result.status).toBe(200);
+  expect(state.holderWrite).toHaveBeenCalledWith(
+    expect.objectContaining({
+      status: 'approved_pending_mou',
+      mou_signed: false,
+      mou_signed_at: '2026-09-01',
+      mou_status: 'pending_signature',
+      features: expect.objectContaining({
+        retain: true,
+        historical_mou_record: { signed: true, signed_at: '2026-09-01', status: 'signed' },
+      }),
+    }),
+  );
 });

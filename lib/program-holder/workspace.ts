@@ -185,7 +185,7 @@ async function buildProgramHolderWorkspace(
     db
       .from('program_holders')
       .select(
-        'id,status,mou_signed,mou_status,mou_type,approved_at,payout_status,organization_name,name,contact_phone,contact_email,is_using_internal_lms,hvac_license_url,features',
+        'id,status,mou_signed,mou_holder_signed_at,mou_status,mou_type,approved_at,payout_status,organization_name,name,contact_phone,contact_email,is_using_internal_lms,hvac_license_url,features',
       )
       .eq('id', holderId)
       .maybeSingle(),

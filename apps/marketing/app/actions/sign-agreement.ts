@@ -209,7 +209,7 @@ export async function signAgreement(data: {
     const signedAt = new Date().toISOString();
     if (!result.id) return { success: false, error: 'The signature receipt could not be verified.' };
     const { data: current, error: readError } = await db.from('program_holders')
-      .select('id,user_id,features,mou_holder_signed_at,mou_status,mou_admin_signed_at,updated_at,status,approved_at')
+      .select('id,user_id,features,mou_signed,mou_signed_at,mou_holder_signed_at,mou_status,mou_admin_signed_at,updated_at,status,approved_at')
       .eq('id', holderId).maybeSingle();
     if (readError || !current || current.user_id !== user.id ||
         !current.approved_at || !['approved', 'active', 'approved_pending_mou'].includes(current.status)) {
@@ -236,6 +236,8 @@ export async function signAgreement(data: {
       } : {}),
       features: {
         ...features,
+        ...(signingMou && !current.mou_holder_signed_at && (current.mou_signed || current.mou_signed_at) && !features.historical_mou_record
+          ? { historical_mou_record: { signed: current.mou_signed, signed_at: current.mou_signed_at, status: current.mou_status } } : {}),
         [receiptKey]: {
           ...(achieveSignature ? { packet: achieveSignature.packet, revision_id: achieveSignature.revisionId } : {}),
           version: data.agreementVersion, acceptance_id: result.id, signed_at: signedAt,

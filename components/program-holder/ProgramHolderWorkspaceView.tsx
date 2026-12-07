@@ -1,3 +1,4 @@
+import { holderHasSignedMou } from '@/lib/program-holder/mou-signatures';
 import { PartnerFormsLibrary } from './PartnerFormsLibrary';
 import { GuidedW9Form } from './GuidedW9Form';
 import onboardingMedia from '@/lib/program-holder/onboarding-media.json';
@@ -131,8 +132,7 @@ export async function ProgramHolderWorkspaceView({
     data.holder?.features && typeof data.holder.features === 'object' ? data.holder.features : {};
   const requiresSeparateNda = data.holder?.id === ACHIEVE_HOLDER_ID;
   const achievePacket = requiresSeparateNda ? achieveCnaAgreements(holderFeatures) : null;
-  const currentMouSigned = Boolean(data.holder?.mou_signed) &&
-    (!requiresSeparateNda || hasCurrentAchieveSignature(holderFeatures, 'mou', achievePacket?.digest));
+  const currentMouSigned = Boolean(data.holder && holderHasSignedMou(data.holder));
   const currentNdaSigned = requiresSeparateNda
     ? hasCurrentAchieveSignature(holderFeatures, 'nda', achievePacket?.digest)
     : data.acknowledgements.some((item) =>

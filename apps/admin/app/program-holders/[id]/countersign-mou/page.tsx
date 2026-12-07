@@ -1,4 +1,4 @@
-import { holderCountersignFields, holderHasSignedMou, holderMouCountersigned, loadHolderMouSignatures, saveHolderCountersignature } from '@/lib/program-holder/mou-signatures';
+import { holderCountersignFields, holderHasSignedMou, holderMouCountersigned, holderMouReviewIdentity, loadHolderMouSignatures, saveHolderCountersignature } from '@/lib/program-holder/mou-signatures';
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -39,7 +39,9 @@ export default async function CountersignMouPage({ params, searchParams }: Props
 
   const evidence = await loadHolderMouSignatures(db, [holder]);
   if (evidence.error) throw new Error('Signature evidence is temporarily unavailable.');
-  const mouSig = evidence.data[0];
+  const reviewedAgreement = holderMouReviewIdentity(holder);
+  const mouSig = evidence.data.find((row) =>
+    holder.mou_holder_signed_at && Date.parse(row.signed_at) === Date.parse(holder.mou_holder_signed_at));
 
   async function countersignMou() {
     'use server';
@@ -48,6 +50,9 @@ export default async function CountersignMouPage({ params, searchParams }: Props
     const { data: latest, error: readError } = await db2.from('program_holders')
       .select(holderCountersignFields).eq('id', id).maybeSingle();
     if (readError || !latest) redirect(`/program-holders/${id}/countersign-mou?error=Agreement+unavailable`);
+    if (!reviewedAgreement || holderMouReviewIdentity(latest) !== reviewedAgreement) {
+      redirect(`/program-holders/${id}/countersign-mou?error=The+agreement+changed.+Review+the+current+signature+before+countersigning.`);
+    }
     if (holderMouCountersigned(latest)) redirect(`/program-holders/${id}`);
     if (!holderHasSignedMou(latest)) redirect(`/program-holders/${id}/countersign-mou?error=Holder+signature+required`);
     const { data: saved, error } = await saveHolderCountersignature(db2, latest);

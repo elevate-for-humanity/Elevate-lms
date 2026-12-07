@@ -3,6 +3,22 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { buildParisMemoryScope } from '@/lib/ai/paris-engine.mjs';
+
+/**
+ * Unified-engine session id (Item 1, PARIS unification): every Paris
+ * surface scopes its rows in this ONE store through the single engine's
+ * scope builder (lib/ai/paris-engine.mjs) — tenant + user + conversation.
+ * The legacy per-surface session ids above remain readable for history
+ * written before unification.
+ */
+export function buildUnifiedParisSessionId(input: {
+  tenantId: string;
+  userId: string;
+  conversationId: string;
+}): string {
+  return buildParisMemoryScope(input).sessionId;
+}
 
 /**
  * Server-side conversation memory for the general PARIS portal chat

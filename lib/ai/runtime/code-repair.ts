@@ -1,4 +1,13 @@
+import {resolveParisEngine} from '@/lib/ai/paris-engine.mjs';
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
+
+/**
+ * The Dev Studio repair surface of the single Paris engine
+ * (lib/ai/paris-engine.mjs, Item 1 unification). Resolution only —
+ * the repair gates in this module (planner-target integrity, goal-parts
+ * completion, certifyVerifiedRepair) are unchanged by unification.
+ */
+export const PARIS_REPAIR_ENGINE = resolveParisEngine('devstudio-repair');
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';

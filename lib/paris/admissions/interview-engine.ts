@@ -1,4 +1,13 @@
+import { resolveParisEngine } from '@/lib/ai/paris-engine.mjs';
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
+
+/**
+ * The admissions surface of the single Paris engine
+ * (lib/ai/paris-engine.mjs, Item 1 unification): same engine id, same
+ * identity, same server-side memory store as the portal and repair
+ * surfaces. The interview state machine below is unchanged.
+ */
+export const PARIS_ADMISSIONS_ENGINE = resolveParisEngine('admissions');
 import {
   fundingOptionsForProgram,
   fundingSourceLabel,

@@ -9,10 +9,6 @@ const workspace = fs.readFileSync(
   path.resolve('components/program-holder/ProgramHolderWorkspaceView.tsx'),
   'utf8',
 );
-const upload = fs.readFileSync(
-  path.resolve('components/program-holder/ProgramHolderDocumentUpload.tsx'),
-  'utf8',
-);
 const inbound = fs.readFileSync(
   path.resolve('apps/lms/app/api/webhooks/sendgrid-inbound/route.ts'),
   'utf8',

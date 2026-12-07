@@ -52,11 +52,9 @@ export function LessonAssessmentResults({ results }: { results: Result[] }) {
                 ) : null}
               </span>
               <span className="text-sm text-slate-700">
-                {state
-                  ? 'Not available yet'
-                  : result.bestScore === null
-                    ? 'Not attempted'
-                    : `Best score: ${result.bestScore}% · ${result.passed ? 'Passed' : 'Review required'} · ${result.attempts} attempt(s)`}
+                {result.bestScore !== null
+                  ? `Best score: ${result.bestScore}% · ${result.passed ? 'Passed' : 'Review required'} · ${result.attempts} attempt(s)`
+                  : state ? 'Not available yet' : 'Not attempted'}
               </span>
             </li>
           );

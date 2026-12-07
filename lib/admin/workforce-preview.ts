@@ -115,7 +115,7 @@ export async function loadWorkforcePartnerParticipantIds(
     .select('id,user_id,application_id,agency_name,status,participant_name,created_at')
     .eq('workforce_partner_id', partner.id)
     .eq('archived', false);
-  let referrals = (byFk ?? []) as any[];
+  const referrals = (byFk ?? []) as any[];
   if (partner.agencyNames.length) {
     const { data: byName } = await db
       .from('workforce_referrals')

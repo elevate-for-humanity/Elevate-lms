@@ -2,35 +2,20 @@ import { holderHasSignedMou } from './mou-signatures';
 import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, hasCurrentAchieveSignature } from './achieve-cna-agreements';
 import media from './onboarding-media.json';
 import { isApprovedDocument } from './document-review';
+import { requiredProgramHolderDocuments } from './document-requirements';
 
-export const HVAC_PROGRAM_HOLDER_REQUIRED_DOCUMENTS = [
-  { type: 'government_id', label: 'Government-issued photo ID' },
-  { type: 'business_registration', label: 'Business registration for the contracting entity' },
-  { type: 'insurance', label: 'Current general liability insurance certificate' },
-  { type: 'epa_608', label: 'EPA Section 608 technician certification' },
-  { type: 'w9', label: 'Completed IRS Form W-9' },
-  { type: 'hvac_training_plan', label: 'Approved HVAC syllabus and training plan' },
-  { type: 'profile_photo', label: 'Program Holder profile picture' },
-] as const;
-
-export const PROGRAM_HOLDER_STUDENT_MEDIA_DOCUMENTS = [
-  { type: 'student_photo', label: 'Student training photo' },
-  { type: 'student_video', label: 'Student training video' },
-] as const;
-
-export const CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS = [
-  { type: 'government_id', label: 'Government-issued photo ID' },
-  { type: 'business_registration', label: 'Business registration for the contracting entity' },
-  { type: 'insurance', label: 'Current general liability insurance certificate' },
-  { type: 'w9', label: 'Completed IRS Form W-9' },
-  { type: 'training_plan', label: 'Approved program syllabus and training plan' },
-] as const;
-
-export function requiredProgramHolderDocuments(isHvac: boolean, features: Record<string, unknown> = {}) {
-  const requirements = isHvac ? HVAC_PROGRAM_HOLDER_REQUIRED_DOCUMENTS : CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS;
-  return [...requirements, ...(features.student_media_required === true ? PROGRAM_HOLDER_STUDENT_MEDIA_DOCUMENTS : [])]
-    .filter(item => !(item.type === 'insurance' && features.insurance_required === false));
-}
+// The pure requirement lists and requiredProgramHolderDocuments are defined
+// in the client-safe ./document-requirements module: this module is
+// server-only (it reaches node:crypto via achieve-cna-agreements), and a
+// client component importing the resolver from here broke the LMS browser
+// bundle (UnhandledSchemeError on node:crypto). They are re-exported here
+// so existing server callers keep importing them from this module.
+export {
+  CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS,
+  HVAC_PROGRAM_HOLDER_REQUIRED_DOCUMENTS,
+  PROGRAM_HOLDER_STUDENT_MEDIA_DOCUMENTS,
+  requiredProgramHolderDocuments,
+} from './document-requirements';
 
 export type ProgramHolderReadiness = {
   ready: boolean;

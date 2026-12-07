@@ -20,7 +20,7 @@ describe('public navigation discoverability', () => {
     expect(programs?.subItems).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: 'All Programs', href: '/programs' }),
-        expect.objectContaining({ name: 'All Microcourses', href: '/microclasses' }),
+        expect.objectContaining({ name: 'All Microcourses', href: '/microcourses' }),
       ]),
     );
   });

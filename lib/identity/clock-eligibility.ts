@@ -1,18 +1,25 @@
 /**
- * Identity policy for apprenticeship timeclock access.
+ * Identity tracking for apprenticeship timeclock access.
  *
- * Active apprentices created before this policy went live remain eligible under
- * the administrator-approved transition decision. New apprentices must have an
- * approved government ID document (front, plus back or a passport) from the
- * secure identity workflow before they can clock in.
+ * Owner policy (Dec 7, 2026): identity verification does NOT gate clock-in
+ * at all. An earlier step the same day removed the selfie photo from the
+ * gate; the owner then removed the gate entirely — "There does not have to
+ * be a gate there." No identity state — no documents on file, documents
+ * still pending, an incomplete ID package — can make an apprentice
+ * ineligible to clock in. `evaluateIdentityClockEligibility` therefore
+ * always returns `eligible: true`.
  *
- * The selfie photo is part of the identity package staff collect, but it is
- * NOT a clock-in gate (owner policy, Dec 7, 2026 — the same decision that
- * removed the photo gate from onboarding progression, enrollment approval,
- * and course-access grants). A missing or unverified selfie never blocks
- * clock-in; it is reported on the result as `selfieOutstanding` so it stays
- * visible as a follow-up item for the apprentice and staff. It is never
- * silently treated as verified — only the gate is removed.
+ * Identity is still REPORTED, never gating: the result describes what is on
+ * file (`basis`) and what is still outstanding (`identityDocumentsOutstanding`
+ * for the government ID document itself, `selfieOutstanding` for the photo)
+ * so the apprentice and staff keep seeing the follow-up items — the same
+ * treatment the photo requirement received in onboarding progression,
+ * enrollment approval, and course-access grants. Nothing here marks
+ * anything verified; only the gate is gone.
+ *
+ * The enforcement timestamp survives only as a cohort label: apprentices
+ * created before it are reported under the transition-cohort basis, exactly
+ * as their access was grandfathered under the old policy.
  */
 export const IDENTITY_TIMECLOCK_ENFORCEMENT_AT = '2026-09-07T00:00:00.000Z';
 
@@ -25,14 +32,22 @@ type IdentityDocument = {
 };
 
 export type IdentityClockEligibility = {
+  /** Always true — identity state never blocks clock-in (owner policy). */
   eligible: boolean;
-  basis: 'transition_cohort' | 'secure_identity_verified' | 'identity_required';
+  basis: 'transition_cohort' | 'secure_identity_verified' | 'identity_outstanding';
   /**
    * True when no approved selfie is on file for an apprentice who is
    * evaluated under the secure-identity path. Tracked for staff follow-up
    * only — it never affects `eligible`.
    */
   selfieOutstanding: boolean;
+  /**
+   * True when the approved government ID package (front, plus back or a
+   * passport) is not on file for an apprentice evaluated under the
+   * secure-identity path. Tracked for staff follow-up only — it never
+   * affects `eligible`.
+   */
+  identityDocumentsOutstanding: boolean;
 };
 
 const accepted = (document: IdentityDocument) => {
@@ -50,11 +65,21 @@ export function evaluateIdentityClockEligibility(
     apprenticeCreatedAt &&
     new Date(apprenticeCreatedAt).getTime() < new Date(IDENTITY_TIMECLOCK_ENFORCEMENT_AT).getTime()
   ) {
-    return { eligible: true, basis: 'transition_cohort', selfieOutstanding: false };
+    return {
+      eligible: true,
+      basis: 'transition_cohort',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
+    };
   }
 
   if (providerVerified) {
-    return { eligible: true, basis: 'secure_identity_verified', selfieOutstanding: false };
+    return {
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
+    };
   }
 
   const approvedIdentityParts = new Set(
@@ -74,12 +99,16 @@ export function evaluateIdentityClockEligibility(
       String(document.metadata?.id_type || '').toLowerCase() === 'passport',
   );
 
-  // The government ID document itself (front + back, or a passport) is a
-  // distinct non-photo requirement and still gates clock-in. The selfie is
-  // the photo item: tracked via `selfieOutstanding`, never gating.
-  if (hasFront && (passport || hasBack)) {
-    return { eligible: true, basis: 'secure_identity_verified', selfieOutstanding: !hasSelfie };
-  }
+  // The government ID document itself (front + back, or a passport) decides
+  // only whether the identity package reads complete. Complete or not, the
+  // apprentice can clock in — the outstanding state is reported for
+  // follow-up via `identityDocumentsOutstanding`, never enforced.
+  const idPackageComplete = hasFront && (passport || hasBack);
 
-  return { eligible: false, basis: 'identity_required', selfieOutstanding: !hasSelfie };
+  return {
+    eligible: true,
+    basis: idPackageComplete ? 'secure_identity_verified' : 'identity_outstanding',
+    selfieOutstanding: !hasSelfie,
+    identityDocumentsOutstanding: !idPackageComplete,
+  };
 }

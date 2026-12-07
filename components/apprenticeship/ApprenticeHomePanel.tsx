@@ -181,16 +181,16 @@ export default async function ApprenticeHomePanel({
       href: '/apprentice/policies/payments',
     });
 
-  if (!failed && !identity.eligible)
+  if (!failed && identity.identityDocumentsOutstanding)
     actions.push({
-      title: 'Identity verification required for clock-in',
-      text: 'Your enrollment uploads are separate from secure clock verification. Open identity verification to complete the ID steps required for work clock access.',
+      title: 'Identity documents still requested',
+      text: 'Staff still need your government ID for your file. Add it when you can — it does not hold up your clock-in or training.',
       href: '/verify-identity',
     });
-  if (!failed && identity.eligible && identity.selfieOutstanding)
+  if (!failed && identity.selfieOutstanding)
     actions.push({
       title: 'Selfie photo still requested',
-      text: 'Your ID is verified for clock access. Add your selfie photo when you can — staff still need it for your file, but it does not hold up your clock-in or training.',
+      text: 'Add your selfie photo when you can — staff still need it for your file, but it does not hold up your clock-in or training.',
       href: '/verify-identity',
     });
   if (!runtime.enrollment.orientation_completed_at)

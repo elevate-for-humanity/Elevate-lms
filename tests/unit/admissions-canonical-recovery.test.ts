@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({ db: null as unknown, info: vi.fn(), error: vi.
 vi.mock('@/lib/logger', () => ({ logger: { info: mocks.info, error: mocks.error, warn: vi.fn() } }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => mocks.db }));
 vi.mock('@/lib/audit-context', () => ({ setAuditContext: async () => {} }));
+import { recordPaidCrmFollowUp } from '@/lib/enrollment/paid-crm-follow-up';
 import { processApplicationSubmitted, type ApplicationSubmittedPayload } from '@/lib/admissions/process-application-submitted';
 import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application-submission';
 import { GET } from '@/apps/admin/app/api/cron/process-application-submissions/route';
@@ -18,11 +19,12 @@ class FixtureDatabase {
     applications: [{ id: 'application-1', email: 'fixture_test@example.invalid', first_name: 'Safe', last_name: 'Fixture', program_slug: 'barber-apprenticeship', advisor_assigned: 'assigned-staff' }],
     programs: [{ id: 'program-barber', slug: 'barber-apprenticeship' }],
     crm_leads: [], leads: [], tasks: [], timeline_events: [], job_queue: [],
+    program_enrollments: [], profiles: [],
     apprentice_document_types: [{ program_slug: 'barber-apprenticeship', document_type: 'existing-approved-key', is_required: true }],
   };
   writes: { table: string; operation: string; payload: any }[] = [];
   failures: { table: string; operation: string; skip?: number; code?: string; message?: string }[] = [];
-  patterns: string[] = [];
+  leadEmailKeys: string[] = [];
   beforeExecute?: (table: string, operation: string, payload: any) => void;
   asClient() { return this as unknown as SupabaseClient; }
   from(table: string) {
@@ -31,15 +33,14 @@ class FixtureDatabase {
     const filters: ((row: Row) => boolean)[] = [];
     const query: any = {
       select: () => query,
-      eq: (key: string, value: any) => { filters.push(row => row[key] === value); return query; },
-      in: (key: string, value: any[]) => { filters.push(row => value.includes(row[key])); return query; },
-      lte: (key: string, value: any) => { filters.push(row => row[key] <= value); return query; },
-      ilike: (key: string, value: string) => {
-        this.patterns.push(value);
-        const escaped = value.replace(/\\([\\%_])/g, '$1');
-        filters.push(row => String(row[key]).toLowerCase() === escaped.toLowerCase());
+      eq: (key: string, value: any) => {
+        if (table === 'crm_leads' && key === 'email') this.leadEmailKeys.push(value);
+        filters.push(row => row[key] === value);
         return query;
       },
+      is: (key: string, value: null) => { filters.push(row => (row[key] ?? null) === value); return query; },
+      in: (key: string, value: any[]) => { filters.push(row => value.includes(row[key])); return query; },
+      lte: (key: string, value: any) => { filters.push(row => row[key] <= value); return query; },
       contains: (key: string, value: Row) => { filters.push(row => Object.entries(value).every(([k, v]) => row[key]?.[k] === v)); return query; },
       order: () => query,
       limit: (value: number) => { maximum = value; return query; },
@@ -82,6 +83,15 @@ const payload: ApplicationSubmittedPayload = { applicationId: 'application-1', e
 let db: FixtureDatabase;
 beforeEach(() => { db = new FixtureDatabase(); mocks.db = db.asClient(); vi.clearAllMocks(); vi.stubEnv('PARIS_APPLICATION_ANALYSIS_ENABLED', 'false'); vi.stubEnv('CRON_SECRET', 'fixture-cron-secret'); });
 
+function addConfirmedEnrollment() {
+  Object.assign(db.rows.applications[0], { status: 'enrolled', user_id: 'learner', enrollment_id: 'enrollment' });
+  db.rows.profiles.push({ id: 'learner', email: ` ${payload.email.toUpperCase()} ` });
+  db.rows.program_enrollments.push({
+    id: 'enrollment', user_id: 'learner', student_id: 'learner', program_id: 'program-barber',
+    program_slug: 'barber-apprenticeship', status: 'active', enrollment_state: 'active',
+  });
+}
+
 describe('canonical admissions recovery', () => {
   it('queues intake and processes/replays one canonical lead, review, checklist and timeline', async () => {
     await enqueueApplicationSubmission(db.asClient(), payload);
@@ -94,7 +104,7 @@ describe('canonical admissions recovery', () => {
     expect(db.rows.tasks.filter(row => row.title === 'Review application')).toHaveLength(1);
     expect(db.rows.timeline_events).toHaveLength(1);
     expect(db.rows.apprentice_document_types).toEqual([{ program_slug: 'barber-apprenticeship', document_type: 'existing-approved-key', is_required: true }]);
-    expect(db.patterns).toContain('fixture\\_test@example.invalid');
+    expect(db.leadEmailKeys).toContain(payload.email);
     const intake = readFileSync('apps/marketing/app/api/applications/route.ts', 'utf8');
     expect(intake).not.toContain('onApplicationSubmitted');
     expect(intake).toContain('await enqueueApplicationSubmission(adminDb,');
@@ -116,6 +126,169 @@ describe('canonical admissions recovery', () => {
     await processApplicationSubmitted(db.asClient(), payload);
     expect(db.rows.crm_leads[0]).toMatchObject({ stage: 'converted', status: 'won', owner_user_id: 'existing-staff' });
     expect(db.rows.tasks.every(row => row.assigned_to === 'existing-staff')).toBe(true);
+  });
+
+  it('retains a verified late conversion without creating fresh admissions checklist tasks', async () => {
+    addConfirmedEnrollment();
+    db.rows.crm_leads.push({ id: 'lead', application_id: payload.applicationId, email: payload.email,
+      stage: 'converted', status: 'won', profile_id: 'learner', enrollment_id: 'enrollment' });
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.tasks).toEqual([]);
+    expect(db.rows.timeline_events).toHaveLength(1);
+  });
+
+  it.each(['active', 'paused'])('preserves a different lead and skips intake tasks for a verified %s enrollment', async status => {
+    addConfirmedEnrollment();
+    db.rows.program_enrollments[0].status = status;
+    const otherLead = { id: 'lead', email: payload.email, application_id: 'other-application',
+      profile_id: 'learner', enrollment_id: 'other-enrollment', stage: 'converted', status: 'won', owner_user_id: 'other-advisor' };
+    db.rows.crm_leads.push({ ...otherLead });
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.crm_leads).toEqual([otherLead]);
+    expect(db.rows.tasks).toEqual([]);
+    expect(db.rows.timeline_events).toHaveLength(1);
+  });
+
+  it.each(['learner', 'student', 'program', 'slug', 'withdrawn', 'revoked', 'profile', 'profile-email'])(
+    'retains the application advisor for checklist tasks when the enrollment fails %s verification', async mismatch => {
+      addConfirmedEnrollment();
+      const enrollment = db.rows.program_enrollments[0];
+      if (mismatch === 'learner') enrollment.user_id = 'different-learner';
+      if (mismatch === 'student') enrollment.student_id = 'different-student';
+      if (mismatch === 'program') enrollment.program_id = 'different-program';
+      if (mismatch === 'slug') enrollment.program_slug = 'different-slug';
+      if (mismatch === 'withdrawn') enrollment.enrollment_state = 'withdrawn';
+      if (mismatch === 'revoked') enrollment.revoked_at = new Date().toISOString();
+      if (mismatch === 'profile-email') db.rows.profiles[0].email = 'unrelated@example.invalid';
+      if (mismatch === 'profile') db.rows.profiles = [];
+      db.rows.crm_leads.push({ id: 'other-lead', email: payload.email, application_id: 'other-application',
+        stage: 'converted', status: 'won', owner_user_id: 'other-advisor' });
+      expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+      expect(db.rows.tasks).toHaveLength(5);
+      expect(db.rows.tasks.every(task => task.assigned_to === 'assigned-staff')).toBe(true);
+    },
+  );
+
+  it.each([
+    { duplicate_of_application_id: 'canonical' }, { revoked_at: '2026-01-01T00:00:00Z' },
+    { status: 'duplicate' }, { status: 'revoked' },
+  ])('finishes an obsolete application job without intake side effects (%j)', async marker => {
+    Object.assign(db.rows.applications[0], marker);
+    vi.stubEnv('PARIS_APPLICATION_ANALYSIS_ENABLED', 'true');
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    const canonicalLead = { id: 'open', email: payload.email, stage: 'new', status: 'new' };
+    db.rows.crm_leads.push({ ...canonicalLead });
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.crm_leads).toEqual([canonicalLead]);
+    expect(db.writes).toEqual([]);
+  });
+
+  it.each([false, true])('matches a normalized email with literal wildcard characters, including on an insert race (%s)', async race => {
+    const targetEmail = 'jo*_%+x@example.invalid';
+    const rawEmail = ` ${targetEmail.toUpperCase()} `;
+    db.rows.applications[0].email = rawEmail;
+    const unrelated = { id: 'unrelated', email: 'joanna_%+x@example.invalid', stage: 'new', status: 'new' };
+    const exact = { id: 'exact', email: targetEmail, stage: 'new', status: 'new' };
+    db.rows.crm_leads.push({ ...unrelated });
+    if (race) {
+      db.beforeExecute = (table, operation) => {
+        if (table === 'crm_leads' && operation === 'insert') {
+          db.beforeExecute = undefined;
+          db.rows.crm_leads.push({ ...exact });
+        }
+      };
+    } else {
+      db.rows.crm_leads.push({ ...exact });
+    }
+    expect(await processApplicationSubmitted(db.asClient(), { ...payload, email: rawEmail })).toEqual({ success: true });
+    expect(db.rows.crm_leads[0]).toEqual(unrelated);
+    expect(db.rows.crm_leads[1]).toMatchObject({ id: 'exact', application_id: payload.applicationId });
+    expect(db.leadEmailKeys).toEqual(race ? [targetEmail, targetEmail] : [targetEmail]);
+  });
+
+  it('does not inherit the owner of a foreign lead inserted during an email conflict', async () => {
+    db.beforeExecute = (table, operation) => {
+      if (table === 'crm_leads' && operation === 'insert') {
+        db.rows.crm_leads.push({ id: 'winner', email: payload.email, application_id: 'other-application',
+          stage: 'converted', status: 'won', owner_user_id: 'other-advisor' });
+        db.beforeExecute = undefined;
+      }
+    };
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.crm_leads).toHaveLength(1);
+    expect(db.rows.tasks).toHaveLength(5);
+    expect(db.rows.tasks.every(task => task.assigned_to === 'assigned-staff')).toBe(true);
+  });
+
+  it('preserves another enrollment and its reminder when an old submission and payment arrive', async () => {
+    const original = { id: 'lead', email: payload.email, application_id: 'other-application',
+      profile_id: 'learner', enrollment_id: 'other-enrollment', stage: 'converted', status: 'won' };
+    db.rows.crm_leads.push({ ...original });
+    const reminder = {id: 'other-reminder', application_id: 'other-application', type: 'enrollment-followup', status: 'completed'};
+    db.rows.follow_up_reminders = [reminder];
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({success: true});
+    await recordPaidCrmFollowUp(db.asClient(), payload.applicationId, 'Confirm start date');
+    await recordPaidCrmFollowUp(db.asClient(), payload.applicationId, 'Confirm start date');
+    expect(db.rows.crm_leads).toEqual([original]);
+    expect(db.rows.follow_up_reminders).toHaveLength(2);
+    expect(db.rows.follow_up_reminders[0]).toEqual(reminder);
+    expect(db.rows.follow_up_reminders[1]).toMatchObject({application_id:payload.applicationId,lead_id:null});
+  });
+
+  it.each(['active', 'paused'])('retains a prior %s enrollment whose CRM conversion is delayed', async status => {
+    Object.assign(db.rows.applications[0], { created_at: '2026-10-02T00:00:00Z', user_id: 'learner' });
+    db.rows.applications.push({ id: 'prior', created_at: '2026-10-01T00:00:00Z', user_id: 'learner',
+      enrollment_id: 'prior-enrollment', status: 'enrolled' });
+    db.rows.program_enrollments.push({ id: 'prior-enrollment', user_id: 'learner', status });
+    const lead = { id: 'lead', email: payload.email, application_id: 'prior', profile_id: 'learner', enrollment_id: null,
+      stage: 'application_received', status: 'in_progress', owner_user_id: 'prior-owner' };
+    db.rows.crm_leads.push({ ...lead });
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.crm_leads).toEqual([lead]);
+    expect(db.rows.tasks).toHaveLength(5);
+    expect(db.rows.tasks.every(task => task.assigned_to === 'assigned-staff')).toBe(true);
+  });
+
+  it('retries a concurrent prior conversion without transferring its lead or owner', async () => {
+    db.rows.applications[0].created_at = '2026-10-02T00:00:00Z';
+    const prior = { id: 'prior', created_at: '2026-10-01T00:00:00Z', enrollment_id: null as string | null };
+    const lead = { id: 'lead', email: payload.email, application_id: 'prior', enrollment_id: null as string | null,
+      stage: 'application_received', status: 'in_progress', owner_user_id: 'prior-owner' };
+    db.rows.applications.push(prior);
+    db.rows.crm_leads.push(lead);
+    db.beforeExecute = (table, operation) => {
+      if (table === 'crm_leads' && operation === 'update') {
+        db.beforeExecute = undefined;
+        prior.enrollment_id = 'prior-enrollment';
+        Object.assign(lead, { stage: 'converted', status: 'won', enrollment_id: 'prior-enrollment' });
+      }
+    };
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toMatchObject({ success: false, retryable: true });
+    expect(db.rows.tasks).toHaveLength(0);
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(lead).toMatchObject({ application_id: 'prior', stage: 'converted', enrollment_id: 'prior-enrollment' });
+    expect(db.rows.tasks).toHaveLength(5);
+    expect(db.rows.tasks.every(task => task.assigned_to === 'assigned-staff')).toBe(true);
+  });
+
+  it('leaves a prior duplicate attached to the lead when it belongs to a different canonical application', async () => {
+    db.rows.applications[0].created_at = '2026-10-02T00:00:00Z';
+    db.rows.applications.push({ id: 'child', created_at: '2026-10-01T00:00:00Z', duplicate_of_application_id: 'different-canonical' });
+    db.rows.crm_leads.push({ id: 'lead', email: payload.email, application_id: 'child', stage: 'new', status: 'new' });
+    expect(await processApplicationSubmitted(db.asClient(), payload)).toEqual({ success: true });
+    expect(db.rows.crm_leads[0].application_id).toBe('child');
+  });
+
+  it('moves an open lead to a newer application and its canonical program, but rejects a stale replay', async () => {
+    Object.assign(db.rows.applications[0],{ created_at:'2026-10-02T00:00:00Z' });
+    db.rows.applications.push({id:'prior',created_at:'2026-10-01T00:00:00Z'});
+    db.rows.crm_leads.push({id:'lead',email:payload.email,application_id:'prior',program_slug:'old-program',stage:'applied',status:'open'});
+    expect(await processApplicationSubmitted(db.asClient(),payload)).toEqual({success:true});
+    expect(db.rows.crm_leads[0]).toMatchObject({application_id:payload.applicationId,program_slug:'barber-apprenticeship'});
+    db.rows.applications.push({id:'newer',created_at:'2026-10-03T00:00:00Z'});
+    Object.assign(db.rows.crm_leads[0],{application_id:'newer',program_slug:'newer-program'});
+    expect(await processApplicationSubmitted(db.asClient(),payload)).toEqual({success:true});
+    expect(db.rows.crm_leads[0]).toMatchObject({application_id:'newer',program_slug:'newer-program'});
   });
 
   it('reuses a completed legacy review task without reopening or duplicating it', async () => {

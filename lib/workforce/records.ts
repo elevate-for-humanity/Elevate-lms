@@ -1,13 +1,6 @@
 import { isLearnerRosterProfile } from '@/lib/program-holder/roster-eligibility';
 
-export const WORKFORCE_ACCESS_ROLES = [
-  'admin',
-  'super_admin',
-  'staff',
-  'org_admin',
-  'case_manager',
-  'workforce_partner',
-] as const;
+export { WORKFORCE_PORTAL_ACCESS_ROLES as WORKFORCE_ACCESS_ROLES } from '@/lib/rbac/role-matrix';
 
 export function isPlatformOversight(roles: readonly string[]) {
   return roles.some((role) => role === 'admin' || role === 'super_admin');

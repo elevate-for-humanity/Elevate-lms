@@ -490,7 +490,7 @@ test.describe('Authenticated portal responsive design certification', () => {
     'Staff',
     'staff',
     ADMIN_BASE,
-    [`${ADMIN_BASE}/staff-portal/dashboard`],
+    [`${ADMIN_BASE}/staff-portal/dashboard`, `${ADMIN_BASE}/staff-portal/admissions`],
     '/manifest-admin.json',
   );
   roleSuite(

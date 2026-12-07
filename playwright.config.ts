@@ -139,8 +139,11 @@ const PEER_APPS: Record<string, E2EApp[]> = {
 // workers re-load this config with different arguments — but webServer is
 // evaluated in the runner process only.
 function appsRequestedByCli(): Set<E2EApp> {
-  const fileFilters = process.argv
-    .slice(2)
+  const args = process.argv.slice(2);
+  // A test list can name cases across all apps. Its path is an option value,
+  // never a positional spec that narrows which local dev servers must start.
+  const fileFilters = args
+    .filter((_, index) => args[index - 1] !== '--test-list' && args[index - 1] !== '--test-list-invert')
     .filter((arg) => !arg.startsWith('-') && /\.spec(\.ts)?$|\/|\\/.test(arg))
     .map((arg) => path.basename(arg).replace(/:\d+(:\d+)?$/, ''));
   if (!fileFilters.length) return new Set(apps);

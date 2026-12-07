@@ -1,5 +1,6 @@
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
+import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
@@ -80,8 +81,26 @@ async function update(
  if(!data)throw Error('PARIS_REPAIR_SNAPSHOT_STALE');
  Object.assign(snapshot,data);
 }
+/** Zora's signing secret. Without it she cannot issue a verdict and the
+ * certification gate fails closed — an unsigned or unverifiable record
+ * never certifies a repair. */
+async function zoraSigningSecret():Promise<string>{
+ const {getSecret}=await import('@/lib/secrets');
+ return (process.env.ZORA_VERIFICATION_SECRET?.trim()
+  ||await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined)
+  ||'').trim();
+}
 async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
  const verified={...verification,acceptedReleaseSha:acceptedSha};
+ // ZORA GATE (Item 4, 2026-12-07): independent CI/deployment/runtime
+ // evidence is necessary but no longer sufficient. A repair reaches
+ // 'verified' only with Zora's signed verdict, bound to this repair,
+ // this candidate and this accepted release, recorded on the repair.
+ // Absent, rejected, mis-bound or unverifiable verdicts fail closed.
+ const zoraGate=zoraCertificationGate({verification:verified,repairId:snapshot.id,
+  candidateSha:snapshot.candidate?.branch?.sha,acceptedReleaseSha:acceptedSha,
+  secret:await zoraSigningSecret()});
+ if(!zoraGate.allowed)throw Error(zoraGate.code+': '+zoraGate.reasons.join(' '));
  if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
   throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
  await update(snapshot,{status:'verified',verification:verified});
@@ -764,7 +783,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const {reconcileWorkflowRepairActions}=await import('@/lib/control-plane/workflow-repairs');
   await reconcileWorkflowRepairActions(db,repair);
  }
- const active=await db.from('paris_code_repairs').select('id,status,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
+ const active=await db.from('paris_code_repairs').select('id,status,goal,candidate,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
  if(active.error)throw active.error;
  for(const repair of active.data??[]){
   if(await requeueTimedOutRepair(db,repair)){repair.status='queued';continue;}
@@ -959,6 +978,39 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
    if(!runtimeEvidence.passed){await update(repair,{status:'verifying',verification});continue;}
+   // ZORA — independent verification (Item 4, 2026-12-07). Before this
+   // repair may be certified, Zora re-derives the completion accounting
+   // herself from artifacts — the declared goal and the candidate's real
+   // compare diff — never from the producer's claims, and records her
+   // signed verdict on the repair. She cannot run (no signing secret, no
+   // candidate evidence, no complete diff): the repair stays in
+   // 'verifying' with the reason recorded; certification is not reached.
+   // She rejects: the repair blocks with her reasons as the error code's
+   // evidence in the verification record.
+   const zoraSecret=await zoraSigningSecret();
+   let zoraRecord:Record<string,unknown>|null=null;
+   let zoraUnavailable:string|null=null;
+   if(!zoraSecret)zoraUnavailable='ZORA_SIGNING_SECRET_REQUIRED';
+   else if(!/^[a-f0-9]{40}$/.test(repair.candidate?.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(repair.candidate?.base_sha??''))zoraUnavailable='ZORA_CANDIDATE_EVIDENCE_REQUIRED';
+   else{
+    try{
+     const comparison=await gh(`/compare/${repair.candidate.base_sha}...${repair.candidate.branch.sha}`);
+     if(!Array.isArray(comparison.files)||comparison.files.length>=300)zoraUnavailable='ZORA_CANDIDATE_DIFF_INCOMPLETE';
+     else zoraRecord=verifyRepairCandidate({repairId:repair.id,goal:repair.goal,
+      candidateSha:repair.candidate.branch.sha,baseSha:repair.candidate.base_sha,
+      files:comparison.files,acceptedReleaseSha:targetSha,secret:zoraSecret}) as Record<string,unknown>;
+    }catch{zoraUnavailable='ZORA_VERIFICATION_UNAVAILABLE';}
+   }
+   if(!zoraRecord){
+    await update(repair,{status:'verifying',verification:{...verification,zoraVerification:null,
+     zoraGate:{state:'unavailable',reason:zoraUnavailable,checkedAt:new Date().toISOString()}}});
+    continue;
+   }
+   verification.zoraVerification=zoraRecord;
+   if(zoraRecord.verdict!=='verified'){
+    await update(repair,{status:'blocked',error_code:'ZORA_VERIFICATION_REJECTED',verification});
+    continue;
+   }
    if(repair.source_job_id){
     const {data:source,error:sourceError}=await db.from('ultimate_build_jobs').select('*').eq('id',repair.source_job_id).single();
     if(sourceError)throw sourceError;

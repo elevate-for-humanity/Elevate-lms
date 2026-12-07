@@ -243,6 +243,15 @@ export async function queueCourseVideoGeneration(
   supabaseUrl: string,
   supabaseKey: string
 ): Promise<{ jobId: string }> {
+  // RETIRED (Item 6, Course Builder consolidation): this wrote into the
+  // legacy video_generation_jobs queue. Video work is a stage (media role)
+  // of the canonical ultimate worker — submit builds through
+  // lib/course-builder/canonical-service.mjs. See
+  // lib/course-builder/canonical-registry.mjs (LEGACY_WRITERS).
+  void courseId; void supabaseUrl; void supabaseKey;
+  throw new Error(
+    'LEGACY_COURSE_GENERATION_QUEUE_RETIRED: use the canonical course builder service',
+  );
   const supabase = createClient(supabaseUrl, supabaseKey);
   
   // Create job record

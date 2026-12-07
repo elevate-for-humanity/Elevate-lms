@@ -18,6 +18,7 @@ import { cachePortalTypeForEnrollment } from '@/lib/portal/router';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
 import { resolveServerSupabaseRawEnv } from '@/lib/supabase/public-config';
 import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
+import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
 
 export interface ApproveApplicationInput {
   applicationId: string;
@@ -403,6 +404,14 @@ export async function approveApplication(
       enrollmentId,
     });
     return { success: false, error: 'Failed to finalize application approval' };
+  }
+
+  // Identity assembly (owner rule, Dec 7 2026): the application collected the
+  // full identity packet, so approval fills the profile's DOB/address from it
+  // and auto-approves identity when the packet verifies — no manual review.
+  // Best-effort by design; it never fails the approval itself.
+  if (userId) {
+    await assembleApplicationIdentity(db, { userId, application: app });
   }
 
   if (userId && enrollmentId) {

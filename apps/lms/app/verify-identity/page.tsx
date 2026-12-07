@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { SecureIdentityVerificationForm } from '@/components/verification/SecureIdentityVerificationForm';
+import { SecureIdentityVerificationForm, type IdentityPrefillFields } from '@/components/verification/SecureIdentityVerificationForm';
 import { Shield } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
@@ -33,6 +33,37 @@ export default async function VerifyIdentityPage() {
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  // Prefill from what the application already collected (profile + ID
+  // details on the identity documents) so the form never re-asks from zero.
+  // The SSN itself is never prefilled.
+  const [{ data: profile }, { data: idDoc }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('first_name, last_name, date_of_birth, address, city, state, zip')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('documents')
+      .select('metadata')
+      .eq('user_id', user.id)
+      .eq('document_type', 'photo_id')
+      .order('created_at', { ascending: false })
+      .limit(10),
+  ]);
+  const idMetadata = (idDoc ?? []).find((doc: any) => doc.metadata?.id_type)?.metadata ?? {};
+  const prefill: IdentityPrefillFields = {
+    ...(profile?.first_name ? { firstName: profile.first_name } : {}),
+    ...(profile?.last_name ? { lastName: profile.last_name } : {}),
+    ...(profile?.date_of_birth ? { dateOfBirth: String(profile.date_of_birth).slice(0, 10) } : {}),
+    ...(profile?.address ? { streetAddress: profile.address } : {}),
+    ...(profile?.city ? { city: profile.city } : {}),
+    ...(profile?.state ? { state: profile.state } : {}),
+    ...(profile?.zip ? { zipCode: profile.zip } : {}),
+    ...(idMetadata.id_type ? { idType: idMetadata.id_type } : {}),
+    ...(idMetadata.issuing_state ? { idState: idMetadata.issuing_state } : {}),
+    ...(idMetadata.expiration_date ? { idExpiration: idMetadata.expiration_date } : {}),
+  };
 
   if (verification && (verification.status === 'approved' || verification.status === 'verified')) {
     return (
@@ -137,7 +168,7 @@ export default async function VerifyIdentityPage() {
 
           <div className="bg-white rounded-lg shadow-sm border p-6">
             <h3 className="text-xl font-bold mb-4">Submit New Verification</h3>
-            <SecureIdentityVerificationForm />
+            <SecureIdentityVerificationForm initialFields={prefill} />
           </div>
         </div>
       </div>
@@ -187,7 +218,7 @@ export default async function VerifyIdentityPage() {
         {/* Verification Form */}
         <div className="bg-white rounded-lg shadow-sm border p-6">
           <h2 className="text-2xl font-bold mb-6">Complete Verification</h2>
-          <SecureIdentityVerificationForm />
+          <SecureIdentityVerificationForm initialFields={prefill} />
         </div>
       </div>
     </div>

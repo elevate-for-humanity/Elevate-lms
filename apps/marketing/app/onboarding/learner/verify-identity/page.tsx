@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { SecureIdentityVerificationForm } from '@/components/verification/SecureIdentityVerificationForm';
+import { SecureIdentityVerificationForm, type IdentityPrefillFields } from '@/components/verification/SecureIdentityVerificationForm';
 import { hasSSNOnFile } from '@/lib/security/secure-identity';
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function VerifyIdentityPage() {
   if (!user) redirect('/login?redirect=/onboarding/learner/verify-identity');
 
   const supabase = await requireAdminClient();
-  const [{ data: idDocs }, { data: providerVerification }, ssnOnFile] = await Promise.all([
+  const [{ data: idDocs }, { data: providerVerification }, { data: profile }, ssnOnFile] = await Promise.all([
     supabase
       .from('documents')
       .select('id, status, verification_status, created_at, metadata')
@@ -37,8 +37,30 @@ export default async function VerifyIdentityPage() {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('first_name, last_name, date_of_birth, address, city, state, zip')
+      .eq('id', user.id)
+      .maybeSingle(),
     hasSSNOnFile(user.id),
   ]);
+
+  // Prefill from what the application already collected (profile + the ID
+  // details carried on the identity documents) so the form never re-asks
+  // from zero. The SSN itself is never prefilled.
+  const idMetadata = (idDocs ?? []).find((doc: any) => doc.metadata?.id_type)?.metadata ?? {};
+  const prefill: IdentityPrefillFields = {
+    ...(profile?.first_name ? { firstName: profile.first_name } : {}),
+    ...(profile?.last_name ? { lastName: profile.last_name } : {}),
+    ...(profile?.date_of_birth ? { dateOfBirth: String(profile.date_of_birth).slice(0, 10) } : {}),
+    ...(profile?.address ? { streetAddress: profile.address } : {}),
+    ...(profile?.city ? { city: profile.city } : {}),
+    ...(profile?.state ? { state: profile.state } : {}),
+    ...(profile?.zip ? { zipCode: profile.zip } : {}),
+    ...(idMetadata.id_type ? { idType: idMetadata.id_type } : {}),
+    ...(idMetadata.issuing_state ? { idState: idMetadata.issuing_state } : {}),
+    ...(idMetadata.expiration_date ? { idExpiration: idMetadata.expiration_date } : {}),
+  };
 
   const documents = idDocs ?? [];
   const providerVerified = ['approved', 'verified'].includes(String(providerVerification?.status || '').toLowerCase());
@@ -105,7 +127,7 @@ export default async function VerifyIdentityPage() {
           </div>
         ) : providerVerified ? (
           <div className="mt-8">
-            <SecureIdentityVerificationForm providerVerified />
+            <SecureIdentityVerificationForm providerVerified initialFields={prefill} />
           </div>
         ) : isPending ? (
           <div className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-6">
@@ -129,7 +151,7 @@ export default async function VerifyIdentityPage() {
               <p className="mt-2 text-sm leading-6 text-blue-900">
                 Submit your ID and selfie securely for authorized staff review. Your verification remains pending until that review is complete.
               </p>
-              <div className="mt-6"><SecureIdentityVerificationForm /></div>
+              <div className="mt-6"><SecureIdentityVerificationForm initialFields={prefill} /></div>
             </section>
           </div>
         )}

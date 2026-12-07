@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { studioReviewMigrations,studioReviewPolicy } from './studio-team-review-schema.mjs';
+const goodStudio={private_policy:true,private_view:true,completed_audit_index:true,session_identity:true};
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -18,8 +20,8 @@ const newBody='e2c96a54d7e6acebcb3a4ab77943bf814b02bf111f376cc894d4e7eb0128f08f'
 const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c96421ae';
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
-const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -36,7 +38,14 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
   assert.equal(JSON.parse(options.body).read_only,true);
-  if(query.includes('as paris_policy_state'))return Response.json([{paris_policy_state:policyReads++===0?goodPolicies:installed.length?policyAfter:policyBeforePush}]);
+  if(query.includes('as paris_policy_state')){
+   const previous=policyReads++===0?goodPolicies:installed.length?policyAfter:policyBeforePush;
+   const added=installed.some(item=>item.version===studioReviewMigrations[0].version);
+   const current=added?(studioPolicyAfter??previous).map(row=>row.table==='studio_runs'
+     ?{...row,policies:[...row.policies,{name:studioReviewPolicy}]}:row):previous;
+   return Response.json([{paris_policy_state:current}]);
+  }
+  if(query.includes('as studio_review_schema'))return Response.json([{studio_review_schema:studio}]);
   if(query.includes('as paris_merge_fence_preflight'))return Response.json([{paris_merge_fence_preflight:{paused:fencePaused,active_intents:0}}]);
   if(query.includes('as paris_schema_state')){
    assert.notEqual(query.includes(oldBody),query.includes(newBody));
@@ -107,9 +116,10 @@ test('production readback rejects a recorded CRM migration with an inactive proj
 test('official fetch retains history including legacy long versions and applies only the reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.schemaVerified,true);
  assert.deepEqual(result.migrations,canonical.filter(item=>!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,5);
- assert.deepEqual(s.applyBatches.at(-2),['20261206010000']);
-  assert.deepEqual(s.applyBatches.at(-1),['20261206054804','20261206054805','20261206054849','20261206055151']);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,6);
+ assert.deepEqual(s.applyBatches.at(-3),['20261206010000']);
+ assert.deepEqual(s.applyBatches.at(-2),['20261206054804','20261206054805','20261206054849','20261206055151']);
+ assert.deepEqual(s.applyBatches.at(-1),studioReviewMigrations.map(item=>item.version));
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
@@ -139,6 +149,20 @@ test('Store migrations run in chronological order after prior phases and require
   await assert.rejects(missing.run(),/STORE_SCHEMA_READBACK_FAILED/);
   assert.deepEqual(missing.applyBatches,[]);
  }
+});
+test('Studio review release validates privacy, both indexes, and every existing PARIS policy',async()=>{
+ const versions=studioReviewMigrations.map(item=>item.version);
+ const initial=canonical.filter(item=>!versions.includes(item.version));
+ const applied=setup({initial});
+ assert.equal((await applied.run()).schemaVerified,true);
+ assert.deepEqual(applied.applyBatches,[versions]);
+ for (const field of Object.keys(goodStudio)) {
+  const drifted=setup({initial:canonical,studio:{...goodStudio,[field]:false}});
+  await assert.rejects(drifted.run(),/STUDIO_REVIEW_SCHEMA_READBACK_FAILED/);
+  assert.deepEqual(drifted.applyBatches,[]);
+ }
+ const unrelated=goodPolicies.map(row=>row.table==='studio_runs'?{...row,policies:[{name:'unexpected'}]}:row);
+ await assert.rejects(setup({initial,studioPolicyAfter:unrelated}).run(),/PARIS_POLICY_READBACK_FAILED/);
 });
 test('reviewed audit mode never applies pending SQL and does not claim schema verification',async()=>{
  const s=setup();const result=await s.run({APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:''});assert.equal(result.schemaVerified,false);
@@ -183,7 +207,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.schemaVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,10);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,2*s.applyBatches.length);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

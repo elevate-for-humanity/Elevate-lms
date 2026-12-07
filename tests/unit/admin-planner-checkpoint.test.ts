@@ -100,6 +100,10 @@ describe('planner execution and checkpoint reporting', () => {
     expect(text).not.toContain('Verified role:');
   });
 
+  it.each([['ai-developer','LIZZY'],['zora','PARIS']])('does not credit fallback or mismatched operators', async (slug, agent) => {
+    mocks.receipt = {tool:'devstudio.health',status:'completed',executed:true,operator_slug:slug,tool_run:{id:'run',agent}};
+    expect(await execute()).not.toContain('Verified role:');
+  });
   it('does not credit historical assignment-derived roles without a tool audit record', async () => {
     mocks.receipt = {tool: 'devstudio.health', status: 'completed', executed: true, capability_role: 'ZORA'};
     expect(await execute()).not.toContain('Verified role:');
@@ -110,11 +114,10 @@ describe('planner execution and checkpoint reporting', () => {
     mocks.prepare.mockReturnValueOnce({id: 'plan', goal: 'Audit health', status: 'pending', steps: [
       {id: 's1', order: 1, title: 'Health', command: 'Check health', runner: 'ZORA', status: 'pending'},
     ]});
-    mocks.receipt = {tool: 'devstudio.health', status: 'completed', executed: true, assigned_role: 'ZORA', tool_run: { id: 'recorded-run', agent: 'PARIS' }};
+    mocks.receipt = {tool: 'devstudio.health', status: 'completed', executed: true, operator_slug: 'zora', tool_run: { id: 'recorded-run', agent: 'ZORA' }};
     const text = await execute();
     expect(mocks.createTask).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({agentSlug: 'zora', studioRunId: 'run'}), expect.anything());
-    expect(mocks.verified.mock.calls[0]?.[3]).toMatchObject({capability_role: 'PARIS', tool: 'devstudio.health'});
-    expect(text).toContain('Verified role: PARIS');
-    expect(text).not.toContain('Verified role: ZORA');
+    expect(mocks.verified.mock.calls[0]?.[3]).toMatchObject({capability_role: 'ZORA', tool: 'devstudio.health'});
+    expect(text).toContain('Verified role: ZORA');
   });
 });

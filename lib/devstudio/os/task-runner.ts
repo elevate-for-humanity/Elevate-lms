@@ -381,6 +381,10 @@ export async function runTaskExecution(
   const runtimeAgent =
     (task.agent_type as AIAgentId | null) ??
     runtimeAgentForDevAgent(agentRecord?.slug, agentRecord?.role);
+  // Historical operator profiles and unassigned infrastructure jobs retain the
+  // combined runtime. A registered core operator can dispatch as its own role.
+  const storedCapability = parisCapabilityRole(agentRecord?.slug);
+  const studioCapability = storedCapability === runtimeAgent ? storedCapability : undefined;
   const command = commandFromTask(task as Record<string, any>);
   const adminOrigin =
     runtime.adminOrigin ??
@@ -486,7 +490,7 @@ export async function runTaskExecution(
           studioRunStepId: task.studio_run_step_id ?? undefined,
         },
       },
-    });
+    }, studioCapability);
 
     if (result.status === 'approval_required') {
       const riskTags = Array.from(
@@ -701,7 +705,7 @@ export async function runTaskExecution(
           message: result.message,
           tool: result.tool ?? null,
           provider: result.provider ?? null,
-          assigned_role: runtimeAgent,
+          assigned_role: studioCapability ?? null,
           operator_slug: agentRecord?.slug ?? null,
           ...(result.toolRun ? { tool_run: result.toolRun } : {}),
           trace_id: result.traceId ?? null,

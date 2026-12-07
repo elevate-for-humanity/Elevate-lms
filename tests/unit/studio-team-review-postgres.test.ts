@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it as test } from 'vitest';
+import { studioReviewSchemaQuery, requireStudioReviewSchema } from '../../scripts/supabase/studio-team-review-schema.mjs';
 import { PGlite } from '@electric-sql/pglite';
 
 const actor = '55555555-0000-4000-8000-000000000001';
@@ -13,6 +14,9 @@ test('keeps ordinary runs visible and restricts private records to the scoped se
       create role anon;
       create role authenticated;
       create role service_role bypassrls;
+      alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+      create table public.ai_tool_runs(idempotency_key text,status text);
+      create table public.ai_chat_sessions(id uuid primary key);
       create schema auth;
       create function auth.uid() returns uuid language sql as $$ select '${actor}'::uuid $$;
       create function public.is_admin() returns boolean language sql as $$ select true $$;
@@ -20,9 +24,11 @@ test('keeps ordinary runs visible and restricts private records to the scoped se
       create table public.studio_conversations(id uuid primary key);
       insert into profiles values ('${actor}');
     `);
-    for (const migration of ['20260916104500_create_canonical_studio_runs', '20261207112600_restrict_owned_team_review_runs']) {
+    for (const migration of ['20260916104500_create_canonical_studio_runs', '20261207112600_restrict_owned_team_review_runs', '20261207115742_align_studio_retry_and_chat_session_indexes']) {
       await db.exec(readFileSync('supabase/migrations/' + migration + '.sql', 'utf8'));
     }
+    const catalog = await db.query<{ studio_review_schema: Record<string, boolean> }>(studioReviewSchemaQuery);
+    requireStudioReviewSchema(catalog.rows[0]?.studio_review_schema);
     await db.exec(`
       set role service_role;
       insert into studio_runs(user_id,command,goal) values ('${actor}','ordinary','ordinary');

@@ -1,4 +1,5 @@
 import 'server-only';
+import { logger } from '@/lib/logger';
 import { createHash, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { runOwnedTeamReview } from './owned-team-review';
@@ -12,6 +13,9 @@ type ReviewRun = {
   result: Partial<Review>;
 };
 export class StudioTeamReviewBusy extends Error {}
+export class StudioTeamReviewLimit extends Error {}
+// Four specialists and the synthesis may each recover from one interruption.
+const maxAttempts = 5;
 const leaseMs = 300_000;
 const projection = 'id,status,started_at,context,result';
 
@@ -95,13 +99,15 @@ export async function getOrRunStudioTeamReview(
     if (saved.status === 'executing' && Date.now() - Date.parse(saved.started_at) < leaseMs) {
       throw new StudioTeamReviewBusy('This team review is in progress.');
     }
-    if (saved.context.attempt !== 1 || !saved.context.lease) {
-      if (previous) return { runId: saved.id, review: previous };
+    const attempt = saved.context.attempt;
+    if (typeof attempt !== 'number' || !Number.isSafeInteger(attempt) || attempt < 1 || !saved.context.lease) {
       throw new Error('This team review needs an operator to inspect its original run.');
     }
+    if (attempt >= maxAttempts)
+      throw new StudioTeamReviewLimit('The review reached its retry limit. Its saved drafts remain on the original run. Start a new review to continue.');
     const recover = db
       .from('studio_owned_team_review_runs')
-      .update({ ...runValues, context: { ...context, attempt: 2 } })
+      .update({ ...runValues, context: { ...context, attempt: attempt + 1 } })
       .eq('user_id', actorId)
       .eq('id', saved.id)
       .eq('status', saved.status)
@@ -158,7 +164,15 @@ export async function getOrRunStudioTeamReview(
     });
     if (!hasAnswer(review)) throw new Error('No owned review response');
   } catch (cause) {
-    await persist({ status: 'blocked', failure: { type: 'owned_team_review_incomplete' } });
+    try {
+      const blocked = { status: 'blocked', failure: { type: 'owned_team_review_incomplete' } };
+      let saved = await persist(blocked);
+      if (saved.error) saved = await persist(blocked);
+      if (saved.error || !saved.data)
+        logger.warn('Owned team review failure checkpoint was not confirmed', { runId });
+    } catch {
+      logger.warn('Owned team review failure checkpoint was unavailable', { runId });
+    }
     throw new Error('The owned team review could not complete.', { cause });
   }
   const written = await persist({

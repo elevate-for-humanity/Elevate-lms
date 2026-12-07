@@ -44,7 +44,7 @@ it('shares the same fenced team job as Admin chat and reports only roles with re
   mocks.team.mockResolvedValue({runId: 'run-123', review: {content: 'Two replies', roles: ['ELLIE', 'ZORA'], complete: false}});
   const response = await post('/team review this lesson', {context: 'unrelated', conversationId: 'convo'});
   expect(await response.json()).toMatchObject({runId: 'run-123', contributors: ['ELLIE','ZORA'], contributionCount: 2, degraded: true});
-  expect(mocks.team).toHaveBeenCalledWith(expect.anything(), mocks.db, {actorId: 'operator', brief:'/team review this lesson', conversationId:'convo', submissionId: undefined});
+  expect(mocks.team).toHaveBeenCalledWith(expect.anything(), mocks.db, {actorId: 'operator', brief:'/team review this lesson', conversationId:'convo', submissionId: expect.any(String)});
   expect(mocks.chat).not.toHaveBeenCalled();
   expect(mocks.rag).not.toHaveBeenCalled();
 });
@@ -61,4 +61,14 @@ it('propagates tenant and admission failures without a second model call', async
 it('fails closed if the engine cannot provide an owned receipt', async () => {
   mocks.chat.mockResolvedValue({provider: 'groq', model: 'unexpected', content: 'Answer'});
   expect((await post('Review this')).status).toBe(503);
+});
+
+it('gives distinct Council submissions new IDs and honors an explicit retry ID', async () => {
+  mocks.team.mockResolvedValue({runId:'original',review:{content:'Review',roles:['PARIS'],complete:true}});
+  const first = await (await post('/team review this lesson')).json();
+  const second = await (await post('/team review this lesson')).json();
+  expect(typeof first.teamReviewSubmissionId).toBe('string');
+  expect(second.teamReviewSubmissionId).not.toBe(first.teamReviewSubmissionId);
+  const retry = await (await post('/team review this lesson', {teamReviewSubmissionId:first.teamReviewSubmissionId})).json();
+  expect(retry.teamReviewSubmissionId).toBe(first.teamReviewSubmissionId);
 });

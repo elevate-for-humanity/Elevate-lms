@@ -18,7 +18,7 @@ create view public.studio_owned_team_review_runs with (security_invoker = true) 
    where context->>'mode' = 'owned-team-review'
      and idempotency_key like 'owned-team-review:%'
   with local check option;
-revoke all on public.studio_owned_team_review_runs from public, anon, authenticated;
+revoke all on public.studio_owned_team_review_runs from public, anon, authenticated, service_role;
 grant select, insert, update on public.studio_owned_team_review_runs to service_role;
 
 commit;

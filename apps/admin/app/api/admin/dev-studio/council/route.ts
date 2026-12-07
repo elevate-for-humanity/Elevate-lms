@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
@@ -76,16 +77,17 @@ async function _POST(req: NextRequest) {
     }
 
     if (isOwnedTeamReviewRequest(lastUserMessage)) {
+      const submissionId = body?.teamReviewSubmissionId === undefined ? randomUUID() : body.teamReviewSubmissionId;
       const admitted = await admitStudioTeamReview(req, await requireAdminClient(), {
         actorId: auth.userId,
         conversationId: body?.conversationId,
-        submissionId: body?.teamReviewSubmissionId,
+        submissionId,
         brief: lastUserMessage,
       });
       if (admitted instanceof Response) return admitted;
       const {runId, review} = admitted;
       return NextResponse.json({
-        runId, message: review.content, provider: review.roles.length ? 'elevate' : null,
+        runId, teamReviewSubmissionId: submissionId, message: review.content, provider: review.roles.length ? 'elevate' : null,
         model: review.synthesisModel ?? null, contributors: review.roles,
         contributionCount: review.roles.length, degraded: !review.complete,
         availability: getElevateCouncilAvailability(),

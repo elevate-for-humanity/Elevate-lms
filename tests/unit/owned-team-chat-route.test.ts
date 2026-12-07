@@ -25,6 +25,7 @@ vi.mock('@/lib/platform/resolve-tenant-for-user', () => ({
 vi.mock('@/lib/devstudio/studio-team-review-run', () => ({
   getOrRunStudioTeamReview: f.review,
   StudioTeamReviewBusy: class extends Error {},
+  StudioTeamReviewLimit: class extends Error {},
 }));
 vi.mock('@/lib/ai/providers/owned-model-health.mjs', () => ({ probeOwnedModel: f.probe }));
 vi.mock('@/lib/ai/ai-service', () => ({ aiChatStream: f.stream }));

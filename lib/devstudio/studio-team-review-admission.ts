@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { resolveStudioActivityTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
-import { getOrRunStudioTeamReview, StudioTeamReviewBusy } from './studio-team-review-run';
+import { getOrRunStudioTeamReview, StudioTeamReviewBusy, StudioTeamReviewLimit } from './studio-team-review-run';
 
 /** Both operator endpoints must supply the actor returned by their own Admin guard. */
 export async function admitStudioTeamReview(
@@ -64,7 +64,7 @@ export async function admitStudioTeamReview(
       signal: req.signal,
     });
   } catch (cause) {
-    if (cause instanceof StudioTeamReviewBusy) {
+    if (cause instanceof StudioTeamReviewBusy || cause instanceof StudioTeamReviewLimit) {
       return NextResponse.json({ error: cause.message }, { status: 409 });
     }
     return NextResponse.json(

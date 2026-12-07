@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   getOrRunStudioTeamReview,
   StudioTeamReviewBusy,
+  StudioTeamReviewLimit,
 } from '@/lib/devstudio/studio-team-review-run';
 import { runOwnedTeamReview, type OwnedTeamReview } from '@/lib/devstudio/owned-team-review';
 
@@ -24,7 +25,8 @@ const input = {
   signal: new AbortController().signal,
 };
 
-function memoryDB() {
+function memoryDB(initialBlockedWriteFailures = 0) {
+  let blockedWriteFailures = initialBlockedWriteFailures;
   const rows: Array<Record<string, any>> = [];
   function from(table: string) {
     expect(table).toBe('studio_owned_team_review_runs');
@@ -48,6 +50,10 @@ function memoryDB() {
           ([key, val]) => (key === 'context->>lease' ? r.context.lease : r[key]) === val,
         ),
       );
+      if (row && kind === 'update' && values.status === 'blocked' && blockedWriteFailures > 0) {
+        blockedWriteFailures -= 1;
+        return {data: null, error:{code:'temporary'}};
+      }
       if (row && kind === 'update') Object.assign(row, structuredClone(values));
       return { data: row ? structuredClone(row) : null, error: null };
     };
@@ -156,10 +162,37 @@ describe('durable owned team review', () => {
     };
     vi.mocked(runOwnedTeamReview).mockResolvedValue(partial);
     const first = await getOrRunStudioTeamReview(db, input);
-    expect(await getOrRunStudioTeamReview(db, input)).toEqual(first);
-    expect(await getOrRunStudioTeamReview(db, input)).toEqual(first);
+    for (let attempt = 2; attempt <= 5; attempt++) {
+      expect(await getOrRunStudioTeamReview(db, input)).toEqual(first);
+      expect(rows[0].context.attempt).toBe(attempt);
+    }
+    await expect(getOrRunStudioTeamReview(db, input)).rejects.toBeInstanceOf(StudioTeamReviewLimit);
     expect(rows[0].status).toBe('blocked');
-    expect(runOwnedTeamReview).toHaveBeenCalledTimes(2);
+    expect(rows[0].result).toEqual(partial);
+    expect(runOwnedTeamReview).toHaveBeenCalledTimes(5);
+  });
+
+  it('recovers an interrupted failure checkpoint and keeps the original failure cause', async () => {
+    const { db, rows } = memoryDB(1);
+    const cause = new Error('inference unavailable');
+    vi.mocked(runOwnedTeamReview).mockRejectedValueOnce(cause);
+    await expect(getOrRunStudioTeamReview(db, input)).rejects.toMatchObject({cause});
+    expect(rows[0].status).toBe('blocked');
+    expect((await getOrRunStudioTeamReview(db, input)).review.complete).toBe(true);
+    expect(rows).toHaveLength(1);
+  });
+
+  it('can complete on a third attempt using the original saved contributions', async () => {
+    const { db, rows } = memoryDB();
+    const partial = { ...complete, complete: false, contributions: complete.contributions.slice(0, 2) };
+    vi.mocked(runOwnedTeamReview).mockResolvedValueOnce(partial).mockResolvedValueOnce(partial);
+    const first = await getOrRunStudioTeamReview(db, input);
+    await getOrRunStudioTeamReview(db, input);
+    const last = await getOrRunStudioTeamReview(db, input);
+    expect(last.runId).toBe(first.runId);
+    expect(last.review.complete).toBe(true);
+    expect(rows[0].context.attempt).toBe(3);
+    expect(vi.mocked(runOwnedTeamReview).mock.calls[2]?.[0]?.previous).toEqual(partial);
   });
 
   it('rejects the stale worker after its lease is reclaimed', async () => {

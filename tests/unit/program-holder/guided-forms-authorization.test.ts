@@ -24,8 +24,12 @@ vi.mock('@/lib/auth/require-program-holder', () => ({
             mou_status: 'signed',
           },
           program_enrollments: [
-            { id: 'enrollment-a', full_name: 'Assigned Student', program_id: 'program-a' },
-            { id: 'enrollment-b', full_name: 'Other Program Student', program_id: 'program-b' },
+            { id: 'enrollment-a', full_name: 'Assigned Student', student_id: 'learner-a', program_id: 'program-a' },
+            { id: 'enrollment-b', full_name: 'Other Program Student', student_id: 'learner-b', program_id: 'program-b' },
+          ],
+          profiles: [
+            { id: 'learner-a', role: 'student', full_name: 'Assigned Student', email: 'assigned@school.example' },
+            { id: 'learner-b', role: 'student', full_name: 'Other Program Student', email: 'other@school.example' },
           ],
           payout_schedules: [],
           program_holder_payout_transactions: [],

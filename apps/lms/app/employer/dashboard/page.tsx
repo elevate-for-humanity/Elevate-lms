@@ -3,10 +3,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Briefcase, Users, FileText, Shield, Building2, TrendingUp } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { requireAdminClient } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/auth/require-role';
-import { getEmployerRecord, getEmployerRecordById } from '@/lib/employer/employer-context';
-import { resolveEmployerAdminPreview } from '@/lib/admin/employer-preview';
+import { resolveEmployerPortalReader } from '@/lib/employer/portal-reader';
 import { loadEmployerApprenticeshipData } from '@/lib/employer/apprenticeship-dashboard-data';
 import { MARKETING_HOST } from '@/lib/routing/portal-map';
 import { safeFormatDate } from '@/lib/format-utils';
@@ -37,24 +35,7 @@ export default async function EmployerDashboardOrchestrated() {
 
   const isEmployer = effectiveRoles.includes('employer') || effectiveRoles.includes('sponsor');
   const isAdmin = effectiveRoles.includes('admin') || effectiveRoles.includes('super_admin');
-  // Admins reach this dashboard through the selected-employer preview
-  // binding (Portal Switcher → employer launcher). This page used to
-  // redirect every admin to the admin employers directory, so the
-  // portal could not be entered at all (Dec 7, 2026 sweep). In preview
-  // mode the employer record is the SELECTED employer's, and its data
-  // is read with the admin client — the admin's own RLS session owns no
-  // employer rows.
-  let employer = await getEmployerRecord(supabase, user.id);
-  let previewing = false;
-  if (!employer && isAdmin) {
-    const preview = await resolveEmployerAdminPreview();
-    if (preview && preview.actorId === user.id) {
-      const adminDb = await requireAdminClient();
-      employer = await getEmployerRecordById(adminDb, preview.employerId);
-      previewing = Boolean(employer);
-    }
-  }
-  const queryClient: any = previewing ? await requireAdminClient() : supabase;
+  const { reader: queryClient, employer } = await resolveEmployerPortalReader(supabase, user.id, isAdmin);
 
   if (isEmployer && !isAdmin && !employer) {
     return (

@@ -17,7 +17,10 @@ import {
   workforceFundingOfferedFor,
 } from '@/lib/programs/funding-options';
 
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
+
 const FUNDING_SOURCE_OPTIONS = [
+  { value: 'agency_funding', label: 'Healthcare partner sponsorship review' },
   { value: 'self_pay', label: 'Self-pay / Payment plan' },
   { value: 'wioa', label: 'WIOA / WorkOne funding' },
   { value: 'wrg', label: 'Workforce Ready Grant' },
@@ -159,7 +162,7 @@ function createEmptyForm(initialProgram: string, initialFundingSource = ''): Stu
     hasHostShop: '',
     hostShopName: '',
     transferHours: '',
-    fundingSource: initialFundingSource,
+    fundingSource: fundingOptionsForProgram(initialProgram, FUNDING_SOURCE_OPTIONS).find((option) => option.value === initialFundingSource)?.value || '',
     fundingEligibilityStatus: '',
     hasWorkOneReferral: '',
     workoneCenter: '',
@@ -222,6 +225,7 @@ export default function StudentApplicationForm({
   // Admissions review; only self-pay enrollment requires verified payment.
   const stateFunded =
     requiresWorkOne ||
+    form.fundingSource === 'agency_funding' ||
     form.fundingSource === 'jri' ||
     form.fundingSource === 'employer_sponsored' ||
     form.fundingSource === 'employer';
@@ -337,6 +341,9 @@ export default function StudentApplicationForm({
     }
     if (current === 3) {
       if (!form.fundingSource) return 'Select a funding/payment option or choose Not sure yet.';
+      if (!fundingOptionsForProgram(form.program, FUNDING_SOURCE_OPTIONS).some((option) => option.value === form.fundingSource)) {
+        return 'Choose an available funding option for this program.';
+      }
       if (requiresWorkOne && !workOneAcknowledged) {
         return 'For WIOA or Workforce Ready Grant, confirm that you scheduled or started the WorkOne intake process.';
       }
@@ -619,7 +626,7 @@ export default function StudentApplicationForm({
             <h3 className="text-xl font-black text-slate-950">Program and training preferences</h3>
             <p className="mt-1 text-sm text-slate-700">Tell us what you want to study and how you prefer to train.</p>
           </div>
-          <div><label htmlFor="program" className={labelClass}>Program of Interest *</label><select id="program" name="program" required disabled={lockedProgram} value={form.program} onChange={handleChange} className={fieldClass}>{!lockedProgram && <option value="">Select a program</option>}{PROGRAMS.filter(program => !lockedProgram || program.value === initialProgram).map((program) => <option key={program.value} value={program.value}>{program.label}</option>)}</select></div>
+          <div><label htmlFor="program" className={labelClass}>Program of Interest *</label><select id="program" name="program" required disabled={lockedProgram} value={form.program} onChange={handleChange} className={fieldClass}>{!lockedProgram && <option value="">Select a program</option>}{lockedProgram && !PROGRAMS.some((program) => program.value === initialProgram) && <option value={initialProgram}>{getEnchantedHeartsProgram(initialProgram)?.title || initialProgram}</option>}{PROGRAMS.filter(program => !lockedProgram || program.value === initialProgram).map((program) => <option key={program.value} value={program.value}>{program.label}</option>)}</select></div>
           <div><label htmlFor="modalityPreference" className={labelClass}>Training Preference</label><select id="modalityPreference" name="modalityPreference" value={form.modalityPreference} onChange={handleChange} className={fieldClass}><option value="">No preference</option><option value="in_person">In person</option><option value="hybrid">Hybrid</option><option value="online">Online where available</option></select></div>
           {isApprenticeship && (
             <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">

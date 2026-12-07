@@ -243,7 +243,10 @@ export function dedupeApplicantRows<T extends Record<string, any>>(rows: T[]): T
       email: row.applicant_email ?? null,
       phone: row.applicant_phone ?? null,
     } as ApplicantRow);
+    // A display name alone cannot identify a learner on a privacy-redacted roster.
+    keys.push(`application:${row.application_id || row.id || index}`);
     for (const key of keys) {
+      if (key.startsWith('name:')) continue;
       const existing = firstRowByKey.get(key);
       if (existing === undefined) {
         firstRowByKey.set(key, index);

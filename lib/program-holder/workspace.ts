@@ -1,5 +1,5 @@
 import { programHolderReferralsReady } from './referral-readiness';
-import { applicantIdentityKeys } from './applicant-assignment';
+import { dedupeApplicantRows } from './applicant-assignment';
 import { resolveProgramAssignmentsForHolder } from '@/lib/auth/require-program-holder';
 import type { LearningMaterial } from '@/components/lms/AssignedLearningMaterials';
 import { loadHolderOnlineStudy } from './online-study';
@@ -181,7 +181,7 @@ async function buildProgramHolderWorkspace(
   }
 
   const { db, holderId, programIds, profile } = ctx;
-  const [holderRes, acknowledgementsRes, imageReleaseRes] = await Promise.all([
+  const [holderRes, acknowledgementsRes, imageReleaseRes, assignments] = await Promise.all([
     db
       .from('program_holders')
       .select(
@@ -200,7 +200,9 @@ async function buildProgramHolderWorkspace(
       .eq('granted', true)
       .is('revoked_at', null)
       .maybeSingle(),
+    resolveProgramAssignmentsForHolder(db, holderId),
   ]);
+  const displayProgramIds = [...new Set([...programIds, ...assignments.map((row) => row.program_id)])];
   const acknowledgements = acknowledgementsRes.data ?? [];
   const holderName = `${holderRes.data?.organization_name || ''} ${holderRes.data?.name || ''}`;
   const requiresEnchantedHeartsTerms = /enchanted hearts/i.test(holderName);
@@ -247,7 +249,6 @@ async function buildProgramHolderWorkspace(
   const garyRadiusMiles = Number(regionalAssignment?.radius_miles || 40);
   const [
     programsRes,
-    assignmentsRes,
     regionalApplicantsRes,
     enrollmentsRes,
     upcomingRes,
@@ -264,19 +265,15 @@ async function buildProgramHolderWorkspace(
     phoneLineRes,
     extensionRes,
   ] = await Promise.all([
-    programIds.length
+    displayProgramIds.length
       ? db
           .from('programs')
           .select(
             'id,name,title,slug,status,is_active,credential_name,total_hours,tuition,total_cost,price,is_free,funding,funding_tags,funding_eligibility,funding_eligible,wioa_approved,etpl_listed,hero_image_url,image_url,cover_image_url,short_description,description,full_description,what_you_learn,career_outcomes,salary_min,salary_max,estimated_weeks,delivery_method',
           )
-          .in('id', programIds)
+          .in('id', displayProgramIds)
           .order('title')
       : Promise.resolve({ data: [] }),
-    resolveProgramAssignmentsForHolder(db, holderId).then(
-      (data) => ({ data, error: null }),
-      (error) => ({ data: null, error }),
-    ),
     isGaryRegionalCoordinator
       ? db
           .from('applications')
@@ -407,7 +404,6 @@ async function buildProgramHolderWorkspace(
     acknowledgements: acknowledgementsRes,
     imageRelease: imageReleaseRes,
     programs: programsRes,
-    assignments: assignmentsRes,
     regionalApplicants: regionalApplicantsRes,
     enrollments: enrollmentsRes,
     upcoming: upcomingRes,
@@ -450,7 +446,7 @@ async function buildProgramHolderWorkspace(
     loadApprovedSchoolApplicants(
       db,
       holderRes.data?.features,
-      programsRes.data || [],
+      (programsRes.data || []).filter((program: any) => programIds.includes(program.id)),
       contactAccessGranted,
       true,
     ),
@@ -557,7 +553,7 @@ async function buildProgramHolderWorkspace(
       .map((row: any) => [row.id, row.full_name.trim()]),
   );
   const assignmentStatusByProgramId = new Map(
-    (assignmentsRes.data ?? []).map((row: any) => [row.program_id, row.status ?? null]),
+    assignments.map((row) => [row.program_id, row.status ?? null]),
   );
   const programsWithAssignmentState = (programsRes.data ?? []).map((program: any) => ({
     ...program,

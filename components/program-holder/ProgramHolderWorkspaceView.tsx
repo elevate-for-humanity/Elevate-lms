@@ -1863,8 +1863,7 @@ function Documents({
   // The register mirrors admin's record: one row per REQUIRED document —
   // including the ones still missing, which used to get no row at all, so
   // a holder could not see what was outstanding — plus any extra files on
-  // record. Rows are deduplicated to the latest upload per type; earlier
-  // uploads of the same document no longer stack up as separate rows.
+  // record. Each additional invoice or evidence file keeps its own download link.
   const latestRowByType = new Map<string, any>();
   for (const row of rows) {
     if (row.document_type && !latestRowByType.has(row.document_type)) {
@@ -1880,11 +1879,12 @@ function Documents({
       row: latestRowByType.get(requirement.type) ?? null,
     }));
   const requiredTypes = new Set(requiredDocuments.map((requirement) => requirement.type));
-  const extraEntries = [...latestRowByType.entries()]
-    .filter(([type]) => !requiredTypes.has(type) && !SYLLABUS_TYPES.includes(type))
-    .map(([type, row]) => ({
-      type,
-      label: documentTypeLabel(type),
+  const extraEntries = rows
+    .filter((row) => row.document_type && !SYLLABUS_TYPES.includes(row.document_type) &&
+      (!requiredTypes.has(row.document_type) || row.id !== latestRowByType.get(row.document_type)?.id))
+    .map((row) => ({
+      type: row.document_type,
+      label: documentTypeLabel(row.document_type),
       status: programHolderDocumentStatus(row) as string,
       row,
     }));
@@ -1920,7 +1920,7 @@ function Documents({
           {registerEntries.length ? (
             registerEntries.map((entry) => (
               <div
-                key={entry.type}
+                key={entry.row?.id ?? entry.type}
                 className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border p-4"
               >
                 <FileText className="h-5 w-5 text-blue-700" />

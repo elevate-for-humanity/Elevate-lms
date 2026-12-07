@@ -52,7 +52,7 @@ describe('program-holder dashboard hero', () => {
     expect(holderData).toContain("import { isIsolatedQaProgramHolderRosterContext, isLearnerRosterProfile } from './roster-eligibility'");
     expect(holderData).toContain('isIsolatedQaProgramHolderRosterContext({');
     expect(holderData).toContain('.filter((row: any) => isLearnerRosterProfile(row, { includeIsolatedQaFixtures }))');
-    expect(holderData).toContain('eligibleRosterUserIds.has(row.user_id)');
+    expect(holderData).toMatch(/const id = learnerProfileId\(row\);\s*return id !== null && eligibleRosterUserIds\.has\(id\)/);
     expect(holderData).not.toContain("'pending',\n        'applied'");
   });
 

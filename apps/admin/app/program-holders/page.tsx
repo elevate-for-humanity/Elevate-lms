@@ -1,3 +1,4 @@
+import { loadHolderMouSignatures } from '@/lib/program-holder/mou-signatures';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -50,33 +51,12 @@ export default async function AdminProgramHoldersPage() {
           .in('program_holder_id', holderIds)
       : { data: [] };
 
-  // MOU signature rows are keyed by user_id: every signing flow writes
-  // user_id, and none of them sets program_holder_id — so the previous
-  // lookup by program_holder_id could never match, and this list's
-  // "signature recorded" state disagreed with what the holder's own
-  // portal showed. Key the lookup by the holder's linked user instead.
-  const holderUserIds = (holders ?? []).map((h: any) => h.user_id).filter(Boolean);
-  const { data: signatures, error: signatureError } = holderUserIds.length
-    ? await supabase
-        .from('mou_signatures')
-        .select('user_id,signed_at,countersigned_at')
-        .in('user_id', holderUserIds)
-        .not('signed_at', 'is', null)
-        .order('signed_at', { ascending: false })
-    : { data: [], error: null };
-  const signatureByUserId = new Map<
-    string,
-    { signed_at: string; countersigned_at: string | null }
-  >();
-  for (const signature of signatures ?? []) {
-    if (signature.user_id && !signatureByUserId.has(signature.user_id))
-      signatureByUserId.set(signature.user_id, signature);
+  const { data: signatures, error: signatureError } = await loadHolderMouSignatures(supabase, holders ?? []);
+  const signatureByHolder = new Map<string, (typeof signatures)[number]>();
+  for (const signature of signatures) {
+    if (signature.program_holder_id && !signatureByHolder.has(signature.program_holder_id))
+      signatureByHolder.set(signature.program_holder_id, signature);
   }
-  const signatureByHolder = new Map(
-    (holders ?? [])
-      .map((holder: any) => [holder.id, holder.user_id ? signatureByUserId.get(holder.user_id) : undefined] as const)
-      .filter(([, signature]) => Boolean(signature)),
-  );
   const countersignedAtByHolder = new Map(
     (holders ?? []).map((holder: any) => {
       const signature = signatureByHolder.get(holder.id);

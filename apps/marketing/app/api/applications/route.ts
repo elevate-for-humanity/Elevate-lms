@@ -3,6 +3,8 @@ import { verifyPaidApplication, activatePaidApplication } from '@/lib/enrollment
 import { applicationMatchesProgram, resolveCanonicalSlug } from '@/lib/programs/slug';
 import { paidInvoiceMatchesProgram, requiresSelfPayProgramPayment } from '@/lib/programs/paid-intake-policy.mjs';
 import { copyApplicationToProgramHolders } from '@/lib/program-holder/application-copy';
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
+import { isWorkforceFundingValue, workforceSourceOfferedFor } from '@/lib/programs/funding-options';
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
 // PUBLIC ROUTE: public program application submission
 
@@ -328,6 +330,12 @@ async function _POST(req: Request) {
 
     const requiresSelfPayPayment = requiresSelfPayProgramPayment(catalogResult.data, body.fundingType);
     const requestedFunding = String(body.fundingType || '').trim().toLowerCase();
+    const healthcarePartner = getEnchantedHeartsProgram(program);
+    if ((requestedFunding === 'agency_funding' && healthcarePartner?.programId !== catalogResult.data.id) ||
+        (isWorkforceFundingValue(requestedFunding) && !workforceSourceOfferedFor(program, requestedFunding))) {
+      return NextResponse.json({ error: 'Choose an available funding option for this program.' },
+        { status: 400, headers: corsHeadersForOrigin(origin, allowedOrigins) });
+    }
     const usesWorkOne = ['wioa', 'wrg', 'workone'].includes(requestedFunding);
     // Employer sponsorship is a funded path for review purposes: the
     // applicant is never deposit-gated, and the application waits in
@@ -336,6 +344,7 @@ async function _POST(req: Request) {
     const isFunded =
       usesWorkOne ||
       requestedFunding === 'jri' ||
+      requestedFunding === 'agency_funding' ||
       requestedFunding === 'employer' ||
       requestedFunding === 'employer_sponsored';
     const billingInvoiceId = String(body.billingInvoiceId || body.billing_invoice_id || '').trim();

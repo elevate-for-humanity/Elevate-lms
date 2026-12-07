@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { verifyPaidApplication } from '@/lib/enrollment/paid-application';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
+import { workforceSourceOfferedFor } from '@/lib/programs/funding-options';
 import { resolveSlug } from '@/lib/program-registry';
 import StudentApplicationForm from '../StudentApplicationForm';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -31,7 +33,7 @@ export default async function StandardStudentApplicationPage({
   }>;
 }) {
   const params = await searchParams;
-  const initialProgram = resolveSlug(params?.program || '') || '';
+  const initialProgram = resolveSlug(params?.program || '') || getEnchantedHeartsProgram(params?.program || '')?.slug || '';
   if (isEmtInquiryOnly(params?.program) || isEmtInquiryOnly(initialProgram)) redirect(EMT_INQUIRY_HREF);
   let hostShopName = '';
   if (params.host_shop) {
@@ -58,8 +60,11 @@ export default async function StandardStudentApplicationPage({
   // straight into Admissions review; /api/applications remains the
   // enforcement point (an unpaid self-pay enrollment still cannot submit,
   // and a funded application is never activated without verified funding).
-  const declaredFunding = String(params?.funding || '').trim().toLowerCase();
-  const fundedPathDeclared = ['wioa', 'wrg', 'workone', 'jri', 'employer', 'employer_sponsored'].includes(declaredFunding);
+  const rawFunding = String(params?.funding || '').trim().toLowerCase();
+  const declaredFunding = rawFunding === 'workone' ? 'wioa' : rawFunding === 'employer' ? 'employer_sponsored' : rawFunding;
+  const fundedPathDeclared = declaredFunding === 'employer_sponsored' ||
+    (declaredFunding === 'agency_funding' && Boolean(getEnchantedHeartsProgram(initialProgram))) ||
+    (['wioa', 'wrg', 'jri'].includes(declaredFunding) && workforceSourceOfferedFor(initialProgram, declaredFunding));
   if (
     applicationIntent === 'enrollment' &&
     !fundedPathDeclared &&

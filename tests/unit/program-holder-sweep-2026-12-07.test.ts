@@ -93,6 +93,11 @@ describe('dedupeApplicantRows (F2 — one identity rule for assigned applicants)
     expect(result[1].application_id).toBe('a3');
   });
 
+  it('retains namesakes when the roster hides contact details', () => {
+    const rows = ['1','2'].map((id) => ({ application_id: id, user_id: id, applicant_name: 'Sam Poe' }));
+    expect(dedupeApplicantRows(rows)).toEqual(rows);
+  });
+
   it('merges rows linked transitively through different keys', () => {
     const rows = [
       { ...base, application_id: 'a1', user_id: 'u1', applicant_name: 'Sam Poe', applicant_email: 'sam@old.example', applicant_phone: null },
@@ -123,7 +128,7 @@ function previewDb(holderRow: any) {
       if (table === 'program_holder_programs')
         return {
           select: () => ({
-            eq: async () => ({ data: [{ program_id: 'prog-1', status: 'active' }], error: null }),
+            eq: async () => ({ data: [{ program_id: 'prog-1', status: 'active' }, { program_id: 'historical', status: 'inactive' }, { program_id: 'pending', status: null }], error: null }),
           }),
         };
       throw new Error(`unexpected table ${table}`);
@@ -200,6 +205,7 @@ describe('roster production filter (F2 — QA fixture staff stay out of holder d
 });
 
 import {
+  enrollmentFundingSource,
   fundingOptionsForProgram,
   fundingSourceLabel,
   workforceFundingOfferedFor,
@@ -324,5 +330,34 @@ describe('PARIS interview display values (application-flow D2)', () => {
     expect(interviewAnswerDisplayValue('program', 'barber-apprenticeship', 'en', answers)).toBe(
       'Barber Apprenticeship',
     );
+  });
+});
+
+describe('enrollment funding handoff', () => {
+  it('uses the verified source and honors eligible explicit choices', () => {
+    expect(enrollmentFundingSource('cdl-training', 'funded')).toBe('wrg');
+    expect(enrollmentFundingSource('hvac-technician', 'funded', 'wrg')).toBe('wrg');
+    expect(enrollmentFundingSource('barber-apprenticeship', 'funded')).toBeNull();
+  });
+  it('separates recognized partner enrollment from public funding', () => {
+    expect(enrollmentFundingSource('cna', 'partner')).toBe('agency_funding');
+    expect(enrollmentFundingSource('barber-apprenticeship', 'partner')).toBeNull();
+    expect(enrollmentFundingSource('cna', 'funded')).toBeNull();
+  });
+});
+
+import { holderAgreementVersion } from '@/lib/program-holder/mou-signatures';
+import { ACHIEVE_HOLDER_ID } from '@/lib/program-holder/achieve-holder';
+
+describe('legacy holder signature attribution', () => {
+  it('requires the holder-specific agreement version', () => {
+    expect(holderAgreementVersion('holder-a', '3.0-holder-a')).toBe(true);
+    expect(holderAgreementVersion('holder-a', '3.0-holder-b')).toBe(false);
+    expect(holderAgreementVersion('holder-a', 'barber-host-site-pathway-2026-08')).toBe(false);
+  });
+  it('scopes the versioned CNA agreement to its holder', () => {
+    const version = `achieve-cna-mou-${'1'.repeat(64)}-a31a8d49-02f7-4c92-9ce6-702cae16ec84`;
+    expect(holderAgreementVersion(ACHIEVE_HOLDER_ID, version)).toBe(true);
+    expect(holderAgreementVersion('another-holder', version)).toBe(false);
   });
 });

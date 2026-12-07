@@ -96,10 +96,11 @@ async function resolveProgramIdsForHolder(db: any, holderId: string): Promise<st
       .eq('is_active', true)
       .eq('status', 'active');
     if (regionalError) throw new Error('PROGRAM_HOLDER_PROGRAMS_UNAVAILABLE');
-    return (regionalPrograms || []).map((row: { id: string }) => row.id);
+    const inactive = new Set(assignments.filter((item) => item.status !== 'active').map((item) => item.program_id));
+    return (regionalPrograms || []).map((row: { id: string }) => row.id).filter((id: string) => !inactive.has(id));
   }
 
-  return assignments.map((item) => item.program_id);
+  return assignments.filter((item) => item.status === 'active').map((item) => item.program_id);
 }
 
 const HOLDER_ROLES = ['program_holder', 'programholder', 'site_coordinator'];

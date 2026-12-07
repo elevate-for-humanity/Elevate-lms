@@ -1,7 +1,7 @@
 // pre-auth-registry: exempt - requireProgramHolder enforces the authenticated holder and roster scope.
 import { NextResponse } from 'next/server';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
-import { invoicePrefill } from '@/lib/program-holder/invoice-prefill';
+import { INVOICE_ENROLLMENT_STATUSES, invoicePrefill } from '@/lib/program-holder/invoice-prefill';
 import { paymentAddendum } from '@/lib/program-holder/payment-addendum';
 import { learnerProfileId } from '@/lib/program-holder/enrollment-identity';
 import { isLearnerRosterProfile } from '@/lib/program-holder/roster-eligibility';
@@ -27,7 +27,7 @@ export async function GET() {
       .select('id,user_id,student_id,full_name,program_id,training_start_date,training_end_date')
       .eq('program_holder_id', ctx.holderId)
       .is('revoked_at', null)
-      .in('status', ['active', 'enrolled', 'in_progress', 'confirmed', 'funded', 'completed', 'graduated']),
+      .in('status', INVOICE_ENROLLMENT_STATUSES),
     ctx.db
       .from('payout_schedules')
       .select(

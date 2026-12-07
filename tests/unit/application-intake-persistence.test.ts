@@ -159,10 +159,10 @@ describe('POST /api/applications — intake persistence and funding branch', () 
     expect(insertedPayloads).toHaveLength(0);
   });
 
-  it('never rewrites a funded apprenticeship application to self-pay', async () => {
+  it('keeps permitted employer sponsorship on an apprenticeship intake', async () => {
     currentSlug = 'barber-apprenticeship';
-    const res = await submit({ applicationIntent: 'inquiry', fundingType: 'wioa', source: 'intake-form', hasWorkOneReferral: 'yes', workoneIntakeCompleted: 'in_process' });
+    const res = await submit({ applicationIntent: 'inquiry', fundingType: 'employer_sponsored', source: 'intake-form', hasWorkOneReferral: 'yes', workoneIntakeCompleted: 'in_process' });
     expect(res.status).toBe(200);
-    expect(insertedPayloads[0]).toMatchObject({ funding_type: 'wioa', status: 'pending_admin_review' });
+    expect(insertedPayloads[0]).toMatchObject({ funding_type: 'employer_sponsored', status: 'pending_admin_review' });
   });
 });

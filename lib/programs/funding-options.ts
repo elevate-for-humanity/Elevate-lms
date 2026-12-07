@@ -20,6 +20,7 @@
  * shared.
  */
 
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
 import { getVerifiedProgramFunding } from '@/lib/programs/funding-registry';
 
 /** Funding values that are public workforce/agency funding (never self-pay). */
@@ -68,6 +69,15 @@ export function workforceFundingOfferedFor(slug: string | null | undefined): boo
   );
 }
 
+export function enrollmentFundingSource(slug: string, path: string, declared?: string | null): string | null {
+  if (path === 'partner') return getEnchantedHeartsProgram(slug) ? 'agency_funding' : null;
+  if (path === 'employer') return 'employer_sponsored';
+  if (path !== 'funded' || !workforceFundingOfferedFor(slug)) return null;
+  const preferred = declared === 'workone' ? 'wioa' : declared;
+  if (preferred && ['wioa', 'wrg', 'jri'].includes(preferred) && workforceSourceOfferedFor(slug, preferred)) return preferred;
+  return workforceSourceOfferedFor(slug, 'wioa') ? 'wioa' : 'wrg';
+}
+
 /**
  * Filter a surface's own option list down to what may be offered for the
  * selected program. Non-workforce options (self-pay, payment plan,
@@ -78,13 +88,14 @@ export function fundingOptionsForProgram<T extends { value: string }>(
   options: readonly T[],
 ): T[] {
   return options.filter(
-    (option) =>
-      !isWorkforceFundingValue(option.value) ||
-      workforceSourceOfferedFor(slug, option.value),
+    (option) => option.value === 'agency_funding'
+      ? Boolean(slug && getEnchantedHeartsProgram(slug))
+      : !isWorkforceFundingValue(option.value) || workforceSourceOfferedFor(slug, option.value),
   );
 }
 
 const FUNDING_SOURCE_LABELS: Record<string, string> = {
+  agency_funding: 'Healthcare partner sponsorship review',
   self_pay: 'Self-pay / Payment plan',
   'self-pay': 'Self-pay (out of pocket)',
   selfpay: 'Self-pay',

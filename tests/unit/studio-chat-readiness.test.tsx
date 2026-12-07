@@ -2,7 +2,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import UnifiedEllieChat from '@/components/studio/UnifiedEllieChat';
-import { streamPlatformChat } from '@/lib/devstudio/ellie-unified-handlers';
+import { shouldOrchestrateMessage, streamOrchestratedPlan, streamPlatformChat } from '@/lib/devstudio/ellie-unified-handlers';
 
 vi.mock('@/components/voice/useNaturalVoice', () => ({
   useNaturalVoice: () => ({ play: vi.fn(), stop: vi.fn() }),
@@ -211,7 +211,67 @@ it.each(['reservation', 'completion'] as const)('preserves newer turns on a stal
   await waitFor(() => expect(screen.getByRole('button', {name: 'Send request'})).toBeEnabled());
   fireEvent.click(screen.getByRole('button', {name: 'Send request'}));
   expect(await screen.findByText(newer.content)).toBeInTheDocument();
-  expect(composer).toHaveValue(brief);
-  expect(screen.getByText(/updated in another tab/)).toBeInTheDocument();
+  if (phase === 'reservation') {
+    expect(composer).toHaveValue(brief);
+    expect(screen.getByText(/updated in another tab/)).toBeInTheDocument();
+  } else {
+    expect(composer).toHaveValue('');
+    expect(screen.getByText('Completed review')).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Save completed reply'})).toBeEnabled();
+  }
   expect(streamPlatformChat).toHaveBeenCalledTimes(phase === 'reservation' ? 0 : 1);
 });
+
+
+it.each(['before dispatch', 'during dispatch', 'save retry'] as const)(
+  'protects planner requests when another tab advances %s', async phase => {
+    const command = 'Build a plan for this course';
+    const newer = { role: 'user', content: 'Another tab recorded this' };
+    const first = '2026-12-07T10:00:00.000001Z';
+    const second = '2026-12-07T10:00:00.000002Z';
+    const third = '2026-12-07T10:00:00.000003Z';
+    let changes = 0;
+    let reserved: {role:string;content:string;turnId:string} | undefined;
+    vi.mocked(shouldOrchestrateMessage).mockReturnValue(true);
+    vi.mocked(streamOrchestratedPlan).mockImplementation(async (_command, append) => { append('Planner completed once'); });
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method !== 'PUT') return Response.json({conversations:[{id:'owned',updated_at:first,messages:[]}]});
+      const {messages,expectedUpdatedAt} = JSON.parse(String(init.body));
+      changes++;
+      if (changes === 1) {
+        expect(expectedUpdatedAt).toBe(first);
+        expect(streamOrchestratedPlan).not.toHaveBeenCalled();
+        reserved = messages[0];
+        expect(reserved).toMatchObject({role:'user',content:command,turnId:expect.any(String)});
+        if (phase === 'before dispatch') return Response.json({conversation:{id:'owned',updated_at:second,messages:[newer]}},{status:409});
+        return Response.json({conversation:{id:'owned',updated_at:second}});
+      }
+      if (changes === 2) {
+        expect(expectedUpdatedAt).toBe(second);
+        if (phase === 'save retry') return new Response(null,{status:503});
+        return Response.json({conversation:{id:'owned',updated_at:third,messages:[reserved,newer]}},{status:409});
+      }
+      expect(expectedUpdatedAt).toBe(phase==='save retry'?second:third);
+      expect(messages.slice(0,2)).toEqual([reserved,expect.objectContaining({role:'assistant',content:'Planner completed once',turnId:reserved?.turnId})]);
+      if (phase==='during dispatch') expect(messages[2]).toEqual(newer);
+      return Response.json({conversation:{id:'owned',updated_at:'2026-12-07T10:00:00.000004Z'}});
+    }));
+    render(<UnifiedEllieChat embedded selectedConversationId="owned" />);
+    const composer=screen.getByRole('textbox',{name:'Tell Paris what you need done...'});
+    fireEvent.change(composer,{target:{value:command}});
+    await waitFor(()=>expect(screen.getByRole('button',{name:'Send request'})).toBeEnabled());
+    fireEvent.click(screen.getByRole('button',{name:'Send request'}));
+    if (phase==='before dispatch') {
+      expect(await screen.findByText(newer.content)).toBeInTheDocument();
+      expect(composer).toHaveValue(command);
+      expect(streamOrchestratedPlan).not.toHaveBeenCalled();
+    } else {
+      if (phase==='save retry') fireEvent.click(await screen.findByRole('button',{name:'Save completed reply'}));
+      await waitFor(()=>expect(changes).toBe(3));
+      expect(await screen.findByText('Planner completed once')).toBeInTheDocument();
+      expect(screen.queryByRole('button',{name:'Save completed reply'})).toBeNull();
+      expect(streamOrchestratedPlan).toHaveBeenCalledTimes(1);
+      expect(composer).toHaveValue('');
+    }
+  },
+);

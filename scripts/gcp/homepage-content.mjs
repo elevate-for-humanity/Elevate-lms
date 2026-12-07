@@ -7,23 +7,31 @@ export function assertBookkeepingNavigationContract(html) {
   const page = load(html);
   page('script,style,template').remove();
   const links = page('a[href="/programs/bookkeeping"]').filter((_, node) =>
-    /Bookkeeping\s*&\s*Financial Literacy/i.test(page(node).text()));
-  assert.ok(links.length, 'Approved Bookkeeping & Financial Literacy navigation is missing');
+    /(?:Financial Literacy\s*\/\s*Bookkeeping|Bookkeeping\s*&\s*Financial Literacy)/i.test(page(node).text()));
+  assert.ok(links.length, 'Approved Bookkeeping information link is missing');
 }
 
-/** The approved spotlight is public; closed enrollment must stay closed. */
-export function assertBookkeepingVideoContract(html) {
+/** The public outline and spotlight must render while enrollment remains closed. */
+export function assertBookkeepingSpotlightContract(html) {
   const page = load(html);
   page('script,style,template').remove();
-  assert.ok(page('iframe[src^="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l"]').length,
-    'Bookkeeping spotlight must render the approved Michael Hoover video');
-  assert.match(page.root().text(), /New enrollment for this offering is currently closed/);
-  const enrollmentLinks = page('main a[href]').filter((_, node) =>
-    /^\/(?:apply|enroll|checkout)(?:[/?#]|$)/i.test(page(node).attr('href') || ''));
-  assert.equal(enrollmentLinks.length, 0, 'Closed bookkeeping page must not offer enrollment');
+  const main = page('main');
+  assert.match(main.find('h1').text(), /Financial Literacy\/Bookkeeping/,
+    'The Bookkeeping program heading must render in main content');
+  assert.match(main.find('h2').text(), /Program outline/, 'The Bookkeeping outline must render in main content');
+  assert.ok(main.find('iframe[src^="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l"]').length,
+    'Bookkeeping spotlight must render the approved Regions Bank video');
+  assert.match(main.text(), /New enrollment for this offering is currently closed/);
+  const origin = 'https://www.elevateforhumanity.org';
+  const enrollmentLinks = main.find('a[href]').filter((_, node) => {
+    try {
+      const url = new URL(page(node).attr('href'), origin);
+      return url.origin === origin && /^\/(?:apply|enroll|checkout)(?:\/|$)/i.test(url.pathname);
+    } catch { return false; }
+  });
+  assert.equal(enrollmentLinks.length, 0, 'Closed Bookkeeping must not offer enrollment');
   // Shared page facts may render outside main; do not allow targeted withdrawn
   // enrollment links there either. Unrelated global navigation stays available.
-  const origin = 'https://www.elevateforhumanity.org';
   const withdrawnLinks = page('a[href]').filter((_, node) => {
     try {
       const url = new URL(page(node).attr('href'), origin);
@@ -31,7 +39,7 @@ export function assertBookkeepingVideoContract(html) {
       return isWithdrawnProgramRequest(url.pathname, url.searchParams.get('program'));
     } catch { return false; }
   });
-  assert.equal(withdrawnLinks.length, 0, 'Closed bookkeeping spotlight must not link to withdrawn program entry');
+  assert.equal(withdrawnLinks.length, 0, 'Bookkeeping page must not link to a withdrawn program entry');
 }
 /** Read page content, excluding scripts and treating discretionary hyphens as layout. */
 export function normalizeHomepageText(html) {

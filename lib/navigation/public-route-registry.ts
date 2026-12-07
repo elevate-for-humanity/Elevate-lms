@@ -876,6 +876,15 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
     index: true,
   },
   {
+    path: '/programs/bookkeeping',
+    label: 'Financial Literacy/Bookkeeping',
+    category: 'Programs',
+    changeFrequency: 'monthly',
+    priority: 0.8,
+    lastModified: '2026-12-06T00:00:00-05:00',
+    index: true,
+  },
+  {
     path: '/programs/business-startup',
     label: 'Business Start-Up',
     category: 'Programs',

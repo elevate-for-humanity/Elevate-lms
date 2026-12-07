@@ -4,9 +4,9 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const BOOKKEEPING: ProgramSchema = {
   slug: 'bookkeeping',
-  title: 'Bookkeeping & QuickBooks',
+  title: 'Financial Literacy/Bookkeeping',
   subtitle:
-    'Build practical financial confidence, bookkeeping, Excel, and QuickBooks skills in one 8-week Accounting & Financial Empowerment Career Pathway.',
+    'Build practical financial confidence, bookkeeping, Excel, and QuickBooks skills in one Accounting & Financial Empowerment Career Pathway.',
   sector: 'business',
   category: 'Accounting & Finance',
   programType: 'workforce',
@@ -28,27 +28,27 @@ export const BOOKKEEPING: ProgramSchema = {
   schedule: '8 weeks, 20 instructional hours per week; 160 instructional hours total',
   cohortSize: '10–15 participants per cohort',
   fundingStatement: 'Self-pay is available. To explore workforce funding, schedule a WorkOne orientation and eligibility assessment. Funding for this specific program is not guaranteed and requires written agency authorization.',
-  selfPayCost: '$1,500',
+  selfPayCost: '$4,925',
   badge: 'Funding Options',
   badgeColor: 'blue',
 
   credentials: [
     {
-      name: 'QuickBooks Certified User',
+      name: 'Intuit Certified Bookkeeping Professional',
       issuer: 'Intuit / Certiport',
-      description: 'Validates proficiency in QuickBooks Online for small business accounting.',
+      description: 'Industry certification validating professional bookkeeping knowledge and QuickBooks proficiency.',
       validity: 'Lifetime (version-specific)',
     },
     {
-      name: 'Bookkeeping Fundamentals Certificate',
+      name: 'Bookkeeping & QuickBooks Certified User',
       issuer: 'Elevate for Humanity',
-      description: 'Institutional certificate verifying double-entry bookkeeping competency.',
+      description: 'Verifies completion of the Bookkeeping & QuickBooks course covering double-entry bookkeeping and QuickBooks Online.',
       validity: 'Lifetime',
     },
     {
-      name: 'Microsoft Office Specialist: Excel',
-      issuer: 'Microsoft / Certiport',
-      description: 'Validates spreadsheet skills for financial reporting and data analysis.',
+      name: 'QuickBooks Certified User',
+      issuer: 'Intuit / Certiport',
+      description: 'Validates proficiency in QuickBooks Online for small business accounting.',
       validity: 'Lifetime (version-specific)',
     },
   ],
@@ -206,16 +206,16 @@ export const BOOKKEEPING: ProgramSchema = {
 
   credentialPipeline: [
     {
-      training: 'QuickBooks Online mastery (Weeks 2–8)',
-      certification: 'QuickBooks Certified User',
+      training: 'Bookkeeping and QuickBooks Online mastery (Weeks 2–8)',
+      certification: 'Intuit Certified Bookkeeping Professional',
       certBody: 'Intuit / Certiport',
       jobRole: 'Bookkeeper / Accounts Clerk',
     },
     {
-      training: 'Excel for accounting and business finance (Weeks 4–8)',
-      certification: 'Microsoft Office Specialist: Excel',
-      certBody: 'Microsoft / Certiport',
-      jobRole: 'Financial Analyst / Data Entry',
+      training: 'QuickBooks Online company setup, invoicing, and reconciliation (Weeks 2–6)',
+      certification: 'QuickBooks Certified User',
+      certBody: 'Intuit / Certiport',
+      jobRole: 'Bookkeeping Assistant / Accounting Clerk',
     },
   ],
 
@@ -262,13 +262,12 @@ export const BOOKKEEPING: ProgramSchema = {
     'Small Business Development Center (SBDC)',
   ],
   pricingIncludes: [
-    'QuickBooks Certified User exam voucher',
-    'Microsoft Excel MOS exam voucher',
-    'QuickBooks Online subscription (8 weeks)',
+    'Intuit Certified Bookkeeping Professional exam preparation',
+    'QuickBooks Online subscription (program duration)',
     'All training materials and workbooks',
     'Career placement support',
   ],
-  paymentTerms: 'Self-pay: $1,500 or 3-month payment plan ($500/month).',
+  paymentTerms: 'Self-pay: $4,925 total — $50 registration, $4,600 tuition, and $275 books and supplies.',
 
   // ─── Content model ──────────────────────────────────────────────
   deliveryModel: 'internal',
@@ -303,12 +302,12 @@ export const BOOKKEEPING: ProgramSchema = {
   breadcrumbs: [
     { label: 'Home', href: '/' },
     { label: 'Programs', href: '/programs' },
-    { label: 'Bookkeeping & QuickBooks' },
+    { label: 'Financial Literacy/Bookkeeping' },
   ],
 
-  metaTitle: 'Bookkeeping & QuickBooks | Certified User | Indianapolis',
+  metaTitle: 'Financial Literacy/Bookkeeping | Intuit Certified Bookkeeping Professional | Indianapolis',
   metaDescription:
-    '8-week Accounting & Financial Empowerment Career Pathway combining personal finance, bookkeeping, Excel, and QuickBooks certification preparation.',
+    'Financial Literacy/Bookkeeping Career Pathway combining personal finance, bookkeeping, Excel, and QuickBooks skills, with preparation for the Intuit Certified Bookkeeping Professional credential.',
 
 
   funding: {

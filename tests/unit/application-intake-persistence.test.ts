@@ -58,6 +58,7 @@ function makeDb() {
 }
 
 let currentSlug = 'hvac-technician';
+let currentEnrollmentState = 'open';
 
 vi.mock('@/lib/supabase/admin', () => ({
   getAdminClient: async () => { (makeDb as any)._slug = currentSlug; return makeDb(); },
@@ -72,7 +73,7 @@ vi.mock('@/lib/admissions/queue-application-submission', () => ({ enqueueApplica
 vi.mock('@/lib/program-holder/application-copy', () => ({ copyApplicationToProgramHolders: async () => undefined }));
 vi.mock('@/lib/enrollment/provision-account', () => ({ provisionAccount: async () => ({ userId: null, passwordSetupLink: null }) }));
 vi.mock('@/lib/enrollment/paid-application', () => ({ verifyPaidApplication: async () => false, activatePaidApplication: async () => null }));
-vi.mock('@/lib/programs/program-state', () => ({ getProgramEnrollmentState: async () => 'open' }));
+vi.mock('@/lib/programs/program-state', () => ({ getProgramEnrollmentState: async () => currentEnrollmentState }));
 
 import { POST } from '@/apps/marketing/app/api/applications/route';
 
@@ -90,9 +91,29 @@ function submit(body: Record<string, any>) {
   return POST(req as any);
 }
 
-beforeEach(() => { insertedPayloads.length = 0; currentSlug = 'hvac-technician'; });
+beforeEach(() => {
+  insertedPayloads.length = 0;
+  currentSlug = 'hvac-technician';
+  currentEnrollmentState = 'open';
+});
 
 describe('POST /api/applications — intake persistence and funding branch', () => {
+  it('returns 410 for withdrawn Bookkeeping without looking for a catalog row', async () => {
+    currentSlug = 'bookkeeping';
+    const response = await submit({ applicationIntent: 'enrollment' });
+    expect(response.status).toBe(410);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(insertedPayloads).toHaveLength(0);
+  });
+
+  it('returns 410 for a closed program before looking up payment evidence', async () => {
+    currentEnrollmentState = 'closed';
+    const response = await submit({ applicationIntent: 'enrollment', billingInvoiceId: 'unverified-invoice' });
+    expect(response.status).toBe(410);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(insertedPayloads).toHaveLength(0);
+  });
+
   it('persists an intake submission as an application and confirms, never redirecting to payment', async () => {
     const res = await submit({ applicationIntent: 'inquiry', fundingType: 'self_pay', source: 'intake-form' });
     const data = await res.json();

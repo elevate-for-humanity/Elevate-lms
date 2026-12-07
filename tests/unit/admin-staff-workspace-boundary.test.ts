@@ -16,9 +16,13 @@ vi.mock('@/lib/auth/privileged-mfa', () => ({ PRIVILEGED_MFA_ROLES: ['admin', 's
 import { middleware } from '@/apps/admin/middleware';
 beforeEach(() => { state.role = 'staff'; });
 describe('staff authorization boundary', () => {
-  it.each(['/students', '/programs', '/hr/payroll', '/settings', '/phone/email/accounts'])('denies staff direct access to %s', async path => {
+  it.each(['/students', '/applications/review/assigned', '/enrollments/assigned', '/programs', '/hr/payroll', '/settings', '/phone/email/accounts'])('denies staff direct access to %s', async path => {
     const response = await middleware(new NextRequest('https://admin.elevateforhumanity.org' + path));
     expect(response.headers.get('location')).toBe('https://admin.elevateforhumanity.org/unauthorized');
+  });
+  it('allows admissions staff to reach the scoped admissions reader', async () => {
+    const response = await middleware(new NextRequest('https://admin.elevateforhumanity.org/staff-portal/admissions'));
+    expect(response.headers.get('x-middleware-next')).toBe('1');
   });
   it('denies privileged Admin APIs for a staff and student account', async () => {
     const response = await middleware(new NextRequest('https://admin.elevateforhumanity.org/api/admin/impersonate'));

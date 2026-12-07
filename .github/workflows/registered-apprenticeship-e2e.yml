@@ -358,7 +358,7 @@ jobs:
         if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only && inputs.component == 'store' && inputs.deployed_sha != '' && inputs.deployment_run_id != '' }}
         env:
           QA_STORE_ACCOUNT_ACCEPTANCE: '1'
-        run: pnpm exec playwright test --config playwright.store.config.ts --project=store-account --reporter=line --output="$RUNNER_TEMP/store-account-acceptance"
+        run: pnpm exec playwright test --config playwright.store.config.ts --project=store-account --reporter=line --trace off --output="$RUNNER_TEMP/store-account-acceptance"
       - name: Require the attested release to remain live through acceptance
         if: ${{ !cancelled() && inputs.deployment_run_id != '' }}
         env:

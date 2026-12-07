@@ -222,9 +222,14 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 // the marketing server was cycling and burned the shard's 12-failure cap in
 // ~26 seconds; the link check in this file, which waits on any failure,
 // rode out the same churn. waitForServerReady still bounds the wait, and a
-// server that never answers rethrows the original error.
+// server that never answers rethrows the original error. "socket hang up"
+// is on the list for the API-request paths guarded by the same matcher
+// (checkPageOnce's same-document request.get and getWithRestartTolerance
+// below): a server dropping mid-response surfaces there in Node's wording
+// rather than the browser's — the crawl's first two attempt-3 failures
+// carried exactly that string.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|ChunkLoadError|no healthy upstream|returned 5\d\d/i;
+  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];
@@ -337,20 +342,44 @@ async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
 // assertAllLinksResolve's wait-and-retry can run (run 47761569933 attempt 3:
 // the directory crawl failed on its opening goto while the server cycled).
 // Give the opening navigation the same one-time restart tolerance the page
-// checks already have.
+// checks already have. The audit's remaining raw navigations use this too:
+// the responsive-navigation tests and the application/pricing tests that
+// follow the page loop open with plain gotos of their own, and attempts 2–3
+// of the same run showed those gotos failing instantly on the dead port
+// (the :366/:377 navigation tests were two of attempt 2's twelve failures).
 async function gotoWithRestartTolerance(
   page: Page,
   request: APIRequestContext,
   route: string,
 ) {
   try {
-    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    return await page.goto(route, { waitUntil: 'domcontentloaded' });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
     const ready = await waitForServerReady(request);
     if (!ready) throw error;
-    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    return await page.goto(route, { waitUntil: 'domcontentloaded' });
+  }
+}
+
+// The WorkKeys integrity check below opens with a raw API request for the
+// legacy route's redirect before any tolerant helper runs; a restart
+// landing on that request is refused the same way, so it gets the same
+// one-time wait-and-retry.
+async function getWithRestartTolerance(
+  request: APIRequestContext,
+  route: string,
+  options: { maxRedirects?: number } = {},
+) {
+  try {
+    return await request.get(route, options);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+    const ready = await waitForServerReady(request);
+    if (!ready) throw error;
+    return await request.get(route, options);
   }
 }
 
@@ -396,7 +425,7 @@ test.describe('page-by-page public production audit', () => {
 test.describe('responsive navigation acceptance', () => {
   test('desktop keeps the main navigation horizontal', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, page.request, '/');
 
     const desktopNav = page.getByRole('navigation', { name: 'Main navigation' });
     await expect(desktopNav).toBeVisible();
@@ -407,7 +436,7 @@ test.describe('responsive navigation acceptance', () => {
 
   test('mobile exposes an operable menu without desktop nav collision', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, page.request, '/');
 
     const header = page.getByRole('banner');
     await expect(
@@ -544,7 +573,7 @@ test.describe('application entry audit', () => {
   });
 
   test('student application has a submission control', async ({ page }) => {
-    await page.goto('/apply/student', { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, page.request, '/apply/student');
     // The canonical entry opens PARIS; its accessible standard-form path is a
     // five-step intake. Verify the final control through the actual workflow,
     // without submitting a test record or starting paid enrollment.
@@ -584,7 +613,7 @@ test.describe('application entry audit', () => {
   });
 
   test('application status page accepts tracking information', async ({ page }) => {
-    await page.goto('/apply/status', { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, page.request, '/apply/status');
     const trackingInput = page.locator(
       'input[name*="application" i], input[placeholder*="application" i], input[type="email"]',
     );
@@ -605,10 +634,12 @@ test.describe('pricing and testing integrity', () => {
   }) => {
     test.setTimeout(300_000);
     // The legacy provider route is a permanent redirect, not its own content page.
-    const legacy = await page.request.get('/testing/workkeys', { maxRedirects: 0 });
+    const legacy = await getWithRestartTolerance(page.request, '/testing/workkeys', {
+      maxRedirects: 0,
+    });
     expect(legacy.status()).toBe(308);
     expect(legacy.headers().location).toMatch(/\/testing#workkeys$/);
-    const response = await page.goto('/testing/workkeys', { waitUntil: 'domcontentloaded' });
+    const response = await gotoWithRestartTolerance(page, page.request, '/testing/workkeys');
     expect(response, 'WorkKeys legacy route did not respond').not.toBeNull();
     await expect(page).toHaveURL(new RegExp('/testing#workkeys$'));
     await assertNoRuntimeFailure(page, '/testing#workkeys');

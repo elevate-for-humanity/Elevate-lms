@@ -57,7 +57,7 @@ async function github(endpoint, binary = false) {
       const timedOut = error.code === 'ETIMEDOUT';
       const interrupted = !status && /(?:^|:\s*)(?:EOF|unexpected EOF|connection reset by peer|i\/o timeout|TLS handshake timeout)\s*$/im.test(stderr);
       const reason = status ? 'HTTP ' + status : timedOut ? 'request timeout' : interrupted ? 'connection interrupted' : 'CLI failure';
-      const retryable = timedOut || interrupted || ['408', '502', '503', '504'].includes(status);
+      const retryable = timedOut || interrupted || ['408', '500', '502', '503', '504'].includes(status);
       if (!retryable || attempt === maxAttempts) {
         throw Error(`GitHub GET ${endpoint} failed (${reason}) after ${attempt} ${attempt === 1 ? 'attempt' : 'attempts'}`);
       }

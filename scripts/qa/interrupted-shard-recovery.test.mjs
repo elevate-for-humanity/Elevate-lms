@@ -96,6 +96,9 @@ test('a clean replacement runner reads an immutable receipt and supplies only ow
     "    console.error(key === 'zip' ? 'gh: Bad Gateway (HTTP 502)' : 'Get \"https://example.invalid/?signed=synthetic-marker\": unexpected EOF');",
     "    process.exit(1);",
     "  }",
+    "  if (key === 'zip' && calls === 2) {",
+    "    console.error('gh: Internal Server Error (HTTP 500)'); process.exit(1);",
+    "  }",
     "}",
     "if(ep.endsWith('/zip')) process.stdout.write(fs.readFileSync('source.zip'));",
     "else if(ep.includes('/jobs?')) console.log(JSON.stringify(" + JSON.stringify({total_count:1,jobs:[shard({apprenticeship:'success'})]}) + "));",
@@ -117,7 +120,7 @@ test('a clean replacement runner reads an immutable receipt and supplies only ow
   call('./recover-interrupted-shard.mjs',['recover']);
   assert.equal(await readFile(join(dir,'called'),'utf8'),'learner\nremaining\n');
   assert.equal(await readFile(join(dir,'attempt'),'utf8'),'3');
-  assert.equal(await readFile(join(dir,'zip'),'utf8'),'2');
+  assert.equal(await readFile(join(dir,'zip'),'utf8'),'3');
 
   env.MOCK_GH_HARD_FAILURE='1';
   assert.throws(()=>call('./recover-interrupted-shard.mjs',['plan']), error=>/HTTP 404/.test(error.stderr));
@@ -128,6 +131,6 @@ test('a clean replacement runner reads an immutable receipt and supplies only ow
   assert.throws(()=>call('./recover-interrupted-shard.mjs',['recover']), error=>
     /after 3 attempts/.test(error.stderr) && !/synthetic-marker/.test(error.stderr));
   assert.equal(await readFile(join(dir,'attempt'),'utf8'),'7');
-  assert.equal(await readFile(join(dir,'zip'),'utf8'),'2');
+  assert.equal(await readFile(join(dir,'zip'),'utf8'),'3');
   assert.equal(await readFile(join(dir,'called'),'utf8'),'learner\nremaining\n');
 });

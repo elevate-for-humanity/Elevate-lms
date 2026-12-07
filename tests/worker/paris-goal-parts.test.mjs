@@ -215,6 +215,12 @@ test('a pathless request to test a migration is fulfilled by a regression test',
   }
 });
 
+test('a tests directory path remains bound to the named file', () => {
+  const [part] = extractGoalParts('FIX (bounded):\n1. tests/worker/migration.test.mjs: extend existing coverage');
+  assert.equal(part.kind, 'source');
+  assert.deepEqual(part.paths, ['tests/worker/migration.test.mjs']);
+});
+
 test('a migration part whose subject follows the colon is not addressed by an unrelated migration (planner-target gap R2-G2)', () => {
   // Before the fix the subject came only from the text before the colon,
   // so this part had no subject symbol and ANY migration create — even a

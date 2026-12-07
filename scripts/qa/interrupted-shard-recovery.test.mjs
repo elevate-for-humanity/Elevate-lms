@@ -84,6 +84,19 @@ test('a clean replacement runner reads an immutable receipt and supplies only ow
   await rm(join(dir,'qa-cleanup-receipt.bin'));
   await writeFile(join(dir,'gh'),'#!/usr/bin/env node\n' + [
     "const fs = require('node:fs'), ep=process.argv[3];",
+    "require('node:assert/strict').deepEqual(process.argv.slice(4), ['--method', 'GET']);",
+    "const key = ep.endsWith('/zip') ? 'zip' : ep.endsWith('/attempts/2') ? 'attempt' : null;",
+    "if (key) {",
+    "  const calls = fs.existsSync(key) ? Number(fs.readFileSync(key, 'utf8')) + 1 : 1;",
+    "  fs.writeFileSync(key, String(calls));",
+    "  if (process.env.MOCK_GH_HARD_FAILURE) {",
+    "    console.error('gh: Not Found (HTTP 404)'); process.exit(1);",
+    "  }",
+    "  if (process.env.MOCK_GH_PERSISTENT_FAILURE || calls === 1) {",
+    "    console.error(key === 'zip' ? 'gh: Bad Gateway (HTTP 502)' : 'Get \"https://example.invalid/?signed=synthetic-marker\": unexpected EOF');",
+    "    process.exit(1);",
+    "  }",
+    "}",
     "if(ep.endsWith('/zip')) process.stdout.write(fs.readFileSync('source.zip'));",
     "else if(ep.includes('/jobs?')) console.log(JSON.stringify(" + JSON.stringify({total_count:1,jobs:[shard({apprenticeship:'success'})]}) + "));",
     "else if(ep.includes('/artifacts?')) console.log(JSON.stringify(" + JSON.stringify({total_count:1,artifacts:[{name:'qa-cleanup-'+owner,id:42,size_in_bytes:1000,expired:false}]}) + "));",
@@ -102,5 +115,19 @@ test('a clean replacement runner reads an immutable receipt and supplies only ow
   call('./recover-interrupted-shard.mjs',['plan']);
   assert.equal(await readFile(env.GITHUB_OUTPUT,'utf8'),'needed=true\n');
   call('./recover-interrupted-shard.mjs',['recover']);
+  assert.equal(await readFile(join(dir,'called'),'utf8'),'learner\nremaining\n');
+  assert.equal(await readFile(join(dir,'attempt'),'utf8'),'3');
+  assert.equal(await readFile(join(dir,'zip'),'utf8'),'2');
+
+  env.MOCK_GH_HARD_FAILURE='1';
+  assert.throws(()=>call('./recover-interrupted-shard.mjs',['plan']), error=>/HTTP 404/.test(error.stderr));
+  assert.equal(await readFile(join(dir,'attempt'),'utf8'),'4');
+  delete env.MOCK_GH_HARD_FAILURE;
+
+  env.MOCK_GH_PERSISTENT_FAILURE='1';
+  assert.throws(()=>call('./recover-interrupted-shard.mjs',['recover']), error=>
+    /after 3 attempts/.test(error.stderr) && !/synthetic-marker/.test(error.stderr));
+  assert.equal(await readFile(join(dir,'attempt'),'utf8'),'7');
+  assert.equal(await readFile(join(dir,'zip'),'utf8'),'2');
   assert.equal(await readFile(join(dir,'called'),'utf8'),'learner\nremaining\n');
 });

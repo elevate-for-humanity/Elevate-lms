@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { groups, openReceipts, repository, requireQaEnvironment } from './interrupted-shard-receipt.mjs';
 
@@ -38,10 +39,34 @@ export function recoveryPlan(run, jobs, {runId, attempt}) {
   return plan;
 }
 
-function github(endpoint, binary = false) {
-  // Keep the token in the process environment. Neither args nor logs contain its value.
-  const output = execFileSync('gh',['api','repos/' + repository + '/' + endpoint], {maxBuffer:binary ? 131072 : 4194304});
-  return binary ? output : JSON.parse(output);
+async function github(endpoint, binary = false) {
+  const maxAttempts = 3;
+  for (let attempt = 1; ; attempt++) {
+    let output;
+    try {
+      output = execFileSync('gh', ['api', 'repos/' + repository + '/' + endpoint, '--method', 'GET'], {
+        maxBuffer: binary ? 131072 : 4194304,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 20000,
+        killSignal: 'SIGKILL',
+      });
+    } catch (error) {
+      // GitHub CLI can include a signed artifact URL in stderr. Only report known error classes.
+      const stderr = String(error.stderr ?? '');
+      const status = /\(HTTP (\d{3})\)/.exec(stderr)?.[1];
+      const timedOut = error.code === 'ETIMEDOUT';
+      const interrupted = !status && /(?:^|:\s*)(?:EOF|unexpected EOF|connection reset by peer|i\/o timeout|TLS handshake timeout)\s*$/im.test(stderr);
+      const reason = status ? 'HTTP ' + status : timedOut ? 'request timeout' : interrupted ? 'connection interrupted' : 'CLI failure';
+      const retryable = timedOut || interrupted || ['408', '502', '503', '504'].includes(status);
+      if (!retryable || attempt === maxAttempts) {
+        throw Error(`GitHub GET ${endpoint} failed (${reason}) after ${attempt} ${attempt === 1 ? 'attempt' : 'attempts'}`);
+      }
+      console.warn(`::warning::GitHub GET ${endpoint} failed (${reason}). Retrying.`);
+      await delay(1000 * attempt);
+      continue;
+    }
+    return binary ? output : JSON.parse(output);
+  }
 }
 
 async function recover({owner,names,hasReceipt}, artifacts, env) {
@@ -49,7 +74,7 @@ async function recover({owner,names,hasReceipt}, artifacts, env) {
   const matches = artifacts.filter(a => a.name === 'qa-cleanup-' + owner && !a.expired);
   if (matches.length !== 1 || !Number.isSafeInteger(matches[0].id) || matches[0].size_in_bytes > 65536)
     throw Error('Missing, ambiguous or oversized source receipt artifact');
-  const zip = github('actions/artifacts/' + matches[0].id + '/zip', true);
+  const zip = await github('actions/artifacts/' + matches[0].id + '/zip', true);
   // Read exactly one bounded member in memory. Never unpack paths from a PR artifact.
   const sealed = execFileSync('python3',['-c',[
     'import io,sys,zipfile',
@@ -91,8 +116,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const attempt = env.SOURCE_ATTEMPT;
   if (!/^[1-9]\d{0,17}$/.test(runId) || !/^[1-9]\d{0,5}$/.test(attempt)) throw Error('Invalid source run');
   const endpoint = 'actions/runs/' + runId + '/attempts/' + attempt;
-  const run = github(endpoint);
-  const jobPage = github(endpoint + '/jobs?per_page=100');
+  const run = await github(endpoint);
+  const jobPage = await github(endpoint + '/jobs?per_page=100');
   if (!Array.isArray(jobPage.jobs) || jobPage.total_count !== jobPage.jobs.length) throw Error('Incomplete source job inventory');
   const plan = recoveryPlan(run,jobPage.jobs,{runId,attempt});
   if (process.argv[2] === 'plan') {
@@ -105,7 +130,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     requireQaEnvironment(env);
     const artifacts = [];
     for (let page=1; page<=10; page++) {
-      const batch = github('actions/runs/' + runId + '/artifacts?per_page=100&page=' + page);
+      const batch = await github('actions/runs/' + runId + '/artifacts?per_page=100&page=' + page);
       artifacts.push(...batch.artifacts);
       if (artifacts.length === batch.total_count) break;
       if (page === 10 || batch.artifacts.length < 100) throw Error('Incomplete source artifact inventory');

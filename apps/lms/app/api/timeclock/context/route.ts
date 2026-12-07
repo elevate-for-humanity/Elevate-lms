@@ -1,4 +1,5 @@
 import { recordedHours, isOjlEntry } from '@/lib/apprenticeship/recorded-hours';
+import { creditedHoursTotal, roundHours } from '@/lib/apprenticeship/hours-summary';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -93,7 +94,7 @@ async function _GET(request: NextRequest) {
       shopId: site.shop_id,
     }));
 
-  let enrollmentQuery = db.from('program_enrollments').select('program_slug,program_id')
+  let enrollmentQuery = db.from('program_enrollments').select('program_slug,program_id,transfer_hours,transfer_hours_verified')
     .or(`user_id.eq.${subject.userId},student_id.eq.${subject.userId}`)
     .in('status', ['active', 'enrolled', 'in_progress', 'confirmed'])
     .is('revoked_at', null).is('suspended_at', null).is('cancelled_at', null);
@@ -105,13 +106,23 @@ async function _GET(request: NextRequest) {
     ? await db.from('programs').select('name').eq('id', enrollment.program_id).maybeSingle()
     : { data: null };
   let hoursCompleted = 0;
+  let recordedOjlHours = 0;
   if (enrollment?.program_slug) {
     try {
       const approvedHours = await readHoursPages<any>((from, to) => db.from('hour_entries')
         .select('id,accepted_hours,hours_claimed,source_type,category')
         .eq('user_id', subject.userId).eq('program_slug', enrollment.program_slug)
         .in('status', ['approved', 'locked']).order('id').range(from, to));
-      hoursCompleted = approvedHours.filter(isOjlEntry).reduce((sum, row) => sum + recordedHours(row), 0);
+      recordedOjlHours = approvedHours.filter(isOjlEntry).reduce((sum, row) => sum + recordedHours(row), 0);
+      // Canonical credited total (lib/apprenticeship/hours-summary): approved
+      // OJL hours PLUS verified transfer credit, rounded. This route used to
+      // omit transfer hours entirely, so the timeclock disagreed with the
+      // apprentice hours page for every apprentice with transfer credit.
+      hoursCompleted = creditedHoursTotal({
+        approvedOjlHours: recordedOjlHours,
+        transferHours: enrollment.transfer_hours,
+        transferHoursVerified: enrollment.transfer_hours_verified,
+      });
     } catch {
       return NextResponse.json({ error: 'Recorded hours unavailable' }, { status: 503 });
     }
@@ -185,6 +196,8 @@ async function _GET(request: NextRequest) {
     defaultSiteId: allowedSites[0]?.id ?? null,
     allowedSites,
     hoursCompleted,
+    recordedOjlHours,
+    transferHoursCredited: roundHours(Math.max(0, hoursCompleted - recordedOjlHours)),
     hoursRequired: getApprenticeshipRequiredHours(enrollment?.program_slug ?? null) ?? 0,
     recentShifts,
     activeShift: activeShift

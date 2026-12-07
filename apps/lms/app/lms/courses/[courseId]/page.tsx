@@ -2,6 +2,7 @@ import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { loadLessonAvailability } from '@/lib/lms/lesson-availability';
+import { visibleObjectives } from '@/lib/lms/visible-objectives';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import Image from 'next/image';
@@ -514,16 +515,11 @@ export default async function CourseLandingPage({
                               : `Lesson ${lesson.order_index ?? index + 1}`}
                         </p>
                         <p className="mt-1 font-bold text-slate-950">{lesson.title}</p>
-                        {Array.isArray(lesson.learning_objectives) ? (
+                        {visibleObjectives(lesson.learning_objectives).length ? (
                           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
-                            {lesson.learning_objectives
-                              .filter(
-                                (objective): objective is string =>
-                                  typeof objective === 'string' && objective.trim().length > 0,
-                              )
-                              .map((objective, index) => (
-                                <li key={index}>{objective}</li>
-                              ))}
+                            {visibleObjectives(lesson.learning_objectives).map((objective, index) => (
+                              <li key={index}>{objective}</li>
+                            ))}
                           </ul>
                         ) : null}
                         <p className="mt-1 text-sm font-medium text-slate-600">

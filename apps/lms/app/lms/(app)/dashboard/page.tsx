@@ -293,7 +293,16 @@ export default async function StudentDashboard() {
       program_id: row.program_id,
       program_slug: row.program_slug,
       programs: { id: row.program_id, title: row.program_title, slug: row.program_slug },
-    }));
+    }))
+    // One card per program: a learner with two enrollment records for the
+    // same program (e.g. two Bookkeeping enrollments) saw the identical
+    // "My Programs" card twice.
+    .filter(
+      (row, index, rows) =>
+        rows.findIndex(
+          (other) => (other.program_id || other.program_slug) === (row.program_id || row.program_slug),
+        ) === index,
+    );
   const courseEnrollments = workspace.enrollments
     .filter((row) => row.course_id)
     .map((row) => ({

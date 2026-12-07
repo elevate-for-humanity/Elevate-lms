@@ -42,6 +42,16 @@ export type NormalizedEnrollment = {
   continue_url: string;
   created_at: string;
   updated_at: string | null;
+  /** Published lesson count for the linked internal course (null when not applicable). */
+  published_lessons?: number | null;
+  /**
+   * Whether the learner can actually start learning: an internal course with
+   * zero published lessons is NOT ready, even when an explicit course_id was
+   * assigned to the enrollment (explicit assignments bypass the published-
+   * lessons requirement in the program resolver). Partner/external delivery
+   * is always treated as ready — that content is not ours to verify.
+   */
+  course_ready?: boolean;
 };
 
 export type EnrollmentQueryResult = {
@@ -313,6 +323,39 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
     };
     enrollment.continue_url = getContinueLearningUrl(mode, enrollment);
     results.push(enrollment);
+  }
+
+  // Readiness enrichment: count published lessons for every linked internal
+  // course so learner surfaces never present a course with zero published
+  // lessons as "Ready to begin" (an archived course with 63 unpublished
+  // lessons was presented as ACTIVE/ready to a learner this way).
+  const internalCourseIds = [
+    ...new Set(
+      results
+        .filter((item) => item.course_id && item.delivery_mode !== 'partner')
+        .map((item) => item.course_id as string),
+    ),
+  ];
+  if (internalCourseIds.length) {
+    const { data: lessonRows } = await reader
+      .from('course_lessons')
+      .select('course_id')
+      .in('course_id', internalCourseIds)
+      .eq('is_published', true);
+    const publishedByCourse = new Map<string, number>();
+    for (const row of (lessonRows ?? []) as Array<{ course_id: string }>) {
+      publishedByCourse.set(row.course_id, (publishedByCourse.get(row.course_id) ?? 0) + 1);
+    }
+    for (const item of results) {
+      if (!item.course_id) continue;
+      if (item.delivery_mode === 'partner') {
+        item.published_lessons = null;
+        item.course_ready = true;
+      } else {
+        item.published_lessons = publishedByCourse.get(item.course_id) ?? 0;
+        item.course_ready = item.published_lessons > 0;
+      }
+    }
   }
 
   results.sort((a, b) => Number(a.assignment_kind === 'secondary') - Number(b.assignment_kind === 'secondary') || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());

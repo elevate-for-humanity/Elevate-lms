@@ -1,9 +1,10 @@
 import { programHolderReferralsReady } from './referral-readiness';
+import { applicantIdentityKeys } from './applicant-assignment';
+import { resolveProgramAssignmentsForHolder } from '@/lib/auth/require-program-holder';
 import type { LearningMaterial } from '@/components/lms/AssignedLearningMaterials';
 import { loadHolderOnlineStudy } from './online-study';
 import { loadHolderExitReports } from './exit-reports';
 import { curriculumProgress } from './curriculum-progress';
-import { hasRecruitingAssignment } from './recruiting-access';
 import { loadApprovedSchoolApplicants } from './school-applicants';
 import { after } from 'next/server';
 import { ensureProgramHolderQuickBooksContractor } from '@/lib/integrations/quickbooks-program-holder-contractor';
@@ -31,6 +32,10 @@ function unwrapSettled<T>(outcome: Settled<T>): T {
   if ('error' in outcome) throw outcome.error;
   return outcome.value;
 }
+
+// dedupeApplicantRows lives with the identity keys it is built on, in
+// applicant-assignment.ts; re-exported here for existing callers.
+export { dedupeApplicantRows } from './applicant-assignment';
 
 async function loadTrainingRows(
   readPage: (start: number, end: number) => PromiseLike<{ data: any[] | null; error: any }>,
@@ -210,8 +215,25 @@ async function buildProgramHolderWorkspace(
   const applicantContactColumns = contactProjection.applicant;
   const applicantNotesColumns = contactProjection.notes;
   const programWideStudentAccess = holderRes.data?.features?.program_wide_student_access === true;
-  const recruitingEnabled = referralsReady && hasRecruitingAssignment(holderRes.data?.features);
-  const allApplicantAccess = holderRes.data?.features?.all_applicant_access === true;
+  // Program-wide access used to drop holder scoping entirely (.match({})
+  // below), returning EVERY holder's enrollments for the shared programs.
+  // It now resolves to an explicit holder set: the holder plus, for
+  // regional teams, the holders sharing the same shared_team_key. Wide
+  // access without a team key fails closed to the holder's own records.
+  let rosterHolderIds = [holderId];
+  if (programWideStudentAccess) {
+    const teamKey = holderRes.data?.features?.regional_assignment?.shared_team_key;
+    if (typeof teamKey === 'string' && teamKey) {
+      const { data: teamHolders, error: teamError } = await db
+        .from('program_holders')
+        .select('id')
+        .filter('features->regional_assignment->>shared_team_key', 'eq', teamKey);
+      if (teamError) throw new Error('Program Holder team scope could not load.');
+      rosterHolderIds = [
+        ...new Set([holderId, ...((teamHolders ?? []).map((row: any) => row.id) as string[])]),
+      ];
+    }
+  }
   const regionalAssignment =
     holderRes.data?.features?.regional_assignment &&
     typeof holderRes.data.features.regional_assignment === 'object'
@@ -225,6 +247,7 @@ async function buildProgramHolderWorkspace(
   const garyRadiusMiles = Number(regionalAssignment?.radius_miles || 40);
   const [
     programsRes,
+    assignmentsRes,
     regionalApplicantsRes,
     enrollmentsRes,
     upcomingRes,
@@ -250,6 +273,10 @@ async function buildProgramHolderWorkspace(
           .in('id', programIds)
           .order('title')
       : Promise.resolve({ data: [] }),
+    resolveProgramAssignmentsForHolder(db, holderId).then(
+      (data) => ({ data, error: null }),
+      (error) => ({ data: null, error }),
+    ),
     isGaryRegionalCoordinator
       ? db
           .from('applications')
@@ -266,10 +293,15 @@ async function buildProgramHolderWorkspace(
           .select(
             `id,user_id,student_id,program_holder_id,full_name,status,enrollment_state,program_id,program_slug,enrolled_at,progress_percent,at_risk,next_required_action,training_start_date,training_end_date,total_hours_completed,lms_completed,practical_skills_verified,expected_end_date,completed_at,completion_date${enrollmentContactColumns}`,
           )
-          .match(programWideStudentAccess ? {} : { program_holder_id: holderId })
+          .in('program_holder_id', rosterHolderIds)
           .in('program_id', programIds)
           .is('revoked_at', null)
-          .in('status', ['active', 'enrolled', 'in_progress', 'completed', 'graduated'])
+          // No status allowlist: admin's roster for this holder carries
+          // every enrollment state (suspended, withdrawn, payment
+          // required, …), and the Dec 7, 2026 sweep found learners in
+          // those states silently missing from the portal because this
+          // query filtered them out at SQL level. States are labelled
+          // in the UI instead of hidden.
           .order('enrolled_at', { ascending: false })
       : Promise.resolve({ data: [] }),
     programIds.length
@@ -278,7 +310,7 @@ async function buildProgramHolderWorkspace(
           .select(
             `id,user_id,student_id,program_holder_id,full_name,status,enrollment_state,program_id,program_slug,training_start_date,training_end_date,student_start_date,expected_end_date,start_date${enrollmentContactColumns}`,
           )
-          .match(programWideStudentAccess ? {} : { program_holder_id: holderId })
+          .in('program_holder_id', rosterHolderIds)
           .in('program_id', programIds)
           .is('revoked_at', null)
           .in('status', ['active', 'enrolled', 'in_progress', 'funded'])
@@ -319,7 +351,8 @@ async function buildProgramHolderWorkspace(
       .from('program_holder_documents')
       .select('*')
       .eq('user_id', profile.id)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .limit(500),
     db
       .from('program_holder_reports')
       .select('*')
@@ -374,6 +407,7 @@ async function buildProgramHolderWorkspace(
     acknowledgements: acknowledgementsRes,
     imageRelease: imageReleaseRes,
     programs: programsRes,
+    assignments: assignmentsRes,
     regionalApplicants: regionalApplicantsRes,
     enrollments: enrollmentsRes,
     upcoming: upcomingRes,
@@ -522,8 +556,26 @@ async function buildProgramHolderWorkspace(
       .filter((row: any) => typeof row.full_name === 'string' && row.full_name.trim())
       .map((row: any) => [row.id, row.full_name.trim()]),
   );
+  const assignmentStatusByProgramId = new Map(
+    (assignmentsRes.data ?? []).map((row: any) => [row.program_id, row.status ?? null]),
+  );
+  const programsWithAssignmentState = (programsRes.data ?? []).map((program: any) => ({
+    ...program,
+    assignment_status: assignmentStatusByProgramId.get(program.id) ?? null,
+  }));
+  // Roster eligibility is decided by the canonical learner identity
+  // (learnerProfileId), never by user_id alone: the old filter passed any
+  // row whose user_id was null without checking its profile (test and
+  // wrong-role accounts leaked in) and dropped rows whose user_id and
+  // student_id disagree (genuinely enrolled students vanished), while the
+  // office directory included those same rows — the pickers disagreed by
+  // construction.
+  const isEligibleRosterRow = (row: any) => {
+    const id = learnerProfileId(row);
+    return id !== null && eligibleRosterUserIds.has(id);
+  };
   const enrolledRoster = (enrollmentsRes.data ?? [])
-    .filter((row: any) => !row.user_id || eligibleRosterUserIds.has(row.user_id))
+    .filter(isEligibleRosterRow)
     .map((raw: any) => {
       const row = withProgramSlug(raw);
       const verified = verifiedTrainingForEnrollment(
@@ -533,7 +585,7 @@ async function buildProgramHolderWorkspace(
       );
       return {
         ...row,
-        full_name: row.full_name?.trim() || nameByUserId.get(row.user_id) || 'Student',
+        full_name: row.full_name?.trim() || nameByUserId.get(learnerProfileId(row) || '') || 'Student',
         total_hours_completed: Math.max(Number(row.total_hours_completed || 0), verified.total),
         training_start_date: row.training_start_date || verified.firstDate || null,
       };
@@ -542,12 +594,8 @@ async function buildProgramHolderWorkspace(
     (async (): Promise<any[]> =>
       includeOnlineStudy ? await loadHolderOnlineStudy(db, enrolledRoster) : [])(),
   );
-  const upcomingRoster = (upcomingRes.data ?? []).filter(
-    (row: any) => !row.user_id || eligibleRosterUserIds.has(row.user_id),
-  );
-  const convertedRoster = (convertedStudentsRes.data ?? []).filter(
-    (row: any) => !row.user_id || eligibleRosterUserIds.has(row.user_id),
-  );
+  const upcomingRoster = (upcomingRes.data ?? []).filter(isEligibleRosterRow);
+  const convertedRoster = (convertedStudentsRes.data ?? []).filter(isEligibleRosterRow);
   // Holder-specific course rows override the canonical program/course catalog.
   const canonicalCourseIds = [
     ...new Set(
@@ -796,30 +844,13 @@ async function buildProgramHolderWorkspace(
         ),
       ]
     : holderApplicantRows;
-  const deduplicatedApplicants =
-    allApplicantAccess || isGaryRegionalCoordinator
-      ? applicantRows.filter((row: any, index: number, rows: any[]) => {
-          const key =
-            row.application_id ||
-            [
-              row.user_id || '',
-              row.applicant_email?.toLowerCase() || '',
-              row.program_id || '',
-            ].join(':');
-          return (
-            rows.findIndex((candidate: any) => {
-              const candidateKey =
-                candidate.application_id ||
-                [
-                  candidate.user_id || '',
-                  candidate.applicant_email?.toLowerCase() || '',
-                  candidate.program_id || '',
-                ].join(':');
-              return candidateKey === key;
-            }) === index
-          );
-        })
-      : applicantRows;
+  // Deduplicate assigned applicants for EVERY holder, by canonical
+  // identity (user id, normalized email, normalized name+phone — the same
+  // keys admin assignment uses). The old code deduplicated only for
+  // all-applicant-access and Gary holders and keyed on application_id
+  // alone, so the same person assigned under two applications — or with
+  // a case-variant name — appeared twice in every holder's lists.
+  const deduplicatedApplicants = dedupeApplicantRows(applicantRows);
 
   const canonicalEnrollmentIds = new Set(enrolledRoster.map((row: any) => row.id).filter(Boolean));
   const canonicalEnrollmentKeys = new Set(enrolledRoster.map(learnerProgramKey).filter(Boolean));
@@ -840,10 +871,17 @@ async function buildProgramHolderWorkspace(
     schoolApplicants,
     holder: holderRes.data ?? null,
     profile,
-    programs: programsRes.data ?? [],
+    programs: programsWithAssignmentState,
     enrollments: enrolledRoster.map(trainingRecord),
     upcomingEnrollments: upcomingRoster.map(trainingRecord),
-    applicants: recruitingEnabled ? deduplicatedApplicants : [],
+    // Assigned applicants are returned on the strength of the assignment
+    // rows themselves. They used to be discarded unless the holder's
+    // features carried recruiting_enabled — a flag only one assignment
+    // path sets — so holders whose applicants arrived by auto-routing
+    // saw an empty Assigned Applications page despite admin having
+    // assigned them. recruiting_enabled now gates only the outreach /
+    // call-queue tools in the view, not the list of assigned people.
+    applicants: deduplicatedApplicants,
     convertedStudents: deduplicatedConvertedStudents.map((row: any) =>
       trainingRecord({
         ...row,

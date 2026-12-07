@@ -56,7 +56,12 @@ export default async function CountersignMouPage({ params, searchParams }: Props
       .update({
         mou_signed: true,
         mou_signed_at: new Date().toISOString(),
-        mou_status: 'countersigned',
+        // Canonical executed state: the portal readiness checks accept
+        // 'signed' / 'fully_executed' — this page used to write
+        // 'countersigned', which the portal did not recognise, so a
+        // countersigned holder still read as unsigned in their own
+        // dashboard while admin showed the MOU complete.
+        mou_status: 'fully_executed',
       })
       .eq('id', id);
 

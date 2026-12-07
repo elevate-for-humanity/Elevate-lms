@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { mouVersionLabel } from '@/lib/program-holder/status-labels';
 import {
   FileText,
   Plus,
@@ -323,7 +324,7 @@ export default function MouAdminClient({
                           {(mou.partners as any)?.name ?? 'Partner'}
                         </p>
                         <p className="text-xs text-slate-400">
-                          v{mou.mou_version ?? '1.0'} ·{' '}
+                          {mouVersionLabel(mou.mou_version)} ·{' '}
                           {mou.expiry_date
                             ? `Expires ${new Date(mou.expiry_date).toLocaleDateString()}`
                             : 'No expiry'}{' '}
@@ -407,7 +408,7 @@ export default function MouAdminClient({
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-500">{sig.signer_title ?? '—'}</td>
-                    <td className="px-4 py-3 text-slate-500">{sig.mou_version ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-500">{mouVersionLabel(sig.mou_version)}</td>
                     <td className="px-4 py-3 text-slate-500">
                       {sig.compensation_model
                         ? `${sig.compensation_model}${sig.compensation_rate ? ` · ${sig.compensation_rate}` : ''}`

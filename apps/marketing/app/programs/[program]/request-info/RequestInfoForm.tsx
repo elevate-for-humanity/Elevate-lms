@@ -3,6 +3,18 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
+import { fundingOptionsForProgram } from '@/lib/programs/funding-options';
+
+const FUNDING_QUESTION_OPTIONS = [
+  { value: 'wioa', label: 'WIOA / WorkOne funding' },
+  { value: 'fssa', label: 'FSSA (Family & Social Services Administration)' },
+  { value: 'jri', label: 'Job Ready Indy / Reentry funding' },
+  { value: 'workforce-ready-grant', label: 'Workforce Ready Grant' },
+  { value: 'employer-sponsored', label: 'Employer sponsored' },
+  { value: 'self-pay', label: 'Self-pay (out of pocket)' },
+  { value: 'payment-plan', label: 'Self-pay with payment plan' },
+  { value: 'not-sure', label: 'Not sure — need guidance' },
+] as const;
 
 interface Props {
   slug: string;
@@ -159,14 +171,11 @@ export default function RequestInfoForm({ slug, programTitle, applyHref }: Props
           <option value="" disabled>
             Select an option
           </option>
-          <option value="wioa">WIOA / WorkOne funding</option>
-          <option value="fssa">FSSA (Family &amp; Social Services Administration)</option>
-          <option value="jri">Job Ready Indy / Reentry funding</option>
-          <option value="workforce-ready-grant">Workforce Ready Grant</option>
-          <option value="employer-sponsored">Employer sponsored</option>
-          <option value="self-pay">Self-pay (out of pocket)</option>
-          <option value="payment-plan">Self-pay with payment plan</option>
-          <option value="not-sure">Not sure — need guidance</option>
+          {fundingOptionsForProgram(slug, FUNDING_QUESTION_OPTIONS).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </div>
 

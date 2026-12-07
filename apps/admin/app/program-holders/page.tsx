@@ -50,22 +50,33 @@ export default async function AdminProgramHoldersPage() {
           .in('program_holder_id', holderIds)
       : { data: [] };
 
-  const { data: signatures, error: signatureError } = holderIds.length
+  // MOU signature rows are keyed by user_id: every signing flow writes
+  // user_id, and none of them sets program_holder_id — so the previous
+  // lookup by program_holder_id could never match, and this list's
+  // "signature recorded" state disagreed with what the holder's own
+  // portal showed. Key the lookup by the holder's linked user instead.
+  const holderUserIds = (holders ?? []).map((h: any) => h.user_id).filter(Boolean);
+  const { data: signatures, error: signatureError } = holderUserIds.length
     ? await supabase
         .from('mou_signatures')
-        .select('program_holder_id,signed_at,countersigned_at')
-        .in('program_holder_id', holderIds)
+        .select('user_id,signed_at,countersigned_at')
+        .in('user_id', holderUserIds)
         .not('signed_at', 'is', null)
         .order('signed_at', { ascending: false })
     : { data: [], error: null };
-  const signatureByHolder = new Map<
+  const signatureByUserId = new Map<
     string,
     { signed_at: string; countersigned_at: string | null }
   >();
   for (const signature of signatures ?? []) {
-    if (!signatureByHolder.has(signature.program_holder_id))
-      signatureByHolder.set(signature.program_holder_id, signature);
+    if (signature.user_id && !signatureByUserId.has(signature.user_id))
+      signatureByUserId.set(signature.user_id, signature);
   }
+  const signatureByHolder = new Map(
+    (holders ?? [])
+      .map((holder: any) => [holder.id, holder.user_id ? signatureByUserId.get(holder.user_id) : undefined] as const)
+      .filter(([, signature]) => Boolean(signature)),
+  );
   const countersignedAtByHolder = new Map(
     (holders ?? []).map((holder: any) => {
       const signature = signatureByHolder.get(holder.id);

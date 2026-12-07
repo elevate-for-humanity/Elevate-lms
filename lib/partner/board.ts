@@ -463,6 +463,18 @@ export const getHostShopBoard = cache(async function getHostShopBoard(userId: st
         .filter((v): v is string => Boolean(v)),
     ]),
   );
+  // Occupations for the Programs page come from the shop's granted
+  // program access, not only from its primary trade and current
+  // placements: a shop with granted access but no placements yet used
+  // to render no occupations at all (Dec 7, 2026 sweep).
+  const accessProgramIds = programIds.filter((id) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id));
+  const { data: accessPrograms } = accessProgramIds.length
+    ? await db.from('programs').select('id,title,name,slug').in('id', accessProgramIds)
+    : { data: [] };
+  const accessTargets = (accessPrograms || []).map((program: any) => {
+    const target = resolveTradeTarget(program.slug);
+    return { ...target, label: program.title || program.name || target.label };
+  });
   const stateAliases = hostShopStateAliases(partner.state);
   const { data: dbRequirements, error: requirementsError } = await db
     .from('partner_document_requirements')
@@ -516,7 +528,11 @@ export const getHostShopBoard = cache(async function getHostShopBoard(userId: st
   if (contentAgreementError) unavailableData.push('content-protection agreement');
 
   // Program readiness must exist before the first apprentice is placed too.
-  const assignedTargets = [tradeInfo, ...apprentices.map((apprentice) => apprentice.tradeInfo)];
+  const assignedTargets = [
+    tradeInfo,
+    ...accessTargets,
+    ...apprentices.map((apprentice) => apprentice.tradeInfo),
+  ];
   const uniqueTargets = (model?: TradeTarget['progressModel']) =>
     Array.from(
       new Map(
@@ -532,6 +548,17 @@ export const getHostShopBoard = cache(async function getHostShopBoard(userId: st
 
   return {
     unavailableData,
+    // Why the apprentice list is empty, when it is: the board used to
+    // swallow a placements query error into a silent zero, indistinguish-
+    // able from "no apprentices assigned" (Dec 7, 2026 sweep — shops
+    // with learners on file showed 0 placements with no explanation).
+    placementsState: placementsError
+      ? 'error'
+      : shopIds.length === 0
+        ? 'no-shop-linked'
+        : apprentices.length === 0
+          ? 'none-assigned'
+          : 'ok',
     contentAgreementSigned: contentAgreementError ? undefined : Boolean(contentAgreement?.id),
     partner,
     shops,

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
@@ -53,17 +54,40 @@ export type ProgramHolderContext =
   | ProgramHolderAdminContext
   | ProgramHolderPreviewContext;
 
+export interface ProgramHolderAssignment {
+  program_id: string;
+  status: string | null;
+}
+
+/**
+ * Every program assignment on the holder's record, with its state.
+ *
+ * Admin counts a holder's programs from ALL assignment rows regardless of
+ * status (apps/admin/app/program-holders/[id]/page.tsx), while this resolver
+ * used to keep only status='active' rows — so a holder with assigned but
+ * not-yet-active programs saw "No approved programs are connected yet"
+ * while admin showed the assignments. Portal and admin now read the same
+ * set; the state travels with the row so surfaces can label it honestly.
+ */
+export async function resolveProgramAssignmentsForHolder(
+  db: any,
+  holderId: string,
+): Promise<ProgramHolderAssignment[]> {
+  const { data, error } = await db
+    .from('program_holder_programs')
+    .select('program_id, status')
+    .eq('program_holder_id', holderId);
+  if (error) throw new Error('PROGRAM_HOLDER_PROGRAMS_UNAVAILABLE');
+  return (data || []) as ProgramHolderAssignment[];
+}
+
 async function resolveProgramIdsForHolder(db: any, holderId: string): Promise<string[]> {
-  const [{ data: associations, error: associationError }, { data: holder, error: featuresError }] = await Promise.all([
-    db
-      .from('program_holder_programs')
-      .select('program_id')
-      .eq('program_holder_id', holderId)
-      .eq('status', 'active'),
+  const [{ data: holder, error: featuresError }, assignments] = await Promise.all([
     db.from('program_holders').select('features').eq('id', holderId).maybeSingle(),
+    resolveProgramAssignmentsForHolder(db, holderId),
   ]);
 
-  if (associationError || featuresError) throw new Error('PROGRAM_HOLDER_PROGRAMS_UNAVAILABLE');
+  if (featuresError) throw new Error('PROGRAM_HOLDER_PROGRAMS_UNAVAILABLE');
   const regional = holder?.features?.regional_assignment;
   if (regional?.all_programs_in_region === true) {
     const { data: regionalPrograms, error: regionalError } = await db
@@ -75,7 +99,53 @@ async function resolveProgramIdsForHolder(db: any, holderId: string): Promise<st
     return (regionalPrograms || []).map((row: { id: string }) => row.id);
   }
 
-  return (associations || []).map((item: { program_id: string }) => item.program_id);
+  return assignments.map((item) => item.program_id);
+}
+
+const HOLDER_ROLES = ['program_holder', 'programholder', 'site_coordinator'];
+
+/**
+ * Verify a preview target's holder link before any holder data is served.
+ *
+ * The admin preview button targets program_holders.user_id, but the portal
+ * used to resolve the holder from profiles.program_holder_id alone and
+ * never checked the two links against each other — a stale profile link
+ * silently served a DIFFERENT holder's dashboard (the Dec 7, 2026 sweep
+ * found previews landing on other holders' records), and when the check
+ * quietly failed the request fell through to the neutral admin preview,
+ * so the header reverted to the admin mid-navigation. A mismatch now fails
+ * closed, and a holder that is not live (archived/inactive/terminated)
+ * sends the admin back to the holder's admin record — where its status is
+ * shown — instead of opening a live workspace for it.
+ */
+export async function resolveVerifiedPreviewHolder(
+  db: any,
+  targetProfile: ProgramHolderProfile,
+): Promise<{ holderId: string; programIds: string[] } | null> {
+  if (!targetProfile?.program_holder_id || !HOLDER_ROLES.includes(targetProfile.role)) {
+    return null;
+  }
+  const holderId = targetProfile.program_holder_id;
+  const { data: holder, error } = await db
+    .from('program_holders')
+    .select('id, user_id, status, mou_terminated, suspended_at, terminated_at, features')
+    .eq('id', holderId)
+    .maybeSingle();
+  if (error) throw new Error('PROGRAM_HOLDER_LOOKUP_UNAVAILABLE');
+  if (!holder || holder.user_id !== targetProfile.id) {
+    redirect('/unauthorized');
+  }
+  const notLive =
+    holder.mou_terminated ||
+    holder.suspended_at ||
+    holder.terminated_at ||
+    holder.features?.portal_access_archived === true ||
+    ['inactive', 'suspended', 'terminated', 'rejected', 'archived'].includes(holder.status);
+  if (notLive) {
+    redirect(`${siteUrls.admin}/program-holders/${holder.id}?preview=holder-not-active`);
+  }
+  const programIds = await resolveProgramIdsForHolder(db, holderId);
+  return { holderId, programIds };
 }
 
 /**
@@ -85,7 +155,7 @@ async function resolveProgramIdsForHolder(db: any, holderId: string): Promise<st
  * The active platform `admin` role receives oversight access without being
  * assigned a fake holder/tenant identity.
  */
-export async function requireProgramHolder(options: { allowPendingApproval?: boolean } = {}): Promise<ProgramHolderContext> {
+async function resolveProgramHolderContext(allowPendingApproval: boolean): Promise<ProgramHolderContext> {
   const db = await requireAdminClient();
 
   // A cross-domain Admin preview arrives with a short-lived signed handoff
@@ -98,16 +168,18 @@ export async function requireProgramHolder(options: { allowPendingApproval?: boo
       .select('id,role,full_name,email,program_holder_id,tenant_id,avatar_url')
       .eq('id', handoffPreview.userId)
       .maybeSingle();
-    if (targetProfile?.program_holder_id && ['program_holder', 'programholder', 'site_coordinator'].includes(targetProfile.role)) {
-      const programIds = await resolveProgramIdsForHolder(db, targetProfile.program_holder_id);
+    const verified = targetProfile
+      ? await resolveVerifiedPreviewHolder(db, targetProfile as ProgramHolderProfile)
+      : null;
+    if (verified && targetProfile) {
       return {
         mode: 'preview',
         isPlatformAdmin: true,
         user: { id: targetProfile.id, email: targetProfile.email || undefined },
-        profile: { ...targetProfile, avatar_url: await resolveProgramHolderPhoto(db, targetProfile, targetProfile.program_holder_id) },
-        holderId: targetProfile.program_holder_id,
+        profile: { ...targetProfile, avatar_url: await resolveProgramHolderPhoto(db, targetProfile, verified.holderId) },
+        holderId: verified.holderId,
         tenantId: targetProfile.tenant_id ?? null,
-        programIds,
+        programIds: verified.programIds,
         db,
       };
     }
@@ -123,16 +195,18 @@ export async function requireProgramHolder(options: { allowPendingApproval?: boo
         .select('id,role,full_name,email,program_holder_id,tenant_id,avatar_url')
         .eq('id', preview.userId)
         .maybeSingle();
-      if (targetProfile?.program_holder_id && ['program_holder', 'programholder', 'site_coordinator'].includes(targetProfile.role)) {
-        const programIds = await resolveProgramIdsForHolder(db, targetProfile.program_holder_id);
+      const verified = targetProfile
+        ? await resolveVerifiedPreviewHolder(db, targetProfile as ProgramHolderProfile)
+        : null;
+      if (verified && targetProfile) {
         return {
           mode: 'preview',
           isPlatformAdmin: true,
           user: { id: targetProfile.id, email: targetProfile.email || undefined },
-          profile: { ...targetProfile, avatar_url: await resolveProgramHolderPhoto(db, targetProfile, targetProfile.program_holder_id) },
-          holderId: targetProfile.program_holder_id,
+          profile: { ...targetProfile, avatar_url: await resolveProgramHolderPhoto(db, targetProfile, verified.holderId) },
+          holderId: verified.holderId,
           tenantId: targetProfile.tenant_id ?? null,
-          programIds,
+          programIds: verified.programIds,
           db,
         };
       }
@@ -174,15 +248,15 @@ export async function requireProgramHolder(options: { allowPendingApproval?: boo
 
   const { data: holder, error: holderError } = await db
     .from('program_holders')
-    .select('user_id, status, mou_signed, approved_at, payout_status, mou_terminated, suspended_at, terminated_at')
+    .select('user_id, status, mou_signed, approved_at, payout_status, mou_terminated, suspended_at, terminated_at, features')
     .eq('id', holderId)
     .maybeSingle();
 
   if (holderError) throw new Error('PROGRAM_HOLDER_LOOKUP_UNAVAILABLE');
   if (!holder) redirect(`${siteUrls.apply}/program-holder?status=pending`);
   if (holder.user_id !== access.user.id) redirect('/unauthorized');
-  if (holder.mou_terminated || holder.suspended_at || holder.terminated_at || ['inactive','suspended','terminated','rejected'].includes(holder.status)) redirect('/unauthorized');
-  if (!options.allowPendingApproval && (!['approved', 'active', 'approved_pending_mou'].includes(holder.status) || !holder.approved_at)) {
+  if (holder.mou_terminated || holder.suspended_at || holder.terminated_at || holder.features?.portal_access_archived === true || ['inactive','suspended','terminated','rejected','archived'].includes(holder.status)) redirect('/unauthorized');
+  if (!allowPendingApproval && (!['approved', 'active', 'approved_pending_mou'].includes(holder.status) || !holder.approved_at)) {
     redirect('/program-holder/onboarding?status=pending-approval');
   }
   // Program Holders may view their dashboard while completing onboarding.
@@ -202,6 +276,21 @@ export async function requireProgramHolder(options: { allowPendingApproval?: boo
     programIds,
     db,
   };
+}
+
+// Memoized per request: the holder layout, the page, the workspace
+// loader, and the client-called API routes each resolve the holder
+// context independently, and the uncached chain (auth, profile, holder,
+// programs, photo) was re-executed in full for every one of them — a
+// structural reason holder tabs took 10–45s (Dec 7, 2026 sweep). React
+// cache() collapses those to one resolution per request; the boolean
+// key keeps the two approval modes distinct.
+const cachedResolveProgramHolderContext = cache(resolveProgramHolderContext);
+
+export function requireProgramHolder(
+  options: { allowPendingApproval?: boolean } = {},
+): Promise<ProgramHolderContext> {
+  return cachedResolveProgramHolderContext(options.allowPendingApproval === true);
 }
 
 export async function requireProgramAccess(programId: string): Promise<ProgramHolderContext> {

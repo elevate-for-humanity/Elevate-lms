@@ -60,6 +60,11 @@ const _POST = withAuth(
     const { data: updated, error } = await supabase
       .from('program_holders')
       .update({
+        // mou_signed must move with mou_status: this route used to set
+        // only the status, leaving holders who signed through the
+        // signature table with mou_signed=false — the portal reads the
+        // boolean, so they still showed as unsigned.
+        mou_signed: true,
         mou_status: 'fully_executed',
         mou_admin_name: name,
         mou_admin_signed_at: now,

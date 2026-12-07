@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { humanizeCode } from '@/lib/program-holder/status-labels';
 
 export interface ApplicationRow {
   id: string;
@@ -234,7 +235,7 @@ export default function ApplicationsTableClient({
                   <span
                     className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${STATUS_COLORS[status] || 'bg-slate-100 text-slate-900'}`}
                   >
-                    {STATUS_LABELS[status] || status}
+                    {STATUS_LABELS[status] || humanizeCode(status)}
                   </span>
                   {rowError[app.id] && (
                     <div className="text-[10px] text-red-600 mt-0.5">{rowError[app.id]}</div>

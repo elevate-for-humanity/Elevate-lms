@@ -288,7 +288,10 @@ export default async function GradesPage() {
               </div>
               <div>
                 <div className="text-2xl font-bold text-slate-900">
-                  {stats.coursesWithGrades.size}
+                  {/* Enrolled courses, not only courses that already have graded
+                      work — an enrolled learner with nothing graded yet is not
+                      enrolled in "0 Courses". */}
+                  {Math.max(gradeCourses?.length ?? 0, stats.coursesWithGrades.size)}
                 </div>
                 <div className="text-xs text-slate-600">Courses</div>
               </div>

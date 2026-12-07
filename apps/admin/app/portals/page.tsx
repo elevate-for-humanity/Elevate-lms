@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
 import { PORTAL_MAP, type PortalKey } from '@/lib/routing/portal-map';
 import { HostShopPortalLauncher } from '@/components/admin/dashboard/HostShopPortalLauncher';
+import { EmployerPortalLauncher } from '@/components/admin/dashboard/EmployerPortalLauncher';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +69,8 @@ export default async function PortalSwitcherPage() {
       </div>
 
       <HostShopPortalLauncher />
+
+      <EmployerPortalLauncher />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map(([key, portal]) => {

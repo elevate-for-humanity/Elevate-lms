@@ -8,18 +8,26 @@ import { getProgramHolderPaymentReadiness } from '@/lib/program-holder/onboardin
 export const dynamic = 'force-dynamic';
 const privateHeaders = { 'Cache-Control': 'private, no-store' };
 async function context() {
-  const ctx = await requireProgramHolder();
+  // API callers get JSON, not a redirect: align with the invoice-options
+  // route (allowPendingApproval) so a pending-approval holder's fetch is
+  // answered by the mode check below instead of following a 307 to an
+  // HTML page and failing with a misleading session error.
+  const ctx = await requireProgramHolder({ allowPendingApproval: true });
   return ctx.mode === 'holder' ? ctx : null;
 }
 export async function GET() {
   const ctx = await context();
   if (!ctx) return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403, headers: privateHeaders });
   try {
-    const account = await getProgramHolderPayoutAccount(ctx);
-    const uploadedW9 = await getUploadedW9Status(ctx.db, ctx.user.id);
-    // Banking setup remains accessible while compliance is being completed.
-    // A failed readiness lookup must still block payment release.
-    const onboarding = await getProgramHolderPaymentReadiness(ctx.db, ctx.holderId).catch(() => ({ ready: false, missing: ['Payment requirements could not be verified. Retry before requesting a payment.'] }));
+    // These three lookups are independent; they used to run strictly in
+    // sequence, adding their full latency to every banking-panel load.
+    const [account, uploadedW9, onboarding] = await Promise.all([
+      getProgramHolderPayoutAccount(ctx),
+      getUploadedW9Status(ctx.db, ctx.user.id),
+      // Banking setup remains accessible while compliance is being completed.
+      // A failed readiness lookup must still block payment release.
+      getProgramHolderPaymentReadiness(ctx.db, ctx.holderId).catch(() => ({ ready: false, missing: ['Payment requirements could not be verified. Retry before requesting a payment.'] })),
+    ]);
     return NextResponse.json({ ...account, uploadedW9, onboardingReady: onboarding.ready, missingRequirements: onboarding.missing }, { headers: privateHeaders });
   } catch {
     return NextResponse.json({ error: 'Payout setup could not load. Please retry.' }, { status: 503, headers: privateHeaders });

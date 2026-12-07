@@ -142,7 +142,9 @@ export async function getProgramHolderPaymentReadiness(
   const mouSigned =
     holder.mou_signed === true &&
     (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest)) &&
-    ['signed', 'fully_executed'].includes(String(holder.mou_status || 'signed'));
+    // 'countersigned' = legacy admin countersign stamp; signed (see
+    // onboarding-status.ts).
+    ['signed', 'fully_executed', 'countersigned'].includes(String(holder.mou_status || 'signed'));
   const handbookAcknowledged = acknowledgedTypes.has('handbook_signature_v1') || acknowledgedTypes.has('handbook');
   const rightsAcknowledged = acknowledgedTypes.has('rights');
   const isHvac = (assignments || []).some((item: any) => item.programs?.slug === 'hvac-technician');

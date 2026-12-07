@@ -3,8 +3,10 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Briefcase, Users, FileText, Shield, Building2, TrendingUp } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/auth/require-role';
-import { getEmployerRecord } from '@/lib/employer/employer-context';
+import { getEmployerRecord, getEmployerRecordById } from '@/lib/employer/employer-context';
+import { resolveEmployerAdminPreview } from '@/lib/admin/employer-preview';
 import { loadEmployerApprenticeshipData } from '@/lib/employer/apprenticeship-dashboard-data';
 import { MARKETING_HOST } from '@/lib/routing/portal-map';
 import { safeFormatDate } from '@/lib/format-utils';
@@ -35,8 +37,24 @@ export default async function EmployerDashboardOrchestrated() {
 
   const isEmployer = effectiveRoles.includes('employer') || effectiveRoles.includes('sponsor');
   const isAdmin = effectiveRoles.includes('admin') || effectiveRoles.includes('super_admin');
-  if (isAdmin) redirect('https://admin.elevateforhumanity.org/employers');
-  const employer = await getEmployerRecord(supabase, user.id);
+  // Admins reach this dashboard through the selected-employer preview
+  // binding (Portal Switcher → employer launcher). This page used to
+  // redirect every admin to the admin employers directory, so the
+  // portal could not be entered at all (Dec 7, 2026 sweep). In preview
+  // mode the employer record is the SELECTED employer's, and its data
+  // is read with the admin client — the admin's own RLS session owns no
+  // employer rows.
+  let employer = await getEmployerRecord(supabase, user.id);
+  let previewing = false;
+  if (!employer && isAdmin) {
+    const preview = await resolveEmployerAdminPreview();
+    if (preview && preview.actorId === user.id) {
+      const adminDb = await requireAdminClient();
+      employer = await getEmployerRecordById(adminDb, preview.employerId);
+      previewing = Boolean(employer);
+    }
+  }
+  const queryClient: any = previewing ? await requireAdminClient() : supabase;
 
   if (isEmployer && !isAdmin && !employer) {
     return (
@@ -84,7 +102,7 @@ export default async function EmployerDashboardOrchestrated() {
   }
 
   const { data: postings } = employerId
-    ? await supabase
+    ? await queryClient
         .from('job_postings')
         .select('id, title, status, created_at')
         .eq('employer_id', employerId)
@@ -94,7 +112,7 @@ export default async function EmployerDashboardOrchestrated() {
 
   const jobIds = (postings ?? []).map((posting: any) => posting.id);
   const { data: applications } = jobIds.length
-    ? await supabase
+    ? await queryClient
         .from('job_applications')
         .select('id, job_posting_id, status, applied_at')
         .in('job_posting_id', jobIds)
@@ -102,7 +120,7 @@ export default async function EmployerDashboardOrchestrated() {
     : { data: [] };
 
   const { count: routedGraduateCount } = employerId
-    ? await supabase
+    ? await queryClient
         .from('candidate_employer_referrals')
         .select('id', { count: 'exact', head: true })
         .eq('employer_id', employerId)
@@ -110,7 +128,7 @@ export default async function EmployerDashboardOrchestrated() {
     : { count: 0 };
 
   const apprenticeshipData = employerId
-    ? await loadEmployerApprenticeshipData(supabase, employerId)
+    ? await loadEmployerApprenticeshipData(queryClient, employerId)
     : { partnerships: [], mappedPrograms: [], availablePrograms: [], draftProposals: [] };
 
   const mappedProgramCount = apprenticeshipData.mappedPrograms.length;

@@ -244,12 +244,38 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       .limit(1)
       .maybeSingle();
 
-    const { data: existingHolder } = await db
+    // Resolve the existing holder deterministically. This used to be a
+    // single .or(user_id, contact_email).limit(1) with no ordering: when
+    // the two keys matched DIFFERENT holder rows (or a contact email was
+    // shared), an arbitrary row was picked and then overwritten with the
+    // new applicant's user_id and written into their profile — grafting
+    // one holder's record onto another person, the corruption behind the
+    // wrong-holder dashboards found in the Dec 7, 2026 sweep. The keys
+    // are now resolved separately, and a disagreement stops the approval
+    // for an admin to reconcile instead of guessing.
+    const holderSelect = 'id, user_id, status, approved_at, mou_signed, mou_signed_at, mou_type, features';
+    const { data: holderByUser } = await db
       .from('program_holders')
-      .select('id, user_id, status, approved_at, mou_signed, mou_signed_at, mou_type, features')
-      .or(`user_id.eq.${identity.userId},contact_email.eq.${email}`)
+      .select(holderSelect)
+      .eq('user_id', identity.userId)
+      .maybeSingle();
+    const { data: holderByEmail } = await db
+      .from('program_holders')
+      .select(holderSelect)
+      .eq('contact_email', email)
+      .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
+    if (holderByUser && holderByEmail && holderByUser.id !== holderByEmail.id) {
+      return NextResponse.json(
+        {
+          error:
+            'Cannot approve: this applicant\'s account and email match two different Program Holder records. Reconcile the holder records first so the approval cannot attach to the wrong holder.',
+        },
+        { status: 409 },
+      );
+    }
+    const existingHolder = holderByUser || holderByEmail;
 
     const now = new Date().toISOString();
     const alreadySigned = Boolean(

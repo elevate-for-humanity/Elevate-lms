@@ -142,7 +142,7 @@ function InvoiceLedger({
             <div key={invoice.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
                 <p className="font-bold text-slate-950">
-                  Invoice {invoice.invoiceNumber || invoice.id.slice(0, 8)}
+                  Invoice {invoice.invoiceNumber || 'payment'}
                 </p>
                     {invoice.descriptions?.length ? (
                       <p className="text-sm text-slate-700">{invoice.descriptions.join(' · ')}</p>

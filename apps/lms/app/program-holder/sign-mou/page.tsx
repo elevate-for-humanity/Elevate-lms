@@ -71,7 +71,7 @@ export default async function SignMouPage() {
             rel="noopener noreferrer"
             className="mt-3 inline-flex font-bold text-blue-800 underline"
           >
-            Open the full Program Host terms incorporated into this MOU
+            Open the full Program Holder terms incorporated into this MOU
           </Link>
         </section>}
 

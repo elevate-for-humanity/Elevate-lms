@@ -11,6 +11,20 @@ import {
 import ApprenticeshipFundingNotice from '@/components/apply/ApprenticeshipFundingNotice';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
 import { safeStudentApplicationNextStep, isExternalStudentApplicationNextStep } from '@/lib/enrollment/paid-admission-response';
+import {
+  fundingOptionsForProgram,
+  fundingSourceLabel,
+  workforceFundingOfferedFor,
+} from '@/lib/programs/funding-options';
+
+const FUNDING_SOURCE_OPTIONS = [
+  { value: 'self_pay', label: 'Self-pay / Payment plan' },
+  { value: 'wioa', label: 'WIOA / WorkOne funding' },
+  { value: 'wrg', label: 'Workforce Ready Grant' },
+  { value: 'jri', label: 'Job Ready Indy / Reentry funding' },
+  { value: 'employer_sponsored', label: 'Employer sponsored' },
+  { value: 'not_sure', label: 'Not sure yet' },
+] as const;
 
 const WORKONE_INTAKE_URL = WORKONE_INDY_BOOKING_URL;
 
@@ -224,9 +238,33 @@ export default function StudentApplicationForm({
     setResult(null);
     if (name === 'program' && value.includes('apprenticeship')) {
       // Keep the applicant's declared funding path when they switch to an
-      // apprenticeship program — never force it back to self-pay.
-      setForm((prev) => ({ ...prev, program: value }));
+      // apprenticeship program — never force it back to self-pay. Exception
+      // (owner rule, Dec 4 2026): a workforce-funding selection may not carry
+      // into a program it is not offered for (beauty programs are self-pay
+      // only), so clear a selection the new program does not offer.
+      setForm((prev) => ({
+        ...prev,
+        program: value,
+        fundingSource: fundingOptionsForProgram(value, FUNDING_SOURCE_OPTIONS).some(
+          (option) => option.value === prev.fundingSource,
+        )
+          ? prev.fundingSource
+          : '',
+      }));
       setApprenticeshipFundingConfirmed(false);
+      return;
+    }
+    if (name === 'program') {
+      setForm((prev) => ({
+        ...prev,
+        program: value,
+        fundingSource: fundingOptionsForProgram(value, FUNDING_SOURCE_OPTIONS).some(
+          (option) => option.value === prev.fundingSource,
+        )
+          ? prev.fundingSource
+          : '',
+      }));
+      if (!value.includes('apprenticeship')) setTransferHoursDocument(null);
       return;
     }
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -269,8 +307,23 @@ export default function StudentApplicationForm({
       if (!form.firstName || !form.lastName || !form.dateOfBirth || !form.email || !form.phone) {
         return 'Complete your name, date of birth, email, and phone number.';
       }
+      // Format checks — presence-only validation previously let "notanemail",
+      // "abc" as a phone, "12" as a ZIP, and a 2030 birth date advance.
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+        return 'Enter a valid email address (for example, name@example.com).';
+      }
+      if (form.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
+        return 'Enter a valid 10-digit phone number.';
+      }
+      const dob = new Date(`${form.dateOfBirth}T12:00:00`);
+      if (Number.isNaN(dob.getTime()) || dob.getTime() > Date.now()) {
+        return 'Enter a valid date of birth — it cannot be in the future.';
+      }
       if (!form.address || !form.city || !form.state || !form.zipCode) {
         return 'Complete your current address, city, state, and ZIP code.';
+      }
+      if (!/^\d{5}(-\d{4})?$/.test(form.zipCode.trim())) {
+        return 'Enter a valid 5-digit ZIP code.';
       }
     }
     if (current === 2) {
@@ -600,9 +653,9 @@ export default function StudentApplicationForm({
 
       {step === 3 && (
         <section className="space-y-5">
-          <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isApprenticeship ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
+          <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isApprenticeship ? (workforceFundingOfferedFor(form.program) ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "This apprenticeship program is self-pay only — WIOA, WorkOne, and Workforce Ready Grant funding do not cover it. Choose your payment option below.") : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
           {isApprenticeship ? <ApprenticeshipFundingNotice /> : null}
-          <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option><option value="self_pay">Self-pay / Payment plan</option><option value="wioa">WIOA / WorkOne funding</option><option value="wrg">Workforce Ready Grant</option><option value="jri">Job Ready Indy / Reentry funding</option><option value="employer_sponsored">Employer sponsored</option><option value="not_sure">Not sure yet</option></select></div>
+          <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option>{fundingOptionsForProgram(form.program, FUNDING_SOURCE_OPTIONS).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
 
           {requiresWorkOne && (
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">
@@ -654,7 +707,7 @@ export default function StudentApplicationForm({
             <p><strong>Email:</strong> {form.email}</p>
             <p><strong>Phone:</strong> {form.phone}</p>
             <p><strong>Location:</strong> {form.city}, {form.state} {form.zipCode}</p>
-            <p><strong>{isApprenticeship ? "Payment:" : "Funding:"}</strong> {form.fundingSource || 'Not selected'}</p>
+            <p><strong>{isApprenticeship ? "Payment:" : "Funding:"}</strong> {fundingSourceLabel(form.fundingSource)}</p>
             {isApprenticeship && <p><strong>Host Shop:</strong> {form.hasHostShop === 'yes' ? form.hostShopName || 'Yes' : form.hasHostShop || 'Not provided'}</p>}
             {isApprenticeship && transferHoursClaimed > 0 && <p><strong>Transfer Hours:</strong> {transferHoursClaimed.toLocaleString()} claimed — evidence: {transferHoursDocument?.name || 'required'}</p>}
           </div>

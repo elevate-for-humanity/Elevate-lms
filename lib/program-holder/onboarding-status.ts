@@ -167,8 +167,10 @@ export async function getProgramHolderOnboardingStatus(
     };
   }
 
-  // Check MOU signed
-  const mouSigned = programHolder?.mou_signed === true && ['signed','fully_executed'].includes(String(programHolder.mou_status || 'signed'));
+  // Check MOU signed. 'countersigned' is the legacy value the admin
+  // countersign page wrote before it was aligned to 'fully_executed';
+  // records already stamped with it are signed and must read as signed.
+  const mouSigned = programHolder?.mou_signed === true && ['signed','fully_executed','countersigned'].includes(String(programHolder.mou_status || 'signed'));
   const mouSignedAt = programHolder?.mou_signed_at || null;
 
   if (!mouSigned) {

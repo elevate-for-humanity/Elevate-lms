@@ -413,6 +413,7 @@ export default function DigitalWorkbook({
   responses,
   readOnly,
   accountId,
+  accountLabel,
   pdfUrl,
   showTimeclock = true,
 }: {
@@ -421,6 +422,7 @@ export default function DigitalWorkbook({
   responses: WorkbookResponse[];
   readOnly: boolean;
   accountId: string;
+  accountLabel?: string;
   pdfUrl?: string | null;
   // Server-resolved Theory Timeclock scope for the viewing learner
   // (dashboard scoping fix, 2026-12-02): pages pass false for learners
@@ -551,7 +553,7 @@ export default function DigitalWorkbook({
             authorized learner. Unauthorized copying, recording, resale, scraping, and
             redistribution are prohibited.
           </p>
-          <p className="mt-2 break-all text-xs">Licensed account: {accountId}</p>
+          <p className="mt-2 break-all text-xs">Licensed account: {accountLabel || accountId}</p>
         </details>
         {readOnly && (
           <p role="status" className="my-4 rounded-lg border border-amber-400 p-4">

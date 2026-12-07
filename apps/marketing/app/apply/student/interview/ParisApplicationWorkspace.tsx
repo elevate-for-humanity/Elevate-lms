@@ -25,6 +25,10 @@ import {
   TRANSFER_HOURS_EVIDENCE_ACCEPT,
   uploadTransferHoursEvidence,
 } from '@/lib/applications/upload-transfer-hours-evidence';
+import {
+  IDENTITY_DOCUMENT_ACCEPT,
+  uploadIdentityDocument,
+} from '@/lib/applications/upload-identity-document';
 
 interface ProgramOption {
   slug: string;
@@ -57,6 +61,9 @@ const LABELS: Record<string, { en: string; es: string }> = {
   transportationNeeds: { en: 'Transportation support', es: 'Apoyo de transporte' },
   childcareNeeds: { en: 'Childcare support', es: 'Apoyo de cuidado infantil' },
   supportNeeds: { en: 'Other support', es: 'Otro apoyo' },
+  idType: { en: 'ID type', es: 'Tipo de identificación' },
+  idState: { en: 'ID issuing state', es: 'Estado emisor' },
+  idExpiration: { en: 'ID expiration', es: 'Vencimiento de la identificación' },
   applicationCertification: { en: 'Application certification', es: 'Certificación de la solicitud' },
 };
 
@@ -115,6 +122,13 @@ export default function ParisApplicationWorkspace({
   const [listening, setListening] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(false);
   const [transferEvidence, setTransferEvidence] = useState<File | null>(null);
+  // Identity packet state lives ONLY in this component — the SSN is never
+  // sent through the interview (its state is persisted) and never stored in
+  // browser storage; it is merged into the submission payload once, below.
+  const [identitySsn, setIdentitySsn] = useState('');
+  const [identityFront, setIdentityFront] = useState<File | null>(null);
+  const [identityBack, setIdentityBack] = useState<File | null>(null);
+  const [identitySelfie, setIdentitySelfie] = useState<File | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const initializedProgram = useRef(false);
   const spokenMessageId = useRef('');
@@ -139,6 +153,13 @@ export default function ParisApplicationWorkspace({
             saved: 'Guardado automáticamente',
             requiredEvidence: 'Se requiere evidencia para las horas de transferencia reclamadas.',
             evidence: 'Evidencia de horas de transferencia',
+            identityTitle: 'Verificación de identidad',
+            identityBody: 'Ingrese su número de Seguro Social en este campo seguro y cargue su identificación oficial y una selfie. Su identidad se recopila una sola vez, aquí, y se verifica automáticamente cuando su solicitud sea aprobada. Su número de Seguro Social nunca se guarda en el chat.',
+            ssn: 'Número de Seguro Social',
+            idFront: 'Frente de la identificación',
+            idBack: 'Reverso de la identificación',
+            selfie: 'Selfie actual',
+            identityRequired: 'Ingrese su número de Seguro Social y cargue el frente de su identificación, el reverso (a menos que use un pasaporte) y una selfie antes de enviar.',
             review: 'PARIS puede ayudar a completar la solicitud, pero el personal autorizado toma las decisiones de admisión, financiamiento y aprobación.',
             language: 'Idioma',
           }
@@ -157,6 +178,13 @@ export default function ParisApplicationWorkspace({
             saved: 'Saved automatically',
             requiredEvidence: 'Evidence is required for claimed transfer hours.',
             evidence: 'Transfer-hours evidence',
+            identityTitle: 'Identity verification',
+            identityBody: 'Enter your Social Security number in this secure field and upload your government ID and a selfie. Your identity is collected once, here, and verified automatically when your application is approved. Your Social Security number is never kept in the chat.',
+            ssn: 'Social Security number',
+            idFront: 'ID front',
+            idBack: 'ID back',
+            selfie: 'Current selfie',
+            identityRequired: 'Enter your Social Security number and upload your ID front, ID back (unless you are using a passport), and a selfie before submitting.',
             review: 'PARIS can help complete the application, but authorized staff make admissions, funding, and approval decisions.',
             language: 'Language',
           },
@@ -360,6 +388,14 @@ export default function ParisApplicationWorkspace({
       setError(t.requiredEvidence);
       return;
     }
+    // Identity packet (owner rule, Dec 7 2026): required on every PARIS
+    // application, exactly as on the standard form.
+    const ssnDigits = identitySsn.replace(/\D/g, '');
+    const passport = answers.idType === 'passport';
+    if (ssnDigits.length !== 9 || !identityFront || !identitySelfie || (!passport && !identityBack)) {
+      setError(t.identityRequired);
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -370,6 +406,26 @@ export default function ParisApplicationWorkspace({
           program: answers.program,
           hoursClaimed: claimed,
         });
+      }
+      const identityDocumentIds: string[] = [];
+      const identityUploads: Array<{ part: 'front' | 'back' | 'selfie'; file: File | null }> = [
+        { part: 'front', file: identityFront },
+        { part: 'back', file: identityBack },
+        { part: 'selfie', file: identitySelfie },
+      ];
+      for (const upload of identityUploads) {
+        if (!upload.file) continue;
+        if (upload.part === 'back' && passport) continue;
+        const uploaded = await uploadIdentityDocument({
+          file: upload.file,
+          email: answers.email,
+          program: answers.program,
+          identityPart: upload.part,
+          idType: answers.idType,
+          idState: passport ? undefined : answers.idState,
+          idExpiration: answers.idExpiration,
+        });
+        identityDocumentIds.push(uploaded.documentId);
       }
       const response = await fetch('/api/applications', {
         method: 'POST',
@@ -383,6 +439,8 @@ export default function ParisApplicationWorkspace({
           ...session.applicationPayload,
           applicationIntent,
           billingInvoiceId: paymentSessionId || undefined,
+          ssn: ssnDigits,
+          identityDocumentIds,
         }),
       });
       const data = (await response.json().catch(() => ({}))) as {
@@ -407,6 +465,8 @@ export default function ParisApplicationWorkspace({
         return; // An inquiry ID must never be linked as an application.
       }
       await callInterview({ action: 'link_application', applicationId: data.id, locale });
+      // The SSN has been captured server-side; drop it from component state.
+      setIdentitySsn('');
       const query = new URLSearchParams();
       if (data.referenceNumber) query.set('ref', data.referenceNumber);
       if (data.program) query.set('program', data.program);
@@ -676,6 +736,52 @@ export default function ParisApplicationWorkspace({
             ) : (
               <p className="mt-2 text-xs leading-5 text-slate-600">{locale === 'es' ? 'PARIS mostrará requisitos adicionales cuando correspondan a su programa o ruta de financiamiento.' : 'PARIS will surface additional requirements when they apply to your program or funding path.'}</p>
             )}
+
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <p className="text-xs font-black text-slate-950">{t.identityTitle}</p>
+              <p className="mt-2 text-xs leading-5 text-slate-600">{t.identityBody}</p>
+              <label className="mt-3 block text-xs font-bold text-slate-700">
+                {t.ssn}
+                <input
+                  type="password"
+                  value={identitySsn}
+                  onChange={(event) => setIdentitySsn(event.target.value.slice(0, 11))}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="XXX-XX-XXXX"
+                  className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950"
+                />
+              </label>
+              <label className="mt-3 block text-xs font-bold text-slate-700">
+                {t.idFront}
+                <input
+                  type="file"
+                  accept={IDENTITY_DOCUMENT_ACCEPT}
+                  onChange={(event) => setIdentityFront(event.target.files?.[0] || null)}
+                  className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </label>
+              {answers.idType !== 'passport' ? (
+                <label className="mt-3 block text-xs font-bold text-slate-700">
+                  {t.idBack}
+                  <input
+                    type="file"
+                    accept={IDENTITY_DOCUMENT_ACCEPT}
+                    onChange={(event) => setIdentityBack(event.target.files?.[0] || null)}
+                    className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
+                </label>
+              ) : null}
+              <label className="mt-3 block text-xs font-bold text-slate-700">
+                {t.selfie}
+                <input
+                  type="file"
+                  accept={IDENTITY_DOCUMENT_ACCEPT}
+                  onChange={(event) => setIdentitySelfie(event.target.files?.[0] || null)}
+                  className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </label>
+            </div>
           </div>
 
           <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs leading-5 text-blue-950">

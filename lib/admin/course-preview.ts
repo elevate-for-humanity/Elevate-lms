@@ -6,7 +6,8 @@ import { verifyPortalPreviewHandoff } from './portal-preview-handoff';
 import { resolvePortalPreviewSubject } from './portal-preview';
 import { resolveApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtime-context';
 
-export const COURSE_PREVIEW_COOKIE = 'elevate_course_preview';
+import { COURSE_PREVIEW_COOKIE } from './course-preview-cookie';
+export { COURSE_PREVIEW_COOKIE } from './course-preview-cookie';
 const ADMIN_ROLES = new Set(['admin', 'super_admin', 'staff']);
 
 export async function resolveCoursePreview(courseId?: string) {

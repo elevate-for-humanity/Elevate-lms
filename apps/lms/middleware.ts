@@ -2,6 +2,7 @@ import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/sup
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
+import { COURSE_PREVIEW_COOKIE, hasMatchingCoursePreview } from '@/lib/admin/course-preview-cookie';
 import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from '@/lib/admin/host-shop-preview-cookie';
 import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 import { isLmsCoursePath, isLmsWorkbookPath, LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
@@ -142,7 +143,12 @@ export async function middleware(req: NextRequest) {
       && new URL(rawReturn ?? '', LEGACY_LMS_ORIGIN).origin === LMS_HOST;
     // Keep legacy workbook requests on their original origin so a reload can
     // recover the learner's saved-in-browser draft after an interrupted save.
-    if ((isLmsCoursePath(pathname) || courseReturn || canonicalWorkbookReturn) && !hasVerifiedPortalPreviewHandoff(req)) {
+    const keepCoursePreview = hasMatchingCoursePreview(
+      courseReturn && target ? target.pathname : pathname,
+      req.cookies.get(COURSE_PREVIEW_COOKIE)?.value,
+    );
+    if ((isLmsCoursePath(pathname) || courseReturn || canonicalWorkbookReturn)
+        && !keepCoursePreview && !hasVerifiedPortalPreviewHandoff(req)) {
       return NextResponse.redirect(new URL(pathname + req.nextUrl.search, LMS_HOST), {
         status: 307,
         headers: { 'Cache-Control': 'private, no-store' },

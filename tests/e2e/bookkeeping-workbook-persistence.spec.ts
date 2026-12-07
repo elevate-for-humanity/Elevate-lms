@@ -95,9 +95,13 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   try {
     const page = await first.newPage();
     await verifySignedOut(page);
-    await page.goto(courses, { waitUntil: 'domcontentloaded' });
-    expect(new URL(page.url()).searchParams.get('redirect')).toBe(new URL(courses).pathname);
+    // Open the canonical link a learner actually receives before visiting the course catalog.
+    await page.goto(workbook, { waitUntil: 'domcontentloaded' });
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe(new URL(workbook).pathname);
     await signIn(page);
+    await expect(page).toHaveURL(workbook, { timeout: 45_000 });
+    await expect(page.locator('#workbook-section')).toBeVisible();
+    await page.goto(courses, { waitUntil: 'domcontentloaded' });
     published = await checkAssignedCourse(page);
     await page.getByRole('region', { name: 'Bookkeeping study steps' }).getByRole('link', { name: 'Open my workbook' }).click();
     await expect(page).toHaveURL(workbook);
@@ -139,18 +143,32 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     // Enter the legacy bookmark while signed out. Navigate through the actual
     // sign-in screen; direct browser navigation after login would mask a lost chapter.
     await page.goto(legacyLink.href, { waitUntil: 'domcontentloaded' });
+    const loginUrl = new URL(page.url());
+    expect(loginUrl.origin).toBe(LEGACY_LMS_ORIGIN);
+    expect(loginUrl.pathname).toBe('/login');
+    expect((await page.request.get(LEGACY_LMS_ORIGIN + '/api/auth/me', { maxRedirects: 0 })).status()).toBe(401);
+    // Model a browser-only draft that existed before reauthentication. Seeding
+    // after login would pass even if the actual login discarded that draft.
+    const draftMarker = 'Unsaved legacy workbook draft ' + runId;
+    const draftKey = 'workbook-unsaved:' + learner.id + ':' + section;
+    await page.evaluate(({ key, answers }) => {
+      sessionStorage.setItem(key, JSON.stringify({ answers, reviewed: false, expectedVersion: 0 }));
+    }, {
+      key: draftKey,
+      answers: { ...emptyWorkbookAnswers(), notes: draftMarker },
+    });
     await signIn(page);
     await expect(page).toHaveURL(legacyLink.href, { timeout: 45_000 });
     await expect(page.locator('#workbook-section')).toHaveValue(section);
     await expect(notes(page)).toHaveAttribute('id', section + '-notes');
     await expect(notes(page)).toHaveValue(marker);
-    const draftMarker = 'Unsaved legacy workbook draft ' + runId;
-    await page.evaluate(({ key, answers }) => {
-      sessionStorage.setItem(key, JSON.stringify({ answers, reviewed: false, expectedVersion: 0 }));
-    }, {
-      key: 'workbook-unsaved:' + learner.id + ':' + section,
-      answers: { ...emptyWorkbookAnswers(), notes: draftMarker },
-    });
+    const legacyHealth = await page.request.get(LEGACY_LMS_ORIGIN + '/api/health', { maxRedirects: 0 });
+    expect(legacyHealth.status()).toBe(200);
+    expect(await legacyHealth.json()).toMatchObject({ service: 'lms', ready: true, commit: expectedSha });
+    const legacyIdentity = await page.request.get(LEGACY_LMS_ORIGIN + '/api/auth/me', { maxRedirects: 0 });
+    expect(legacyIdentity.status()).toBe(200);
+    expect(await legacyIdentity.json()).toMatchObject({ user: { id: learner.id }, profile: { role: 'student' } });
+    await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), draftKey)).toContain(draftMarker);
     await page.reload();
     await expect(page).toHaveURL(legacyLink.href);
     await page.getByText('Copy unsaved answers from this browser', { exact: true }).click();
@@ -164,7 +182,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await fresh.close();
   }
   const evidence = { revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
-    freshSignIns: 2, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
+    freshSignIns: 2, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
     publishedLessons: Number(published) };
   const evidenceFile = info.outputPath('bookkeeping-persistence.json');
   await writeFile(evidenceFile, JSON.stringify(evidence));

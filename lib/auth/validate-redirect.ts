@@ -1,3 +1,4 @@
+import { enrollmentCheckoutReturn } from '@/lib/enrollment/payment-setup-target';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { isLmsCoursePath, isLmsWorkbookPath, LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
 import { siteUrls } from '@/lib/utils/site-urls';
@@ -71,6 +72,11 @@ export function validateRedirect(url: string | null | undefined, fallback: strin
   if (!url || typeof url !== 'string') return fallback;
 
   const trimmed = url.trim();
+
+  // Enrollment is owned by Marketing, including in isolated QA. Normalize
+  // only that exact path and strip identity fields before either login path.
+  const checkoutReturn = enrollmentCheckoutReturn(trimmed, siteUrls.site);
+  if (checkoutReturn) return checkoutReturn;
 
   // The configured Marketing checklist also works across isolated local app ports.
   const learnerReturn = learnerOnboardingReturn(trimmed, siteUrls.site, siteUrls.lms);

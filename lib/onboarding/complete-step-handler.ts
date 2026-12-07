@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
+import { computeProgressRollup } from '@/lib/onboarding/step-state';
 
 const LEARNER_STEPS = new Set([
   'profile',
@@ -52,11 +53,15 @@ export async function handleLearnerOnboardingStep(req: Request) {
     }
 
     const now = new Date().toISOString();
+    // NOTE: status / is_complete / current_step are NOT written here. They
+    // are derived from the step flags by computeProgressRollup after the
+    // write below, so a later step can never reset a completed learner back
+    // to 'in_progress' and current_step can never sit at 0 while later
+    // steps verify complete.
     const progressUpdates: Record<string, unknown> = {
       user_id: user.id,
       role: profile?.role || 'student',
       step,
-      status: 'in_progress',
       updated_at: now,
     };
 
@@ -75,6 +80,13 @@ export async function handleLearnerOnboardingStep(req: Request) {
     if (step === 'documents') {
       progressUpdates.documents_uploaded = true;
       progressUpdates.documents_uploaded_at = now;
+    }
+    if (step === 'orientation') {
+      // Orientation lives on the progress row too (column added by the
+      // 20261207160000 migration) so progress-derived rollups can see the
+      // step every orientation writer records on the profile.
+      progressUpdates.orientation_completed = true;
+      progressUpdates.orientation_completed_at = now;
     }
 
     const { error: progressError } = await supabase
@@ -135,34 +147,56 @@ export async function handleLearnerOnboardingStep(req: Request) {
     const [{ data: progress }, { data: refreshedProfile }] = await Promise.all([
       supabase
         .from('onboarding_progress')
-        .select('profile_completed, agreements_completed, documents_uploaded')
+        .select('status, profile_completed, agreements_completed, handbook_acknowledged, documents_uploaded, orientation_completed')
         .eq('user_id', user.id)
         .maybeSingle(),
       supabase
         .from('profiles')
-        .select('orientation_completed')
+        .select('orientation_completed, handbook_acknowledged_at')
         .eq('id', user.id)
         .maybeSingle(),
     ]);
 
-    const allComplete = Boolean(
-      progress?.profile_completed &&
-        progress?.agreements_completed &&
-        progress?.documents_uploaded &&
-        refreshedProfile?.orientation_completed,
-    );
+    // One rollup for every writer: all five core steps, handbook included
+    // (both learner checklists require it — previously a learner could be
+    // marked fully complete with the handbook never acknowledged).
+    // Orientation and handbook also honor the profile-side evidence the
+    // step writes above, in case the progress mirror lags one write behind.
+    const rollup = computeProgressRollup({
+      profile_completed: progress?.profile_completed,
+      agreements_completed: progress?.agreements_completed,
+      handbook_acknowledged:
+        progress?.handbook_acknowledged || refreshedProfile?.handbook_acknowledged_at,
+      documents_uploaded: progress?.documents_uploaded,
+      orientation_completed:
+        progress?.orientation_completed || refreshedProfile?.orientation_completed,
+    });
+
+    // Completion is sticky: a learner already marked completed is never
+    // downgraded by a later step write; the five-flag rollup governs
+    // learners who are still in progress.
+    const wasCompleted = progress?.status === 'completed';
+    const effectiveComplete = wasCompleted || rollup.isComplete;
+
+    await supabase
+      .from('onboarding_progress')
+      .update({
+        status: effectiveComplete ? 'completed' : 'in_progress',
+        is_complete: effectiveComplete,
+        current_step: rollup.currentStep,
+        completed: effectiveComplete,
+        ...(rollup.isComplete && !wasCompleted ? { completed_at: now } : {}),
+        updated_at: now,
+      })
+      .eq('user_id', user.id);
+
+    const allComplete = effectiveComplete;
 
     if (allComplete) {
-      await Promise.all([
-        supabase
-          .from('onboarding_progress')
-          .update({ is_complete: true, status: 'completed', completed_at: now, updated_at: now })
-          .eq('user_id', user.id),
-        supabase
-          .from('profiles')
-          .update({ onboarding_completed: true, onboarding_completed_at: now, updated_at: now })
-          .eq('id', user.id),
-      ]);
+      await supabase
+        .from('profiles')
+        .update({ onboarding_completed: true, onboarding_completed_at: now, updated_at: now })
+        .eq('id', user.id);
     }
 
     return NextResponse.json({ success: true, step, allComplete });

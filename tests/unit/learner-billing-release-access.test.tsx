@@ -7,6 +7,8 @@ const calls = vi.hoisted(() => ({
   clientScheduleRead: vi.fn(),
 }));
 
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+
 vi.mock('@/lib/auth/require-role', () => ({
   requireRole: async () => ({ user: { id: 'signed-in-learner' } }),
 }));
@@ -42,6 +44,12 @@ vi.mock('@/lib/supabase/admin', () => ({
   requireAdminClient: async () => ({
     from: (table: string) => ({
       select: () => ({
+        eq: (column: string, id: string) => ({
+          maybeSingle: async () => {
+            expect([table, column, id]).toEqual(['profiles', 'id', 'signed-in-learner']);
+            return { data: { role: 'learner', is_active: true, suspended: false } };
+          },
+        }),
         in: async (column: string, ids: string[]) => {
           calls.scheduleIds(table, column, ids);
           return { data: [{

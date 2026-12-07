@@ -43,10 +43,11 @@ beforeEach(() => {
       : Reflect.get(target, key),
   }));
   vi.stubGlobal('fetch', state.fetch);
-  state.fetch.mockResolvedValue({
-    ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }),
-    json: async () => ({ success: true, user: { id: 'learner' } }),
-  });
+  state.fetch.mockImplementation(async (url: string) => Response.json(
+    url === '/api/auth/me?include=portal'
+      ? { user: { id: 'learner' }, profile: { role: 'student', portal_type: 'healthcare', onboarding_completed: false }, secondaryRoles: [] }
+      : { success: true, user: { id: 'learner' } },
+  ));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -91,4 +92,27 @@ describe('workbook section after password sign-in', () => {
     await signIn();
     expect(state.assign).toHaveBeenCalledWith(LMS_HOST + expected);
   });
+});
+
+it('opens the emailed bookkeeping workbook using the session received by the LMS', async () => {
+  const path = '/workbooks/intuit-bookkeeping-guided-practice';
+  currentUrl.searchParams.set('redirect', path);
+  await signIn();
+  expect(state.assign).toHaveBeenCalledWith(LMS_HOST + path);
+  expect(state.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/signin', '/api/auth/me?include=portal']);
+  expect(state.tables).toEqual([]);
+});
+
+it('stays on sign-in if the browser cookie belongs to a different account', async () => {
+  currentUrl.searchParams.set('redirect', '/workbooks/intuit-bookkeeping-guided-practice');
+  state.fetch.mockResolvedValueOnce(Response.json({ success: true, user: { id: 'learner' } }))
+    .mockResolvedValueOnce(Response.json({ user: { id: 'other' }, profile: { role: 'student' }, secondaryRoles: [] }));
+  render(<LoginPage />);
+  const submit = await screen.findByRole('button', { name: 'Sign in' });
+  fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'learner@example.invalid' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'fixture-password' } });
+  fireEvent.submit(submit.closest('form')!);
+  await screen.findByRole('alert');
+  expect(state.assign).not.toHaveBeenCalled();
+  expect(state.tables).toEqual([]);
 });

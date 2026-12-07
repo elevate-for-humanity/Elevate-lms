@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { middleware as marketing } from '@/apps/marketing/middleware';
 import { middleware as lms } from '@/apps/lms/middleware';
 import { LMS_HOST, MARKETING_HOST } from '@/lib/routing/portal-map';
-import { preserveLegacyWorkbookOrigin } from '@/lib/routing/lms-host';
+import { preserveLegacyContentOrigin } from '@/lib/routing/lms-host';
 
 vi.mock('@/lib/supabase/middleware', () => ({
   hasSupabaseAuthCookie: () => false,
@@ -87,9 +87,9 @@ describe('learner content links on the retired LMS host', () => {
 
   it('goes back to the draft origin with the saved section anchor after successful sign-in', () => {
     const destination = LMS_HOST + workbook + '#section-bookkeeping';
-    expect(preserveLegacyWorkbookOrigin(destination, oldHost, LMS_HOST)).toBe(oldHost + workbook + '#section-bookkeeping');
-    expect(preserveLegacyWorkbookOrigin(destination, LMS_HOST, LMS_HOST)).toBe(destination);
-    expect(preserveLegacyWorkbookOrigin(LMS_HOST + course, oldHost, LMS_HOST)).toBe(LMS_HOST + course);
+    expect(preserveLegacyContentOrigin(destination, oldHost, LMS_HOST)).toBe(oldHost + workbook + '#section-bookkeeping');
+    expect(preserveLegacyContentOrigin(destination, LMS_HOST, LMS_HOST)).toBe(destination);
+    expect(preserveLegacyContentOrigin(LMS_HOST + course, oldHost, LMS_HOST)).toBe(oldHost + course);
   });
 
   it('moves an explicit canonical workbook return before credentials are entered', async () => {

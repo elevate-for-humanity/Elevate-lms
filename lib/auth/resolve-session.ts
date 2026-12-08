@@ -20,7 +20,9 @@
  * - `anonymous` — no stored session at all. A legitimate sign-in demand.
  * - `session_expired` — a session existed but its access token was
  *   rejected and the refresh token could not recover it (revoked,
- *   rotated away, or absent). The student must sign in again.
+ *   rotated away, or absent) — or the stored cookie could not be
+ *   decoded at all, so no session can be recovered from it. The
+ *   student must sign in again.
  * - `verification_unavailable` — Supabase could not be reached or
  *   answered a temporary failure (retryable fetch error, 408/429/5xx).
  *   The session may well be valid; callers must answer 503 / keep the
@@ -35,7 +37,7 @@
  */
 
 import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
-import { isAuthSessionMissingError } from '@supabase/supabase-js';
+import { isAuthError, isAuthSessionMissingError } from '@supabase/supabase-js';
 import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
 
 export type VerifiedSessionStatus =
@@ -51,6 +53,34 @@ export interface VerifiedSession {
   error: AuthError | null;
   /** True when this resolution recovered the session via an explicit refresh. */
   refreshed: boolean;
+}
+
+type GetUserOutcome =
+  | { kind: 'result'; user: User | null; error: AuthError | null }
+  | { kind: 'thrown'; thrown: unknown };
+
+/**
+ * auth-js returns most failures as values, but it THROWS when the stored
+ * session cookie cannot even be read: an sb-*-auth-token cookie whose
+ * base64 payload is corrupt makes the SSR storage decoder throw before
+ * any verification request happens. Left uncaught, that throw crashed
+ * every request carrying the cookie — protected pages answered 500 and,
+ * because the middleware resolves sessions for /api/auth/* too, POST
+ * /api/auth/signin died before the sign-in handler could replace the
+ * dead cookie with a fresh session. Convert the throw back into the
+ * classification flow: a thrown AuthError classifies exactly as if it
+ * had been returned; anything else means the presented cookie is
+ * undecodable, which the caller of this helper reports as
+ * `session_expired` — the session is over, not temporarily
+ * unverifiable, and a fresh password sign-in stays reachable.
+ */
+async function tryGetUser(supabase: SupabaseClient<any>): Promise<GetUserOutcome> {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    return { kind: 'result', user: data.user, error };
+  } catch (thrown) {
+    return { kind: 'thrown', thrown };
+  }
 }
 
 function unavailable(error: AuthError | null): VerifiedSession {
@@ -70,11 +100,19 @@ function expired(error: AuthError | null): VerifiedSession {
 export async function getVerifiedUser(
   supabase: SupabaseClient<any>,
 ): Promise<VerifiedSession> {
-  const first = await supabase.auth.getUser();
-  if (first.data.user) {
-    return { status: 'authenticated', user: first.data.user, error: null, refreshed: false };
+  const first = await tryGetUser(supabase);
+  if (first.kind === 'result' && first.user) {
+    return { status: 'authenticated', user: first.user, error: null, refreshed: false };
   }
-  const firstError = first.error;
+  if (first.kind === 'thrown' && !isAuthError(first.thrown)) {
+    // The stored cookie could not be decoded, so no session can be
+    // recovered from it and no verification was ever attempted. The
+    // presented session is expired — never authenticated, and never a
+    // temporary failure: callers must not 503 a fresh sign-in over a
+    // cookie that a successful sign-in is about to replace.
+    return expired(null);
+  }
+  const firstError = first.kind === 'result' ? first.error : (first.thrown as AuthError);
   if (isTemporaryAuthVerificationError(firstError)) return unavailable(firstError);
 
   // The access token was rejected (or absent) for a non-temporary reason.
@@ -99,12 +137,14 @@ export async function getVerifiedUser(
         ? unavailable(refresh.error)
         : expired(refresh.error);
     }
-    const retry = await supabase.auth.getUser();
-    if (retry.data.user) {
-      return { status: 'authenticated', user: retry.data.user, error: null, refreshed: true };
+    const retry = await tryGetUser(supabase);
+    if (retry.kind === 'result' && retry.user) {
+      return { status: 'authenticated', user: retry.user, error: null, refreshed: true };
     }
-    if (isTemporaryAuthVerificationError(retry.error)) return unavailable(retry.error);
-    return expired(retry.error ?? refresh.error);
+    if (retry.kind === 'thrown' && !isAuthError(retry.thrown)) return expired(null);
+    const retryError = retry.kind === 'result' ? retry.error : (retry.thrown as AuthError);
+    if (isTemporaryAuthVerificationError(retryError)) return unavailable(retryError);
+    return expired(retryError ?? refresh.error);
   }
 
   if (session) {

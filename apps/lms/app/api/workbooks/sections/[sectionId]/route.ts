@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { isWorkbookStaffPreview } from '@/lib/lms/workbook-staff-preview';
 import { validWorkbookSave } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { logger } from '@/lib/logger';
@@ -57,6 +59,39 @@ export async function POST(
       );
     }
     const user = session.user;
+    // Load the target section before the write path: the preview guard
+    // below needs its workbook, and the save validation further down
+    // reuses this row.
+    const { data: targetSection, error: targetError } = await db
+      .from('digital_workbook_sections')
+      .select('prompts,workbook_id')
+      .eq('id', sectionId)
+      .maybeSingle();
+    if (targetError || !targetSection)
+      return reply({ error: 'This workbook section is not available.' }, 403);
+    // A signed staff preview (portal preview of a learner, or a signed
+    // course preview covering this workbook's program) is a read-only
+    // window. Refuse the write here, before the owner check and the save
+    // RPC: a preview must never create or change saved answers, and must
+    // not masquerade as a wrong-account conflict. If the preview lookup
+    // itself fails, the ordinary learner checks below still run and the
+    // database's own rules remain the backstop.
+    let staffPreview = false;
+    try {
+      const admin = await requireAdminClient();
+      staffPreview = await isWorkbookStaffPreview(admin, user.id, targetSection.workbook_id);
+    } catch {
+      staffPreview = false;
+    }
+    if (staffPreview)
+      return reply(
+        {
+          error:
+            'This workbook is open in a read-only staff preview. Answers cannot be saved from a preview.',
+          code: 'WORKBOOK_PREVIEW_READ_ONLY',
+        },
+        403,
+      );
     if (request.headers.get('x-workbook-owner') !== user.id)
       return reply(
         {
@@ -81,14 +116,8 @@ export async function POST(
       );
     // Pacing is enforced on the server as well as in the dashboard. Do not
     // infer a workbook completion from approved workplace hours, old browser
-    // position, or a purchased workbook entitlement.
-    const { data: targetSection, error: targetError } = await db
-      .from('digital_workbook_sections')
-      .select('prompts')
-      .eq('id', sectionId)
-      .maybeSingle();
-    if (targetError || !targetSection)
-      return reply({ error: 'This workbook section is not available.' }, 403);
+    // position, or a purchased workbook entitlement. (The target section
+    // row was loaded before the preview guard above.)
     if (
       body.reviewed &&
       !workbookWritingComplete(

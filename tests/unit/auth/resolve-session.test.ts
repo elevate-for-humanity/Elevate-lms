@@ -182,3 +182,43 @@ describe('getVerifiedUser classification', () => {
     expect(result.status).toBe('verification_unavailable');
   });
 });
+
+describe('getVerifiedUser with an unreadable stored cookie', () => {
+  // auth-js THROWS (instead of returning an error) when the stored
+  // sb-*-auth-token cookie cannot be decoded — e.g. a corrupt base64
+  // payload left by an older build. The resolver must classify that
+  // instead of throwing back into middleware, where it used to 500
+  // every request carrying the cookie, including POST /api/auth/signin.
+  function throwingClient(thrown: unknown) {
+    return {
+      auth: {
+        getUser: vi.fn(async () => {
+          throw thrown;
+        }),
+        getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
+        refreshSession: vi.fn(async () => ({ data: { user: null, session: null }, error: null })),
+      },
+    } as never;
+  }
+
+  it('classifies a cookie the storage decoder cannot read as session_expired, without throwing', async () => {
+    const client = throwingClient(new Error('Invalid Base64-URL character "@" at position 0'));
+    const result = await getVerifiedUser(client);
+    expect(result.status).toBe('session_expired');
+    expect(result.user).toBeNull();
+    expect(result.error).toBeNull();
+  });
+
+  it('keeps a thrown retryable AuthError classified as verification_unavailable', async () => {
+    const client = throwingClient(new AuthRetryableFetchError('fetch failed', 0));
+    const result = await getVerifiedUser(client);
+    expect(result.status).toBe('verification_unavailable');
+    expect(result.user).toBeNull();
+  });
+
+  it('keeps a thrown temporary API error classified as verification_unavailable', async () => {
+    const client = throwingClient(new AuthApiError('Service unavailable', 503));
+    const result = await getVerifiedUser(client);
+    expect(result.status).toBe('verification_unavailable');
+  });
+});

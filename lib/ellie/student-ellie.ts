@@ -101,6 +101,10 @@ export async function buildStudentEllieContext(
         .limit(5),
     ]);
 
+  if ([profileRes, enrollmentsRes, applicationsRes, certificatesRes, examsRes].some(result => result.error)) {
+    throw new StudentEllieRecordsUnavailable();
+  }
+
   const programName = (row: Record<string, unknown>): string | null => {
     const programs = row.programs as { name?: string } | null;
     return programs?.name ?? null;
@@ -171,6 +175,16 @@ export interface StagedStudentAction {
   targetIds: string[];
 }
 
+export class StudentEllieRecordsUnavailable extends Error {
+  constructor() { super('Student records are temporarily unavailable.'); }
+}
+
+function validExamDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 const EXAM_DATE_RE = /\b(20\d{2}-\d{2}-\d{2})\b/;
 const EXAM_TYPE_RE =
   /\b(epa\s?608|nha|cpti?|ccma|certiport|workkeys|cpr|phlebotomy|ekg|servsafe)\b/i;
@@ -188,10 +202,20 @@ export function detectStudentEllieAction(
   const lower = message.toLowerCase();
   const profile = context.profile;
   if (!profile) return null;
+  // Existing-request, informational, and negative prompts stay in the read-only chat path.
+  if (/\b(?:do not|don't|don’t|never)\b|^\s*(?:what|when|where|why|how|has|have|did|is|are)\b/i.test(lower)) return null;
 
   // Certificate request — only for the student's own completed enrollment.
   if (/\b(certificate|credential)\b/.test(lower) && /\b(request|issue|get|send|need|want|ready)\b/.test(lower)) {
-    const completed = context.enrollments.find((e) => e.status === 'completed');
+    const completions = context.enrollments.filter(e => e.status === 'completed');
+    const named = completions.filter(e => [e.programName, e.programSlug].some(name =>
+      name && lower.includes(name.toLowerCase())));
+    const matching = named.length ? named : completions;
+    if (matching.length > 1) {
+      return { refusal: 'Which completed program should the certificate cover? Please include its full name: ' +
+        matching.map(e => e.programName || e.programSlug || e.id).join(', ') };
+    }
+    const completed = matching[0];
     if (!completed) {
       return {
         refusal:
@@ -232,6 +256,9 @@ export function detectStudentEllieAction(
         refusal:
           'I can stage an exam scheduling request for staff approval — tell me the exam and the date you want in YYYY-MM-DD form (for example, "schedule my EPA 608 exam on 2026-12-20") and I will send it for approval. Nothing is booked until a staff member approves it.',
       };
+    }
+    if (!validExamDate(dateMatch[1])) {
+      return { refusal: 'Please enter a valid calendar date for the exam in YYYY-MM-DD form.' };
     }
     const examMatch = message.match(EXAM_TYPE_RE);
     const examType = examMatch ? examMatch[1].replace(/\s+/g, ' ').toUpperCase() : 'Certification exam';
@@ -332,6 +359,7 @@ export async function handleStudentEllieMessage(input: {
         target_ids: action.targetIds,
         requested_by: studentId,
         session_id: sessionId,
+        student_origin_verified: true,
         status: 'pending',
       })
       .select('id')
@@ -347,8 +375,8 @@ export async function handleStudentEllieMessage(input: {
     }
     return {
       reply:
-        `I've sent that to the Elevate team for approval: "${action.label}". ` +
-        `Ellie never completes a ${policy === 'PROHIBITED_AUTONOMOUS' ? 'certificate issuance' : 'request like this'} on her own — a staff member reviews it first, and you'll be updated once it's approved. Nothing has been ${action.type === 'schedule_exam' ? 'booked' : 'issued'} yet.`,
+        `I've recorded your request for staff approval: "${action.label}". ` +
+        `Ellie never completes a ${policy === 'PROHIBITED_AUTONOMOUS' ? 'certificate issuance' : 'request like this'} on her own — a staff member reviews it first, before it can go through. Nothing has been ${action.type === 'schedule_exam' ? 'booked' : 'issued'} yet.`,
       pendingActionId: staged.id as string,
       stagedAction: { type: action.type, label: action.label },
       refusedAction: false,
@@ -392,6 +420,7 @@ export async function validateStudentOriginPendingAction(
     if (!profile || profile.email !== params.email) {
       return 'Staged exam request email does not match the requesting student.';
     }
+    if (!validExamDate(params.preferredDate)) return 'Staged exam request has an invalid calendar date.';
     return null;
   }
   if (pending.action_type === 'issue_certificate') {
@@ -401,12 +430,16 @@ export async function validateStudentOriginPendingAction(
     }
     const { data: enrollment } = await db
       .from('program_enrollments')
-      .select('id')
+      .select('id,status,course_id,program_id')
       .eq('id', enrollmentId)
       .eq('user_id', studentId)
       .maybeSingle();
     if (!enrollment) {
       return 'Staged certificate request enrollment does not belong to the requesting student.';
+    }
+    if (enrollment.status !== 'completed' || !enrollment.course_id || !enrollment.program_id ||
+        enrollment.course_id !== params.courseId || enrollment.program_id !== params.programId) {
+      return 'The enrollment and credential details must match the completed record.';
     }
     return null;
   }

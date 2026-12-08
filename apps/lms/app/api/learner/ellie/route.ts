@@ -22,6 +22,7 @@ import { aiChat } from '@/lib/ai/ai-service';
 import {
   handleStudentEllieMessage,
   isStudentEllieSession,
+  StudentEllieRecordsUnavailable,
   STUDENT_ELLIE_SESSION_PREFIX,
 } from '@/lib/ellie/student-ellie';
 
@@ -34,7 +35,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = await request.json().catch(() => ({}));
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+  }
   const message: string = typeof body.message === 'string' ? body.message : '';
   const sessionId: string =
     typeof body.sessionId === 'string' && body.sessionId.trim() ? body.sessionId.trim() : 'default';
@@ -66,7 +70,12 @@ export async function POST(request: NextRequest) {
         return `Here is what I can see on your account right now:\n\n${contextBlock}\n\nThe full assistant is temporarily unavailable, but your records above are current. For anything else, contact your program coordinator.`;
       }
     },
+  }).catch(error => {
+    if (error instanceof StudentEllieRecordsUnavailable) return null;
+    throw error;
   });
+  if (!result) return NextResponse.json({ error: 'Your records could not be loaded. Please try again.' },
+    { status: 503, headers: { 'Cache-Control': 'no-store' } });
 
   return NextResponse.json({
     agent: 'ELLIE',
@@ -93,6 +102,8 @@ export async function GET(request: NextRequest) {
     .from('ellie_pending_actions')
     .select('id, action_type, label, status, created_at, resolved_at, session_id')
     .eq('requested_by', user.id)
+    .eq('student_origin_verified', true)
+    .like('session_id', 'student:%')
     .order('created_at', { ascending: false })
     .limit(20);
 

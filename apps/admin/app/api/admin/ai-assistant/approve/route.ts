@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
   const auth = await apiRequireAdmin(request);
   if (auth.error) return auth.error;
 
-  const body = await request.json().catch(() => ({}));
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   const { actionId, decision } = body as { actionId?: string; decision?: 'approve' | 'reject' };
 
   if (!actionId) {
@@ -48,7 +49,8 @@ export async function POST(request: NextRequest) {
     .single();
 
   let pending = ownLoad.error ? null : ownLoad.data;
-  let studentOrigin = false;
+  let studentOrigin = Boolean(pending?.student_origin_verified && isStudentEllieSession(pending.session_id));
+  if (pending && isStudentEllieSession(pending.session_id) && !studentOrigin) pending = null;
 
   if (!pending) {
     // Student-originated requests (staged by Ellie on the student surface,
@@ -61,9 +63,10 @@ export async function POST(request: NextRequest) {
       .select('*')
       .eq('id', actionId)
       .eq('status', 'pending')
+      .eq('student_origin_verified', true)
       .like('session_id', 'student:%')
       .single();
-    if (!studentLoad.error && studentLoad.data && isStudentEllieSession(studentLoad.data.session_id as string)) {
+    if (!studentLoad.error && studentLoad.data?.student_origin_verified === true && isStudentEllieSession(studentLoad.data.session_id as string)) {
       pending = studentLoad.data;
       studentOrigin = true;
     }
@@ -86,7 +89,7 @@ export async function POST(request: NextRequest) {
     .update({ status, resolved_at: new Date().toISOString(), ...(expired ? { result: { reason: 'expired' } } : {}) })
     .eq('id', actionId).eq('status', 'pending');
   const { data: claimed, error: claimError } = await (studentOrigin
-    ? claimQuery.like('session_id', 'student:%')
+    ? claimQuery.eq('requested_by', pending.requested_by).eq('student_origin_verified', true).like('session_id', 'student:%')
     : claimQuery.eq('requested_by', auth.id)).select('id').maybeSingle();
   if (claimError) return NextResponse.json({ error: 'The pending action could not be claimed.' }, { status: 503 });
   if (!claimed) return NextResponse.json({ error: 'Another request already resolved this action.' }, { status: 409 });

@@ -25,6 +25,8 @@ import {
 } from '@/lib/devstudio/ellie-message-router';
 import { sendOpsMessage } from '@/lib/devstudio/ellie-unified-handlers';
 import {
+  buildStudentEllieContext,
+  detectStudentEllieAction,
   handleStudentEllieMessage,
   validateStudentOriginPendingAction,
 } from '@/lib/ellie/student-ellie';
@@ -311,7 +313,7 @@ describe('student Ellie isolation', () => {
       validateStudentOriginPendingAction(db, {
         action_type: 'schedule_exam',
         requested_by: 'student-a',
-        params: { userId: 'student-a', email: 'alice@example.test' },
+        params: { userId: 'student-a', email: 'alice@example.test', preferredDate: '2026-12-20' },
       }),
     ).resolves.toBeNull();
   });
@@ -409,6 +411,7 @@ describe('approve endpoint resolves student-originated Ellie requests', () => {
           },
           requested_by: 'student-a',
           session_id: 'student:learner-1',
+          student_origin_verified: true,
           status: 'pending',
           created_at: new Date().toISOString(),
         };
@@ -460,5 +463,33 @@ describe('approve endpoint resolves student-originated Ellie requests', () => {
     expect(examInserts).toHaveLength(1);
     expect(examInserts[0]).toMatchObject({ email: 'alice@example.test', exam_type: 'EPA 608' });
     expect(pendingStatus).toBe('executed');
+  });
+});
+
+describe('Ellie request integrity', () => {
+  it('keeps schedule questions and negative requests read-only', async () => {
+    const { db } = makeFakeDb(seed());
+    const ctx = await buildStudentEllieContext(db, 'student-a');
+    expect(detectStudentEllieAction("What's my exam schedule?", ctx)).toBeNull();
+    expect(detectStudentEllieAction("Don't request my certificate", ctx)).toBeNull();
+  });
+
+  it('accepts leap days and rejects nonexistent dates at staging and approval', async () => {
+    const { db } = makeFakeDb(seed());
+    const ctx = await buildStudentEllieContext(db, 'student-a');
+    expect(detectStudentEllieAction('Book my EPA 608 exam on 2028-02-29', ctx)).toHaveProperty('action');
+    expect(detectStudentEllieAction('Book my EPA 608 exam on 2027-02-29', ctx)).toHaveProperty('refusal');
+    await expect(validateStudentOriginPendingAction(db, {
+      action_type: 'schedule_exam', requested_by: 'student-a',
+      params: { userId: 'student-a', email: 'alice@example.test', preferredDate: '2026-02-30' },
+    })).resolves.toContain('invalid calendar date');
+  });
+
+  it('records a server origin when staging a request', async () => {
+    const { db, calls } = makeFakeDb(seed());
+    await handleStudentEllieMessage({ db, studentId:'student-a', message:'Schedule my EPA 608 exam on 2028-02-29',
+      generateReply: async () => '' });
+    expect(calls.find(c => c.table === 'ellie_pending_actions' && c.op === 'insert')?.payload)
+      .toMatchObject({ student_origin_verified:true, requested_by:'student-a' });
   });
 });

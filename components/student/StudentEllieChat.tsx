@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Student-side Ellie chat.
@@ -17,11 +17,38 @@ type Msg = {
   pendingActionId?: string | null;
 };
 
+type RequestSummary = { id: string; label: string; status: string };
+
 export function StudentEllieChat() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const sessionRef = useRef(`learner-${Math.random().toString(36).slice(2, 10)}`);
+
+  const [requests, setRequests] = useState<RequestSummary[]>([]);
+  const [requestState, setRequestState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const requestRead = useRef(0);
+  const loadRequests = useCallback(async () => {
+    const read = ++requestRead.current;
+    setRequestState('loading');
+    try {
+      const response = await fetch('/api/learner/ellie', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Request history unavailable');
+      const data = await response.json();
+      if (!Array.isArray(data.requests)) throw new Error('Invalid request history');
+      if (read === requestRead.current) {
+        setRequests(data.requests);
+        setRequestState('ready');
+      }
+    } catch {
+      if (read === requestRead.current) setRequestState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRequests();
+    return () => { requestRead.current += 1; };
+  }, [loadRequests]);
 
   async function send() {
     const text = input.trim();
@@ -48,6 +75,7 @@ export function StudentEllieChat() {
         ]);
         return;
       }
+      if (data.pendingActionId) void loadRequests();
       setMessages((m) => [
         ...m,
         {
@@ -56,6 +84,12 @@ export function StudentEllieChat() {
           pendingActionId: data.pendingActionId ?? null,
         },
       ]);
+    } catch {
+      setInput(current => current || text);
+      setMessages(current => [...current, {
+        role: 'assistant',
+        content: 'The connection was interrupted. Check your existing requests or contact your coordinator before sending again.',
+      }]);
     } finally {
       setSending(false);
     }
@@ -67,8 +101,7 @@ export function StudentEllieChat() {
         <div className="font-bold text-zinc-900">Ellie — Student Support</div>
         <div className="text-xs text-zinc-500">
           Ask Ellie about your own enrollment, progress, certificates, and exams. Requests that
-          need staff approval — like scheduling an exam or issuing a certificate — are sent to the
-          team for approval, never completed automatically.
+          need staff approval appear in your request history below.
         </div>
       </div>
 
@@ -98,6 +131,22 @@ export function StudentEllieChat() {
           </div>
         ))}
       </div>
+
+      <section aria-label="Your Ellie requests" className="border-t border-zinc-100 p-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-zinc-900">Your requests</h3>
+          <button type="button" onClick={loadRequests} disabled={requestState === 'loading'}
+            className="text-sm text-blue-700 underline">Refresh</button>
+        </div>
+        <div aria-live="polite" className="mt-1 text-sm text-zinc-700">
+          {requestState === 'error' && <p>Your request history could not be loaded. Use Refresh to try again.</p>}
+          {requestState === 'loading' && <p>Loading your requests…</p>}
+          {requestState === 'ready' && requests.length === 0 && <p>You have no recorded requests.</p>}
+          {requests.length > 0 && <ul>{requests.map(request => (
+            <li key={request.id}>{request.label} — {request.status}</li>
+          ))}</ul>}
+        </div>
+      </section>
 
       <div className="p-3 border-t border-zinc-100 flex gap-2">
         <input

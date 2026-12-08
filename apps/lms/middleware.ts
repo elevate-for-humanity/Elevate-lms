@@ -1,6 +1,6 @@
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
 import { COURSE_PREVIEW_COOKIE, hasMatchingCoursePreview } from '@/lib/admin/course-preview-cookie';
 import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from '@/lib/admin/host-shop-preview-cookie';
@@ -65,6 +65,28 @@ function isProtectedPath(pathname: string) {
   )
     return true;
   return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
+ * API namespaces whose requests carry the learner session. Middleware
+ * resolves (and, when needed, refreshes) the session for these too, so
+ * an API-only session — the workbook / PWA pattern, where no protected
+ * page navigation happens for long stretches — gets its rotated cookies
+ * persisted before the access token lapses. Route handlers still make
+ * their own authorization decisions; this pass never admits a request
+ * by itself.
+ */
+const AUTHENTICATED_API_PREFIXES = [
+  '/api/workbooks',
+  '/api/enrollments',
+  '/api/learner',
+  '/api/auth',
+] as const;
+
+function isAuthenticatedApiPath(pathname: string) {
+  return AUTHENTICATED_API_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
@@ -181,13 +203,11 @@ export async function middleware(req: NextRequest) {
   const previewHandoffVerified =
     protectedPath && isPortalPreviewPath(pathname) && hasVerifiedPortalPreviewHandoff(req);
 
-  if (protectedPath && !previewHandoffVerified) {
-    // Do not spend the bounded Supabase network timeout proving that a request
-    // with no session cookie is anonymous. This keeps every role-specific PWA
-    // entry point responsive during a Supabase slowdown or cold start.
-    if (!hasSupabaseAuthCookie(req)) return redirectToLogin(req, pathname);
-
-    const supabase = createMiddlewareSupabaseClient(req, (cookiesToSet) => {
+  // One client factory for both session passes below: the setAll wiring
+  // persists rotated cookies onto the request (so downstream handlers
+  // see the fresh session) and onto the response (so the browser does).
+  const buildSessionClient = () =>
+    createMiddlewareSupabaseClient(req, (cookiesToSet) => {
       cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value));
       requestHeaders.set('cookie', req.cookies.toString());
       response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -200,15 +220,23 @@ export async function middleware(req: NextRequest) {
       });
     });
 
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+  if (protectedPath && !previewHandoffVerified) {
+    // Do not spend the bounded Supabase network timeout proving that a request
+    // with no session cookie is anonymous. This keeps every role-specific PWA
+    // entry point responsive during a Supabase slowdown or cold start.
+    if (!hasSupabaseAuthCookie(req)) return redirectToLogin(req, pathname);
+
+    // Shared session resolution: an expired access token with a valid
+    // refresh token is recovered here (the resolver refreshes once and
+    // the wiring above persists the rotated cookies) instead of the old
+    // bare getUser(), which answered the expired token with a bounce to
+    // /login.
+    const session = await getVerifiedUser(buildSessionClient());
 
     // A provider timeout or refresh throttle does not invalidate a learner's
     // session. Keep the protected page closed and let the same URL be retried,
     // rather than sending an already signed-in learner through login again.
-    if (error && (error.status === 429 || isAuthRetryableFetchError(error))) {
+    if (session.status === 'verification_unavailable') {
       const unavailable = new NextResponse(
         'Sign-in verification is temporarily unavailable. Refresh this page shortly to reopen your workbook or course. Your saved work has not changed.',
         { status: 503, headers: {
@@ -223,12 +251,38 @@ export async function middleware(req: NextRequest) {
       return unavailable;
     }
 
-    if (error || !user) {
+    if (session.status !== 'authenticated') {
       const redirect = redirectToLogin(req, pathname);
       // Supabase clears revoked/expired sessions through setAll. Preserve those
       // mutations on the actual response or the browser retries the stale token.
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       return redirect;
+    }
+  }
+
+  if (!protectedPath && isAuthenticatedApiPath(pathname) && hasSupabaseAuthCookie(req)) {
+    // API requests never render a page, so there is no later navigation
+    // to refresh the session on: resolve it here so the rotated cookies
+    // are persisted on this response and the route handler's own
+    // resolver call sees the fresh session. Anonymous and expired
+    // sessions fall through — the route handler answers its own 401 —
+    // but a temporary verification failure keeps the platform's 503
+    // semantics instead of masquerading as a sign-out.
+    const session = await getVerifiedUser(buildSessionClient());
+    if (session.status === 'verification_unavailable') {
+      const unavailable = NextResponse.json(
+        { error: 'Sign-in verification is temporarily unavailable.' },
+        {
+          status: 503,
+          headers: {
+            'Cache-Control': 'private, no-store, max-age=0',
+            'Retry-After': '30',
+            Vary: 'Cookie',
+          },
+        },
+      );
+      for (const cookie of response.cookies.getAll()) unavailable.cookies.set(cookie);
+      return unavailable;
     }
   }
 

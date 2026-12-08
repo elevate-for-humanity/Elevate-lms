@@ -11,6 +11,7 @@ import { syncHolderSecondaryAssignments } from '@/lib/program-holder/syllabus-co
 
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import { OPERATIONAL_ENROLLMENT_STATUSES } from '@/lib/enrollment/enrollment-flow';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
@@ -91,8 +92,14 @@ type CourseRow = {
 export async function getUserEnrollments(userId: string): Promise<EnrollmentQueryResult> {
   const supabase = await createClient();
   if (!supabase) return { enrollments: [], error: 'Database not configured' };
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { enrollments: [], error: 'Unauthorized' };
+  // Shared session resolution: an expired access token with a valid
+  // refresh token must not report an enrolled student as unauthorized
+  // with zero enrollments.
+  const session = await getVerifiedUser(supabase);
+  if (session.status !== 'authenticated' || !session.user) {
+    return { enrollments: [], error: 'Unauthorized' };
+  }
+  const user = session.user;
   const isPreview = user.id !== userId;
   if (isPreview) {
     const adminDb = await requireAdminClient();

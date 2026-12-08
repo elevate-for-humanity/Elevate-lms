@@ -31,6 +31,10 @@ const EXTRAS: Record<string, ProgramDashboardExtras> = {
     brandSubtitle: 'Indiana Culinary Apprenticeship RTI',
     rtiCourseTitle: 'Culinary Apprenticeship RTI',
   },
+  'youth-culinary-apprenticeship': {
+    brandSubtitle: 'Indiana Youth Culinary Apprenticeship RTI',
+    rtiCourseTitle: 'Youth Culinary Apprenticeship RTI',
+  },
   electrical: {
     brandSubtitle: 'Indiana Electrical Apprenticeship RTI',
     rtiCourseTitle: 'Electrical Apprenticeship RTI',

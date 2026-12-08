@@ -278,6 +278,18 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
               The server revalidates every item and price before creating QuickBooks Checkout. Shipping
               details are requested for physical products.
             </p>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+              <p className="font-bold text-slate-800">Payment options</p>
+              <p className="mt-1">
+                Store orders are paid in full at checkout on the secure QuickBooks payment page
+                (card or bank account). Buying a training program or course instead?{' '}
+                <Link href="/programs" className="font-bold text-brand-red-700 underline">
+                  Enrollment checkout
+                </Link>{' '}
+                offers a deposit with a weekly payment plan and Affirm Buy Now, Pay Later on
+                eligible programs.
+              </p>
+            </div>
             <button
               onClick={checkout}
               disabled={checkingOut}

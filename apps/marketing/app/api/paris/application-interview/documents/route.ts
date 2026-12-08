@@ -5,6 +5,8 @@ import { loadAgenticProject, loadLatestAgenticProjectForUser } from '@/lib/agent
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { parseApplicationSessionCookie } from '@/lib/paris/admissions/application-session-cookie';
+import { isWorkforceAgencyFunding } from '@/lib/billing/learner-billing-requirement';
+import { selectInterviewDocumentRequirements } from '@/lib/paris/interview-document-requirements';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -80,7 +82,7 @@ export async function GET(request: NextRequest) {
 
     const db = await requireAdminClient();
     const state = (project.metadata?.applicationInterviewState ?? {}) as {
-      answers?: { program?: string };
+      answers?: { program?: string; fundingSource?: string; funding?: string };
     };
     const programId = await resolveProgramId(state.answers?.program);
 
@@ -124,9 +126,20 @@ export async function GET(request: NextRequest) {
       throw documentError;
     }
 
+    // Intake shows APPLICATION-stage documents only, scoped to the chosen
+    // program/funding path and deduped by document type. Enrollment-stage
+    // requirements are collected later in onboarding; demanding them here was
+    // the Dec 7, 2026 sweep defect (11 of 12 slots "Required" at inquiry).
+    const scopedRequirements = selectInterviewDocumentRequirements(requirements ?? [], {
+      programSlug: state.answers?.program ?? null,
+      fundingDocumentsApply: isWorkforceAgencyFunding(
+        state.answers?.fundingSource ?? state.answers?.funding,
+      ),
+    });
+
     return NextResponse.json({
       ok: true,
-      requirements: requirements ?? [],
+      requirements: scopedRequirements,
       documents: resolvedDocuments ?? [],
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

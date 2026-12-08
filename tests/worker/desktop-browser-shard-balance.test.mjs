@@ -24,10 +24,15 @@ test('rejects truncated, ambiguous, empty and unrecognized Playwright output', (
   }
 });
 
-test('every case appears once when future files arrive and native lanes shift either reassigned file', t => {
-  const original = [[moved[1], 'first.spec.ts'], ['second.spec.ts', moved[0]], ['third.spec.ts'], ['future.spec.ts']];
+test('every case appears once when lane two workload is shared with lanes three and four', t => {
+  const original = [
+    [moved[1], 'first.spec.ts'],
+    ['second.spec.ts', 'another.spec.ts', 'fourth.spec.ts', 'more.spec.ts', moved[0]],
+    ['third.spec.ts'],
+    ['future.spec.ts'],
+  ];
   const verified = [];
-  for (const [index, files] of original.entries()) {
+  for (const index of original.keys()) {
     const path = tempList(t);
     const count = prepareDesktopShard(index + 1, path, args => {
       if (args[0] === '--test-list') {
@@ -35,20 +40,38 @@ test('every case appears once when future files arrive and native lanes shift ei
         verified.push(entries);
         return new Map(entries.map(entry => [entry, '']));
       }
-      if (args[0].startsWith('--shard')) return collection(files);
+      const shard = /^--shard=([1-4])\/4$/.exec(args[0]);
+      if (shard) return collection(original[Number(shard[1]) - 1]);
       return collection(moved);
     });
     assert.equal(count, verified[index].length);
   }
   assert.deepEqual(verified.flat().sort(), original.flat().map(row).sort());
-  assert.deepEqual(verified[1].sort(), ['second.spec.ts', ...moved].map(row).sort());
-  assert.deepEqual(verified[3], [row('future.spec.ts')]);
+  assert.deepEqual(verified[1].sort(), ['another.spec.ts', 'second.spec.ts'].map(row).sort());
+  assert.deepEqual(verified[2].sort(), ['third.spec.ts', 'fourth.spec.ts', moved[0]].map(row).sort());
+  assert.deepEqual(verified[3].sort(), ['future.spec.ts', 'more.spec.ts', moved[1]].map(row).sort());
+});
+
+test('all tests in a serial spec stay on the same lane', t => {
+  const second = collection(['light-a.spec.ts', 'light-b.spec.ts', 'light-c.spec.ts', 'serial.spec.ts']);
+  const followup = row('serial.spec.ts').replace('saves and restores', 'updates the same fixture');
+  second.set(followup, 'serial.spec.ts');
+  const path = tempList(t);
+  prepareDesktopShard(2, path, args => {
+    if (args[0] === '--test-list') {
+      return new Map(readFileSync(args[1], 'utf8').trim().split('\n').map(entry => [entry, '']));
+    }
+    return second;
+  });
+  const manifest = readFileSync(path, 'utf8');
+  assert.ok(manifest.includes(row('serial.spec.ts')));
+  assert.ok(manifest.includes(followup));
 });
 
 test('unverified round-trip, missing targeted files and empty lanes never pass', t => {
   assert.throws(() => prepareDesktopShard(1, tempList(t), args =>
     collection([args[0] === '--test-list' ? 'unexpected.spec.ts' : 'before.spec.ts'])), /round-trip/);
-  assert.throws(() => prepareDesktopShard(2, tempList(t), () => collection([moved[0]])), /both reassigned/);
-  assert.throws(() => prepareDesktopShard(3, tempList(t), () => collection(moved)), /empty/);
+  assert.throws(() => prepareDesktopShard(3, tempList(t), () => collection([moved[0]])), /both reassigned/);
+  assert.throws(() => prepareDesktopShard(2, tempList(t), () => collection(moved)), /empty/);
   assert.throws(() => prepareDesktopShard(5, tempList(t), () => new Map()), /Invalid/);
 });

@@ -1,7 +1,9 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { W9_CERTIFICATION, W9_CERTIFICATION_INSTRUCTIONS } from '@/lib/program-holder/w9-form';
-export function GuidedW9Form() {
+import { UploadedW9Review } from './UploadedW9Review';
+import type { UploadedW9Status } from '@/lib/program-holder/document-review';
+export function GuidedW9Form({ existingStatus }: { existingStatus?: UploadedW9Status } = {}) {
   const [step, setStep] = useState(1),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
@@ -45,10 +47,17 @@ export function GuidedW9Form() {
       setBusy(false);
     }
   }
+  // A holder with a W-9 already on file used to be met with this same
+  // blank form and a "Complete and save my W-9" heading — the form never
+  // read the recorded state, so an approved W-9 looked missing. The
+  // recorded status now leads, and the form is offered as a replacement.
+  const hasUsableW9 = existingStatus === 'approved' || existingStatus === 'pending';
   return (
-    <details className="rounded-2xl border border-blue-200 bg-white p-5">
+    <div className="space-y-4">
+      {hasUsableW9 && <UploadedW9Review status={existingStatus} />}
+      <details className="rounded-2xl border border-blue-200 bg-white p-5">
       <summary className="min-h-12 cursor-pointer text-xl font-black">
-        Complete and save my W-9
+        {hasUsableW9 ? 'Replace my W-9' : 'Complete and save my W-9'}
       </summary>
       <p className="my-3 text-sm">
         No printing or uploading needed. Complete three steps, then sign. Your tax number is saved
@@ -273,6 +282,7 @@ export function GuidedW9Form() {
           {message && <p role="alert">{message}</p>}
         </form>
       )}
-    </details>
+      </details>
+    </div>
   );
 }

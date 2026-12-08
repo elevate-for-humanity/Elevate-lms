@@ -1,3 +1,4 @@
+import { holderHasSignedMou, holderMouCountersigned } from '@/lib/program-holder/mou-signatures';
 import { ensureProgramHolderQuickBooksContractor } from '@/lib/integrations/quickbooks-program-holder-contractor';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireRoles } from '@/lib/admin/guards';
@@ -53,11 +54,12 @@ async function findOrCreateUser(
   accountRole: 'program_holder' | 'site_coordinator',
 ) {
   const normalizedEmail = email.toLowerCase().trim();
-  const { data: existingProfile } = await db
+  const { data: existingProfile, error: profileError } = await db
     .from('profiles')
     .select('id, role, program_holder_id')
     .eq('email', normalizedEmail)
     .maybeSingle();
+  if (profileError) throw profileError;
   if (existingProfile?.id) {
     return {
       userId: String(existingProfile.id),
@@ -66,7 +68,8 @@ async function findOrCreateUser(
     };
   }
 
-  const { data: listed } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  const { data: listed, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (usersError) throw usersError;
   const users = (listed?.users ?? []) as AuthUserSummary[];
   const existingAuthUser = users.find(
     (candidate) => candidate.email?.toLowerCase() === normalizedEmail,
@@ -235,29 +238,34 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     }
 
     const identity = await findOrCreateUser(db, email, contactName, accountRole);
-    const { data: priorMou } = await db
-      .from('license_agreement_acceptances')
-      .select('accepted_at,document_version')
-      .eq('user_id', identity.userId)
-      .eq('agreement_type', 'program_holder_mou')
-      .order('accepted_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    const { data: existingHolder } = await db
-      .from('program_holders')
-      .select('id, user_id, status, approved_at, mou_signed, mou_signed_at, mou_type, features')
-      .or(`user_id.eq.${identity.userId},contact_email.eq.${email}`)
-      .limit(1)
-      .maybeSingle();
-
+    const holderSelect = 'id,user_id,status,approved_at,mou_signed,mou_signed_at,mou_status,mou_holder_signed_at,mou_admin_signed_at,mou_type,features,updated_at';
+    const [users, emails] = await Promise.all([
+      db.from('program_holders').select(holderSelect).eq('user_id', identity.userId).limit(2),
+      db.from('program_holders').select(holderSelect).eq('contact_email', email).limit(2),
+    ]);
+    if (users.error || emails.error) {
+      return NextResponse.json({ error: 'Holder lookup unavailable. Retry before approving.' }, { status: 503 });
+    }
+    const holderByUser = users.data?.[0];
+    const holderByEmail = emails.data?.[0];
+    if ((users.data?.length ?? 0) > 1 || (emails.data?.length ?? 0) > 1 ||
+        (holderByUser && holderByEmail && holderByUser.id !== holderByEmail.id) ||
+        (holderByEmail?.user_id && holderByEmail.user_id !== identity.userId)) {
+      return NextResponse.json({ error: 'Conflicting Program Holder records. Reconcile the account and email before approval.' }, { status: 409 });
+    }
+    const existingHolder = holderByUser ?? holderByEmail;
     const now = new Date().toISOString();
-    const alreadySigned = Boolean(
-      existingHolder?.mou_signed ||
-      (existingHolder?.id && priorMou?.document_version === `3.0-${existingHolder.id}`),
-    );
+    const alreadySigned = Boolean(existingHolder && holderHasSignedMou(existingHolder));
+    if (!alreadySigned && existingHolder && holderMouCountersigned(existingHolder)) {
+      return NextResponse.json({ error: 'This agreement has an administrative countersignature. Reconcile the original holder signature before approving.' }, { status: 409 });
+    }
+    const historicalMou = !alreadySigned && existingHolder &&
+      (existingHolder.mou_signed || existingHolder.mou_signed_at || existingHolder.mou_status === 'signed')
+      ? { signed: existingHolder.mou_signed, signed_at: existingHolder.mou_signed_at, status: existingHolder.mou_status }
+      : null;
     const holderPayload = {
       user_id: identity.userId,
+      updated_at: now,
       organization_name: application.organization_name,
       name: application.organization_name,
       contact_name: contactName,
@@ -267,13 +275,14 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       approved_at: existingHolder?.approved_at || now,
       approved_by: adminUser.id,
       mou_signed: alreadySigned,
-      mou_signed_at: existingHolder?.mou_signed_at || priorMou?.accepted_at || null,
-      mou_status: alreadySigned ? 'signed' : 'pending_signature',
+      mou_signed_at: existingHolder?.mou_signed_at ?? null,
+      mou_status: alreadySigned && holderMouCountersigned(existingHolder) ? 'fully_executed' : alreadySigned ? 'signed' : 'pending_signature',
       mou_type: existingHolder?.mou_type || 'universal',
       features: {
         ...(existingHolder?.features && typeof existingHolder.features === 'object'
           ? existingHolder.features
           : {}),
+        ...(historicalMou && !existingHolder?.features?.historical_mou_record ? { historical_mou_record: historicalMou } : {}),
         approved_role: existingData.approved_role || 'Program Holder',
         regional_assignment: existingData.regional_assignment || null,
         custom_mou: existingData.custom_mou || null,
@@ -289,8 +298,12 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     let holderId: string;
     if (existingHolder?.id) {
       holderId = String(existingHolder.id);
-      const { error } = await db.from('program_holders').update(holderPayload).eq('id', holderId);
+      const update = db.from('program_holders').update(holderPayload).eq('id', holderId);
+      let guarded = existingHolder.user_id ? update.eq('user_id', existingHolder.user_id) : update.is('user_id', null);
+      guarded = existingHolder.updated_at === null ? guarded.is('updated_at', null) : guarded.eq('updated_at', existingHolder.updated_at);
+      const { data: saved, error } = await guarded.select('id').maybeSingle();
       if (error) throw error;
+      if (!saved) return NextResponse.json({ error: 'Holder assignment changed. Review before approving.' }, { status: 409 });
     } else {
       const { data, error } = await db
         .from('program_holders')

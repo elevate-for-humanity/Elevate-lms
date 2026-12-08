@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
 import { isHolderRecordId } from '@/lib/program-holder/testing-report';
+import { INVOICE_ENROLLMENT_STATUSES } from '@/lib/program-holder/invoice-prefill';
 import { materialUploadPolicy } from '@/lib/program-holder/material-upload';
 import {
   CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS,
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
       .eq('id', enrollmentId)
       .eq('program_holder_id', ctx.holderId)
       .is('revoked_at', null)
-      .in('status', ['active', 'enrolled', 'in_progress', 'completed', 'graduated'])
+      .in('status', documentType === 'provider_invoice' ? INVOICE_ENROLLMENT_STATUSES : ['active', 'enrolled', 'in_progress', 'completed', 'graduated'])
       .maybeSingle();
     if (error)
       return NextResponse.json({ error: 'Student verification unavailable.' }, { status: 503 });

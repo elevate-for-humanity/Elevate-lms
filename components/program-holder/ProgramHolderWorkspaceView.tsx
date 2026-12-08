@@ -1,4 +1,4 @@
-import AssignedLearningMaterials from '@/components/lms/AssignedLearningMaterials';
+import { holderHasSignedMou } from '@/lib/program-holder/mou-signatures';
 import { PartnerFormsLibrary } from './PartnerFormsLibrary';
 import { GuidedW9Form } from './GuidedW9Form';
 import onboardingMedia from '@/lib/program-holder/onboarding-media.json';
@@ -14,8 +14,15 @@ import { PortalStartChecklist } from '@/components/portal/PortalStartChecklist';
 import { CommunicationTodos } from '@/components/communications/CommunicationTodos';
 import { ProgramHolderPaymentAddendum } from './ProgramHolderPaymentAddendum';
 import { filterHolderStudents } from '@/lib/program-holder/roster-filter';
-import { isApprovedDocument } from '@/lib/program-holder/document-review';
-import { programHolderDocumentStatus } from '@/lib/program-holder/document-requirements';
+import { isApprovedDocument, uploadedW9Status } from '@/lib/program-holder/document-review';
+import { programHolderDocumentStatus, programHolderRequirementStatus } from '@/lib/program-holder/document-requirements';
+import {
+  applicationStatusLabel,
+  assignmentStatusLabel,
+  buildStatusLabel,
+  documentTypeLabel,
+  reviewStatusLabel,
+} from '@/lib/program-holder/status-labels';
 import { isApprovedProgramHolderStatus } from '@/lib/program-holder/onboarding-status';
 import { requiredProgramHolderDocuments } from '@/lib/program-holder/onboarding-readiness';
 import { isEpaTestingProgram } from '@/lib/program-holder/enrollment-identity';
@@ -39,7 +46,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { formatUsPhone } from '@/lib/phone/config';
-import { getProgramHolderWorkspace, getProgramHolderWorkspaceWithOnlineStudy, programTitle } from '@/lib/program-holder/workspace';
+import { getProgramHolderWorkspace, getProgramHolderWorkspaceForSection, programTitle } from '@/lib/program-holder/workspace';
 import { ProgramHolderDocumentUpload } from './ProgramHolderDocumentUpload';
 import { ProgramHolderTrainingLogForm } from './ProgramHolderTrainingLogForm';
 import { ProgramHolderStudentCloseoutForm } from './ProgramHolderStudentCloseoutForm';
@@ -85,8 +92,11 @@ export async function ProgramHolderWorkspaceView({
   studentStatus?: string;
   reportEnrollmentId?: string;
 }) {
+  // Section-scoped load (Dec 7, 2026, F9): each section fetches only the
+  // query groups it renders instead of the full workspace build.
   const data =
-    workspace || (await (section === 'hours' ? getProgramHolderWorkspaceWithOnlineStudy() : getProgramHolderWorkspace()));
+    workspace ||
+    (await getProgramHolderWorkspaceForSection(section, { onlineStudy: section === 'hours' }));
   const coordinatorRole =
     data.mode === 'holder'
       ? String(
@@ -125,16 +135,14 @@ export async function ProgramHolderWorkspaceView({
     data.holder?.features && typeof data.holder.features === 'object' ? data.holder.features : {};
   const requiresSeparateNda = data.holder?.id === ACHIEVE_HOLDER_ID;
   const achievePacket = requiresSeparateNda ? achieveCnaAgreements(holderFeatures) : null;
-  const currentMouSigned = Boolean(data.holder?.mou_signed) &&
-    (!requiresSeparateNda || hasCurrentAchieveSignature(holderFeatures, 'mou', achievePacket?.digest));
+  const currentMouSigned = Boolean(data.holder && holderHasSignedMou(data.holder));
   const currentNdaSigned = requiresSeparateNda
     ? hasCurrentAchieveSignature(holderFeatures, 'nda', achievePacket?.digest)
     : data.acknowledgements.some((item) =>
         ['nda', 'non_disclosure', 'confidentiality'].includes(item.document_type),
       );
-  const requiredDocumentTypes = requiredProgramHolderDocuments(isHvac, holderFeatures).map(
-    (item) => item.type,
-  );
+  const requiredDocuments = requiredProgramHolderDocuments(isHvac, holderFeatures);
+  const requiredDocumentTypes = requiredDocuments.map((item) => item.type);
   const regionalAssignment =
     holderFeatures.regional_assignment && typeof holderFeatures.regional_assignment === 'object'
       ? (holderFeatures.regional_assignment as Record<string, unknown>)
@@ -404,12 +412,17 @@ export async function ProgramHolderWorkspaceView({
             (row) => !['accepted', 'enrolled'].includes(row.status),
           )}
         />
-        {recruitingEnabled ? (
+        {/* Assigned Applications lists the applicants admin assigned to
+            this holder, on the strength of the assignment rows. It used
+            to render only for recruiting-enabled holders, so routed
+            assignments were invisible here. Recruiting (outreach and
+            call tools) stays gated in its own section. */}
+        {data.applicants.length ? (
           <ApplicantsByProgram rows={data.applicants} programs={data.programs} />
         ) : (
           <p className="rounded-xl border bg-white p-5">
-            Applicant recruiting tools are available only to assigned recruiters. Use Students for
-            your training roster.
+            No applicants are assigned to your programs yet. Assigned applicants will appear
+            here as soon as Elevate routes them to you.
           </p>
         )}
       </>
@@ -477,6 +490,8 @@ export async function ProgramHolderWorkspaceView({
       <Documents
         students={data.enrollments}
         rows={data.documents}
+        requiredDocuments={requiredDocuments}
+        acknowledgements={data.acknowledgements}
         courseAssignments={data.courseAssignments}
         isHvac={isHvac}
         requiresEnchantedHeartsTerms={data.requiresEnchantedHeartsTerms}
@@ -608,7 +623,10 @@ export async function ProgramHolderWorkspaceView({
     <div
       className={`mx-auto max-w-5xl space-y-6 p-4 pb-24 sm:p-6 ${holderFeatures.reading_support === true ? 'text-lg' : ''}`}
     >
-      <AssignedLearningMaterials {...data.learningMaterials} courseRecoveryHref="/program-holder/programs" />
+      {/* Dashboard = to-dos and alerts only (Elizabeth's portal design
+          rule, Dec 7, 2026). Learning materials live in the Programs /
+          My Courses navigation and open on demand — they are not
+          prepended to the dashboard. */}
       <section
         aria-labelledby="holder-todos"
         className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
@@ -772,7 +790,11 @@ function completionStatus(row: any) {
 
 function applicantPipelineStatus(row: any) {
   const status = String(row.application_status || row.status || 'pending').toLowerCase();
-  return status === 'approved' ? 'Voucher pending' : status.replaceAll('_', ' ');
+  // 'approved' keeps its pipeline meaning; every other state goes through
+  // the shared label map instead of printing the raw enum with the
+  // underscores stripped (the sweep found pending_workone and friends
+  // shown verbatim to holders).
+  return status === 'approved' ? 'Voucher pending' : applicationStatusLabel(status);
 }
 
 function isCompletionOverdue(row: any): boolean {
@@ -845,6 +867,9 @@ function EnrollmentTable({
                   label="Certification evidence"
                   value={row.certification_status || 'Upload missing'}
                 />
+                {row.training_evidence_status && (
+                  <Row label="Training evidence" value={row.training_evidence_status} />
+                )}
                 {row.credential_earned_date && (
                   <Row label="Credential earned" value={row.credential_earned_date} />
                 )}
@@ -863,6 +888,12 @@ function EnrollmentTable({
                   value={completionAlert(row) || row.next_required_action || 'Continue training'}
                 />
                 <Row label="Recorded training hours" value={trainingHoursDisplay(row)} />
+                {Number(row.submitted_hours) > 0 && (
+                  <Row
+                    label="Submitted hours awaiting verification"
+                    value={`${row.submitted_hours} hours submitted`}
+                  />
+                )}
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link
@@ -954,7 +985,10 @@ function EnrollmentTable({
                         Completion overdue
                       </p>
                     )}
-                    <p className="text-xs">{row.certification_status || 'Upload missing'}</p>
+                    <p className="text-xs">Certification: {row.certification_status || 'Upload missing'}</p>
+                    {row.training_evidence_status && (
+                      <p className="text-xs">Training evidence: {row.training_evidence_status}</p>
+                    )}
                     {row.credential_earned_date && (
                       <p className="text-xs">Earned: {row.credential_earned_date}</p>
                     )}
@@ -973,7 +1007,14 @@ function EnrollmentTable({
                       Record progress
                     </Link>
                   </td>
-                  <td className="px-3 py-4 font-bold">{trainingHoursDisplay(row)}</td>
+                  <td className="px-3 py-4 font-bold">
+                    <p>{trainingHoursDisplay(row)}</p>
+                    {Number(row.submitted_hours) > 0 && (
+                      <p className="text-xs font-bold text-slate-600">
+                        {row.submitted_hours} submitted, awaiting verification
+                      </p>
+                    )}
+                  </td>
                   <td className="px-3 py-4 text-xs">
                     <span className="block">Start: {row.training_start_date || 'Missing'}</span>
                     <span className="block">
@@ -1290,6 +1331,9 @@ function Applicants({
 }
 function Programs({ data }: { data: any }) {
   const label = data.programs[0]?.title || data.programs[0]?.name || 'Program Delivery';
+  const syllabi = data.documents.filter((row: any) =>
+    ['training_plan', 'hvac_training_plan', 'syllabus'].includes(row.document_type),
+  );
   return (
     <div className="space-y-6">
       <Hero
@@ -1297,6 +1341,16 @@ function Programs({ data }: { data: any }) {
         title={label}
         description="Review approved program ownership, delivery readiness, credentials, and course assignments."
       />
+      {syllabi.length > 0 && (
+        <p>
+          <Link
+            href="#syllabus-course-builder"
+            className="inline-flex min-h-11 items-center font-bold text-blue-800 underline"
+          >
+            Build a course from your saved syllabus →
+          </Link>
+        </p>
+      )}
       <CourseSyllabus
         syllabus={
           data.programs.some(
@@ -1385,7 +1439,8 @@ function ProgramCards({
   if (!programs.length) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-        No approved programs are connected yet.
+        No programs are assigned to your organization yet. Assigned programs will appear here
+        with their current state.
       </div>
     );
   }
@@ -1412,7 +1467,11 @@ function ProgramCards({
               <BookOpen className="h-7 w-7 text-blue-700" />
               <h3 className="mt-3 text-2xl font-black">{program.title || program.name}</h3>
               <p className="mt-2 text-sm text-slate-600">
-                {program.slug} · {program.is_active ? 'Active' : program.status || 'Inactive'}
+                {program.assignment_status
+                  ? `Assignment: ${assignmentStatusLabel(program.assignment_status)}`
+                  : program.is_active
+                    ? 'Active'
+                    : assignmentStatusLabel(program.status || 'Inactive')}
               </p>
               {!compact && (
                 <>
@@ -1463,7 +1522,7 @@ function ProgramCards({
                   <p className="mt-3 text-xs font-bold text-slate-600">
                     Indiana WIOA status:{' '}
                     {program.etpl_listed || program.wioa_approved
-                      ? 'Internal record has a funding flag; confirm this exact program and location on Indiana INTraining before offering a funded seat.'
+                      ? 'Listed for WIOA funding — confirm this exact program and location on Indiana INTraining before offering a funded seat.'
                       : 'Indiana ETPL approval has not been verified in this workspace. Treat as self-pay until WorkOne confirms eligibility in writing.'}
                   </p>
                   <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-950">
@@ -1486,16 +1545,16 @@ function ProgramCards({
                             {course.source === 'canonical_program'
                               ? 'Canonical program course'
                               : 'Holder delivery assignment'}{' '}
-                            · {course.status || 'Status requires review'}
+                            · {reviewStatusLabel(course.status)}
                           </span>
                           <p>
-                            Build: {course.build?.status || 'Build record unavailable'}
+                            Build: {buildStatusLabel(course.build?.status)}
                             {typeof course.build?.percent === 'number'
                               ? ` — ${course.build.percent}%`
                               : ''}
                           </p>
                           <p>
-                            Review: {course.build?.review || 'Not recorded'} · Publication:{' '}
+                            Review: {reviewStatusLabel(course.build?.review)} · Publication:{' '}
                             {course.build?.published ? 'Published' : 'Not published'}
                           </p>
                           {course.source === 'canonical_program' && !course.published && (
@@ -1702,7 +1761,8 @@ function SyllabusUploadStatus({
   if (!syllabi.length) return null;
   return (
     <section
-      className="rounded-2xl border border-blue-200 bg-white p-5 sm:p-6"
+      id="syllabus-course-builder"
+      className="scroll-mt-24 rounded-2xl border border-blue-200 bg-white p-5 sm:p-6"
       aria-label="Uploaded syllabus status"
     >
       <h2 className="text-xl font-black">Your syllabus and course status</h2>
@@ -1733,7 +1793,7 @@ function SyllabusUploadStatus({
                 <div key={course.id} className="mt-2 rounded-lg bg-slate-50 p-3">
                   <p className="font-bold">{course.title || 'Assigned course'}</p>
                   <p>
-                    Build: {course.build?.status || 'Build record unavailable'}
+                    Build: {buildStatusLabel(course.build?.status)}
                     {typeof course.build?.percent === 'number' ? ` — ${course.build.percent}%` : ''}
                   </p>
                   {typeof course.build?.percent === 'number' && (
@@ -1744,7 +1804,7 @@ function SyllabusUploadStatus({
                       value={course.build.percent}
                     />
                   )}
-                  <p>Review: {course.build?.review || 'Not recorded'}</p>
+                  <p>Review: {reviewStatusLabel(course.build?.review)}</p>
                   <p>
                     Publication: {course.build?.published ? 'Published' : 'Not published'}. Student
                     access is verified separately.
@@ -1777,6 +1837,8 @@ function SyllabusUploadStatus({
 function Documents({
   students,
   rows,
+  requiredDocuments,
+  acknowledgements,
   courseAssignments,
   isHvac,
   requiresEnchantedHeartsTerms,
@@ -1785,6 +1847,8 @@ function Documents({
 }: {
   students: any[];
   rows: any[];
+  requiredDocuments: { type: string; label: string }[];
+  acknowledgements: any[];
   courseAssignments: any[];
   isHvac: boolean;
   requiresEnchantedHeartsTerms: boolean;
@@ -1795,6 +1859,36 @@ function Documents({
     .filter((row) => programHolderDocumentStatus(row) !== 'rejected')
     .map((row) => row.document_type)
     .filter(Boolean))] as string[];
+  // Syllabus uploads are presented with their course-build status in the
+  // dedicated section directly above; listing them again in the register
+  // rendered the same document twice on this page.
+  const SYLLABUS_TYPES = ['training_plan', 'hvac_training_plan', 'syllabus'];
+  // The register mirrors admin's record: one row per REQUIRED document —
+  // including the ones still missing, which used to get no row at all, so
+  // a holder could not see what was outstanding — plus any extra files on
+  // record. Each additional invoice or evidence file keeps its own download link.
+  const requirementEntries = requiredDocuments.flatMap((requirement) => {
+    const uploads = rows.filter((row) => row.document_type === requirement.type);
+    if (uploads.length && SYLLABUS_TYPES.includes(requirement.type)) return [];
+    const status = programHolderRequirementStatus(uploads, requirement.type);
+    const row = uploads.find((document) => programHolderDocumentStatus(document) === status) ?? null;
+    return [{ type: requirement.type, label: requirement.label, status, row }];
+  });
+  const shown = new Set(requirementEntries.map((entry) => entry.row?.id).filter(Boolean));
+  const extraEntries = rows
+    .filter((row) => row.document_type && !SYLLABUS_TYPES.includes(row.document_type) && !shown.has(row.id))
+    .map((row) => ({
+      type: row.document_type, label: documentTypeLabel(row.document_type), status: programHolderDocumentStatus(row), row,
+    }));
+  const registerEntries = [...requirementEntries, ...extraEntries];
+  const registerStatusLabel = (status: string) =>
+    status === 'approved'
+      ? 'Approved'
+      : status === 'pending'
+        ? 'Pending review'
+        : status === 'rejected'
+          ? 'Changes requested'
+          : 'Missing — not on file';
   return (
     <div className="space-y-6">
       <Hero
@@ -1803,39 +1897,47 @@ function Documents({
         description="Upload and track protected Program Holder onboarding records for program delivery and payment readiness."
       />
       <PartnerFormsLibrary />
-      <GuidedW9Form />
+      <GuidedW9Form existingStatus={uploadedW9Status(rows)} />
       <ProgramHolderDocumentUpload isHvac={isHvac} insuranceRequired={insuranceRequired} onFile={onFile} />
       <SyllabusUploadStatus documents={rows} courseAssignments={courseAssignments} />
       <ProgramHolderDocumentUpload materialsOnly students={students} />
-      <ProgramHolderAcknowledgements requiresEnchantedHeartsTerms={requiresEnchantedHeartsTerms} requiresSeparateNda={requiresSeparateNda} />
+      <ProgramHolderAcknowledgements
+        requiresEnchantedHeartsTerms={requiresEnchantedHeartsTerms}
+        requiresSeparateNda={requiresSeparateNda}
+        recordedTypes={(acknowledgements ?? []).map((item) => item.document_type)}
+      />
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-black">Document register</h2>
         <div className="mt-4 space-y-3">
-          {rows.length ? (
-            rows.map((row) => (
+          {registerEntries.length ? (
+            registerEntries.map((entry) => (
               <div
-                key={row.id}
+                key={entry.row?.id ?? entry.type}
                 className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border p-4"
               >
                 <FileText className="h-5 w-5 text-blue-700" />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-bold">
-                    {row.document_type || row.file_name || 'Program document'}
+                  <p className="break-words font-bold">{entry.label}</p>
+                  <p className="text-xs capitalize text-slate-500">
+                    {registerStatusLabel(entry.status)}
                   </p>
-                  <p className="text-xs capitalize text-slate-500">{programHolderDocumentStatus(row)}</p>
-                  {row.file_name && row.document_type && (
-                    <p className="break-all text-xs text-slate-600">{row.file_name}</p>
+                  {entry.row?.file_name && (
+                    <p className="break-all text-xs text-slate-600">{entry.row.file_name}</p>
                   )}
                 </div>
-                {typeof row.file_url === 'string' && row.file_url.length > 0 ? (
+                {entry.row && typeof entry.row.file_url === 'string' && entry.row.file_url.length > 0 ? (
                   <a
-                    href={`/api/program-holder/documents/${row.id}/download`}
+                    href={`/api/program-holder/documents/${entry.row.id}/download`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800"
                   >
                     View uploaded file
                   </a>
+                ) : entry.status === 'missing' ? (
+                  <span className="text-xs font-semibold text-amber-800">
+                    Upload it with the form above
+                  </span>
                 ) : (
                   <span className="text-xs font-semibold text-amber-800">
                     File preview unavailable — contact Office Mail
@@ -1845,8 +1947,9 @@ function Documents({
             ))
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm font-bold text-amber-900">
-              No Program Holder documents are on file. Use the protected upload above to submit
-              onboarding records for review.
+              {rows.length
+                ? 'Your syllabus is listed in the syllabus and course status section above; no other Program Holder documents are on file.'
+                : 'No Program Holder documents are on file. Use the protected upload above to submit onboarding records for review.'}
             </div>
           )}
         </div>
@@ -1883,7 +1986,7 @@ function Reports({
         <h2 className="text-xl font-black">Submitted reports</h2>
         <p className="mt-2 text-sm text-slate-600">
           {rows.length
-            ? `${rows.length} reports are on file.`
+            ? `${rows.length} report${rows.length === 1 ? ' is' : 's are'} on file.`
             : 'No submitted Program Holder reports are on file.'}
         </p>
       </section>
@@ -2081,8 +2184,8 @@ function SchoolApplicantRoster({ rows, pending = false }: { rows: any[]; pending
                 </a>
               ) : null}
             </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold capitalize">
-              {row.status}
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold">
+              {applicationStatusLabel(row.status)}
             </span>
           </li>
         ))}

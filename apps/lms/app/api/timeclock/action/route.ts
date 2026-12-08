@@ -9,7 +9,6 @@ import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { checkBarberSuspension } from '@/lib/barber/suspension';
 import { sendEmail } from '@/lib/email/service';
 import { emitEvent } from '@/lib/events/emit';
-import { evaluateIdentityClockEligibility } from '@/lib/identity/clock-eligibility';
 import { APPRENTICE_TIMECLOCK_URL } from '@/lib/portal/apprenticeship-portal-paths';
 import { getTimeclockWeekEnding, getTimeclockWorkDate } from '@/lib/timeclock/work-date';
 import { APPRENTICE_TIME_POLICY } from '@/lib/timeclock/policy';
@@ -307,40 +306,10 @@ async function _POST(request: NextRequest) {
       || [studentProfile?.first_name, studentProfile?.last_name].filter(Boolean).join(' ')
       || studentProfile?.email || user.email || `Apprentice ${apprentice.id}`;
 
-    // Enforce identity at the mutation boundary. Existing open shifts may still
-    // be closed safely; the gate applies when starting a new shift.
-    if (action === 'clock_in') {
-      const { data: identityDocuments } = await db
-        .from('documents')
-        .select('document_type,status,verification_status,verified,metadata')
-        .eq('user_id', user.id)
-        .eq('document_type', 'photo_id');
-      const { data: providerIdentity } = await db
-        .from('id_verifications')
-        .select('id')
-        .eq('user_id', user.id)
-        .in('status', ['approved', 'verified'])
-        .limit(1)
-        .maybeSingle();
-      const identity = evaluateIdentityClockEligibility(
-        apprentice.created_at,
-        identityDocuments || [],
-        Boolean(providerIdentity),
-      );
-      if (!identity.eligible) {
-        await writeComplianceAlert(db, 'identity_verification_required', {
-          apprentice_id: apprentice.id,
-          action,
-          verification_basis: identity.basis,
-          timestamp: new Date().toISOString(),
-        });
-        await notifyAdminsOfClockAttempt(db, { userId: user.id, apprenticeId: apprentice.id, siteId: site_id, successful: false, reason: 'Secure ID and selfie verification is incomplete.', code: 'IDENTITY_VERIFICATION_REQUIRED', attemptedAt: new Date().toISOString() });
-        return NextResponse.json(
-          { error: 'Complete secure ID and selfie verification before clock-in.', code: 'IDENTITY_VERIFICATION_REQUIRED' },
-          { status: 403 },
-        );
-      }
-    }
+    // Identity verification is NOT enforced at the mutation boundary
+    // (owner policy, Dec 7, 2026): identity documents never block clock-in.
+    // Identity state is reported for follow-up only, via the timeclock
+    // context route and the apprentice home — it is not evaluated here.
 
     let resolvedProgramId = apprentice.program_id;
     if (action === 'clock_in') {

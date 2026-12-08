@@ -7,6 +7,7 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { resolveApprenticeProgramSlug } from '@/lib/portal/resolve-apprentice-program';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { recordedHours, isOjlEntry } from '@/lib/apprenticeship/recorded-hours';
+import { creditedHoursTotal, hourEntryLabel } from '@/lib/apprenticeship/hours-summary';
 import { formatHoursDate } from '@/lib/apprenticeship/admin-hours-model';
 import { getApprenticeshipRequiredHours } from '@/lib/compliance/apprenticeship';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -80,7 +81,11 @@ export default async function ApprenticeHoursPage({
   const transferHours = transferHoursVerified
     ? Math.max(0, Number(activeEnrollment?.transfer_hours) || 0)
     : 0;
-  const creditedHours = approvedHours + transferHours;
+  const creditedHours = creditedHoursTotal({
+    approvedOjlHours: approvedHours,
+    transferHours,
+    transferHoursVerified,
+  });
   const progressPercent = requiredHours
     ? Math.min(Math.round((creditedHours / requiredHours) * 100), 100)
     : 0;
@@ -219,7 +224,7 @@ export default async function ApprenticeHoursPage({
                   <div>
                     <p className="font-medium text-slate-900">{formatHoursDate(log.work_date)}</p>
                     <p className="text-sm text-slate-700">
-                      {log.notes || log.source_type?.toUpperCase() || 'Apprenticeship work'}
+                      {hourEntryLabel(log)}
                     </p>
                   </div>
                   <div className="flex items-center gap-4">

@@ -253,7 +253,7 @@ export const NAIL_TECH: ProgramSchema = {
     { label: 'Programs', href: '/programs' },
     { label: 'Nail Technician Apprenticeship' },
   ],
-  metaTitle: 'Nail Technician Apprenticeship | Indiana Licensed | Indianapolis',
+  metaTitle: 'Nail Technician Apprenticeship | Elevate for Humanity',
   metaDescription:
     'Registered competency-based Manicurist apprenticeship with 19 verified competencies, 210 related-instruction hours, supervised host-site practice, and Indiana licensing preparation.',
 

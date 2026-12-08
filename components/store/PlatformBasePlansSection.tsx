@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { storeSignInHref } from '@/lib/store/sign-in-return.mjs';
 import Link from 'next/link';
 import { Check, Loader2, Building2, CreditCard } from 'lucide-react';
-import { BASE_PLANS, type BasePlanId, type BillingInterval } from '@/lib/store/platform-pricing';
+import { BASE_PLANS, getAddOn, type BasePlanId, type BillingInterval } from '@/lib/store/platform-pricing';
 
 interface Props {
   selectedAddonSlugs?: string[];
@@ -23,11 +23,13 @@ export function PlatformBasePlansSection({
   const [interval, setBillingInterval] = useState<BillingInterval>(initialInterval);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signInUrl, setSignInUrl] = useState<string | null>(null);
 
   const plans = Object.values(BASE_PLANS);
 
   const subscribe = async (planId: BasePlanId) => {
     setError(null);
+    setSignInUrl(null);
     setLoadingPlan(planId);
     try {
       const res = await fetch('/api/store/platform-checkout', {
@@ -39,8 +41,14 @@ export function PlatformBasePlansSection({
 
       if (!res.ok) {
         if (res.status === 401) {
-          window.location.href = storeSignInHref(
-            `/store/plans?plan=${encodeURIComponent(planId)}&interval=${interval}&addons=${encodeURIComponent(selectedAddonSlugs.join(','))}`,
+          // Dec 7, 2026: explain in place instead of silently bouncing the
+          // shopper to another host's login — the sign-in link carries the
+          // same return parameters the bounce used.
+          setError('Sign in is required to subscribe. Use the sign-in link below to continue — your plan and add-on selections are preserved.');
+          setSignInUrl(
+            storeSignInHref(
+              `/store/plans?plan=${encodeURIComponent(planId)}&interval=${interval}&addons=${encodeURIComponent(selectedAddonSlugs.join(','))}`,
+            ),
           );
           return;
         }
@@ -95,6 +103,14 @@ export function PlatformBasePlansSection({
         {error && (
           <p className="mx-auto mb-6 max-w-lg rounded-lg border border-brand-red-200 bg-brand-red-50 px-4 py-2 text-center text-sm text-brand-red-600">
             {error}
+            {signInUrl && (
+              <>
+                {' '}
+                <a href={signInUrl} className="font-bold underline">
+                  Sign in to subscribe
+                </a>
+              </>
+            )}
           </p>
         )}
 
@@ -162,12 +178,6 @@ export function PlatformBasePlansSection({
                 >
                   14-day free trial — no card required
                 </Link>
-                <Link
-                  href={`/store/proof#offer-plan-${plan.id}`}
-                  className={`mt-3 text-center text-sm font-black underline underline-offset-4 ${popular ? 'text-white' : 'text-emerald-800'}`}
-                >
-                  Verify included capabilities
-                </Link>
               </div>
             );
           })}
@@ -199,7 +209,8 @@ export function PlatformBasePlansSection({
 
         {selectedAddonSlugs.length > 0 && (
           <p className="mt-6 text-center text-xs text-slate-500">
-            Secure checkout includes selected add-ons: {selectedAddonSlugs.join(', ')}
+            Secure checkout includes selected add-ons:{' '}
+            {selectedAddonSlugs.map((slug) => getAddOn(slug)?.name ?? slug).join(', ')}
           </p>
         )}
       </div>

@@ -8,9 +8,31 @@ import {
   TRANSFER_HOURS_EVIDENCE_ACCEPT,
   uploadTransferHoursEvidence,
 } from '@/lib/applications/upload-transfer-hours-evidence';
+import {
+  IDENTITY_DOCUMENT_ACCEPT,
+  uploadIdentityDocument,
+} from '@/lib/applications/upload-identity-document';
 import ApprenticeshipFundingNotice from '@/components/apply/ApprenticeshipFundingNotice';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
+import { resolveProgram } from '@/lib/program-registry';
 import { safeStudentApplicationNextStep, isExternalStudentApplicationNextStep } from '@/lib/enrollment/paid-admission-response';
+import {
+  fundingOptionsForProgram,
+  fundingSourceLabel,
+  workforceFundingOfferedFor,
+} from '@/lib/programs/funding-options';
+
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
+
+const FUNDING_SOURCE_OPTIONS = [
+  { value: 'agency_funding', label: 'Healthcare partner sponsorship review' },
+  { value: 'self_pay', label: 'Self-pay / Payment plan' },
+  { value: 'wioa', label: 'WIOA / WorkOne funding' },
+  { value: 'wrg', label: 'Workforce Ready Grant' },
+  { value: 'jri', label: 'Job Ready Indy / Reentry funding' },
+  { value: 'employer_sponsored', label: 'Employer sponsored' },
+  { value: 'not_sure', label: 'Not sure yet' },
+] as const;
 
 const WORKONE_INTAKE_URL = WORKONE_INDY_BOOKING_URL;
 
@@ -21,6 +43,8 @@ interface StudentApplicationFormProps {
   applicationIntent?: 'inquiry' | 'enrollment';
   paymentSessionId?: string;
   initialFundingSource?: string;
+  /** Canonical program list from the server (published DB programs). */
+  programOptions?: { value: string; label: string }[];
 }
 
 type SubmissionResult = {
@@ -69,6 +93,12 @@ type StudentForm = {
   supportNeeds: string;
   goals: string;
   howDidYouHear: string;
+  // Identity packet (owner rule, Dec 7 2026): collected on the application so
+  // no later step re-asks. The SSN is never written to the saved draft.
+  ssn: string;
+  idType: string;
+  idState: string;
+  idExpiration: string;
 };
 
 type DraftData = {
@@ -77,23 +107,28 @@ type DraftData = {
   apprenticeshipFundingConfirmed?: boolean;
 };
 
-const PROGRAMS = [
+// Fallback only — the form page passes the canonical published-program list
+// (lib/programs/application-program-options) as programOptions. This static
+// list exists so the form still renders if that load fails; labels match the
+// catalog's canonical titles.
+const FALLBACK_PROGRAMS = [
   { value: 'cna', label: 'Certified Nursing Assistant (CNA)' },
   { value: 'medical-assistant', label: 'Medical Assistant' },
   { value: 'hvac-technician', label: 'HVAC Technician' },
   { value: 'cdl-training', label: 'CDL Training (Class A/B)' },
   { value: 'barber-apprenticeship', label: 'Barber Apprenticeship' },
-  { value: 'cosmetology-apprenticeship', label: 'Cosmetology Apprenticeship' },
+  { value: 'cosmetology-apprenticeship', label: 'Hair Stylist Apprenticeship' },
   { value: 'esthetician-apprenticeship', label: 'Esthetician Apprenticeship' },
   { value: 'nail-technician-apprenticeship', label: 'Nail Technician Apprenticeship' },
   { value: 'phlebotomy', label: 'Phlebotomy Technician' },
   { value: 'qma', label: 'Qualified Medication Aide (QMA)' },
   { value: 'it-help-desk', label: 'IT Help Desk' },
   { value: 'welding', label: 'Welding' },
+  { value: 'bookkeeping', label: 'Financial Literacy/Bookkeeping' },
   { value: 'other', label: 'Other / Not sure yet' },
 ];
 
-const STEP_LABELS = ['Contact', 'Program', 'Funding', 'Background', 'Review'];
+const STEP_LABELS = ['Contact', 'Program', 'Funding', 'Background', 'Identity', 'Review'];
 
 function createSubmissionKey(): string {
   try {
@@ -145,7 +180,7 @@ function createEmptyForm(initialProgram: string, initialFundingSource = ''): Stu
     hasHostShop: '',
     hostShopName: '',
     transferHours: '',
-    fundingSource: initialFundingSource,
+    fundingSource: fundingOptionsForProgram(initialProgram, FUNDING_SOURCE_OPTIONS).find((option) => option.value === initialFundingSource)?.value || '',
     fundingEligibilityStatus: '',
     hasWorkOneReferral: '',
     workoneCenter: '',
@@ -164,6 +199,10 @@ function createEmptyForm(initialProgram: string, initialFundingSource = ''): Stu
     supportNeeds: '',
     goals: '',
     howDidYouHear: '',
+    ssn: '',
+    idType: 'drivers_license',
+    idState: '',
+    idExpiration: '',
   };
 }
 
@@ -174,7 +213,21 @@ export default function StudentApplicationForm({
   lockedProgram = false,
   initialHostShopName = '',
   initialFundingSource = '',
+  programOptions,
 }: StudentApplicationFormProps) {
+  const basePrograms = programOptions?.length
+    ? [...programOptions, { value: 'other', label: 'Other / Not sure yet' }]
+    : FALLBACK_PROGRAMS;
+  // A locked program (e.g. a host-shop link) must always render even if it is
+  // not in the published application list.
+  const PROGRAMS =
+    lockedProgram && initialProgram && !basePrograms.some((p) => p.value === initialProgram)
+      ? [
+          ...basePrograms.filter((p) => p.value !== 'other'),
+          { value: initialProgram, label: resolveProgram(initialProgram)?.name ?? initialProgram },
+          ...basePrograms.filter((p) => p.value === 'other'),
+        ]
+      : basePrograms;
   const router = useRouter();
   const [form, setForm] = useState<StudentForm>(() => ({
     ...createEmptyForm(initialProgram, initialFundingSource),
@@ -189,6 +242,9 @@ export default function StudentApplicationForm({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const [transferHoursDocument, setTransferHoursDocument] = useState<File | null>(null);
+  const [identityFront, setIdentityFront] = useState<File | null>(null);
+  const [identityBack, setIdentityBack] = useState<File | null>(null);
+  const [identitySelfie, setIdentitySelfie] = useState<File | null>(null);
 
   const { hasDraft, savedData, savedStep, savedAt, saveDraft, clearDraft } =
     useApplicationDraft<DraftData>('student-apply');
@@ -208,6 +264,7 @@ export default function StudentApplicationForm({
   // Admissions review; only self-pay enrollment requires verified payment.
   const stateFunded =
     requiresWorkOne ||
+    form.fundingSource === 'agency_funding' ||
     form.fundingSource === 'jri' ||
     form.fundingSource === 'employer_sponsored' ||
     form.fundingSource === 'employer';
@@ -224,9 +281,33 @@ export default function StudentApplicationForm({
     setResult(null);
     if (name === 'program' && value.includes('apprenticeship')) {
       // Keep the applicant's declared funding path when they switch to an
-      // apprenticeship program — never force it back to self-pay.
-      setForm((prev) => ({ ...prev, program: value }));
+      // apprenticeship program — never force it back to self-pay. Exception
+      // (owner rule, Dec 4 2026): a workforce-funding selection may not carry
+      // into a program it is not offered for (beauty programs are self-pay
+      // only), so clear a selection the new program does not offer.
+      setForm((prev) => ({
+        ...prev,
+        program: value,
+        fundingSource: fundingOptionsForProgram(value, FUNDING_SOURCE_OPTIONS).some(
+          (option) => option.value === prev.fundingSource,
+        )
+          ? prev.fundingSource
+          : '',
+      }));
       setApprenticeshipFundingConfirmed(false);
+      return;
+    }
+    if (name === 'program') {
+      setForm((prev) => ({
+        ...prev,
+        program: value,
+        fundingSource: fundingOptionsForProgram(value, FUNDING_SOURCE_OPTIONS).some(
+          (option) => option.value === prev.fundingSource,
+        )
+          ? prev.fundingSource
+          : '',
+      }));
+      if (!value.includes('apprenticeship')) setTransferHoursDocument(null);
       return;
     }
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -244,7 +325,8 @@ export default function StudentApplicationForm({
 
   function persist(nextStep = step) {
     draftPromptHandled.current = true;
-    saveDraft({ form, workOneAcknowledged, apprenticeshipFundingConfirmed }, nextStep);
+    // The SSN is never persisted to the on-device draft.
+    saveDraft({ form: { ...form, ssn: '' }, workOneAcknowledged, apprenticeshipFundingConfirmed }, nextStep);
   }
 
   function resumeDraft() {
@@ -256,11 +338,11 @@ export default function StudentApplicationForm({
       router.push(EMT_INQUIRY_HREF);
       return;
     }
-    setForm(resumed);
+    setForm({ ...resumed, ssn: '' });
     setWorkOneAcknowledged(savedData.workOneAcknowledged);
     setApprenticeshipFundingConfirmed(Boolean(savedData.apprenticeshipFundingConfirmed));
     setTransferHoursDocument(null);
-    setStep(Math.min(Math.max(savedStep || 1, 1), 5));
+    setStep(Math.min(Math.max(savedStep || 1, 1), 6));
     setShowResume(false);
   }
 
@@ -269,8 +351,23 @@ export default function StudentApplicationForm({
       if (!form.firstName || !form.lastName || !form.dateOfBirth || !form.email || !form.phone) {
         return 'Complete your name, date of birth, email, and phone number.';
       }
+      // Format checks — presence-only validation previously let "notanemail",
+      // "abc" as a phone, "12" as a ZIP, and a 2030 birth date advance.
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+        return 'Enter a valid email address (for example, name@example.com).';
+      }
+      if (form.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) {
+        return 'Enter a valid 10-digit phone number.';
+      }
+      const dob = new Date(`${form.dateOfBirth}T12:00:00`);
+      if (Number.isNaN(dob.getTime()) || dob.getTime() > Date.now()) {
+        return 'Enter a valid date of birth — it cannot be in the future.';
+      }
       if (!form.address || !form.city || !form.state || !form.zipCode) {
         return 'Complete your current address, city, state, and ZIP code.';
+      }
+      if (!/^\d{5}(-\d{4})?$/.test(form.zipCode.trim())) {
+        return 'Enter a valid 5-digit ZIP code.';
       }
     }
     if (current === 2) {
@@ -284,8 +381,27 @@ export default function StudentApplicationForm({
     }
     if (current === 3) {
       if (!form.fundingSource) return 'Select a funding/payment option or choose Not sure yet.';
+      if (!fundingOptionsForProgram(form.program, FUNDING_SOURCE_OPTIONS).some((option) => option.value === form.fundingSource)) {
+        return 'Choose an available funding option for this program.';
+      }
       if (requiresWorkOne && !workOneAcknowledged) {
         return 'For WIOA or Workforce Ready Grant, confirm that you scheduled or started the WorkOne intake process.';
+      }
+    }
+    if (current === 5) {
+      // Identity packet: collected once, here, so verify-identity never has
+      // to re-ask. Mirrors the verification rules (passport needs no back).
+      const ssnDigits = form.ssn.replace(/\D/g, '');
+      if (ssnDigits.length !== 9) {
+        return 'Enter your complete 9-digit Social Security number.';
+      }
+      if (!form.idType) return 'Select the type of government-issued ID you are providing.';
+      if (form.idType !== 'passport' && !form.idState.trim()) {
+        return 'Enter the state that issued your ID.';
+      }
+      if (!form.idExpiration) return 'Enter your ID expiration date.';
+      if (!identityFront || !identitySelfie || (form.idType !== 'passport' && !identityBack)) {
+        return 'Upload the front of your ID, the back unless you are using a passport, and a current selfie.';
       }
     }
     return null;
@@ -297,7 +413,7 @@ export default function StudentApplicationForm({
       setResult({ success: false, error });
       return;
     }
-    const next = Math.min(step + 1, 5);
+    const next = Math.min(step + 1, 6);
     persist(next);
     setStep(next);
     setResult(null);
@@ -327,7 +443,7 @@ export default function StudentApplicationForm({
       return;
     }
 
-    const priorErrors = [1, 2, 3].map(validateStep).find(Boolean);
+    const priorErrors = [1, 2, 3, 5].map(validateStep).find(Boolean);
     if (priorErrors) {
       setResult({ success: false, error: priorErrors });
       return;
@@ -395,6 +511,14 @@ export default function StudentApplicationForm({
       source: applicationIntent === 'enrollment' ? 'student-application' : 'intake-form',
       applicationCertification: true,
       applicationIntent: stateFunded ? 'enrollment' : applicationIntent,
+      // Identity packet: the SSN travels only in this submission and is
+      // hashed into the secure identity record server-side; the document ids
+      // reference the staged uploads below.
+      ssn: form.ssn.replace(/\D/g, ''),
+      idType: form.idType,
+      idState: form.idType === 'passport' ? undefined : form.idState.trim().toUpperCase(),
+      idExpiration: form.idExpiration,
+      identityDocumentIds: [] as string[],
       billingInvoiceId: stateFunded ? undefined : paymentSessionId || undefined,
       apprenticeshipFundingApprovalAcknowledged: apprenticeshipFundingSelected
         ? apprenticeshipFundingConfirmed
@@ -416,6 +540,28 @@ export default function StudentApplicationForm({
           program: form.program,
           hoursClaimed: transferHoursClaimed,
         });
+      }
+
+      // Stage the identity uploads (unverified) and carry their document ids
+      // with the submission so the server links them to the new account.
+      const identityUploads: Array<{ part: 'front' | 'back' | 'selfie'; file: File | null }> = [
+        { part: 'front', file: identityFront },
+        { part: 'back', file: identityBack },
+        { part: 'selfie', file: identitySelfie },
+      ];
+      for (const upload of identityUploads) {
+        if (!upload.file) continue;
+        if (upload.part === 'back' && form.idType === 'passport') continue;
+        const uploaded = await uploadIdentityDocument({
+          file: upload.file,
+          email: form.email,
+          program: form.program,
+          identityPart: upload.part,
+          idType: form.idType,
+          idState: form.idType === 'passport' ? undefined : form.idState.trim().toUpperCase(),
+          idExpiration: form.idExpiration,
+        });
+        payload.identityDocumentIds.push(uploaded.documentId);
       }
 
       const { res, data } = await postApplication(payload, submissionKey);
@@ -462,7 +608,7 @@ export default function StudentApplicationForm({
         error:
           error instanceof Error
             ? error.message
-            : 'The application service could not be reached. Your progress is saved on this device. Please try again. If the issue continues, call (317) 314-3757.',
+            : 'The application service could not be reached. Your progress is saved on this device. Please try again. If the issue continues, call (463) 240-1404.',
       });
     } finally {
       setSubmitting(false);
@@ -518,12 +664,12 @@ export default function StudentApplicationForm({
 
       <div className="mb-8">
         <div className="mb-3 flex items-center justify-between text-sm font-bold text-slate-700">
-          <span>Step {step} of 5</span>
+          <span>Step {step} of 6</span>
           <button type="button" onClick={() => persist(step)} className="text-brand-blue-700 underline">
             Save progress
           </button>
         </div>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-6 gap-1">
           {STEP_LABELS.map((label, index) => {
             const number = index + 1;
             return (
@@ -566,7 +712,7 @@ export default function StudentApplicationForm({
             <h3 className="text-xl font-black text-slate-950">Program and training preferences</h3>
             <p className="mt-1 text-sm text-slate-700">Tell us what you want to study and how you prefer to train.</p>
           </div>
-          <div><label htmlFor="program" className={labelClass}>Program of Interest *</label><select id="program" name="program" required disabled={lockedProgram} value={form.program} onChange={handleChange} className={fieldClass}>{!lockedProgram && <option value="">Select a program</option>}{PROGRAMS.filter(program => !lockedProgram || program.value === initialProgram).map((program) => <option key={program.value} value={program.value}>{program.label}</option>)}</select></div>
+          <div><label htmlFor="program" className={labelClass}>Program of Interest *</label><select id="program" name="program" required disabled={lockedProgram} value={form.program} onChange={handleChange} className={fieldClass}>{!lockedProgram && <option value="">Select a program</option>}{lockedProgram && !PROGRAMS.some((program) => program.value === initialProgram) && <option value={initialProgram}>{getEnchantedHeartsProgram(initialProgram)?.title || initialProgram}</option>}{PROGRAMS.filter(program => !lockedProgram || program.value === initialProgram).map((program) => <option key={program.value} value={program.value}>{program.label}</option>)}</select></div>
           <div><label htmlFor="modalityPreference" className={labelClass}>Training Preference</label><select id="modalityPreference" name="modalityPreference" value={form.modalityPreference} onChange={handleChange} className={fieldClass}><option value="">No preference</option><option value="in_person">In person</option><option value="hybrid">Hybrid</option><option value="online">Online where available</option></select></div>
           {isApprenticeship && (
             <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
@@ -600,9 +746,9 @@ export default function StudentApplicationForm({
 
       {step === 3 && (
         <section className="space-y-5">
-          <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isApprenticeship ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
+          <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isApprenticeship ? (workforceFundingOfferedFor(form.program) ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "This apprenticeship program is self-pay only — WIOA, WorkOne, and Workforce Ready Grant funding do not cover it. Choose your payment option below.") : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
           {isApprenticeship ? <ApprenticeshipFundingNotice /> : null}
-          <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option><option value="self_pay">Self-pay / Payment plan</option><option value="wioa">WIOA / WorkOne funding</option><option value="wrg">Workforce Ready Grant</option><option value="jri">Job Ready Indy / Reentry funding</option><option value="employer_sponsored">Employer sponsored</option><option value="not_sure">Not sure yet</option></select></div>
+          <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option>{fundingOptionsForProgram(form.program, FUNDING_SOURCE_OPTIONS).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
 
           {requiresWorkOne && (
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">
@@ -647,6 +793,41 @@ export default function StudentApplicationForm({
 
       {step === 5 && (
         <section className="space-y-5">
+          <div>
+            <h3 className="text-xl font-black text-slate-950">Identity verification</h3>
+            <p className="mt-1 text-sm text-slate-700">We collect your identity information once, here on your application, so you are never asked for it again. Your Social Security number is stored only as a secure verification record — never in plain text — and your ID images are kept in private storage. When your application is approved, your identity is verified automatically from this packet.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div><label htmlFor="ssn" className={labelClass}>Social Security Number *</label><input id="ssn" aria-label="Social Security Number" name="ssn" required value={form.ssn} onChange={handleChange} className={fieldClass} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="XXX-XX-XXXX" /></div>
+            <div><label htmlFor="idType" className={labelClass}>Government-Issued ID Type *</label><select id="idType" name="idType" required value={form.idType} onChange={handleChange} className={fieldClass}><option value="drivers_license">Driver's license</option><option value="state_id">State ID</option><option value="passport">Passport</option><option value="military_id">Military ID</option></select></div>
+            {form.idType !== 'passport' && <div><label htmlFor="idState" className={labelClass}>Issuing State *</label><input id="idState" aria-label="Issuing State" name="idState" required value={form.idState} onChange={handleChange} className={fieldClass} maxLength={2} placeholder="IN" /></div>}
+            <div><label htmlFor="idExpiration" className={labelClass}>ID Expiration Date *</label><input id="idExpiration" aria-label="ID Expiration Date" type="date" name="idExpiration" required value={form.idExpiration} onChange={handleChange} className={fieldClass} /></div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className={labelClass}>ID Front *</label>
+              <input type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentityFront(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
+              {identityFront && <p className="mt-2 text-xs text-slate-700">Selected: {identityFront.name}</p>}
+            </div>
+            {form.idType !== 'passport' && (
+              <div>
+                <label className={labelClass}>ID Back *</label>
+                <input type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentityBack(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
+                {identityBack && <p className="mt-2 text-xs text-slate-700">Selected: {identityBack.name}</p>}
+              </div>
+            )}
+            <div>
+              <label className={labelClass}>Current Selfie *</label>
+              <input type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentitySelfie(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
+              {identitySelfie && <p className="mt-2 text-xs text-slate-700">Selected: {identitySelfie.name}</p>}
+            </div>
+          </div>
+          <p className="text-xs text-slate-600">JPG, PNG, or WEBP; maximum 10 MB each. Take the photos in good light so the ID text is readable.</p>
+        </section>
+      )}
+
+      {step === 6 && (
+        <section className="space-y-5">
           <div><h3 className="text-xl font-black text-slate-950">Review and certify</h3><p className="mt-1 text-sm text-slate-700">Review the key information below before submission.</p></div>
           <div className="grid gap-3 rounded-xl bg-slate-50 p-5 text-sm text-slate-900 sm:grid-cols-2">
             <p><strong>Applicant:</strong> {form.firstName} {form.lastName}</p>
@@ -654,7 +835,7 @@ export default function StudentApplicationForm({
             <p><strong>Email:</strong> {form.email}</p>
             <p><strong>Phone:</strong> {form.phone}</p>
             <p><strong>Location:</strong> {form.city}, {form.state} {form.zipCode}</p>
-            <p><strong>{isApprenticeship ? "Payment:" : "Funding:"}</strong> {form.fundingSource || 'Not selected'}</p>
+            <p><strong>{isApprenticeship ? "Payment:" : "Funding:"}</strong> {fundingSourceLabel(form.fundingSource)}</p>
             {isApprenticeship && <p><strong>Host Shop:</strong> {form.hasHostShop === 'yes' ? form.hostShopName || 'Yes' : form.hasHostShop || 'Not provided'}</p>}
             {isApprenticeship && transferHoursClaimed > 0 && <p><strong>Transfer Hours:</strong> {transferHoursClaimed.toLocaleString()} claimed — evidence: {transferHoursDocument?.name || 'required'}</p>}
           </div>
@@ -669,7 +850,7 @@ export default function StudentApplicationForm({
 
       <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:justify-between">
         {step > 1 ? <button type="button" onClick={previousStep} className="min-h-12 w-full rounded-xl border-2 border-slate-300 px-6 py-3 font-bold text-slate-900 sm:w-auto">Back</button> : <span />}
-        {step < 5 ? <button key="continue" type="button" onClick={nextStep} className="min-h-12 w-full rounded-xl bg-brand-red-600 px-6 py-3 font-extrabold text-white hover:bg-brand-red-700 sm:w-auto">Continue</button> : <button key="submit" type="submit" disabled={submitting || paymentRequired} className="min-h-12 w-full rounded-xl bg-brand-red-600 px-6 py-3 font-extrabold text-white hover:bg-brand-red-700 disabled:cursor-not-allowed disabled:bg-slate-600 sm:w-auto">{submitting ? 'Submitting…' : stateFunded ? 'Submit Application for Review' : paymentRequired ? 'Payment Required to Submit' : applicationIntent === 'enrollment' ? 'Submit Full Enrollment Application' : 'Submit Intake Application'}</button>}
+        {step < 6 ? <button key="continue" type="button" onClick={nextStep} className="min-h-12 w-full rounded-xl bg-brand-red-600 px-6 py-3 font-extrabold text-white hover:bg-brand-red-700 sm:w-auto">Continue</button> : <button key="submit" type="submit" disabled={submitting || paymentRequired} className="min-h-12 w-full rounded-xl bg-brand-red-600 px-6 py-3 font-extrabold text-white hover:bg-brand-red-700 disabled:cursor-not-allowed disabled:bg-slate-600 sm:w-auto">{submitting ? 'Submitting…' : stateFunded ? 'Submit Application for Review' : paymentRequired ? 'Payment Required to Submit' : applicationIntent === 'enrollment' ? 'Submit Full Enrollment Application' : 'Submit Intake Application'}</button>}
       </div>
     </form>
   );

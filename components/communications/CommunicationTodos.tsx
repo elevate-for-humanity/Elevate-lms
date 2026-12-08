@@ -14,7 +14,20 @@ export function CommunicationTodos({
   const pathname = usePathname();
   const authPage = /\/(login|signup|reset-password|auth)(\/|$)/.test(pathname);
   const holderPage = /^\/program-holder(\/|$)/.test(pathname);
+  // Dec 7, 2026: on Workforce portal pages this header rendered the internal
+  // "Interoffice email" (Communications Hub) link and an "Alert settings"
+  // link keyed to the signed-in account — for a workforce partner (or an
+  // admin's partner preview) that drops them into Elevate's internal mail
+  // hub or another person's account settings. Suppress both under /workforce.
+  const workforcePage = /^\/workforce(\/|$)/.test(pathname);
   const learnerPage = /^\/(lms|learner|student|apprentice)(\/|$)/.test(pathname);
+  // Dec 7, 2026 (W4): the standalone workbook pages live OUTSIDE /lms (at
+  // /workbooks), so the learner-surface rule missed them and the internal
+  // "Interoffice email" / "Alert settings" pills rendered inside learner
+  // workbook pages. Learner-role surfaces never render staff chrome.
+  const workbookPage = /^\/workbooks(\/|$)/.test(pathname);
+  const apprenticeWorkbookPage = /^\/apprentice\/workbook(\/|$)/.test(pathname);
+  const internalChromeHidden = workforcePage || workbookPage || apprenticeWorkbookPage;
   const [signedIn, setSignedIn] = useState(false);
   const [activeUserId, setActiveUserId] = useState('');
   const [items, setItems] = useState<any[]>([]);
@@ -99,7 +112,7 @@ export function CommunicationTodos({
   const content = (
     <>
       {loadError && <p role="status">Messages are temporarily unavailable. Please try again shortly.</p>}
-      {!embedded && (
+      {!embedded && !internalChromeHidden && (
         <nav aria-label="Interoffice communications">
           <a
             href={inboxPath}

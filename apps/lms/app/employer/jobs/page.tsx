@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
-import { getEmployerRecord } from '@/lib/employer/employer-context';
+import { resolveEmployerPortalReader } from '@/lib/employer/portal-reader';
 import Link from 'next/link';
 import { Briefcase, Plus, Eye, Edit, Clock, MapPin, DollarSign } from 'lucide-react';
 import { safeFormatDate } from '@/lib/format-utils';
@@ -15,14 +15,15 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function EmployerJobsPage() {
-  const { user } = await requireRole(['employer', 'sponsor', 'admin']);
+  const { user, effectiveRoles } = await requireRole(['employer', 'sponsor', 'admin']);
   const supabase = await createClient();
 
-  const employer = await getEmployerRecord(supabase, user.id);
+  const { employer, reader, previewing } = await resolveEmployerPortalReader(supabase, user.id,
+    effectiveRoles.some((role) => role === 'admin' || role === 'super_admin'));
   const isVerified = Boolean(employer?.approved);
 
   const { data: jobs } = employer
-    ? await supabase
+    ? await reader
         .from('job_postings')
         .select('*')
         .eq('employer_id', employer.id)
@@ -49,7 +50,7 @@ export default async function EmployerJobsPage() {
               <Link href="/employer/dashboard" className="px-4 py-2 text-slate-700 hover:text-slate-900">
                 ← Dashboard
               </Link>
-              {employer && isVerified && (
+              {employer && isVerified && !previewing && (
                 <Link
                   href="/employer/post-job"
                   className="inline-flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700 transition"
@@ -77,7 +78,7 @@ export default async function EmployerJobsPage() {
           <StatCard label="Closed" value={closedJobs.length} icon={<Clock className="w-5 h-5 text-slate-700" />} />
         </div>
 
-        {employer && !isVerified && (
+        {employer && !isVerified && !previewing && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
             <div className="text-yellow-700 font-semibold">Account Not Verified</div>
             <p className="text-yellow-800 text-sm mt-1">Complete verification to post jobs and contact candidates.</p>
@@ -87,19 +88,19 @@ export default async function EmployerJobsPage() {
           </div>
         )}
 
-        {pendingJobs.length > 0 && <JobSection title="Pending Review" jobs={pendingJobs} />}
-        {pausedJobs.length > 0 && <JobSection title="Paused Jobs" jobs={pausedJobs} />}
-        {archivedJobs.length > 0 && <JobSection title="Archived Jobs" jobs={archivedJobs} isClosed />}
-        {activeJobs.length > 0 && <JobSection title="Active Jobs" jobs={activeJobs} />}
-        {draftJobs.length > 0 && <JobSection title="Drafts" jobs={draftJobs} isDraft />}
-        {closedJobs.length > 0 && <JobSection title="Closed Jobs" jobs={closedJobs} isClosed />}
+        {pendingJobs.length > 0 && <JobSection readOnly={previewing} title="Pending Review" jobs={pendingJobs} />}
+        {pausedJobs.length > 0 && <JobSection readOnly={previewing} title="Paused Jobs" jobs={pausedJobs} />}
+        {archivedJobs.length > 0 && <JobSection readOnly={previewing} title="Archived Jobs" jobs={archivedJobs} isClosed />}
+        {activeJobs.length > 0 && <JobSection readOnly={previewing} title="Active Jobs" jobs={activeJobs} />}
+        {draftJobs.length > 0 && <JobSection readOnly={previewing} title="Drafts" jobs={draftJobs} isDraft />}
+        {closedJobs.length > 0 && <JobSection readOnly={previewing} title="Closed Jobs" jobs={closedJobs} isClosed />}
 
         {employer && (!jobs || jobs.length === 0) && (
           <div className="bg-white rounded-lg shadow-sm border p-12 text-center">
             <Briefcase className="w-16 h-16 text-slate-400 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-slate-900 mb-2">No Job Postings Yet</h3>
             <p className="text-slate-700 mb-6">Create your first job posting to start receiving applications from trained candidates.</p>
-            {isVerified ? (
+            {previewing ? null : isVerified ? (
               <Link href="/employer/post-job" className="inline-flex items-center gap-2 px-6 py-3 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700 transition">
                 <Plus className="w-5 h-5" />
                 Post Your First Job
@@ -130,18 +131,18 @@ function StatCard({ label, value, icon }: { label: string; value: number; icon: 
   );
 }
 
-function JobSection({ title, jobs, isDraft, isClosed }: { title: string; jobs: any[]; isDraft?: boolean; isClosed?: boolean }) {
+function JobSection({ title, jobs, isDraft, isClosed, readOnly }: { readOnly: boolean; title: string; jobs: any[]; isDraft?: boolean; isClosed?: boolean }) {
   return (
     <div className={`mb-8 ${isClosed ? 'opacity-60' : ''}`}>
       <h2 className="text-lg font-semibold text-slate-900 mb-4">{title}</h2>
       <div className="space-y-4">
-        {jobs.map((job: any) => <JobCard key={job.id} job={job} isDraft={isDraft} isClosed={isClosed} />)}
+        {jobs.map((job: any) => <JobCard readOnly={readOnly} key={job.id} job={job} isDraft={isDraft} isClosed={isClosed} />)}
       </div>
     </div>
   );
 }
 
-function JobCard({ job, isDraft, isClosed }: { job: any; isDraft?: boolean; isClosed?: boolean }) {
+function JobCard({ job, isDraft, isClosed, readOnly }: { readOnly: boolean; job: any; isDraft?: boolean; isClosed?: boolean }) {
   return (
     <div className="bg-white rounded-lg shadow-sm border p-6">
       <div className="flex items-start justify-between">
@@ -162,7 +163,7 @@ function JobCard({ job, isDraft, isClosed }: { job: any; isDraft?: boolean; isCl
           <Link href={`/employer/postings/${job.id}`} className="p-2 text-slate-700 hover:text-brand-blue-600 hover:bg-brand-blue-50 rounded-lg transition" title="View">
             <Eye className="w-5 h-5" />
           </Link>
-          {!isClosed && (
+          {!isClosed && !readOnly && (
             <Link href={`/employer/postings/${job.id}/edit`} className="p-2 text-slate-700 hover:text-brand-green-600 hover:bg-brand-green-50 rounded-lg transition" title="Edit">
               <Edit className="w-5 h-5" />
             </Link>

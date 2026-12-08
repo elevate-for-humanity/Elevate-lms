@@ -387,6 +387,8 @@ jobs:
         run: node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
       - name: Test interrupted QA shard recovery on a clean runner
         run: node --test scripts/qa/interrupted-shard-recovery.test.mjs scripts/qa/provision-apprenticeship-cleanup.test.mjs
+      - name: Verify installed holder MOU receipt protections
+        run: node --test scripts/supabase/holder-mou-receipt-schema.test.mjs scripts/gcp/pin-holder-mou-rollback.test.mjs
       - name: Run isolated PARIS schema admission and recovery checks
         run: node --test scripts/supabase/paris-schema-gate.test.mjs scripts/supabase/reviewed-stabilization-migrations.test.mjs tests/worker/paris-atomic-approval-db.test.mjs tests/worker/paris-atomic-graph-db.test.mjs tests/worker/paris-expiry-fence.test.mjs tests/worker/paris-interruption-dispatch.test.mjs tests/worker/paris-repair-ledger-revision.test.mjs tests/worker/paris-stale-plan-snapshot.test.mjs tests/worker/paris-versioned-run-projection-db.test.mjs tests/worker/paris-single-dispatch-audit.test.mjs tests/worker/paris-planner-checkpoint-audit.test.mjs tests/worker/paris-original-task-audit.test.mjs tests/worker/paris-original-task-rejection.test.mjs tests/worker/paris-recover-stale-isolation.test.mjs tests/worker/exact-apprenticeship-cleanup-owner.test.mjs
       - name: Verify exact-source release, cost and interruption boundaries

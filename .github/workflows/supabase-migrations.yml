@@ -25,6 +25,15 @@ on:
         type: string
   workflow_call:
     inputs:
+      holder_mou_phase:
+        type: string
+        default: before-web
+      holder_mou_lms_rollback_url:
+        type: string
+        default: ''
+      holder_mou_marketing_rollback_url:
+        type: string
+        default: ''
       scope:
         type: string
         default: reviewed-2912
@@ -129,6 +138,9 @@ jobs:
       APPLY_REVIEWED_MIGRATIONS: ${{ inputs.apply }}
       MIGRATION_CONFIRM: ${{ inputs.confirm }}
       MIGRATION_SCOPE: ${{ inputs.scope }}
+      HOLDER_MOU_PHASE: ${{ inputs.holder_mou_phase || 'before-web' }}
+      HOLDER_MOU_LMS_ROLLBACK_URL: ${{ inputs.holder_mou_lms_rollback_url }}
+      HOLDER_MOU_MARKETING_ROLLBACK_URL: ${{ inputs.holder_mou_marketing_rollback_url }}
 
     steps:
       - name: Checkout exact trusted source
@@ -168,7 +180,7 @@ jobs:
         run: |
           node scripts/lint-migrations.cjs
           node scripts/audit-migration-discipline.mjs
-          node --test scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs scripts/supabase/verify-reviewed-publication-qa.test.mjs
+          node --test scripts/gcp/pin-holder-mou-rollback.test.mjs scripts/supabase/reviewed-stabilization-migrations.test.mjs scripts/supabase/trusted-migration-workflow.test.mjs scripts/supabase/verify-reviewed-publication-qa.test.mjs
 
       - name: Verify exact reviewed publication migration on isolated QA before production
         id: publication_qa

@@ -56,14 +56,16 @@ function normalizeJob(row: Record<string, unknown>): JobPosting {
   };
 }
 
-export async function getActiveJobs(opts: { limit?: number; remote?: boolean; jobType?: string; throwOnError?: boolean } = {}): Promise<JobPosting[]> {
+export async function getActiveJobs(opts: { limit?: number; offset?: number; remote?: boolean; jobType?: string; throwOnError?: boolean } = {}): Promise<JobPosting[]> {
   const db = createPublicClient();
   let query = db
     .from('job_postings')
     .select(SELECT_COLS)
     .eq('status', 'active')
     .order('created_at', { ascending: false })
-    .limit(opts.limit ?? 20);
+    .order('id', { ascending: true });
+  const offset = opts.offset ?? 0;
+  query = query.range(offset, offset + (opts.limit ?? 20) - 1);
 
   if (opts.remote) query = query.eq('remote_allowed', true);
   if (opts.jobType) query = query.eq('job_type', opts.jobType);

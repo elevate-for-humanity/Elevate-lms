@@ -2,6 +2,7 @@
 
 import { TimeclockAttendanceNotice } from '@/components/timeclock/TimeclockAttendanceNotice';
 import { getTimeclockWorkDate } from '@/lib/timeclock/work-date';
+import { formatHours } from '@/lib/apprenticeship/hours-summary';
 import { offlineQueue } from '@/lib/pwa/offline-queue';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -549,7 +550,7 @@ export default function TimeclockPage() {
             <div className="flex justify-between text-sm mb-1">
               <span className="text-brand-blue-700 font-medium">Hours Progress</span>
               <span className="text-brand-blue-700">
-                {context.hoursCompleted} / {context.hoursRequired}
+                {formatHours(context.hoursCompleted)} / {formatHours(context.hoursRequired)}
               </span>
             </div>
             <div className="w-full bg-brand-blue-200 rounded-full h-2">
@@ -574,18 +575,18 @@ export default function TimeclockPage() {
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">OJL this week</p>
                 <p className="text-brand-blue-700">
-                  {context.weeklyOjlHours} / {context.weeklyOjlMaxHours} hours
+                  {formatHours(context.weeklyOjlHours)} / {formatHours(context.weeklyOjlMaxHours)} hours
                 </p>
               </div>
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">Recorded theory</p>
                 <p className="text-brand-blue-700">
-                  {context.weeklyTheoryRecordedHours} / {context.weeklyTheoryMaxHours} hours
+                  {formatHours(context.weeklyTheoryRecordedHours)} / {formatHours(context.weeklyTheoryMaxHours)} hours
                 </p>
               </div>
               <div className="rounded-md bg-white p-3">
                 <p className="font-semibold text-slate-900">Verified RTI</p>
-                <p className="text-brand-blue-700">{context.weeklyTheoryVerifiedHours} hours</p>
+                <p className="text-brand-blue-700">{formatHours(context.weeklyTheoryVerifiedHours)} hours</p>
               </div>
             </div>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-800">
@@ -652,7 +653,8 @@ export default function TimeclockPage() {
             </div>
           )}
 
-          {/* Eligibility warning (identity or read-only preview) */}
+          {/* Eligibility warning (read-only preview or other clock-in blockers;
+              identity verification is not one — owner policy, Dec 7, 2026) */}
           {!isClockedIn && context.allowedSites.length > 0 && !context.canClock && (
             <div className="mb-6 rounded-lg bg-yellow-50 p-4">
               <div className="flex items-start">
@@ -661,14 +663,6 @@ export default function TimeclockPage() {
                   <p className="text-sm text-yellow-800">
                     {context.configurationMessage || 'Clock-in is not available for this account.'}
                   </p>
-                  {context.configurationMessage?.includes('ID and selfie') && (
-                    <Link
-                      href="/verify-identity"
-                      className="mt-2 inline-flex text-sm font-bold text-brand-blue-700 hover:underline"
-                    >
-                      Complete identity verification
-                    </Link>
-                  )}
                 </div>
               </div>
             </div>

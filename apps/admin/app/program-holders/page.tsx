@@ -1,3 +1,4 @@
+import { holderMouCountersigned, loadHolderMouSignatures } from '@/lib/program-holder/mou-signatures';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -31,7 +32,7 @@ export default async function AdminProgramHoldersPage() {
     supabase
       .from('program_holders')
       .select(
-        'id, organization_name, name, contact_name, contact_email, contact_phone, status, mou_signed, mou_signed_at, mou_status, mou_admin_signed_at, created_at, user_id',
+        'id, organization_name, name, contact_name, contact_email, contact_phone, status, mou_signed, mou_signed_at, mou_status, mou_admin_signed_at, features, mou_holder_signed_at, mou_holder_name, created_at, user_id',
       )
       .order('created_at', { ascending: false }),
     supabase
@@ -50,33 +51,15 @@ export default async function AdminProgramHoldersPage() {
           .in('program_holder_id', holderIds)
       : { data: [] };
 
-  const { data: signatures, error: signatureError } = holderIds.length
-    ? await supabase
-        .from('mou_signatures')
-        .select('program_holder_id,signed_at,countersigned_at')
-        .in('program_holder_id', holderIds)
-        .not('signed_at', 'is', null)
-        .order('signed_at', { ascending: false })
-    : { data: [], error: null };
-  const signatureByHolder = new Map<
-    string,
-    { signed_at: string; countersigned_at: string | null }
-  >();
-  for (const signature of signatures ?? []) {
-    if (!signatureByHolder.has(signature.program_holder_id))
+  const { data: signatures, error: signatureError } = await loadHolderMouSignatures(supabase, holders ?? []);
+  const signatureByHolder = new Map<string, (typeof signatures)[number]>();
+  for (const signature of signatures) {
+    if (signature.program_holder_id && !signatureByHolder.has(signature.program_holder_id))
       signatureByHolder.set(signature.program_holder_id, signature);
   }
-  const countersignedAtByHolder = new Map(
-    (holders ?? []).map((holder: any) => {
-      const signature = signatureByHolder.get(holder.id);
-      const holderCountersignedAt =
-        holder.mou_admin_signed_at ||
-        (['countersigned', 'fully_executed'].includes(holder.mou_status)
-          ? holder.mou_signed_at
-          : null);
-      return [holder.id, signature?.countersigned_at || holderCountersignedAt || null];
-    }),
-  );
+  const countersignedByHolder = new Set((holders ?? [])
+    .filter((holder: any) => holderMouCountersigned(holder))
+    .map((holder: any) => holder.id));
 
   const countMap: Record<string, number> = {};
   (programCounts || []).forEach((pc: any) => {
@@ -246,13 +229,13 @@ export default async function AdminProgramHoldersPage() {
                               href={`/mou?holder=${h.id}`}
                               className="font-semibold text-brand-blue-700 underline"
                             >
-                              {countersignedAtByHolder.get(h.id)
+                              {countersignedByHolder.has(h.id)
                                 ? 'Countersigned'
                                 : 'Signature recorded'}
                             </Link>
                           ) : (
                             <span>
-                              {countersignedAtByHolder.get(h.id)
+                              {countersignedByHolder.has(h.id)
                                 ? 'Countersigned'
                                 : 'Signature recorded'}
                             </span>

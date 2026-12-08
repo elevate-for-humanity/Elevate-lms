@@ -149,7 +149,7 @@ const subscriptionCheckouts = [
   ['apps/marketing/app/api/host-shop/subscription/checkout/route.ts', 'host_shop_subscription'],
 ];
 const workerPath = 'lib/billing/handlers/process-billing-fulfillment.ts';
-const renewalMigration = 'supabase/migrations/20261206055151_schedule_paid_store_subscription.sql';
+const renewalMigration = 'supabase/migrations/20261206212100_preserve_paid_store_renewal_coverage.sql';
 for (const [path, type] of subscriptionCheckouts) {
   requireText(path, `type: '${type}'`, `${type} checkout must record its delivery type on the invoice`);
   const checkout = read(path);

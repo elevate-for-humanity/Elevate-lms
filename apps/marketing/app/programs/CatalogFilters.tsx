@@ -113,7 +113,7 @@ function CatalogProgramCard({ p }: { p: CatalogProgram }) {
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1 text-xs text-black">
             <Clock className="w-3 h-3" />
-            {p.durationWeeks} weeks
+            {p.durationWeeks} {p.durationWeeks === 1 ? 'week' : 'weeks'}
           </span>
           <span className="text-xs text-black">
             {p.isSelfPay ? 'Self-pay' : 'WIOA / Grant funded'}

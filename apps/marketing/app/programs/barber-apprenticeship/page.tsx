@@ -479,7 +479,7 @@ function Fact({
 
 export async function generateMetadata() {
   return {
-    title: 'Registered Barber Apprenticeship Program | Indiana | Elevate for Humanity',
+    title: 'Registered Barber Apprenticeship Program | Elevate for Humanity',
     description:
       'Indiana competency-based registered barber apprenticeship with 260 verified hours of Related Technical Instruction, supervised host-shop training, digital progress records, and Indiana licensing preparation.',
     keywords: [
@@ -493,7 +493,7 @@ export async function generateMetadata() {
     ],
     alternates: { canonical: 'https://www.elevateforhumanity.org/programs/barber-apprenticeship' },
     openGraph: {
-      title: 'Registered Barber Apprenticeship Program | Indiana',
+      title: 'Registered Barber Apprenticeship Program',
       description:
         'Competency-based registered barber apprenticeship with verified RTI, supervised host-shop training, digital progress records, and Indiana licensing preparation.',
       url: 'https://www.elevateforhumanity.org/programs/barber-apprenticeship',

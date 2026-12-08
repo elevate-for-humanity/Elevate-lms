@@ -9,6 +9,10 @@ import {
 } from '@/lib/course-builder/credits';
 import { COURSE_BUILDER_MONTHLY_PRICE, COURSE_DRAFT_SIZES } from '@/lib/course-builder/offer';
 import { fulfillPaidBillingInvoice } from '@/lib/billing/fulfillment';
+import { processBillingFulfillmentJobs } from '@/lib/billing/handlers/process-billing-fulfillment';
+vi.mock('@/lib/store/subscription-ledger', () => ({
+  recordStoreSubscriptionPayment: vi.fn(),
+}));
 import { getOrganizationFeatures } from '@/lib/platform/organization-features';
 import { withLicense } from '@/lib/middleware/withLicense';
 import { NextRequest } from 'next/server';
@@ -47,6 +51,18 @@ const schema = `
 CREATE SCHEMA auth; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT 'service_role'::text $$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$; CREATE TABLE auth.users(id uuid PRIMARY KEY);
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+create table billing_invoices(id uuid primary key,provider text,provider_invoice_id text,status text,paid_at timestamptz,
+      total_cents bigint,fulfillment_type text,fulfillment_payload jsonb,customer_external_key text,customer_email text,
+      created_at timestamptz,idempotency_key text,billing_schedule_id uuid);
+    create table billing_fulfillment_jobs(id uuid primary key default gen_random_uuid(),billing_invoice_id uuid,status text,
+      fulfillment_type text,payload jsonb,attempts int default 0,created_at timestamptz default now(),updated_at timestamptz,last_error text);
+    create table billing_schedules(id uuid primary key default gen_random_uuid(),provider text,customer_external_key text,
+      customer_name text,customer_email text,canonical_product_key text,product_name text,product_description text,
+      cadence text,next_invoice_date date,status text,amount_cents bigint, collection_mode text default 'automatic',
+      collection_provider text default 'paypal',provider_subscription_id text, provider_approval_url text,
+      provider_status text default 'not_configured',fulfillment_type text,fulfillment_payload jsonb,updated_at timestamptz,
+      unique(provider,customer_external_key,canonical_product_key));
+
 CREATE TABLE tenants(id uuid PRIMARY KEY);
 CREATE TABLE organizations(id uuid PRIMARY KEY, tenant_id uuid REFERENCES tenants,contact_email text);
 CREATE TABLE subscription_plans(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),slug text UNIQUE,name text,active boolean,limits jsonb);
@@ -144,6 +160,11 @@ beforeAll(async () => {
       'utf8',
     ),
   );
+  for (const file of [
+    '20261206055151_schedule_paid_store_subscription.sql',
+    '20261206212100_preserve_paid_store_renewal_coverage.sql',
+  ])
+    await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   await db.query(`INSERT INTO tenants VALUES($1),($2)`, [tenant, otherTenant]);
   await db.query(`INSERT INTO organizations(id,tenant_id) VALUES($1,$2),($3,$4)`, [
     organization,
@@ -157,10 +178,120 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await db.exec(
-    'TRUNCATE tenant_course_builder_credit_ledger,tenant_course_builder_credit_wallets,platform_subscription_deliveries,organization_subscriptions,addon_subscriptions,organization_addons,licenses,profiles',
+    'TRUNCATE billing_schedules,billing_invoices,billing_fulfillment_jobs,tenant_course_builder_credit_ledger,tenant_course_builder_credit_wallets,platform_subscription_deliveries,organization_subscriptions,addon_subscriptions,organization_addons,licenses,profiles',
   );
 });
 describe('Atomic Store subscription delivery against PostgreSQL', () => {
+  it.each([
+    {
+      order: 'annual first',
+      annualPlan: 'solo',
+      annualAddons: [],
+      expected: '2030-04-05T16:30:00Z',
+    },
+    {
+      order: 'monthly first',
+      annualPlan: 'solo',
+      annualAddons: [],
+      expected: '2030-04-06T16:30:00Z',
+    },
+    {
+      order: 'annual first',
+      annualPlan: 'business',
+      annualAddons: [],
+      expected: '2029-05-06T08:00:00Z',
+    },
+    {
+      order: 'annual first',
+      annualPlan: 'solo',
+      annualAddons: ['additional-user'],
+      expected: '2029-05-06T08:00:00Z',
+    },
+  ])(
+    'settles open renewals through the worker ($order, $annualPlan, $annualAddons)',
+    async ({ order, annualPlan, annualAddons, expected }) => {
+      async function issue(interval: 'monthly' | 'annual', issuedAt: string, scheduleId?: string) {
+        const amount = interval === 'annual' ? 49900 : 9000;
+        const terms = {
+          organization_id: organization,
+          tenant_id: tenant,
+          plan_id: interval === 'annual' ? annualPlan : 'solo',
+          addon_codes: interval === 'annual' ? annualAddons : [],
+          billing_interval: interval,
+          amount_cents: amount,
+        };
+        const receipt = await db.query<{ id: string }>(
+          `INSERT INTO billing_invoices
+        (id,provider,provider_invoice_id,status,total_cents,fulfillment_type,fulfillment_payload,
+          customer_external_key,customer_email,created_at,idempotency_key,billing_schedule_id)
+        VALUES(gen_random_uuid(),'quickbooks',gen_random_uuid()::text,'open',$1,'platform_subscription',$2,
+          $3,'buyer@example.test',$4,gen_random_uuid()::text,$5) RETURNING id`,
+          [
+            amount,
+            JSON.stringify(terms),
+            'organization:' + organization,
+            issuedAt,
+            scheduleId ?? null,
+          ],
+        );
+        const invoiceId = receipt.rows[0].id;
+        return async (paidAt: string) => {
+          await db.query("UPDATE billing_invoices SET status='paid',paid_at=$1 WHERE id=$2", [
+            paidAt,
+            invoiceId,
+          ]);
+          await db.query(
+            `INSERT INTO billing_fulfillment_jobs (billing_invoice_id,status,fulfillment_type,payload)
+          VALUES($1,'pending','platform_subscription',$2)`,
+            [invoiceId, JSON.stringify(terms)],
+          );
+          const result = await processBillingFulfillmentJobs(
+            client as unknown as Parameters<typeof processBillingFulfillmentJobs>[0],
+          );
+          expect(result).toMatchObject({
+            processed: 1,
+            completed: 1,
+            failed: 0,
+          });
+        };
+      }
+      const original = await issue('annual', '2028-03-01T07:00:00Z');
+      await original('2028-03-01T08:00:00Z');
+      const {
+        rows: [schedule],
+      } = await db.query<{ id: string }>('SELECT id FROM billing_schedules');
+      const annual = await issue('annual', '2029-03-01T07:00:00Z', schedule.id);
+      const change = await issue('monthly', '2029-03-02T07:00:00Z');
+      await change('2029-03-02T08:00:00Z');
+      const monthly = await issue('monthly', '2029-04-02T07:00:00Z', schedule.id);
+      if (order === 'annual first') {
+        await annual('2029-04-05T16:30:00Z');
+        await monthly('2029-04-06T08:00:00Z');
+      } else {
+        await monthly('2029-04-05T08:00:00Z');
+        await annual('2029-04-06T16:30:00Z');
+      }
+      const { rows } = await db.query(
+        `SELECT s.current_period_end=$1::timestamptz AS subscription,
+      l.current_period_end=$1::timestamptz AS license, l.ends_at=$1::timestamptz AS ends,
+      l.expires_at=$1::timestamptz AS expires, b.next_invoice_date=($1::timestamptz AT TIME ZONE 'UTC')::date AS due,
+      b.cadence, b.amount_cents::int FROM organization_subscriptions s JOIN licenses l USING(organization_id)
+      JOIN billing_schedules b ON b.id=$2`,
+        [expected, schedule.id],
+      );
+      expect(rows).toEqual([
+        {
+          subscription: true,
+          license: true,
+          ends: true,
+          expires: true,
+          due: true,
+          cadence: 'monthly',
+          amount_cents: 9000,
+        },
+      ]);
+    },
+  );
   it('keeps the $130 Course Builder offer visible through sales while self-service is unavailable', () => {
     expect(COURSE_BUILDER_MONTHLY_PRICE).toBe(130);
     expect(publicAddons.some((addon) => addon.slug === COURSE_BUILDER_APP_SLUG)).toBe(false);

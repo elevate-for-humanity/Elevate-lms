@@ -44,6 +44,7 @@ import { SANITATION } from './sanitation-infection-control';
 import { PEER_RECOVERY } from './peer-recovery-specialist';
 import { HVAC_TECHNICIAN } from './hvac-technician';
 import { BARBER_APPRENTICESHIP } from './barber-apprenticeship';
+import { BOOKKEEPING } from './bookkeeping';
 import { PHLEBOTOMY } from './phlebotomy';
 import { HOSPITALITY } from './hospitality';
 import { TECHNOLOGY } from './technology';
@@ -53,6 +54,7 @@ import { FORKLIFT_MANUFACTURING_PROGRAM } from './forklift';
 const STATIC_PROGRAMS: ProgramSchema[] = [
   FORKLIFT_MANUFACTURING_PROGRAM,
   BARBER_APPRENTICESHIP,
+  BOOKKEEPING,
   HVAC_TECHNICIAN,
   CDL_TRAINING,
   MEDICAL_ASSISTANT,

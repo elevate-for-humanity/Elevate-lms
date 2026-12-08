@@ -9,10 +9,52 @@ function load(path,mocks={},globals={}) {
  const source=readFileSync(new URL('../'+path,import.meta.url),'utf8');
  const result=ts.transpileModule(source,{fileName:path,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}});
  assert.equal((result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
- const scope={exports:{},require:n=>mocks[n]??(n==='@/lib/program-holder/testing-report'?load('lib/program-holder/testing-report.ts'):undefined)??(n==='@/lib/program-holder/recruiting-access'?load('lib/program-holder/recruiting-access.ts'):undefined)??(n==='@/lib/program-holder/program-interest'?load('lib/program-holder/program-interest.ts'):undefined)??(n==='@/lib/program-registry'?load('lib/program-registry.ts'):undefined)??(n==='@/lib/program-holder/approval-message'?load('lib/program-holder/approval-message.ts'):undefined)??(n==='@/lib/program-holder/profile-photo'?{resolveProgramHolderPhoto:async(_db,profile)=>profile.avatar_url||null}:undefined)??(n==='react/jsx-runtime'?jsx:{}),URL,Set,Map,Date,Error,process:{env:{}},...globals};vm.runInNewContext(result.outputText,scope);return scope.exports;
+ // These isolated tests have no React server dispatcher or request cache.
+ const dependencies = { react: { cache: fn => fn }, ...mocks };
+ const scope={exports:{},require:n=>dependencies[n]??(n==='@/lib/program-holder/testing-report'?load('lib/program-holder/testing-report.ts'):undefined)??(n==='@/lib/program-holder/recruiting-access'?load('lib/program-holder/recruiting-access.ts'):undefined)??(n==='@/lib/program-holder/program-interest'?load('lib/program-holder/program-interest.ts'):undefined)??(n==='@/lib/program-registry'?load('lib/program-registry.ts'):undefined)??(n==='@/lib/program-holder/approval-message'?load('lib/program-holder/approval-message.ts'):undefined)??(n==='@/lib/program-holder/profile-photo'?{resolveProgramHolderPhoto:async(_db,profile)=>profile.avatar_url||null}:undefined)??(n==='react/jsx-runtime'?jsx:{}),URL,Set,Map,Date,Error,process:{env:{}},...globals};vm.runInNewContext(result.outputText,scope);return scope.exports;
+}
+function holderDocumentRequirements() {
+ return load('lib/program-holder/document-requirements.ts', {
+  '@/lib/config/platform-config': { PLATFORM_DEFAULTS: { orgName: 'Test organization' } },
+  './document-review': load('lib/program-holder/document-review.ts'),
+ });
 }
 function dbFor(handler){return{from(table){const filters=[],writes=[];let operation='select',columns='';const q={select(c){columns=c;return q},eq(k,v){filters.push([k,v]);return q},in(){return q},is(){return q},order(){return q},limit(){return q},maybeSingle(){return q},single(){return q},insert(v){operation='insert';writes.push(v);return q},update(v){operation='update';writes.push(v);return q},then(resolve,reject){return Promise.resolve(handler({table,filters,writes,operation,columns})).then(resolve,reject)}};return q}}}
 const next={NextResponse:{json:(body,options)=>({body,status:options?.status||200}),redirect:url=>({url,headers:new Map()})}};
+
+test('holder hour submission uses the authorized student and canonical program slug', async () => {
+ for (const student of ['student', null]) {
+  const inserted = [];
+  const ctx = {mode:'holder', holderId:'holder', programIds:['program'], user:{email:'holder@example.invalid'}, profile:{},
+   db:dbFor(({table,filters,operation,writes})=>{
+    if (table === 'hour_entries' && operation === 'insert') {
+     inserted.push(writes[0]);
+     return {error:null};
+    }
+    if (table === 'program_enrollments') {
+     assert.ok(filters.some(([key,value])=>key==='program_holder_id' && value==='holder'));
+     return {data:student?{student_id:student,program_id:'program',program_slug:null}:null,error:null};
+    }
+    return {data:{slug:'hvac'},error:null};
+   }),
+  };
+  const api=load('apps/lms/app/api/program-holder/hours-submissions/route.ts', {
+   'next/server':next, '@/lib/auth/require-program-holder':{requireProgramHolder:async()=>ctx},
+   '@/lib/program-holder/enrollment-identity':load('lib/program-holder/enrollment-identity.ts'),
+  });
+  const submit=date=>api.POST({json:async()=>({enrollmentId:'11111111-1111-4111-8111-111111111111',
+   date,hours:2.5,work:'Completed scheduled workshop practice'})});
+  assert.equal((await submit('2026-02-30')).status,400);
+  assert.equal((await submit('2026-10-01')).status,student?201:403);
+  if (student) {
+   assert.equal(inserted.length,1);
+   assert.equal(inserted[0].user_id,student);
+   assert.equal(inserted[0].program_slug,'hvac');
+   assert.equal(inserted[0].accepted_hours,0);
+   assert.equal(inserted[0].approval_status,'pending');
+  } else assert.equal(inserted.length,0);
+ }
+});
 
 test('new and legacy holder links resolve without granting approval or causing redirect loops',async()=>{
  for(const pending of [true,false]){
@@ -39,7 +81,7 @@ test('onboarding layout permits pending approval while ordinary sections retain 
 });
 
 test('verified hours stay in program, honor accepted hours, and count mirrored clocks once',()=>{
- const {verifiedTrainingForEnrollment:sum}=load('lib/program-holder/verified-hours.ts');const student={user_id:'s',program_id:'p',program_slug:'bookkeeping'};
+ const {verifiedTrainingForEnrollment:sum}=load('lib/program-holder/verified-hours.ts',{'./enrollment-identity':load('lib/program-holder/enrollment-identity.ts')});const student={user_id:'s',program_id:'p',program_slug:'bookkeeping'};
  const hours=[{id:'h',user_id:'s',program_slug:'bookkeeping',approval_status:'approved',hours_claimed:8,accepted_hours:6,progress_entry_id:'c',work_date:'2026-10-20'},{id:'x',user_id:'s',program_slug:'hvac',status:'approved',hours_claimed:24}];
  const progress=[{id:'c',apprentice_id:'s',program_id:'p',status:'verified',hours_worked:8},{id:'d',apprentice_id:'s',program_id:'p',status:'verified',hours_worked:2},{id:'z',apprentice_id:'s',program_id:'other',status:'verified',hours_worked:30}];assert.equal(sum(student,hours,progress).total,8);assert.equal(sum(student,[...hours,hours[0]],[...progress,progress[1]]).total,8);
 });
@@ -72,7 +114,7 @@ test('invalid handbook signatures are rejected before acknowledgement writes',as
 });
 
 test('document, acknowledgement, alert, closeout and progress forms recover from network failure',async()=>{
- for(const name of ['ProgramHolderDocumentUpload','ProgramHolderAcknowledgements','ProgramHolderNotificationPreferences','ProgramHolderStudentCloseoutForm','ProgramHolderTrainingLogForm']){let states=[];const react={useState:v=>[v,n=>states.push(n)],useEffect(){}};const exports=load(`components/program-holder/${name}.tsx`,{'react':react,'@/lib/program-holder/training-milestones':load('lib/program-holder/training-milestones.ts'),'next/navigation':{useRouter:()=>({refresh(){}})},'@/lib/partners/enchanted-hearts':{ENCHANTED_HEARTS:{programs:[]},formatUsd:()=>''}},{fetch:async()=>{throw Error('Network unavailable')},FormData:class{get(){return ''}},window:{setTimeout(){}}});const tree=exports[name]({enrollments:[{id:'e'}],programs:[],verifiedHours:[],phone:''});function find(n){if(n?.type==='form')return n;for(const c of [n?.props?.children].flat()){const result=c&&find(c);if(result)return result}}const form=find(tree);await(form.props.onSubmit?form.props.onSubmit({preventDefault(){},currentTarget:{}}):form.props.action(new Map()));assert.equal(states.at(-1),false,name);assert.ok(states.includes('Network unavailable'),name);}
+ for(const name of ['ProgramHolderDocumentUpload','ProgramHolderAcknowledgements','ProgramHolderNotificationPreferences','ProgramHolderStudentCloseoutForm','ProgramHolderTrainingLogForm']){let states=[];const react={useState:v=>[v,n=>states.push(n)],useEffect(){}};const exports=load(`components/program-holder/${name}.tsx`,{'react':react,'@/lib/program-holder/document-requirements':holderDocumentRequirements(),'@/lib/program-holder/status-labels':load('lib/program-holder/status-labels.ts'),'@/lib/program-holder/training-milestones':load('lib/program-holder/training-milestones.ts'),'next/navigation':{useRouter:()=>({refresh(){}})},'@/lib/partners/enchanted-hearts':{ENCHANTED_HEARTS:{programs:[]},formatUsd:()=>''}},{fetch:async()=>{throw Error('Network unavailable')},FormData:class{get(){return ''}},window:{setTimeout(){}}});const tree=exports[name]({enrollments:[{id:'e'}],programs:[],verifiedHours:[],phone:''});function find(n){if(n?.type==='form')return n;for(const c of [n?.props?.children].flat()){const result=c&&find(c);if(result)return result}}const form=find(tree);await(form.props.onSubmit?form.props.onSubmit({preventDefault(){},currentTarget:{}}):form.props.action(new Map()));assert.equal(states.at(-1),false,name);assert.ok(states.includes('Network unavailable'),name);}
 });
 
 test('verified banking configuration is idempotent and rejects unsafe setup links',async()=>{
@@ -82,7 +124,31 @@ test('verified banking configuration is idempotent and rejects unsafe setup link
  assert.equal((await api.configureProgramHolderPayoutAccount(ctx,'branch')).payoutsEnabled,true);assert.equal(writes,0);await assert.rejects(api.configureProgramHolderPayoutAccount(ctx,'paypal'),/verified payout provider/);assert.equal(await api.payoutProviderUrl('branch','onboard'),null);env.BRANCH_ONBOARDING_URL='https://pay.example/secure-invitation';assert.equal(await api.payoutProviderConfigured('branch'),true);
 });
 
-test('insurance exemption is account-specific',()=>{const api=load('lib/program-holder/onboarding-readiness.ts');assert.equal(api.requiredProgramHolderDocuments(false,{insurance_required:false}).some(d=>d.type==='insurance'),false);assert.equal(api.requiredProgramHolderDocuments(false,{}).some(d=>d.type==='insurance'),true);});
+test('insurance exemption is account-specific',()=>{const api=load('lib/program-holder/onboarding-readiness.ts',{'./document-requirements':holderDocumentRequirements()});assert.equal(api.requiredProgramHolderDocuments(false,{insurance_required:false}).some(d=>d.type==='insurance'),false);assert.equal(api.requiredProgramHolderDocuments(false,{}).some(d=>d.type==='insurance'),true);});
+
+test('holder document upload emits canonical string IDs and honors insurance exemption',()=>{
+ const requirements=holderDocumentRequirements();
+ const {ProgramHolderDocumentUpload}=load('components/program-holder/ProgramHolderDocumentUpload.tsx',{
+  react:{useState:value=>[value,()=>{}],useEffect(){}},
+  '@/lib/program-holder/document-requirements':requirements,
+  '@/lib/program-holder/status-labels':load('lib/program-holder/status-labels.ts'),
+ });
+ function nodes(value) {
+  if(Array.isArray(value))return value.flatMap(nodes);
+  return value?.props?[value,...nodes(value.props.children)]:[];
+ }
+ for(const isHvac of [false,true])for(const insuranceRequired of [false,true]){
+  const tree=ProgramHolderDocumentUpload({isHvac,insuranceRequired});
+  const select=nodes(tree).find(node=>node.type==='select'&&node.props.name==='documentType');
+  assert.ok(select);
+  const values=nodes(select).filter(node=>node.type==='option').map(node=>node.props.value);
+  assert.ok(values.every(value=>typeof value==='string'));
+  assert.equal(new Set(values).size,values.length);
+  assert.equal(values.includes('insurance'),insuranceRequired);
+  assert.equal(values.includes('epa_608'),isHvac);
+  for(const {type} of requirements.requiredProgramHolderDocuments(isHvac,{insurance_required:insuranceRequired}))assert.ok(values.includes(type),type);
+ }
+});
 
 test('daily progress preserves totals above 48 and rejects clocks for another program',async()=>{
  for(const matching of [true,false]){let updated=[];const ctx={mode:'holder',holderId:'holder',programIds:['program'],db:dbFor(({table,operation,writes})=>{if(operation==='update'){updated.push([table,writes[0]]);return{error:null}}return{data:table==='program_enrollments'?{id:'enrollment',user_id:'s',program_id:'program',program_slug:'bookkeeping',status:'in_progress',progress_percent:30,total_hours_completed:120}:{id:'h',user_id:'s',program_slug:matching?'bookkeeping':'hvac',approval_status:'approved',work_date:'2026-10-01',accepted_hours:8},error:null}})};const api=load('apps/lms/app/api/program-holder/training-logs/route.ts',{'next/server':next,'@/lib/auth/require-program-holder':{requireProgramHolder:async()=>ctx},'@/lib/program-holder/training-milestones':load('lib/program-holder/training-milestones.ts')});const result=await api.POST({json:async()=>({enrollment_id:'11111111-1111-4111-8111-111111111111',hour_entry_id:'22222222-2222-4222-8222-222222222222',work_date:'2026-10-01',milestone:'Guided practice and skill development',work_completed:'Completed assigned practice',skills_learned:'Demonstrated assigned skills',progress_percent:50,attested:'true'})});assert.equal(result.status,matching?200:400);if(matching)assert.equal(updated.find(([table])=>table==='program_enrollments')[1].total_hours_completed,120);else assert.equal(updated.length,0);}

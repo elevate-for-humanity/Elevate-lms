@@ -1,5 +1,7 @@
 'use client';
 
+import { stripStoredOptionPrefixes } from '@/lib/lms/quiz-option-text';
+
 import WorkbookNarration from '@/components/lms/WorkbookNarration';
 import { HVAC_PRACTICE_LESSONS } from '@/lib/lms/hvac-workbook-contract';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -66,7 +68,7 @@ export default function LessonProgressClient({
       questions.map((q, index) => ({
         id: q.id || `q-${index + 1}`,
         text: q.question || q.question_text || `Question ${index + 1}`,
-        options: Array.isArray(q.options) ? q.options.map(String) : [],
+        options: Array.isArray(q.options) ? stripStoredOptionPrefixes(q.options.map(String)) : [],
         explanation: q.explanation || '',
       })),
     [questions],

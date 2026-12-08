@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase/public', () => ({
       select: () => query,
       eq: () => query,
       order: () => query,
-      limit: async () => ({ data: state.data, error: state.error }),
+      range: async () => ({ data: state.data, error: state.error }),
     };
     return { from: () => query };
   },

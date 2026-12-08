@@ -155,8 +155,14 @@ async function loadConversationRows(
   try {
     // Newest window, read back oldest-first: ordering ascending with a
     // limit would return the OLDEST turns and drop the recent conversation.
-    const columns = includeSurface ? 'role,content,user_id,session_id,paris_surface' : 'role,content,user_id,session_id';
-    const ownerRows = db.from('ai_conversation_memory').select(columns).eq('user_id', userId);
+    // Each select() call site must receive a single string literal: the
+    // PostgREST type-level parser cannot parse a union of column lists and
+    // collapses the row type to ParserError. The legacy path stays free of
+    // the paris_surface column so history loads keep working before the
+    // surface migration lands.
+    const ownerRows = includeSurface
+      ? db.from('ai_conversation_memory').select('role,content,user_id,session_id,paris_surface').eq('user_id', userId)
+      : db.from('ai_conversation_memory').select('role,content,user_id,session_id').eq('user_id', userId);
     const sessionRows = typeof sessionId === 'string'
       ? ownerRows.eq('session_id', sessionId)
       : ownerRows.in('session_id', [...sessionId]);

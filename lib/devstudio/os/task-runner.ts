@@ -294,8 +294,12 @@ export async function runTaskExecution(
 
   // Historical OpenHands rows are preserved for the record but can never
   // execute again: the provider execution path is removed. Approval and
-  // recovery disposition those rows; execution fails closed.
-  if (task.tool_name === RETIRED_OPENHANDS_TOOL) {
+  // recovery disposition those rows; execution fails closed. The literal is
+  // RETIRED_OPENHANDS_TOOL's value (see ./types): this pre-claim segment is
+  // exercised in isolation by the worker audit harnesses, which supply only
+  // its execution collaborators — the same reason approveTask below compares
+  // against the literal.
+  if (task.tool_name === 'openhands.execute') {
     throw new Error('OPENHANDS_EXECUTION_RETIRED');
   }
 

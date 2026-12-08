@@ -1,4 +1,3 @@
-import {resolveParisEngine} from '@/lib/ai/paris-engine.mjs';
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 
 /**
@@ -6,8 +5,10 @@ import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.
  * (lib/ai/paris-engine.mjs, Item 1 unification). Resolution only —
  * the repair gates in this module (planner-target integrity, goal-parts
  * completion, certifyVerifiedRepair) are unchanged by unification.
+ * The surface descriptor itself is served by paris-engine
+ * (getParisEngine('devstudio-repair')); nothing here resolves it at
+ * module load, so importing this module has no engine side effects.
  */
-export const PARIS_REPAIR_ENGINE = resolveParisEngine('devstudio-repair');
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
 import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.mjs';
 import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOrigins} from './repair-release-link.mjs';
@@ -78,47 +79,6 @@ async function gh(path:string,init:RequestInit={}) {
  if(!response.ok)throw Error(`PARIS_GITHUB_HTTP_${response.status}`);
  return response.status===204?{}:response.json();
 }
-async function update(
- snapshot:{id:string;status:string;ledger_revision:number},values:Record<string,unknown>,
-){
- if (!Number.isSafeInteger(snapshot.ledger_revision)) throw Error('PARIS_REPAIR_REVISION_REQUIRED');
- const db=await requireAdminClient();
- const {data,error}=await db.from('paris_code_repairs')
-  .update({...values,updated_at:new Date().toISOString()})
-  .eq('id',snapshot.id).eq('status',snapshot.status).eq('ledger_revision',snapshot.ledger_revision)
-  .select('id,status,ledger_revision,updated_at,verification,release_sha,error_code').maybeSingle();
- if(error)throw error;
- if(!data)throw Error('PARIS_REPAIR_SNAPSHOT_STALE');
- Object.assign(snapshot,data);
-}
-/** Zora's signing secret. Without it she cannot issue a verdict and the
- * certification gate fails closed — an unsigned or unverifiable record
- * never certifies a repair. */
-async function zoraSigningSecret():Promise<string>{
- const {getSecret}=await import('@/lib/secrets');
- return (await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined))?.trim() ?? '';
-}
-async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
- const verified={...verification,acceptedReleaseSha:acceptedSha};
- // ZORA GATE (Item 4, 2026-12-07): independent CI/deployment/runtime
- // evidence is necessary but no longer sufficient. A repair reaches
- // 'verified' only with Zora's signed verdict, bound to this repair,
- // this candidate and this accepted release, recorded on the repair.
- // Absent, rejected, mis-bound or unverifiable verdicts fail closed.
- const zoraGate=zoraCertificationGate({verification:verified,repairId:snapshot.id,
-  candidateSha:snapshot.candidate?.branch?.sha,acceptedReleaseSha:acceptedSha,
-  secret:await zoraSigningSecret()});
- if(!zoraGate.allowed)throw Error(zoraGate.code+': '+zoraGate.reasons.join(' '));
- if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
-  throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
- await update(snapshot,{status:'verified',verification:verified});
- const db=await requireAdminClient();
- const {data,error}=await db.from('paris_code_repairs')
-  .select('id,status,release_sha,verification,source_job_id,ledger_revision')
-  .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
- if(error)throw error;
- if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
-}
 /** Reconcile historical labels only when the original source has independent
  * acceptance on the same release. This observer never resumes a course job. */
 export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
@@ -185,6 +145,34 @@ export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
  };
  return linkVerifiedRepairsToRelease(db,rows??[],proofForRow);
 }
+/** Zora's signing secret. Without it she cannot issue a verdict and the
+ * certification gate fails closed — an unsigned or unverifiable record
+ * never certifies a repair. */
+async function zoraSigningSecret():Promise<string>{
+ const {getSecret}=await import('@/lib/secrets');
+ return (await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined))?.trim() ?? '';
+}
+async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
+ const verified={...verification,acceptedReleaseSha:acceptedSha};
+ // ZORA GATE (Item 4, 2026-12-07): independent CI/deployment/runtime
+ // evidence is necessary but no longer sufficient. A repair reaches
+ // 'verified' only with Zora's signed verdict, bound to this repair,
+ // this candidate and this accepted release, recorded on the repair.
+ // Absent, rejected, mis-bound or unverifiable verdicts fail closed.
+ const zoraGate=zoraCertificationGate({verification:verified,repairId:snapshot.id,
+  candidateSha:snapshot.candidate?.branch?.sha,acceptedReleaseSha:acceptedSha,
+  secret:await zoraSigningSecret()});
+ if(!zoraGate.allowed)throw Error(zoraGate.code+': '+zoraGate.reasons.join(' '));
+ if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
+  throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
+ await update(snapshot,{status:'verified',verification:verified});
+ const db=await requireAdminClient();
+ const {data,error}=await db.from('paris_code_repairs')
+  .select('id,status,release_sha,verification,source_job_id,ledger_revision')
+  .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
+ if(error)throw error;
+ if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
+}
 /** Transitions originating in a signed repair run must retain that run's
  * ownership and expected state. A stale worker can never overwrite a newer
  * validation, release, or verified recovery receipt. */
@@ -234,6 +222,23 @@ async function parisPolicyGitHub(path:string,init:RequestInit={}) {
  }
  return response.json();
 }
+async function update(
+ snapshot:{id:string;status:string;ledger_revision:number},values:Record<string,unknown>,
+){
+ if (!Number.isSafeInteger(snapshot.ledger_revision)) throw Error('PARIS_REPAIR_REVISION_REQUIRED');
+ const db=await requireAdminClient();
+ const {data,error}=await db.from('paris_code_repairs')
+  .update({...values,updated_at:new Date().toISOString()})
+  .eq('id',snapshot.id).eq('status',snapshot.status).eq('ledger_revision',snapshot.ledger_revision)
+  .select('id,status,ledger_revision,updated_at,verification,release_sha,error_code').maybeSingle();
+ if(error)throw error;
+ if(!data)throw Error('PARIS_REPAIR_SNAPSHOT_STALE');
+ Object.assign(snapshot,data);
+}
+/** Transitions originating at enqueue: a repair enters the ledger in
+ * its initial queued state here, and every later state change is a
+ * guarded transition on that original row (see update above and
+ * updateOwnedRepair). */
 export async function enqueueParisRepair({actorId,goal,candidate,fingerprint,sourceJobId}:{actorId:string;goal:string;candidate?:any;fingerprint?:string;sourceJobId?:string}){
  const db=await requireAdminClient();
  // A worker failure is durable across source releases. Reuse the original

@@ -45,13 +45,10 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Check web release admission before installing dependencies
         run: node --test scripts/gcp/prune-web-release-requests.test.mjs
-      - name: Verify runner network preflight decision logic
-        run: node --test scripts/verify-runner-network.test.mjs
-      - name: Verify runner network reachability before installing dependencies
-        run: node scripts/verify-runner-network.mjs
       - name: Install dependencies
         id: dependencies
         run: |
+          node scripts/verify-runner-network.mjs
           if node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false; then
             echo "Dependency install succeeded on the first attempt."
           else
@@ -59,6 +56,9 @@ jobs:
             sleep 30
             node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
           fi
+      - name: Verify runner network preflight decision logic
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test scripts/verify-runner-network.test.mjs
       - name: Verify release security gate source contracts
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test scripts/gcp/release-security-gate.test.mjs

@@ -15,6 +15,7 @@ const STEP_LABELS: Record<string, string> = {
   agreements: 'Agreements Signed',
   handbook: 'Handbook Acknowledged',
   documents: 'Documents Uploaded',
+  orientation: 'Orientation Completed',
 };
 
 async function _POST(request: NextRequest) {
@@ -52,17 +53,24 @@ async function _POST(request: NextRequest) {
     const programLabel = (app.program_interest || 'Unknown Program').replace(/-/g, ' ');
     const stepLabel = STEP_LABELS[step];
 
-    // Check remaining steps from onboarding_progress (new schema: step + completed columns)
-    const REQUIRED_STEPS = ['profile', 'agreements', 'handbook', 'documents'];
-    const { data: progressRows } = await supabase
+    // Check remaining steps from the single onboarding_progress flag row
+    // (one row per learner). This route previously read per-step rows via
+    // (step, completed) columns — a second row model the step writers do
+    // not produce, so the checklist in this email almost always showed
+    // every step incomplete.
+    const REQUIRED_STEPS = ['profile', 'agreements', 'handbook', 'documents', 'orientation'];
+    const { data: progressRow } = await supabase
       .from('onboarding_progress')
-      .select('step, completed')
+      .select('profile_completed, agreements_completed, handbook_acknowledged, documents_uploaded, orientation_completed')
       .eq('user_id', user.id)
-      .in('step', REQUIRED_STEPS);
+      .maybeSingle();
 
-    const completedSet = new Set(
-      (progressRows ?? []).filter((r) => r.completed).map((r) => r.step),
-    );
+    const completedSet = new Set<string>();
+    if (progressRow?.profile_completed) completedSet.add('profile');
+    if (progressRow?.agreements_completed) completedSet.add('agreements');
+    if (progressRow?.handbook_acknowledged) completedSet.add('handbook');
+    if (progressRow?.documents_uploaded) completedSet.add('documents');
+    if (progressRow?.orientation_completed) completedSet.add('orientation');
     const completedCount = completedSet.size;
     const totalRequired = REQUIRED_STEPS.length;
     const remaining = totalRequired - completedCount;
@@ -86,6 +94,7 @@ async function _POST(request: NextRequest) {
         `<li>${completedSet.has('agreements') ? '✅' : '⬜'} Agreements Signed</li>`,
         `<li>${completedSet.has('handbook') ? '✅' : '⬜'} Handbook Acknowledged</li>`,
         `<li>${completedSet.has('documents') ? '✅' : '⬜'} Documents Uploaded</li>`,
+        `<li>${completedSet.has('orientation') ? '✅' : '⬜'} Orientation Completed</li>`,
         `</ul>`,
         remaining === 0
           ? `<p style="color:#16a34a;font-weight:bold">All steps complete — enrollment approval will be triggered automatically.</p>`

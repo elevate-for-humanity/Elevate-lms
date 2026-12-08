@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { computeProgressRollup } from '@/lib/onboarding/step-state';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -45,13 +46,40 @@ export async function acknowledgeLearnerOrientation(
       .eq('id', user.id).select('id').maybeSingle();
     if (profileError || !savedProfile) throw new Error('Profile save failed');
     const { data: previousProgress, error: progressReadError } = await db.from('onboarding_progress')
-      .select('status').eq('user_id', user.id).maybeSingle();
+      .select('status,profile_completed,agreements_completed,handbook_acknowledged,documents_uploaded,orientation_completed')
+      .eq('user_id', user.id).maybeSingle();
     if (progressReadError) throw new Error('Progress read failed');
+    // One row per learner (onConflict user_id) with the orientation flag —
+    // the same shape the step-complete handler writes. Previously this
+    // upsert carried no flag at all, so progress-derived checklists could
+    // never see an orientation completed on this surface.
+    const rollup = computeProgressRollup({
+      profile_completed: previousProgress?.profile_completed,
+      agreements_completed: previousProgress?.agreements_completed,
+      handbook_acknowledged: previousProgress?.handbook_acknowledged,
+      documents_uploaded: previousProgress?.documents_uploaded,
+      orientation_completed: true,
+    });
+    // Completion is sticky: a learner already marked completed is never
+    // downgraded by a later step write (the rollup governs learners who
+    // are still in progress).
+    const wasCompleted = previousProgress?.status === 'completed';
+    const isComplete = wasCompleted || rollup.isComplete;
     const { error: progressError } = await db.from('onboarding_progress').upsert({
       user_id: user.id, step: 'orientation',
-      status: previousProgress?.status === 'completed' ? 'completed' : 'in_progress', updated_at: now,
+      orientation_completed: true, orientation_completed_at: now,
+      status: isComplete ? 'completed' : 'in_progress', is_complete: isComplete,
+      current_step: rollup.currentStep, completed: isComplete,
+      ...(rollup.isComplete && !wasCompleted ? { completed_at: now } : {}),
+      updated_at: now,
     }, { onConflict: 'user_id' });
     if (progressError) throw new Error('Progress save failed');
+    if (rollup.isComplete) {
+      const { error: completeError } = await db.from('profiles')
+        .update({ onboarding_completed: true, onboarding_completed_at: now, updated_at: now })
+        .eq('id', user.id);
+      if (completeError) throw new Error('Completion save failed');
+    }
   } catch {
     return { error: 'Orientation could not be fully saved. Please retry or contact learner support.' };
   }

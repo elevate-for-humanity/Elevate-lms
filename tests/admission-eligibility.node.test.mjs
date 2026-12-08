@@ -1,15 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
 // Exercise the approval pipeline with database/auth boundaries replaced, not a
 // duplicate implementation of its admission or eligibility decisions.
+
+// Build the SSN helpers from their real source (lib/security/ssn.ts) with the
+// same extract-and-eval transforms used for every module in this harness: the
+// identity assembler below imports them, so they must be the production
+// implementations, not stand-ins. ssn.ts's own imports are crypto and logger;
+// its remaining names (getSSNSalt, hashSSN, getSSNLast4, maskSSN) are
+// module-internal and come along with the module source.
+const ssnSource = readFileSync(new URL('../lib/security/ssn.ts', import.meta.url), 'utf8');
+const ssnExecutable = stripTypeScriptTypes(ssnSource.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
+const { isValidSSN, prepareSSNForStorage } = new Function('crypto', 'logger',
+  `${ssnExecutable}\nreturn { isValidSSN, prepareSSNForStorage };`)(
+  crypto,
+  { info() {}, warn() {}, error() {} },
+);
+
+// Build assembleApplicationIdentity from its real source
+// (lib/identity/application-identity.ts) the same way. Its imports are logger
+// plus the SSN helpers above; its other names (evaluateIdentityPacket,
+// linkStagedIdentityDocuments, documentPart, IDENTITY_PARTS,
+// APPLICATION_AUTO_VERIFICATION_PROVIDER) are module-internal and come along
+// with the module source. approveApplication has called this since PR #3191,
+// so the harness must supply it in the eval scope like every other import.
+const identitySource = readFileSync(new URL('../lib/identity/application-identity.ts', import.meta.url), 'utf8');
+const identityExecutable = stripTypeScriptTypes(identitySource.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
+const assembleApplicationIdentity = new Function('logger', 'isValidSSN', 'prepareSSNForStorage',
+  `${identityExecutable}\nreturn assembleApplicationIdentity;`)(
+  { info() {}, warn() {}, error() {} }, isValidSSN, prepareSSNForStorage,
+);
+
 const source = readFileSync(new URL('../lib/enrollment/approve.ts', import.meta.url), 'utf8');
 const executable = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
 const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeForEnrollment',
   'ensureDigitalBinder', 'randomBytes', 'PLATFORM_DEFAULTS', 'resolveServerSupabaseRawEnv',
-  'generateEnrollmentPasswordSetupLink',
+  'generateEnrollmentPasswordSetupLink', 'assembleApplicationIdentity',
   `${executable}\nreturn approveApplication;`)(
   { info() {}, warn() {}, error() {} }, async () => {}, async () => {},
   async () => ({ binderId: 'binder' }),
@@ -17,6 +47,7 @@ const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeF
   { siteUrl: 'https://example.test' },
   () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
   async () => 'https://app.elevateforhumanity.org/reset-password',
+  assembleApplicationIdentity,
 );
 
 for (const eligibility of ['incomplete', 'conditional_review', 'eligible', 'ineligible', null]) {
@@ -31,8 +62,9 @@ for (const eligibility of ['incomplete', 'conditional_review', 'eligible', 'inel
       let operation;
       const query = {
         select() { return query; }, eq() { return query; }, in() { return query; },
+        is() { return query; }, order() { return query; }, limit() { return query; },
         update(payload) { operation = payload; writes.push({ table, payload }); return query; },
-        upsert() { return query; },
+        upsert(payload) { operation = payload; writes.push({ table, payload }); return query; },
         maybeSingle() { return Promise.resolve({ data: table === 'applications' ? application :
           table === 'profiles' ? { id: 'learner', tenant_id: 'tenant' } :
           table === 'programs' ? { slug: 'bookkeeping', tenant_id: 'tenant' } :
@@ -97,6 +129,8 @@ test('new learner profile inherits canonical program tenant before enrollment', 
         select() { return query; },
         eq() { return query; },
         in() { return query; },
+        is() { return query; },
+        order() { return query; },
         limit() { return query; },
         update(payload) {
           operation = payload;
@@ -209,6 +243,8 @@ test('nonstudent approval without a program uses the authorized primary tenant',
         select() { return query; },
         eq() { return query; },
         in() { return query; },
+        is() { return query; },
+        order() { return query; },
         limit() { return query; },
         update(payload) {
           operation = payload;
@@ -259,5 +295,170 @@ test('nonstudent approval without a program uses the authorized primary tenant',
   assert.equal(
     writes.some((write) => write.table === 'program_enrollments'),
     false,
+  );
+});
+
+
+// Identity-packet coverage (Dec 7, 2026 line-by-line audit): every approval
+// calls assembleApplicationIdentity, and the Dec 7 owner rule is that a
+// complete application packet auto-approves identity — no manual review.
+// The recording database below answers the staged-document lookups (by
+// application id, or unlinked rows) with nothing and the packet lookup (by
+// user) with the rows each test sets, so the assembly path runs end to end
+// instead of dying silently on a missing mock method.
+function identityDb({ application, profile, packetDocuments, ssnLast4 }) {
+  const writes = [];
+  const db = { from(table) {
+    const filters = [];
+    let operation;
+    let opPayload;
+    const query = {
+      select() { return query; },
+      eq(col, val) { filters.push([col, val]); return query; },
+      in(col, vals) { filters.push([col, vals]); return query; },
+      is(col, val) { filters.push([col, val]); return query; },
+      order() { return query; },
+      limit() { return query; },
+      update(payload) { operation = 'update'; opPayload = payload; writes.push({ table, operation, payload }); return query; },
+      upsert(payload) { operation = 'upsert'; opPayload = payload; writes.push({ table, operation, payload }); return query; },
+      insert(payload) { operation = 'insert'; opPayload = payload; writes.push({ table, operation, payload }); return query; },
+      maybeSingle() {
+        if (table === 'applications') return Promise.resolve({ data: application, error: null });
+        if (table === 'profiles') return Promise.resolve({ data: profile, error: null });
+        if (table === 'programs') return Promise.resolve({ data: { slug: 'bookkeeping', tenant_id: 'tenant' }, error: null });
+        if (table === 'secure_identity') return Promise.resolve({ data: ssnLast4 ? { ssn_last4: ssnLast4 } : null, error: null });
+        if (table === 'program_enrollments') return Promise.resolve({ data: { id: 'enrollment' }, error: null });
+        return Promise.resolve({ data: null, error: null });
+      },
+      then(resolve, reject) {
+        if (table === 'applications' && operation === 'update') Object.assign(application, opPayload);
+        if (table === 'documents') {
+          const byUser = filters.some(([col, val]) => col === 'user_id' && val === 'learner');
+          return Promise.resolve({ data: byUser ? packetDocuments : [], error: null }).then(resolve, reject);
+        }
+        return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+      },
+    };
+    return query;
+  } };
+  return { db, writes };
+}
+
+function identityApplication() {
+  return {
+    id: 'application', status: 'under_review', email: 'learner@example.test',
+    first_name: 'Ada', last_name: 'Learner',
+    date_of_birth: '1990-04-12', address: '10 Main St', city: 'Indianapolis', state: 'IN', zip: '46204',
+    program_id: 'program', program_slug: 'bookkeeping', eligibility_status: 'eligible',
+    funding_verified: false, has_workone_approval: false,
+  };
+}
+
+function identityProfile() {
+  return {
+    id: 'learner', tenant_id: 'tenant',
+    date_of_birth: null, address: null, city: null, state: null, zip: null, verified: false,
+  };
+}
+
+function packetDoc(id, part, idType) {
+  return {
+    id, status: 'pending', verification_status: 'pending', verified: false,
+    metadata: { identity_part: part, ...(idType ? { id_type: idType } : {}) },
+  };
+}
+
+test('complete identity packet auto-approves identity at approval', async () => {
+  const application = identityApplication();
+  const { db, writes } = identityDb({
+    application,
+    profile: identityProfile(),
+    packetDocuments: [
+      packetDoc('doc-front', 'front', 'drivers_license'),
+      packetDoc('doc-back', 'back'),
+      packetDoc('doc-selfie', 'selfie'),
+    ],
+    ssnLast4: '6789',
+  });
+
+  const result = await approve(db, { applicationId: application.id, programId: 'program', bypassPaymentGate: true });
+
+  assert.equal(result.success, true);
+  // The profile is filled from the application packet where it was blank.
+  const fill = writes.find((write) => write.table === 'profiles' && write.operation === 'update' && write.payload.date_of_birth);
+  assert.ok(fill, 'expected a profile fill update carrying the application DOB');
+  assert.equal(fill.payload.address, '10 Main St');
+  assert.equal(fill.payload.city, 'Indianapolis');
+  assert.equal(fill.payload.state, 'IN');
+  assert.equal(fill.payload.zip, '46204');
+  // The packet documents flip to approved.
+  const docApproval = writes.find((write) => write.table === 'documents' && write.operation === 'update' && write.payload.status === 'approved');
+  assert.ok(docApproval, 'expected the packet documents to be approved');
+  assert.equal(docApproval.payload.verification_status, 'approved');
+  assert.equal(docApproval.payload.verified, true);
+  // An automatic verification record is created — application_auto, no manual review.
+  const verification = writes.find((write) => write.table === 'id_verifications' && write.operation === 'insert');
+  assert.ok(verification, 'expected an id_verifications insert');
+  assert.equal(verification.payload.status, 'approved');
+  assert.equal(verification.payload.provider, 'application_auto');
+  assert.equal(verification.payload.id_type, 'drivers_license');
+  assert.equal(verification.payload.metadata.auto_approved, true);
+  assert.equal(verification.payload.metadata.application_id, 'application');
+  // And the profile is marked verified.
+  assert.ok(
+    writes.some((write) => write.table === 'profiles' && write.operation === 'update' && write.payload.verified === true),
+    'expected the profile verified flag to be set',
+  );
+});
+
+test('incomplete identity packet fills the profile but does not auto-approve', async () => {
+  const application = identityApplication();
+  const { db, writes } = identityDb({
+    application,
+    profile: identityProfile(),
+    packetDocuments: [
+      packetDoc('doc-front', 'front', 'drivers_license'),
+      packetDoc('doc-selfie', 'selfie'),
+    ],
+    ssnLast4: '6789',
+  });
+
+  const result = await approve(db, { applicationId: application.id, programId: 'program', bypassPaymentGate: true });
+
+  // Admission itself is never blocked by an incomplete identity packet.
+  assert.equal(result.success, true);
+  // The profile fill still happens (assembly ran end to end).
+  assert.ok(
+    writes.some((write) => write.table === 'profiles' && write.operation === 'update' && write.payload.date_of_birth === '1990-04-12'),
+    'expected the profile fill update',
+  );
+  // But nothing is approved: no verification record, no document approval,
+  // no verified flag — the missing back of the license keeps it incomplete.
+  assert.equal(writes.some((write) => write.table === 'id_verifications' && write.operation === 'insert'), false);
+  assert.equal(writes.some((write) => write.table === 'documents' && write.operation === 'update' && write.payload.status === 'approved'), false);
+  assert.equal(writes.some((write) => write.table === 'profiles' && write.operation === 'update' && write.payload.verified === true), false);
+});
+
+test('passport packet auto-approves without a back image', async () => {
+  const application = identityApplication();
+  const { db, writes } = identityDb({
+    application,
+    profile: identityProfile(),
+    packetDocuments: [
+      packetDoc('doc-front', 'front', 'passport'),
+      packetDoc('doc-selfie', 'selfie'),
+    ],
+    ssnLast4: '6789',
+  });
+
+  const result = await approve(db, { applicationId: application.id, programId: 'program', bypassPaymentGate: true });
+
+  assert.equal(result.success, true);
+  const verification = writes.find((write) => write.table === 'id_verifications' && write.operation === 'insert');
+  assert.ok(verification, 'expected an id_verifications insert for the passport packet');
+  assert.equal(verification.payload.id_type, 'passport');
+  assert.ok(
+    writes.some((write) => write.table === 'profiles' && write.operation === 'update' && write.payload.verified === true),
+    'expected the profile verified flag to be set',
   );
 });

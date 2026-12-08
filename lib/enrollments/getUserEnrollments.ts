@@ -45,6 +45,14 @@ export type NormalizedEnrollment = {
   /** Published lesson count for the linked internal course (null when not applicable). */
   published_lessons?: number | null;
   /**
+   * True when course_id was inferred from the enrollment's program (the
+   * program resolver's pick) rather than stored on an enrollment record.
+   * Learner surfaces that present "the learner's course" must rank an
+   * inferred course below any course the learner is actually enrolled in —
+   * see lib/learner/hero-course.ts.
+   */
+  course_inferred?: boolean;
+  /**
    * Whether the learner can actually start learning: an internal course with
    * zero published lessons is NOT ready, even when an explicit course_id was
    * assigned to the enrollment (explicit assignments bypass the published-
@@ -102,7 +110,11 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
     .select(
       'id,user_id,student_id,course_id,program_id,program_holder_id,program_slug,title,description,status,revoked_at,progress_percent,created_at,updated_at',
     )
-    .or(`user_id.eq.${userId},student_id.eq.${userId}`);
+    .or(`user_id.eq.${userId},student_id.eq.${userId}`)
+    // Deterministic source order: downstream `.find` picks must never depend
+    // on the database's unspecified row order.
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
 
   if (programEnrollmentError) {
     return { enrollments: [], error: programEnrollmentError.message };
@@ -179,6 +191,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       program_title:
         program?.title ?? program?.name ?? row.title ?? (row.program_slug ? formatProgramSlug(row.program_slug) : null),
       course_id: courseId,
+      course_inferred: !row.course_id && Boolean(courseId),
       course_title: course?.title ?? course?.course_name ?? null,
       course_description: course?.description ?? course?.short_description ?? row.description ?? null,
       duration_hours: course?.duration_hours ?? null,
@@ -248,6 +261,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       source_table: 'course_enrollments', enrollment_id: row.id, user_key: row.student_id,
       program_id: course?.program_id ?? null, program_slug: program?.slug ?? null,
       program_title: program?.title ?? program?.name ?? null, course_id: row.course_id,
+      course_inferred: false,
       course_title: course?.title ?? course?.course_name ?? null,
       course_description: course?.description ?? course?.short_description ?? null,
       duration_hours: course?.duration_hours ?? null, provider_id: null, provider_name: null,
@@ -308,6 +322,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       program_slug: null,
       program_title: course?.course_name || internalCourse?.title || internalCourse?.course_name || (row.metadata as any)?.credential || null,
       course_id: row.course_id || course?.id || null,
+      course_inferred: false,
       course_title: course?.course_name || internalCourse?.title || internalCourse?.course_name || (row.metadata as any)?.credential || null,
       course_description: course?.course_description || course?.description || internalCourse?.description || internalCourse?.short_description || null,
       duration_hours: course?.duration_hours ?? internalCourse?.duration_hours ?? null,

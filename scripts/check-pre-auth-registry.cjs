@@ -53,6 +53,7 @@ const AUTH_PATTERNS = [
   /\.getUser\s*\(/,
   /\.getSession\s*\(/,
   /getCurrentUser\s*\(/,
+  /getVerifiedUser\s*\(/,
   /createServerSupabaseClient\s*\(/,
   /requireProgramHolder\s*\(/,
   /requireIndividualWorkspace\s*\(/,

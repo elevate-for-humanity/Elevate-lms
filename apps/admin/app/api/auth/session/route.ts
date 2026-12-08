@@ -14,11 +14,11 @@ export async function GET(_request: Request) {
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
     return NextResponse.json(
-      {{
+      {
         error: 'AUTH_PROVIDER_UNAVAILABLE',
         message: 'Authentication verification is temporarily unavailable. Retry shortly.',
-      }},
-      {{ status: 503, headers: {{ 'Retry-After': '30' }} }},
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
     );
   }
   const user = verifiedSession.user;

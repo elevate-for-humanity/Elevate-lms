@@ -74,6 +74,7 @@ async function authenticate() {
 
 export async function GET(req: NextRequest) {
   const user = await authenticate();
+  if (user instanceof NextResponse) return user;
   if (!user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
@@ -115,6 +116,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = await authenticate();
+  if (user instanceof NextResponse) return user;
   if (!user?.email) {
     return NextResponse.json(
       { success: false, error: 'Not authenticated' },

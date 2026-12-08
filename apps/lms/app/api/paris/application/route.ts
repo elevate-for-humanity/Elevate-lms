@@ -40,6 +40,7 @@ async function getAuthorizedContext() {
 
 export async function GET() {
   const context = await getAuthorizedContext();
+  if (context instanceof NextResponse) return context;
   if (!context) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!context.application) {
     return NextResponse.json({ exists: false, message: 'No application is linked to this account.' });
@@ -62,6 +63,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const context = await getAuthorizedContext();
+  if (context instanceof NextResponse) return context;
   if (!context) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!context.application) return NextResponse.json({ error: 'Application not found' }, { status: 404 });
 

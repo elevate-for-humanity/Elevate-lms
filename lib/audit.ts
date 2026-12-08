@@ -2,6 +2,7 @@
 // Central audit logging helper. Audit failures never interrupt business operations.
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 
 let auditFailureCount = 0;
@@ -313,7 +314,11 @@ export async function writeAdminAuditEvent(
   params: AdminAuditParams,
 ): Promise<void> {
   try {
-    const verified = await getVerifiedUser(supabase);
+    // The parameter's structural type predates the resolver and only
+    // names getUser; real callers pass a full Supabase client, and the
+    // resolver tolerates a missing getSession (it classifies from the
+    // getUser verdict), so the cast is safe.
+    const verified = await getVerifiedUser(supabase as unknown as SupabaseClient<any>);
     const user = verified.user;
     await logAuditEvent({
       userId: user?.id ?? null,

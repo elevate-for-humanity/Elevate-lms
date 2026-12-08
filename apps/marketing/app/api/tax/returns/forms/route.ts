@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
+  const s = await createClient();
   const verifiedSession = await getVerifiedUser(s);
   if (verifiedSession.status === 'verification_unavailable') {
     return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });

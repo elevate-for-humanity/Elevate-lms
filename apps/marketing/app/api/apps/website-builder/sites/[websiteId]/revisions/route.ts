@@ -14,13 +14,18 @@ async function authorize(websiteId: string) {
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
-    return NextResponse.json(
-      {
-        error: 'AUTH_PROVIDER_UNAVAILABLE',
-        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
-      },
-      { status: 503, headers: { 'Retry-After': '30' } },
-    );
+    return {
+      supabase,
+      user: null,
+      site: null,
+      response: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
   }
   const user = verifiedSession.user;
   if (!user?.id) return { supabase, user: null, site: null, response: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };

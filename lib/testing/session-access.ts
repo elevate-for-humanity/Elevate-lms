@@ -9,8 +9,8 @@ export async function requireExamSessionAccess(sessionId: string) {
   // Shared session resolution: an expired access token with a valid
   // refresh token authenticates instead of answering 401, and a
   // temporary verification failure answers a retryable 503.
-  const session = await getVerifiedUser(client);
-  if (session.status === 'verification_unavailable') {
+  const verified = await getVerifiedUser(client);
+  if (verified.status === 'verification_unavailable') {
     return NextResponse.json(
       {
         error: 'AUTH_PROVIDER_UNAVAILABLE',
@@ -19,8 +19,8 @@ export async function requireExamSessionAccess(sessionId: string) {
       { status: 503, headers: { 'Retry-After': '30' } },
     );
   }
-  const user = session.user;
-  if (session.status !== 'authenticated' || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = verified.user;
+  if (verified.status !== 'authenticated' || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const db = await requireAdminClient();
   const [profileResult, sessionResult] = await Promise.all([
     db

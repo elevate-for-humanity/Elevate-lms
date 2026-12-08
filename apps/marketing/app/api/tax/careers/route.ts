@@ -49,6 +49,7 @@ async function context() {
 export async function GET() {
   try {
     const c = await context();
+    if (c instanceof NextResponse) return c;
     if (!c) return NextResponse.json({ error: 'SIGN_IN_REQUIRED' }, { status: 401, headers });
     const row = await c.db
       .from('job_applications')
@@ -125,6 +126,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   try {
     const c = await context();
+    if (c instanceof NextResponse) return c;
     if (!c) return NextResponse.json({ error: 'SIGN_IN_REQUIRED' }, { status: 401, headers });
     const input = action.safeParse(await req.json().catch(() => null));
     if (!input.success)

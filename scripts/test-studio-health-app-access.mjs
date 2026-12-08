@@ -4,13 +4,15 @@ import {readFile} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 import {runHealthProbe,waitForHealthSignal,STUDIO_HEALTH_BUDGET_MS,STUDIO_HEALTH_SECRET_MS,STUDIO_HEALTH_MODEL_MS} from '../lib/devstudio/health-probes.mjs';
 const source=stripTypeScriptTypes(await readFile(new URL('../lib/devstudio/health-handler.ts',import.meta.url),'utf8')).replace(/^import[\s\S]*?;\n/gm,'').replaceAll('export ','');
-function health({status=200,tokenError}={}){
+const accessSource=stripTypeScriptTypes(await readFile(new URL('../lib/devstudio/github-access-status.ts',import.meta.url),'utf8')).replaceAll('export ','');
+const {isGitHubRateLimited,isPermanentGitHubFailure}=new Function(accessSource+'\nreturn {isGitHubRateLimited,isPermanentGitHubFailure};')();
+function health({status=200,tokenError,headers}={}){
  const requests=[];
- const handler=new Function('apiRequireDevStudio','getGoogleServices','isGoogleRuntimeReady','googleProjectId','getGitHubToken','probeCloudflareWorkersAI','resolveAIRuntimeState','fetch','NextResponse','process','require','readAIHealthSecrets','runHealthProbe','waitForHealthSignal','STUDIO_HEALTH_BUDGET_MS','STUDIO_HEALTH_SECRET_MS','STUDIO_HEALTH_MODEL_MS','providerCredentialFlags',source+'\nreturn handleDevStudioHealth;')(
+ const handler=new Function('apiRequireDevStudio','getGoogleServices','isGoogleRuntimeReady','googleProjectId','getGitHubToken','probeCloudflareWorkersAI','resolveAIRuntimeState','fetch','NextResponse','process','require','readAIHealthSecrets','runHealthProbe','waitForHealthSignal','STUDIO_HEALTH_BUDGET_MS','STUDIO_HEALTH_SECRET_MS','STUDIO_HEALTH_MODEL_MS','providerCredentialFlags','isGitHubRateLimited','isPermanentGitHubFailure',source+'\nreturn handleDevStudioHealth;')(
   async()=>({}),()=>[],()=>true,()=> 'fixture-project',async()=>{if(tokenError)throw tokenError;return 'installation-fixture-token';},
   async()=>({reachable:false}),async()=>({providers:{},activeProvider:'elevate',elevate:true,anyConfigured:true}),
-  async(url,init)=>{requests.push({url,init});return new Response(null,{status:url.endsWith('/user')?403:status});},
-  {json:value=>value},{env:{NEXT_PUBLIC_SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture'},version:'v22'},()=>({version:'fixture'}),async()=>({}),runHealthProbe,waitForHealthSignal,STUDIO_HEALTH_BUDGET_MS,STUDIO_HEALTH_SECRET_MS,STUDIO_HEALTH_MODEL_MS,()=>({}));
+  async(url,init)=>{requests.push({url,init});return new Response(null,{status:url.endsWith('/user')?403:status,headers});},
+  {json:value=>value},{env:{NEXT_PUBLIC_SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture'},version:'v22'},()=>({version:'fixture'}),async()=>({}),runHealthProbe,waitForHealthSignal,STUDIO_HEALTH_BUDGET_MS,STUDIO_HEALTH_SECRET_MS,STUDIO_HEALTH_MODEL_MS,()=>({}),isGitHubRateLimited,isPermanentGitHubFailure);
  return {handler,requests};
 }
 test('canonical Studio health accepts installation repository access without requiring a GitHub user identity',async()=>{
@@ -45,5 +47,15 @@ test('untrusted exception details are never included in health response',async()
   const h=health({tokenError:Error(message)}),result=await h.handler({});
   assert.equal(result.githubAuthError,'github_authentication_unavailable');
   assert.equal(JSON.stringify(result).includes(message),false);
+ }
+});
+
+test('repository throttling is inconclusive rather than permanent denial',async()=>{
+ for(const status of [403,429]){
+  const h=health({status,headers:{'retry-after':'60'}}),result=await h.handler({});
+  assert.equal(result.hasGitHub,true);
+  assert.equal(result.githubTokenValid,false);
+  assert.equal(result.execution.status,'verification-incomplete');
+  assert.equal(result.execution.repositoryWritesReady,null);
  }
 });

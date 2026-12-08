@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasCertifiedRepair, certifiedRepairSha, pendingRepairOutcome } from '@/lib/ai/runtime/repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.mjs';
 const hosts=['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'];
 const origins=(commit:string)=>hosts.map(origin=>({origin,commit,verified:true}));
 describe('PARIS shared certification receipt', () => {
@@ -182,31 +182,4 @@ it('never certifies a native release receipt from the wrong cutover SHA or incom
  expect(certifiedRepairSha(make({...web,sha:'b'.repeat(40)}))).toBe(null);
  expect(certifiedRepairSha(make({...web,productionJobIds:[1,2,3,4]}))).toBe(null);
  expect(certifiedRepairSha(make({...web,components:[...web.components.slice(0,2),web.components[0]]}))).toBe(null);
-});
-
-it('keeps the original Business Administration video repair pending after a verified deployment', () => {
-  const sha = 'a'.repeat(40);
-  const proof = {
-    id: 'a7e8d23d-3a47-49c3-9f5f-0067deb7cd2e',
-    status: 'verified',
-    source_job_id: null,
-    release_sha: sha,
-    verification: {
-      tests: 'passed', deployments: 'passed', exactRuntimeSha: true,
-      runtimeVerifiedAt: '2026-12-07T13:00:00Z', acceptedReleaseSha: sha, runtimeOrigins: origins(sha),
-    },
-  };
-  const unrelated = { ...proof, id: 'another-repair' };
-  expect(pendingRepairOutcome(unrelated)).toBeNull();
-  expect(certifiedRepairSha(unrelated)).toBe(sha);
-  expect(pendingRepairOutcome(proof)).toMatchObject({state: 'pending', reason: expect.stringContaining('queue')});
-  expect(certifiedRepairSha(proof)).toBeNull();
-  expect(hasCertifiedRepair({
-    ...proof,
-    verification: {
-      ...proof.verification,
-      courseExecution: { state: 'passed' },
-      originalOutcome: { state: 'passed', claimed: 1, qualityGatePassed: true },
-    },
-  })).toBe(false);
 });

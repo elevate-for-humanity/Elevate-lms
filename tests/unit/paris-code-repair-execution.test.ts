@@ -43,17 +43,12 @@ it.each([false,true])('recovers archived zero-write edits under the authenticate
  const engine=await import('@/lib/devstudio/paris-code-engineer');
  const stage=vi.spyOn(engine,'stageParisCodeRepair');
  const oldBase=h.branchSha;
- const repairId='a7e8d23d-0000-4000-8000-000000000001';
- const branch='studio/a7e8d23d-mxbkmh3d';
  const key='replace:'+JSON.stringify(['lib/example.ts','const value = 1;']);
- const checkpoint={branch,baseSha:oldBase,headSha:oldBase,nextTurn:14,writes:0,commits:[],changedFiles:[],editHistory:[key,key]};
- h.row={id:repairId,actor_id:'owner',goal:'Repair current source',status:archived?'patching':'dispatched',
+ const checkpoint={branch:'studio/task',baseSha:oldBase,headSha:oldBase,nextTurn:14,writes:0,commits:[],changedFiles:[],editHistory:[key,key]};
+ h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:archived?'patching':'dispatched',
   workflow_run_id:7,attempt_count:2,candidate:archived?null:{kind:'planner-checkpoint',checkpoint},
   attempt_history:archived?[{event:'unmodified-planner-generation-rebased',attempt:2,checkpoint}]:[]};
  vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress'}));
- if (!archived) {
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ref:'refs/heads/'+branch,object:{type:'commit',sha:oldBase}}));
- }
  stage.mockImplementationOnce(async(_goal,_id,_owner,continuation)=>{
   expect(continuation?.checkpoint).toBeUndefined();
   expect(continuation?.getRebasedBarredEdits?.(oldBase)?.entries[0]).toMatchObject({key});
@@ -61,7 +56,7 @@ it.each([false,true])('recovers archived zero-write edits under the authenticate
   return Response.json({pending:true,turn:1},{status:202}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>;
  });
  try {
-  await expect(prepareParisRepair(repairId,7)).resolves.toEqual({pending:true,turn:1});
+  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,turn:1});
   expect(stage).toHaveBeenCalledTimes(1);
   expect(h.row.attempt_history).toHaveLength(1);
  } finally {stage.mockRestore();}

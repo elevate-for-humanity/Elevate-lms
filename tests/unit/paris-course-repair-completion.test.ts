@@ -1,6 +1,6 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {applyParisFixtureOr} from './paris-fixture-query';
-const h=vi.hoisted(()=>({repairIdentity:{id:'repair',source_job_id:'source' as string|null},courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
+const h=vi.hoisted(()=>({courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=>h.workflowToken?'verified-workflow-fixture':undefined}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer test-only'})}));
@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
    if(table==='paris_code_repairs'){
     if(!Number.isSafeInteger(expected))return {data:null,error:{message:'fixture expected revision missing'}};
     h.updates.push(values);
-    h.saved={...h.repairIdentity,release_sha:'a'.repeat(40),ledger_revision:expected+1,...values};
+    h.saved={id:'repair',release_sha:'a'.repeat(40),source_job_id:'source',ledger_revision:expected+1,...values};
     return {data:h.saved,error:null};
    }
    h.updates.push(values);return {data:null,error:null};
@@ -21,7 +21,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([key])=>key==='ledger_revision'))return {data:h.saved,error:null};
-  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{...h.repairIdentity,status:'verifying',ledger_revision:0,release_sha:'a'.repeat(40),verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
+  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:'repair',status:'verifying',ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
   if(table==='ultimate_course_builds')return {data:{id:'build',status:h.courseStatus,profile:{}},error:null};
   if(table==='ultimate_build_jobs')return {data:filters.some(([key])=>key==='id')?(filters.some(([key,v])=>key==='id'&&v==='source')?{id:'source',build_id:'build',status:'failed',monitor:{enabled:true},payload:{}}:{id:'resumed',build_id:'build',status:h.workerStatus,payload:{codeRepairId:'repair',codeRepairSha:'a'.repeat(40)}}):[],error:null};
   return {data:[],error:null};
@@ -31,7 +31,6 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
 }})}));
 import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
- h.repairIdentity={id:'repair',source_job_id:'source'};
  h.workflowToken=true;h.courseStatus='running';h.workerStatus='running';h.verifiedRuntime=false;h.healthSha='a'.repeat(40);h.mainSha='a'.repeat(40);h.successorObservedAt=null;h.updates=[];h.saved=null;
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
   const parsed=new URL(url);
@@ -61,16 +60,6 @@ beforeEach(()=>{
 it('deployed healthy applications leave an unfinished course repair verifying',async()=>{
  await tickParisCodeRepairs({workflowOwnedDispatch:true});expect(h.updates).toContainEqual(expect.objectContaining({status:'verifying',verification:expect.objectContaining({courseExecution:expect.objectContaining({state:'pending'})})}));
  expect(h.updates.some(v=>v.status==='verified')).toBe(false);
-});
-it('preserves the verified rollout and releases the worker slot while the original videos await observation', async () => {
- h.repairIdentity={id:'a7e8d23d-3a47-49c3-9f5f-0067deb7cd2e',source_job_id:null};
- const result=await tickParisCodeRepairs({workflowOwnedDispatch:true});
- expect(h.saved).toMatchObject({
-  ...h.repairIdentity, status:'blocked', error_code:'BUSINESS_ADMIN_VIDEO_QUEUE_OUTCOME_PENDING', release_sha:h.healthSha,
-  verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,acceptedReleaseSha:null,originalOutcome:{state:'pending'}},
- });
- expect(h.updates.some(update=>update.status==='verified'||'attempt_count' in update)).toBe(false);
- expect(result).not.toMatchObject({active:true});
 });
 it('completed correlated worker plus canonical course publication verifies the repair',async()=>{
  h.courseStatus='published';h.workerStatus='completed';await tickParisCodeRepairs({workflowOwnedDispatch:true});

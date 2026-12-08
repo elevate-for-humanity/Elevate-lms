@@ -1,0 +1,3629 @@
+{
+  "project": "cuxzzpsyufcewtmicszk",
+  "observed_date": "2026-12-08",
+  "database_changes_performed": false,
+  "scope": "Read-only ledger inventory. Names and versions alone do not establish installed schema or SQL equivalence. Every unresolved item requires individual stored-SQL and catalog comparison before any apply or history repair.",
+  "counts": {
+    "version-recorded-name-matches": 989,
+    "version-recorded-name-differs": 43,
+    "not-recorded-under-this-name-or-version-unverified": 143,
+    "same-name-different-version-unverified": 371
+  },
+  "unresolved": [
+    {
+      "file": "20260501000003_suboffice_applications.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260501000003"
+      ]
+    },
+    {
+      "file": "20260501000004_policies_table.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260501000004"
+      ]
+    },
+    {
+      "file": "20260501000005_student_practical_progress.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260501000005"
+      ]
+    },
+    {
+      "file": "20260501000010_enrollment_state_and_followup.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260501000010"
+      ]
+    },
+    {
+      "file": "20260502000001_fix_cross_table_fks.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260502000001"
+      ]
+    },
+    {
+      "file": "20260503000031_stripe_webhook_hardening.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260503000031"
+      ]
+    },
+    {
+      "file": "20260515000001_cosmetology_subscriptions.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260515000001"
+      ]
+    },
+    {
+      "file": "20260519000001_fix_voucher_date_constraint.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260519000001"
+      ]
+    },
+    {
+      "file": "20260522000004_payroll_profiles_role_column.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260522000004"
+      ]
+    },
+    {
+      "file": "20260522000005_program_holder_operations.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260522000005"
+      ]
+    },
+    {
+      "file": "20260526000001_course_embeddings.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260526000001"
+      ]
+    },
+    {
+      "file": "20260526000001_intake_document_urls.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260526000001"
+      ]
+    },
+    {
+      "file": "20260526000001_sync_enrollment_progress_trigger.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260526000001"
+      ]
+    },
+    {
+      "file": "20260526000002_portal_type_apprentice_values.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260526000002"
+      ]
+    },
+    {
+      "file": "20260526000014_student_rls_policies.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260526000014"
+      ]
+    },
+    {
+      "file": "20260527000001_security_definer_search_path.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260527000001"
+      ]
+    },
+    {
+      "file": "20260528000001_course_lessons_rendered_html.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260528000001"
+      ]
+    },
+    {
+      "file": "20260530000001_tenant_website_builder.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260530000001"
+      ]
+    },
+    {
+      "file": "20260603000001_competency_log_audit_fields.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260603000001"
+      ]
+    },
+    {
+      "file": "20260612000001_rename_superuser_to_admin.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260612000001"
+      ]
+    },
+    {
+      "file": "20260616000001_stripe_connect_vendors.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260616000001"
+      ]
+    },
+    {
+      "file": "20260616000002_program_enrollments_voucher_timestamps.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260616000002"
+      ]
+    },
+    {
+      "file": "20260616000003_nha_flashcards_practice.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260616000003"
+      ]
+    },
+    {
+      "file": "20260616000004_storage_buckets.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260616000004"
+      ]
+    },
+    {
+      "file": "20260617000001_create_inquiries_table.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260617000001"
+      ]
+    },
+    {
+      "file": "20260621000005_wake_up_dashboards.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260621000005"
+      ]
+    },
+    {
+      "file": "20260623000001_publish_all_active_programs.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260623000001"
+      ]
+    },
+    {
+      "file": "20260623000002_module_media_partner_sync.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260623000002"
+      ]
+    },
+    {
+      "file": "20260625000001_fix_missing_tables.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260625000001"
+      ]
+    },
+    {
+      "file": "20260625000001_lesson_resources_column.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260625000001"
+      ]
+    },
+    {
+      "file": "20260625000002_create_exec_sql_function.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260625000002"
+      ]
+    },
+    {
+      "file": "20260703000001_prestige_elevation_course_title.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260703000001"
+      ]
+    },
+    {
+      "file": "20260703000001_progress_entries_hour_sync.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260703000001"
+      ]
+    },
+    {
+      "file": "20260703000002_sync_admin_nav.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260703000002"
+      ]
+    },
+    {
+      "file": "20260703000003_seed_platform_settings_defaults.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260703000003"
+      ]
+    },
+    {
+      "file": "20260704000001_elevate_core_operations.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260704000001"
+      ]
+    },
+    {
+      "file": "20260705000001_paris_career_guidance.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260705000001"
+      ]
+    },
+    {
+      "file": "20260707000001_expanded_enrollment_statuses.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260707000001"
+      ]
+    },
+    {
+      "file": "20260708000001_program_wioa_etpl_compliance_forms.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260708000001"
+      ]
+    },
+    {
+      "file": "20260723000001_paris_zora_workflow.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260723000001"
+      ]
+    },
+    {
+      "file": "20260727000000_drop_orphaned_application_tables.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260728000001_platform_audit_events.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260728000001_unified_studio_completion.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260729000001_platform_jobs_and_health.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260729000002_studio_events.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260730000001_notification_outbox.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260730160000_admin_content_and_course_builder.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260803000001_host_shop_match_requests.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260804000001_host_shops_matching_columns.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260806200400_sync_active_program_enrollments_to_course_access.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260807000423"
+      ]
+    },
+    {
+      "file": "20260807000001_expand_commerce_capability_catalog.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260808000020_retire_super_admin_role.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260808000100_community_engagement.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260808133000_unify_community_gamification.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808172620"
+      ]
+    },
+    {
+      "file": "20260808134500_unify_organization_navigation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808173517"
+      ]
+    },
+    {
+      "file": "20260808140500_wire_learning_gamification.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808173918"
+      ]
+    },
+    {
+      "file": "20260808142000_apprenticeship_gamification.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808174038"
+      ]
+    },
+    {
+      "file": "20260808174500_community_production_hardening.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808175940"
+      ]
+    },
+    {
+      "file": "20260808180500_community_safe_directory_and_messaging.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808180003"
+      ]
+    },
+    {
+      "file": "20260808183000_link_application_transfer_hours_evidence.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808182523"
+      ]
+    },
+    {
+      "file": "20260808183500_community_interaction_contracts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808180026"
+      ]
+    },
+    {
+      "file": "20260808183500_fix_transfer_hours_evidence_linking.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808182958"
+      ]
+    },
+    {
+      "file": "20260808190000_community_tenant_security_lockdown.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808180121"
+      ]
+    },
+    {
+      "file": "20260808191500_remove_legacy_forum_rls_bypasses.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808180156"
+      ]
+    },
+    {
+      "file": "20260808193000_notifications_media_security_lockdown.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808180521"
+      ]
+    },
+    {
+      "file": "20260808194500_community_final_security_and_indexes.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808180724"
+      ]
+    },
+    {
+      "file": "20260808200000_community_realtime_and_onboarding.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260808181046"
+      ]
+    },
+    {
+      "file": "20260809061500_enqueue_host_shop_application_review.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809061259"
+      ]
+    },
+    {
+      "file": "20260809094500_remove_retired_super_admin_secure_identity_policy.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809111517"
+      ]
+    },
+    {
+      "file": "20260809101500_store_order_idempotency.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809111530"
+      ]
+    },
+    {
+      "file": "20260809110000_website_domains.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809114120"
+      ]
+    },
+    {
+      "file": "20260809120000_workone_progress_tracking.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809172546"
+      ]
+    },
+    {
+      "file": "20260809123000_website_domain_checkout.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809125535"
+      ]
+    },
+    {
+      "file": "20260809152000_normalize_barber_apprenticeship_hours.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260809174500_fix_application_submission_trigger.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260809174626"
+      ]
+    },
+    {
+      "file": "20260809223000_link_shops_to_canonical_partners.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810023405"
+      ]
+    },
+    {
+      "file": "20260810023000_onboarding_progress_own_insert.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810032327",
+        "20260810113243"
+      ]
+    },
+    {
+      "file": "20260810031500_align_program_public_claim_flags.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810033902"
+      ]
+    },
+    {
+      "file": "20260810033500_restrict_schema_introspection_rpcs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810034443"
+      ]
+    },
+    {
+      "file": "20260810035000_restrict_course_progress_select.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810034958",
+        "20260810113330"
+      ]
+    },
+    {
+      "file": "20260810040500_repair_employer_ownership_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810040713"
+      ]
+    },
+    {
+      "file": "20260810053000_upgrade_platform_events_for_orchestration.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810053540"
+      ]
+    },
+    {
+      "file": "20260810054500_enforce_subscription_identity_keys.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810053951"
+      ]
+    },
+    {
+      "file": "20260810055200_align_organization_subscription_plan_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810054043"
+      ]
+    },
+    {
+      "file": "20260810061000_install_domain_orchestration_event_triggers.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810054414"
+      ]
+    },
+    {
+      "file": "20260810062500_align_workflow_engine_runtime_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810054801"
+      ]
+    },
+    {
+      "file": "20260810063200_align_workflow_dead_letter_columns.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810054845"
+      ]
+    },
+    {
+      "file": "20260810064500_add_atomic_platform_event_claiming.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810055022"
+      ]
+    },
+    {
+      "file": "20260810071500_route_individual_app_subscriptions_through_store_rpc.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810060119"
+      ]
+    },
+    {
+      "file": "20260810074500_canonicalize_host_shop_subscription_identity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810062113"
+      ]
+    },
+    {
+      "file": "20260810081500_wire_certificate_issued_workflow.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810063107"
+      ]
+    },
+    {
+      "file": "20260810084500_harden_host_shop_application_fee_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810063834"
+      ]
+    },
+    {
+      "file": "20260810150500_host_shop_attendance_records.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810191003"
+      ]
+    },
+    {
+      "file": "20260810154000_respond_host_shop_match_request.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810191929"
+      ]
+    },
+    {
+      "file": "20260810155000_enforce_host_shop_match_capacity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810192014"
+      ]
+    },
+    {
+      "file": "20260810160000_sync_match_request_placement_pointer.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810192719"
+      ]
+    },
+    {
+      "file": "20260810202000_retire_beauty_career_educator.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260810213000_website_builder_trial_credits.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260810213832"
+      ]
+    },
+    {
+      "file": "20260811020500_secure_website_builder_credit_rpcs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260811020933"
+      ]
+    },
+    {
+      "file": "20260811110500_commercial_ai_runtime_hardening.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260811114000_canonical_platform_saas_store_subscription.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260811114500_harden_app_credit_rpcs.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260811115000_reconcile_ai_tool_runs_canonical.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260811124500_demo_launch_foundation_tenant_commerce.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260811133000_community_hub_commercialization.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260811212000_partner_program_access_controls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260811212547"
+      ]
+    },
+    {
+      "file": "20260811213000_fix_host_shop_partnership_audit.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260811212904"
+      ]
+    },
+    {
+      "file": "20260811214500_promote_public_application_intake.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260811215347"
+      ]
+    },
+    {
+      "file": "20260811220300_align_agreement_acceptance_schema.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260811220542"
+      ]
+    },
+    {
+      "file": "20260811220500_sync_program_holder_mou_acceptance.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260811220701"
+      ]
+    },
+    {
+      "file": "20260811235900_ai_runtime_tooling.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260812011500_website_builder_revisions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812022457"
+      ]
+    },
+    {
+      "file": "20260812014500_tenant_site_leads_analytics.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812022525"
+      ]
+    },
+    {
+      "file": "20260812022000_website_builder_assets.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812023601"
+      ]
+    },
+    {
+      "file": "20260812024000_admin_approve_progress_entries_audit.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812024754"
+      ]
+    },
+    {
+      "file": "20260812024500_platform_secrets_scope.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812024917"
+      ]
+    },
+    {
+      "file": "20260812025000_backfill_platform_secrets_from_legacy.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812025244"
+      ]
+    },
+    {
+      "file": "20260812123000_restrict_privileged_security_definer_rpcs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812123155"
+      ]
+    },
+    {
+      "file": "20260812124500_restrict_sensitive_unchecked_security_definer_rpcs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260812123441"
+      ]
+    },
+    {
+      "file": "20260814000001_case_manager_assignment_identity.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260814000002_sync_profiles_role_constraint_with_canonical_rbac.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260814234936"
+      ]
+    },
+    {
+      "file": "20260815000001_comprehensive_rls_policies.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260721161513"
+      ]
+    },
+    {
+      "file": "20260816000001_prepare_canonical_program_enrollments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816234406"
+      ]
+    },
+    {
+      "file": "20260816000002_retire_student_enrollments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260817001707"
+      ]
+    },
+    {
+      "file": "20260816000003_automation_tables.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260816113000_security_and_risk_gap_fill.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816105611"
+      ]
+    },
+    {
+      "file": "20260816114500_risk_scoring_activity_baseline.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816105717"
+      ]
+    },
+    {
+      "file": "20260816120000_course_embeddings_upsert_target.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816105821"
+      ]
+    },
+    {
+      "file": "20260816121500_claim_application_privilege_hardening.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816105850"
+      ]
+    },
+    {
+      "file": "20260816121500_course_factory_atomic_publish.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816121942"
+      ]
+    },
+    {
+      "file": "20260816123500_course_factory_optional_program.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816122727"
+      ]
+    },
+    {
+      "file": "20260816125000_course_factory_full_lesson_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816123447"
+      ]
+    },
+    {
+      "file": "20260816130500_course_factory_atomic_column_alignment.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260816123947"
+      ]
+    },
+    {
+      "file": "20260817000001_ai_gateway_tables.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260817000001_harden_public_function_search_paths.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260817030946"
+      ]
+    },
+    {
+      "file": "20260817000002_paris_interview_tables.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260817010000_ai_regression_evaluation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260817044454"
+      ]
+    },
+    {
+      "file": "20260817061000_ai_evaluation_regression_domain.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260817090000_add_course_visual_assets.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260817225143"
+      ]
+    },
+    {
+      "file": "20260817101500_course_interaction_progress.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818012250"
+      ]
+    },
+    {
+      "file": "20260817102000_course_factory_interactive_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818012303"
+      ]
+    },
+    {
+      "file": "20260817102500_optimize_interaction_progress.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818012627"
+      ]
+    },
+    {
+      "file": "20260817103000_configure_esb_hero_cta.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818014057"
+      ]
+    },
+    {
+      "file": "20260818000500_align_course_lesson_video_queue_status.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818001750"
+      ]
+    },
+    {
+      "file": "20260818193000_course_commerce_and_enrollment_idempotency.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818103231"
+      ]
+    },
+    {
+      "file": "20260818203000_barber_appendix_a_governance.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818210008"
+      ]
+    },
+    {
+      "file": "20260818204000_barber_appendix_a_program_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818210513"
+      ]
+    },
+    {
+      "file": "20260818205000_barber_appendix_a_competency_crosswalk.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818210739"
+      ]
+    },
+    {
+      "file": "20260818213000_connect_blog_social_drafts.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260818221500_dev_studio_claim_evidence_and_benchmarks.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818213819"
+      ]
+    },
+    {
+      "file": "20260818222000_harden_ai_eval_and_service_only_rpcs.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260818223500_add_privileged_mfa_posture_report.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818222847"
+      ]
+    },
+    {
+      "file": "20260818224000_host_shop_auto_approval_publication_and_rapids_queue.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818222829"
+      ]
+    },
+    {
+      "file": "20260818224500_add_rapids_action_queue_rls_policy.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818223101"
+      ]
+    },
+    {
+      "file": "20260818224500_website_traffic_analytics_fields.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818214502"
+      ]
+    },
+    {
+      "file": "20260818225000_host_shop_verification_backfill_and_rapids_actions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818223654"
+      ]
+    },
+    {
+      "file": "20260818231000_remove_unconditional_public_profile_read.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818225225"
+      ]
+    },
+    {
+      "file": "20260818231840_barber_verified_rti_ledger_and_completion_gate.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818231447"
+      ]
+    },
+    {
+      "file": "20260818232210_barber_completion_readiness_guard.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260818233010_barber_competency_verifier_integrity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818231748"
+      ]
+    },
+    {
+      "file": "20260818233820_barber_hour_verifier_identity_integrity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818232031"
+      ]
+    },
+    {
+      "file": "20260818234640_barber_require_supervised_placement_for_ojl.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818232329"
+      ]
+    },
+    {
+      "file": "20260818235510_shop_supervisor_identity_unique.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260818232536"
+      ]
+    },
+    {
+      "file": "20260819000001_workone_survey_responses.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260819040000_beauty_apprenticeship_registered_standard_mirror.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819041234"
+      ]
+    },
+    {
+      "file": "20260819054500_scope_registered_rti_verification.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819054609"
+      ]
+    },
+    {
+      "file": "20260819115000_enterprise_p0_rpc_privilege_hardening.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260819120500_enterprise_p0_rpc_privilege_hardening_batch2.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260819122000_enterprise_public_rpc_surface_hardening.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260819123500_guard_user_scoped_security_definer_rpcs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819123719"
+      ]
+    },
+    {
+      "file": "20260819123600_revoke_anon_execute_user_scoped_rpc_wrappers.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819123812"
+      ]
+    },
+    {
+      "file": "20260819124000_guard_exam_license_reporting_definer_rpcs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819124514"
+      ]
+    },
+    {
+      "file": "20260819124500_enterprise_mutation_boundary_hardening.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819124417"
+      ]
+    },
+    {
+      "file": "20260819130500_course_factory_atomic_assessment_persistence.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819124849"
+      ]
+    },
+    {
+      "file": "20260819133000_production_security_acceptance_hardening.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819114204"
+      ]
+    },
+    {
+      "file": "20260819133000_scope_org_admin_rti_verification.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819125349"
+      ]
+    },
+    {
+      "file": "20260819134500_remove_legacy_global_read_policies.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819114359"
+      ]
+    },
+    {
+      "file": "20260819134500_scope_educator_access_helper.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819142336"
+      ]
+    },
+    {
+      "file": "20260819142500_harden_apprenticeship_progress_rpc_access.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819142758"
+      ]
+    },
+    {
+      "file": "20260819143500_fix_weekly_hours_apprentice_identity_authorization.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819143519"
+      ]
+    },
+    {
+      "file": "20260819151000_rpc_caller_scope_hardening.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260819152500_enrollment_eligibility_caller_guard.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260819212000_harden_nha_self_paced_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819212904"
+      ]
+    },
+    {
+      "file": "20260819213000_complete_self_paced_learner_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819213316"
+      ]
+    },
+    {
+      "file": "20260819214000_dedupe_self_paced_rls_policies.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819214058"
+      ]
+    },
+    {
+      "file": "20260819215000_harden_course_builder_rpc_boundary.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260819214154"
+      ]
+    },
+    {
+      "file": "20260820004600_managed_trial_expiration_state.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820004824"
+      ]
+    },
+    {
+      "file": "20260820023000_program_regulatory_claim_controls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820021356"
+      ]
+    },
+    {
+      "file": "20260820024500_government_audit_rls_rpc_boundary.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820024500_participant_funding_authorization_controls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820023159"
+      ]
+    },
+    {
+      "file": "20260820025500_isolate_authenticated_security_definer_rpc_implementations.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820025500_participant_funding_authorization_audit.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820023726"
+      ]
+    },
+    {
+      "file": "20260820030000_claim_evidence_runtime_hardening.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820030500_move_vector_extension_out_of_public.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820031500_correct_program_regulatory_evidence.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820031500_move_pg_net_extension_out_of_public.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820032500_enforce_privileged_aal2_across_rls.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820032500_host_shop_partner_media_profiles.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820033500_remove_legacy_public_certificate_policies.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820034500_optimize_privileged_aal2_rls_initplan.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820034500_remove_dead_studio_duplicate_tables.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820035500_harden_canonical_studio_data_aal2.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820054000_trust_procurement_demo_foundation.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820090000_apprentice_billing_policy.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820090500_protect_apprentice_training_from_billing_events.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820101500_remove_legacy_studio_workspace_cluster.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820100811"
+      ]
+    },
+    {
+      "file": "20260820103000_harden_devstudio_jobs_documents_aal2.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820100915"
+      ]
+    },
+    {
+      "file": "20260820104500_retire_simulated_copilot_deployments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820102038"
+      ]
+    },
+    {
+      "file": "20260820111500_host_sites_require_authorized_approval.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260820121500_harden_course_publish_completeness_gate.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820120842"
+      ]
+    },
+    {
+      "file": "20260820174500_course_factory_experience_assets.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820174814"
+      ]
+    },
+    {
+      "file": "20260820175500_course_factory_asset_trigger_idempotent.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820174853"
+      ]
+    },
+    {
+      "file": "20260820181000_course_microvideo_jobs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820175335"
+      ]
+    },
+    {
+      "file": "20260820182500_course_domain_readiness.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820180149"
+      ]
+    },
+    {
+      "file": "20260820220000_harden_video_job_active_uniqueness.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260820215946"
+      ]
+    },
+    {
+      "file": "20260821101500_platform_usage_metering.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260821092754"
+      ]
+    },
+    {
+      "file": "20260821180500_media_director_provenance.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260822000001_open_badges_3.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260822000002_open_badges_identity.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260822000003_open_badges_enable_flag.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822033744"
+      ]
+    },
+    {
+      "file": "20260822000004_open_badges_production_reconcile.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822034029"
+      ]
+    },
+    {
+      "file": "20260822000005_open_badges_signing_key_rpc.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822034250"
+      ]
+    },
+    {
+      "file": "20260822101500_add_unified_course_platform_addon.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822141806"
+      ]
+    },
+    {
+      "file": "20260822103000_retire_unowned_store_addons.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260822105500_retire_unprovisioned_white_label_mobile.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822143610"
+      ]
+    },
+    {
+      "file": "20260822111000_retire_unenforced_community_hub_addon.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822144008"
+      ]
+    },
+    {
+      "file": "20260822111500_retire_legacy_course_component_addons.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822144116"
+      ]
+    },
+    {
+      "file": "20260822133500_harden_course_staging_publish_human_review.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822133456"
+      ]
+    },
+    {
+      "file": "20260822134200_invalidate_course_review_on_authoring_change.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822134058"
+      ]
+    },
+    {
+      "file": "20260822135000_sync_course_authoring_metrics.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822134314"
+      ]
+    },
+    {
+      "file": "20260822140500_allow_program_scoped_certificates.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822140221"
+      ]
+    },
+    {
+      "file": "20260822140500_harden_canonical_publish_course.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260822141500_fix_program_progress_aggregation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822140502"
+      ]
+    },
+    {
+      "file": "20260822144000_active_certificate_scope_uniqueness.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822142454"
+      ]
+    },
+    {
+      "file": "20260822183500_agentic_build_foundation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822182958"
+      ]
+    },
+    {
+      "file": "20260822190000_retire_paris_application_authority.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822184045"
+      ]
+    },
+    {
+      "file": "20260822191500_link_agentic_application_documents.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822184307"
+      ]
+    },
+    {
+      "file": "20260822191800_preserve_document_delete_audit.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822191632"
+      ]
+    },
+    {
+      "file": "20260822193000_documents_application_owner_types.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822184636"
+      ]
+    },
+    {
+      "file": "20260822194500_agentic_run_credit_accounting.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822184845"
+      ]
+    },
+    {
+      "file": "20260822195000_harden_agentic_application_document_link.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822191432"
+      ]
+    },
+    {
+      "file": "20260822195500_attach_agentic_application_to_user.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822193432"
+      ]
+    },
+    {
+      "file": "20260822202000_agentic_application_human_review_handoff.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822202008"
+      ]
+    },
+    {
+      "file": "20260822221000_harden_course_readiness_rpc.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822221001"
+      ]
+    },
+    {
+      "file": "20260822222500_retire_program_course_map_write_authority.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822221400"
+      ]
+    },
+    {
+      "file": "20260822223500_harden_tenant_membership_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822222842"
+      ]
+    },
+    {
+      "file": "20260822224500_harden_tenant_admin_write_policies.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822223130"
+      ]
+    },
+    {
+      "file": "20260822224700_harden_payment_tenant_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822224224"
+      ]
+    },
+    {
+      "file": "20260822225000_repair_missing_auth_profiles.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822224409"
+      ]
+    },
+    {
+      "file": "20260822225300_harden_course_enrollment_authority.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822224606"
+      ]
+    },
+    {
+      "file": "20260822225500_harden_financial_credential_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822223255"
+      ]
+    },
+    {
+      "file": "20260822225600_guard_student_approval_consistency.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822224941"
+      ]
+    },
+    {
+      "file": "20260822225900_repair_nonactive_approved_students.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822225040"
+      ]
+    },
+    {
+      "file": "20260822230400_harden_scorm_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822225632"
+      ]
+    },
+    {
+      "file": "20260822230500_harden_enrollment_apprenticeship_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260822224013"
+      ]
+    },
+    {
+      "file": "20260823070000_closed_loop_automation_followups.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823070225"
+      ]
+    },
+    {
+      "file": "20260823120000_closed_loop_operator_escalations.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823120048"
+      ]
+    },
+    {
+      "file": "20260823120500_fix_closed_loop_operator_task_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823120225"
+      ]
+    },
+    {
+      "file": "20260823141000_align_active_runtime_contract_columns.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823135301"
+      ]
+    },
+    {
+      "file": "20260823142500_align_active_marketing_scheduling_query_contracts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823142406"
+      ]
+    },
+    {
+      "file": "20260823143000_allow_completed_course_generation_state.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823143011"
+      ]
+    },
+    {
+      "file": "20260823174000_unify_course_media_jobs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260823175020"
+      ]
+    },
+    {
+      "file": "20260824090000_canonical_studio_review_comments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260824150244"
+      ]
+    },
+    {
+      "file": "20260824135000_fix_student_onboarding_read_access.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260824173000_allow_learners_read_own_program_enrollments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260824173817"
+      ]
+    },
+    {
+      "file": "20260825070500_course_factory_refresh_order_collision.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260825071111"
+      ]
+    },
+    {
+      "file": "20260825071000_consolidate_cosmetology_canonical_course.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260825071559"
+      ]
+    },
+    {
+      "file": "20260825123000_atomic_authored_course_experience_upgrade.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260825054943"
+      ]
+    },
+    {
+      "file": "20260825124500_tenant_course_builder_credits.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260825054955"
+      ]
+    },
+    {
+      "file": "20260825130000_course_lessons_video_contract.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260825130000_reconcile_learner_workspace_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260825055724"
+      ]
+    },
+    {
+      "file": "20260825130500_reconcile_onboarding_role_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260825055817"
+      ]
+    },
+    {
+      "file": "20260826003000_video_candidate_review_and_versions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826042052"
+      ]
+    },
+    {
+      "file": "20260826020000_indiana_practical_evidence_enforcement.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826070947"
+      ]
+    },
+    {
+      "file": "20260826023000_course_lessons_runtime_contract.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260826040000_reconcile_course_lesson_video_url_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826034025"
+      ]
+    },
+    {
+      "file": "20260826041000_reconcile_course_lesson_authoring_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826034457"
+      ]
+    },
+    {
+      "file": "20260826071500_harden_apprenticeship_evidence_search_path.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826093831"
+      ]
+    },
+    {
+      "file": "20260826123000_sync_program_course_enrollments_on_publication.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826130238"
+      ]
+    },
+    {
+      "file": "20260826143000_issue_935_privacy_media_hardening.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826140250"
+      ]
+    },
+    {
+      "file": "20260826152000_restrict_enrollment_sync_rpc_execution.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260826140655"
+      ]
+    },
+    {
+      "file": "20260826152500_connect_program_holders_to_enrollments.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260826173500_historical_wotc_packet_links.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260826181500_notify_program_holder_on_enrollment.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260826184500_create_runtime_errors.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260826213000_align_api_keys_live_contract.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260827000001_learner_video_runtime_persistence.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260827181827"
+      ]
+    },
+    {
+      "file": "20260827000002_harden_video_access_helper.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260827182044"
+      ]
+    },
+    {
+      "file": "20260827110000_repair_runtime_contracts_20260827.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260827110537"
+      ]
+    },
+    {
+      "file": "20260828010000_interactive_video_checkpoint_runtime.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260828074310"
+      ]
+    },
+    {
+      "file": "20260828013000_course_builder_mapping_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260828080431"
+      ]
+    },
+    {
+      "file": "20260828020000_course_automated_approval_audit.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260828080657"
+      ]
+    },
+    {
+      "file": "20260828023000_canonical_transcription_model.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260828080829"
+      ]
+    },
+    {
+      "file": "20260828190000_harden_video_worker_lifecycle.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260828183433"
+      ]
+    },
+    {
+      "file": "20260829030000_blog_social_publication_pipeline.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260829024952"
+      ]
+    },
+    {
+      "file": "20260829031500_repair_social_media_settings_schema.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260829032111"
+      ]
+    },
+    {
+      "file": "20260829115259_implementation_order_fulfillment.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260829115958"
+      ]
+    },
+    {
+      "file": "20260829120300_implementation_order_user_index.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260829120127"
+      ]
+    },
+    {
+      "file": "20260829182500_apprenticeship_billing_authorizations.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260829194500_paid_student_auto_enrollment.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260829185834"
+      ]
+    },
+    {
+      "file": "20260830120000_connect_published_courses_to_apprentice_dashboard.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260830210757_production_latency_recovery.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260831092500_queue_program_enrollment_welcome.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260831092333"
+      ]
+    },
+    {
+      "file": "20260901030000_website_claim_registry.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901024619"
+      ]
+    },
+    {
+      "file": "20260901030500_restrict_trigger_function_execution.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901024734"
+      ]
+    },
+    {
+      "file": "20260901071153_reconcile_approved_host_shop_portals.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901073137"
+      ]
+    },
+    {
+      "file": "20260901071500_register_canonical_studio_agents.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901080556"
+      ]
+    },
+    {
+      "file": "20260901072000_fix_enrollment_welcome_entity_uuid.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901071845"
+      ]
+    },
+    {
+      "file": "20260901074800_correct_host_shop_identity_records.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901074715"
+      ]
+    },
+    {
+      "file": "20260901090000_apprenticeship_theory_schedules.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901075746"
+      ]
+    },
+    {
+      "file": "20260901090500_fix_theory_notification_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901075951"
+      ]
+    },
+    {
+      "file": "20260901093000_queue_all_beauty_apprenticeships_for_rapids.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901100354"
+      ]
+    },
+    {
+      "file": "20260901104500_unify_studio_agent_execution.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901110103"
+      ]
+    },
+    {
+      "file": "20260901111500_prevent_consultation_double_booking.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901113121"
+      ]
+    },
+    {
+      "file": "20260901123000_backfill_cosmetology_instructional_durations.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901125855"
+      ]
+    },
+    {
+      "file": "20260901133500_expand_course_lesson_generation_lifecycle.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901133149"
+      ]
+    },
+    {
+      "file": "20260901135000_restore_cosmetology_course_seat_time.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901134144"
+      ]
+    },
+    {
+      "file": "20260901140000_clarify_cosmetology_course_scope.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260901134835"
+      ]
+    },
+    {
+      "file": "20260902010000_unified_creation_project_lifecycle.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902021511"
+      ]
+    },
+    {
+      "file": "20260902023000_harden_legacy_database_security.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902024616"
+      ]
+    },
+    {
+      "file": "20260902024500_index_all_public_foreign_keys.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902024733"
+      ]
+    },
+    {
+      "file": "20260902025500_complete_archive_index_integrity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902024850"
+      ]
+    },
+    {
+      "file": "20260902031000_optimize_all_rls_auth_initplans.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902025123"
+      ]
+    },
+    {
+      "file": "20260902032000_complete_rls_auth_initplans.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902025240"
+      ]
+    },
+    {
+      "file": "20260902090000_durable_course_builder_jobs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902180723"
+      ]
+    },
+    {
+      "file": "20260902090000_remove_course_human_review_publish_gate.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902035433"
+      ]
+    },
+    {
+      "file": "20260902200000_recover_stale_course_builder_jobs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902195233"
+      ]
+    },
+    {
+      "file": "20260902201000_align_courses_created_by.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260902221000_normalize_host_shop_directory.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902211934"
+      ]
+    },
+    {
+      "file": "20260902222500_grant_public_host_shop_directory.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902212036"
+      ]
+    },
+    {
+      "file": "20260902223000_agentic_executor_leases.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902220138"
+      ]
+    },
+    {
+      "file": "20260902223500_grant_host_shop_directory_source_columns.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902212125"
+      ]
+    },
+    {
+      "file": "20260902224500_harden_public_host_shop_directory_boundary.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902212212"
+      ]
+    },
+    {
+      "file": "20260902230000_secure_host_shop_directory_projection.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902212433"
+      ]
+    },
+    {
+      "file": "20260902231000_course_media_provenance_quality.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260902230722"
+      ]
+    },
+    {
+      "file": "20260903000001_program_holder_enrollment_and_payment_gates.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260903210904"
+      ]
+    },
+    {
+      "file": "20260903110000_harden_sensitive_authenticated_reads.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260903102655"
+      ]
+    },
+    {
+      "file": "20260903110100_harden_sensitive_operational_reads.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260903102823"
+      ]
+    },
+    {
+      "file": "20260903114500_archive_unverified_sample_job_postings.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260903143657_allow_dynamic_document_type_keys.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260903203628_program_holder_stripe_connect_v2.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260903204112"
+      ]
+    },
+    {
+      "file": "20260903224000_repair_public_directory_and_booking_contracts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260903223740"
+      ]
+    },
+    {
+      "file": "20260904010000_program_holder_automatic_payouts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260904004439"
+      ]
+    },
+    {
+      "file": "20260904120000_restore_website_builder_authenticated_grants.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260904113949"
+      ]
+    },
+    {
+      "file": "20260904235500_reconcile_canonical_document_inventory.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260905000001_shared_mixed_provider_testing_slots.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260905225209"
+      ]
+    },
+    {
+      "file": "20260905120000_enforce_unified_course_completion.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260905152247"
+      ]
+    },
+    {
+      "file": "20260905150000_google_classroom_oauth_and_sync_integrity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260905232408"
+      ]
+    },
+    {
+      "file": "20260906020000_learning_path_contract_repair.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260906024028"
+      ]
+    },
+    {
+      "file": "20260906023000_lesson_notebook_contract_repair.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260906024529"
+      ]
+    },
+    {
+      "file": "20260906120000_universal_user_billing_customers.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260906142820"
+      ]
+    },
+    {
+      "file": "20260906160000_microcourse_marketplace.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260906164837"
+      ]
+    },
+    {
+      "file": "20260906173000_public_microcourse_catalog_rpc.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260906201238_connect_learner_stripe_identity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260906201442"
+      ]
+    },
+    {
+      "file": "20260907050000_instructor_48_hour_progress_reports.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260908001151"
+      ]
+    },
+    {
+      "file": "20260907090000_route_program_applicants_to_approved_holders.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260907144200"
+      ]
+    },
+    {
+      "file": "20260907120000_allow_audited_workforce_participants.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260907130000_apprentice_documents_and_avatar_storage.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260907210816"
+      ]
+    },
+    {
+      "file": "20260907182241_remove_apprentice_offer_letter_upload_requirements.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260907183000_governed_employer_graduate_routing.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260907172013"
+      ]
+    },
+    {
+      "file": "20260907214000_normalize_public_program_catalog_facts.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260908002000_harden_instructor_progress_reports.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260908001343"
+      ]
+    },
+    {
+      "file": "20260908094000_review_document_transaction.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260908094017"
+      ]
+    },
+    {
+      "file": "20260908130000_course_production_worker_pipeline.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260908113648"
+      ]
+    },
+    {
+      "file": "20260908130500_course_production_worker_deny_policies.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260908113735"
+      ]
+    },
+    {
+      "file": "20260910040000_align_apprenticeship_children_to_program_enrollments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260910080456"
+      ]
+    },
+    {
+      "file": "20260910040500_restore_scoped_audited_mutation.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260910041000_restore_runtime_rpc_contracts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260910080954"
+      ]
+    },
+    {
+      "file": "20260910041500_restore_wioa_quarter_export.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260910042000_index_canonical_enrollment_employer.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260910081902"
+      ]
+    },
+    {
+      "file": "20260911090000_provider_neutral_billing.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260911064753"
+      ]
+    },
+    {
+      "file": "20260911090000_universal_practical_verification.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260911060936"
+      ]
+    },
+    {
+      "file": "20260911091000_practical_verification_fk_indexes.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260911061013"
+      ]
+    },
+    {
+      "file": "20260911120000_route_program_applicants_to_program_holders.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260912042534_provider_neutral_contractor_payouts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260912152007"
+      ]
+    },
+    {
+      "file": "20260912150000_complete_partner_program_catalog_relations.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260913061000_reclaim_expired_video_leases.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913061306"
+      ]
+    },
+    {
+      "file": "20260913090000_program_holder_conversion_commissions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913164926"
+      ]
+    },
+    {
+      "file": "20260913093000_program_holder_meetings_and_office_mail.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913164936"
+      ]
+    },
+    {
+      "file": "20260913104500_universal_staff_conversion_workspace.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913125936"
+      ]
+    },
+    {
+      "file": "20260913111000_route_applicants_without_programs_to_staff.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913130133"
+      ]
+    },
+    {
+      "file": "20260913112500_bound_expired_video_lease_retries.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913111556"
+      ]
+    },
+    {
+      "file": "20260913120000_allow_retry_exhausted_video_failure.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913115839"
+      ]
+    },
+    {
+      "file": "20260913121500_sync_retry_exhaustion_to_lesson.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913120152"
+      ]
+    },
+    {
+      "file": "20260913130000_paid_inference_control_plane.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913131748"
+      ]
+    },
+    {
+      "file": "20260913133000_platform_scope_paid_inference.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913134550"
+      ]
+    },
+    {
+      "file": "20260913143000_nullable_paid_inference_budgets.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913140908"
+      ]
+    },
+    {
+      "file": "20260913150000_paid_inference_approval_dispatch.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260913150000"
+      ]
+    },
+    {
+      "file": "20260913150000_social_local_operations.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20260913150000"
+      ]
+    },
+    {
+      "file": "20260913152000_unify_studio_document_context.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913220819"
+      ]
+    },
+    {
+      "file": "20260913153000_resume_approved_video_dispatch.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913144924"
+      ]
+    },
+    {
+      "file": "20260913153000_vault_social_credentials.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913145604"
+      ]
+    },
+    {
+      "file": "20260913154500_vault_social_token_refresh.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913145824"
+      ]
+    },
+    {
+      "file": "20260913160000_require_social_post_approval.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913150000"
+      ]
+    },
+    {
+      "file": "20260913171000_canonical_lesson_projection_sync.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260913174819"
+      ]
+    },
+    {
+      "file": "20260914190000_add_program_holder_expected_payout.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260914221500_add_universal_image_release_consents.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260914221459"
+      ]
+    },
+    {
+      "file": "20260915000001_learning_object_progress.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260915095831"
+      ]
+    },
+    {
+      "file": "20260915000002_first_class_learning_objects.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260915095848"
+      ]
+    },
+    {
+      "file": "20260915020000_provider_payout_ledger_copy.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260915121242_fix_timeclock_daily_clockins.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260915121529"
+      ]
+    },
+    {
+      "file": "20260915121956_delay_theory_rti_to_september_21.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260915122221"
+      ]
+    },
+    {
+      "file": "20260915122318_enforce_theory_rti_start_date.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260915122358"
+      ]
+    },
+    {
+      "file": "20260915173000_add_email_delivery_tracking_and_paris_preferences.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260915113120"
+      ]
+    },
+    {
+      "file": "20260915221500_allow_approved_paid_inference_while_paused.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260916104500_create_canonical_studio_runs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260916101408"
+      ]
+    },
+    {
+      "file": "20260916105500_link_ai_tasks_to_studio_runs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260916101513"
+      ]
+    },
+    {
+      "file": "20260916193354_repair_timeclock_daily_shift_uniqueness.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260916193056"
+      ]
+    },
+    {
+      "file": "20260916221500_add_verified_theory_activity_sessions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260916223256"
+      ]
+    },
+    {
+      "file": "20260916231500_preserve_course_lifecycle_during_authored_upgrade.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260916225522"
+      ]
+    },
+    {
+      "file": "20260917003000_preserve_lesson_lifecycle_during_authored_upgrade.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260917001540"
+      ]
+    },
+    {
+      "file": "20260917113000_publish_barber_lms_curriculum.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260918000000_elevate_phone_control_plane.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260917045730"
+      ]
+    },
+    {
+      "file": "20260918000001_phone_configuration_center.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260917045744"
+      ]
+    },
+    {
+      "file": "20260918000002_unified_communications_hub.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260917045758"
+      ]
+    },
+    {
+      "file": "20260918000003_communications_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260917045811"
+      ]
+    },
+    {
+      "file": "20260918000004_program_holder_phone_assignments.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260917061540"
+      ]
+    },
+    {
+      "file": "20260918130000_isolate_studio_chat_inference_policy.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260918144530"
+      ]
+    },
+    {
+      "file": "20260919153939_licensed_media_orchestration.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260919155151"
+      ]
+    },
+    {
+      "file": "20260919155231_licensed_media_advisor_hardening.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260919155257"
+      ]
+    },
+    {
+      "file": "20260919184500_contact_gated_program_holder_payouts.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260919190000_unify_course_video_asset_roles.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260919183620"
+      ]
+    },
+    {
+      "file": "20260919203000_repair_video_queue_media_quality_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260919194809"
+      ]
+    },
+    {
+      "file": "20260920000001_canonical_master_course_builder_nav.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260920061513_migrate_ai_credentials_to_vault.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260920134500_align_indiana_beauty_apprenticeship_ojl_hours.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260920143000_fix_resume_builder_ownership_rls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260920143131"
+      ]
+    },
+    {
+      "file": "20260921024500_dedupe_master_course_builder_nav.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260922000001_program_holder_pwa_phone.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260922065704"
+      ]
+    },
+    {
+      "file": "20260922000002_program_holder_pwa_phone_performance.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260922070032"
+      ]
+    },
+    {
+      "file": "20260922131500_preserve_active_video_quality_lease.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260922040058"
+      ]
+    },
+    {
+      "file": "20260922140000_correct_communication_email_scope.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260922100031"
+      ]
+    },
+    {
+      "file": "20260922141000_harden_communication_email_memberships.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260922100444"
+      ]
+    },
+    {
+      "file": "20260922194500_billing_access_exemptions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260922155423"
+      ]
+    },
+    {
+      "file": "20260924010500_complete_provider_neutral_subscription_cutover.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260924023000_testing_provider_neutral_fields.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260924042000_retry_failed_video_candidates.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260924044024"
+      ]
+    },
+    {
+      "file": "20260924083000_phone_routing_and_sms_alerts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260924124130"
+      ]
+    },
+    {
+      "file": "20260924153500_cap_video_render_lease_with_heartbeat.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925095800_credential_lesson_media_atomic_contract.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925104000_course_video_worker_supabase_schedule.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925110500_platform_relationship_foreign_keys.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925111500_active_website_foreign_keys.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925113500_ai_autopilot_health_reconcile.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925120500_site_coordinator_role.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925121200_reconcile_site_coordinator_profiles.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925123000_validate_legacy_relationship_foreign_keys.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260925124500_testing_billing_invoice_relationships.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260926090000_ultimate_course_builder_core.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260926083234"
+      ]
+    },
+    {
+      "file": "20260926101500_ultimate_mastery_runtime.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260926092009"
+      ]
+    },
+    {
+      "file": "20260926124500_ultimate_durable_worker.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260926140434"
+      ]
+    },
+    {
+      "file": "20260926133000_ultimate_authoring_artifact_model.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260926140440"
+      ]
+    },
+    {
+      "file": "20260926140000_ultimate_referential_integrity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260926140447"
+      ]
+    },
+    {
+      "file": "20260926142500_ultimate_locked_artifact_guard.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260926143252"
+      ]
+    },
+    {
+      "file": "20260927050000_ultimate_release_versions.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260927050634"
+      ]
+    },
+    {
+      "file": "20260927121500_remove_stripe_active_billing_provider.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260927133000_ultimate_claim_skips_archived_courses.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260927133151"
+      ]
+    },
+    {
+      "file": "20260927134500_ultimate_course_builds_allow_blocked_status.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260927134341"
+      ]
+    },
+    {
+      "file": "20260928104500_ultimate_course_builder_nav.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260928120000_program_holder_dashboard_completion.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928230816"
+      ]
+    },
+    {
+      "file": "20260928121000_complete_missing_program_pricing.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928230939"
+      ]
+    },
+    {
+      "file": "20260928170500_sync_apprentice_identity_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928165738"
+      ]
+    },
+    {
+      "file": "20260928193000_allow_apprenticeship_application_before_payment_placement.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928192938"
+      ]
+    },
+    {
+      "file": "20260928233000_enforce_primary_program_holder_application_routing.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260928234000_reconcile_program_holder_phone_access.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928233254"
+      ]
+    },
+    {
+      "file": "20260928235000_synchronize_coordinator_visible_program_pricing.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928234239"
+      ]
+    },
+    {
+      "file": "20260928235500_label_nha_a_la_carte_self_pay.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260928234329"
+      ]
+    },
+    {
+      "file": "20260929011500_allow_generated_lesson_images.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20260930100000_allow_affirm_invoice_collection.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20260930045349"
+      ]
+    },
+    {
+      "file": "20260930220000_host_shop_address_review.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261001041000_ultimate_learner_test_runs.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261001041724"
+      ]
+    },
+    {
+      "file": "20261001220000_ameco_martin_custom_mou_compensation.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261002233000_ultimate_queue_fairness.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261002234727"
+      ]
+    },
+    {
+      "file": "20261006103000_remove_legacy_payment_provider_schema.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261006112200_program_holder_tenant_read_isolation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261027190802"
+      ]
+    },
+    {
+      "file": "20261007131200_ultimate_course_job_priority.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261007132918"
+      ]
+    },
+    {
+      "file": "20261008120000_devstudio_chat_model_column.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261008155400_claim_video_jobs_preserve_credential_lesson_states.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261008155034"
+      ]
+    },
+    {
+      "file": "20261008185700_verified_video_completion_no_automatic_failed_retry.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261008185615"
+      ]
+    },
+    {
+      "file": "20261009150000_enchanted_hearts_contact_privacy.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261009150619"
+      ]
+    },
+    {
+      "file": "20261009170000_atomic_paid_testing_booking.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261009165950"
+      ]
+    },
+    {
+      "file": "20261009174500_applicant_outreach_interest.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261009174302"
+      ]
+    },
+    {
+      "file": "20261009194500_school_invoice_orders.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261009194802"
+      ]
+    },
+    {
+      "file": "20261010065054_independent_pbx_device_registration.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261010103237"
+      ]
+    },
+    {
+      "file": "20261010065105_notification_delivery_claims.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261010103239"
+      ]
+    },
+    {
+      "file": "20261010071559_phone_message_delivery_evidence.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261010103241"
+      ]
+    },
+    {
+      "file": "20261010075456_durable_telnyx_event_processing.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261010104459"
+      ]
+    },
+    {
+      "file": "20261011060000_course_execution_fencing.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261011061642"
+      ]
+    },
+    {
+      "file": "20261011060100_ultimate_fenced_persistence.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261011061647"
+      ]
+    },
+    {
+      "file": "20261013212250_restrict_apprentice_identity_trigger_execution.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261013225459_tax_w2_income_owner.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261013225529"
+      ]
+    },
+    {
+      "file": "20261014183444_paris_course_autopilot_monitor.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014183703"
+      ]
+    },
+    {
+      "file": "20261014201500_paris_combined_runtime.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014201713"
+      ]
+    },
+    {
+      "file": "20261014213500_paris_code_repair.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014213820"
+      ]
+    },
+    {
+      "file": "20261014214500_paris_code_repair_bounded_retry.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014214629"
+      ]
+    },
+    {
+      "file": "20261014223000_pwa_alert_controls.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014223138"
+      ]
+    },
+    {
+      "file": "20261014223500_pwa_recorded_inactivity.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014223248"
+      ]
+    },
+    {
+      "file": "20261014224000_pwa_alert_delivery_boundaries.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261014223421"
+      ]
+    },
+    {
+      "file": "20261016090000_host_shop_practical_service_entries.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261016081833"
+      ]
+    },
+    {
+      "file": "20261018092227_external_course_compute.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261018221500_canonical_lms_course_entitlements.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261019153000_host_shop_apprentice_shift_plans.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261021040102"
+      ]
+    },
+    {
+      "file": "20261020000992_sponsor_hours_evidence.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261020214224"
+      ]
+    },
+    {
+      "file": "20261020000993_ojl_snapshot_buckets.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261020214858"
+      ]
+    },
+    {
+      "file": "20261021152500_record_existing_website_paris_workspace_contract.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261024235900_restore_enrollment_requirements_verified_at.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261026170004_paris_unlimited_automatic_repairs.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261027085200_protect_profile_portal_authority.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261027103927_program_holder_quickbooks_payout_option.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261027123956_restrict_tax_legacy_reads.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261027124139"
+      ]
+    },
+    {
+      "file": "20261027124359_retain_completed_learner_mailbox_access.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261027124427"
+      ]
+    },
+    {
+      "file": "20261027130509_provider_organization_contact_fields.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261027130603"
+      ]
+    },
+    {
+      "file": "20261027131324_restore_scoped_learner_table_access.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261027134032"
+      ]
+    },
+    {
+      "file": "20261027144500_ai_repo_index_upsert_key.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261027144611"
+      ]
+    },
+    {
+      "file": "20261028005400_apprenticeship_practical_service_requirements.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261028005349"
+      ]
+    },
+    {
+      "file": "20261028010200_practical_service_requirement_indexes.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261028005453"
+      ]
+    },
+    {
+      "file": "20261028022303_store_workbook_purchase_access.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261028031137_workbook_original_pdf_delivery.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261030115304_host_shop_notification_preferences.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261030115439"
+      ]
+    },
+    {
+      "file": "20261030220741_respect_explicit_program_holder_unassignment.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261030220720"
+      ]
+    },
+    {
+      "file": "20261030221658_use_canonical_hvac_holder_assignment.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261030221701"
+      ]
+    },
+    {
+      "file": "20261031074025_practical_submission_authorization.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261102110506_version_lesson_repair_delegation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261102110603"
+      ]
+    },
+    {
+      "file": "20261102112615_count_published_supplementary_lessons.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261102112707"
+      ]
+    },
+    {
+      "file": "20261102124602_batch_ultimate_autopilot_readiness.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261102125139"
+      ]
+    },
+    {
+      "file": "20261103043526_native_epa_certification_pipeline.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261103045335"
+      ]
+    },
+    {
+      "file": "20261104213200_paris_bounded_context_retry_contract.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261105155207"
+      ]
+    },
+    {
+      "file": "20261106061500_reconcile_apprentice_licensing_evidence_schema.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261106134500_require_explicit_owner_unpause_on_worker_claim.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261106134904"
+      ]
+    },
+    {
+      "file": "20261107045500_normalize_ultimate_queue_availability.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261108083000_private_saved_speech.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261108080441"
+      ]
+    },
+    {
+      "file": "20261108120000_has_entitlement_rpc.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261110123000_openhands_unique_correlation.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261111055444"
+      ]
+    },
+    {
+      "file": "20261112120000_retire_stale_admin_forwarding_number.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261113130000_marketing_contacts_staff_only.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261113125539"
+      ]
+    },
+    {
+      "file": "20261114083400_atomic_service_billing_alerts.sql",
+      "status": "same-name-different-version-unverified",
+      "remote_versions": [
+        "20261201134042"
+      ]
+    },
+    {
+      "file": "20261115120000_normalize_ultimate_exhausted_job_budget.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261119120116_atomic_social_campaign_draft_save.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261119215751_website_builder_authorization_hardening.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261120131500_allow_host_shop_webp_documents.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261121160000_allow_application_reapply_after_withdrawal.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261121171000_correct_beauty_apprentice_binder_requirements.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261124085525_protect_achieve_cna_signature_receipts.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261124130000_allow_voided_payout_status.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261125120000_save_social_campaign_draft_rpc.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261125130000_jri_participants_fields.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261125210000_voicemail_greeting_config.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261125221500_paris_verified_github_app_recovery_retry.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261202140000_program_integrity_readiness.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261202185840_notification_delivery_claim_budget.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261203160000_review_legacy_document_statuses.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261203222000_keep_approved_program_holder_office_mail_active.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261207070400_scope_program_holder_mou_receipts.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261207112200_reserve_studio_inference_commitments.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261207130000_microcourse_catalog_markup.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261207150000_program_catalog_price_backfill.sql",
+      "status": "not-recorded-under-this-name-or-version-unverified",
+      "remote_versions": []
+    },
+    {
+      "file": "20261207160000_autonomous_recovery.sql",
+      "status": "version-recorded-name-differs",
+      "remote_versions": [
+        "20261207160000"
+      ]
+    }
+  ]
+}

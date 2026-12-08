@@ -10,7 +10,9 @@ it('shows builder sign-in and returns a verified new customer without a learner 
     if (key === 'location') return { search: '?redirect=%2Fapps%2Fwebsite-builder', assign: state.assign };
     return Reflect.get(target, key);
   } }));
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ success: true, user: { id: 'new-customer' } })));
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(Response.json({ success: true, user: { id: 'new-customer' } }))
+    .mockResolvedValueOnce(Response.json({ user: { id: 'new-customer' }, profile: null, secondaryRoles: [] })));
   state.profile.mockResolvedValue({ data: null, error: null });
   render(<LoginPage />);
   await screen.findByRole('heading', { name: 'Website Builder Sign In' });

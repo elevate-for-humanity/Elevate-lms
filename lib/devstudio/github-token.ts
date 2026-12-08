@@ -3,6 +3,7 @@
  * Signed workflow identity, explicitly configured App, then the one saved runtime token.
  */
 
+import { isGitHubRateLimited } from './github-access-status';
 import { currentWorkflowGitHubToken } from './workflow-github-context';
 import { getGitHubAppToken } from './github-app-token';
 import {
@@ -50,7 +51,7 @@ async function acceptedByGitHub(token: string, signal?: AbortSignal): Promise<bo
     },
   );
   if (response.ok) return true;
-  if ([401, 403, 404].includes(response.status)) return false;
+  if (!isGitHubRateLimited(response) && [401, 403, 404].includes(response.status)) return false;
   throw new Error(`GITHUB_CREDENTIAL_CHECK_UNAVAILABLE_HTTP_${response.status}`);
 }
 
@@ -108,7 +109,7 @@ export async function getGitHubToken(options: { signal?: AbortSignal } = {}): Pr
   const selected = stored ?? normalizeToken(process.env.GITHUB_TOKEN);
   if (selected && await acceptedByGitHub(selected, options.signal)) return selected;
   if (selected) {
-    throw new Error('GITHUB_TOKEN_REJECTED: The configured runtime credential was rejected for Elevate-lms. Update GITHUB_TOKEN in Admin Secrets.');
+    throw Object.assign(new Error('GITHUB_TOKEN_REJECTED: The configured runtime credential was rejected for Elevate-lms. Update GITHUB_TOKEN in Admin Secrets.'), { code: 'GITHUB_TOKEN_REJECTED' });
   }
   return null;
 }

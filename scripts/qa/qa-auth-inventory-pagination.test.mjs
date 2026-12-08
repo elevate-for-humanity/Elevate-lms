@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createClient } from '@supabase/supabase-js';
 import {
   QA_AUTH_INVENTORY_MAX_PAGES,
   QA_AUTH_INVENTORY_PER_PAGE,
+  qaAuthInventoryFetch,
   scanQaAuthInventory,
 } from './qa-auth-inventory-pagination.mjs';
 
@@ -193,4 +195,86 @@ test('scan does not restart when the reported total is stale-low', async () => {
   await scanQaAuthInventory(db, (users) => seen.push(...users), { perPage: 100 });
   assert.equal(seen.length, 250);
   assert.deepEqual(calls, [1, 2, 3]);
+});
+
+test('transient Auth list error retries same page without duplicate delivery', async () => {
+  const db = virtualDb(250);
+  const list = db.auth.admin.listUsers;
+  let interrupted = false;
+  db.auth.admin.listUsers = async args => {
+    if (args.page === 2 && !interrupted) {
+      interrupted = true;
+      db.calls.push(args.page);
+      return { error: { status: 503, message: 'private provider response' } };
+    }
+    return list(args);
+  };
+  const seen = [];
+  await scanQaAuthInventory(db, users => seen.push(...users));
+  assert.equal(seen.length, 250);
+  assert.equal(new Set(seen.map(u => u.id)).size, 250);
+  assert.deepEqual(db.calls, [1, 2, 2, 3]);
+});
+
+test('persistent retryable Auth error fails closed with sanitized diagnostics', async () => {
+  let calls = 0, delivered = 0;
+  const db = { auth: { admin: { async listUsers() {
+    calls++;
+    throw Object.assign(new Error('private provider response'), { name: 'AuthRetryableFetchError', status: 0 });
+  } } } };
+  await assert.rejects(() => scanQaAuthInventory(db, () => delivered++), error => {
+    assert.match(error.message, /could not verify Auth inventory \(page=1, status=0, attempts=3\)/);
+    assert.doesNotMatch(error.message, /private provider response/);
+    return true;
+  });
+  assert.equal(calls, 3);
+  assert.equal(delivered, 0);
+});
+
+test('permanent Auth errors and malformed successful responses are not retried', async () => {
+  for (const response of [{ error: { status: 403, message: 'private provider response' } }, { data: { users: null } }]) {
+    let calls = 0;
+    const db = { auth: { admin: { async listUsers() { calls++; return response; } } } };
+    await assert.rejects(() => scanQaAuthInventory(db, () => assert.fail('must not deliver users')), /could not verify Auth inventory/);
+    assert.equal(calls, 1);
+  }
+});
+
+test('the pinned Auth SDK retries non-JSON 408 and 429, and preserves a permanent non-JSON 403', async () => {
+  const origin = 'https://qa-inventory.invalid';
+  for (const status of [408, 429, 403]) {
+    const pages = [], delivered = [];
+    const wireFetch = async (input) => {
+      pages.push(new URL(input).searchParams.get('page'));
+      if (pages.length === 1) return new Response(status === 408 ? null : '<html>private gateway data</html>', {status});
+      return Response.json({users:[{id:'one'}]});
+    };
+    const db = createClient(origin, 'qa-fixture', {
+      auth: {autoRefreshToken:false,persistSession:false},
+      global: {fetch:qaAuthInventoryFetch(origin, wireFetch)},
+    });
+    const scan = scanQaAuthInventory(db, users=>delivered.push(...users));
+    if (status===403) {
+      await assert.rejects(scan, {message:'QA cleanup could not verify Auth inventory (page=1, status=403, attempts=1)'});
+      assert.deepEqual(pages,['1']);
+      assert.deepEqual(delivered,[]);
+    } else {
+      await scan;
+      assert.deepEqual(pages,['1','1']);
+      assert.deepEqual(delivered,[{id:'one'}]);
+    }
+  }
+});
+
+test('other Auth methods, other paths and other origins keep their original gateway response', async () => {
+  const origin = 'https://qa-inventory.invalid';
+  for (const [method,url] of [
+    ['POST',origin+'/auth/v1/admin/users'],
+    ['GET',origin+'/auth/v1/admin/users/user-id'],
+    ['GET','https://other.invalid/auth/v1/admin/users'],
+  ]) {
+    const source = new Response('original response', {status:403});
+    const wrapped = qaAuthInventoryFetch(origin, async()=>source);
+    assert.equal(await wrapped(new Request(url,{method})),source);
+  }
 });

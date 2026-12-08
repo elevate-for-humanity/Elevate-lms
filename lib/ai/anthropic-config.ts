@@ -1,17 +1,19 @@
-const ANTHROPIC_KEY_ALIASES = [
+export const ANTHROPIC_KEY_ALIASES = [
   'ANTHROPIC_API_KEY',
   'CLAUDE_API_KEY',
   'ANTHROPIC_API_TOKEN',
 ] as const;
 
-export function getAnthropicAPIKey(): string {
+type AnthropicSecrets = Readonly<Record<string, string | undefined>>;
+
+export function getAnthropicAPIKey(secrets: AnthropicSecrets = process.env): string {
   for (const key of ANTHROPIC_KEY_ALIASES) {
-    const value = process.env[key]?.trim();
+    const value = secrets[key]?.trim();
     if (value) return value;
   }
   return '';
 }
 
-export function isAnthropicConfigured(): boolean {
-  return getAnthropicAPIKey().length >= 12;
+export function isAnthropicConfigured(secrets: AnthropicSecrets = process.env): boolean {
+  return getAnthropicAPIKey(secrets).length >= 12;
 }

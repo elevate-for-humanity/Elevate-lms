@@ -138,6 +138,21 @@ const adminConfig = {
         headers: [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' }],
       },
       {
+        // Dev Studio standalone PWA pair, mirroring the mail rules: the
+        // worker sits at the root and is registered for the /studio/ scope,
+        // and its manifest is the workspace manifest route — both must
+        // never be cached stale or the installed app pins an old identity.
+        source: '/sw-dev-studio.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0' },
+          { key: 'Service-Worker-Allowed', value: '/studio/' },
+        ],
+      },
+      {
+        source: '/manifest-dev-studio.json',
+        headers: [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' }],
+      },
+      {
         source: '/offline.html',
         headers: [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, max-age=0' }],
       },

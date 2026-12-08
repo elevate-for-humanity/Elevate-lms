@@ -1,5 +1,16 @@
+import {resolveParisEngine} from '@/lib/ai/paris-engine.mjs';
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
+
+/**
+ * The Dev Studio repair surface of the single Paris engine
+ * (lib/ai/paris-engine.mjs, Item 1 unification). Resolution only —
+ * the repair gates in this module (planner-target integrity, goal-parts
+ * completion, certifyVerifiedRepair) are unchanged by unification.
+ */
+export const PARIS_REPAIR_ENGINE = resolveParisEngine('devstudio-repair');
 import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
+import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.mjs';
+import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOrigins} from './repair-release-link.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
@@ -11,7 +22,7 @@ import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDis
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {reconcileRecoveredRepairs} from './repair-reconciliation';
-import {isRepairableCourseFailure,isCourseDependencyFailure,courseRepairOutcome} from './course-repair-policy.mjs';
+import {isRepairableCourseFailure,isCourseDependencyFailure,readCourseOutcome} from './course-repair-policy.mjs';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {getGitHubHeaders} from '@/lib/devstudio/github-token';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
@@ -22,7 +33,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -80,8 +91,24 @@ async function update(
  if(!data)throw Error('PARIS_REPAIR_SNAPSHOT_STALE');
  Object.assign(snapshot,data);
 }
+/** Zora's signing secret. Without it she cannot issue a verdict and the
+ * certification gate fails closed — an unsigned or unverifiable record
+ * never certifies a repair. */
+async function zoraSigningSecret():Promise<string>{
+ const {getSecret}=await import('@/lib/secrets');
+ return (await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined))?.trim() ?? '';
+}
 async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
  const verified={...verification,acceptedReleaseSha:acceptedSha};
+ // ZORA GATE (Item 4, 2026-12-07): independent CI/deployment/runtime
+ // evidence is necessary but no longer sufficient. A repair reaches
+ // 'verified' only with Zora's signed verdict, bound to this repair,
+ // this candidate and this accepted release, recorded on the repair.
+ // Absent, rejected, mis-bound or unverifiable verdicts fail closed.
+ const zoraGate=zoraCertificationGate({verification:verified,repairId:snapshot.id,
+  candidateSha:snapshot.candidate?.branch?.sha,acceptedReleaseSha:acceptedSha,
+  secret:await zoraSigningSecret()});
+ if(!zoraGate.allowed)throw Error(zoraGate.code+': '+zoraGate.reasons.join(' '));
  if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
   throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
  await update(snapshot,{status:'verified',verification:verified});
@@ -91,6 +118,72 @@ async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unk
   .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
  if(error)throw error;
  if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
+}
+/** Reconcile historical labels only when the original source has independent
+ * acceptance on the same release. This observer never resumes a course job. */
+export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
+ if(!/^[a-f0-9]{40}$/.test(releaseSha))throw Error('PARIS_RELEASE_LINK_SHA_REQUIRED');
+ const db=await requireAdminClient();
+ const {data:rows,error}=await db.from('paris_code_repairs')
+  .select('*').eq('status','verified').is('release_sha',null)
+  .order('created_at',{ascending:true}).limit(2000);
+ if(error)throw error;
+ if(rows?.length===2000)throw Error('PARIS_RELEASE_LINK_SCAN_LIMIT');
+ if(!rows?.length)return {linked:0,skipped:[],stale:0};
+
+ const runs=await gh(`/actions/runs?head_sha=${releaseSha}&per_page=100`);
+ const ciRuns=await gh(`/actions/workflows/ci.yml/runs?branch=main&head_sha=${releaseSha}&per_page=100`);
+ const ci=(ciRuns.workflow_runs??[]).filter((run:any)=>run.head_sha===releaseSha&&run.head_branch==='main'&&
+  run.path==='.github/workflows/ci.yml'&&['push','workflow_dispatch'].includes(run.event)&&
+  run.head_repository?.full_name===REPAIR_REPOSITORY).sort((a:any,b:any)=>b.id-a.id)[0];
+ const ciInventory=ci?.status==='completed'&&ci.conclusion==='success'
+  ?await readOriginalJobInventory({api:path=>gh('/'+path),runId:ci.id}):null;
+ const gate=ciInventory?latestOriginalNamedJobs(ciInventory,ci.id).get('CI Required Gate'):null;
+ const ciPassed=gate?.status==='completed'&&gate.conclusion==='success';
+ const {controller}=await resolveParisReleaseOwner({sha:releaseSha,runs:runs.workflow_runs,token:currentWorkflowGitHubToken(),gh});
+ const inventory=controller?.status==='completed'&&controller.conclusion==='success'
+  ? await readOriginalJobInventory({api:path=>gh('/'+path),runId:controller.id}) : null;
+ const named=inventory?[...latestOriginalNamedJobs(inventory,controller.id).values()]:[];
+ const worker=inspectControlledCourseJobs({jobs:named,total_count:named.length});
+ const evidenceByOrigins=new Map<string,Record<string,unknown>>();
+ const proofForRow=async(repair:any)=>{
+  const result={releaseSha,tests:ciPassed?'passed':'unverified',ciRunId:ci?.id,ciGateJobId:gate?.id,deployments:'unverified'};
+  if(!repair.source_job_id)return {...result,reasonCode:'ORIGINAL_OUTCOME_REQUIRED'};
+  if(!inventory||worker.state!=='passed')return {...result,reasonCode:'CONTROLLER_EVIDENCE_REQUIRED'};
+  const origins=requiredReleaseLinkOrigins(repair);
+  const key=origins.join('|');
+  if(!evidenceByOrigins.has(key)){
+   const targets=repair.verification?.protectedMerge?[...REPAIR_DEPLOYMENTS,STORE_REPAIR_DEPLOYMENT]:REPAIR_DEPLOYMENTS;
+   const web=inspectNativeWebJobs({sha:releaseSha,parentRunId:controller.id,inventory,
+    workflows:targets.filter(t=>t.workflow!=='deploy-google-course-worker.yml').map(t=>t.workflow)});
+   const runtime=await verifyParisRuntimeOrigins({origins,releaseSha,protectedMerge:Boolean(repair.verification?.protectedMerge)});
+   evidenceByOrigins.set(key,{...result,deployments:web.state==='verified'?'passed':'unverified',
+    webDeploymentEvidence:web,courseDeploymentEvidence:{...worker,approvedSha:releaseSha,controllerRunId:controller.id},
+    runtimeOrigins:runtime.origins,runtimeVerifiedAt:runtime.passed?runtime.checkedAt:null});
+  }
+  const inclusionSha=repairInclusionSha(repair);
+  let inclusion=null;
+  if(inclusionSha){
+   const comparison=await gh(`/compare/${inclusionSha}...${releaseSha}`);
+   inclusion={status:comparison.status,baseSha:comparison.base_commit?.sha,
+    headSha:comparison.merge_base_commit?.sha===inclusionSha?releaseSha:null};
+  }
+  const source=await db.from('ultimate_build_jobs').select('id,build_id,status,payload,execution_generation')
+   .eq('id',repair.source_job_id).maybeSingle();
+  if(source.error)throw source.error;
+  let originalOutcome=null;
+  if(source.data?.status==='completed'&&source.data.payload?.codeRepairId===repair.id&&source.data.payload?.codeRepairSha===releaseSha){
+   const build=await db.from('ultimate_course_builds').select('id,course_id,status,profile').eq('id',source.data.build_id).maybeSingle();
+   if(build.error)throw build.error;
+   if(build.data){
+    const outcome=await readCourseOutcome(db,repair,releaseSha,source.data,build.data);
+    originalOutcome={...outcome,kind:'course-job',repairId:repair.id,sourceJobId:source.data.id,releaseSha,
+     executionGeneration:source.data.execution_generation};
+   }
+  }
+  return {...evidenceByOrigins.get(key),inclusion,originalOutcome};
+ };
+ return linkVerifiedRepairsToRelease(db,rows??[],proofForRow);
 }
 /** Transitions originating in a signed repair run must retain that run's
  * ownership and expected state. A stale worker can never overwrite a newer
@@ -514,6 +607,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(blocked.data?.length===2000)throw Error('PARIS_BLOCKED_REPAIR_SCAN_LIMIT');
  // Retired provider checkpoints remain evidence only; owned recovery handles eligible repairs.
  let recoveredProviderThisTick=false;
+ let recoveredTargetingThisTick=false;
  let providerRecoveryHealth: boolean | undefined;
  let ownedProviderReadiness: {verified:boolean;status?:string} | undefined;
  let recoveredAppThisTick=false;
@@ -535,6 +629,21 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    zeroWriteServingBuild={sha:servingSha,comparisonStatus:typeof comparison?.status==='string'?comparison.status:null};
   }
  }catch{/* Fail closed: the proof stays empty and no resume stages. */}
+ // The attempt-3 resume class additionally requires the serving build to
+ // descend from the planner targeting fix merge. While
+ // PLANNER_TARGETING_FIX_MERGE_SHA holds its placeholder (not a SHA), no
+ // compare is attempted and the proof stays empty — the class cannot
+ // admit. Fail closed on any error, exactly as the zero-write proof.
+ let targetingServingBuild:{sha:string;comparisonStatus:string|null}={sha:'',comparisonStatus:null};
+ if(/^[a-f0-9]{40}$/.test(PLANNER_TARGETING_FIX_MERGE_SHA)){
+  try{
+   const servingSha=getAppVersion();
+   if(/^[a-f0-9]{40}$/.test(servingSha)){
+    const comparison=await gh('/compare/'+PLANNER_TARGETING_FIX_MERGE_SHA+'...'+servingSha);
+    targetingServingBuild={sha:servingSha,comparisonStatus:typeof comparison?.status==='string'?comparison.status:null};
+   }
+  }catch{/* Fail closed: the proof stays empty and no resume stages. */}
+ }
  for(const repair of blocked.data??[]){
   if(repair.error_code==='ORIGINAL_RELEASE_OWNER_UNVERIFIED')continue;
   // The observation may have updated this row since the blocked snapshot.
@@ -572,6 +681,46 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
    if(updated.error)throw updated.error;
    if(updated.data)recoveredProviderThisTick=true;
+   continue;
+  }
+  // One audited third attempt for the fingerprint-scoped 2026-12-03 proof
+  // row, only on a serving build proven to descend from the planner
+  // targeting fix merge (see canResumeStrategyExhaustedPlannerRepair).
+  // Same preflights as the zero-write resume: owned model verified,
+  // GitHub identity verified, checkpoint branch ref unchanged. The CAS
+  // compares the row's own attempt_count, the idiom of every resume path.
+  if(!recoveredTargetingThisTick && canResumeStrategyExhaustedPlannerRepair(repair,targetingServingBuild)){
+   const checkpoint=repair.candidate.checkpoint;
+   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
+   if(providerRecoveryHealth===undefined){
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false}));
+    ownedProviderReadiness=health;
+    const identity=health.verified?await diagnoseParisGitHubCredential().catch(()=>null):null;
+    providerRecoveryHealth=Boolean(health.verified && identity?.repository?.ok &&
+     identity?.contents?.ok && identity?.workflow?.ok);
+   }
+   if(!providerRecoveryHealth)continue;
+   const ref=await gh('/git/ref/heads/'+encodeURIComponent(checkpoint.branch)).catch(()=>null);
+   if(ref?.object?.sha!==checkpoint.headSha)continue;
+   const updated=await db.from('paris_code_repairs').update({
+    status:'queued',error_code:null,
+    attempt_history:[...(repair.attempt_history??[]),{
+     error:repair.error_code,at:repair.updated_at,retryReason:'strategy-exhausted-targeting-v3',
+     checkpointHeadSha:checkpoint.headSha
+    }],
+    verification:{...repair.verification,targetingRecoveryPreflight:{
+     ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
+     checkpointHeadSha:checkpoint.headSha,
+     servingBuildSha:targetingServingBuild.sha,
+     targetingFixMergeSha:PLANNER_TARGETING_FIX_MERGE_SHA,
+     servingBuildComparison:targetingServingBuild.comparisonStatus,
+     checkedAt:new Date().toISOString()
+    }},
+    updated_at:new Date().toISOString(),
+   }).eq('id',repair.id).eq('status','blocked')
+    .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   if(updated.error)throw updated.error;
+   if(updated.data)recoveredTargetingThisTick=true;
    continue;
   }
   if(canResumePlannerInspectionRepair(repair)){
@@ -764,7 +913,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const {reconcileWorkflowRepairActions}=await import('@/lib/control-plane/workflow-repairs');
   await reconcileWorkflowRepairActions(db,repair);
  }
- const active=await db.from('paris_code_repairs').select('id,status,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
+ const active=await db.from('paris_code_repairs').select('id,status,goal,candidate,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
  if(active.error)throw active.error;
  for(const repair of active.data??[]){
   if(await requeueTimedOutRepair(db,repair)){repair.status='queued';continue;}
@@ -959,6 +1108,48 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
    if(!runtimeEvidence.passed){await update(repair,{status:'verifying',verification});continue;}
+   // ZORA — independent verification (Item 4, 2026-12-07). Before this
+   // repair may be certified, Zora re-derives the completion accounting
+   // herself from artifacts — the declared goal and the candidate's real
+   // compare diff — never from the producer's claims, and records her
+   // signed verdict on the repair. She cannot run (no signing secret, no
+   // candidate evidence, no complete diff): the repair stays in
+   // 'verifying' with the reason recorded; certification is not reached.
+   // She rejects: the repair blocks with her reasons as the error code's
+   // evidence in the verification record.
+   const zoraSecret=await zoraSigningSecret();
+   let zoraRecord:Record<string,unknown>|null=null;
+   let zoraUnavailable:string|null=null;
+   if(!zoraSecret)zoraUnavailable='ZORA_SIGNING_SECRET_REQUIRED';
+   else if(!/^[a-f0-9]{40}$/.test(repair.candidate?.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(repair.candidate?.base_sha??''))zoraUnavailable='ZORA_CANDIDATE_EVIDENCE_REQUIRED';
+   else{
+    try{
+     const comparison=await gh(`/compare/${repair.candidate.base_sha}...${repair.candidate.branch.sha}`);
+     if(!Array.isArray(comparison.files)||comparison.files.length>=300)zoraUnavailable='ZORA_CANDIDATE_DIFF_INCOMPLETE';
+     else {
+      let releaseFiles;
+      if(targetSha!==repair.candidate.branch.sha){
+       const accepted=await gh(`/compare/${repair.candidate.base_sha}...${targetSha}`);
+       if(accepted.merge_base_commit?.sha!==repair.candidate.base_sha||!Array.isArray(accepted.files)||accepted.files.length>=300){
+        zoraUnavailable='ZORA_ACCEPTED_RELEASE_DIFF_INCOMPLETE';
+       }else releaseFiles=accepted.files;
+      }
+      if(!zoraUnavailable)zoraRecord=verifyRepairCandidate({repairId:repair.id,goal:repair.goal,
+       candidateSha:repair.candidate.branch.sha,baseSha:repair.candidate.base_sha,
+       files:comparison.files,releaseFiles,acceptedReleaseSha:targetSha,secret:zoraSecret}) as Record<string,unknown>;
+     }
+    }catch{zoraUnavailable='ZORA_VERIFICATION_UNAVAILABLE';}
+   }
+   if(!zoraRecord){
+    await update(repair,{status:'verifying',verification:{...verification,zoraVerification:null,
+     zoraGate:{state:'unavailable',reason:zoraUnavailable,checkedAt:new Date().toISOString()}}});
+    continue;
+   }
+   verification.zoraVerification=zoraRecord;
+   if(zoraRecord.verdict!=='verified'){
+    await update(repair,{status:'blocked',error_code:'ZORA_VERIFICATION_REJECTED',verification});
+    continue;
+   }
    if(repair.source_job_id){
     const {data:source,error:sourceError}=await db.from('ultimate_build_jobs').select('*').eq('id',repair.source_job_id).single();
     if(sourceError)throw sourceError;
@@ -981,20 +1172,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      const result=await db.from('ultimate_build_jobs').select('id,build_id,status,payload,execution_generation').eq('id',verification.resumedJobId).single();
      if(result.error)throw result.error;resumed=result.data;
     }
-    let lessonAcceptance;
-    const competencyId=resumed?.payload?.autopilot?.competencyId;
-    const canonicalId=build.profile?.canonicalLessonIds?.[competencyId];
-    if(resumed?.status==='completed' && competencyId && canonicalId){
-     const lesson=await db.from('course_lessons').select('status,is_published,video_status,video_url')
-      .eq('id',canonicalId).eq('course_id',build.course_id).maybeSingle();
-     if(lesson.error)throw lesson.error;
-     const saved=await db.from('ultimate_lesson_builds').select('id').eq('build_id',build.id).eq('competency_id',competencyId).maybeSingle();
-     if(saved.error)throw saved.error;
-     const learner=saved.data?await db.from('ultimate_lesson_steps').select('state').eq('lesson_build_id',saved.data.id).eq('step','learner_runthrough').maybeSingle():{data:null,error:null};
-     if(learner.error)throw learner.error;
-     lessonAcceptance={published:lesson.data?.status==='published'&&lesson.data.is_published===true&&lesson.data.video_status==='complete'&&Boolean(lesson.data.video_url),learnerPassed:learner.data?.state==='passed'};
-    }
-    const outcome=courseRepairOutcome({repairId:repair.id,releaseSha:targetSha,sourceJobId:repair.source_job_id,job:resumed,build,lessonAcceptance});
+    const outcome=await readCourseOutcome(db,repair,targetSha,resumed,build);
     verification.courseExecution=outcome;
     verification.symptom=outcome.reason;
     if(outcome.state==='passed')await certifyVerifiedRepair(repair,verification,targetSha);
@@ -1213,3 +1391,4 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  catch(error){await update(claim.data,{status:'blocked',error_code:'REPAIR_DISPATCH_FAILED'});throw error;}
  return {enabled:true,dispatched:1,repairId:claim.data.id};
 }
+

@@ -4,23 +4,59 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Settings, RefreshCw, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { GOOGLE_CLOUD_SERVICES } from '@/lib/platform/hosting';
+import { repositoryAccess } from '@/lib/devstudio/github-access-status';
 import { isSupabaseAuthConfigured } from '@/lib/supabase/public-config';
 
-interface HealthStatus {
-  hasGroq: boolean;
-  hasXAI: boolean;
-  hasGemini: boolean;
-  hasOpenAI: boolean;
-  hasAnthropic: boolean;
-  hasGitHub: boolean;
-  aiConfigured: boolean;
-  execution?: { mode?: string; ready?: boolean; legacyShellRemoved?: boolean };
-}
+type ProbeStatus = 'completed' | 'timed_out' | 'unavailable';
+const providers = {
+  hasXAI: 'Grok / xAI', hasGroq: 'Groq', hasGemini: 'Gemini',
+  hasOpenAI: 'OpenAI', hasAnthropic: 'Anthropic',
+} as const;
 
+interface HealthStatus extends Partial<Record<keyof typeof providers, boolean | null>> {
+  hasGitHub?: boolean | null;
+  githubTokenValid?: boolean | null;
+  githubAuthError?: string | null;
+  probes?: Partial<Record<'credentials' | 'ai' | 'github', { status?: ProbeStatus }>>;
+  execution?: { ready?: boolean; status?: string };
+}
 interface HealthCheck {
   name: string;
-  status: 'healthy' | 'degraded' | 'offline';
+  status: 'healthy' | 'degraded' | 'offline' | 'configured' | 'unconfigured' | 'unverified';
   detail: string;
+}
+
+function runtimeSettings(health: HealthStatus): HealthCheck[] {
+  const check = health.probes?.credentials?.status ?? health.probes?.ai?.status;
+  const results = (Object.keys(providers) as Array<keyof typeof providers>).map((key): HealthCheck => {
+    const name = providers[key];
+    if (health[key] === true) return { name, status: 'configured', detail: 'The runtime reported a credential. Provider connectivity is checked separately.' };
+    if (health[key] === false && check === 'completed') return { name, status: 'unconfigured', detail: 'The runtime found no usable credential for this provider.' };
+    return { name, status: 'unverified', detail: check === 'timed_out' ? 'The credential check timed out.' : 'Credential configuration could not be verified.' };
+  });
+  const github = health.probes?.github?.status;
+  const name = 'GitHub repository';
+  const access = repositoryAccess(health);
+  if (access === true) {
+    results.push({ name, status: 'healthy', detail: 'The credential could read the main branch of Elevate-lms.' });
+  } else if (access === false && (health.hasGitHub === true || health.githubAuthError)) {
+    results.push({ name, status: 'degraded', detail: 'The configured credentials cannot access the repository.' });
+  } else if (health.hasGitHub === true) {
+    results.push({ name, status: 'unverified', detail: 'A GitHub credential was found. Repository read access has not been verified.' });
+  } else if (health.hasGitHub === false && github === 'completed' && !health.githubAuthError) {
+    results.push({ name, status: 'unconfigured', detail: 'No GitHub credential was resolved.' });
+  } else {
+    results.push({ name, status: 'unverified', detail: github === 'timed_out' ? 'The GitHub check timed out.' : 'GitHub authentication could not be verified.' });
+  }
+  const ready = health.execution?.ready;
+  results.push({
+    name: 'Admin-native execution',
+    status: ready === true ? 'configured' : health.execution?.status === 'missing-prerequisites' ? 'degraded' : 'unverified',
+    detail: ready === true ? 'Execution prerequisites passed. Task and deployment runs provide end-to-end evidence.'
+      : health.execution?.status === 'missing-prerequisites' ? 'One or more execution prerequisites are unavailable.'
+      : 'The execution prerequisites could not all be verified.',
+  });
+  return results;
 }
 
 export default function SettingsClient() {
@@ -45,59 +81,13 @@ export default function SettingsClient() {
 
     // Canonical Admin-owned Dev Studio health endpoint — granular provider + shell checks
     try {
-      const res = await fetch('/api/admin/dev-studio/health');
-      if (!res.ok) throw new Error(await res.text());
+      const res = await fetch('/api/admin/dev-studio/health', { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) throw new Error(`Studio health returned HTTP ${res.status}.`);
       const health: HealthStatus = await res.json();
-
-      results.push({
-        name: 'Grok / xAI',
-        status: health.hasXAI ? 'degraded' : 'offline',
-        detail: health.hasXAI
-          ? 'Configured; live usage is recorded by the AI gateway'
-          : 'XAI_API_KEY missing',
-      });
-      results.push({
-        name: 'Groq',
-        status: health.hasGroq ? 'degraded' : 'offline',
-        detail: health.hasGroq ? 'Configured; not a live provider probe' : 'GROQ_API_KEY missing',
-      });
-      results.push({
-        name: 'Gemini',
-        status: health.hasGemini ? 'degraded' : 'offline',
-        detail: health.hasGemini
-          ? 'Configured; not a live provider probe'
-          : 'GEMINI_API_KEY missing',
-      });
-      results.push({
-        name: 'OpenAI',
-        status: health.hasOpenAI ? 'degraded' : 'offline',
-        detail: health.hasOpenAI
-          ? 'Configured; not a live provider probe'
-          : 'OPENAI_API_KEY missing',
-      });
-      results.push({
-        name: 'Anthropic',
-        status: health.hasAnthropic ? 'degraded' : 'offline',
-        detail: health.hasAnthropic
-          ? 'Configured; not a live provider probe'
-          : 'ANTHROPIC_API_KEY missing',
-      });
-      results.push({
-        name: 'GitHub Token',
-        status: health.hasGitHub ? 'degraded' : 'offline',
-        detail: health.hasGitHub
-          ? 'Configured; repository access is verified in Repository Workspace'
-          : 'GITHUB_TOKEN missing',
-      });
-      results.push({
-        name: 'Admin-native execution',
-        status: health.execution?.ready ? 'degraded' : 'offline',
-        detail: health.execution?.ready
-          ? 'Configured; live execution evidence appears in Tasks and Deployments'
-          : 'Execution is unavailable until repository access is configured',
-      });
+      results.push(...runtimeSettings(health));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to reach /api/admin/dev-studio/health');
+      results.push(...runtimeSettings({}));
       results.push({
         name: 'Dev Studio API',
         status: 'offline',
@@ -174,6 +164,7 @@ export default function SettingsClient() {
         <div className="flex items-center justify-end mb-8">
           <button
             onClick={fetchHealth}
+            disabled={loading}
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
@@ -193,13 +184,13 @@ export default function SettingsClient() {
           </div>
           <div className="divide-y divide-slate-100">
             {checks.map((check) => {
-              const Icon = check.status === 'healthy' ? CheckCircle : XCircle;
+              const Icon = check.status === 'healthy' || check.status === 'configured' ? CheckCircle : check.status === 'offline' ? XCircle : AlertCircle;
               const color =
                 check.status === 'healthy'
                   ? 'text-emerald-500'
                   : check.status === 'degraded'
                     ? 'text-amber-500'
-                    : 'text-red-500';
+                    : check.status === 'offline' ? 'text-red-500' : 'text-slate-500';
               return (
                 <div
                   key={check.name}
@@ -218,7 +209,7 @@ export default function SettingsClient() {
                         ? 'bg-emerald-50 text-emerald-700'
                         : check.status === 'degraded'
                           ? 'bg-amber-50 text-amber-700'
-                          : 'bg-red-50 text-red-700'
+                          : check.status === 'offline' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {check.status}

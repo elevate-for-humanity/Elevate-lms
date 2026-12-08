@@ -6,8 +6,8 @@ import { verifyPortalPreviewHandoff } from './portal-preview-handoff';
 import { resolvePortalPreviewSubject } from './portal-preview';
 import { resolveApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtime-context';
 
-export const COURSE_PREVIEW_COOKIE = 'elevate_course_preview';
-const ADMIN_ROLES = new Set(['admin', 'super_admin', 'staff']);
+import { COURSE_PREVIEW_COOKIE, isCoursePreviewStaff } from './course-preview-cookie';
+export { COURSE_PREVIEW_COOKIE } from './course-preview-cookie';
 
 export async function resolveCoursePreview(courseId?: string) {
   const token = (await cookies()).get(COURSE_PREVIEW_COOKIE)?.value || '';
@@ -57,11 +57,7 @@ export async function resolveCoursePreview(courseId?: string) {
     .select('role,is_active,suspended')
     .eq('id', handoff.actorId)
     .maybeSingle();
-  if (
-    actor?.is_active === false ||
-    actor?.suspended === true ||
-    !ADMIN_ROLES.has(String(actor?.role || ''))
-  )
+  if (!isCoursePreviewStaff(actor))
     return { active: false as const, db: null };
   return { active: true as const, db, courseId: handoff.targetId };
 }

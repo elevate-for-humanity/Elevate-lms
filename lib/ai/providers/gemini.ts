@@ -43,6 +43,7 @@ export class GeminiProvider implements AIProvider {
         const url = `${GEMINI_API_BASE}/${m}:generateContent?key=${apiKey}`;
         const res = await fetch(url, {
           method: 'POST',
+          signal: options.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             system_instruction: systemMsg ? { parts: [{ text: systemMsg }] } : undefined,
@@ -53,7 +54,7 @@ export class GeminiProvider implements AIProvider {
             generationConfig: {
               temperature: options.temperature ?? 0.7,
               maxOutputTokens: options.maxTokens || 2048,
-              responseMimeType: 'application/json',
+              responseMimeType: options.jsonMode === false ? 'text/plain' : 'application/json',
             },
           }),
         });
@@ -83,7 +84,7 @@ export class GeminiProvider implements AIProvider {
 
         return {
           content,
-          model: m,
+          model: typeof data.modelVersion === 'string' && data.modelVersion ? data.modelVersion : m,
           usage: data.usageMetadata
             ? {
                 promptTokens: data.usageMetadata.promptTokenCount || 0,
@@ -93,6 +94,7 @@ export class GeminiProvider implements AIProvider {
             : undefined,
         };
       } catch (e) {
+        if (options.signal?.aborted) throw e;
         lastError = e as Error;
         if (lastError.message.includes(' returned 429')) throw lastError;
       }

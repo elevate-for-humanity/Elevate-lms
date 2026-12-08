@@ -2,8 +2,12 @@ import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/sup
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
+import { COURSE_PREVIEW_COOKIE, hasMatchingCoursePreview } from '@/lib/admin/course-preview-cookie';
 import { HOST_SHOP_PREVIEW_SESSION_COOKIE } from '@/lib/admin/host-shop-preview-cookie';
 import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
+import { isLmsCoursePath, isLmsWorkbookPath, LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
+import { validateRedirect } from '@/lib/auth/validate-redirect';
+import { LMS_HOST } from '@/lib/routing/portal-map';
 
 /**
  * Authenticated LMS namespaces. This is a defense-in-depth request boundary;
@@ -127,6 +131,30 @@ function redirectToLogin(req: NextRequest, pathname: string) {
  */
 export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
+
+  const host = req.headers.get('host') ?? req.nextUrl.host;
+  if ((req.method === 'GET' || req.method === 'HEAD') && host === new URL(LEGACY_LMS_ORIGIN).host) {
+    const rawReturn = req.nextUrl.searchParams.get('next') || req.nextUrl.searchParams.get('redirect');
+    const loginReturn = pathname === '/login' ? validateRedirect(rawReturn, '') : '';
+    const target = loginReturn ? new URL(loginReturn, LEGACY_LMS_ORIGIN) : null;
+    const courseReturn = target && isLmsCoursePath(target.pathname)
+      && [LMS_HOST, LEGACY_LMS_ORIGIN].includes(target.origin);
+    const canonicalWorkbookReturn = target && isLmsWorkbookPath(target.pathname)
+      && new URL(rawReturn ?? '', LEGACY_LMS_ORIGIN).origin === LMS_HOST;
+    // Keep legacy workbook requests on their original origin so a reload can
+    // recover the learner's saved-in-browser draft after an interrupted save.
+    const keepCoursePreview = hasMatchingCoursePreview(
+      courseReturn && target ? target.pathname : pathname,
+      req.cookies.get(COURSE_PREVIEW_COOKIE)?.value,
+    );
+    if ((isLmsCoursePath(pathname) || courseReturn || canonicalWorkbookReturn)
+        && !keepCoursePreview && !hasVerifiedPortalPreviewHandoff(req)) {
+      return NextResponse.redirect(new URL(pathname + req.nextUrl.search, LMS_HOST), {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
+  }
 
   const protectedPath = isProtectedPath(pathname);
 

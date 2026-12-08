@@ -7,6 +7,7 @@ import { builderCustomerEntry } from '@/lib/auth/builder-customer-entry';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { isSharedPostLoginDestination, resolveRoleCompatiblePostLoginUrl } from '@/lib/auth/post-login-redirect';
 import { siteUrls } from '@/lib/utils/site-urls';
+import { preserveLegacyContentOrigin } from '@/lib/routing/lms-host';
 import { resolveStudentHomePath } from '@/lib/portal/resolve-student-home';
 import { resolveDashboardUrl } from '@/lib/routing/dashboard-resolver';
 
@@ -140,21 +141,24 @@ export default function LoginPage() {
       // between app, admin, and www subdomains. The API also applies the auth
       // rate limiter and request validation.
       const userId = await serverSignIn(email, password);
-      const supabase = createClient();
-
-      // Resolve the user's authoritative role before evaluating any requested
-      // redirect. A historical login path could previously send students to
-      // the Admin dashboard immediately after a successful login.
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role, portal_type, onboarding_completed')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (profileError) {
-        throw new Error('Unable to load your profile. Please try again or contact support.');
+      const portalResponse = await fetch('/api/auth/me?include=portal', {
+        cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' },
+      });
+      if (!portalResponse.ok) {
+        throw new Error(portalResponse.status === 401
+          ? 'Your session could not be confirmed on this device. Please sign in again.'
+          : 'Unable to verify your portal access. Please try again.');
       }
-
+      const portal = await portalResponse.json() as {
+        user?: { id?: string };
+        profile?: { role: string; portal_type: string | null; onboarding_completed: boolean | null } | null;
+        secondaryRoles?: string[];
+        previewCourseId?: string;
+      };
+      if (portal.user?.id !== userId || !Object.hasOwn(portal, 'profile') || !Array.isArray(portal.secondaryRoles)) {
+        throw new Error('Your sign-in session could not be verified. Please sign in again.');
+      }
+      const profile = portal.profile;
       if (!profile) {
         // A new customer may not yet have a learner profile. The builder owns
         // subscription and object authorization; profile absence is not enrollment.
@@ -162,21 +166,19 @@ export default function LoginPage() {
         return;
       }
 
-      const { data: roleRows, error: rolesError } = await supabase
-        .from('user_roles')
-        .select('roles(name)')
-        .eq('user_id', userId);
+      const effectiveRoles = Array.from(new Set([profile.role, ...portal.secondaryRoles].filter(Boolean)));
 
-      if (rolesError) {
-        throw new Error('Unable to verify your portal access. Please try again.');
+      // Preserve the lesson only for the course in the server-verified staff preview.
+      if (safeRedirect && portal.previewCourseId) {
+        const preview = new URL(safeRedirect, siteUrls.lms);
+        const coursePath = '/lms/courses/' + encodeURIComponent(portal.previewCourseId);
+        const suffix = preview.pathname.slice(coursePath.length);
+        if (preview.origin === siteUrls.lms && preview.pathname.startsWith(coursePath)
+            && /^(?:\/lessons\/[^/]+)?\/?$/.test(suffix)) {
+          window.location.assign(preserveLegacyContentOrigin(preview.href, window.location.origin, siteUrls.lms));
+          return;
+        }
       }
-
-      const secondaryRoles = (roleRows ?? [])
-        .map((row) => (row as { roles?: { name?: unknown } | null }).roles?.name)
-        .filter((role): role is string => typeof role === 'string');
-      const effectiveRoles = Array.from(
-        new Set([profile.role, ...secondaryRoles].filter(Boolean)),
-      ) as string[];
 
       const requestedDestination = safeRedirect
         ? resolveRoleCompatiblePostLoginUrl(safeRedirect, profile.role, effectiveRoles)
@@ -202,19 +204,19 @@ export default function LoginPage() {
         // Resolve program context while keeping every apprenticeship on the
         // canonical /apprentice runtime. Non-Store redirects cannot override it.
         destination = await resolveStudentHomePath(
-          supabase,
+          createClient(),
           userId,
           typeof profile.portal_type === 'string' ? profile.portal_type : undefined,
         );
       } else if (['student', 'learner'].includes(profile.role) && !effectiveRoles.some(role => ['admin', 'super_admin'].includes(role))) {
-        destination = await resolveStudentHomePath(supabase, userId, profile.portal_type);
+        destination = await resolveStudentHomePath(createClient(), userId, profile.portal_type);
       } else {
         // portal_type is retained as enrollment metadata, not as permission to
         // invent /portal/* routes. Role ownership determines the actual portal.
         destination = resolveDashboardUrl(profile.role, effectiveRoles);
       }
 
-      window.location.assign(destination);
+      window.location.assign(preserveLegacyContentOrigin(destination, window.location.origin, siteUrls.lms));
     } catch (caughtError) {
       const message =
         caughtError instanceof Error ? caughtError.message : 'Invalid email or password.';

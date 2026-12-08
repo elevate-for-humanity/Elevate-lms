@@ -9,7 +9,7 @@ export default async function AdminAITeamPage() {
   await requireRole(['admin', 'super_admin']);
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8">
-      <div className="mx-auto max-w-6xl"><ParisSupervisionPanel /><div className="h-[75dvh] overflow-hidden rounded-2xl"><UnifiedEllieChat restoreLatest /></div></div>
+      <div className="mx-auto max-w-6xl"><ParisSupervisionPanel /><div className="h-[75dvh] overflow-hidden rounded-2xl"><UnifiedEllieChat restoreLatest council="expanded" /></div></div>
     </main>
   );
 }

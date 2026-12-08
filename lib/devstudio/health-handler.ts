@@ -4,8 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { getGoogleServices, isGoogleRuntimeReady, googleProjectId } from '@/lib/google/runtime';
+import { isGitHubRateLimited, isPermanentGitHubFailure } from './github-access-status';
 import { getGitHubToken } from '@/lib/devstudio/github-token';
-import { probeCloudflareWorkersAI, resolveAIRuntimeState, readAIHealthSecrets } from '@/lib/ai/provider-runtime';
+import { probeCloudflareWorkersAI, resolveAIRuntimeState, readAIHealthSecrets, providerCredentialFlags } from '@/lib/ai/provider-runtime';
 import { runHealthProbe, waitForHealthSignal, STUDIO_HEALTH_BUDGET_MS, STUDIO_HEALTH_SECRET_MS, STUDIO_HEALTH_MODEL_MS } from './health-probes.mjs';
 
 /**
@@ -17,15 +18,21 @@ import { runHealthProbe, waitForHealthSignal, STUDIO_HEALTH_BUDGET_MS, STUDIO_HE
  */
 let pendingSnapshot: Promise<Record<string, unknown>> | undefined;
 
-async function probeGitHub(signal: AbortSignal) {
+async function probeGitHub(signal: AbortSignal, recordCredential: (present: boolean) => void) {
   let githubAuthError: string | null = null;
   const githubToken = await getGitHubToken({ signal }).catch((error: unknown) => {
     signal.throwIfAborted();
     const message = error instanceof Error ? error.message : '';
     const knownCode = /^GITHUB_(?:APP_[A-Z0-9_]+|TOKEN_REJECTED|CREDENTIAL_CHECK_UNAVAILABLE_HTTP_[0-9]{3})$/.test(message);
-    githubAuthError = knownCode ? message : 'github_authentication_unavailable';
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'GITHUB_TOKEN_REJECTED') {
+      recordCredential(true);
+      githubAuthError = 'GITHUB_TOKEN_REJECTED';
+    } else {
+      githubAuthError = knownCode ? message : 'github_authentication_unavailable';
+    }
     return null;
   });
+  if (!githubAuthError) recordCredential(Boolean(githubToken));
   let githubTokenValid = false;
   if (githubToken) {
     // Read the repository PARIS needs. A successful read is not write or dispatch evidence.
@@ -34,8 +41,11 @@ async function probeGitHub(signal: AbortSignal) {
       redirect: 'error', cache: 'no-store', signal,
     });
     githubTokenValid = response.ok;
+    if (!response.ok && (isGitHubRateLimited(response) || ![401, 403, 404].includes(response.status))) {
+      githubAuthError = 'GITHUB_CREDENTIAL_CHECK_UNAVAILABLE_HTTP_' + response.status;
+    }
   }
-  return { hasGitHub: Boolean(githubToken), githubTokenValid, githubAuthError };
+  return { githubTokenValid, githubAuthError };
 }
 
 async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
@@ -47,24 +57,34 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
     // Both AI checks share one scoped read; neither broad-hydrates the runtime
     // nor serializes the independent GitHub check behind a sleeping model.
     const secrets = readAIHealthSecrets(AbortSignal.any([overall.signal, secretRead.signal]));
-    const [aiProbe, cloudflareResult, githubProbe] = await Promise.all([
+    let hasGitHub: boolean | null = null;
+    const [aiProbe, cloudflareResult, githubProbe, credentials] = await Promise.all([
       runHealthProbe(async signal => resolveAIRuntimeState({ signal, secrets: await waitForHealthSignal(secrets, signal), ownedModelTimeoutMs: STUDIO_HEALTH_MODEL_MS }), { signal: overall.signal }),
       runHealthProbe(async signal => probeCloudflareWorkersAI({ signal, secrets: await waitForHealthSignal(secrets, signal) }), { signal: overall.signal }),
-      runHealthProbe(probeGitHub, { signal: overall.signal }),
+      runHealthProbe(signal => probeGitHub(signal, present => { hasGitHub = present; }), { signal: overall.signal }),
+      runHealthProbe(async signal => providerCredentialFlags(await waitForHealthSignal(secrets, signal)), {
+        signal: AbortSignal.any([overall.signal, secretRead.signal]),
+      }),
     ]);
     const ai = aiProbe.value ?? {
-      providers: { groq: false, xai: false, gemini: false, openai: false, anthropic: false, cloudflare: false },
-      activeProvider: 'none', elevate: false, anyConfigured: false,
+      activeProvider: 'not_tested', elevate: false, anyConfigured: credentials.value ? Object.values(credentials.value).some(Boolean) || null : null,
     };
     const cloudflareProbe = cloudflareResult.value ?? {
-      configured: false, reachable: false, status: 'unavailable',
+      configured: credentials.value?.cloudflare ?? null, reachable: false, status: 'unavailable',
       detail: 'Cloudflare verification did not complete.', checkedAt: cloudflareResult.checkedAt,
     };
-    const github = githubProbe.value ?? { hasGitHub: false, githubTokenValid: false, githubAuthError: null };
-    const { groq: hasGroq, xai: hasXAI, gemini: hasGemini, openai: hasOpenAI, anthropic: hasAnthropic } = ai.providers;
+    const github = githubProbe.value ?? { githubTokenValid: false, githubAuthError: null };
+    const providerFlags = credentials.value ?? aiProbe.value?.providers;
+    const hasGroq = providerFlags?.groq ?? null;
+    const hasXAI = providerFlags?.xai ?? null;
+    const hasGemini = providerFlags?.gemini ?? null;
+    const hasOpenAI = providerFlags?.openai ?? null;
+    const hasAnthropic = providerFlags?.anthropic ?? null;
     const hasCloudflare = cloudflareProbe.reachable;
-    const { hasGitHub, githubTokenValid, githubAuthError } = github;
-    const incomplete = [aiProbe, githubProbe].some(probe => probe.status !== 'completed');
+    const { githubTokenValid, githubAuthError } = github;
+    const denied = isPermanentGitHubFailure(githubAuthError) ||
+      (githubProbe.status === 'completed' && !githubAuthError && !githubTokenValid);
+    const incomplete = !denied && (githubAuthError !== null || [aiProbe, githubProbe].some(probe => probe.status !== 'completed'));
     const activeProvider = ai.activeProvider;
     const hasElevate = ai.elevate;
     const aiConfigured = ai.anyConfigured;
@@ -80,14 +100,14 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
     }
 
     return {
-      probes: Object.fromEntries(Object.entries({ ai: aiProbe, cloudflare: cloudflareResult, github: githubProbe }).map(([key, probe]) => [key, { status: probe.status, checkedAt: probe.checkedAt }])),
+      probes: Object.fromEntries(Object.entries({ credentials, ai: aiProbe, cloudflare: cloudflareResult, github: githubProbe }).map(([key, probe]) => [key, { status: probe.status, checkedAt: probe.checkedAt }])),
       hasGroq,
       hasXAI,
       hasGemini,
       hasOpenAI,
       hasAnthropic,
       hasElevate,
-      ownedModel: 'ownedModel' in ai ? ai.ownedModel : { configured: false, verified: false, status: 'unavailable' },
+      ownedModel: 'ownedModel' in ai ? ai.ownedModel : { configured: null, verified: false, status: 'unavailable' },
       hasCloudflare,
       cloudflare: cloudflareProbe,
       activeProvider,
@@ -121,12 +141,12 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
         ready: executionPrerequisitesReady,
         verifiedEndToEnd: false,
         status: incomplete ? 'verification-incomplete' : executionPrerequisitesReady ? 'prerequisites-configured-not-tested' : 'missing-prerequisites',
-        repositoryWritesReady: githubTokenValid ? null : false,
+        repositoryWritesReady: denied ? false : null,
         legacyShellRemoved: true,
       },
       google: {
         provider: 'google-cloud', ready: isGoogleRuntimeReady(), project: googleProjectId(),
-        deploymentDispatchReady: githubTokenValid ? null : false,
+        deploymentDispatchReady: denied ? false : null,
         services: getGoogleServices().map(({ key, id }) => ({ key, id })),
       },
       runtime: 'nodejs',

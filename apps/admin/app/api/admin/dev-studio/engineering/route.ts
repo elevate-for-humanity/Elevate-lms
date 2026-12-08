@@ -21,10 +21,10 @@ export async function POST(request: NextRequest) {
   if(key && !/^[a-f0-9-]{36}$/.test(key))return NextResponse.json({error:'Invalid repair request key.'},{status:400});
   const fingerprint=key?`studio-openhands:${auth.id}:${key}`:undefined;
 
-  const {enqueueParisRepair} = await import('@/lib/ai/runtime/code-repair');
+  const {enqueueEngineeringRepair} = await import('@/lib/devstudio/engineering-execution');
   // Persist ownership first. The signed workflow stages the patch with its
   // short-lived job token, so closing Studio cannot interrupt or lose the task.
-  const repair = await enqueueParisRepair({actorId:auth.id,goal:task,...(fingerprint?{fingerprint}:{})});
+  const repair = await enqueueEngineeringRepair({actorId:auth.id,goal:task,...(fingerprint?{fingerprint}:{})});
   if(!repair.id)return NextResponse.json({error:'Durable repair task could not be confirmed.'},{status:503});
   let status='queued';
   if(fingerprint){

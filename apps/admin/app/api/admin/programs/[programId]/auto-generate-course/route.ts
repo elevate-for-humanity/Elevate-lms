@@ -1,8 +1,14 @@
+/**
+ * POST /api/admin/programs/[programId]/auto-generate-course — RETIRED
+ * (Item 6, Course Builder consolidation). This endpoint ran the parallel
+ * Course Factory path outside the ultimate durable queue. The one canonical
+ * builder path is /api/admin/ultimate-course-builder, driven via
+ * lib/course-builder/canonical-service.mjs. See
+ * lib/course-builder/canonical-registry.mjs (family: program-generation).
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { safeError, safeInternalError } from '@/lib/api/safe-error';
-import { autoGenerateCourseForProgram } from '@/lib/course-builder/program-auto-course';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,37 +24,15 @@ export async function POST(
   if (auth.error) return auth.error;
 
   const { programId } = await params;
-  if (!programId) return safeError('programId is required', 400);
-
-  const body = await request.json().catch(() => ({}));
-  const mode =
-    body?.mode === 'replace' ? 'replace' : body?.mode === 'missing-only' ? 'missing-only' : 'refresh';
-  const videoMode = body?.videoMode === 'off' ? 'off' : 'queue';
-  const videoQueueLimit =
-    typeof body?.videoQueueLimit === 'number' ? Number(body.videoQueueLimit) : null;
-
-  try {
-    const result = await autoGenerateCourseForProgram({
-      programId,
-      mode,
-      videoMode,
-      videoQueueLimit,
-    });
-
-    if (!result.ok && result.status === 'not_found') {
-      return safeError(result.error, 404);
-    }
-
-    if (!result.ok && result.status === 'no_blueprint') {
-      return NextResponse.json({ ok: false, ...result }, { status: 422 });
-    }
-
-    if (!result.ok) {
-      return NextResponse.json({ ok: false, ...result }, { status: 422 });
-    }
-
-    return NextResponse.json({ ok: true, ...result }, { status: 200 });
-  } catch (error) {
-    return safeInternalError(error, 'Auto course generation failed');
+  if (!programId) {
+    return NextResponse.json({ error: 'programId is required' }, { status: 400 });
   }
+
+  return NextResponse.json(
+    {
+      error: 'RETIRED_COURSE_BUILDER_ENTRY_POINT',
+      canonical: '/api/admin/ultimate-course-builder',
+    },
+    { status: 410 },
+  );
 }

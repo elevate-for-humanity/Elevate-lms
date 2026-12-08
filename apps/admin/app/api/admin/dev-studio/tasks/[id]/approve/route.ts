@@ -3,7 +3,7 @@ import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeInternalError } from '@/lib/api/safe-error';
-import { approveTask } from '@/lib/devstudio/os/task-runner';
+import { approveStudioTask } from '@/lib/devstudio/engineering-execution';
 import { jsonOk, tableNotReadyResponse } from '@/lib/devstudio/os/api-helpers';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const db = await requireAdminClient();
     const tenantId = await resolveTenantIdForUser(auth.id).catch(() => null);
-    await approveTask(db, id, auth.id, {
+    await approveStudioTask(db, id, auth.id, {
       actorRoles: auth.effectiveRoles,
       tenantId,
       requestHeaders: request.headers,

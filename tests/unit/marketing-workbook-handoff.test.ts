@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { middleware as marketing } from '@/apps/marketing/middleware';
 import { middleware as lms } from '@/apps/lms/middleware';
 import { LMS_HOST, MARKETING_HOST } from '@/lib/routing/portal-map';
+import { preserveLegacyContentOrigin } from '@/lib/routing/lms-host';
 
 vi.mock('@/lib/supabase/middleware', () => ({
   hasSupabaseAuthCookie: () => false,
@@ -66,5 +67,67 @@ describe('learner workbook links on the public Marketing site', () => {
   it('does not redirect Marketing deployment hosts to the production LMS', async () => {
     const result = await marketing(request('https://preview.run.app', '/workbooks/bookkeeping'));
     expect(result.headers.get('location')).toBeNull();
+  });
+});
+
+describe('learner content links on the retired LMS host', () => {
+  const oldHost = 'https://app.elevateforhumanity.org';
+  const workbook = '/workbooks/intuit-bookkeeping-guided-practice?view=study&tag=a%2Bb';
+  const course = '/lms/courses/intuit-bookkeeping-professional';
+
+  it.each(['GET', 'HEAD'])('preserves legacy %s workbook navigation for browser-only drafts', async (method) => {
+    const handoff = await lms(request(oldHost, workbook, method));
+    expect(handoff.status).toBe(307);
+    const signIn = new URL(handoff.headers.get('location')!);
+    expect(signIn.origin).toBe(oldHost);
+    expect(signIn.searchParams.get('redirect')).toBe(workbook);
+    const login = await lms(request(oldHost, signIn.pathname + signIn.search));
+    expect(login.headers.get('location')).toBeNull();
+  });
+
+  it('goes back to the draft origin with the saved section anchor after successful sign-in', () => {
+    const destination = LMS_HOST + workbook + '#section-bookkeeping';
+    expect(preserveLegacyContentOrigin(destination, oldHost, LMS_HOST)).toBe(oldHost + workbook + '#section-bookkeeping');
+    expect(preserveLegacyContentOrigin(destination, LMS_HOST, LMS_HOST)).toBe(destination);
+    expect(preserveLegacyContentOrigin(LMS_HOST + course, oldHost, LMS_HOST)).toBe(oldHost + course);
+  });
+
+  it('moves an explicit canonical workbook return before credentials are entered', async () => {
+    const destination = LMS_HOST + workbook + '#section-bookkeeping';
+    const path = '/login?redirect=' + encodeURIComponent(destination);
+    const handoff = await lms(request(oldHost, path));
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
+  });
+
+  it.each([oldHost, 'https://foreign.example.org'])('does not hand off a workbook return on %s', async (host) => {
+    const path = '/login?redirect=' + encodeURIComponent(host + workbook);
+    const response = await lms(request(oldHost, path));
+    expect(response.headers.get('location')).toBeNull();
+  });
+
+  it.each([oldHost, LMS_HOST])('moves a supported absolute course return on %s', async (host) => {
+    const path = '/login?next=' + encodeURIComponent(host + course);
+    const handoff = await lms(request(oldHost, path));
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
+  });
+
+  it.each([course, course + '/lessons/verified-lesson?from=course'])('moves %s before course authentication', async (path) => {
+    const handoff = await lms(request(oldHost, path));
+    expect(handoff.status).toBe(307);
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
+    const permission = await lms(request(LMS_HOST, path));
+    expect(new URL(permission.headers.get('location')!).searchParams.get('redirect')).toBe(path);
+  });
+
+  it('preserves the full course return destination on a bookmarked sign-in', async () => {
+    const path = '/login?next=' + encodeURIComponent(course + '?from=catalog');
+    const handoff = await lms(request(oldHost, path));
+    expect(handoff.status).toBe(307);
+    expect(handoff.headers.get('location')).toBe(LMS_HOST + path);
+  });
+
+  it('leaves an unrelated LMS sign-in on its current host', async () => {
+    const response = await lms(request(oldHost, '/login?redirect=%2Flms%2Fdashboard'));
+    expect(response.headers.get('location')).toBeNull();
   });
 });

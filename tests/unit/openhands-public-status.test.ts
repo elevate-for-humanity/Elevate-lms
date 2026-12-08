@@ -1,23 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import type { OpenHandsLifecycle } from '@/lib/devstudio/openhands/client';
-import { publicOpenHandsEvidence, publicOpenHandsLifecycle } from '@/lib/devstudio/openhands/public-lifecycle';
+import {
+  publicOpenHandsEvidence,
+  publicOpenHandsLifecycle,
+  type OpenHandsLifecycle,
+} from '@/lib/devstudio/openhands/public-lifecycle';
 
 const mocks = vi.hoisted(() => ({
-  auth: vi.fn(), owned: vi.fn(), refresh: vi.fn(), dispatch: vi.fn(), limit: vi.fn(), permission: vi.fn(),
-  db: vi.fn(),
+  auth: vi.fn(), limit: vi.fn(), permission: vi.fn(), db: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: async () => {} }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: mocks.limit }));
 vi.mock('@/lib/devstudio/api-auth', () => ({ apiRequireDevStudio: mocks.auth }));
 vi.mock('@/lib/rbac/role-matrix', () => ({ hasPermission: mocks.permission, normalizeRoles: (roles: string[]) => roles }));
-vi.mock('@/lib/devstudio/openhands/context', () => ({ buildOpenHandsContextPrompt: async () => 'Isolated context' }));
-vi.mock('@/lib/devstudio/openhands/client', () => ({
-  getHydratedOpenHandsConfig: async () => ({ configured: true }), sendOpenHandsMessage: vi.fn(),
-}));
-vi.mock('@/lib/devstudio/openhands/task-access', () => ({ findOwnedOpenHandsTask: mocks.owned }));
-vi.mock('@/lib/devstudio/openhands/runtime', () => ({ refreshOpenHandsTask: mocks.refresh, dispatchOpenHandsTask: mocks.dispatch }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: mocks.db }));
 
 import { GET as taskGet } from '../../apps/admin/app/api/admin/dev-studio/tasks/[id]/route';
@@ -29,7 +24,6 @@ beforeEach(() => {
   mocks.limit.mockResolvedValue(null);
   mocks.auth.mockResolvedValue({ userId: 'owner', effectiveRoles: ['admin'] });
   mocks.permission.mockReturnValue(true);
-  mocks.owned.mockResolvedValue({ taskId: 'owned-task', startTaskId: 'original-start', conversationId: 'conversation-1' });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -43,25 +37,6 @@ it('rejects unexpected scalar shapes and never publishes provider error details'
   expect(result).toMatchObject({ status: 'failed', conversationId: null, repository: null, branch: null,
     sandboxStatus: null, executionStatus: null, prNumbers: [1], error: 'OpenHands provider reported an error.' });
   expect(JSON.stringify(result)).not.toContain('DO_NOT_PUBLISH');
-});
-
-it('the actual Cloud client never returns raw conversation credentials to persistence callers', async () => {
-  const marker = 'DO_NOT_PUBLISH_PROVIDER_SESSION';
-  vi.stubEnv('OPENHANDS_API_KEY', 'isolated-fixture-key');
-  vi.stubEnv('OPENHANDS_API_URL', 'https://provider.example.test');
-  const fetchMock = vi.fn(async () => Response.json([{
-    id: 'conversation-1', sandbox_status: 'RUNNING', execution_status: 'finished',
-    selected_repository: 'elevate-for-humanity/Elevate-lms', selected_branch: 'studio/owned',
-    session_api_key: marker, private_provider_field: { credential: marker },
-  }]));
-  vi.stubGlobal('fetch', fetchMock);
-  const client = await vi.importActual<typeof import('@/lib/devstudio/openhands/client')>('@/lib/devstudio/openhands/client');
-  const lifecycle = await client.getOpenHandsLifecycle({ conversationId: 'conversation-1' });
-  expect(lifecycle).toMatchObject({ status: 'completed', conversationId: 'conversation-1',
-    repository: 'elevate-for-humanity/Elevate-lms', branch: 'studio/owned' });
-  expect(lifecycle).not.toHaveProperty('raw');
-  expect(JSON.stringify(lifecycle)).not.toContain(marker);
-  expect(fetchMock).toHaveBeenCalledOnce();
 });
 
 it('legacy task details omit raw provider data in tasks and step arrays while retaining the original history', async () => {

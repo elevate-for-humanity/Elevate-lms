@@ -50,6 +50,13 @@ async function resolveUserId(req: Request): Promise<string | null> {
   }
 }
 
+const verifiedActors = new WeakMap<Request, string>();
+
+/** Attach the new identity after credential verification, before a response is returned. */
+export function setVerifiedApiAuditActor(request: Request, actorId: string) {
+  verifiedActors.set(request, actorId);
+}
+
 let _counter = 0;
 function requestId(): string {
   _counter = (_counter + 1) % 1_000_000;
@@ -119,7 +126,8 @@ export function withApiAudit<TRequest extends Request, TArgs extends unknown[]>(
       let actorType: ActorType = staticActorType ?? 'anonymous';
 
       if (!staticActorType) {
-        const userId = await resolveUserId(req);
+        const verifiedActor = statusCode < 400 ? verifiedActors.get(req) : undefined;
+        const userId = verifiedActor ?? await resolveUserId(req);
         if (userId) {
           actorId = userId;
           actorType = 'user';

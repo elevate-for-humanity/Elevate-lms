@@ -4,9 +4,12 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withErrorHandling, APIErrors } from '@/lib/api';
+import { withErrorHandling } from '@/lib/api';
 import { createClient } from '@/lib/supabase/server';
+import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { COURSE_PREVIEW_COOKIE, isCoursePreviewStaff } from '@/lib/admin/course-preview-cookie';
+import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 
 const _GET = withErrorHandling(async (request: NextRequest) => {
@@ -21,12 +24,44 @@ const _GET = withErrorHandling(async (request: NextRequest) => {
     error,
   } = await supabase.auth.getUser();
 
+  const headers = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  if (isTemporaryAuthVerificationError(error)) {
+    return NextResponse.json({ error: 'Sign-in verification is temporarily unavailable.' }, {
+      status: 503, headers: { ...headers, 'Retry-After': '5' },
+    });
+  }
   if (error || !user) {
     // Return 401 for unauthenticated requests (not 500)
     return NextResponse.json(
       { error: 'Not authenticated', code: 'UNAUTHORIZED' },
-      { status: 401 }
+      { status: 401, headers }
     );
+  }
+
+  // Resolve portal routing through the same verified cookie the destination will use.
+  // The account always comes from the session, including when devices switch accounts.
+  if (request.nextUrl.searchParams.get('include') === 'portal') {
+    const [profile, roles] = await Promise.all([
+      supabase.from('profiles').select('role,portal_type,onboarding_completed,is_active,suspended').eq('id', user.id).maybeSingle(),
+      supabase.from('user_roles').select('roles(name)').eq('user_id', user.id),
+    ]);
+    if (profile.error || roles.error) {
+      return NextResponse.json({ error: 'Unable to verify your portal access. Please try again.' }, {
+        status: 503, headers,
+      });
+    }
+    const secondaryRoles = (roles.data ?? []).flatMap(row => {
+      const relations = Array.isArray(row.roles) ? row.roles : [row.roles];
+      return relations.flatMap(role => typeof role?.name === 'string' ? [role.name] : []);
+    });
+    const actor = profile.data;
+    const token = request.cookies.get(COURSE_PREVIEW_COOKIE)?.value;
+    const preview = token && isCoursePreviewStaff(actor) ? verifyPortalPreviewHandoff(token) : null;
+    return NextResponse.json({
+      success: true, user: { id: user.id }, secondaryRoles,
+      profile: actor && { role: actor.role, portal_type: actor.portal_type, onboarding_completed: actor.onboarding_completed },
+      ...(preview && preview.actorId === user.id && { previewCourseId: preview.targetId }),
+    }, { headers });
   }
 
   const { data: profile } = await supabase
@@ -46,7 +81,7 @@ const _GET = withErrorHandling(async (request: NextRequest) => {
       createdAt: user.created_at,
     },
     profile: profile ?? null,
-  });
+  }, { headers });
 });
 
 export const runtime = 'nodejs';

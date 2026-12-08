@@ -518,8 +518,17 @@ export async function runWorkforceGapScan(): Promise<WorkforceScanResult> {
   return result;
 }
 
-// Create automatic generation job for a new program
+// RETIRED (Item 6, Course Builder consolidation): this wrote into the
+// legacy course_generation_jobs queue, which no worker drains. Course
+// creation goes through the canonical builder service
+// (lib/course-builder/canonical-service.mjs). The gap scan itself stays:
+// it stops at the recommendation. See
+// lib/course-builder/canonical-registry.mjs (LEGACY_WRITERS).
 export async function autoGenerateNewProgram(gap: WorkforceGap): Promise<string> {
+  void gap;
+  throw new Error(
+    'LEGACY_COURSE_GENERATION_QUEUE_RETIRED: use the canonical course builder service',
+  );
   const supabase = getSupabase();
   const { data: job, error } = await supabase
     .from('course_generation_jobs')

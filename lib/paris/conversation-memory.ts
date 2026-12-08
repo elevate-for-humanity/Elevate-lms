@@ -3,6 +3,22 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { buildParisMemoryScope, createParisMemory, type ParisMemoryScope } from '@/lib/ai/paris-engine.mjs';
+
+/**
+ * Unified-engine session id (Item 1, PARIS unification): every Paris
+ * surface scopes its rows in this ONE store through the single engine's
+ * scope builder (lib/ai/paris-engine.mjs) — tenant + user + conversation.
+ * The legacy per-surface session ids above remain readable for history
+ * written before unification.
+ */
+export function buildUnifiedParisSessionId(input: {
+  tenantId: string;
+  userId: string;
+  conversationId: string;
+}): string {
+  return buildParisMemoryScope(input).sessionId;
+}
 
 /**
  * Server-side conversation memory for the general PARIS portal chat
@@ -28,6 +44,7 @@ export type ParisConversationSurface = 'learner' | 'portal';
 export type ParisConversationTurn = {
   role: 'user' | 'assistant';
   content: string;
+  surface?: string;
 };
 
 /** Matches the 7-day TTL the admin AI assistant already uses for this table. */
@@ -65,6 +82,7 @@ function normalizeTurns(turns: readonly ParisConversationTurn[]): ParisConversat
     .map((turn) => ({
       role: turn.role === 'user' ? ('user' as const) : ('assistant' as const),
       content: turn.content,
+      ...(turn.surface ? { surface: turn.surface } : {}),
     }));
 }
 
@@ -126,10 +144,19 @@ export async function loadParisConversationHistory(
   sessionId: string | readonly string[],
   limit: number = PARIS_CONVERSATION_HISTORY_LIMIT,
 ): Promise<ParisConversationTurn[]> {
+  const rows = await loadConversationRows(db, userId, sessionId, limit);
+  return normalizeTurns(rows);
+}
+
+async function loadConversationRows(
+  db: SupabaseClient, userId: string, sessionId: string | readonly string[],
+  limit: number, includeSurface = false,
+) {
   try {
     // Newest window, read back oldest-first: ordering ascending with a
     // limit would return the OLDEST turns and drop the recent conversation.
-    const ownerRows = db.from('ai_conversation_memory').select('role, content').eq('user_id', userId);
+    const columns = includeSurface ? 'role,content,user_id,session_id,paris_surface' : 'role,content,user_id,session_id';
+    const ownerRows = db.from('ai_conversation_memory').select(columns).eq('user_id', userId);
     const sessionRows = typeof sessionId === 'string'
       ? ownerRows.eq('session_id', sessionId)
       : ownerRows.in('session_id', [...sessionId]);
@@ -138,7 +165,15 @@ export async function loadParisConversationHistory(
       .order('id', { ascending: false })
       .limit(Math.max(1, Math.min(limit, 100)));
     if (error) throw error;
-    return normalizeTurns(((data ?? []) as ParisConversationTurn[]).reverse());
+    return (data ?? []).reverse()
+      .filter(row => row.user_id === userId &&
+        (typeof sessionId === 'string' ? sessionId === row.session_id : sessionId.includes(row.session_id)))
+      .map(row => ({
+        userId: row.user_id, sessionId: row.session_id,
+        role: row.role === 'user' ? 'user' as const : 'assistant' as const,
+        content: row.content,
+        ...(includeSurface && 'paris_surface' in row && typeof row.paris_surface === 'string' ? { surface: row.paris_surface } : {}),
+      }));
   } catch (error) {
     logger.warn('[paris-memory] Failed to load conversation history', error);
     throw error;
@@ -166,7 +201,8 @@ export async function appendParisConversationTurns(
 ): Promise<boolean> {
   const key = exchangeKey(userId, sessionId, exchangeId);
   const rows = normalizeTurns(turns).map((turn, index) => ({
-    id: exchangeRowId(key, index), user_id: userId, session_id: sessionId, ...turn,
+    id: exchangeRowId(key, index), user_id: userId, session_id: sessionId, role: turn.role, content: turn.content,
+    ...(turn.surface ? { paris_surface: turn.surface } : {}),
     expires_at: new Date(now.getTime() + PARIS_CONVERSATION_MEMORY_TTL_MS).toISOString(),
   }));
   if (!rows.length) return true;
@@ -204,4 +240,16 @@ export async function persistParisExchange(
     logger.warn('[paris-memory] Failed to verify saved exchange', error);
     return { status: 'unavailable' };
   }
+}
+
+/** Read back the owner and session stored on each row, and acknowledge only successful writes. */
+export function parisMemoryFor(db: SupabaseClient) {
+  return createParisMemory({
+    load: (scope: ParisMemoryScope) => loadConversationRows(db, scope.userId, scope.sessionId, PARIS_CONVERSATION_HISTORY_LIMIT, true),
+    async append(scope, turns) {
+      if (!await appendParisConversationTurns(db, scope.userId, scope.sessionId, turns)) {
+        throw new Error('PARIS_MEMORY_WRITE_UNAVAILABLE');
+      }
+    },
+  });
 }

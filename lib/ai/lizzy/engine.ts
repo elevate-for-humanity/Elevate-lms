@@ -1,0 +1,462 @@
+/**
+ * lib/ai/lizzy/engine.ts
+ *
+ * LIZZY — the real engine (Item 3, PARIS unification program, Dec 7, 2026).
+ *
+ * BEFORE this module, "LIZZY" was only a label: `runtimeAgentForDevAgent`
+ * in lib/devstudio/os/task-runner.ts returns 'LIZZY' as its fallback for
+ * any unrecognized Dev Studio agent, and no code anywhere claimed or ran
+ * tasks for that label. The production result (live baseline, Dec 6,
+ * 2026): 107 failed, 21 blocked, 19 queued stranded since Oct 3–29, and
+ * 4 running stuck since Nov 23–24 — all under a name with no engine
+ * behind it.
+ *
+ * This module is that engine. Lizzy's role in the owner's split is
+ * PRODUCE: content and course production work. The engine:
+ *
+ *   1. Claims LIZZY rows from `ai_tasks` in a claimable state
+ *      (`queued` / `planning`) with an optimistic status+attempts fence,
+ *      so two runners can never execute the same row twice.
+ *   2. Executes through the platform's REAL tool paths: the command is
+ *      planned with `planAIToolFromCommand` and run through the
+ *      canonical runtime `executeAICommand`
+ *      (lib/ai/runtime/command-executor.ts), which dispatches registered
+ *      tools via `executeRegisteredAITool`. Engineering work therefore
+ *      takes `studio.engineering.execute` — the owned internal engine
+ *      (see lib/ai/tools/planner.ts: "OpenHands has been removed:
+ *      engineering execution always routes to the owned internal
+ *      engine"). This engine NEVER dispatches `openhands.execute`;
+ *      a row pinned to that retired tool fails honestly with
+ *      LIZZY_OPENHANDS_RETIRED instead of pretending to run.
+ *   3. Records progress and the outcome on the task row itself
+ *      (`status`, `result_json`, `tool_output`, `error_message`,
+ *      `started_at` / `completed_at`, `attempts`).
+ *   4. Fails honestly: an unregistered tool, a tool LIZZY is not
+ *      permitted to use, a missing capability, or an executor error all
+ *      land on the row as `failed`/`blocked` with the reason — never as
+ *      a silent strand and never as a fake success.
+ *
+ * Wiring: `drainLizzyQueue` is called on every platform-autopilot tick
+ * (lib/autopilot/platform-autopilot.ts), so a newly created LIZZY task
+ * in `queued`/`planning` is picked up without a human pressing anything.
+ * Tasks created `automatic` in `planning` may also be run synchronously
+ * by the existing Dev Studio task runner; the claim fence makes the two
+ * paths race-safe.
+ *
+ * The store and the executor are injected dependencies so the engine is
+ * unit-testable without Supabase or a model provider. Production uses
+ * `createSupabaseLizzyStore` + the lazily imported canonical runtime.
+ */
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getAITool } from '@/lib/ai/tools/registry';
+import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
+
+export const LIZZY_AGENT_TYPE = 'LIZZY';
+export const LIZZY_ROLE = 'PRODUCE';
+export const LIZZY_ENGINE_ID = 'lizzy-engine-v1';
+
+/** Statuses the engine may claim. Approval and terminal rows are never claimed. */
+export const LIZZY_CLAIMABLE_STATUSES = ['queued', 'planning'] as const;
+
+/** The retired provider tool. Lizzy never dispatches it. */
+export const RETIRED_OPENHANDS_TOOL = 'openhands.execute';
+
+export type LizzyTaskRow = {
+  id: string;
+  agent_type?: string | null;
+  status: string;
+  title?: string | null;
+  description?: string | null;
+  command?: string | null;
+  tool_name?: string | null;
+  tool_input?: Record<string, unknown> | null;
+  plan_json?: { steps?: Array<{ input_json?: { command?: unknown } }> } | null;
+  attempts?: number | null;
+  started_at?: string | null;
+  created_at?: string | null;
+  tenant_id?: string | null;
+  user_id?: string | null;
+  requested_by?: string | null;
+  trace_id?: string | null;
+  correlation_id?: string | null;
+  result_json?: Record<string, unknown> | null;
+  error_message?: string | null;
+};
+
+/**
+ * Minimal persistence surface the engine and the recovery routine need.
+ * Implemented by `createSupabaseLizzyStore` in production and by an
+ * in-memory fake in tests.
+ */
+export interface LizzyTaskStore {
+  /** All LIZZY rows currently in one of `statuses`. */
+  fetchTasks(statuses: readonly string[]): Promise<LizzyTaskRow[]>;
+  /**
+   * Conditional update: applies `patch` only if the row is still in
+   * `expectedStatus` (and, when given, at `expectedAttempts`). Returns
+   * true when the patch was applied.
+   */
+  updateTask(
+    id: string,
+    patch: Record<string, unknown>,
+    guard: { expectedStatus: string; expectedAttempts?: number | null },
+  ): Promise<boolean>;
+}
+
+export function createSupabaseLizzyStore(db: SupabaseClient): LizzyTaskStore {
+  return {
+    async fetchTasks(statuses) {
+      const { data, error } = await db
+        .from('ai_tasks')
+        .select(
+          'id,agent_type,status,title,description,command,tool_name,tool_input,plan_json,attempts,started_at,created_at,tenant_id,user_id,requested_by,trace_id,correlation_id,result_json,error_message',
+        )
+        .eq('agent_type', LIZZY_AGENT_TYPE)
+        .in('status', [...statuses])
+        .order('created_at', { ascending: true });
+      if (error) throw new Error(`LIZZY_FETCH_FAILED: ${error.message}`);
+      return (data ?? []) as LizzyTaskRow[];
+    },
+    async updateTask(id, patch, guard) {
+      let query = db
+        .from('ai_tasks')
+        .update(patch)
+        .eq('id', id)
+        .eq('agent_type', LIZZY_AGENT_TYPE)
+        .eq('status', guard.expectedStatus);
+      if (guard.expectedAttempts !== undefined) {
+        query =
+          guard.expectedAttempts === null
+            ? query.is('attempts', null)
+            : query.eq('attempts', guard.expectedAttempts);
+      }
+      const { data, error } = await query.select('id').maybeSingle();
+      if (error) throw new Error(`LIZZY_UPDATE_FAILED: ${error.message}`);
+      return Boolean(data);
+    },
+  };
+}
+
+export type LizzyExecutionResult = {
+  ok: boolean;
+  executed: boolean;
+  status: 'completed' | 'running' | 'failed' | 'blocked' | 'approval_required' | 'advisory';
+  message: string;
+  tool?: string | null;
+  provider?: string;
+  payload?: unknown;
+  traceId?: string | null;
+};
+
+export type LizzyExecutor = (
+  command: string,
+  context: {
+    agent: 'LIZZY';
+    actorId: string;
+    actorRoles: readonly string[];
+    tenantId?: string | null;
+    correlationId?: string | null;
+    approvalGranted?: boolean;
+    commandContext?: Record<string, unknown>;
+  },
+) => Promise<LizzyExecutionResult>;
+
+export type LizzyEngineDeps = {
+  /** Defaults to the canonical runtime (`executeAICommand`), lazily imported. */
+  execute?: LizzyExecutor;
+  actorRoles?: readonly string[];
+  approvalGranted?: boolean;
+  now?: () => Date;
+};
+
+/** Production executor: the canonical AI runtime. Engineering commands
+ * planned by that runtime route to the owned `studio.engineering.execute`
+ * tool — never to OpenHands. */
+const defaultExecute: LizzyExecutor = async (command, context) => {
+  const { executeAICommand } = await import('@/lib/ai/runtime/command-executor');
+  const adminOrigin = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'https://admin.elevateforhumanity.org';
+  return executeAICommand(command, {
+    agent: 'LIZZY',
+    actorId: context.actorId,
+    actorRoles: context.actorRoles,
+    tenantId: context.tenantId ?? null,
+    correlationId: context.correlationId ?? null,
+    approvalGranted: context.approvalGranted === true,
+    adminOrigin,
+    appOrigin: process.env.NEXT_PUBLIC_APP_URL ?? adminOrigin,
+    commandContext: context.commandContext,
+  });
+};
+
+export function commandFromLizzyTask(task: LizzyTaskRow): string {
+  if (typeof task.command === 'string' && task.command.trim()) return task.command.trim();
+  const steps = task.plan_json?.steps;
+  const fromPlan = Array.isArray(steps)
+    ? steps.find((step) => typeof step?.input_json?.command === 'string')?.input_json?.command
+    : null;
+  if (typeof fromPlan === 'string' && fromPlan.trim()) return fromPlan.trim();
+  return `${task.title ?? ''} ${task.description ?? ''}`.trim();
+}
+
+export type LizzyTaskOutcome =
+  | { outcome: 'completed'; taskId: string; tool: string | null }
+  | { outcome: 'failed' | 'blocked'; taskId: string; reason: string }
+  | { outcome: 'awaiting_approval'; taskId: string; reason: string }
+  | { outcome: 'still_running'; taskId: string; tool: string | null }
+  | { outcome: 'not_claimed'; taskId: string };
+
+/**
+ * Claim and execute one LIZZY task end-to-end. Returns a typed outcome;
+ * every terminal outcome is recorded on the task row before returning.
+ */
+export async function executeLizzyTask(
+  store: LizzyTaskStore,
+  task: LizzyTaskRow,
+  deps: LizzyEngineDeps = {},
+): Promise<LizzyTaskOutcome> {
+  const now = deps.now ?? (() => new Date());
+  const execute = deps.execute ?? defaultExecute;
+
+  if (task.agent_type !== LIZZY_AGENT_TYPE) return { outcome: 'not_claimed', taskId: task.id };
+  if (!LIZZY_CLAIMABLE_STATUSES.includes(task.status as (typeof LIZZY_CLAIMABLE_STATUSES)[number])) {
+    return { outcome: 'not_claimed', taskId: task.id };
+  }
+
+  // --- Claim (optimistic fence on status + attempts) ---
+  const attempts = Number(task.attempts ?? 0);
+  const startedAt = now().toISOString();
+  const claimed = await store.updateTask(
+    task.id,
+    {
+      status: 'running',
+      started_at: startedAt,
+      completed_at: null,
+      attempts: attempts + 1,
+      updated_at: startedAt,
+    },
+    { expectedStatus: task.status, expectedAttempts: task.attempts ?? null },
+  );
+  if (!claimed) return { outcome: 'not_claimed', taskId: task.id };
+
+  const finish = async (
+    patch: Record<string, unknown>,
+  ): Promise<boolean> =>
+    store.updateTask(task.id, patch, { expectedStatus: 'running', expectedAttempts: attempts + 1 });
+
+  const fail = async (
+    status: 'failed' | 'blocked',
+    reason: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<LizzyTaskOutcome> => {
+    await finish({
+      status,
+      error_message: reason.slice(0, 2000),
+      result_json: {
+        ...(task.result_json ?? {}),
+        ok: false,
+        engine: LIZZY_ENGINE_ID,
+        agent: LIZZY_AGENT_TYPE,
+        role: LIZZY_ROLE,
+        reason,
+        ...extra,
+      },
+      completed_at: status === 'failed' ? now().toISOString() : null,
+      updated_at: now().toISOString(),
+    });
+    return { outcome: status, taskId: task.id, reason };
+  };
+
+  // --- Retired provider: fail honestly, never dispatch ---
+  if (task.tool_name === RETIRED_OPENHANDS_TOOL) {
+    return fail(
+      'failed',
+      'LIZZY_OPENHANDS_RETIRED: this task is pinned to openhands.execute, a retired provider with no execution path. It was not dispatched. Create a new task so the planner routes it to the owned studio.engineering.execute path.',
+      { tool: RETIRED_OPENHANDS_TOOL, dispatched: false },
+    );
+  }
+
+  const command = commandFromLizzyTask(task);
+  if (!command) {
+    return fail('failed', 'LIZZY_EMPTY_COMMAND: task carries no command, title, or description to execute.');
+  }
+
+  // --- Plan against the real tool registry; refuse what Lizzy may not run ---
+  const plannedTool = planAIToolFromCommand(command, {
+    toolName: task.tool_name ?? undefined,
+    toolInput: task.tool_input ?? undefined,
+  });
+  if (plannedTool) {
+    const tool = getAITool(plannedTool.name);
+    if (!tool) {
+      return fail('failed', `LIZZY_TOOL_NOT_REGISTERED: planned tool ${plannedTool.name} is not in the AI tool registry.`, {
+        tool: plannedTool.name,
+      });
+    }
+    if (!tool.allowedAgents.includes('LIZZY')) {
+      return fail(
+        'blocked',
+        `LIZZY_TOOL_NOT_PERMITTED: tool ${tool.name} does not allow agent LIZZY (allowed: ${tool.allowedAgents.join(', ')}).`,
+        { tool: tool.name },
+      );
+    }
+    if (tool.approvalRequired && deps.approvalGranted !== true) {
+      await finish({
+        status: 'awaiting_approval',
+        requires_approval: true,
+        approval_status: 'pending',
+        approval_reason: `Lizzy engine: human approval required for ${tool.name}.`,
+        tool_name: tool.name,
+        error_message: null,
+        updated_at: now().toISOString(),
+      });
+      return {
+        outcome: 'awaiting_approval',
+        taskId: task.id,
+        reason: `Approval required for ${tool.name}`,
+      };
+    }
+  }
+
+  // --- Execute through the canonical runtime ---
+  const actorId = task.requested_by ?? task.user_id ?? 'lizzy-engine';
+  let result: LizzyExecutionResult;
+  try {
+    result = await execute(command, {
+      agent: 'LIZZY',
+      actorId,
+      actorRoles: deps.actorRoles ?? [],
+      tenantId: task.tenant_id ?? null,
+      correlationId: task.trace_id ?? task.correlation_id ?? task.id,
+      approvalGranted: deps.approvalGranted === true,
+      commandContext: {
+        toolName: task.tool_name ?? undefined,
+        toolInput: task.tool_input ?? {},
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const capabilityBlocked =
+      /PAID_INFERENCE_AUTHORIZATION_REQUIRED|API[_\s-]?(?:KEY|TOKEN).*(?:MISSING|NOT CONFIGURED|REQUIRED)|NO CREDENTIALS|CAPABILITY.*NOT CONNECTED/i.test(
+        message,
+      );
+    return fail(
+      capabilityBlocked ? 'blocked' : 'failed',
+      capabilityBlocked
+        ? `LIZZY_CAPABILITY_UNAVAILABLE: ${message}`
+        : `LIZZY_EXECUTION_ERROR: ${message}`,
+    );
+  }
+
+  if (result.status === 'approval_required') {
+    await finish({
+      status: 'awaiting_approval',
+      requires_approval: true,
+      approval_status: 'pending',
+      approval_reason: result.message,
+      tool_name: result.tool ?? task.tool_name,
+      updated_at: now().toISOString(),
+    });
+    return { outcome: 'awaiting_approval', taskId: task.id, reason: result.message };
+  }
+
+  if (!result.ok) {
+    const blocked = result.status === 'blocked';
+    return fail(blocked ? 'blocked' : 'failed', result.message, {
+      tool: result.tool ?? null,
+      executed: result.executed,
+      trace_id: result.traceId ?? null,
+    });
+  }
+
+  if (result.status === 'running') {
+    // The tool accepted the work asynchronously; the row stays `running`
+    // with the receipt recorded. The stale-running sweeper (Item 9 /
+    // recoverStaleAiTasks) owns closing it if it never settles.
+    await finish({
+      status: 'running',
+      result_json: {
+        ...(task.result_json ?? {}),
+        ok: true,
+        engine: LIZZY_ENGINE_ID,
+        agent: LIZZY_AGENT_TYPE,
+        role: LIZZY_ROLE,
+        executed: result.executed,
+        status: 'running',
+        message: result.message,
+        tool: result.tool ?? null,
+        trace_id: result.traceId ?? null,
+      },
+      tool_output: result.payload ?? null,
+      updated_at: now().toISOString(),
+    });
+    return { outcome: 'still_running', taskId: task.id, tool: result.tool ?? null };
+  }
+
+  await finish({
+    status: 'completed',
+    completed_at: now().toISOString(),
+    error_message: null,
+    result_json: {
+      ...(task.result_json ?? {}),
+      ok: true,
+      engine: LIZZY_ENGINE_ID,
+      agent: LIZZY_AGENT_TYPE,
+      role: LIZZY_ROLE,
+      executed: result.executed,
+      status: result.status,
+      message: result.message,
+      tool: result.tool ?? null,
+      provider: result.provider ?? null,
+      trace_id: result.traceId ?? null,
+    },
+    tool_output: result.payload ?? null,
+    tool_name: result.tool ?? task.tool_name,
+    updated_at: now().toISOString(),
+  });
+  return { outcome: 'completed', taskId: task.id, tool: result.tool ?? null };
+}
+
+export type LizzyDrainSummary = {
+  claimed: number;
+  completed: number;
+  failed: number;
+  blocked: number;
+  awaitingApproval: number;
+  stillRunning: number;
+  outcomes: LizzyTaskOutcome[];
+};
+
+/**
+ * Drain the claimable LIZZY queue. This is the runner registration that
+ * makes "LIZZY" an engine instead of a label: the platform autopilot
+ * calls it on every tick.
+ */
+export async function drainLizzyQueue(
+  store: LizzyTaskStore,
+  deps: LizzyEngineDeps = {},
+  limit = 10,
+): Promise<LizzyDrainSummary> {
+  const rows = await store.fetchTasks(LIZZY_CLAIMABLE_STATUSES);
+  const summary: LizzyDrainSummary = {
+    claimed: 0,
+    completed: 0,
+    failed: 0,
+    blocked: 0,
+    awaitingApproval: 0,
+    stillRunning: 0,
+    outcomes: [],
+  };
+  for (const row of rows.slice(0, Math.max(1, limit))) {
+    const outcome = await executeLizzyTask(store, row, deps);
+    summary.outcomes.push(outcome);
+    if (outcome.outcome === 'not_claimed') continue;
+    summary.claimed += 1;
+    if (outcome.outcome === 'completed') summary.completed += 1;
+    else if (outcome.outcome === 'failed') summary.failed += 1;
+    else if (outcome.outcome === 'blocked') summary.blocked += 1;
+    else if (outcome.outcome === 'awaiting_approval') summary.awaitingApproval += 1;
+    else if (outcome.outcome === 'still_running') summary.stillRunning += 1;
+  }
+  return summary;
+}

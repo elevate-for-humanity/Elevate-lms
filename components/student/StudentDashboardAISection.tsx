@@ -8,6 +8,7 @@ import { getInstructorForCourse } from '@/lib/ai-instructors';
 import { useState } from 'react';
 import { AIInstructorCard } from '@/components/student/AIInstructorCard';
 import { AIChatPanel } from '@/components/student/AIChatPanel';
+import { StudentEllieChat } from '@/components/student/StudentEllieChat';
 
 export function StudentDashboardAISection(props: { programSlug: string; programName: string }) {
   const [chatOpen, setChatOpen] = useState(false);
@@ -71,6 +72,10 @@ export function StudentDashboardAISection(props: { programSlug: string; programN
         programName={props.programName}
         onOpenChat={handleOpenChat}
       />
+
+      <div className="mt-4">
+        <StudentEllieChat />
+      </div>
 
       {chatOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 p-4 flex items-center justify-center">

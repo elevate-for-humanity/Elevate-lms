@@ -113,16 +113,29 @@ export function withRateLimitAndAuth<T = any>(
   return withRateLimit(
     async (request: NextRequest, context: any) => {
       const { createClient } = await import('@/lib/supabase/server');
+      const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
       const supabase = await createClient();
 
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
+      // Shared session resolution: an expired access token with a valid
+      // refresh token authenticates instead of answering 401, and a
+      // temporary verification failure answers a retryable 503.
+      const session = await getVerifiedUser(supabase);
 
-      if (error || !user) {
+      if (session.status === 'verification_unavailable') {
+        return NextResponse.json(
+          {
+            error: 'AUTH_PROVIDER_UNAVAILABLE',
+            message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+          },
+          { status: 503, headers: { 'Retry-After': '30' } },
+        );
+      }
+
+      if (session.status !== 'authenticated' || !session.user) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
+
+      const user = session.user;
 
       if (options.roles && options.roles.length > 0) {
         const { data: profile } = await supabase

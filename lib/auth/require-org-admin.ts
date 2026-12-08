@@ -1,6 +1,7 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@supabase/supabase-js';
 import { createPublicClient } from '@/lib/supabase/public';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { logAuthFailure, logAdminAction } from '@/lib/monitoring';
 
 /**
@@ -66,14 +67,25 @@ export async function requireOrgAdmin(req: Request, orgId: string): Promise<OrgA
   const endpoint = new URL(req.url).pathname;
   const ip = getClientIP(req);
 
-  // Get user from JWT
+  // Get user from JWT. Session resolution goes through the shared
+  // resolver so a temporary verification failure is distinguishable
+  // from an invalid credential instead of collapsing into the same
+  // 'Unauthorized' throw. (This client is header-bound with no stored
+  // session, so the resolver's refresh recovery does not apply here.)
   const supabaseAuth = createAuthSupabaseFromRequest(req);
-  const { data: userRes, error: userErr } = await supabaseAuth.auth.getUser();
+  const session = await getVerifiedUser(supabaseAuth);
 
-  if (userErr || !userRes?.user) {
+  if (session.status === 'verification_unavailable') {
+    logAuthFailure(endpoint, 503, ip, undefined, 'Auth verification temporarily unavailable');
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     logAuthFailure(endpoint, 401, ip, undefined, 'Missing or invalid JWT');
     throw new Error('Unauthorized');
   }
+
+  const userRes = { user: session.user };
 
   // Check if user is org_admin or super_admin for this organization
   const admin = await requireAdminClient();

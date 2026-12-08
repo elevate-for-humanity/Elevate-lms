@@ -54,10 +54,16 @@ function defaultRateLimit(auth: AuthLevel): RateLimitTier {
   return 'api';
 }
 
-async function resolveUser(request: NextRequest): Promise<{ userId: string; role: string } | null> {
+type ResolvedUser =
+  | { userId: string; role: string }
+  | { unavailable: true }
+  | null;
+
+async function resolveUser(request: NextRequest): Promise<ResolvedUser> {
   try {
     const { createServerClient } = await import('@supabase/ssr');
     const { cookies } = await import('next/headers');
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
     const cookieStore = await cookies();
 
     const supabase = createServerClient(
@@ -71,8 +77,16 @@ async function resolveUser(request: NextRequest): Promise<{ userId: string; role
       },
     );
 
-    const { data: { user }, error } = await supabase.auth.getUser();
-    if (error || !user) return null;
+    // Shared session resolution: an expired access token with a valid
+    // refresh token authenticates instead of reading as signed out, and
+    // a temporary verification failure is reported distinctly so the
+    // wrapper can answer 503 rather than a sign-out-shaped 401. (This
+    // client persists no cookies — setAll is a no-op — so a recovered
+    // session is not rotated back to the browser from here.)
+    const session = await getVerifiedUser(supabase);
+    if (session.status === 'verification_unavailable') return { unavailable: true };
+    if (session.status !== 'authenticated' || !session.user) return null;
+    const user = session.user;
 
     const { data: profile } = await supabase
       .from('profiles')
@@ -144,10 +158,14 @@ export function withApiProtection(handler: ApiHandler, options: ApiProtectionOpt
     }
 
     // 5. All other levels require a valid user session
-    const user = await resolveUser(request);
-    if (!user) {
+    const resolved = await resolveUser(request);
+    if (resolved && 'unavailable' in resolved) {
+      return safeError('Sign-in verification is temporarily unavailable', 503) as NextResponse;
+    }
+    if (!resolved) {
       return safeError('Authentication required', 401) as NextResponse;
     }
+    const user = resolved;
 
     // 6. Role enforcement
     const { userId, role } = user;

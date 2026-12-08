@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 /**
  * RBAC Helper - Role-Based Access Control
@@ -44,12 +45,13 @@ export async function getCurrentUserWithRole(): Promise<{
 }> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the user; any non-authenticated
+  // outcome keeps the historical null result.
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
 
-  if (userError || !user) {
+  if (!user) {
     return { user: null, profile: null };
   }
 
@@ -138,9 +140,8 @@ export async function hasRole(roles: string[]): Promise<boolean> {
 export async function getCurrentRole(): Promise<string | null> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
 
     if (!user) return null;
 

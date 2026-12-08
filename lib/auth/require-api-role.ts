@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient, requireAdminClient } from '@/lib/supabase/admin';
 import type { UserRole } from '@/lib/rbac/role-matrix';
@@ -41,14 +42,27 @@ export async function requireApiRole(
 ): Promise<ApiAuthResult | NextResponse> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503 instead of
+  // collapsing into the same 401 as a sign-out.
+  const session = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (session.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const user = session.user;
 
   // Use admin client for profile lookup to bypass RLS on profiles table,
   // then hand the RLS-respecting client to the caller for data queries.

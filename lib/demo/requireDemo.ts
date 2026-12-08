@@ -5,6 +5,7 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { isDemoTenant, getDemoTenantSlug } from './context';
 
 const ALLOWED_DEMO_ROLES: DemoRole[] = [
@@ -29,9 +30,17 @@ export interface DemoAuthResult {
 export async function requireDemo(): Promise<DemoAuthResult> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of redirecting to the demo
+  // sign-in message, and a temporary verification failure throws so
+  // the page's retry boundary renders the unavailable state.
+  const session = await getVerifiedUser(supabase);
+
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  const user = session.user;
 
   if (!user) {
     redirect(`/demo?message=${encodeURIComponent('Please sign in to access the demo')}`);
@@ -77,9 +86,8 @@ export async function checkDemoContext(): Promise<DemoAuthResult | null> {
   try {
     const supabase = await createClient();
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
     if (!user) return null;
 
     const { data: profile } = await supabase

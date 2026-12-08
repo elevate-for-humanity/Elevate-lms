@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAdminUrl } from '@/lib/utils/siteUrl';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { normalizeRole, type UserRole } from '@/lib/rbac/role-matrix';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
@@ -73,12 +74,16 @@ export async function getSession() {
   if (!supabase) return null;
 
   try {
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+    // Shared session resolution: an expired access token with a valid
+    // refresh token still identifies the user (the resolver's one
+    // explicit refresh runs before this read gives up). The error
+    // channel is preserved so the logging rule below behaves exactly
+    // as it did for the bare getUser call.
+    const verified = await getVerifiedUser(supabase);
+    const user = verified.user;
+    const error = verified.error;
 
-    if (error || !user) {
+    if (verified.status !== 'authenticated' || !user) {
       if (error && error.name !== 'AuthSessionMissingError') {
         logger.error('Error getting session', error as Error);
       }

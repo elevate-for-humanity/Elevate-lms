@@ -14,6 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
@@ -52,14 +53,28 @@ export async function builderGuard(
   resourceOrgId: string | null,
 ): Promise<BuilderAccess> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authErr,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503.
+  const session = await getVerifiedUser(supabase);
 
-  if (authErr || !user) {
+  if (session.status === 'verification_unavailable') {
+    return {
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   }
+
+  const user = session.user;
 
   const db = await requireAdminClient();
   if (!db) {

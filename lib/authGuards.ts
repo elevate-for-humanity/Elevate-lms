@@ -1,4 +1,5 @@
 import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
@@ -71,12 +72,20 @@ async function resolveCurrentPath(): Promise<string> {
 
 async function loadEffectiveAuth() {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of reading as signed out. A
+  // temporary verification failure throws — the same unavailable signal
+  // this helper already uses for role lookups — instead of masquerading
+  // as an anonymous visitor.
+  const session = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  const user = session.user;
+
+  if (!user) {
     return { supabase, user: null, profile: null, role: null, effectiveRoles: [] as UserRole[] };
   }
 

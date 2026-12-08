@@ -1,11 +1,20 @@
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { redirect } from 'next/navigation';
 
 export async function requireCreator() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of redirecting to /login, and
+  // a temporary verification failure throws so the page's retry
+  // boundary renders the unavailable state instead of logging out.
+  const session = await getVerifiedUser(supabase);
+
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  const user = session.user;
 
   if (!user) {
     redirect('/login');
@@ -33,9 +42,8 @@ export async function requireCreator() {
 export async function getCreatorProfile() {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
 
     if (!user) return null;
 

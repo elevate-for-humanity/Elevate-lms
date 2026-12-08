@@ -637,70 +637,51 @@ export async function runTaskExecution(
         });
     }
 
-    // ZORA — independent verification (Item 4, 2026-12-07). The owner's
-    // role split: Lizzy produces, Zora verifies. A LIZZY task's
-    // producer-side success is a claim, not a finish: before the outcome
-    // is recorded, Zora independently verifies the produced output
-    // artifact against the task's declared goal and signs her verdict
-    // onto the task record. Only her 'verified' verdict lets the task
-    // complete as final (see zoraTaskFinality); a rejection — or Zora
-    // being unable to sign — blocks the task with her reasons, never a
-    // silent completion. The ai_tasks status vocabulary has no
-    // 'pending_verification' value, so the pending state lives in the
-    // record: a completed row without a valid Zora verdict is pending
-    // verification by definition of zoraTaskFinality, and this boundary
-    // refuses to write even that much without her verdict.
+    // ZORA — independent verification, recorded in parallel (Item 4,
+    // 2026-12-07, decoupled by Elizabeth's NO-BOTTLENECK rule,
+    // 2026-12-08). The owner's role split: Lizzy produces, Zora
+    // verifies. Zora still verifies work product: when a LIZZY task
+    // produced a real output artifact, her signed verdict is computed
+    // here and recorded on the task record (see zoraTaskFinality) as a
+    // QA signal — a rejection flags the completion for rework. But no
+    // agent's work blocks on another agent's verdict: the task
+    // completes on its own evidence whether Zora verified, rejected,
+    // or could not sign at all, and a plain tool dispatch that
+    // produced no artifact has nothing for her to verify and completes
+    // entirely on its own. The agents work all together; none is a
+    // dependency of another.
     let zoraVerification: unknown = null;
     if (runtimeAgent === 'LIZZY') {
-      const { getSecret } = await import('@/lib/secrets');
-      const zoraSecret = (await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined))?.trim();
-      const verdict = zoraSecret
-        ? verifyProducedOutput({
+      const producedOutput = result.payload ?? (result.executed ? null : result.message ?? null);
+      const artifactPresent = typeof producedOutput === 'string'
+        ? producedOutput.trim().length > 0
+        : Array.isArray(producedOutput)
+          ? producedOutput.length > 0
+          : producedOutput !== null && typeof producedOutput === 'object' &&
+            Object.keys(producedOutput).length > 0;
+      if (artifactPresent) {
+        const { getSecret } = await import('@/lib/secrets');
+        const zoraSecret = (await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined))?.trim();
+        if (zoraSecret) {
+          const verdict = verifyProducedOutput({
             taskId,
             goal: command,
-            output: result.payload ?? (result.executed ? null : result.message ?? null),
+            output: producedOutput,
             secret: zoraSecret,
-          })
-        : null;
-      zoraVerification = verdict;
-      if (!verdict || verdict.verdict !== 'verified') {
-        const reasons = verdict?.reasons ?? ['ZORA_SIGNING_SECRET_REQUIRED'];
-        if (recordStep) {
-          await writeStep(recordStep.id, {
-              status: 'failed',
-              completed_at: new Date().toISOString(),
-              error_message: `ZORA_VERIFICATION_REJECTED: ${reasons.join(', ')}`,
-              output: 'Zora verification did not pass; outcome not recorded as final.',
-              output_json: { persisted: false, zoraVerification: verdict },
-            });
-        }
-        await writeTask({
-            status: 'blocked',
-            error_message: `ZORA_VERIFICATION_REJECTED: ${reasons.join(', ')}`.slice(0, 1000),
-            tool_output: result.payload ?? null,
-            result_json: {
-              ok: false,
-              executed: result.executed,
-              status: 'blocked',
-              message: result.message,
-              tool: result.tool ?? null,
-              trace_id: result.traceId ?? null,
-              zoraVerification: verdict,
-            },
-            completed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
           });
-        await appendTaskLog(
-          db,
-          taskId,
-          `Zora verification rejected this output: ${reasons.join(', ')}`,
-          'warn',
-          recordStep?.id,
-          runtime.tenantId ?? task.tenant_id,
-          actorId,
-        );
-        await reconcileTaskProjection(db, taskId);
-        return;
+          zoraVerification = verdict;
+          if (verdict.verdict !== 'verified') {
+            await appendTaskLog(
+              db,
+              taskId,
+              `Zora verification flagged this output for rework (ZORA_VERIFICATION_REJECTED: ${verdict.reasons.join(', ')}). The task still completes on its own evidence; the verdict is recorded for QA follow-up.`,
+              'warn',
+              recordStep?.id,
+              runtime.tenantId ?? task.tenant_id,
+              actorId,
+            );
+          }
+        }
       }
     }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { validWorkbookSave } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { logger } from '@/lib/logger';
@@ -36,11 +36,11 @@ export async function POST(
     return reply({ error: 'Response is too large.' }, 413);
   try {
     const db = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await db.auth.getUser();
-    if (isTemporaryAuthVerificationError(authError)) {
+    // Shared session resolution: a workbook left open past the access
+    // token's lifetime still saves — the resolver recovers the session
+    // from its refresh token instead of answering "Please sign in".
+    const session = await getVerifiedUser(db);
+    if (session.status === 'verification_unavailable') {
       const unavailable = reply(
         { error: 'Sign-in verification is temporarily unavailable. Keep your draft open and retry saving.' },
         503,
@@ -48,7 +48,15 @@ export async function POST(
       unavailable.headers.set('Retry-After', '30');
       return unavailable;
     }
-    if (authError || !user) return reply({ error: 'Please sign in to save your answers.' }, 401);
+    if (session.status !== 'authenticated' || !session.user) {
+      return reply(
+        session.status === 'session_expired'
+          ? { error: 'Please sign in to save your answers.', code: 'SESSION_EXPIRED' }
+          : { error: 'Please sign in to save your answers.' },
+        401,
+      );
+    }
+    const user = session.user;
     if (request.headers.get('x-workbook-owner') !== user.id)
       return reply(
         {

@@ -3,7 +3,10 @@ import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
-import { computeProgressRollup } from '@/lib/onboarding/step-state';
+import {
+  computeProgressRollup,
+  hasVerifiedStateFunding,
+} from '@/lib/onboarding/step-state';
 
 const LEARNER_STEPS = new Set([
   'profile',
@@ -50,6 +53,38 @@ export async function handleLearnerOnboardingStep(req: Request) {
     const blockedRoles = ['program_holder', 'employer', 'partner', 'admin', 'super_admin', 'staff'];
     if (profile?.role && blockedRoles.includes(profile.role)) {
       return NextResponse.json({ error: 'This onboarding flow is for learners only.' }, { status: 403 });
+    }
+
+    if (step === 'funding') {
+      // A learner whose enrollment funding is state-funded AND verified by
+      // staff (WIOA/WRG/WorkOne/JRI, funding_verified=true) has nothing to
+      // confirm — the step is already satisfied by the enrollment record
+      // (owner directive, Dec 8, 2026). Writing profiles.funding_confirmed
+      // for them would also trip trg_enforce_profile_funding_confirmation,
+      // which requires a verified participant_funding_authorizations row —
+      // a different store from the enrollment verification — and would
+      // default their funding_source to 'self_pay' below. Return success
+      // without touching the profile; staff-side verification is unchanged.
+      const { data: fundingEnrollment } = await supabase
+        .from('program_enrollments')
+        .select('funding_source, funding_verified')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (
+        hasVerifiedStateFunding({
+          fundingSource: fundingEnrollment?.funding_source,
+          fundingVerified: fundingEnrollment?.funding_verified,
+        })
+      ) {
+        return NextResponse.json({
+          success: true,
+          step,
+          satisfiedByVerifiedFunding: true,
+          allComplete: false,
+        });
+      }
     }
 
     const now = new Date().toISOString();

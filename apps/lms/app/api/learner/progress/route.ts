@@ -12,8 +12,28 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   const limited = await applyRateLimit(request, 'api');
   if (limited) return limited;
-  const { user, error: authError } = await requireAuth(request);
-  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { user, status: authStatus } = await requireAuth(request);
+  if (!user) {
+    // Map the shared classification instead of collapsing every failure
+    // into a 401: a disabled account is a permission answer, and a
+    // temporary verification failure is retryable — neither means the
+    // learner is signed out.
+    if (authStatus === 'account_disabled') {
+      return NextResponse.json({ error: 'This account is not active.' }, { status: 403 });
+    }
+    if (authStatus === 'verification_unavailable' || authStatus === 'profile_unavailable') {
+      return NextResponse.json(
+        { error: 'Sign-in verification is temporarily unavailable.' },
+        { status: 503, headers: { 'Retry-After': '5' } },
+      );
+    }
+    return NextResponse.json(
+      authStatus === 'session_expired'
+        ? { error: 'Unauthorized', code: 'SESSION_EXPIRED' }
+        : { error: 'Unauthorized' },
+      { status: 401 },
+    );
+  }
   try {
     const { enrollments, error } = await getUserEnrollments(user.id);
     if (error) throw new Error('Enrollment records unavailable');

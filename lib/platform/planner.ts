@@ -40,6 +40,7 @@ export interface PlanStep {
 
 export interface Plan {
   id: string;
+  councilReference?: string;
   goal: string;
   steps: PlanStep[];
   created_at: string;

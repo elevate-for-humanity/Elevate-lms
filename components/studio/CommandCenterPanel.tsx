@@ -239,7 +239,7 @@ export default function CommandCenterPanel() {
             System health
           </h3>
           <div className="grid gap-2 sm:grid-cols-3">
-            <HealthPill label="Website" ok={snapshot?.health.website} />
+            <HealthPill label="GitHub repository" ok={snapshot?.health.website} />
             <HealthPill label="LMS" ok={snapshot?.health.lms} />
             <HealthPill label="Database" ok={snapshot?.health.database} />
           </div>
@@ -427,15 +427,15 @@ function StatCard({
   );
 }
 
-function HealthPill({ label, ok }: { label: string; ok?: boolean }) {
+function HealthPill({ label, ok }: { label: string; ok?: boolean | null }) {
   return (
     <div className="flex items-center gap-2 rounded border border-[#2d2d2d] px-2 py-1.5 text-[11px]">
-      {ok ? (
+      {ok == null ? <span aria-hidden="true" className="text-[#aaa]">?</span> : ok ? (
         <CheckCircle2 className="h-3.5 w-3.5 text-[#4ec9b0]" />
       ) : (
         <XCircle className="h-3.5 w-3.5 text-[#f87171]" />
       )}
-      <span>{label}</span>
+      <span>{label}<span className={ok == null ? 'text-[#aaa]' : 'sr-only'}>{ok == null ? ' · Unverified' : ok ? ' · Available' : ' · Unavailable'}</span></span>
     </div>
   );
 }

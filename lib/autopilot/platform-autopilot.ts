@@ -6,6 +6,7 @@ import { getPlatformHealth } from '@/lib/platform/platform-health';
 import { emitEvent } from '@/lib/platform/events';
 import { reconcileApplicationRemediations } from '@/lib/automation/reconcile-application-remediations';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
+import { createSupabaseLizzyStore, drainLizzyQueue } from '@/lib/ai/lizzy/engine';
 
 export type AutopilotTickResult = {
   ok: boolean;
@@ -107,6 +108,20 @@ export async function runPlatformAutopilotTick(): Promise<AutopilotTickResult> {
       const message = error instanceof Error ? error.message : 'application_remediation_failed';
       errors.push(`application_remediation_failed:${message}`);
       logger.warn('[autopilot] application remediation reconciliation failed', { error: message });
+    }
+
+    try {
+      // Lizzy engine drain (Item 3): claim and execute queued/planning
+      // LIZZY production tasks so the label is backed by a real runner.
+      const lizzy = await drainLizzyQueue(createSupabaseLizzyStore(db), {}, 10);
+      checks.push(`lizzy_tasks_claimed:${lizzy.claimed}`);
+      if (lizzy.completed) actions.push(`lizzy_tasks_completed:${lizzy.completed}`);
+      if (lizzy.failed) errors.push(`lizzy_tasks_failed:${lizzy.failed}`);
+      if (lizzy.blocked) errors.push(`lizzy_tasks_blocked:${lizzy.blocked}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'lizzy_drain_failed';
+      errors.push(`lizzy_drain_failed:${message}`);
+      logger.warn('[autopilot] Lizzy engine drain failed', { error: message });
     }
 
     try {

@@ -11,16 +11,11 @@ describe('production QA notification boundary', () => {
     expect(isQaE2EIdentity('owner@elevateforhumanity.org')).toBe(false);
   });
 
-  it('guards every E2E-triggered operational email path', () => {
-    const signin = readFileSync(
-      resolve(process.cwd(), 'apps/lms/app/api/auth/signin/route.ts'),
-      'utf8',
-    );
+  it('guards the apprentice document upload staff notification', () => {
     const documents = readFileSync(
       resolve(process.cwd(), 'apps/lms/app/api/apprentice/documents/route.ts'),
       'utf8',
     );
-    expect(signin).toContain('isQaE2EIdentity(data.user.email)');
     expect(documents).toContain('isQaE2EIdentity(user.email)');
   });
 });

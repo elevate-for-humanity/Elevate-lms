@@ -5,7 +5,7 @@ import { runHealthProbe } from '@/lib/devstudio/health-probes.mjs';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), secrets: vi.fn(), ai: vi.fn(), cloudflare: vi.fn(), token: vi.fn() }));
 vi.mock('@/lib/devstudio/api-auth', () => ({ apiRequireDevStudio: mocks.auth }));
-vi.mock('@/lib/ai/provider-runtime', () => ({ readAIHealthSecrets: mocks.secrets, resolveAIRuntimeState: mocks.ai, probeCloudflareWorkersAI: mocks.cloudflare }));
+vi.mock('@/lib/ai/provider-runtime', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/ai/provider-runtime')>()), readAIHealthSecrets: mocks.secrets, resolveAIRuntimeState: mocks.ai, probeCloudflareWorkersAI: mocks.cloudflare }));
 vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubToken: mocks.token }));
 vi.mock('@/lib/google/runtime', () => ({ isGoogleRuntimeReady: () => true, googleProjectId: () => 'fixture-project', getGoogleServices: () => [{ key: 'marketing', id: 'marketing-service' }] }));
 
@@ -57,6 +57,9 @@ describe('bounded concurrent Studio health', () => {
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     expect(body).toMatchObject({ githubTokenValid: true, hasCloudflare: true, hasElevate: false, execution: { ready: false, status: 'verification-incomplete' } });
     expect(body.probes.ai.status).toBe('timed_out');
+    expect(body.probes.credentials.status).toBe('completed');
+    expect(body.hasOpenAI).toBe(true);
+    expect(body.hasXAI).toBe(false);
     expect(body.probes.github.status).toBe('completed');
     expect(body.google.services).toEqual([{ key: 'marketing', id: 'marketing-service' }]);
     expect(abort).toHaveBeenCalledOnce();
@@ -74,9 +77,26 @@ describe('bounded concurrent Studio health', () => {
     expect(body.githubTokenValid).toBe(true);
     expect(body.probes.ai.status).toBe('timed_out');
     expect(body.probes.cloudflare.status).toBe('timed_out');
+    expect(body.probes.credentials.status).toBe('timed_out');
+    expect(body.hasXAI).toBeNull();
+    expect(body.hasOpenAI).toBeNull();
     expect(mocks.ai).not.toHaveBeenCalled();
     expect(mocks.cloudflare).not.toHaveBeenCalled();
     expect(abort).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an xAI alias and a resolved GitHub credential even if model or repository verification stalls', async () => {
+    mocks.secrets.mockResolvedValue({ GROK_API_TOKEN: 'fixture-credential-for-test' });
+    mocks.ai.mockRejectedValue(new Error('model unavailable'));
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    const pending = handle(request());
+    await vi.advanceTimersByTimeAsync(8000);
+    const body = await (await pending).json();
+    expect(body).toMatchObject({
+      hasXAI: true, hasGitHub: true, githubTokenValid: false,
+      probes: { credentials: { status: 'completed' }, ai: { status: 'unavailable' }, github: { status: 'timed_out' } },
+    });
+    expect(JSON.stringify(body)).not.toContain('fixture-credential-for-test');
   });
 
   it('does not remove verified core prerequisites when the optional Cloudflare check times out', async () => {
@@ -139,4 +159,16 @@ describe('bounded concurrent Studio health', () => {
     expect(recovered).toMatchObject({ hasElevate: true, githubTokenValid: true });
     expect(mocks.secrets).toHaveBeenCalledTimes(2);
   });
+});
+
+it.each(['GITHUB_TOKEN_REJECTED', 'GITHUB_APP_CONFIGURATION_INVALID', 'GITHUB_APP_PRIVATE_KEY_INVALID', 'GITHUB_APP_REQUEST_HTTP_401'])('marks a definite authentication failure as degraded (%s)', async code => {
+  mocks.token.mockRejectedValue(Object.assign(new Error(code), { code }));
+  const body = await (await handle(request())).json();
+  expect(body).toMatchObject({ githubAuthError: code, execution: { ready: false, status: 'missing-prerequisites' } });
+});
+
+it.each([403, 429, 503])('keeps upstream rate limits and outages inconclusive (HTTP %i)', async status => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status, headers: { 'retry-after': '60' } })));
+  const body = await (await handle(request())).json();
+  expect(body).toMatchObject({ hasGitHub: true, githubTokenValid: false, execution: { status: 'verification-incomplete', repositoryWritesReady: null } });
 });

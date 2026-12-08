@@ -22,6 +22,7 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
 ]);
+const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -35,6 +36,7 @@ export const reviewedMigrations = Object.freeze([
   ...storeReviewedMigrations,
   holderMouProjectionMigration,
   holderMouReceiptMigration,
+  councilReservationMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -174,6 +176,14 @@ export const storeSchemaQuery = `select jsonb_build_object(
     and i.indpred is null and i.indnkeyatts=2 and pg_get_indexdef(i.indexrelid,1,true)='product_id'
     and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')
 ) as store_release_state`;
+export const councilReservationQuery = `select exists(select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.reserve_paid_inference_v1(text,uuid,uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,bigint)')
+    and p.prosecdef
+    and has_function_privilege('service_role',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+    and not has_function_privilege('authenticated',p.oid,'execute')
+    and p.proconfig=array['search_path=""']
+    and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='8c3dc13e3cde5ec834c0e84906783d41275cdf2a5107abd7d9b3abe3fbd896c2') as council_reservation_ready`;
 const coverageQuery = `select count(*) as missing_publication_snapshots from public.user_websites w
   where w.is_published is true and not exists(select 1 from public.website_publications p where p.website_id=w.id)`;
 
@@ -347,9 +357,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
+  const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -472,6 +483,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [storePending,{before:parisMergeFenceSchemaQuery}],
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
+      [councilPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -502,6 +514,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         const [holderMou] = await query(holderMouReceiptSchemaQuery);
         if (holderMou?.holder_mou_receipts_protected !== true) throw Error('REVIEWED_MIGRATION_HOLDER_MOU_READBACK_FAILED');
       }
+      const [council] = await query(councilReservationQuery);
+      if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');

@@ -48,7 +48,11 @@ const config = {
     // which the Admin service hosts under /phone/. They ride the admin sync
     // so the build's PWA cleanup cannot delete them; the phone worker is
     // never stamped (see stamp-sw.mjs), so Admin releases do not churn it.
-    files: ['sw-admin.js', 'manifest-admin.json', 'sw-mail.js', 'manifest-mail.json', 'offline.html', 'sw-phone.js', 'manifest-phone.json'],
+    // sw-dev-studio.js likewise belongs to the standalone Dev Studio app
+    // under /studio/ and is never stamped; its manifest is a route
+    // (/manifest-dev-studio.json), not a packaged file, so only the worker
+    // rides this sync.
+    files: ['sw-admin.js', 'manifest-admin.json', 'sw-mail.js', 'manifest-mail.json', 'offline.html', 'sw-phone.js', 'manifest-phone.json', 'sw-dev-studio.js'],
     extraWorkers: [{ file: 'sw-mail.js', cachePrefix: 'elevate-mail-' }],
   },
 };

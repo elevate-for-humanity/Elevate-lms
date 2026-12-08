@@ -681,6 +681,7 @@ export default function StudioCommandWorkspace({
               aria-label="Elevate Studio conversation"
             >
               <UnifiedEllieChat
+                council="collapsed"
                 key={conversationKey}
                 embedded
                 attachmentInputId={attachmentInputId}

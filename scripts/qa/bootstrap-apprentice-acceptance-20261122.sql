@@ -20,7 +20,9 @@ $qa$;
 DO $qa$
 BEGIN
   UPDATE storage.buckets
-  SET allowed_mime_types = ARRAY['application/pdf', 'image/jpeg', 'image/png'],
+  SET allowed_mime_types = CASE WHEN allowed_mime_types IS NULL THEN NULL ELSE
+    ARRAY(SELECT DISTINCT v FROM unnest(allowed_mime_types || ARRAY['application/pdf','image/jpeg','image/png','image/webp']) v ORDER BY v)
+  END,
       file_size_limit = greatest(file_size_limit, 20 * 1024 * 1024)
   WHERE id = 'documents' AND NOT public;
   IF NOT FOUND THEN

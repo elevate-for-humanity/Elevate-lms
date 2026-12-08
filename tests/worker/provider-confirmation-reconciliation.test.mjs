@@ -51,33 +51,3 @@ test('changed receipt and actor prevent terminal admission',async()=>{
   readCandidate:async()=>{reads++}}),/START_RECEIPT_CHANGED/);
  assert.equal(reads,0);
 });
-
-test('the real runtime retires a verified provider wait and fails closed on concurrent human changes',async()=>{
- const source=readFileSync(new URL('../../lib/devstudio/openhands/runtime.ts',import.meta.url),'utf8');
- const code=stripTypeScriptTypes(source).replace(/^import[\s\S]*?;\n/gm,'').replaceAll('export ','');
- for(const concurrent of [false,true]){
-  const f=fixture();f.task.updated_at='2026-11-11T17:02:53Z';
-  let saved=null;const filters=[];
-  const db={from(table){
-   let values=null;
-   const q={select:()=>q,eq:(key,value)=>{if(values)filters.push([key,value]);return q},order:()=>q,
-    single:async()=>({data:f.task,error:null}),
-    update:value=>{values=value;saved=value;return q},insert:async()=>({error:null}),
-    maybeSingle:async()=>({data:concurrent?null:{id:'task'},error:null}),
-    then:resolve=>Promise.resolve({data:table==='ai_task_steps'?[]:null,error:null}).then(resolve)};
-   return q;
-  }};
-  const refresh=new Function('requireAdminClient','getOpenHandsLifecycle','verifyOpenHandsGitHubOutcome',
-   'isParisProviderBranchCandidate','isProviderConfirmationSnapshot',code+';return refreshOpenHandsTask;')(
-    async()=>db,async()=>f.lifecycle,async()=>f.github,candidate,isProviderConfirmationSnapshot);
-  if(concurrent)await assert.rejects(refresh({taskId:'task',actorId:'owner'}),/APPROVAL_STATE_CHANGED/);
-  else {
-   await refresh({taskId:'task',actorId:'owner'});
-   assert.equal(saved.status,'running');assert.equal(saved.requires_approval,false);
-   assert.equal(saved.approval_status,'not_required');assert.equal(saved.completed_at,null);
-   assert.equal(saved.result_json.paris_provider_candidate_pending_validation,true);
-  }
-  assert.ok(filters.some(([key,value])=>key==='updated_at'&&value===f.task.updated_at));
-  assert.ok(filters.some(([key,value])=>key==='approval_status'&&value==='pending'));
- }
-});

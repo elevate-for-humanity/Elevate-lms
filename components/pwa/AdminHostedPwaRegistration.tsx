@@ -12,6 +12,8 @@ export function AdminHostedPwaRegistration() {
       ? 'phone'
       : pathname === '/mail' || pathname.startsWith('/mail/')
         ? 'mail'
-        : 'admin';
+        : pathname === '/studio' || pathname.startsWith('/studio/')
+          ? 'dev-studio'
+          : 'admin';
   return <CanonicalPwaRegistration application={application} />;
 }

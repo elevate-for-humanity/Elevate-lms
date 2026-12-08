@@ -28,8 +28,7 @@ it('maps only a verified probe to test_status ok', () => {
   }
 });
 
-const h = vi.hoisted(() => ({ config: vi.fn(), update: vi.fn(), eq: vi.fn() }));
-vi.mock('@/lib/devstudio/openhands/client', () => ({ getHydratedOpenHandsConfig: h.config }));
+const h = vi.hoisted(() => ({ update: vi.fn(), eq: vi.fn() }));
 vi.mock('@/lib/health/service-health', () => ({
   getRuntimeReadiness: () => ({ commit: 'a'.repeat(40), revision: 'admin-fixture' }),
 }));
@@ -41,12 +40,6 @@ vi.mock('@/lib/supabase/admin', () => ({
 import { probeAndRecordOpenHandsReadiness, recordOpenHandsProbeResult } from '@/lib/devstudio/paris-openhands-readiness';
 
 beforeEach(() => {
-  h.config.mockReset();
-  h.config.mockResolvedValue({
-    apiKey: 'private-fixture-key',
-    origin: 'https://app.all-hands.dev',
-    configuredRepository: 'elevate-for-humanity/Elevate-lms',
-  });
   h.update.mockReset();
   h.eq.mockReset();
   h.update.mockReturnValue({ eq: h.eq });
@@ -64,7 +57,6 @@ it('retirement does not overwrite the last actual credential test or contact the
   const result = await probeAndRecordOpenHandsReadiness();
   expect(result).toMatchObject({ verified: false, status: 'retired', retired: true,
     probeRecorded: false, probeTestStatus: 'not_tested', credentialRead: false, providerRequestMade: false });
-  expect(h.config).not.toHaveBeenCalled();
   expect(h.update).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
 });

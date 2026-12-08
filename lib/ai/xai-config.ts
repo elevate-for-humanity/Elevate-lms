@@ -1,16 +1,26 @@
 import 'server-only';
 
-/** Resolve xAI credentials from the official name and supported legacy aliases. */
-export function getXAIAPIKey(): string {
-  return (
-    process.env.XAI_API_KEY ||
-    process.env.GROK_API_KEY ||
-    process.env.XAI_API_TOKEN ||
-    process.env.GROK_API_TOKEN ||
-    ''
-  ).trim();
+/** Official runtime credential followed by supported legacy bindings. */
+export const XAI_SECRET_KEYS = [
+  'XAI_API_KEY',
+  'GROK_API_KEY',
+  'XAI_API_TOKEN',
+  'GROK_API_TOKEN',
+] as const;
+type XAISecrets = Readonly<Record<string, string | undefined>>;
+
+export function resolveXAIAPIKey(secrets: XAISecrets): string {
+  for (const key of XAI_SECRET_KEYS) {
+    const value = secrets[key]?.trim();
+    if (value) return value;
+  }
+  return '';
 }
 
-export function isXAIConfigured(): boolean {
-  return getXAIAPIKey().length >= 12;
+export function getXAIAPIKey(secrets: XAISecrets = process.env): string {
+  return resolveXAIAPIKey(secrets);
+}
+
+export function isXAIConfigured(secrets: XAISecrets = process.env): boolean {
+  return resolveXAIAPIKey(secrets).length >= 12;
 }

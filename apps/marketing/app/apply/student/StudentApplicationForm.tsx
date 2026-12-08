@@ -805,20 +805,20 @@ export default function StudentApplicationForm({
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className={labelClass}>ID Front *</label>
-              <input type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentityFront(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
+              <label htmlFor="identityFront" className={labelClass}>ID Front *</label>
+              <input id="identityFront" type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentityFront(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
               {identityFront && <p className="mt-2 text-xs text-slate-700">Selected: {identityFront.name}</p>}
             </div>
             {form.idType !== 'passport' && (
               <div>
-                <label className={labelClass}>ID Back *</label>
-                <input type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentityBack(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
+                <label htmlFor="identityBack" className={labelClass}>ID Back *</label>
+                <input id="identityBack" type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentityBack(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
                 {identityBack && <p className="mt-2 text-xs text-slate-700">Selected: {identityBack.name}</p>}
               </div>
             )}
             <div>
-              <label className={labelClass}>Current Selfie *</label>
-              <input type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentitySelfie(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
+              <label htmlFor="identitySelfie" className={labelClass}>Current Selfie *</label>
+              <input id="identitySelfie" type="file" required accept={IDENTITY_DOCUMENT_ACCEPT} onChange={(event) => { setIdentitySelfie(event.target.files?.[0] ?? null); setResult(null); }} className="block w-full rounded-lg border border-slate-400 bg-white px-3 py-3 text-sm text-slate-950 file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" />
               {identitySelfie && <p className="mt-2 text-xs text-slate-700">Selected: {identitySelfie.name}</p>}
             </div>
           </div>

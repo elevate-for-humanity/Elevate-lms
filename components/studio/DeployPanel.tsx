@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, ExternalLink, GitBranch, Loader2, Play, RefreshCw, Rocket, XCircle } from 'lucide-react';
 import PublishWebsiteDevPanel from '@/components/studio/PublishWebsiteDevPanel';
-import OpenHandsRepairPanel from '@/components/studio/OpenHandsRepairPanel';
+import ParisRepairPanel from '@/components/studio/ParisRepairPanel';
 
 type WorkflowKey = 'deploy-lms' | 'deploy-admin' | 'ci' | 'lint' | string;
 
@@ -219,7 +219,7 @@ export default function DeployPanel({ workflowButtons }: { workflowButtons?: Wor
         </div>
 
         <PublishWebsiteDevPanel />
-        <OpenHandsRepairPanel />
+        <ParisRepairPanel />
 
         {(lastResult || run) && (
           <section className="mt-4 rounded-md border" style={{ borderColor: '#3c3c3c', background: '#252526' }}>

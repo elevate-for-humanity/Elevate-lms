@@ -13,13 +13,15 @@ async function requireAdminActor() {
   const db = await requireAdminClient();
   const verifiedSession = await getVerifiedUser(auth);
   if (verifiedSession.status === 'verification_unavailable') {
-    return NextResponse.json(
-      {
-        error: 'AUTH_PROVIDER_UNAVAILABLE',
-        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
-      },
-      { status: 503, headers: { 'Retry-After': '30' } },
-    );
+    return {
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    } as const;
   }
   const user = verifiedSession.user;
   if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) } as const;

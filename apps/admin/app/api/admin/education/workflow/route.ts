@@ -31,7 +31,7 @@ async function guard() {
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
-    return safeError('Sign-in verification is temporarily unavailable', 503);
+    return { error: safeError('Sign-in verification is temporarily unavailable', 503) };
   }
   const user = verifiedSession.user;
   const authError = verifiedSession.error;

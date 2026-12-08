@@ -1,0 +1,12 @@
+-- Retired source marker: the original uninstalled implementation was defective.
+-- It could turn client video completion into canonical lesson completion.
+-- It must never be restored or replayed.
+--
+-- Production installed the corrected watch-evidence-only implementation as
+-- 20261208121534_video_watch_evidence_rollup_safe.sql. That file contains the
+-- exact installed SQL; its private trigger preserves assessment and instructor
+-- approval gates. No production history row was changed for this old version.
+--
+-- Preserve this filename for append-only source-history review. This marker
+-- deliberately contains no executable SQL and installs no database objects.
+-- Do not use its presence as proof that any migration or schema was applied.

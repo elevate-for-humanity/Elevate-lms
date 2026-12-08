@@ -4,7 +4,7 @@ Production project: `cuxzzpsyufcewtmicszk`. No migration was reapplied and no da
 
 | Repository migration | Installed production version | Action |
 |---|---|---|
-| `20261208121534_video_watch_evidence_rollup_safe.sql` | `20261208121534` | Retrieved installed SQL and function definition; replace defective `20261207170000_video_progress_rollup.sql`, remove its pending execution path. |
+| `20261208121534_video_watch_evidence_rollup_safe.sql` | `20261208121534` | Retrieved installed SQL and function definition; replace defective `20261207170000_video_progress_rollup.sql` with a comment-only retired source marker; preserve the filename while removing every executable statement. |
 | `20261208120436_protect_instructor_curriculum_signature_receipts.sql` | `20261208120436` | Exact installed SQL; replace differently numbered `20261203203200` file to avoid duplicate policy creation. |
 
 The video trigger validates lesson/course, learner identity, tenant and exactly one eligible enrollment. It caps watch evidence at 99%, writes `completed=false` and no completion timestamp, and leaves completed or conflicting canonical progress unchanged. It is private with client EXECUTE revoked. Instructor receipt policies are restrictive for INSERT, UPDATE and DELETE; existing receipts are preserved.
@@ -20,3 +20,9 @@ Installed SQL was retrieved from `supabase_migrations.schema_migrations.statemen
 ## Workbook acceptance
 
 Production workbook navigation reached the learner sign-in page. No authorized learner session was available. Desktop Chrome save/sign-out/sign-in/readback remains pending. Native Android Chrome and iPhone Safari are unavailable in this connected browser. Existing Playwright Android/Chromium and iPhone/WebKit coverage is emulation, not physical-device verification. No student answers, completion flags, assessment results or instructor approvals were changed.
+
+## Admin/learner browser investigation
+
+The current administrator account successfully opened Admin. Direct workbook navigation under its unenrolled account rendered 404. The audited read-only preview of an enrolled bookkeeping learner opened the canonical workbook with all 18 chapters; answer inputs and saving remained disabled as required for preview. This proves route/content availability in preview, not authenticated learner save/reopen persistence. 149 focused workbook/access/routing tests passed. Desktop learner persistence and native Android/iPhone persistence remain unverified.
+
+The hosted migration audit rejected deletion of the old video migration filename. The retired comment-only source marker preserves that filename without restoring unsafe SQL, changing the audit gate, reapplying a migration or modifying production history.

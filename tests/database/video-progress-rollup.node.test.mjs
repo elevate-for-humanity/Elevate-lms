@@ -94,3 +94,9 @@ test('trigger function is private and cannot be called by clients',async()=>{
     assert.deepEqual(result.rows,[{a:false,b:false}]);
   } finally { await db.close(); }
 });
+
+test('retired source marker cannot replay the defective completion migration', async () => {
+  const marker = await readFile(new URL('../../supabase/migrations/20261207170000_video_progress_rollup.sql', import.meta.url), 'utf8');
+  assert.equal(marker.split('\n').filter(line => line.trim() && !line.trim().startsWith('--')).length, 0);
+  assert.match(marker, /20261208121534_video_watch_evidence_rollup_safe.sql/);
+});

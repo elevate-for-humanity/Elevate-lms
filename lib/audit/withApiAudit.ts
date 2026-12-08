@@ -40,10 +40,10 @@ interface WithApiAuditOptions {
 async function resolveUserId(req: Request): Promise<string | null> {
   try {
     const { createClient } = await import('@/lib/supabase/server');
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const verified = await getVerifiedUser(supabase);
+    const user = verified.user;
     return user?.id ?? null;
   } catch {
     return null;

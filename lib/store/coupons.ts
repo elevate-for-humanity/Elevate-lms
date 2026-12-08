@@ -2,6 +2,7 @@
  * Coupon Engine - Validation, Application, and Redemption
  */
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export interface Coupon {
   id: string;
@@ -205,7 +206,8 @@ export async function createCoupon(
 ): Promise<{ success: boolean; coupon?: Coupon; error?: string }> {
   const supabase = await createClient();
 
-  const { data: userData } = await supabase.auth.getUser();
+  const verified = await getVerifiedUser(supabase);
+  const userData = { user: verified.user };
   if (!userData.user) {
     return { success: false, error: 'Unauthorized' };
   }

@@ -2,6 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { strictRateLimit } from '@/lib/rate-limit';
 
@@ -12,7 +13,9 @@ const attempts = new Map<string, { count: number; reset: number }>();
 /** Email ownership comes only from the Auth server, never caller-supplied IDs or metadata. */
 export async function verifiedTrialOwner(email: string) {
   const session = await createClient();
-  const { data: { user }, error } = await session.auth.getUser();
+  const verified = await getVerifiedUser(session);
+  const user = verified.user;
+  const error = verified.error;
   if (error || !user || user.is_anonymous || !user.email_confirmed_at ||
       user.email?.trim().toLowerCase() !== email.trim().toLowerCase()) return null;
   return user;

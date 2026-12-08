@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { checkLicenseAccess, type BillingAuthority } from './billing-authority';
 
@@ -36,9 +37,20 @@ export async function validateLicenseForAPI(
     };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return {
+      valid: false,
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+  const user = session.user;
   if (!user) {
     return {
       valid: false,

@@ -9,6 +9,7 @@ import { isApprovedDocument } from './document-review';
 
 import { siteUrls } from '@/lib/utils/site-urls';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 /**
  * Approved program-holder statuses. `approved_pending_mou` means the application
@@ -71,9 +72,8 @@ export async function getProgramHolderOnboardingStatus(
   // Get current user if not provided
   let currentUserId = userId;
   if (!currentUserId) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
     currentUserId = user?.id || null;
   }
 

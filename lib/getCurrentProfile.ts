@@ -2,6 +2,7 @@
 // NOTE: getCurrentProfile has no active callers in app/ as of 2026-Q2.
 // Kept for potential future use. Uses canonical @/lib/supabase/server client.
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export type UserRole =
   | 'student'
@@ -20,9 +21,8 @@ export type CurrentProfile = {
 export async function getCurrentProfile(): Promise<CurrentProfile> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
 
   if (!user) return null;
 

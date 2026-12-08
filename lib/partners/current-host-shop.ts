@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { HOST_SHOP_ADMIN_COOKIE } from '@/lib/partner/board';
 import { normalizeRoles } from '@/lib/rbac/role-matrix';
@@ -58,10 +59,13 @@ export async function requireCurrentHostShopPartner(
   options: { allowPendingOnboarding?: boolean } = {},
 ) {
   const supabase = await createClient();
-  const {
-    data: { user: sessionUser },
-    error: authError,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the account. Both channels are
+  // preserved — the handoff-preview logic below reads the error
+  // channel exactly as it did for the bare getUser call.
+  const verified = await getVerifiedUser(supabase);
+  const sessionUser = verified.user;
+  const authError = verified.error;
   const handoff = await resolveHostShopAdminPreview();
   // The existing signed, short-lived Admin handoff is also the authority for
   // document APIs when the LMS subdomain has no Supabase session. Never borrow

@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
@@ -25,9 +26,11 @@ export async function handleLogHours(request: NextRequest, discipline: string) {
 
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    if (session.status === 'verification_unavailable') {
+      return safeError('Sign-in verification is temporarily unavailable', 503);
+    }
+    const user = session.user;
     if (!user) return safeError('Unauthorized', 401);
 
     const body = await request.json();

@@ -1,6 +1,7 @@
 // lib/audit.ts
 // Central audit logging helper. Audit failures never interrupt business operations.
 import { getAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { logger } from '@/lib/logger';
 
 let auditFailureCount = 0;
@@ -312,9 +313,8 @@ export async function writeAdminAuditEvent(
   params: AdminAuditParams,
 ): Promise<void> {
   try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const verified = await getVerifiedUser(supabase);
+    const user = verified.user;
     await logAuditEvent({
       userId: user?.id ?? null,
       action: params.action,

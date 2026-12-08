@@ -17,6 +17,7 @@ import { pendingDocumentStatuses } from './document-record';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import type {
   AdminDashboardData,
   DegradedSection,
@@ -366,8 +367,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const now = Date.now();
   const todayIso = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
 
-  const auth = await supabase.auth.getUser();
-  const userId = auth.data.user?.id ?? null;
+  const verified = await getVerifiedUser(supabase);
+  const userId = verified.user?.id ?? null;
 
   const [
     profileRes,

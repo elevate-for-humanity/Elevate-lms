@@ -243,7 +243,9 @@ export async function createQuestionBank(
   const { createClient } = await import('@/lib/supabase/server');
   const supabase = await createClient();
 
-  const { data: user } = await supabase.auth.getUser();
+  const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+  const verified = await getVerifiedUser(supabase);
+  const user = { user: verified.user };
 
   const { data, error }: any = await supabase
     .from('question_banks')
@@ -270,7 +272,9 @@ export async function addQuestionToBank(
   const { createClient } = await import('@/lib/supabase/server');
   const supabase = await createClient();
 
-  const { data: user } = await supabase.auth.getUser();
+  const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+  const verified = await getVerifiedUser(supabase);
+  const user = { user: verified.user };
 
   const { data, error }: any = await supabase
     .from('questions')
@@ -334,7 +338,9 @@ export async function createAssessmentFromBank(
 
   const totalPoints = assessmentQuestions.reduce((sum, q) => sum + q.points, 0);
 
-  const { data: user } = await supabase.auth.getUser();
+  const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+  const verified = await getVerifiedUser(supabase);
+  const user = { user: verified.user };
 
   const { data, error }: any = await supabase
     .from('assessments')

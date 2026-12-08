@@ -2,6 +2,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 
 function monthBounds(year: number, month: number) {
@@ -15,9 +16,11 @@ export async function getCalendarEvents(request: NextRequest) {
   if (limited) return limited;
 
   const supabase = await createClient();
-  const {
-    data: { user: authenticatedUser },
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the caller; the portal-preview
+  // subject resolution below keeps its existing fallback behavior.
+  const verified = await getVerifiedUser(supabase);
+  const authenticatedUser = verified.user;
 
   const admin = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(admin, authenticatedUser?.id);

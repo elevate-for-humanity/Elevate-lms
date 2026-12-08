@@ -2,6 +2,7 @@ import { loadPublishedLessonProgress } from './published-lesson-progress';
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { loadApprenticePortalData } from '@/lib/portal/load-apprentice-portal';
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import {
@@ -38,9 +39,8 @@ export async function loadApprenticeshipDashboard(
   const complianceLinks = complianceLinksForProgram(programSlug);
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
   if (!user) {
     return { ...base, extras, complianceLinks, rti: null };
   }

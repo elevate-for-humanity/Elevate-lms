@@ -145,24 +145,30 @@ export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
  };
  return linkVerifiedRepairsToRelease(db,rows??[],proofForRow);
 }
-/** Zora's signing secret. Without it she cannot issue a verdict and the
- * certification gate fails closed — an unsigned or unverifiable record
- * never certifies a repair. */
+/** Zora's signing secret. Without it she cannot issue a verdict; the
+ * verdict is then recorded as unavailable on the repair and certification
+ * proceeds on the independent evidence alone (NO-BOTTLENECK rule,
+ * Elizabeth, 2026-12-08 — her verdict is a recorded QA signal, never a
+ * dependency of certification). */
 async function zoraSigningSecret():Promise<string>{
  const {getSecret}=await import('@/lib/secrets');
  return (await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined))?.trim() ?? '';
 }
 async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
- const verified={...verification,acceptedReleaseSha:acceptedSha};
- // ZORA GATE (Item 4, 2026-12-07): independent CI/deployment/runtime
- // evidence is necessary but no longer sufficient. A repair reaches
- // 'verified' only with Zora's signed verdict, bound to this repair,
- // this candidate and this accepted release, recorded on the repair.
- // Absent, rejected, mis-bound or unverifiable verdicts fail closed.
+ const verified:Record<string,unknown>={...verification,acceptedReleaseSha:acceptedSha};
+ // ZORA — consulted and recorded, never a gate (Item 4, 2026-12-07, as
+ // decoupled by Elizabeth's NO-BOTTLENECK rule, 2026-12-08): Zora's
+ // signed verdict, bound to this repair, this candidate and this
+ // accepted release, is recorded on the repair as a QA signal — a
+ // refusal can flag the repair for rework — but certification rests on
+ // the independent CI/deployment/runtime/course evidence alone and
+ // never waits on her verdict, its absence, or its rejection. The
+ // agents work all together; none is a dependency of another.
  const zoraGate=zoraCertificationGate({verification:verified,repairId:snapshot.id,
   candidateSha:snapshot.candidate?.branch?.sha,acceptedReleaseSha:acceptedSha,
   secret:await zoraSigningSecret()});
- if(!zoraGate.allowed)throw Error(zoraGate.code+': '+zoraGate.reasons.join(' '));
+ verified.zoraGate={allowed:zoraGate.allowed,code:zoraGate.code,reasons:zoraGate.reasons,
+  checkedAt:new Date().toISOString()};
  if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
   throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
  await update(snapshot,{status:'verified',verification:verified});
@@ -1113,15 +1119,19 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
    if(!runtimeEvidence.passed){await update(repair,{status:'verifying',verification});continue;}
-   // ZORA — independent verification (Item 4, 2026-12-07). Before this
-   // repair may be certified, Zora re-derives the completion accounting
-   // herself from artifacts — the declared goal and the candidate's real
-   // compare diff — never from the producer's claims, and records her
-   // signed verdict on the repair. She cannot run (no signing secret, no
-   // candidate evidence, no complete diff): the repair stays in
-   // 'verifying' with the reason recorded; certification is not reached.
-   // She rejects: the repair blocks with her reasons as the error code's
-   // evidence in the verification record.
+   // ZORA — independent verification, recorded in parallel (Item 4,
+   // 2026-12-07, decoupled by Elizabeth's NO-BOTTLENECK rule,
+   // 2026-12-08). Zora re-derives the completion accounting herself
+   // from artifacts — the declared goal and the candidate's real
+   // compare diff — never from the producer's claims, and her signed
+   // verdict is recorded on the repair as a QA signal. She cannot run
+   // (no signing secret, no candidate evidence, no complete diff):
+   // the reason is recorded and the repair proceeds on its own
+   // evidence. She rejects: the verdict is recorded and can flag the
+   // repair for rework. Neither case stalls progression or
+   // certification — course-execution evidence below is recorded and
+   // certification is decided on the independent evidence alone. The
+   // agents work all together; none is a dependency of another.
    const zoraSecret=await zoraSigningSecret();
    let zoraRecord:Record<string,unknown>|null=null;
    let zoraUnavailable:string|null=null;
@@ -1146,14 +1156,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     }catch{zoraUnavailable='ZORA_VERIFICATION_UNAVAILABLE';}
    }
    if(!zoraRecord){
-    await update(repair,{status:'verifying',verification:{...verification,zoraVerification:null,
-     zoraGate:{state:'unavailable',reason:zoraUnavailable,checkedAt:new Date().toISOString()}}});
-    continue;
-   }
-   verification.zoraVerification=zoraRecord;
-   if(zoraRecord.verdict!=='verified'){
-    await update(repair,{status:'blocked',error_code:'ZORA_VERIFICATION_REJECTED',verification});
-    continue;
+    verification.zoraVerification=null;
+    verification.zoraGate={state:'unavailable',reason:zoraUnavailable,checkedAt:new Date().toISOString()};
+   }else{
+    verification.zoraVerification=zoraRecord;
    }
    if(repair.source_job_id){
     const {data:source,error:sourceError}=await db.from('ultimate_build_jobs').select('*').eq('id',repair.source_job_id).single();

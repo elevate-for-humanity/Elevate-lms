@@ -7,6 +7,10 @@ import { logger } from '@/lib/logger';
 
 import { createClient } from '@/lib/supabase/server';
 import { checkComplianceStatus, type ComplianceStatus } from './enforcement';
+import {
+  computeProgressRollup,
+  resolveHandbookStep,
+} from '@/lib/onboarding/step-state';
 
 /**
  * Check compliance status (server-side)
@@ -36,12 +40,36 @@ export async function getUserComplianceSummary(userId: string) {
         .eq('user_id', userId)
         .maybeSingle(),
       supabase.from('onboarding_progress').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('profiles').select('full_name, email, role').eq('id', userId).maybeSingle(),
+      supabase
+        .from('profiles')
+        .select('full_name, email, role, handbook_acknowledged_at')
+        .eq('id', userId)
+        .maybeSingle(),
     ]);
 
   const requiredAgreements = ['enrollment', 'participation', 'ferpa'];
   const signedAgreements = agreements?.map((a) => a.agreement_type) || [];
   const missingAgreements = requiredAgreements.filter((a) => !signedAgreements.includes(a));
+
+  // Handbook state derives from EVERY store that records the
+  // acknowledgment — the acknowledgments table, the handbook agreement
+  // acceptance (LMS signing flow), the progress mirror flag, and the
+  // profile timestamp — through the canonical resolver. Reading only the
+  // acknowledgments table (or only the flag) made signed learners read
+  // as unsigned on this summary.
+  const handbookAcceptance = (agreements ?? []).find(
+    (a) => a.agreement_type === 'handbook',
+  );
+  const handbookState = resolveHandbookStep({
+    acceptanceSigned: Boolean(handbookAcceptance),
+    acceptanceAt: handbookAcceptance?.accepted_at ?? null,
+    acknowledgmentAt: handbook?.acknowledged_at ?? null,
+    progress: onboarding,
+    profileHandbookAcknowledgedAt: profile?.handbook_acknowledged_at ?? null,
+  });
+  // Completion derives from the step flags via the canonical rollup,
+  // never from the stored status field, which can contradict the flags.
+  const rollup = computeProgressRollup(onboarding ?? {});
 
   return {
     user: {
@@ -56,20 +84,20 @@ export async function getUserComplianceSummary(userId: string) {
       complete: missingAgreements.length === 0,
     },
     handbook: {
-      acknowledged: !!handbook,
+      acknowledged: handbookState.complete,
       version: handbook?.handbook_version,
-      acknowledgedAt: handbook?.acknowledged_at,
+      acknowledgedAt: handbookState.completedAt,
     },
     onboarding: {
-      status: onboarding?.status || 'not_started',
+      status: onboarding ? rollup.status : 'not_started',
       profileComplete: onboarding?.profile_completed || false,
       agreementsComplete: onboarding?.agreements_completed || false,
-      handbookComplete: onboarding?.handbook_acknowledged || false,
+      handbookComplete: handbookState.complete,
       documentsComplete: onboarding?.documents_uploaded || false,
       completedAt: onboarding?.completed_at,
     },
     isFullyCompliant:
-      missingAgreements.length === 0 && !!handbook && onboarding?.status === 'completed',
+      missingAgreements.length === 0 && handbookState.complete && rollup.isComplete,
   };
 }
 

@@ -154,6 +154,61 @@ export function resolveHandbookStep(input: {
   };
 }
 
+/**
+ * Funding step (marketing onboarding hub only — the LMS workspace never
+ * presents funding to the learner). Funding is a staff/agency record: when
+ * the learner's enrollment is already state-funded AND that funding has
+ * been verified on the enrollment, the learner has nothing to confirm.
+ * The step reads satisfied from the enrollment evidence; the learner's own
+ * confirmation (profiles.funding_confirmed) is only ever required on the
+ * paths where no verified funding exists yet — self-pay included.
+ *
+ * The state-funded family and the prefix matching mirror
+ * lib/learner/approved-paid-admission.mjs (isStateFunded /
+ * hasVerifiedStateFunding) so the hub and the admission gate agree on
+ * what "verified state funding" means.
+ */
+export function isStateFundedSource(source: string | null | undefined): boolean {
+  const key = String(source ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return ['wioa', 'wrg', 'workone', 'jri'].some(
+    (code) => key === code || key.startsWith(code),
+  );
+}
+
+export function hasVerifiedStateFunding(input: {
+  fundingSource?: string | null;
+  fundingVerified?: boolean | null;
+}): boolean {
+  return isStateFundedSource(input.fundingSource) && input.fundingVerified === true;
+}
+
+export interface FundingStepState extends StepState {
+  /** True when the step is satisfied by verified enrollment funding rather than a learner confirmation. */
+  satisfiedByVerifiedFunding: boolean;
+}
+
+export function resolveFundingStep(input: {
+  profileFundingConfirmed?: boolean | null;
+  enrollmentFundingSource?: string | null;
+  enrollmentFundingVerified?: boolean | null;
+}): FundingStepState {
+  const satisfiedByVerifiedFunding = hasVerifiedStateFunding({
+    fundingSource: input.enrollmentFundingSource,
+    fundingVerified: input.enrollmentFundingVerified,
+  });
+  return {
+    complete: Boolean(input.profileFundingConfirmed) || satisfiedByVerifiedFunding,
+    // The learner-facing record carries no confirmation timestamp for the
+    // verified-funding path (staff verified it on the enrollment), so only
+    // a learner confirmation could supply one — and it has none here.
+    completedAt: null,
+    satisfiedByVerifiedFunding,
+  };
+}
+
 export interface ProgressRollup {
   completedSteps: LearnerOnboardingStepId[];
   completedCount: number;

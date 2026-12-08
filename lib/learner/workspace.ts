@@ -66,7 +66,11 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
 
   const [profileResult, progressResult, requirementResult, agreementResult, binderResult, orientationResult, handbookAckResult] = await Promise.all([
     supabase.from('profiles').select('full_name,phone,onboarding_completed,orientation_completed,orientation_completed_at,handbook_acknowledged_at').eq('id', userId).maybeSingle(),
-    supabase.from('onboarding_progress').select('completed_at,profile_completed,profile_completed_at,agreements_completed,agreements_completed_at,handbook_acknowledged,handbook_acknowledged_at,documents_uploaded,documents_uploaded_at,orientation_completed,orientation_completed_at,status,step').eq('user_id', userId).maybeSingle(),
+    // Only the step flags are selected — never the derived rollup fields
+    // (status / step / current_step / completed_at). The dashboard derives
+    // progress from the step evidence below; a stored derived field that
+    // disagrees with the flags must not be able to override them.
+    supabase.from('onboarding_progress').select('profile_completed,profile_completed_at,agreements_completed,agreements_completed_at,handbook_acknowledged,handbook_acknowledged_at,documents_uploaded,documents_uploaded_at,orientation_completed,orientation_completed_at').eq('user_id', userId).maybeSingle(),
     primaryEnrollment
       ? supabase
           .from('enrollment_requirements')
@@ -186,16 +190,27 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
     phone: profileResult.data?.phone,
   });
   const profileComplete = profileState.complete;
+  // Orientation derives ONLY from step evidence: the profile flag, the
+  // progress flag, an orientation_completions completion timestamp, or the
+  // enrollment timestamp the LMS orientation action writes. There is no
+  // fallback to the stored derived fields (status/current_step): a stale
+  // 'completed' status once marked orientation done for a learner who had
+  // never done it (the flag had been set by a data backfill, then cleared —
+  // the derived status was not).
+  const enrollmentOrientationCompletedAt =
+    enrollmentResult.enrollments
+      .map((enrollment) => enrollment.orientation_completed_at)
+      .filter((value): value is string => Boolean(value))
+      .sort()[0] ?? null;
   const orientationState = resolveOrientationStep({
     profileOrientationCompleted: profileResult.data?.orientation_completed,
     profileOrientationCompletedAt: profileResult.data?.orientation_completed_at,
     progress,
     orientationCompletionsAt: orientationResult.data?.completed_at ?? null,
+    enrollmentOrientationCompletedAt,
   });
-  // Legacy fallback: a progress row the old rollup marked fully completed
-  // had already verified orientation through the profile flag at that time.
-  const orientationComplete = orientationState.complete || progress?.status === 'completed';
-  const orientationCompletedAt = orientationState.completedAt ?? (orientationComplete ? progress?.completed_at ?? null : null);
+  const orientationComplete = orientationState.complete;
+  const orientationCompletedAt = orientationState.completedAt;
 
   const onboardingSteps: LearnerOnboardingStep[] = [
     { id: 'profile', title: 'Complete your profile', description: 'Confirm your name and contact information.', href: '/lms/profile', status: profileComplete ? 'complete' : 'missing', completedAt: progress?.profile_completed_at ?? null, blocking: true },

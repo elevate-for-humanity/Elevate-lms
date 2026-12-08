@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Users, Search, Mail, GraduationCap, Clock } from 'lucide-react';
 import { safeFormatDate } from '@/lib/format-utils';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'My Students | Instructor Portal',
@@ -18,9 +19,11 @@ export const dynamic = 'force-dynamic';
 export default async function InstructorStudentsPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
 
   // Guard against null user

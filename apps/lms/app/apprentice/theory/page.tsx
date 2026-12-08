@@ -5,15 +5,15 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtime-context';
 import { courseOverviewPath } from '@/lib/lms/routes';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Theory / My Lessons | Apprentice' };
 
 export default async function ApprenticeTheoryPage() {
   const client = await createClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  const verifiedSession = await getVerifiedUser(client);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/theory');

@@ -6,13 +6,18 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import ImpersonateForm from './ImpersonateForm';
 import { hasPermission } from '@/lib/rbac/role-matrix';
 import type { UserRole } from '@/lib/rbac/role-matrix';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = { robots: { index: false }, title: 'User Impersonation | Admin | Elevate' };
 export const dynamic = 'force-dynamic';
 
 export default async function ImpersonatePage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login');
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();

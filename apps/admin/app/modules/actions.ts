@@ -5,13 +5,16 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { logAdminAudit, AdminAction, BULK_ENTITY_ID } from '@/lib/admin/audit-log';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function createModule(formData: FormData) {
   const supabase = await createClient();
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession3 = await getVerifiedUser(supabase);
+  if (verifiedSession3.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession3.user;
 
   if (!user) {
     redirect('/login');
@@ -64,9 +67,8 @@ export async function createModule(formData: FormData) {
 export async function updateModule(id: string, formData: FormData) {
   const supabase = await createClient();
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  const user = verifiedSession2.user;
 
 
   const { data: profile } = await db
@@ -120,9 +122,11 @@ export async function updateModule(id: string, formData: FormData) {
 export async function deleteModule(id: string) {
   const supabase = await createClient();
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) throw new Error('Unauthorized');
 

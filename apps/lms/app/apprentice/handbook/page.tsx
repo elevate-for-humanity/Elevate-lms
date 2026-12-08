@@ -11,6 +11,7 @@ import { resolveApprenticeProgramSlug } from '@/lib/portal/resolve-apprentice-pr
 import { APPRENTICE_TIMECLOCK_URL } from '@/lib/portal/apprenticeship-portal-paths';
 import { apprenticeshipLmsCoursePath } from '@/lib/portal/program-portal-paths';
 import { APPRENTICE_TIME_POLICY } from '@/lib/timeclock/policy';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Apprentice Handbook',
@@ -21,7 +22,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function ApprenticeHandbookPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/handbook');

@@ -5,6 +5,7 @@ import { withErrorHandling, APIErrors } from '@/lib/api';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { NextRequest, NextResponse } from 'next/server';
 import { auditLog, AuditAction, AuditEntity } from '@/lib/logging/auditLog';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,10 +33,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const supabase = await createClient();
   const db = await requireAdminClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
+  const authError = verifiedSession2.error;
   if (authError || !user) throw APIErrors.unauthorized();
 
   const formData = await request.formData();
@@ -213,10 +216,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   if (rateLimited) return rateLimited;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   if (authError || !user) throw APIErrors.unauthorized();
 
   const { searchParams } = new URL(request.url);

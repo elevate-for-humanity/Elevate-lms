@@ -5,13 +5,13 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { AssignmentForm } from './AssignmentForm';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export default async function AssignmentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const auth = await createClient();
-  const {
-    data: { user: authenticatedUser },
-  } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const authenticatedUser = verifiedSession.user;
   const db = await requireAdminClient();
   // Dec 7, 2026 (W2): this page ignored the portal-preview subject — in an
   // admin preview it resolved the enrollment against the ADMIN's account,

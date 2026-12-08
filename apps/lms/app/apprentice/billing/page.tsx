@@ -24,6 +24,7 @@ import {
   type TuitionEnrollmentMoney,
 } from '@/lib/billing/derive-tuition-account';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Billing | Apprentice Portal',
@@ -260,9 +261,8 @@ function SubscriptionBilling({
 
 export default async function ApprenticeBillingPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/billing');

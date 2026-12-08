@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { LMS_HOST, ADMIN_HOST } from '@/lib/routing/portal-map';
 import { normalizeRole } from '@/lib/rbac/role-matrix';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const metadata={title:'Your agreements',robots:{index:false,follow:true}};
 /** A bookmarked generic MOU must not issue the wrong role's financial terms. */
 export default async function AgreementWorkspaceEntry() {
- const db=await createClient();const {data:{user}}=await db.auth.getUser();
+ const db=await createClient();const verifiedSession = await getVerifiedUser(db);
+ const user = verifiedSession.user;
  const {data:profile}=user?await db.from('profiles').select('role').eq('id',user.id).maybeSingle():{data:null};
  const role=normalizeRole(profile?.role);
  const choices=[

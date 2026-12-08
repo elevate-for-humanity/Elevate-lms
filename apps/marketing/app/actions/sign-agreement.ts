@@ -25,6 +25,7 @@ import {
   logInstructorLicenseEvent,
 } from '@/lib/legal/instructorCurriculumLicense';
 import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function signAgreement(data: {
   agreementType: string;
@@ -36,9 +37,11 @@ export async function signAgreement(data: {
   renewalLicenseId?: string;
 }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return { success: false, error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = verifiedSession.user;
   if (!user?.email)
     return { success: false, error: 'You must be signed in to sign this agreement.' };
 

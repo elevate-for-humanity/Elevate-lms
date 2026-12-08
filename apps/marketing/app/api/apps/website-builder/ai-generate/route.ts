@@ -20,6 +20,7 @@ import { missingRequiredWebsiteAnswers, type WebsiteInterviewAnswers } from '@/l
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { applyWebsiteDesign, interviewWebsiteDesign, readWebsiteDesign, websiteCatalog } from '@/lib/website-builder/design-choices';
 import { buildLicensedAssetProjectPolicy } from '@/lib/media/licensed-asset-policy';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,17 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
 
   await hydrateProcessEnv();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user?.id) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
   const [access, sitesResult] = await Promise.all([

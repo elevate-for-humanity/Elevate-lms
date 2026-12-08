@@ -5,12 +5,12 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveApprenticeProgramSlug } from '@/lib/portal/resolve-apprentice-program';
 import { getBeautyApprenticeshipConfig } from '@/lib/apprenticeship/beauty-program-config';
 import ProgramSyllabusReader from '@/components/learner/ProgramSyllabusReader';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export default async function ApprenticeSyllabusPage() {
   const auth = await createClient();
-  const {
-    data: { user },
-  } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/syllabus');

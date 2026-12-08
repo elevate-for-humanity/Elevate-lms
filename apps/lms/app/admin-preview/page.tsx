@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,11 @@ const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://app.elevateforhuman
 
 async function requirePreviewTarget(userId: string) {
   const userDb = await createClient();
-  const { data: { user } } = await userDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(userDb);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     redirect(`${APP_URL}/login?redirect=${encodeURIComponent(`/admin-preview?user_id=${userId}`)}`);
   }

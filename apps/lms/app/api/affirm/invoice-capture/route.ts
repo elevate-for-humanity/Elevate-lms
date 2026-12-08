@@ -9,6 +9,7 @@ import { logger } from '@/lib/logger';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,9 +34,11 @@ export async function GET(request: NextRequest) {
   }
 
   const session = await createClient();
-  const {
-    data: { user },
-  } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     const login = new URL('/login', request.url);
     login.searchParams.set('redirect', '/account/payment-methods?affirm=session_expired');

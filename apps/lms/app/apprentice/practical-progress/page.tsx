@@ -5,11 +5,13 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveApprenticeProgramSlug } from '@/lib/portal/resolve-apprentice-program';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { practicalServiceProgress } from '@/lib/apprenticeship/practical-service-progress.mjs';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My Practical Training Progress' };
 export default async function PracticalProgressPage() {
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/practical-progress');

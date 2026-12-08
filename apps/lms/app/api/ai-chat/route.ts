@@ -27,6 +27,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { VERIFIED_WORKFORCE_FUNDED_PROGRAMS } from '@/lib/programs/funding-registry';
 import { refreshSecrets } from '@/lib/secrets';
 import { aiChat } from '@/lib/ai/ai-service';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -92,9 +93,8 @@ SCOPE AND LEARNER-SAFETY RULES:
 
 async function hasAuthenticatedPortalSession(): Promise<boolean> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  const user = verifiedSession2.user;
   return Boolean(user);
 }
 
@@ -126,7 +126,8 @@ async function resolveParisRequest(
 ): Promise<{ memory: ParisMemoryContext | null; learnerContext: TrustedLearnerContext | null; signedHolderPreview?: true }> {
   if (!surface) return { memory: null, learnerContext: null };
   const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  const user = verifiedSession.user;
   if (!user) {
     if (surface === 'portal' && getPortalKeyFromPath(page) === 'programholder' && isValidParisConversationId(conversationId)) {
       await resolveSignedHolderWorkspace(visibleSubject);
@@ -357,9 +358,17 @@ async function _GET(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid conversation request' }, { status: 400 });
   }
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) {
     return NextResponse.json(
       { error: 'Authenticated session is unavailable.' },

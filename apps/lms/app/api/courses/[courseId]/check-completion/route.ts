@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -19,9 +20,17 @@ async function _POST(req: NextRequest, { params }: Params) {
   const supabase = await createClient();
   const { courseId } = await params;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession2.user;
 
   if (!user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
@@ -104,9 +113,17 @@ async function _GET(req: NextRequest, { params }: Params) {
   const supabase = await createClient();
   const { courseId } = await params;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });

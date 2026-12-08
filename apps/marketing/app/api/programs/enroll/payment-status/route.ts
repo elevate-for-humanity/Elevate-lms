@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { verifyPaidApplication } from '@/lib/enrollment/paid-application';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { refreshOwnedProgramPayment } from '@/lib/billing/verify-program-payment';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,17 @@ export async function GET(request: NextRequest) {
   const limited = await applyRateLimit(request, 'api');
   if (limited) return limited;
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Sign in to verify payment.' }, { status: 401 });
   const slug = request.nextUrl.searchParams.get('program') || '';
   if (!/^[a-z0-9-]{2,100}$/.test(slug)) return NextResponse.json({ error: 'Invalid program.' }, { status: 400 });

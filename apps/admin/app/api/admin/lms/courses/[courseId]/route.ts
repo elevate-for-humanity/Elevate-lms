@@ -10,15 +10,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { safeInternalError, safeDbError } from '@/lib/api/safe-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
 
 export const dynamic = 'force-dynamic';
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
+  const error = verifiedSession.error;
   if (error || !user) return { user: null, profile: null };
   const { data: profile } = await supabase
     .from('profiles')

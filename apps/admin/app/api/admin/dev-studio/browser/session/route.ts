@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { browserConfiguration } from '@/lib/devstudio/browser-configuration';
 import { retryableBrowserSessionRejection } from '@/lib/devstudio/studio-browser-session-start';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,7 +86,9 @@ export async function POST(req: NextRequest) {
     // The role guard intentionally returns a minimal identity. Read the current
     // server-verified Auth record rather than trusting JWT/body metadata.
     const supabase = await createClient();
-    const { data: { user }, error: identityError } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    const user = verifiedSession.user;
+    const identityError = verifiedSession.error;
     const disposableQa = !identityError && user?.id === auth.user?.id && user?.app_metadata?.qa_e2e === true;
     const response = await fetch(`${config.internalUrl}/sessions`, {
       method: 'POST',

@@ -6,6 +6,7 @@ import {
   getCurrentApplicantApplication,
   saveWorkOneAnswer,
 } from '@/lib/paris/application-self-service';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,17 @@ function parseBooleanAnswer(value: unknown): boolean | null {
 
 async function getAuthorizedContext() {
   const sessionClient = await createClient();
-  const { data: { user } } = await sessionClient.auth.getUser();
+  const verifiedSession = await getVerifiedUser(sessionClient);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return null;
   const admin = await requireAdminClient();
   const application = await getCurrentApplicantApplication(admin, user.id);

@@ -5,12 +5,23 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { autoExtract } from '@/lib/ocr/tesseract-ocr';
 import { setAuditContext } from '@/lib/audit-context';
 import { learnerDocumentApplies } from '@/lib/apprenticeship/document-checklist';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const ALLOWED = new Set(['application/pdf','image/jpeg','image/png','image/webp']);
 export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api'); if (limited) return limited;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   const form = await req.formData();
   const requirementId = String(form.get('requirement_id') || '');

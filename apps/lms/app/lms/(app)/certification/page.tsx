@@ -16,6 +16,7 @@ import { getLearnerCredentialLifecycle } from '@/lib/services/credential-pipelin
 import { getNextAction } from '@/lib/domain/credentials';
 import type { CredentialLifecycleState } from '@/lib/domain/credentials';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'My Credentials | LMS',
@@ -41,9 +42,11 @@ const STATE_STYLES: Record<CredentialLifecycleState, { label: string; color: str
 
 export default async function CertificationPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/certification');
 
   const [certsRes, attemptsRes, inProgressRes, availableRes] = await Promise.all([

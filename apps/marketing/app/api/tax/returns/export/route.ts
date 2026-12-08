@@ -14,15 +14,18 @@ import type { FilingStatus } from '@/lib/tax-software/calculation/ty2026-base-10
 import { mapFederalReturn2026 } from '@/lib/tax-software/mef/return-xml';
 import { serializeMefReturn2026 } from '@/lib/tax-software/mef/serialize-return';
 import { validateLocalMefRules } from '@/lib/tax-software/mef/business-rules';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export async function GET(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
-  const s = await createClient(),
-    {
-      data: { user },
-    } = await s.auth.getUser();
+  const s = await createClient();
+  const verifiedSession = await getVerifiedUser(s);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const id = req.nextUrl.searchParams.get('returnId');
   if (!id) return taxJson({ error: 'returnId is required' }, { status: 400 });

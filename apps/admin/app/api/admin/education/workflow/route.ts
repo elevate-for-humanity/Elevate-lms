@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError } from '@/lib/api/safe-error';
 import { logger } from '@/lib/logger';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,10 +29,12 @@ type Db = Awaited<ReturnType<typeof requireAdminClient>>;
 
 async function guard() {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return safeError('Sign-in verification is temporarily unavailable', 503);
+  }
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   if (authError || !user) return { error: safeError('Unauthorized', 401) };
   const db = await requireAdminClient();
   const { data: profile } = await db

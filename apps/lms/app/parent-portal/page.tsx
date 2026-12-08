@@ -16,6 +16,7 @@ import {
   GraduationCap,
   ShieldCheck,
 } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,9 +68,8 @@ const FEATURES = [
 
 export default async function ParentPortalPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   let linkedStudents: {
     id: string;

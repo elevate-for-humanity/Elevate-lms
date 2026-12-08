@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { MessageSquare, Search, Plus, User, CheckCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = { title: 'Messages | Elevate LMS', description: 'View and send private messages inside Elevate.' };
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const q = params.q?.trim().toLowerCase() ?? '';
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/messages');
 
   const { data: messageData, error: messageError } = await supabase

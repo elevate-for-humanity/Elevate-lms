@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { ArrowLeft, MessageSquare, User } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import CommunityFollowButton from '@/components/lms/CommunityFollowButton';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Member Profile | Elevate LMS', robots: { index: false, follow: false } };
@@ -14,7 +15,11 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
   if (!UUID_RE.test(id)) redirect('/lms/members');
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=/lms/members/${id}`);
 
   const { data: memberRows } = await supabase.rpc('get_community_member', { p_member_id: id });

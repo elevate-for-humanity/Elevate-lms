@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { safeError, safeInternalError, safeDbError } from '@/lib/api/safe-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,8 @@ export async function GET(request: NextRequest) {
   if (limited) return limited;
 
   const supabase = await createClient();
-  const authRes = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const authRes = { data: { user: verifiedSession.user }, error: verifiedSession.error };
   if (authRes.error || !authRes.data.user) return safeError('Unauthorized', 401);
   const user = authRes.data.user;
 

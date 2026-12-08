@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
@@ -9,7 +10,11 @@ export async function GET(request: NextRequest) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
     return NextResponse.json({ error: 'Invalid enrollment reference.' }, { status: 400 });
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     const login = new URL('/login', 'https://app.elevateforhumanity.org');
     login.searchParams.set('redirect', `/enrollment/training-registration?enrollment_id=${id}`);

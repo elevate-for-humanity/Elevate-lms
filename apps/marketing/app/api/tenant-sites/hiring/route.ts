@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { resolvePublishedTenantFromRequest } from '@/lib/tenant/resolve-public-tenant';
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
@@ -127,7 +128,8 @@ export async function GET(request: NextRequest) {
   const limited = await applyRateLimit(request, 'api'); if (limited) return limited;
   const input = z.object({ websiteId: z.uuid(), applicationId: z.uuid(), documentId: z.uuid() }).safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!input.success) return reply({ error: 'Document not found.' }, 404);
-  const session = await createClient(); const { data: { user } } = await session.auth.getUser();
+  const session = await createClient(); const verifiedSession = await getVerifiedUser(session); const user = verifiedSession.user;
+  if (verifiedSession.status === 'verification_unavailable') return reply({ error: 'Authentication verification is temporarily unavailable. Retry shortly.' }, 503);
   if (!user || !(await getWebsiteBuilderAccess(user.id, session)).allowed) return reply({ error: 'Sign in to manage this website.' }, 401);
   const db = await requireAdminClient();
   if (!(await canManageHostedWebsite(db, input.data.websiteId, user.id))) return reply({ error: 'Document not found.' }, 404);

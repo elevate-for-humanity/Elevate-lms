@@ -14,6 +14,7 @@ import {
   assertTaxOfficePaymentIdentity,
 } from '@/lib/tax-software/refund-payment';
 import { taxReturnSourceDigest } from '@/lib/tax-software/security/return-digest';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 const selection = z
@@ -47,9 +48,11 @@ function failed(error: unknown) {
 }
 export async function GET(req: NextRequest) {
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(db);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession2.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const id = req.nextUrl.searchParams.get('returnId');
   if (!z.string().uuid().safeParse(id).success)
@@ -74,9 +77,11 @@ export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'payment');
   if (limited) return limited;
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const parsed = selection.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return taxJson({ error: 'Review the payment choice.' }, { status: 400 });

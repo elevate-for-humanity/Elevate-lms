@@ -3,13 +3,16 @@ import { taxJson } from '@/lib/tax-software/server/response';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { STANDARD_DEDUCTION_2026 } from '@/lib/tax-software/calculation/ty2026-base-1040';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export async function GET() {
   const s = await createClient();
-  const {
-    data: { user },
-  } = await s.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(s);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession2.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const { data, error } = await s
     .from('tax_returns')
@@ -24,9 +27,11 @@ export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
   const s = await createClient();
-  const {
-    data: { user },
-  } = await s.auth.getUser();
+  const verifiedSession = await getVerifiedUser(s);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const b = await req.json().catch(() => null);
   if (

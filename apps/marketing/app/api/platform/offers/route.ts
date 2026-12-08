@@ -5,6 +5,7 @@ import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { resolveWebsiteOwnerContext } from '@/lib/websites/resolve-website-owner-context';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getMarketplaceBillingReadiness } from '@/lib/billing/marketplace-readiness';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,17 @@ export async function GET(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession2.user;
   if (!user?.id) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
 
   const websiteId = request.nextUrl.searchParams.get('websiteId');
@@ -60,7 +71,17 @@ export async function POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'strict');
   if (rateLimited) return rateLimited;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user?.id) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));

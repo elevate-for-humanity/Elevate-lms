@@ -3,13 +3,18 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { CredentialUploadForm } from '@/components/lms/CredentialUploadForm';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Upload Credential | Elevate LMS', robots: { index: false, follow: false } };
 
 export default async function CredentialUploadPage() {
   const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/certification/upload');
 
   const adminDb = await requireAdminClient();

@@ -7,6 +7,7 @@ import {
   canEvaluateTransfer,
   type TransferSourceType,
 } from '@/lib/documents';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,10 +25,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   if (rateLimited) return rateLimited;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
 
   if (authError || !user) throw APIErrors.unauthorized();
 

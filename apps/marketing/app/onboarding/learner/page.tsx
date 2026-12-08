@@ -25,6 +25,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getRoleDestination } from '@/lib/auth/role-destinations';
 import { hasAuthorizedLearnerOnboarding } from '@/lib/enrollment/onboarding-access';
 import { resolveFundingStep } from '@/lib/onboarding/step-state';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -144,9 +145,11 @@ export default async function LearnerOnboardingPage({
   const { checkout } = await searchParams;
   const sessionClient = await createClient();
 
-  const {
-    data: { user },
-  } = await sessionClient.auth.getUser();
+  const verifiedSession = await getVerifiedUser(sessionClient);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     redirect('/login?redirect=/onboarding/learner');
   }

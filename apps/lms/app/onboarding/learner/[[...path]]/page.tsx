@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LMS_HOST, MARKETING_HOST } from '@/lib/routing/portal-map';
 import { learnerOnboardingBridge } from '@/lib/routing/learner-onboarding-bridge';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,12 @@ export default async function LegacyLearnerOnboarding({ params, searchParams }: 
   // signed-in account whose profile has not been provisioned yet. The owning
   // checklist performs its existing role, application, and completion checks.
   const session = await createClient();
-  const { data: { user }, error } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
+  const error = verifiedSession.error;
   if (error || !user?.id) redirect('/login?redirect=' + encodeURIComponent(bridge.returnPath));
   redirect(bridge.destination);
 }

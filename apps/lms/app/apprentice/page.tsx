@@ -53,6 +53,7 @@ import { TimeclockAttendanceNotice } from '@/components/timeclock/TimeclockAtten
 import { TrainingReadyNotice } from '@/components/apprenticeship/TrainingReadyNotice';
 import { loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 import { BeautyPaymentLock } from '@/components/apprenticeship/BeautyPaymentLock';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Apprentice Dashboard',
@@ -105,9 +106,8 @@ export default async function ApprenticePortalPage({
 }) {
   const view = (await searchParams).view;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice');

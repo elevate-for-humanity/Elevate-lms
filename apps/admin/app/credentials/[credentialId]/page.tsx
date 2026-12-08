@@ -10,6 +10,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
 import CredentialForm from '../CredentialForm';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 
 export const dynamic = 'force-dynamic';
@@ -37,9 +38,11 @@ export default async function EditCredentialPage({
 }) {
   const { credentialId } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
 
   // Guard against null user

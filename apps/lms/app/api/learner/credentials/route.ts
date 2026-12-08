@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const ALLOWED_TYPES = new Set(['prerequisite', 'exam_result']);
 const ALLOWED_MIME = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
@@ -13,7 +14,17 @@ export async function POST(request: NextRequest) {
   const limited = await applyRateLimit(request, 'strict');
   if (limited) return limited;
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Not authenticated.' }, { status: 401 });
 
   const form = await request.formData();

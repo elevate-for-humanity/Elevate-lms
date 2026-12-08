@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { PDFDocument } from 'pdf-lib';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -10,7 +11,17 @@ export const dynamic='force-dynamic';
 /** Private signature-image enrollment, not consent for unattended document signing. */
 export async function POST(req: NextRequest) {
   const session=await createClient();
-  const {data:{user}}=await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if(!user)return NextResponse.json({error:'Sign-in required'},{status:401});
   const db=await requireAdminClient();
   const {data:profile,error:roleError}=await db.from('profiles').select('role,full_name,is_active,suspended,status').eq('id',user.id).maybeSingle();

@@ -19,6 +19,7 @@ import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { requirementGatesProgression } from '@/lib/apprenticeship/document-checklist';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,10 +30,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   // Auth — admin/admin/staff only
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return safeError('Sign-in verification is temporarily unavailable', 503);
+  }
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   if (authError || !user) return safeError('Unauthorized', 401);
 
   const db = await requireAdminClient();

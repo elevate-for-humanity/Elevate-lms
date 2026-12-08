@@ -13,6 +13,7 @@ import {
   Download,
   XCircle,
 } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false }, title: 'Attachment Library | Submissions OS | Admin' };
@@ -45,9 +46,11 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default async function AttachmentLibraryPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
 
   // Guard against null user

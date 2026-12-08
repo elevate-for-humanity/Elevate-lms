@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { SamGovApp } from './SamGovApp';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { syncPaidAppSubscription } from '@/lib/apps/sync-paid-app-subscription';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,9 +50,8 @@ export default async function SamGovPage({
       : null;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   if (!user) {
     const redirectTarget = new URLSearchParams();
     redirectTarget.set(

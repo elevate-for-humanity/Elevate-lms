@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withAuth } from '@/lib/api/withAuth';
 import { safeInternalError } from '@/lib/api/safe-error';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const ADMIN_ROLES = ['admin', 'staff'];
 
@@ -20,9 +21,17 @@ export const GET = withAuth(
       const supabase = await createClient();
 
       // Role check — analytics data is admin-only
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const verifiedSession = await getVerifiedUser(supabase);
+      if (verifiedSession.status === 'verification_unavailable') {
+        return NextResponse.json(
+          {
+            error: 'AUTH_PROVIDER_UNAVAILABLE',
+            message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+          },
+          { status: 503, headers: { 'Retry-After': '30' } },
+        );
+      }
+      const user = verifiedSession.user;
       if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
       const db = await requireAdminClient();

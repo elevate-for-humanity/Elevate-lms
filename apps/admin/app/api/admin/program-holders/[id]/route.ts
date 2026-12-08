@@ -2,6 +2,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -12,9 +13,8 @@ async function _GET(req: Request, { params }: { params: Promise<{ id: string }> 
   if (rateLimited) return rateLimited;
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   if (!user) {
     return new Response('Unauthorized', { status: 401 });

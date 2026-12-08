@@ -3,13 +3,13 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { LMS_HOST } from '@/lib/routing/portal-map';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
   const client = await createClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(client);
+  const user = verifiedSession2.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) return NextResponse.json({ error: 'Sign in to record attendance.' }, { status: 401 });
@@ -50,9 +50,17 @@ export async function POST(request: NextRequest) {
   if (!origin || (origin !== expectedOrigin && !localDevelopment))
     return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   const client = await createClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  const verifiedSession = await getVerifiedUser(client);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Sign in to record attendance.' }, { status: 401 });
   let body: { action?: string; enrollment_id?: string; attested?: boolean };
   try {

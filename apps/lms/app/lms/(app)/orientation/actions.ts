@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { computeProgressRollup } from '@/lib/onboarding/step-state';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function acknowledgeLearnerOrientation(
   _previous: { error: string },
@@ -14,7 +15,11 @@ export async function acknowledgeLearnerOrientation(
     return { error: 'Review the orientation and check the acknowledgement before continuing.' };
   }
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = verifiedSession.user;
   if (!user) return { error: 'Sign in again before completing orientation.' };
   const { data: profile, error: profileReadError } = await session
     .from('profiles').select('role').eq('id', user.id).maybeSingle();

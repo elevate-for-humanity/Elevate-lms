@@ -15,13 +15,25 @@ import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { resolveBillingOrganizationId } from '@/lib/platform/organization-features';
 import { storeBillingKeys } from '@/lib/store/customer-billing';
 import { normalizeAddonCode } from '@/lib/platform/feature-catalog';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {{
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      }},
+      {{ status: 503, headers: {{ 'Retry-After': '30' }} }},
+    );
+  }
+  const authData = { user: verifiedSession.user };
+  const authError = verifiedSession.error;
   const user = authData?.user;
   if (authError || !user?.id || !user.email)
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });

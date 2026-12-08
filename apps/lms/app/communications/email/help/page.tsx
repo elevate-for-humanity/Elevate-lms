@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { siteUrls } from '@/lib/utils/site-urls';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,9 +46,11 @@ export default async function InterofficeEmailHelpPage({
   const inbox = typeof mailbox === 'string' ? inboxByMailbox.get(mailbox) : undefined;
   const guidePath = inbox ? `/communications/email/help?mailbox=${mailbox}` : '/communications/email/help';
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=${encodeURIComponent(guidePath)}`);
 
   return (

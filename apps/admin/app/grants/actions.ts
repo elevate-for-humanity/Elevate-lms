@@ -6,14 +6,17 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { logAdminAudit, AdminAction, BULK_ENTITY_ID } from '@/lib/admin/audit-log';
 import { logger } from '@/lib/logger';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function createGrantOpportunity(formData: FormData) {
   const supabase = await createClient();
   const db = await requireAdminClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession4 = await getVerifiedUser(supabase);
+  if (verifiedSession4.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = verifiedSession4.user;
   if (!user) {
     return { error: 'Not authenticated' };
   }
@@ -66,9 +69,11 @@ export async function updateGrantOpportunity(id: string, formData: FormData) {
   const supabase = await createClient();
   const db = await requireAdminClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession3 = await getVerifiedUser(supabase);
+  if (verifiedSession3.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = verifiedSession3.user;
   if (!user) return { error: 'Not authenticated' };
   const { data: _p } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (!_p || !['admin'].includes(_p.role)) return { error: 'Forbidden' };
@@ -126,9 +131,11 @@ export async function updateGrantOpportunity(id: string, formData: FormData) {
 export async function deleteGrantOpportunity(id: string) {
   const supabase = await createClient();
   const db = await requireAdminClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = verifiedSession2.user;
   if (!user) return { error: 'Not authenticated' };
   const { data: _p } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (!_p || !['admin'].includes(_p.role)) return { error: 'Forbidden' };
@@ -164,9 +171,11 @@ export async function createGrantApplication(formData: FormData) {
   const supabase = await createClient();
   const db = await requireAdminClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = verifiedSession.user;
   if (!user) {
     return { error: 'Not authenticated' };
   }
@@ -245,9 +254,8 @@ export async function updateGrantApplicationStatus(
   }
 
   const supabase2 = await createClient();
-  const {
-    data: { user: reviewer },
-  } = await supabase2.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase2);
+  const reviewer = verifiedSession.user;
   if (reviewer) {
     await logAdminAudit({
       action: AdminAction.GRANT_APPLICATION_UPDATED,

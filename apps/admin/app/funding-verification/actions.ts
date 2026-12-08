@@ -4,12 +4,15 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { grantPaidEnrollmentAccess } from '@/lib/enrollment/paid-access.mjs';
 import { revalidatePath } from 'next/cache';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 async function requireAdmin() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) throw new Error('Unauthorized');
 
   const { data: profile } = await supabase

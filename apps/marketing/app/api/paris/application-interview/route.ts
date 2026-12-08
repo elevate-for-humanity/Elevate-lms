@@ -25,6 +25,7 @@ import {
   type ApplicationInterviewLocale,
   type ApplicationInterviewState,
 } from '@/lib/paris/admissions/interview-engine';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -91,7 +92,9 @@ function responsePayload(state: ApplicationInterviewState, projectId: string, me
 
 async function authenticatedUserId(): Promise<string | null> {
   const auth = await createClient();
-  const { data, error } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const data = { user: verifiedSession.user };
+  const error = verifiedSession.error;
   if (error) {
     if (error.name === 'AuthSessionMissingError') return null;
     throw error;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function POST(
   request: NextRequest,
@@ -8,6 +9,7 @@ export async function POST(
   try {
     const { id } = await params;
     const supabase = await createClient();
+    const verifiedSession = await getVerifiedUser(supabase);
     const body = await request.json();
     const { reason } = body;
 
@@ -17,7 +19,7 @@ export async function POST(
       .update({
         status: 'denied',
         denied_at: new Date().toISOString(),
-        denied_by: (await supabase.auth.getUser()).data.user?.id,
+        denied_by: verifiedSession.user?.id,
         denial_reason: reason || null,
       })
       .eq('id', id)

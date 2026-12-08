@@ -3,10 +3,21 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import type { NextRequest } from 'next/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function GET() {
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(auth);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession2.user;
   if (!user) return NextResponse.json({ error: 'Sign in to open Career Services.' }, { status: 401 });
   const db = await requireAdminClient();
   const { data, error } = await db.from('resume_profiles').select('id').eq('user_id', user.id).maybeSingle();
@@ -18,7 +29,17 @@ export async function POST(request: NextRequest) {
   const limited = await applyRateLimit(request, 'strict');
   if (limited) return limited;
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Sign in to start Career Services.' }, { status: 401 });
   const db = await requireAdminClient();
   const { data: enrollment, error: enrollmentError } = await db.from('program_enrollments').select('id')

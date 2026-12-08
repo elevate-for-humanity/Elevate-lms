@@ -7,6 +7,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { normalizeRole } from '@/lib/rbac/role-matrix';
 import { ROLE_DISPLAY_NAMES, type UserRole } from '@/lib/navigation/navigation-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export default async function InterofficeEmail({
   searchParams,
@@ -19,9 +20,8 @@ export default async function InterofficeEmail({
       ? params.to.slice(0, 254)
       : undefined;
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  const user = verifiedSession.user;
   const admin = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(admin, user?.id);
   if (!subject.userId) redirect('/login?redirect=%2Fcommunications%2Femail');

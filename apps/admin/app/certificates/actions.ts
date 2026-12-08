@@ -5,15 +5,18 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { generateCertificateNumber } from '@/lib/partner-workflows/certificates';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function issueCertificate(formData: FormData) {
   const supabase = await createClient();
   const db = await requireAdminClient();
   if (!db) throw new Error('Admin client failed to initialize');
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
 
   if (!user) redirect('/login');
 
@@ -80,9 +83,11 @@ export async function revokeCertificate(formData: FormData) {
   const db = await requireAdminClient();
   if (!db) throw new Error('Admin client failed to initialize');
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) redirect('/login');
 

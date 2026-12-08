@@ -8,12 +8,12 @@ import {
   validPracticalServiceDate,
 } from '@/lib/apprenticeship/practical-service-policy.mjs';
 import { practicalServiceProgress } from '@/lib/apprenticeship/practical-service-progress.mjs';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 async function context() {
   const auth = await createClient();
-  const {
-    data: { user: sessionUser },
-  } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const sessionUser = verifiedSession.user;
   const handoff = await resolveHostShopAdminPreview();
   const preview = handoff && (!sessionUser || sessionUser.id === handoff.actorId) ? handoff : null;
   const user = sessionUser || (preview ? { id: preview.actorId } : null);

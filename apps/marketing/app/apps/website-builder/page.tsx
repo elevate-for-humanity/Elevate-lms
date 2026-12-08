@@ -10,6 +10,7 @@ import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
 import { startAppTrial } from '@/lib/trial/start-app-trial';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-trial';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,11 @@ export const metadata: Metadata = {
 
 export default async function WebsiteBuilderPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/apps/website-builder&message=login-required');
 
   let access = await getWebsiteBuilderAccess(user.id, supabase);

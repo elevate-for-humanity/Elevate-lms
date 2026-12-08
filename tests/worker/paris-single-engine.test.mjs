@@ -85,3 +85,10 @@ test('repair completion gates still refuse unaddressed goal parts', () => {
   assert.ok(verdict.unaddressedParts.length >= 1, 'prebuilt candidate gate must refuse an unrelated diff');
   assert.equal(verdict.declaredParts, parts.length);
 });
+
+test('unregistered surfaces and inconsistent verified scope are rejected', async () => {
+  assert.throws(() => resolveParisEngine('constructor'), /UNKNOWN_PARIS_SURFACE/);
+  const memory = createParisMemory(createInMemoryParisStore());
+  const scope = buildParisMemoryScope({tenantId:'elevate',userId:'owner',conversationId:'winter'});
+  await assert.rejects(memory.recall({...scope, sessionId:'unrelated'}, 'portal'), /PARIS_MEMORY_SCOPE/);
+});

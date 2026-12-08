@@ -1,12 +1,8 @@
 import 'server-only';
 
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { aiChat } from '@/lib/ai/ai-service';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
-import {
-  appendParisConversationTurns,
-  loadParisConversationHistory,
-} from '@/lib/paris/conversation-memory';
+export { parisMemoryFor } from '@/lib/paris/conversation-memory';
 import {
   buildParisMemoryScope,
   createParisMemory,
@@ -37,26 +33,6 @@ export type ParisMemoryScope = {
   conversationId: string;
   sessionId: string;
 };
-
-/**
- * The unified Paris memory, bound to the ONE server-side store: the
- * `ai_conversation_memory` table PR #3161 gave the portal chat
- * (lib/paris/conversation-memory.ts). Every surface — portal,
- * admissions, Dev Studio repair — reads and writes through this
- * adapter, scoped by tenant + authenticated user + conversation.
- * No second store is introduced.
- */
-export function parisMemoryFor(db: SupabaseClient) {
-  return createParisMemory({
-    async load(scope: ParisMemoryScope) {
-      const turns = await loadParisConversationHistory(db, scope.userId, scope.sessionId);
-      return turns.map((turn) => ({ ...turn, sessionId: scope.sessionId }));
-    },
-    async append(scope: ParisMemoryScope, turns: readonly { role: 'user' | 'assistant'; content: string }[]) {
-      await appendParisConversationTurns(db, scope.userId, scope.sessionId, turns);
-    },
-  });
-}
 
 /**
  * The one Paris chat path. All Paris chat surfaces call this; it carries

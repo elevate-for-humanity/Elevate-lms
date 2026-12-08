@@ -17,6 +17,7 @@ import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getRoleDestination } from '@/lib/auth/role-destinations';
 
 // Must stay in sync with UserRole in lib/auth/role-destinations.ts
@@ -86,16 +87,23 @@ export async function requireUser(options?: {
   redirectTo?: string;
 }): Promise<AuthUser> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of bouncing to /login, and a
+  // temporary verification failure keeps the current URL (the page's
+  // retry boundary renders the unavailable state) instead of logging
+  // the user out.
+  const session = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     const path =
       options?.redirectTo ?? `/login?redirect=${encodeURIComponent(await currentPath())}`;
     redirect(path);
   }
+  const user = session.user;
 
   const db = await requireAdminClient();
   const { data: profile, error: profileError } = await db

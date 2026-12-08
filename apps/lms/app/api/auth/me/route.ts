@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withErrorHandling } from '@/lib/api';
 import { createClient } from '@/lib/supabase/server';
-import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { COURSE_PREVIEW_COOKIE, isCoursePreviewStaff } from '@/lib/admin/course-preview-cookie';
 import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
@@ -18,22 +18,27 @@ const _GET = withErrorHandling(async (request: NextRequest) => {
 
   const supabase = await createClient();
 
-  // Get current user
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Get current user through the shared session resolver: an expired
+  // access token with a valid refresh token authenticates instead of
+  // answering 401 immediately after sign-in.
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
 
   const headers = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
-  if (isTemporaryAuthVerificationError(error)) {
+  if (session.status === 'verification_unavailable') {
     return NextResponse.json({ error: 'Sign-in verification is temporarily unavailable.' }, {
       status: 503, headers: { ...headers, 'Retry-After': '5' },
     });
   }
-  if (error || !user) {
-    // Return 401 for unauthenticated requests (not 500)
+  if (session.status !== 'authenticated' || !user) {
+    // Return 401 for unauthenticated requests (not 500). A session that
+    // existed but could not be recovered carries its own code so the
+    // client can say "sign in again" instead of looping.
     return NextResponse.json(
-      { error: 'Not authenticated', code: 'UNAUTHORIZED' },
+      {
+        error: 'Not authenticated',
+        code: session.status === 'session_expired' ? 'SESSION_EXPIRED' : 'UNAUTHORIZED',
+      },
       { status: 401, headers }
     );
   }

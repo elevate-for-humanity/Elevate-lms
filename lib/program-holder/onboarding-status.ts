@@ -1,3 +1,4 @@
+import { holderHasSignedMou } from './mou-signatures';
 import { isApprovedDocument } from './document-review';
 /**
  * PROGRAM HOLDER ONBOARDING STATUS
@@ -137,7 +138,7 @@ export async function getProgramHolderOnboardingStatus(
   // Check approval status and program type
   const { data: programHolder } = await supabase
     .from('program_holders')
-    .select('status, approved_at, mou_type, mou_signed, mou_status, mou_signed_at')
+    .select('id, status, approved_at, mou_type, mou_status, mou_holder_signed_at, features')
     .eq(profile?.program_holder_id ? 'id' : 'user_id', profile?.program_holder_id || currentUserId)
     .maybeSingle();
 
@@ -167,9 +168,11 @@ export async function getProgramHolderOnboardingStatus(
     };
   }
 
-  // Check MOU signed
-  const mouSigned = programHolder?.mou_signed === true && ['signed','fully_executed'].includes(String(programHolder.mou_status || 'signed'));
-  const mouSignedAt = programHolder?.mou_signed_at || null;
+  // Check MOU signed. 'countersigned' is the legacy value the admin
+  // countersign page wrote before it was aligned to 'fully_executed';
+  // records already stamped with it are signed and must read as signed.
+  const mouSigned = Boolean(programHolder && holderHasSignedMou(programHolder)) && ['signed','fully_executed','countersigned'].includes(String(programHolder.mou_status || 'signed'));
+  const mouSignedAt = programHolder?.mou_holder_signed_at || null;
 
   if (!mouSigned) {
     return {

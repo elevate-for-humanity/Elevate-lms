@@ -1,13 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ProgramHolderDocumentUpload } from '@/components/program-holder/ProgramHolderDocumentUpload';
 
 const workspace = fs.readFileSync(
   path.resolve('components/program-holder/ProgramHolderWorkspaceView.tsx'),
-  'utf8',
-);
-const upload = fs.readFileSync(
-  path.resolve('components/program-holder/ProgramHolderDocumentUpload.tsx'),
   'utf8',
 );
 const inbound = fs.readFileSync(
@@ -47,8 +46,20 @@ describe('portal routing and PARIS inbound email', () => {
   });
 
   it('shows HVAC uploads only when HVAC is assigned', () => {
-    expect(upload).toMatch(/isHvac\s*\?/);
-    expect(upload).toContain("['epa_608', 'EPA Section 608 certification']");
+    const hvac = renderToStaticMarkup(createElement(ProgramHolderDocumentUpload, { isHvac: true }));
+    const other = renderToStaticMarkup(createElement(ProgramHolderDocumentUpload, { isHvac: false }));
+    expect(hvac).toContain('value="epa_608"');
+    expect(hvac).toContain('value="hvac_training_plan"');
+    expect(other).not.toContain('value="epa_608"');
+    expect(other).not.toContain('value="hvac_training_plan"');
+    expect(other).toContain('value="training_plan"');
+  });
+
+  it('preserves the account-specific insurance exemption in actual upload choices', () => {
+    const required = renderToStaticMarkup(createElement(ProgramHolderDocumentUpload, { insuranceRequired: true }));
+    const exempt = renderToStaticMarkup(createElement(ProgramHolderDocumentUpload, { insuranceRequired: false }));
+    expect(required).toContain('value="insurance"');
+    expect(exempt).not.toContain('value="insurance"');
   });
 
   it('connects inbound applicant replies to PARIS without self-reply loops', () => {

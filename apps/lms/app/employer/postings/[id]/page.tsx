@@ -1,4 +1,5 @@
-import { getEmployerRecord } from '@/lib/employer/employer-context';
+import { resolveEmployerPortalReader } from '@/lib/employer/portal-reader';
+import { requireRole } from '@/lib/auth/require-role';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
@@ -13,14 +14,12 @@ export default async function EmployerPostingDetailPage({ params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
-  const employer = await getEmployerRecord(supabase, user.id);
+  const { user, effectiveRoles } = await requireRole(['employer', 'sponsor', 'admin']);
+  const { employer, reader, previewing } = await resolveEmployerPortalReader(supabase, user.id,
+    effectiveRoles.some((role) => role === 'admin' || role === 'super_admin'));
   if (!employer) redirect('/employer/register');
 
-  const { data: posting } = await supabase
+  const { data: posting } = await reader
     .from('job_postings')
     .select('*')
     .eq('id', id)
@@ -29,7 +28,7 @@ export default async function EmployerPostingDetailPage({ params }: Props) {
 
   if (!posting) notFound();
 
-  const { data: applications } = await supabase
+  const { data: applications } = await reader
     .from('job_applications')
     .select('id, status, created_at:applied_at, applicant:profiles!job_applications_user_id_fkey(full_name, email)')
     .eq('job_posting_id', id)
@@ -68,12 +67,12 @@ export default async function EmployerPostingDetailPage({ params }: Props) {
             <h1 className="text-3xl font-bold text-slate-900">{(posting.title || posting.job_title)}</h1>
             <p className="text-slate-700 mt-1">{posting.location ?? 'Location not specified'}</p>
           </div>
-          <Link
+          {!previewing && <Link
             href={`/employer/postings/${id}/edit`}
             className="px-4 py-2 rounded-lg border text-sm font-semibold text-slate-900 hover:bg-slate-50 whitespace-nowrap"
           >
             Edit Job
-          </Link>
+          </Link>}
         </div>
 
         <div className="rounded-xl border p-6">

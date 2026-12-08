@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, PlayCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, PlayCircle, Sparkles } from 'lucide-react';
 import StoreFAQ from './StoreFAQ';
 import { ROICalculator } from '@/components/store/ROICalculator';
 import { UnifiedSalesMarketplace } from '@/components/store/UnifiedSalesMarketplace';
@@ -76,15 +76,9 @@ export default function StorePage() {
               >
                 Watch Product Demos
               </Link>
-              <Link
-                href="/store/proof"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-6 py-3 text-center font-black text-emerald-950 hover:border-emerald-600 sm:w-auto"
-              >
-                <ShieldCheck className="h-5 w-5" /> Verify Every Offer
-              </Link>
             </div>
             <p className="mt-4 text-sm font-semibold text-slate-600">
-              14 days · no card required · source-backed proof and limits available before checkout
+              14 days · no card required · every offer lists its scope and limits before checkout
             </p>
           </div>
           <div className="relative aspect-[16/10] min-w-0 overflow-hidden rounded-2xl bg-slate-950 shadow-xl ring-1 ring-slate-200 sm:rounded-3xl sm:shadow-2xl">

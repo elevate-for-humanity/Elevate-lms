@@ -60,3 +60,25 @@ export async function getEmployerRecord(
 
   return (data as unknown as EmployerRecord | null) ?? null;
 }
+
+/**
+ * Load an employer record by its own id — the admin-preview path, where
+ * the signed-in admin does not own the record. Callers must establish
+ * the preview authorization first (resolveEmployerAdminPreview).
+ */
+export async function getEmployerRecordById(
+  supabase: SupabaseClient,
+  employerId: string,
+): Promise<EmployerRecord | null> {
+  const { data, error } = await supabase
+    .from('employers')
+    .select(EMPLOYER_SELECT)
+    .eq('id', employerId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Unable to resolve employer account: ${error.message}`);
+  }
+
+  return (data as unknown as EmployerRecord | null) ?? null;
+}

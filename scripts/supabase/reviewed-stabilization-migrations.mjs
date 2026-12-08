@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
+import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -19,6 +20,7 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206054805', name: 'complete_paid_store_order', sha256: 'de82bc51ca7d9f7542f6a9e9575a467c4ad2885ddc0784a10ba692a8d0c451d5' },
   { version: '20261206054849', name: 'save_admin_store_product_tiers', sha256: 'db10d45035c5e1143027167336614f8a2b184e996eb218b796507fd4793b5c05' },
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
+  { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
 ]);
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -31,6 +33,8 @@ export const reviewedMigrations = Object.freeze([
   ...parisReviewedMigrations,
   { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'd4230f5684bd931954e1cfc5bda2e894c22232bda8a7023de3180381e4563f55' },
   ...storeReviewedMigrations,
+  holderMouProjectionMigration,
+  holderMouReceiptMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -142,7 +146,7 @@ where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type 
   and not has_function_privilege('authenticated',p.oid,'execute')
   and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
 export const storeSchemaQuery = `select jsonb_build_object(
-  'rpc_contracts', (select count(*)=4 and bool_and(
+  'rpc_contracts', (select count(*)=5 and bool_and(
       not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
       and not has_function_privilege('anon',p.oid,'execute')
       and not has_function_privilege('authenticated',p.oid,'execute')
@@ -151,7 +155,8 @@ export const storeSchemaQuery = `select jsonb_build_object(
       ('public.settle_paid_implementation_order(uuid)','772a0b3458b720d307f8fb9af8ef24ff6094c09b9be576b7340084e6bf32939e'),
       ('public.complete_paid_store_order(uuid,uuid)','c978c14c92e657e126b83658793eefb0f95c7443f4e24a97926895e1dda2625d'),
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
-      ('public.schedule_paid_store_subscription(uuid)','903af4dba74c8007f79cd21c49e3e33c0d2c122cdba8e2a52db6d9d050e0e6c1')
+      ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac'),
+      ('public.apply_platform_subscription(uuid,uuid,text,text,text,text,text,timestamptz,timestamptz,text[],text,text,text,boolean,text)','477a020d06eac0b3abc9176dbb154f2bf5d4da1b122d964612a4bc7abd5a4c14')
     ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature)),
   'receipt_access', exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
     and c.relkind='r' and c.relrowsecurity
@@ -323,7 +328,16 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     return rows;
   }
   let history = await query(historyQuery);
-  const pending = reviewedPending(history);
+  const lateVersion = holderMouReceiptMigration.version;
+  const phase = env.HOLDER_MOU_PHASE || 'before-web';
+  if (!['before-web','after-web'].includes(phase)) throw Error('REVIEWED_MIGRATION_HOLDER_PHASE_INVALID');
+  const allPending = reviewedPending(history);
+  const deferred = phase === 'before-web' && allPending.some(item => item.version === lateVersion);
+  const requiredPending = rows => reviewedPending(rows).filter(item => !(deferred && item.version === lateVersion));
+  const pending = requiredPending(history);
+  if (phase === 'after-web' && pending.some(item => item.version !== lateVersion)) {
+    throw Error('REVIEWED_MIGRATION_HOLDER_BASELINE_REQUIRED');
+  }
   const originals = new Set(parisMigrations.map(item=>item.version));
   const checkpointVersion = parisCheckpointMigration.version;
   const mergeFenceVersion = parisMergeFenceMigration.version;
@@ -333,7 +347,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
-  const afterMergeFence = pending.filter(item=>!storeVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
+  const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -454,6 +470,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
       [afterMergeFence,{before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
+      [projectionPending,{before:parisMergeFenceSchemaQuery}],
+      [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -461,7 +479,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (!apply) break;
     }
     if (apply || !pending.length) {
-      if (reviewedPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
+      if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
@@ -478,6 +496,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (crm?.enrollment_crm_projection_ready !== true) {
         throw Error('REVIEWED_MIGRATION_ENROLLMENT_CRM_READBACK_FAILED');
       }
+      const [projection] = await query(holderMouProjectionQuery);
+      if (projection?.holder_mou_projection_retired !== true) throw Error('REVIEWED_MIGRATION_HOLDER_PROJECTION_READBACK_FAILED');
+      if (!deferred) {
+        const [holderMou] = await query(holderMouReceiptSchemaQuery);
+        if (holderMou?.holder_mou_receipts_protected !== true) throw Error('REVIEWED_MIGRATION_HOLDER_MOU_READBACK_FAILED');
+      }
       const [store] = await query(storeSchemaQuery);
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
@@ -487,7 +511,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyCI();
     }
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',
-      migrations:pending.map(item=>item.version),dryRunMigrations,schemaVerified:apply || !pending.length};
+      migrations:pending.map(item=>item.version),dryRunMigrations,receiptPhase:phase,
+      deferredMigrations:deferred?[lateVersion]:[],baselineVerified:apply || !pending.length,schemaVerified:!deferred && (apply || !pending.length)};
   } finally {
     // Fetched historical SQL can include sensitive literals. Never upload it.
     await rm(temporary,{recursive:true,force:true});

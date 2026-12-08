@@ -45,6 +45,16 @@ export default async function ProgramsPage() {
         <HomeProgramShowcase asHero />
       </div>
 
+      <section className="border-b border-slate-200 py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-3xl">
+            <p className="text-sm font-extrabold uppercase tracking-widest text-slate-600">Search</p>
+            <h2 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Search every program</h2>
+          </div>
+          <ProgramsExplorer programs={enrollmentPrograms} resultsOnly />
+        </div>
+      </section>
+
       <section id="program-catalog" className="scroll-mt-24 border-b border-emerald-200 bg-emerald-50 py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -55,7 +65,7 @@ export default async function ProgramsPage() {
             </div>
             <a href={WORKONE_INDY_INTAKE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3.5 text-base font-extrabold text-white hover:bg-emerald-800">Schedule WorkOne Intake <ArrowRight className="h-4 w-4" /></a>
           </div>
-          {funded.length > 0 ? <ProgramsExplorer programs={funded} /> : <p className="mt-8 rounded-xl bg-white p-6 text-slate-700">No programs are currently published in the verified funded registry.</p>}
+          {funded.length > 0 ? <ProgramsExplorer programs={funded} hideSearch /> : <p className="mt-8 rounded-xl bg-white p-6 text-slate-700">No programs are currently published in the verified funded registry.</p>}
         </div>
       </section>
 
@@ -69,7 +79,7 @@ export default async function ProgramsPage() {
             </div>
             <Link href="/apprenticeships" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-blue-800 px-6 py-3.5 text-base font-extrabold text-white hover:bg-brand-blue-900">How Apprenticeships Work <ArrowRight className="h-4 w-4" /></Link>
           </div>
-          {apprenticeships.length > 0 ? <ProgramsExplorer programs={apprenticeships} variant="apprenticeship" /> : <p className="mt-8 rounded-xl bg-white p-6 text-slate-700">View the apprenticeship directory for current occupations and application steps.</p>}
+          {apprenticeships.length > 0 ? <ProgramsExplorer programs={apprenticeships} variant="apprenticeship" hideSearch /> : <p className="mt-8 rounded-xl bg-white p-6 text-slate-700">View the apprenticeship directory for current occupations and application steps.</p>}
         </div>
       </section>
 
@@ -80,7 +90,7 @@ export default async function ProgramsPage() {
             <h2 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Self-pay and payment-plan programs</h2>
             <p className="mt-4 text-lg leading-relaxed text-slate-700">These are career-training courses with pay-in-full, installment, employer-sponsored, or Buy Now Pay Later options. BNPL requires separate provider approval and is not the same as free workforce funding.</p>
           </div>
-          <ProgramsExplorer programs={selfPay} />
+          <ProgramsExplorer programs={selfPay} hideSearch />
         </div>
       </section>
 

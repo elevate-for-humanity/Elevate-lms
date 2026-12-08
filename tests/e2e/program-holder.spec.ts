@@ -47,6 +47,47 @@ async function loginAsProgramHolder(page: Page) {
 
 const applicationUrl = `${peerOrigin('marketing')}/apply/program-holder`;
 
+// The Application Flow tests below open on the marketing app, and in the
+// desktop shard they run immediately after the public-site audit — the
+// window in which the marketing dev server's heap-driven restart (Next
+// exits 77 past its dev memory threshold and the CLI relaunches it) lands;
+// see the restart analysis in tests/e2e/public-site.spec.ts and run
+// 47761569933, where that restart killed the audit's own navigations. A
+// restart in this window refuses the opening goto before any assertion
+// can run, and Playwright's retries fail the same way within seconds
+// while the server is still down. Mirror the audit's handling: on a
+// restart-shaped error, poll the marketing origin until it answers again
+// (bounded at 120s), then navigate once more. Any other error, or a
+// server that never answers, fails exactly as before.
+const MARKETING_RESTART_TRANSIENT_MESSAGE =
+  /ERR_CONNECTION_REFUSED|ECONNREFUSED|ECONNRESET|ERR_ABORTED|socket hang up/i;
+
+async function gotoApplicationWithRestartTolerance(page: Page) {
+  try {
+    await page.goto(applicationUrl);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!MARKETING_RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+    const origin = new URL(applicationUrl).origin;
+    const deadline = Date.now() + 120_000;
+    let ready = false;
+    while (Date.now() < deadline && !ready) {
+      try {
+        const response = await page.request.get(`${origin}/`, {
+          maxRedirects: 5,
+          timeout: 5_000,
+        });
+        ready = response.status() < 400;
+      } catch {
+        // Marketing server is down or still restarting; keep polling.
+      }
+      if (!ready) await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
+    if (!ready) throw error;
+    await page.goto(applicationUrl);
+  }
+}
+
 async function submitApplicationAndWaitForConfirmation(page: Page) {
   const receipt = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/program-holder/apply' &&
@@ -131,25 +172,25 @@ test.describe('Program Holder Portal', () => {
 
   test.describe('Application Flow', () => {
     applicationTest('should submit program holder application', async ({ page, applicationEmail }) => {
-      await page.goto(applicationUrl);
+      await gotoApplicationWithRestartTolerance(page);
       await fillApplication(page, applicationEmail);
 
       await submitApplicationAndWaitForConfirmation(page);
     });
 
     test('should validate required fields', async ({ page }) => {
-      await page.goto(applicationUrl);
+      await gotoApplicationWithRestartTolerance(page);
       await page.getByRole('button', { name: 'Submit Program Holder Application' }).click();
       await expect(page.locator('input[name="orgName"]:invalid')).toBeFocused();
     });
 
     applicationTest('should prevent duplicate applications', async ({ page, applicationEmail }) => {
 
-      await page.goto(applicationUrl);
+      await gotoApplicationWithRestartTolerance(page);
       await fillApplication(page, applicationEmail);
       await submitApplicationAndWaitForConfirmation(page);
 
-      await page.goto(applicationUrl);
+      await gotoApplicationWithRestartTolerance(page);
       await fillApplication(page, applicationEmail);
       const duplicate = page.waitForResponse((response) =>
         new URL(response.url()).pathname === '/api/program-holder/apply' &&

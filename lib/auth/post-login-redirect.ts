@@ -1,3 +1,4 @@
+import { enrollmentCheckoutReturn } from '@/lib/enrollment/payment-setup-target';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { absoluteRoleDestination } from '@/lib/auth/absolute-role-destination';
@@ -24,6 +25,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
   try {
     const url = new URL(destination);
     return (
+      enrollmentCheckoutReturn(destination, siteUrls.site) !== null ||
       learnerOnboardingReturn(destination, siteUrls.site, siteUrls.lms) !== null ||
       (url.origin === new URL(siteUrls.lms).origin &&
         url.pathname === '/programs/hvac-technician/course') ||
@@ -60,6 +62,10 @@ export function resolveRoleCompatiblePostLoginUrl(
 ): string {
   const canonicalUrl = getRoleDestinationUrl(role, effectiveRoles);
   if (!requestedPath) return canonicalUrl;
+
+  // A verified account can resume public checkout, not another role's portal.
+  const checkoutReturn = enrollmentCheckoutReturn(requestedPath, siteUrls.site);
+  if (checkoutReturn) return checkoutReturn;
 
   // Legacy field-based learner portals are not active application routes.
   // Never route a successful login into a known dead /portal/* destination.

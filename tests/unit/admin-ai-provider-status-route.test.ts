@@ -29,7 +29,7 @@ it('reads only the displayed families and routing setting, honors aliases, and l
   expect(result.status).toBe(200);
   expect(result.headers.get('Cache-Control')).toContain('no-store');
   const body = await result.json();
-  expect([...read.mock.calls[0][0]].sort()).toEqual(
+  expect(read.mock.calls.flatMap(([keys]) => keys).sort()).toEqual(
     [
       'AI_PROVIDER',
       'XAI_API_KEY',
@@ -86,4 +86,35 @@ it.each([['staff', false], ['admin', true]])('reports activation permission for 
   authorize.mockResolvedValue({ error: null, effectiveRoles: [role] });
   read.mockResolvedValue({});
   expect((await (await GET(request())).json()).canActivate).toBe(allowed);
+});
+
+
+it.each(['xai', 'anthropic'])('keeps the healthy provider available when %s is unreadable', async (failed) => {
+  read.mockImplementation(async (keys: string[]) => {
+    if (keys.includes(failed === 'xai' ? 'XAI_API_KEY' : 'ANTHROPIC_API_KEY')) {
+      throw new Error('unreadable-fixture');
+    }
+    return { XAI_API_KEY: 'xai-fixture', ANTHROPIC_API_KEY: 'anthropic-fixture', AI_PROVIDER: 'elevate' };
+  });
+  const response = await GET(request());
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  const working = failed === 'xai' ? 'ANTHROPIC_API_KEY' : 'XAI_API_KEY';
+  expect(body.keys).toEqual({ [working]: { set: true, masked: '****' } });
+  expect(body.canActivate).toBe(true);
+  expect(body.activeProvider).toBe('elevate');
+  expect(JSON.stringify(body)).not.toContain('fixture');
+});
+
+it('keeps connection tests available when the selection cannot be verified', async () => {
+  read.mockImplementation(async (keys: string[]) => {
+    if (keys.includes('AI_PROVIDER')) throw new Error('routing read failed');
+    return { XAI_API_KEY: 'xai-fixture' };
+  });
+  const response = await GET(request());
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.canActivate).toBe(false);
+  expect(body.activeProvider).toBeNull();
+  expect(body.keys.XAI_API_KEY.set).toBe(true);
 });

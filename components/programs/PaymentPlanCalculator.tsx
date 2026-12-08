@@ -16,6 +16,11 @@ interface ProgramPricing {
 interface Props {
   programSlug: string;
   initialPaymentMode?: 'full' | 'plan' | 'bnpl';
+  /** Server-known pricing from the program record (Dec 7, 2026): when
+   * provided, the options render immediately instead of sitting on
+   * "Loading payment options…" until the client fetch returns; the fetch
+   * still runs and refines the figures. */
+  initialPricing?: { tuitionCents: number; depositCents?: number; programName?: string };
 }
 
 function fmt(cents: number) {
@@ -30,19 +35,38 @@ function fmt(cents: number) {
 export default function PaymentPlanCalculator({
   programSlug,
   initialPaymentMode,
+  initialPricing,
 }: Props) {
-  const [pricing, setPricing] = useState<ProgramPricing | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [pricing, setPricing] = useState<ProgramPricing | null>(
+    initialPricing
+      ? {
+          program_slug: programSlug,
+          program_name: initialPricing.programName ?? '',
+          tuition_cents: initialPricing.tuitionCents,
+          deposit_default_cents: initialPricing.depositCents,
+          source: 'program-record',
+        }
+      : null,
+  );
+  const [loading, setLoading] = useState(!initialPricing);
   const [error, setError] = useState('');
   const [couponCode, setCouponCode] = useState('');
-  const [downPayment, setDownPayment] = useState('600');
+  const [downPayment, setDownPayment] = useState(
+    initialPricing
+      ? String(
+          (initialPricing.depositCents ?? Math.ceil(initialPricing.tuitionCents / 4)) / 100,
+        )
+      : '600',
+  );
   const [checkoutLoading, setCheckoutLoading] = useState<'full' | 'installments' | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 10000);
 
-    setLoading(true);
+    // With server-known initial pricing the options are already on screen;
+    // the fetch refines them in place instead of flashing the spinner.
+    if (!initialPricing) setLoading(true);
     setError('');
     fetch(`/api/programs/pricing?slug=${encodeURIComponent(programSlug)}`, {
       cache: 'no-store',

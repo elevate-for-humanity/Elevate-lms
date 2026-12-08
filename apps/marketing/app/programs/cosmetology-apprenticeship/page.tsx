@@ -86,7 +86,7 @@ export default async function CosmetologyApprenticeshipPage() {
 
 export async function generateMetadata() {
   return {
-    title: 'Cosmetology Apprenticeship Program | Indiana | Elevate for Humanity',
+    title: 'Cosmetology Apprenticeship Program | Elevate for Humanity',
     description:
       'Registered Indiana Hair Stylist/Cosmetologist apprenticeship, RAPIDS 0096HY V1: hybrid 2,000–2,500-hour term, 154 RTI hours, 500-hour probation, supervised Host Salon training, progress tracking, and licensing preparation.',
     keywords: [
@@ -102,7 +102,7 @@ export async function generateMetadata() {
       canonical: 'https://www.elevateforhumanity.org/programs/cosmetology-apprenticeship',
     },
     openGraph: {
-      title: 'Cosmetology Apprenticeship Program | Indiana',
+      title: 'Cosmetology Apprenticeship Program',
       description:
         'Registered Hair Stylist/Cosmetologist apprenticeship (0096HY V1) with a 2,000–2,500-hour hybrid term, 154 RTI hours, supervised Host Salon training, and licensing preparation.',
       url: 'https://www.elevateforhumanity.org/programs/cosmetology-apprenticeship',

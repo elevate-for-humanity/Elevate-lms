@@ -20,9 +20,17 @@ function durationWeeks(value: string | null | undefined): number | null {
 export function ProgramsExplorer({
   programs,
   variant = 'training',
+  hideSearch = false,
+  resultsOnly = false,
 }: {
   programs: ProgramsPageRow[];
   variant?: 'training' | 'apprenticeship';
+  /** Section instances set this: the page has ONE search (over the full
+   * list) so a query can never miss a program listed in another section. */
+  hideSearch?: boolean;
+  /** The unified search instance: renders results only while a query is
+   * active, so the full catalog is not duplicated above the sections. */
+  resultsOnly?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -35,9 +43,14 @@ export function ProgramsExplorer({
   const filtered = useMemo(
     () =>
       programs.filter((program) => {
+        // Dec 7, 2026: tokenized search over title, description, category,
+        // credential AND slug — the old whole-phrase substring over a
+        // truncated description missed listed programs ("IT Support
+        // Specialist", "Cybersecurity Fundamentals" returned 0).
         const haystack =
-          `${program.title} ${program.description || ''} ${program.category} ${program.credential || ''}`.toLowerCase();
-        if (query.trim() && !haystack.includes(query.trim().toLowerCase())) return false;
+          `${program.title} ${program.description || ''} ${program.category} ${program.credential || ''} ${program.slug} ${program.slug.replace(/-/g, ' ')}`.toLowerCase();
+        const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        if (tokens.length && !tokens.every((token) => haystack.includes(token))) return false;
         if (category !== 'all' && program.category !== category) return false;
         const weeks = durationWeeks(program.duration);
         if (duration === 'short' && (weeks == null || weeks > 8)) return false;
@@ -52,10 +65,34 @@ export function ProgramsExplorer({
     setVisibleCount(INITIAL_VISIBLE_PROGRAMS);
   }, [query, category, duration]);
 
+  const searching = query.trim().length > 0;
+  if (resultsOnly && !searching) {
+    return (
+      <div className="mt-8">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <label className="relative block">
+            <span className="sr-only">Search all programs</span>
+            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search all programs — career, credential, or program name"
+              className="w-full rounded-xl border border-slate-300 py-3 pl-10 pr-3 text-sm"
+            />
+          </label>
+          <p className="mt-3 text-sm font-semibold text-slate-600">
+            One search across every published program, or browse the sections below.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-8">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr]">
+          {hideSearch ? null : (
           <label className="relative block">
             <span className="sr-only">Search programs</span>
             <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
@@ -66,6 +103,7 @@ export function ProgramsExplorer({
               className="w-full rounded-xl border border-slate-300 py-3 pl-10 pr-3 text-sm"
             />
           </label>
+          )}
           <label>
             <span className="sr-only">Filter by category</span>
             <select

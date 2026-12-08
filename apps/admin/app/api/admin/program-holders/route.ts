@@ -1,3 +1,4 @@
+import { holderMouReviewIdentity } from '@/lib/program-holder/mou-signatures';
 import { createClient } from '@/lib/supabase/server';
 import { withAuth } from '@/lib/with-auth';
 import { toErrorMessage } from '@/lib/safe';
@@ -28,6 +29,7 @@ const _GET = withAuth(
         mou_signed,
         mou_status,
         mou_holder_signed_at,
+        features,
         mou_final_pdf_url,
         approved_at,
         created_at,
@@ -46,6 +48,7 @@ const _GET = withAuth(
       mou_signed: h.mou_signed,
       mou_status: h.mou_status,
       mou_holder_signed_at: h.mou_holder_signed_at,
+      reviewedAgreement: holderMouReviewIdentity({ id: h.id, features: h.features, mou_holder_signed_at: h.mou_holder_signed_at }),
       mou_final_pdf_url: h.mou_final_pdf_url,
       approved_at: h.approved_at,
       created_at: h.created_at,

@@ -11,6 +11,7 @@ import { createPublicClient } from '@/lib/supabase/public';
 import { buildProgramSchemaFromDb, type DbProgramRow } from '@/lib/programs/build-program-schema';
 import type { ProgramSchema } from '@/lib/programs/program-schema';
 import { getProgramHeroImage, getProgramImageAlt } from '@/lib/images/programImages';
+import { isWithdrawnProgram } from './withdrawn-programs.mjs';
 
 export type LoadedProgramPage = {
   program: ProgramSchema;
@@ -43,11 +44,15 @@ async function fetchPublishedDbProgram(slug: string): Promise<PublishedProgramLo
   try {
     const { data: row, error } = await db
       .from('programs')
-      .select('slug,title,description,short_description,credential,duration_weeks,image_url,category,published,is_active,status')
+      .select('slug,title,description,short_description,credential,duration_weeks,estimated_weeks,tuition,image_url,category,published,is_active,status')
       .eq('slug', slug)
       .eq('published', true)
       .eq('is_active', true)
       .neq('status', 'archived')
+      // Dec 7, 2026: this lookup had NO timeout, so a stalled DB call
+      // blocked notFound() indefinitely and unknown slugs rendered as an
+      // endless spinner instead of the not-found page.
+      .abortSignal(AbortSignal.timeout(8000))
       .maybeSingle();
 
     if (error) return { status: 'unavailable' };
@@ -75,7 +80,9 @@ export async function loadProgramForPage(rawSlug: string): Promise<LoadedProgram
   // fallback record.
   if (lookup.status === 'not_found') return null;
   if (lookup.status === 'unavailable') {
-    if (staticProgram?.slug !== slug) return null;
+    // A static teaching record does not authorize reopening a withdrawn offering.
+    // The separate approved bookkeeping video page does not use this loader.
+    if (isWithdrawnProgram(slug) || staticProgram?.slug !== slug) return null;
     return {
       program: withCanonicalProgramMedia(staticProgram, slug),
       synthesized: false,

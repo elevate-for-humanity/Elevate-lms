@@ -26,6 +26,8 @@ export async function GET() {
     {
       service: 'lms',
       commitSha,
+      revision: val(process.env.K_REVISION),
+      holderMouWriter: 'service-role-mou-receipt-v1',
       buildId,
       builtAt: getBuildTimestamp(),
       nodeEnvironment: val(process.env.NODE_ENV),

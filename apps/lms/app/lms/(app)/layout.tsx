@@ -92,9 +92,26 @@ export default async function LearnerWorkspaceLayout({ children }: { children: R
   return <CanonicalLearnerWorkspaceLayout>{children}</CanonicalLearnerWorkspaceLayout>;
 }
 
+const MODULE_TITLE_OVERRIDES: Record<string, string> = {
+  'student-mou': 'Student Participation MOU',
+  'student-participation-mou': 'Student Participation MOU',
+  mou: 'MOU',
+};
+
+function moduleTitleFromPath(pathname: string): string {
+  const segment = pathname.split('/').filter(Boolean).pop() || 'student module';
+  if (MODULE_TITLE_OVERRIDES[segment]) return MODULE_TITLE_OVERRIDES[segment];
+  // Humanize the slug properly (the CSS `capitalize` class rendered
+  // "student mou" as "Student Mou" — wrong casing for the MOU acronym).
+  return segment
+    .split('-')
+    .filter(Boolean)
+    .map((word) => (word.toLowerCase() === 'mou' ? 'MOU' : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+}
+
 function AdminModulePreview({ pathname, previewing }: { pathname: string; previewing: boolean }) {
-  const moduleName =
-    pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'student module';
+  const moduleName = moduleTitleFromPath(pathname);
   return (
     <main className="mx-auto max-w-5xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700">

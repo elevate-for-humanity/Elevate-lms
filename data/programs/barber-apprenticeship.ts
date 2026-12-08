@@ -316,6 +316,6 @@ export const BARBER_APPRENTICESHIP: ProgramSchema = {
     { label: 'Barber Apprenticeship' },
   ],
 
-  metaTitle: 'Barber Registered Apprenticeship | Indianapolis | Elevate for Humanity',
+  metaTitle: 'Barber Registered Apprenticeship | Elevate for Humanity',
   metaDescription: `DOL Registered Barber Apprenticeship (RAPIDS ${STANDARD.rapidsCode}): ${COMPETENCY_COUNT} verified competencies plus ${RTI_HOURS} verified RTI hours, with approved host-shop placement, supervised-work evidence, wage compliance, LMS instruction, and progress tracking.`,
 };

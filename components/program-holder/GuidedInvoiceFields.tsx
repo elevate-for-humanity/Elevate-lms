@@ -22,6 +22,15 @@ export function GuidedInvoiceFields() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
+    let timedOut = false;
+    // The fetch used to have no timeout at all: a request that never
+    // settled left the dropdown on "Loading your students…" forever,
+    // for every holder (Dec 7, 2026 sweep). Fifteen seconds without a
+    // response now resolves to the error/Retry state instead.
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15000);
     setLoaded(false);
     setError('');
     fetch('/api/program-holder/invoice-options', { cache: 'no-store', signal: controller.signal })
@@ -35,9 +44,17 @@ export function GuidedInvoiceFields() {
         setLoaded(true);
       })
       .catch((cause) => {
-        if (cause.name !== 'AbortError') setError(cause.message);
-      });
-    return () => controller.abort();
+        if (timedOut) {
+          setError('Loading your students took too long. Check your connection and retry.');
+        } else if (cause.name !== 'AbortError') {
+          setError(cause.message);
+        }
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [attempt]);
   const student = students.find((s) => s.id === studentId);
   const terms = student?.[stage];
@@ -82,7 +99,9 @@ export function GuidedInvoiceFields() {
           onChange={(e) => choose(e.target.value, stage)}
           className={input}
         >
-          <option value="">{loaded ? 'Choose your student' : 'Loading your students…'}</option>
+          <option value="">
+            {loaded ? 'Choose your student' : error ? 'Students could not load' : 'Loading your students…'}
+          </option>
           {students.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

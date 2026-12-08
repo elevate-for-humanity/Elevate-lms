@@ -3,9 +3,12 @@ export type LearnerProgramRecord = {
   user_id?: string | null; student_id?: string | null; program_id?: string | null;
   program_holder_id?: string | null; status?: string | null; revoked_at?: string | null;
 };
-export function learnerProgramKey(row: LearnerProgramRecord): string | null {
+export function learnerProfileId(row: LearnerProgramRecord): string | null {
   if (row.user_id && row.student_id && row.user_id !== row.student_id) return null;
-  const learner = row.user_id || row.student_id;
+  return row.user_id || row.student_id || null;
+}
+export function learnerProgramKey(row: LearnerProgramRecord): string | null {
+  const learner = learnerProfileId(row);
   if (!learner || !row.program_id || !row.program_holder_id) return null;
   return JSON.stringify([learner, row.program_id, row.program_holder_id]);
 }

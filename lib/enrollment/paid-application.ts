@@ -8,6 +8,7 @@ import { APPROVED_LEARNER_DASHBOARD_URL } from '@/lib/enrollment/paid-admission-
 import { queuePaidProgramWelcome } from './apprenticeship-welcome';
 import { activateProgramInstallments } from '@/lib/billing/activate-program-installments';
 import { initialTuitionPaymentSummary } from '@/lib/billing/enrollment-payment-summary';
+import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
 
 // A verified, owned payment may release a legacy manual-review enrollment.
 const PAID_APPLICATION_ENROLLMENT_STATUSES = ['checkout_pending', 'pending', 'pending_approval', 'active'];
@@ -76,6 +77,14 @@ export async function activatePaidApplication(evidence: NonNullable<Awaited<Retu
     intake_stage: 'enrollment', updated_at: now,
   }).eq('id', applicationId).select('id').single();
   if (application.error) throw new Error('Full application payment could not be linked.');
+  // Identity assembly (owner rule, Dec 7 2026): a paid self-enrollment
+  // activates with the identity packet the application collected — fill the
+  // profile from the application and auto-approve a complete packet in the
+  // same run. Best-effort; never fails the activation.
+  const { data: applicationRow } = await db.from('applications').select('*').eq('id', applicationId).maybeSingle();
+  if (applicationRow) {
+    await assembleApplicationIdentity(db, { userId: user.id, application: applicationRow });
+  }
   await activateProgramInstallments(db, {
     userId: user.id, programId: program.id, invoiceId: invoice.id,
     paidCents: Number(invoice.total_cents),

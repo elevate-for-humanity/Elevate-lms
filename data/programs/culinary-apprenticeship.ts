@@ -1,6 +1,6 @@
 import type { ProgramSchema } from '@/lib/programs/program-schema';
 export const CULINARY: ProgramSchema = {
-  slug: 'culinary-apprenticeship',
+  slug: 'youth-culinary-apprenticeship',
   title: 'Youth Culinary / Production Cook Apprenticeship',
   subtitle:
     'Earn ServSafe certification and culinary skills through a registered apprenticeship. Hands-on training in a professional kitchen.',

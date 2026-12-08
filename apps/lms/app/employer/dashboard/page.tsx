@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { Briefcase, Users, FileText, Shield, Building2, TrendingUp } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/require-role';
-import { getEmployerRecord } from '@/lib/employer/employer-context';
+import { canPreviewEmployer } from '@/lib/admin/employer-preview-authority';
+import { resolveEmployerPortalReader } from '@/lib/employer/portal-reader';
 import { loadEmployerApprenticeshipData } from '@/lib/employer/apprenticeship-dashboard-data';
-import { MARKETING_HOST } from '@/lib/routing/portal-map';
+import { ADMIN_HOST, MARKETING_HOST } from '@/lib/routing/portal-map';
 import { safeFormatDate } from '@/lib/format-utils';
 import { getEmployerState } from '@/lib/orchestration/state-machine';
 import { StateAwareDashboard, SectionCard } from '@/components/dashboards/StateAwareDashboard';
@@ -34,9 +35,8 @@ export default async function EmployerDashboardOrchestrated() {
   if (!profile) redirect('/unauthorized');
 
   const isEmployer = effectiveRoles.includes('employer') || effectiveRoles.includes('sponsor');
-  const isAdmin = effectiveRoles.includes('admin') || effectiveRoles.includes('super_admin');
-  if (isAdmin) redirect('https://admin.elevateforhumanity.org/employers');
-  const employer = await getEmployerRecord(supabase, user.id);
+  const isAdmin = canPreviewEmployer(effectiveRoles);
+  const { reader: queryClient, employer, previewing } = await resolveEmployerPortalReader(supabase, user.id, isAdmin);
 
   if (isEmployer && !isAdmin && !employer) {
     return (
@@ -59,9 +59,19 @@ export default async function EmployerDashboardOrchestrated() {
   }
 
   const employerId = employer?.id ?? null;
-  const isVerified = Boolean(employer?.approved || profile.verified || isAdmin);
+  let verifiedProfile = profile.verified;
+  if (previewing) {
+    verifiedProfile = false;
+    if (!employer?.approved && employer?.owner_user_id) {
+      const owner = await queryClient.from('profiles').select('verified').eq('id', employer.owner_user_id).maybeSingle();
+      if (owner.error) throw new Error('EMPLOYER_VERIFICATION_UNAVAILABLE');
+      verifiedProfile = owner.data?.verified === true;
+    }
+  }
+  const isVerified = Boolean(employer?.approved || verifiedProfile);
 
-  if (isEmployer && !isAdmin && !isVerified) {
+
+  if ((previewing || (isEmployer && !isAdmin)) && !isVerified) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
@@ -77,14 +87,19 @@ export default async function EmployerDashboardOrchestrated() {
           >
             Call {PLATFORM_DEFAULTS.supportPhone}
           </a>
-          <Link href="/employer/setup" className="mt-4 block rounded-lg bg-blue-700 px-6 py-3 font-semibold text-white">Continue employer setup</Link>
+          <Link
+            href={previewing ? `${ADMIN_HOST}/employers/${encodeURIComponent(employer.id)}/setup` : '/employer/setup'}
+            className="mt-4 block rounded-lg bg-blue-700 px-6 py-3 font-semibold text-white"
+          >
+            {previewing ? 'Review this employer’s setup in Admin' : 'Continue employer setup'}
+          </Link>
         </div>
       </div>
     );
   }
 
   const { data: postings } = employerId
-    ? await supabase
+    ? await queryClient
         .from('job_postings')
         .select('id, title, status, created_at')
         .eq('employer_id', employerId)
@@ -94,7 +109,7 @@ export default async function EmployerDashboardOrchestrated() {
 
   const jobIds = (postings ?? []).map((posting: any) => posting.id);
   const { data: applications } = jobIds.length
-    ? await supabase
+    ? await queryClient
         .from('job_applications')
         .select('id, job_posting_id, status, applied_at')
         .in('job_posting_id', jobIds)
@@ -102,7 +117,7 @@ export default async function EmployerDashboardOrchestrated() {
     : { data: [] };
 
   const { count: routedGraduateCount } = employerId
-    ? await supabase
+    ? await queryClient
         .from('candidate_employer_referrals')
         .select('id', { count: 'exact', head: true })
         .eq('employer_id', employerId)
@@ -110,7 +125,7 @@ export default async function EmployerDashboardOrchestrated() {
     : { count: 0 };
 
   const apprenticeshipData = employerId
-    ? await loadEmployerApprenticeshipData(supabase, employerId)
+    ? await loadEmployerApprenticeshipData(queryClient, employerId)
     : { partnerships: [], mappedPrograms: [], availablePrograms: [], draftProposals: [] };
 
   const mappedProgramCount = apprenticeshipData.mappedPrograms.length;
@@ -123,7 +138,7 @@ export default async function EmployerDashboardOrchestrated() {
   });
 
   const companyName =
-    employer?.company_name || employer?.business_name || profile.company_name || 'Your Company';
+    employer?.company_name || employer?.business_name || (!previewing && profile.company_name) || 'Your Company';
 
   return (
     <StateAwareDashboard

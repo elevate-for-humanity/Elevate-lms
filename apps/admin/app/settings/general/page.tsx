@@ -17,6 +17,21 @@ export default async function GeneralSettingsPage() {
     .select('key, value')
     .in('key', ['site_name', 'support_email', 'contact_phone', 'timezone']);
 
+  // Dec 7, 2026: General Settings had NO street-address field at all. The
+  // address already lives in sos_organizations (edited under Organization
+  // Profile) — surface it read-only here instead of creating a third store.
+  const { data: org } = await db
+    .from('sos_organizations')
+    .select('address_line_1, city, state, zip')
+    .limit(1)
+    .maybeSingle();
+  const headquartersAddress = org
+    ? [org.address_line_1, org.city, org.state, org.zip]
+        .filter(Boolean)
+        .join(', ')
+        .replace(', IN,', ', IN ')
+    : '';
+
   const settings: Record<string, string> = Object.fromEntries(
     (rows ?? []).map((r: any) => [r.key, r.value ?? '']),
   );
@@ -40,6 +55,20 @@ export default async function GeneralSettingsPage() {
       </div>
       <div className="max-w-xl">
         <GeneralSettingsClient initialSettings={settings} />
+      </div>
+      <div className="max-w-xl rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 className="text-sm font-bold text-slate-900">Headquarters Address</h2>
+        <p className="mt-1 text-sm text-slate-700">
+          {headquartersAddress || '120 East Market Street, Suite 930, Indianapolis, IN 46204'}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Maintained in the Organization Profile (the source of truth for grant and contract
+          prefill).{' '}
+          <Link href="/settings/organization-profile" className="font-bold text-brand-blue-700 underline">
+            Edit it there
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { BriefcaseBusiness, ClipboardCheck, GraduationCap } from 'lucide-react';
 import JobCard from '@/components/jobs/JobCard';
 import { getActiveJobs } from '@/lib/data/jobs';
+import { loadHolderCareerFeed } from '@/lib/program-holder/career-feed';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -12,8 +13,16 @@ export const metadata = {
 };
 
 export default async function ProgramHolderCareerPage() {
-  await requireProgramHolder();
-  const jobs = await getActiveJobs({ limit: 12, throwOnError: true });
+  const ctx = await requireProgramHolder();
+  const { data: holderPrograms, error: programsError } = ctx.programIds.length
+    ? await ctx.db
+        .from('programs')
+        .select('title,name,credential_name,slug')
+        .in('id', ctx.programIds)
+    : { data: [], error: null };
+  if (programsError) throw new Error('Assigned programs are temporarily unavailable.');
+  const { matching, other } = await loadHolderCareerFeed(holderPrograms || [], (offset, limit) =>
+    getActiveJobs({ offset, limit, throwOnError: true }));
   return (
     <main className="space-y-6 px-4 py-6 sm:px-6">
       <section className="relative overflow-hidden rounded-3xl bg-slate-950 text-white shadow-xl">
@@ -56,13 +65,34 @@ export default async function ProgramHolderCareerPage() {
           </div>
         </div>
       </section>
-      {jobs.length ? (
-        <section className="grid gap-4 lg:grid-cols-2">
-          {jobs.map((job) => (
-            <JobCard key={job.id} job={job} href={`/program-holder/career/${job.id}`} />
-          ))}
+      {matching.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-black text-slate-900">Related to your programs</h2>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {matching.map((job) => (
+              <JobCard key={job.id} job={job} href={`/program-holder/career/${job.id}`} />
+            ))}
+          </div>
         </section>
-      ) : (
+      )}
+      {other.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-black text-slate-900">
+            {matching.length > 0 ? 'Other current opportunities' : 'Current opportunities'}
+          </h2>
+          {matching.length === 0 && (
+            <p className="text-sm text-slate-600">
+              Recent opportunities are shown below.
+            </p>
+          )}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {other.map((job) => (
+              <JobCard key={job.id} job={job} href={`/program-holder/career/${job.id}`} />
+            ))}
+          </div>
+        </section>
+      )}
+      {matching.length === 0 && other.length === 0 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-sm">
           No active opportunities are published right now. Continue career-readiness coaching and
           check this feed again.

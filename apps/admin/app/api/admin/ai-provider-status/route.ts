@@ -45,29 +45,44 @@ export async function GET(request: NextRequest) {
   // The setup page needs only the two credential families it displays.
   // Other consumers of the original endpoint retain its complete key inventory.
   const settingsOnly = request.nextUrl.searchParams.get('view') === 'settings';
-  const keys = settingsOnly
-    ? [...settingsKeys, 'AI_PROVIDER']
-    : [...settingsKeys, ...legacyKeys, 'AI_PROVIDER'];
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
+  const options = { signal, fresh: true, allowInjected: true };
   try {
-    const values = await getSelectedRuntimeSecrets(keys, {
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
-      fresh: true, allowInjected: true,
-      aliasGroups: settingsOnly ? [XAI_SECRET_KEYS, ANTHROPIC_KEY_ALIASES] : [],
-    });
-    const reports = {
-      XAI_API_KEY: presence(resolveXAIAPIKey(values)),
-      ANTHROPIC_API_KEY: presence(getAnthropicAPIKey(values)),
-      ...(!settingsOnly && {
+    let reports: Record<string, ReturnType<typeof presence>>;
+    let selected: string | undefined;
+    let selectionReadable = true;
+    if (settingsOnly) {
+      // A failed Vault read makes its credential family unknown. Other families
+      // can still be tested with their own fresh authoritative read.
+      const [xai, anthropic, selection] = await Promise.allSettled([
+        getSelectedRuntimeSecrets([...XAI_SECRET_KEYS], { ...options, aliasGroups: [XAI_SECRET_KEYS] }),
+        getSelectedRuntimeSecrets([...ANTHROPIC_KEY_ALIASES], { ...options, aliasGroups: [ANTHROPIC_KEY_ALIASES] }),
+        getSelectedRuntimeSecrets(['AI_PROVIDER'], options),
+      ]);
+      if (xai.status === 'rejected' && anthropic.status === 'rejected') {
+        return NextResponse.json({ error: 'Provider credential status is temporarily unavailable.' }, { status: 503, headers: cacheHeaders });
+      }
+      reports = {};
+      if (xai.status === 'fulfilled') reports.XAI_API_KEY = presence(resolveXAIAPIKey(xai.value));
+      if (anthropic.status === 'fulfilled') reports.ANTHROPIC_API_KEY = presence(getAnthropicAPIKey(anthropic.value));
+      selectionReadable = selection.status === 'fulfilled';
+      selected = selection.status === 'fulfilled' ? selection.value.AI_PROVIDER : undefined;
+    } else {
+      const values = await getSelectedRuntimeSecrets([...settingsKeys, ...legacyKeys, 'AI_PROVIDER'], options);
+      reports = {
+        XAI_API_KEY: presence(resolveXAIAPIKey(values)),
+        ANTHROPIC_API_KEY: presence(getAnthropicAPIKey(values)),
         GROK_API_KEY: presence(values.GROK_API_KEY),
         CLAUDE_API_KEY: presence(values.CLAUDE_API_KEY),
         ...Object.fromEntries(legacyKeys.map((key) => [key, presence(values[key])])),
-      }),
-    };
-    const selected = values.AI_PROVIDER?.trim().toLowerCase();
+      };
+      selected = values.AI_PROVIDER;
+    }
+    selected = selected?.trim().toLowerCase();
     return NextResponse.json(
       {
         scope: 'admin-runtime',
-        canActivate: hasAnyRole(auth.effectiveRoles, PERMISSIONS.manage_platform_settings, { adminOverride: false }),
+        canActivate: selectionReadable && hasAnyRole(auth.effectiveRoles, PERMISSIONS.manage_platform_settings, { adminOverride: false }),
         activeProvider: selected && providerNames.has(selected) ? selected : null,
         keys: reports,
         checkedAt: new Date().toISOString(),

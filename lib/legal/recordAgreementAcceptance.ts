@@ -1,6 +1,12 @@
 import { logger } from '@/lib/logger';
 import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import { canSignInstructorCurriculumLicense } from '@/lib/legal/instructorCurriculumLicense';
+import {
+  agreementTypeToOnboardingStep,
+  isLearnerOnboardingRole,
+  stampOnboardingProgressMirror,
+  type ProgressDb,
+} from '@/lib/onboarding/progress-mirror';
 /**
  * Canonical Agreement Acceptance Recording
  *
@@ -109,6 +115,23 @@ export async function recordAgreementAcceptance(
     };
   }
 
+  // Mirror the legal record onto the learner's onboarding_progress row.
+  // The acceptance is the authoritative store for the agreements and
+  // handbook steps, but compliance and rollup readers read the progress
+  // flags — a signing that never stamps them leaves the learner shown as
+  // unsigned forever (the LMS flow never calls the step-complete handler
+  // after recording). The stamp never throws, so it can never fail the
+  // legal record it mirrors.
+  const stampMirror = async () => {
+    const step = agreementTypeToOnboardingStep(agreementType);
+    if (!step || !isLearnerOnboardingRole(userRole)) return;
+    await stampOnboardingProgressMirror(supabase as ProgressDb, {
+      userId,
+      role: userRole,
+      step,
+    });
+  };
+
   // Check if already exists (idempotency)
   const { data: existing } = await supabase
     .from('license_agreement_acceptances')
@@ -119,6 +142,9 @@ export async function recordAgreementAcceptance(
     .maybeSingle();
 
   if (existing) {
+    // A re-sign (or a signing recorded before the mirror existed) still
+    // heals the progress flags — the evidence was always there.
+    await stampMirror();
     return {
       success: true,
       id: existing.id,
@@ -165,6 +191,7 @@ export async function recordAgreementAcceptance(
         .maybeSingle();
 
       if (raceExisting) {
+        await stampMirror();
         return {
           success: true,
           id: raceExisting.id,
@@ -179,6 +206,8 @@ export async function recordAgreementAcceptance(
       error: error.message,
     };
   }
+
+  await stampMirror();
 
   return {
     success: true,

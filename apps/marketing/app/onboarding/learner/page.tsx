@@ -24,6 +24,7 @@ import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getRoleDestination } from '@/lib/auth/role-destinations';
 import { hasAuthorizedLearnerOnboarding } from '@/lib/enrollment/onboarding-access';
+import { resolveFundingStep } from '@/lib/onboarding/step-state';
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -192,7 +193,7 @@ export default async function LearnerOnboardingPage({
       .maybeSingle(),
     supabase
       .from('program_enrollments')
-      .select('id, program_id, program_slug, status, enrollment_state, payment_status, revoked_at, cancelled_at, suspended_at, refunded_at')
+      .select('id, program_id, program_slug, status, enrollment_state, payment_status, funding_source, funding_verified, revoked_at, cancelled_at, suspended_at, refunded_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -219,7 +220,10 @@ export default async function LearnerOnboardingPage({
       .eq('document_type', 'photo_id')
       .limit(1)
       .maybeSingle(),
-    supabase.from('orientation_completions').select('id').eq('user_id', user.id).limit(1),
+    // A row alone is not completion: the cosmetology program page records
+    // visit-only rows (visited_at set, completed_at NULL). Only a row with
+    // a completion timestamp counts.
+    supabase.from('orientation_completions').select('completed_at').eq('user_id', user.id).limit(1),
   ]);
 
   const profile = profileResult.data;
@@ -281,7 +285,8 @@ export default async function LearnerOnboardingPage({
   // Identity verified if user has uploaded a photo_id document
   const identityVerified = !!idDocResult.data;
   const orientationDone =
-    !!profile?.orientation_completed || (orientationResult.data?.length || 0) > 0;
+    !!profile?.orientation_completed ||
+    (orientationResult.data ?? []).some((row) => Boolean(row.completed_at));
 
   // Resolve program display name — try programs table first (canonical), then
   // apprenticeship_programs (FK target for older enrollments), then fall back to slug.
@@ -346,7 +351,17 @@ export default async function LearnerOnboardingPage({
     completedSteps.push('agreements');
   }
 
-  if (profile?.funding_confirmed) {
+  // Funding is satisfied by the learner's own confirmation OR by staff-
+  // verified state funding on the enrollment (WIOA/WRG/WorkOne/JRI with
+  // funding_verified=true). A verified state-funded learner has nothing
+  // to confirm and must never see this step as outstanding (owner
+  // directive, Dec 8, 2026). Staff-side verification is untouched.
+  const fundingState = resolveFundingStep({
+    profileFundingConfirmed: profile?.funding_confirmed,
+    enrollmentFundingSource: enrollment?.funding_source,
+    enrollmentFundingVerified: enrollment?.funding_verified,
+  });
+  if (fundingState.complete) {
     completedSteps.push('funding');
   }
 
@@ -691,7 +706,9 @@ export default async function LearnerOnboardingPage({
                                 )}
                               </div>
                               <p className="text-slate-500 text-sm leading-relaxed mb-3">
-                                {step.description}
+                                {step.id === 'funding' && fundingState.satisfiedByVerifiedFunding && !profile?.funding_confirmed
+                                  ? 'Your training funding has been verified — no confirmation is needed from you.'
+                                  : step.description}
                               </p>
 
                               <Link

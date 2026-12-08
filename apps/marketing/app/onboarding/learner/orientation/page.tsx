@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
-import { computeProgressRollup } from '@/lib/onboarding/step-state';
+import { completeLearnerOrientation } from '@/lib/onboarding/complete-orientation';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,53 +53,16 @@ async function completeOrientation() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/onboarding/learner/orientation');
 
-  const now = new Date().toISOString();
-  const { data: previousProgress } = await supabase
-    .from('onboarding_progress')
-    .select('status,profile_completed,agreements_completed,handbook_acknowledged,documents_uploaded,orientation_completed')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  const rollup = computeProgressRollup({
-    profile_completed: previousProgress?.profile_completed,
-    agreements_completed: previousProgress?.agreements_completed,
-    handbook_acknowledged: previousProgress?.handbook_acknowledged,
-    documents_uploaded: previousProgress?.documents_uploaded,
-    orientation_completed: true,
-  });
-  // Completion is sticky, matching the other orientation writers.
-  const wasCompleted = previousProgress?.status === 'completed';
-  const isComplete = wasCompleted || rollup.isComplete;
-  const results = await Promise.all([
-    supabase.from('profiles').update({
-      orientation_completed: true,
-      orientation_completed_at: now,
-      onboarding_completed: true,
-    }).eq('id', user.id),
-    supabase.from('orientation_completions').upsert({
-      user_id: user.id,
-      completed_at: now,
-      orientation_type: 'learner',
-    }, { onConflict: 'user_id' }),
-    // One row per learner with the orientation flag — the same shape the
-    // step-complete handler writes. This upsert previously targeted
-    // (user_id, step) with a per-step `completed` boolean, a second row
-    // model the flag-based checklists never read.
-    supabase.from('onboarding_progress').upsert({
-      user_id: user.id,
-      step: 'orientation',
-      orientation_completed: true,
-      orientation_completed_at: now,
-      status: isComplete ? 'completed' : 'in_progress',
-      is_complete: isComplete,
-      current_step: rollup.currentStep,
-      completed: isComplete,
-      ...(rollup.isComplete && !wasCompleted ? { completed_at: now } : {}),
-      updated_at: now,
-    }, { onConflict: 'user_id' }),
-  ]);
-
-  const failed = results.find((result) => result.error)?.error;
-  if (failed) throw new Error(`ORIENTATION_COMPLETE_FAILED:${failed.message}`);
+  // Fail-safe write set (evidence first, mirrors second — see
+  // lib/onboarding/complete-orientation). A failure returns the learner
+  // to this page with a retry message; it never throws, so the learner
+  // never sees a raw Application Error screen for a save problem, and the
+  // mirrors never claim a completion that has no evidence behind it.
+  const result = await completeLearnerOrientation(supabase, user.id);
+  if (!result.ok) {
+    logger.error('[orientation] completion save failed', new Error(`${result.stage}: ${result.error}`));
+    redirect('/onboarding/learner/orientation?error=save');
+  }
 
   try {
     const { data: profile } = await supabase
@@ -124,7 +87,12 @@ async function completeOrientation() {
   redirect('/onboarding/learner/complete');
 }
 
-export default async function OrientationPage() {
+export default async function OrientationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error: saveError } = await searchParams;
   const sessionClient = await createClient();
   const { data: { user } } = await sessionClient.auth.getUser();
   if (!user) redirect('/login?redirect=/onboarding/learner/orientation');
@@ -232,6 +200,16 @@ export default async function OrientationPage() {
             </section>
           ))}
         </div>
+
+        {saveError === 'save' && (
+          <div className="mt-8 rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950" role="alert">
+            <h2 className="font-black">Your orientation could not be saved yet</h2>
+            <p className="mt-1 text-sm">
+              Nothing was marked complete. Please press “Complete orientation” again — if it
+              keeps failing, contact learner support and we will record it with you.
+            </p>
+          </div>
+        )}
 
         <form action={completeOrientation} className="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6 sm:flex sm:items-center sm:justify-between sm:gap-5">
           <div>

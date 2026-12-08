@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, ArrowRight, CheckCircle, CreditCard, DollarSign, Building2, Users } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { hasVerifiedStateFunding } from '@/lib/onboarding/step-state';
 
 type FundingSource = 'wioa' | 'wrg' | 'employer' | 'self_pay';
 
@@ -63,6 +64,7 @@ export default function FundingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [alreadyConfirmed, setAlreadyConfirmed] = useState(false);
+  const [verifiedFundingSource, setVerifiedFundingSource] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -77,6 +79,26 @@ export default function FundingPage() {
           if (data?.funding_confirmed && data?.funding_source) {
             setSelected(data.funding_source as FundingSource);
             setAlreadyConfirmed(true);
+          }
+        });
+      // Staff-verified state funding on the enrollment satisfies this step
+      // outright: the learner is shown the verified state and is never
+      // asked to pick or confirm a funding source.
+      supabase
+        .from('program_enrollments')
+        .select('funding_source, funding_verified')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (
+            hasVerifiedStateFunding({
+              fundingSource: data?.funding_source,
+              fundingVerified: data?.funding_verified,
+            })
+          ) {
+            setVerifiedFundingSource(String(data?.funding_source));
           }
         });
     });
@@ -142,13 +164,33 @@ export default function FundingPage() {
           </p>
         </div>
 
-        {alreadyConfirmed && (
+        {verifiedFundingSource && (
+          <div className="bg-brand-green-50 border border-brand-green-200 rounded-xl px-4 py-4 mb-6 text-brand-green-900 text-sm">
+            <div className="flex items-center gap-2 font-semibold">
+              <CheckCircle className="w-4 h-4 shrink-0" />
+              Your funding is verified — nothing to confirm
+            </div>
+            <p className="mt-1 text-brand-green-800">
+              Your training is funded through a workforce program and our team has already
+              verified it. You do not need to select or confirm a funding source.
+            </p>
+            <Link
+              href="/onboarding/learner"
+              className="inline-flex items-center gap-2 mt-3 font-semibold text-brand-green-900 underline"
+            >
+              Continue to onboarding <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
+
+        {!verifiedFundingSource && alreadyConfirmed && (
           <div className="flex items-center gap-2 bg-brand-green-50 border border-brand-green-200 rounded-xl px-4 py-3 mb-6 text-brand-green-800 text-sm">
             <CheckCircle className="w-4 h-4 shrink-0" />
             Funding source already confirmed. You can update it below if needed.
           </div>
         )}
 
+        {!verifiedFundingSource && (
         <div className="space-y-3 mb-6">
           {FUNDING_OPTIONS.map((opt) => {
             const Icon = opt.icon;
@@ -194,7 +236,9 @@ export default function FundingPage() {
           })}
         </div>
 
-        {selected === 'employer' && (
+        )}
+
+        {!verifiedFundingSource && selected === 'employer' && (
           <div className="mb-6">
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Employer Name <span className="text-red-500">*</span>
@@ -213,6 +257,7 @@ export default function FundingPage() {
           <p className="text-red-600 text-sm mb-4">{error}</p>
         )}
 
+        {!verifiedFundingSource && (
         <div className="flex items-center gap-3">
           <button
             onClick={handleConfirm}
@@ -229,6 +274,7 @@ export default function FundingPage() {
             Skip for now
           </Link>
         </div>
+        )}
 
         <p className="text-xs text-slate-400 mt-4">
           Not sure which applies to you?{' '}

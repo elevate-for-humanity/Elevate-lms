@@ -24,6 +24,7 @@ export async function updateOnboardingProgress(
     agreements: 'agreements_completed',
     handbook: 'handbook_acknowledged',
     documents: 'documents_uploaded',
+    orientation: 'orientation_completed',
   };
 
   const column = columnMap[step];
@@ -56,20 +57,26 @@ export async function getOnboardingProgress(userId: string): Promise<Record<stri
   }
 
   try {
+    // One flag row per learner. This previously reduced (step, status)
+    // rows into a per-step map — but the row's single `step` column only
+    // ever names the last step touched and its `status` is the overall
+    // rollup, so no step could ever read 'completed' from it.
     const { data } = await supabase
       .from('onboarding_progress')
-      .select('step, status')
-      .eq('user_id', userId);
+      .select('profile_completed, agreements_completed, handbook_acknowledged, documents_uploaded, orientation_completed')
+      .eq('user_id', userId)
+      .maybeSingle();
 
     if (!data) return {};
 
-    return data.reduce(
-      (acc, row) => {
-        acc[row.step] = row.status;
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
+    const flag = (value: boolean | null | undefined) => (value ? 'completed' : 'pending');
+    return {
+      profile: flag(data.profile_completed),
+      agreements: flag(data.agreements_completed),
+      handbook: flag(data.handbook_acknowledged),
+      documents: flag(data.documents_uploaded),
+      orientation: flag(data.orientation_completed),
+    };
   } catch (error) {
     logger.error('[Compliance] Failed to get onboarding progress:', error);
     return {};
@@ -150,12 +157,23 @@ export async function recordAgreementAcceptance(
         organizationId: params.organizationId,
       }),
     });
-    const result = await res.json();
-    if (!res.ok || !result.success) throw new Error(result.error || 'Failed');
+    const result = await res.json().catch(() => null);
+    if (!res.ok || !result?.success) {
+      // Surface the server's specific reason (validation, email mismatch,
+      // database error). Swallowing it into a generic message made every
+      // recording failure undiagnosable — including a missing API route,
+      // which presented to every student as "Failed to record agreement".
+      const serverError =
+        (result && typeof result.error === 'string' && result.error) ||
+        `Agreement recording failed (HTTP ${res.status})`;
+      logger.error('[Compliance] Failed to record agreement acceptance:', serverError);
+      return { success: false, error: serverError };
+    }
     return { success: true, acceptanceId: result.acceptanceId };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     logger.error('[Compliance] Failed to record agreement acceptance:', error);
-    return { success: false, error: 'Failed to record agreement' };
+    return { success: false, error: `Failed to record agreement: ${message}` };
   }
 }
 
@@ -185,11 +203,18 @@ export async function recordHandbookAcknowledgment({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'handbook_acknowledgment', handbookVersion }),
     });
-    const result = await res.json();
-    if (!res.ok || !result.success) throw new Error(result.error || 'Failed');
+    const result = await res.json().catch(() => null);
+    if (!res.ok || !result?.success) {
+      const serverError =
+        (result && typeof result.error === 'string' && result.error) ||
+        `Handbook acknowledgment failed (HTTP ${res.status})`;
+      logger.error('[Compliance] Failed to record handbook acknowledgment:', serverError);
+      return { success: false, error: serverError };
+    }
     return { success: true };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     logger.error('[Compliance] Failed to record handbook acknowledgment:', error);
-    return { success: false, error: 'Failed to record acknowledgment' };
+    return { success: false, error: `Failed to record acknowledgment: ${message}` };
   }
 }

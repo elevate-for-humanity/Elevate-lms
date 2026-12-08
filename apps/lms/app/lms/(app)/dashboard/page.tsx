@@ -51,6 +51,7 @@ import { GlobalSearch } from '@/components/lms/GlobalSearch';
 import WorkOneChecklistSection from '@/components/workone/WorkOneChecklist';
 import { getProgramCardImage } from '@/lib/images/programImages';
 import { loadLearnerWorkspace } from '@/lib/learner/workspace';
+import { selectHeroEnrollment } from '@/lib/learner/hero-course';
 import { getLearnerCareerMatches } from '@/lib/learner/career-matches';
 import JobCard from '@/components/jobs/JobCard';
 import { MARKETING_HOST } from '@/lib/routing/portal-map';
@@ -351,21 +352,13 @@ export default async function StudentDashboard() {
     ((courseRows ?? []) as CourseRow[]).map((course) => [course.id, course]),
   );
 
-  const activeWorkspaceEnrollment =
-    workspace.enrollments.find(
-      (row) =>
-        row.source_table === 'partner_lms_enrollments' &&
-        ['active', 'enrolled', 'in_progress'].includes(String(row.status)),
-    ) ??
-    workspace.enrollments.find((row) =>
-      ['active', 'enrolled', 'in_progress'].includes(String(row.status)),
-    ) ??
-    workspace.enrollments[0] ??
-    null;
-  const activeCourseEnrollment = activeWorkspaceEnrollment
-    ? (courseEnrollments.find((row) => row.id === activeWorkspaceEnrollment.enrollment_id) ?? null)
-    : null;
-  const activeCourseId = activeCourseEnrollment?.course_id ?? null;
+  // The hero course comes from the learner's own active enrollment via the
+  // shared deterministic selector — never from whichever enrollment row the
+  // workspace list happened to surface first, which let a program sibling
+  // course the learner is not enrolled in take over the hero and the
+  // Continue Learning link (Dec 7, 2026 defect; lib/learner/hero-course.ts).
+  const activeWorkspaceEnrollment = selectHeroEnrollment(workspace.enrollments);
+  const activeCourseId = activeWorkspaceEnrollment?.course_id ?? null;
   const isPartnerCourse = activeWorkspaceEnrollment?.source_table === 'partner_lms_enrollments';
   const activeCourse = activeCourseId
     ? (courseMap.get(activeCourseId) ??

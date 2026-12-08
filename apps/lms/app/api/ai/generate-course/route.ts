@@ -62,6 +62,21 @@ async function _POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     const mode = typeof body?.mode === 'string' ? body.mode : '';
+    // RETIRED build modes (Item 6, Course Builder consolidation): building a
+    // course/module/lesson is the canonical admin builder's job
+    // (/api/admin/ultimate-course-builder via
+    // lib/course-builder/canonical-service.mjs). Non-build modes
+    // (quiz/objectives/images) are learner content tools and stay live. See
+    // lib/course-builder/canonical-registry.mjs (family: lms-generate-course).
+    if (mode === 'course' || mode === 'module' || mode === 'lesson') {
+      return NextResponse.json(
+        {
+          error: 'RETIRED_COURSE_BUILDER_ENTRY_POINT',
+          canonical: '/api/admin/ultimate-course-builder',
+        },
+        { status: 410 },
+      );
+    }
     const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
     const config = MODE_CONFIG[mode];
 

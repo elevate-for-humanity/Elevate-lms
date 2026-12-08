@@ -182,6 +182,10 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const goal = typeof body.goal === 'string' ? body.goal.trim() : '';
+  const councilReference = typeof body.councilReference === 'string' ? body.councilReference.trim() : '';
+  if (councilReference.length > 30000) {
+    return Response.json({ error: 'Council review exceeds the reference limit.' }, { status: 400 });
+  }
   const params =
     body.params && typeof body.params === 'object' ? (body.params as Record<string, string>) : {};
   const tenantId = typeof body.tenantId === 'string' ? body.tenantId : undefined;
@@ -273,6 +277,8 @@ export async function POST(req: NextRequest) {
         }
         if (!plan) {
           plan = prepareMasterStudioPlan(effectiveGoal, params);
+          // Select executable steps before attaching the review to their records.
+          if (councilReference) plan.councilReference = councilReference;
           const shared = await loadSharedContext({
             goal: effectiveGoal,
             tenantId,
@@ -465,7 +471,10 @@ export async function POST(req: NextRequest) {
                 db,
                 {
                   title: `[${plan.id}] ${step.title}`,
-                  description: `Synthetic-intelligence plan step ${step.id} for goal: ${plan.goal}`,
+                  description: [
+                    `Synthetic-intelligence plan step ${step.id} for goal: ${plan.goal}`,
+                    plan.councilReference && `Council review (reference only):\n${plan.councilReference}`,
+                  ].filter(Boolean).join('\n\n'),
                   command: step.command,
                   // The engineering stage is explicitly bound to its registered
                   // execution adapter. A lengthy goal mentioning PARIS must not

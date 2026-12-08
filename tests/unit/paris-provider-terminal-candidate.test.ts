@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isParisProviderBranchCandidate } from '../../lib/devstudio/openhands/paris-provider-candidate';
 
@@ -87,12 +85,4 @@ describe('PARIS provider stage is distinct from final OpenHands/PR/CI acceptance
     )).toBe(false);
   });
 
-  it('wires candidate to running/pending rather than completed or fabricated human approval', () => {
-    const source = readFileSync(path.join(process.cwd(), 'lib/devstudio/openhands/runtime.ts'), 'utf8');
-    expect(source).toMatch(/const parisProviderCandidatePendingValidation\s*=\s*evaluation\.status === 'REQUIRES_HUMAN_REVIEW'\s*&&\s*isParisProviderBranchCandidate\(task, lifecycle, githubEvidence\)/);
-    expect(source).toMatch(/!verificationStillRunning && !parisProviderCandidatePendingValidation/);
-    expect(source).toMatch(/executionStillRunning \|\| parisProviderCandidatePendingValidation\s*\? 'running'/);
-    expect(source).toMatch(/paris_provider_candidate_pending_validation: parisProviderCandidatePendingValidation/);
-    expect(source).toMatch(/evaluation\.status === 'PASS'\s*\? 'completed'/);
-  });
 });

@@ -7,6 +7,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { notFound } from 'next/navigation';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { enforceArchivedHostShopScope } from '@/lib/auth/require-role';
 import { unauthorized, forbidden, serverError } from '@/lib/api/responses';
 import {
@@ -112,22 +113,30 @@ function authProviderUnavailable(): NextResponse {
   );
 }
 
-/** Resolve the authenticated API caller using both the primary profile role and active secondary roles. */
+/**
+ * Resolve the authenticated API caller using both the primary profile role and active secondary roles.
+ *
+ * Session verification goes through the shared resolver
+ * (lib/auth/resolve-session), like every other guard: an expired access
+ * token with a valid refresh token authenticates instead of collapsing
+ * to a 401, and a temporary verification failure answers the retryable
+ * 503 below instead of a hard denial. Anonymous and expired sessions
+ * keep the historical 401.
+ */
 export async function apiAuthGuard(_req?: Request): Promise<GuardedUser> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
 
-    if (authError && isAuthRetryableFetchError(authError)) {
+    if (session.status === 'verification_unavailable') {
       return guardedIdentity('', null, null, [], authProviderUnavailable());
     }
 
-    if (authError || !user) {
+    if (session.status !== 'authenticated' || !session.user) {
       return guardedIdentity('', null, null, [], unauthorized());
     }
+
+    const user = session.user;
 
     const [profileResult, roleResult] = await Promise.all([
       supabase

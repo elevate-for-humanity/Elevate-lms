@@ -4,13 +4,14 @@ import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
 import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
 import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
-import type { CreateTaskInput, TaskPlanStep } from './types';
+import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput, type TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
 import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
+import { commandFromTask, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
 
 export type TaskExecutionRuntimeContext = {
   actorRoles: readonly string[];
@@ -59,15 +60,7 @@ function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AI
   return 'LIZZY';
 }
 
-function commandFromTask(task: Record<string, any>): string {
-  if (typeof task.command === 'string' && task.command.trim()) return task.command.trim();
-  const steps = task.plan_json?.steps;
-  const fromPlan = Array.isArray(steps)
-    ? steps.find((step: any) => typeof step?.input_json?.command === 'string')?.input_json?.command
-    : null;
-  if (typeof fromPlan === 'string' && fromPlan.trim()) return fromPlan.trim();
-  return `${task.title ?? ''} ${task.description ?? ''}`.trim();
-}
+
 
 async function appendTaskLog(
   db: SupabaseClient,
@@ -127,6 +120,12 @@ export async function createAiTask(
     toolName: input.toolName,
     toolInput: input.toolInput,
   });
+  // The retired OpenHands tool is not in the registry, so the planner can
+  // never resolve to it; fail closed anyway so no future registry change
+  // can resurrect a provider execution path from a pinned tool name.
+  if (plannedTool?.name === RETIRED_OPENHANDS_TOOL) {
+    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+  }
   const tool = plannedTool ? getAITool(plannedTool.name) : null;
   const riskTags = Array.from(
     new Set([...detectRiskTags(command), ...(tool?.approvalRequired ? [`tool:${tool.name}`] : [])]),
@@ -292,6 +291,17 @@ export async function runTaskExecution(
   const { data: task, error: lookupError } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
   if (lookupError) throw lookupError;
   if (!task) throw new Error('Task not found');
+
+  // Historical OpenHands rows are preserved for the record but can never
+  // execute again: the provider execution path is removed. Approval and
+  // recovery disposition those rows; execution fails closed. The literal is
+  // RETIRED_OPENHANDS_TOOL's value (see ./types): this pre-claim segment is
+  // exercised in isolation by the worker audit harnesses, which supply only
+  // its execution collaborators — the same reason approveTask below compares
+  // against the literal.
+  if (task.tool_name === 'openhands.execute') {
+    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+  }
 
   if (task.status === 'awaiting_approval') {
     throw new Error('Task is awaiting approval');
@@ -627,6 +637,54 @@ export async function runTaskExecution(
         });
     }
 
+    // ZORA — independent verification, recorded in parallel (Item 4,
+    // 2026-12-07, decoupled by Elizabeth's NO-BOTTLENECK rule,
+    // 2026-12-08). The owner's role split: Lizzy produces, Zora
+    // verifies. Zora still verifies work product: when a LIZZY task
+    // produced a real output artifact, her signed verdict is computed
+    // here and recorded on the task record (see zoraTaskFinality) as a
+    // QA signal — a rejection flags the completion for rework. But no
+    // agent's work blocks on another agent's verdict: the task
+    // completes on its own evidence whether Zora verified, rejected,
+    // or could not sign at all, and a plain tool dispatch that
+    // produced no artifact has nothing for her to verify and completes
+    // entirely on its own. The agents work all together; none is a
+    // dependency of another.
+    let zoraVerification: unknown = null;
+    if (runtimeAgent === 'LIZZY') {
+      const producedOutput = result.payload ?? (result.executed ? null : result.message ?? null);
+      const artifactPresent = typeof producedOutput === 'string'
+        ? producedOutput.trim().length > 0
+        : Array.isArray(producedOutput)
+          ? producedOutput.length > 0
+          : producedOutput !== null && typeof producedOutput === 'object' &&
+            Object.keys(producedOutput).length > 0;
+      if (artifactPresent) {
+        const { getSecret } = await import('@/lib/secrets');
+        const zoraSecret = (await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined))?.trim();
+        if (zoraSecret) {
+          const verdict = verifyProducedOutput({
+            taskId,
+            goal: command,
+            output: producedOutput,
+            secret: zoraSecret,
+          });
+          zoraVerification = verdict;
+          if (verdict.verdict !== 'verified') {
+            await appendTaskLog(
+              db,
+              taskId,
+              `Zora verification flagged this output for rework (ZORA_VERIFICATION_REJECTED: ${verdict.reasons.join(', ')}). The task still completes on its own evidence; the verdict is recorded for QA follow-up.`,
+              'warn',
+              recordStep?.id,
+              runtime.tenantId ?? task.tenant_id,
+              actorId,
+            );
+          }
+        }
+      }
+    }
+
     if (recordStep) {
       await writeStep(recordStep.id, {
           status: 'completed',
@@ -677,6 +735,7 @@ export async function runTaskExecution(
           tool: result.tool ?? null,
           provider: result.provider ?? null,
           trace_id: result.traceId ?? null,
+          ...(zoraVerification ? { zoraVerification } : {}),
         },
         tool_output: result.payload ?? null,
         approval_status: runtime.approvalGranted ? 'approved' : task.approval_status,

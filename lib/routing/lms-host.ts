@@ -8,3 +8,19 @@ export function resolveLmsHost(lmsUrl?: string, legacyAppUrl?: string): string {
     ? 'https://lms.elevateforhumanity.org'
     : host;
 }
+
+export function isLmsCoursePath(pathname: string): boolean {
+  return /^\/lms\/courses(?:\/|$)/.test(pathname);
+}
+
+export function isLmsWorkbookPath(pathname: string): boolean {
+  return /^\/workbooks(?:\/[a-z0-9_-]+)?\/?$/.test(pathname);
+}
+
+/** A legacy login may own a workbook draft or course preview cookie. The
+ * middleware handles ordinary course links on their canonical host before login. */
+export function preserveLegacyContentOrigin(destination: string, origin: string, canonicalOrigin: string): string {
+  const url = new URL(destination, canonicalOrigin);
+  if (origin !== LEGACY_LMS_ORIGIN || url.origin !== canonicalOrigin || (!isLmsWorkbookPath(url.pathname) && !isLmsCoursePath(url.pathname))) return destination;
+  return new URL(url.pathname + url.search + url.hash, LEGACY_LMS_ORIGIN).toString();
+}

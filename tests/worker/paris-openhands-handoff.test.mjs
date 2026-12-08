@@ -158,59 +158,6 @@ test('exact-byte blob readback rejects wrong hashes, content and truncated bytes
   }
 });
 
-test('actual server adapter reads the assigned GitHub branch and hashes all committed bytes before validation', async () => {
-  const adapter = readFileSync(new URL('../../lib/devstudio/paris-openhands-adapter.ts', import.meta.url), 'utf8');
-  const compiled = stripTypeScriptTypes(adapter).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
-  const h = harness({now: Date.now()}); await h.run(); h.lifecycle = {status: 'completed', repository: 'elevate-for-humanity/Elevate-lms', branch: h.cp.branch};
-  const db = {from(table) {
-    const q = {select() {return q;}, eq() {return q;}, maybeSingle: async () => ({data: {role: h.role ?? 'admin'}}), limit: async () => ({data: [h.task]})};
-    assert.ok(['profiles', 'ai_tasks'].includes(table)); return q;
-  }};
-  let refReads = 0;
-  const request = async url => {
-    if (url.includes('/compare/')) return Response.json(comparison);
-    if (url.includes('/contents/')) {
-      assert.ok(url.endsWith(`?ref=${head}`));
-      const f = url.includes(sourceFile.filename) ? sourceFile : testFile;
-      return Response.json(h.tamper ? {...f.observed, content: Buffer.from('tampered').toString('base64')} : f.observed);
-    }
-    refReads++;
-    return Response.json({object: {sha: h.moved && refReads > 1 ? 'c'.repeat(40) : head}});
-  };
-  const stage = new Function('requireAdminClient', 'getGitHubHeaders', 'dispatchOpenHandsTask', 'refreshOpenHandsTask',
-    'getHydratedOpenHandsConfig', 'blockedPath', 'prepareOpenHandsRepair', 'assertOpenHandsRepairDiff', 'assertOpenHandsBlobReadback', 'fetch',
-    compiled + '\nreturn stageParisOpenHandsRepair;')(
-    async () => db, async () => ({}), h.deps.dispatch, async () => h.lifecycle,
-    async () => ({configured: h.configured !== false, configuredRepository: 'elevate-for-humanity/Elevate-lms'}), blockedPath,
-    prepareOpenHandsRepair, assertOpenHandsRepairDiff, assertOpenHandsBlobReadback, request);
-  const result = await stage({...input, checkpoint: h.cp, save: h.deps.save});
-  assert.equal(result.branch.sha, head); assert.equal(result.committed_readbacks.length, 2); assert.equal(result.release.verifiedLive, false);
-  h.moved = true; refReads = 0;
-  await assert.rejects(stage({...input, checkpoint: h.cp, save: h.deps.save}), /CHANGED_DURING_READBACK/);
-  h.moved = false; h.tamper = true;
-  await assert.rejects(stage({...input, checkpoint: h.cp, save: h.deps.save}), /BLOB_READBACK_MISMATCH/);
-  h.tamper = false; h.role = 'student';
-  await assert.rejects(stage({...input, checkpoint: h.cp, save: h.deps.save}), /OWNER_AUTHORITY_REQUIRED/);
-  h.role = 'admin'; h.configured = false;
-  await assert.rejects(stage({...input, checkpoint: h.cp, save: h.deps.save}), /NOT_CONFIGURED/);
-  assert.equal(h.dispatches, 1);
-});
-
-test('actual Cloud client selects the assigned repair branch and rejects invalid branch input before calling the provider', async () => {
-  const source = readFileSync(new URL('../../lib/devstudio/openhands/client.ts', import.meta.url), 'utf8');
-  const compiled = stripTypeScriptTypes(source).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
-  const calls = [];
-  const request = async (url, init) => {calls.push({url, init}); return Response.json({id: 'start', status: 'WORKING'});};
-  const start = new Function('hydrateProcessEnv', 'fetch', 'process', compiled + '\nreturn startOpenHandsTask;')(
-    async () => {}, request, {env: {OPENHANDS_API_KEY: 'isolated-fixture'}});
-  await start({message: 'Authorized repair', branch: 'studio/repair-assigned'});
-  const body = JSON.parse(calls[0].init.body);
-  assert.equal(body.selected_branch, 'studio/repair-assigned');
-  assert.equal(body.selected_repository, 'elevate-for-humanity/Elevate-lms');
-  for (const branch of ['../main', 'a//b', 'a.lock', 'a/', 'a\nmain']) await assert.rejects(start({message: 'Repair', branch}), /branch is invalid/);
-  assert.equal(calls.length, 1);
-});
-
 test('prepare resumes a paused sandbox of the SAME tracked task and never dispatches again', async () => {
   const h = harness(); await h.run(); assert.equal(h.dispatches, 1);
   const resumed = []; h.deps.resumeSandbox = async id => {resumed.push(id);};

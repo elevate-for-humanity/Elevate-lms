@@ -93,6 +93,8 @@ jobs:
           if [[ "$SHARD" == 2 ]]; then minutes=52; fi
           echo "QA_DESKTOP_BODY_DEADLINE=$(( $(date +%s) + minutes * 60 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+      - name: Verify runner network reachability before installs
+        run: node scripts/verify-runner-network.mjs
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2

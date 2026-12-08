@@ -1,3 +1,4 @@
+import { repositoryAccess } from '../github-access-status';
 import { isGoogleDeploymentConfigured } from '@/lib/gcp/dispatch-production-workflow';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RETIRED_OPENHANDS_TOOL, type CommandCenterSnapshot } from './types';
@@ -138,7 +139,8 @@ export async function buildCommandCenterSnapshot(
       : 'build';
 
   const integrationPending: string[] = [];
-  if (!health?.hasGitHub) integrationPending.push('GitHub token');
+  const github = repositoryAccess(health);
+  if (github !== true) integrationPending.push(github === false ? 'GitHub repository access unavailable' : 'GitHub repository access unverified');
   if (!health?.hasGroq && !health?.hasGemini && !health?.hasOpenAI) {
     integrationPending.push('AI provider key');
   }
@@ -162,7 +164,7 @@ export async function buildCommandCenterSnapshot(
       googleConfigured,
     },
     health: {
-      website: Boolean(health?.hasGitHub ?? health?.supabaseUrlPresent),
+      website: github,
       lms: Boolean(health?.supabaseUrlPresent),
       database: Boolean(health?.supabaseServiceKeyPresent),
     },

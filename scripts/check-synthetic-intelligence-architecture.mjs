@@ -36,8 +36,7 @@ for (const path of [
   'lib/workflows/engine.ts',
   'lib/workflows/action-policy.ts',
   'lib/devstudio/os/task-runner.ts',
-  'lib/devstudio/openhands/client.ts',
-  'lib/devstudio/openhands/runtime.ts',
+  'lib/devstudio/engineering-execution.ts',
   'lib/devstudio/openhands/github-verifier.ts',
   'apps/admin/app/api/admin/dev-studio/plan/route.ts',
   'services/llm-gpu-worker/Dockerfile',
@@ -88,19 +87,16 @@ forbidText('lib/ai/runtime/code-repair.ts', 'superviseAcceptedOpenHandsRepair', 
 requireText('lib/ai/tools/executor.ts', "status: 'accepted'", 'asynchronous governed tool status');
 requireText('lib/ai/runtime/command-executor.ts', "status: 'running'", 'async command lifecycle');
 
-requireText('lib/devstudio/openhands/client.ts', '/api/v1/app-conversations', 'current OpenHands Cloud V1 API');
-requireText('lib/devstudio/openhands/client.ts', 'start-tasks?ids=', 'OpenHands startup polling');
-requireText('lib/devstudio/openhands/client.ts', 'execution_status', 'OpenHands execution polling');
-requireText('lib/devstudio/openhands/client.ts', '/send-message', 'OpenHands V1 conversation continuation');
-requireText('lib/devstudio/openhands/client.ts', 'Authorization', 'OpenHands Cloud Bearer authentication');
-requireText('lib/devstudio/openhands/client.ts', 'llm_model', 'OpenHands configured model selection');
-requireText('lib/devstudio/openhands/client.ts', 'OPENHANDS_API_KEY', 'server-side OpenHands API key');
-requireText('lib/devstudio/openhands/client.ts', 'configured allowlist', 'OpenHands repository allowlist');
-requireText('lib/devstudio/openhands/runtime.ts', "from('ai_tasks')", 'OpenHands canonical ai_tasks persistence');
-requireText('lib/devstudio/openhands/runtime.ts', "from('ai_task_steps')", 'OpenHands canonical task steps');
-requireText('lib/devstudio/openhands/runtime.ts', "from('ai_memory')", 'OpenHands validated memory persistence');
-requireText('lib/devstudio/openhands/runtime.ts', 'verifyOpenHandsGitHubOutcome', 'independent GitHub verification');
-requireText('lib/devstudio/openhands/runtime.ts', 'REQUIRES_HUMAN_REVIEW', 'OpenHands verification approval fallback');
+// OpenHands execution removal contract: the provider client, its dispatch
+// runtime, and the Paris adapter that called them are deleted. Historical
+// records stay readable through the history projections that remain.
+forbidFile('lib/devstudio/openhands/client.ts');
+forbidFile('lib/devstudio/openhands/runtime.ts');
+forbidFile('lib/devstudio/paris-openhands-adapter.ts');
+requireText('lib/devstudio/engineering-execution.ts', 'studio.engineering.execute', 'in-house engineering tool');
+requireText('lib/devstudio/engineering-execution.ts', 'OPENHANDS_EXECUTION_RETIRED', 'retired OpenHands execution fails closed');
+forbidText('lib/devstudio/os/task-runner.ts', 'openhands/runtime', 'task runner must not import the removed OpenHands runtime');
+forbidText('lib/devstudio/os/task-runner.ts', 'openhands/client', 'task runner must not import the removed OpenHands client');
 requireText('lib/devstudio/openhands/github-verifier.ts', '/pulls/', 'OpenHands PR verification');
 requireText('lib/devstudio/openhands/github-verifier.ts', '/check-runs', 'OpenHands CI verification');
 requireText('lib/platform/planner.ts', "'awaiting_approval'", 'approval-aware plan state');

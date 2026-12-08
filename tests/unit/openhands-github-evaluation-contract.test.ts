@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -70,12 +68,4 @@ describe('OpenHands completion evidence contract', () => {
     expect(result.status).toBe('FAIL_BLOCKING');
   });
 
-  it('passes the canonical nested evidence shape from runtime to the shared evaluator', () => {
-    const source = readFileSync(path.join(process.cwd(), 'lib/devstudio/openhands/runtime.ts'), 'utf8');
-    const begin = source.indexOf('function evaluateOpenHandsCompletion(');
-    const end = source.indexOf('async function retryOpenHandsTask(', begin);
-    expect(begin).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(begin);
-    expect(source.slice(begin, end)).toMatch(/result:\s*\{\s*github_verification:\s*github\s*\}/);
-  });
 });

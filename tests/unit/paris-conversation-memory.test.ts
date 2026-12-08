@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { buildParisMemoryScope } from '@/lib/ai/paris-engine.mjs';
 
 import {
   appendParisConversationTurns,
+  parisMemoryFor,
   buildParisConversationSessionId,
   isValidParisConversationId,
   loadParisConversationHistory,
@@ -24,9 +26,10 @@ type StoredRow = {
   content: string;
   created_at: string;
   expires_at: string;
+  paris_surface?: string;
 };
 
-function createFakeDb(seed: StoredRow[] = []) {
+function createFakeDb(seed: StoredRow[] = [], options: { failWrite?: boolean; omitOwnerFilters?: boolean } = {}) {
   const rows: StoredRow[] = [...seed];
   let clock = Date.parse('2026-12-06T12:00:00.000Z');
 
@@ -58,7 +61,7 @@ function createFakeDb(seed: StoredRow[] = []) {
               return Promise.resolve({
                 data: rows
                   .filter((row) =>
-                    filters.every(([column, value]) => {
+                    options.omitOwnerFilters || filters.every(([column, value]) => {
                       if (column === 'user_id') return row.user_id === value;
                       if (column === 'session_id') return row.session_id === value;
                       return true;
@@ -71,7 +74,7 @@ function createFakeDb(seed: StoredRow[] = []) {
                       : b.created_at.localeCompare(a.created_at),
                   )
                   .slice(0, limitCount)
-                  .map((row) => ({ role: row.role, content: row.content })),
+                  .map((row) => ({ ...row })),
                 error: null,
               });
             },
@@ -79,6 +82,7 @@ function createFakeDb(seed: StoredRow[] = []) {
           return query;
         },
         insert(newRows: Array<Omit<StoredRow, 'created_at'>> | Omit<StoredRow, 'created_at'>) {
+          if (options.failWrite) return Promise.resolve({ error: new Error('write unavailable') });
           for (const row of Array.isArray(newRows) ? newRows : [newRows]) {
             clock += 1000;
             rows.push({ ...row, created_at: new Date(clock).toISOString() });
@@ -266,6 +270,28 @@ describe('paris conversation memory — merge', () => {
     ];
     expect(newParisConversationTurns(stored, incoming)).toEqual([
       { role: 'user', content: 'yes' },
+    ]);
+  });
+});
+
+describe('the unified production memory adapter', () => {
+  const scope = buildParisMemoryScope({ tenantId: 'tenant', userId: USER_A, conversationId: CONVERSATION_ID });
+  it('rejects an unsuccessful storage write', async () => {
+    const memory = parisMemoryFor(createFakeDb([], {failWrite:true}) as never);
+    await expect(memory.remember(scope, 'portal', [{role:'user', content:'question'}])).rejects.toThrow('PARIS_MEMORY_WRITE_UNAVAILABLE');
+  });
+
+  it('reads independent ownership and source labels from storage', async () => {
+    const db = createFakeDb([
+      seedRow({ user_id: USER_B, session_id: scope.sessionId, content: 'other owner' }),
+      seedRow({ user_id: USER_A, session_id: 'other-session', content: 'other session' }),
+    ], {omitOwnerFilters:true});
+    const memory = parisMemoryFor(db as never);
+    await memory.remember(scope, 'portal', [{role:'user', content:'question'}]);
+    await memory.remember(scope, 'admissions', [{role:'assistant', content:'answer'}]);
+    expect(await memory.recall(scope, 'portal')).toEqual([
+      {role:'user', content:'question', surface:'portal'},
+      {role:'assistant', content:'answer', surface:'admissions'},
     ]);
   });
 });

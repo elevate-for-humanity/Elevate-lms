@@ -67,7 +67,7 @@ export function LizzyWorkspace({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#111827] font-sans text-slate-100 shadow-xl">
-      <div className="shrink-0 border-b border-slate-700 bg-slate-900 px-4 py-3 text-sm leading-relaxed text-slate-300"><strong className="text-cyan-300">Ellie</strong> — unified ops, deploy, code, workflows and platform health.</div>
+      <div className="shrink-0 border-b border-slate-700 bg-slate-900 px-4 py-3 text-sm leading-relaxed text-slate-300"><strong className="text-cyan-300">PARIS</strong> — platform, code, deploy, workflows and platform health · <strong className="text-cyan-300">Ellie</strong> — student operations, answered by Ellie with actions staged for approval.</div>
       <div className="max-h-[180px] shrink-0 overflow-y-auto border-b border-slate-700 bg-slate-900/70 sm:max-h-[220px]"><DashboardPanelErrorBoundary name="Deploy"><DeployPanel workflowButtons={config?.workflowButtons} /></DashboardPanelErrorBoundary></div>
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-slate-700 bg-slate-900 px-3 py-3 [scrollbar-width:thin] sm:flex-wrap">
         {visibleTools.map(({ id, label, Icon }) => {

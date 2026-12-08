@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { redirect } from 'next/navigation';
 import { hasApprovedPaidLearnerEnrollment } from '@/lib/learner/approved-paid-admission.mjs';
+import { isAdmissionRoute as isAdmissionRoutePath } from '@/lib/learner/admission-routes.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,26 +32,7 @@ export default async function LearnerWorkspaceLayout({ children }: { children: R
     // Fail closed for learners before rendering navigation or course data.
     // Keep the application, payment, and required admissions steps reachable.
     // An admin preview retains read-only access without granting learner rights.
-    const isAdmissionRoute =
-      ['/lms/payments', '/lms/enroll'].some(
-        route => pathname === route || pathname.startsWith(`${route}/`),
-      ) ||
-      [
-        '/lms/apply',
-        '/lms/apply/status',
-        '/lms/documents',
-        '/lms/documents/upload',
-        '/lms/agreements',
-        '/lms/onboarding',
-        '/lms/profile',
-        '/lms/handbook',
-        '/lms/orientation',
-        '/lms/legal/enrollment-agreement',
-        '/lms/legal/student-handbook',
-        '/lms/legal/privacy',
-        '/lms/legal/student-mou',
-        '/lms/legal/apprenticeship-agreement',
-      ].includes(pathname);
+    const isAdmissionRoute = isAdmissionRoutePath(pathname);
     if (user && !isAdmin && !isAdmissionRoute) {
       const admitted = await hasApprovedPaidLearnerEnrollment(db, user.id);
       if (!admitted) redirect('/lms/access-pending');

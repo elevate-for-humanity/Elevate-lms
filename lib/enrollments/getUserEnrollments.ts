@@ -11,6 +11,7 @@ import { syncHolderSecondaryAssignments } from '@/lib/program-holder/syllabus-co
 
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import { OPERATIONAL_ENROLLMENT_STATUSES } from '@/lib/enrollment/enrollment-flow';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
@@ -60,6 +61,13 @@ export type NormalizedEnrollment = {
    * is always treated as ready — that content is not ours to verify.
    */
   course_ready?: boolean;
+  /**
+   * program_enrollments.orientation_completed_at — orientation evidence
+   * written by the LMS orientation action. Learner surfaces pass it to
+   * resolveOrientationStep so an orientation completed on the enrollment
+   * reads complete everywhere. Null for non-program enrollment sources.
+   */
+  orientation_completed_at?: string | null;
 };
 
 export type EnrollmentQueryResult = {
@@ -91,8 +99,14 @@ type CourseRow = {
 export async function getUserEnrollments(userId: string): Promise<EnrollmentQueryResult> {
   const supabase = await createClient();
   if (!supabase) return { enrollments: [], error: 'Database not configured' };
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { enrollments: [], error: 'Unauthorized' };
+  // Shared session resolution: an expired access token with a valid
+  // refresh token must not report an enrolled student as unauthorized
+  // with zero enrollments.
+  const session = await getVerifiedUser(supabase);
+  if (session.status !== 'authenticated' || !session.user) {
+    return { enrollments: [], error: 'Unauthorized' };
+  }
+  const user = session.user;
   const isPreview = user.id !== userId;
   if (isPreview) {
     const adminDb = await requireAdminClient();
@@ -108,7 +122,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   const { data: programEnrollments, error: programEnrollmentError } = await reader
     .from('program_enrollments')
     .select(
-      'id,user_id,student_id,course_id,program_id,program_holder_id,program_slug,title,description,status,revoked_at,progress_percent,created_at,updated_at',
+      'id,user_id,student_id,course_id,program_id,program_holder_id,program_slug,title,description,status,revoked_at,progress_percent,orientation_completed_at,created_at,updated_at',
     )
     .or(`user_id.eq.${userId},student_id.eq.${userId}`)
     // Deterministic source order: downstream `.find` picks must never depend
@@ -204,6 +218,7 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
       continue_url: '',
       created_at: row.created_at,
       updated_at: row.updated_at ?? null,
+      orientation_completed_at: row.orientation_completed_at ?? null,
     };
     enrollment.continue_url = getContinueLearningUrl(mode, enrollment);
     if (!row.course_id && courseId) inferredAssignments.add(row.id);

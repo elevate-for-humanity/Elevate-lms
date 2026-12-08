@@ -1,3 +1,4 @@
+import { isGitHubRateLimited } from '../lib/devstudio/github-access-status.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -13,9 +14,9 @@ function fixture({ env = {}, stored = {}, status = 200, mismatch = false, invali
   const calls = [];
   const environment = { GITHUB_APP_ID: '5477907', GITHUB_APP_INSTALLATION_ID: '42',
     ...(mounted ? { GITHUB_APP_PRIVATE_KEY_FILE: '/mounted/key.pem' } : { GITHUB_APP_PRIVATE_KEY: pem }), ...env };
-  const factory = new Function('createHash', 'createPrivateKey', 'sign', 'readFileSync', 'process', 'fetch', 'Date', 'getDecryptedPlatformSecret', 'getAdminGitHubAppSecret',
+  const factory = new Function('isGitHubRateLimited', 'createHash', 'createPrivateKey', 'sign', 'readFileSync', 'process', 'fetch', 'Date', 'getDecryptedPlatformSecret', 'getAdminGitHubAppSecret',
     source + '\nreturn getGitHubAppToken;');
-  const get = factory(createHash, createPrivateKey, sign, () => pem, { env: environment }, async (url, init) => {
+  const get = factory(isGitHubRateLimited, createHash, createPrivateKey, sign, () => pem, { env: environment }, async (url, init) => {
     calls.push({ url, init });
     if (pause) await pause(url);
     if (network) throw new Error('network error containing sensitive upstream details');

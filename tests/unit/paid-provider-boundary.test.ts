@@ -28,12 +28,14 @@ describe('paid provider boundary', () => {
     );
     expect(canonicalGeneration).toContain('createCourseAuthoringChat');
     const courseChat = readFileSync('lib/ultimate-course-builder/authoring/course-chat.ts', 'utf8');
-    const blueprintGeneration = readFileSync(
-      'apps/admin/app/api/admin/generate-course/route.ts',
-      'utf8',
-    );
+    // POST /api/admin/generate-course is deliberately NOT in this list:
+    // the Course Builder consolidation retired it to a documented 410
+    // stub with zero callers (Elizabeth's ruling, 2026-12-08: the
+    // retirement stands). A retired route dispatches no paid inference,
+    // so there is no metered dispatch for the boundary to cover; every
+    // LIVE dispatch path remains asserted below.
     const media = readFileSync('lib/video/process-video-job.ts', 'utf8');
-    for (const source of [generation, courseChat, blueprintGeneration]) {
+    for (const source of [generation, courseChat]) {
       expect(source).toContain('reservePaidInference');
       expect(source).toContain('executePaidInference');
     }

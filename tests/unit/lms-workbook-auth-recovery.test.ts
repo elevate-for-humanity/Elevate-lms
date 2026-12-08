@@ -9,9 +9,11 @@ vi.mock('@/lib/supabase/middleware', () => ({
   createMiddlewareSupabaseClient: () => ({ auth: { getUser: state.getUser } }),
 }));
 import { middleware } from '@/apps/lms/middleware';
+import { LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
+import { LMS_HOST } from '@/lib/routing/portal-map';
 
 const workbook = '/workbooks/intuit-bookkeeping-guided-practice';
-const request = (path = workbook) => new NextRequest(`https://app.elevateforhumanity.org${path}`);
+const request = (path = workbook, origin = LMS_HOST) => new NextRequest(new URL(path, origin));
 beforeEach(() => { state.getUser.mockReset(); state.hasCookie = true; });
 
 it.each([
@@ -32,6 +34,18 @@ it.each([
   const recovered = await middleware(request(path));
   expect(recovered.headers.get('x-middleware-next')).toBe('1');
   expect(recovered.headers.get('location')).toBeNull();
+});
+
+it('retains a legacy workbook during verification outages and transfers a legacy course to the same path before verifying', async () => {
+  const course = '/lms/courses/bookkeeping';
+  state.getUser.mockResolvedValue({ data: { user: null }, error: new AuthRetryableFetchError('timeout', 503) });
+  const moved = await middleware(request(course, LEGACY_LMS_ORIGIN));
+  expect(moved.headers.get('location')).toBe(LMS_HOST + course);
+  expect(state.getUser).not.toHaveBeenCalled();
+  expect((await middleware(new NextRequest(moved.headers.get('location')!))).status).toBe(503);
+  const kept = await middleware(request(workbook, LEGACY_LMS_ORIGIN));
+  expect(kept.status).toBe(503);
+  expect(kept.headers.get('location')).toBeNull();
 });
 
 it('still redirects permanently invalid sessions to login with the workbook return path', async () => {

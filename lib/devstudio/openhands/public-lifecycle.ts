@@ -1,4 +1,29 @@
-import type { OpenHandsLifecycle } from './client';
+/**
+ * Historical OpenHands lifecycle record shape. The provider client that
+ * produced these records was removed with the OpenHands execution path;
+ * the type remains so stored task history can still be projected safely
+ * for display. Nothing in this module contacts the provider.
+ */
+export type OpenHandsLifecycleStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'approval_required';
+
+export type OpenHandsLifecycle = {
+  // Normalized execution evidence only; provider records may contain credentials.
+  status: OpenHandsLifecycleStatus;
+  startTaskId?: string | null;
+  conversationId?: string | null;
+  sandboxId?: string | null;
+  sandboxStatus?: string | null;
+  executionStatus?: string | null;
+  repository?: string | null;
+  branch?: string | null;
+  prNumbers?: number[];
+  error?: string | null;
+};
 
 const statuses = new Set(['queued', 'running', 'completed', 'failed', 'approval_required']);
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;

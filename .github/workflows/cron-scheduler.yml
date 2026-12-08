@@ -200,6 +200,13 @@ jobs:
           echo "application-submissions HTTP $status"
           if [ "$status" != 200 ]; then echo "::error::application-submissions HTTP $status"; exit 1; fi
 
+      - name: Autonomous recovery sweep (stranded queues)
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/autonomous-recovery" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 300 || echo "::warning::autonomous-recovery failed"
+
       - name: Drain canonical durable Course Builder jobs
         run: |
           set -euo pipefail

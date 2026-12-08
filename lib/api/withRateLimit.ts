@@ -23,6 +23,7 @@ type Tier = Extract<
 // Fixed server-owned namespaces. These are not identifiers supplied by a
 // caller, and unlike an identity scope they still derive the visitor normally.
 type RateLimitBucket =
+  | 'ai-provider-connection'
   | 'cleaning-provider-profile'
   | 'cleaning-provider-email'
   | 'cleaning-provider-callback';

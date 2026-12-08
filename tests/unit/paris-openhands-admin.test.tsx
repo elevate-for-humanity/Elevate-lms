@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:()=>{
   limit:async()=>({data:h.rows,error:null}),single:async()=>({data:{actor_id:'owner',goal:h.goal,status:h.status},error:null})};return q;
 }})}));
 import {GET,POST} from '@/apps/admin/app/api/admin/dev-studio/engineering/route';
-import OpenHandsRepairPanel from '@/components/studio/OpenHandsRepairPanel';
+import ParisRepairPanel from '@/components/studio/ParisRepairPanel';
 import {repairDashboardReceipt} from '@/lib/devstudio/repair-dashboard';
 
 const taskId='22222222-2222-4222-8222-222222222222';
@@ -62,7 +62,7 @@ it('Admin panel queues a repair and displays pending validation without claiming
   return Response.json(init?.method==='POST'?{repairId:'repair-1',status:'queued',executed:false}:
    {repairs:[repairDashboardReceipt(repairRow(),null,'owner')]});
  }));
- render(<OpenHandsRepairPanel/>);
+ render(<ParisRepairPanel/>);
  fireEvent.change(screen.getByLabelText('What needs repair?'),{target:{value:h.goal}});
  fireEvent.click(screen.getByRole('button',{name:'Send repair'}));
  await screen.findByRole('status');
@@ -78,7 +78,7 @@ it.each([true,false])('panel preserves a historical provider receipt without a c
   approval_reason:providerWait?'OpenHands is waiting for confirmation. Elevate retains approval authority.':'Missing verifiable GitHub output',
   tool_output:{conversation_id:'original-conversation',start_task_id:'original-start'}};
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({repairs:[repairDashboardReceipt(row,task,'owner')]})));
- render(<OpenHandsRepairPanel/>);
+ render(<ParisRepairPanel/>);
  await screen.findByText('Historical conversation ID: original-conversation');
  const link=screen.queryByRole('link',{name:'Review pending action in original OpenHands conversation'});
  expect(link).toBeNull();

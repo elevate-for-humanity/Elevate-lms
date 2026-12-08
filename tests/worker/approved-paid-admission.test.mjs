@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isApprovedPaidEnrollment, hasApprovedPaidLearnerEnrollment, hasAdmissionPaymentOrFunding } from '../../lib/learner/approved-paid-admission.mjs';
+import { isApprovedPaidEnrollment, hasApprovedPaidLearnerEnrollment, hasAdmissionPaymentOrFunding, diagnoseEnrollmentAdmission } from '../../lib/learner/approved-paid-admission.mjs';
 
 const valid = {
   user_id:'student-1', student_id:null, status:'active', payment_status:'paid',
@@ -120,4 +120,58 @@ test('state funding matches recorded funding-source spellings', () => {
   }
   assert.equal(hasAdmissionPaymentOrFunding({ ...valid, funding_source: 'WIOA ITA', funding_verified: false, payment_status: 'pending' }), false);
   assert.equal(hasAdmissionPaymentOrFunding({ ...valid, funding_source: 'SELF_PAY', funding_verified: true, payment_status: 'pending' }), false);
+});
+
+test('diagnoseEnrollmentAdmission names each failing gate condition', () => {
+  assert.deepEqual(diagnoseEnrollmentAdmission(valid), []);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...valid, approved_at: null, approved_by: null }), ['approval_missing']);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...valid, access_status: 'pending', access_granted_at: null }), ['access_status_not_active', 'access_granted_at_missing']);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...valid, status: 'pending' }), ['status_not_active']);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...valid, suspended_at: '2026-11-18T02:00:00Z' }), ['access_revoked_cancelled_suspended_or_refunded']);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...valid, payment_status: 'pending' }), ['payment_not_settled']);
+  const wioa = { ...valid, id: 'enrollment-1', funding_source: 'wioa', funding_verified: true, eligibility_status: 'eligible', payment_status: 'pending' };
+  assert.deepEqual(diagnoseEnrollmentAdmission(wioa), []);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, funding_verified: false }), ['funding_not_verified']);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, eligibility_status: 'ineligible' }), ['funding_eligibility_not_eligible']);
+  assert.deepEqual(diagnoseEnrollmentAdmission(null), ['enrollment_missing']);
+});
+
+test('diagnoseEnrollmentAdmission agrees with the gate on every row shape', () => {
+  const variants = [
+    valid,
+    { ...valid, approved_at: null },
+    { ...valid, access_granted_at: null },
+    { ...valid, status: 'completed' },
+    { ...valid, refunded_at: '2026-11-18T02:00:00Z' },
+    { ...valid, payment_status: 'waived' },
+    { ...valid, payment_status: 'pending' },
+    { ...valid, funding_source: 'wioa', funding_verified: true, eligibility_status: 'eligible', payment_status: 'pending' },
+    { ...valid, funding_source: 'wioa', funding_verified: false, payment_status: 'paid' },
+    { ...valid, funding_source: 'self_pay', approved_at: null, approved_by: null, payment_reference: 'invoice', self_pay_application_verified_at: '2026-11-18T01:00:00Z' },
+    { ...valid, funding_source: 'self_pay', approved_at: null, approved_by: null, payment_reference: null, self_pay_application_verified_at: '2026-11-18T01:00:00Z' },
+  ];
+  for (const row of variants) {
+    assert.equal(
+      diagnoseEnrollmentAdmission(row).length === 0,
+      isApprovedPaidEnrollment(row),
+      `diagnosis disagrees with gate for ${JSON.stringify(row)}`,
+    );
+  }
+});
+
+test('a gate bounce logs the specific failing conditions', async () => {
+  const logged = [];
+  const originalError = console.error;
+  console.error = (line) => logged.push(String(line));
+  try {
+    const wioa = { ...valid, id: 'enrollment-1', funding_source: 'wioa', funding_verified: false, payment_status: 'paid' };
+    assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([wioa]), 'student-1'), false);
+  } finally {
+    console.error = originalError;
+  }
+  assert.equal(logged.length, 1);
+  const entry = JSON.parse(logged[0]);
+  assert.equal(entry.event, 'LEARNER_ADMISSION_GATE_BOUNCE');
+  assert.equal(entry.userId, 'student-1');
+  assert.deepEqual(entry.enrollments, [{ id: 'enrollment-1', failing: ['funding_not_verified'] }]);
 });

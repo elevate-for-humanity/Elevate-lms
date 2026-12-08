@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { verifyLearnerHolderReceipt } from '../../scripts/qa/qa-learner-holder-cleanup-receipt.mjs';
+import {
+  parseLearnerHolderReceipt,
+  verifyLearnerHolderReceipt,
+} from '../../scripts/qa/qa-learner-holder-cleanup-receipt.mjs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -245,6 +248,7 @@ function harness(runId = defaultRunId, isProductionDisposable = false) {
   const run = () =>
     runInNewContext(`(async () => { ${mustHelper}\n${cleanup}\n await cleanup(); })()`, {
       db,
+      parseLearnerHolderReceipt,
       verifyLearnerHolderReceipt,
       statePath: 'private-state',
       QA_HVAC_COURSE_ID: courseId,

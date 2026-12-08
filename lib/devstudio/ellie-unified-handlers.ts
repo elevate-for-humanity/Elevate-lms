@@ -4,6 +4,7 @@ import {
   routeEllieMessage,
   shouldOrchestrateMessage,
   selectStudioAgent,
+  selectStudioAgentForRoute,
   type StudioSpecialist,
   type EllieMessageRoute,
 } from '@/lib/devstudio/ellie-message-router';
@@ -30,6 +31,7 @@ export {
   routeEllieMessage,
   shouldOrchestrateMessage,
   selectStudioAgent,
+  selectStudioAgentForRoute,
   ELLIE_ROUTE_LABEL,
   type EllieMessageRoute,
   type StudioSpecialist,
@@ -41,6 +43,7 @@ export async function streamOrchestratedPlan(
   options: {
     planId?: string;
     documentIds?: string[];
+    councilReference?: string;
     conversationId?: string;
     onCheckpoint?: (checkpoint: OrchestratedPlanCheckpoint) => void;
     onRunId?: (runId: string) => void;
@@ -53,6 +56,7 @@ export async function streamOrchestratedPlan(
       goal,
       planId: options.planId,
       documentIds: options.documentIds ?? [],
+      councilReference: options.councilReference,
       conversationId: options.conversationId,
     }),
   });

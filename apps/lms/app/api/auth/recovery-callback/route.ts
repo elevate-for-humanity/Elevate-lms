@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createRecoveryClient } from '@/lib/supabase/recovery';
+import { createAuthResponseClient } from '@/lib/supabase/auth-response';
 import { getServerPublicSupabaseConfig } from '@/lib/supabase/public-config';
-import { sessionCookieOptions } from '@/lib/auth/session-cookie-options';
 import { siteUrls } from '@/lib/utils/site-urls';
 
 export const runtime = 'nodejs';
@@ -73,27 +72,13 @@ export async function POST(request: NextRequest) {
   if (!token && !code) return failed(next, 'missing_recovery_token', origin);
   const config = getServerPublicSupabaseConfig();
   if (!config) return failed(next, 'recovery_unavailable', origin);
-  const cookies: Array<{ name: string; value: string; options: any }> = [];
-  const supabase = createRecoveryClient(config, {
-    getAll: () => request.cookies.getAll(),
-    setAll: (values) => { cookies.push(...values); },
-  });
+  const { client: supabase, writeCookies } = createAuthResponseClient(config, () => request.cookies.getAll());
   const result = token
     ? await supabase.auth.verifyOtp({ type: 'recovery', token_hash: token })
     : await supabase.auth.exchangeCodeForSession(code);
   if (result.error || !result.data?.session) return failed(next, 'recovery_failed', origin);
   const response = NextResponse.redirect(resetTarget(next, origin), 303);
-  const hostname = new URL(origin).hostname;
-  for (const cookie of cookies) response.cookies.set(cookie.name, cookie.value, sessionCookieOptions(cookie.options, hostname));
-  // Clear old host-only auth cookies which otherwise compete with the shared
-  // portal cookie after switching from an existing administrator session.
-  if (hostname.endsWith('.elevateforhumanity.org')) {
-    for (const cookie of cookies) {
-      if (cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token')) {
-        response.headers.append('Set-Cookie', cookie.name + '=; Path=/; Max-Age=0; Secure; SameSite=Lax');
-      }
-    }
-  }
+  writeCookies(response, new URL(origin).hostname);
   response.headers.set('Cache-Control', 'private, no-store');
   response.headers.set('Referrer-Policy', 'no-referrer');
   return response;

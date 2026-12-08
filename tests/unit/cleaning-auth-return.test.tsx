@@ -49,10 +49,11 @@ beforeEach(() => {
       : Reflect.get(target, key),
   }));
   vi.stubGlobal('fetch', state.fetch);
-  state.fetch.mockResolvedValue({
-    ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }),
-    json: async () => ({ success: true, user: { id: 'network-member' } }),
-  });
+  state.fetch.mockImplementation(async (url: string) => Response.json(
+    url === '/api/auth/me?include=portal'
+      ? { user: { id: 'network-member' }, profile: { role: state.role, portal_type: 'student', onboarding_completed: state.onboardingCompleted }, secondaryRoles: state.secondaryRoles }
+      : { success: true, user: { id: 'network-member' } },
+  ));
   state.from.mockImplementation((table: string) => ({
     select: () => ({
       eq: () => table === 'profiles'
@@ -87,7 +88,8 @@ describe('shared business destinations after password sign-in', () => {
     await signIn();
     expect(state.assign).toHaveBeenCalledWith(destination.startsWith('/') ? `${siteUrls.lms}${destination}` : destination);
     expect(state.studentHome).not.toHaveBeenCalled();
-    expect(state.from.mock.calls.map(([table]) => table)).toEqual(['profiles', 'user_roles']);
+    expect(state.from).not.toHaveBeenCalled();
+    expect(state.fetch.mock.calls[1][0]).toBe('/api/auth/me?include=portal');
     expect(screen.getByRole('link', { name: 'Create one' })).toHaveAttribute('href', `/signup?redirect=${encodeURIComponent(destination)}`);
     const [url, request] = state.fetch.mock.calls[0];
     expect(url).toBe('/api/auth/signin');

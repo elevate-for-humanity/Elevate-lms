@@ -229,14 +229,19 @@ export async function middleware(req: NextRequest) {
     // public mail install route must carry the mark too, or the signed-out
     // page registers the Admin worker and the mail worker never activates,
     // so beforeinstallprompt can never fire for Elevate Mail.
-    if (pathname === '/mail/install' || pathname === '/phone/install') {
+    if (pathname === '/mail/install' || pathname === '/phone/install' || pathname === '/studio/install') {
       const requestHeaders = new Headers(req.headers);
       requestHeaders.delete('x-elevate-staff-inbox');
       requestHeaders.delete('x-elevate-mail-app');
       requestHeaders.delete('x-elevate-phone-app');
       requestHeaders.delete('x-elevate-phone-install');
+      requestHeaders.delete('x-elevate-dev-studio-app');
       if (pathname === '/phone/install') requestHeaders.set('x-elevate-phone-install', '1');
-      requestHeaders.set(pathname === '/phone/install' ? 'x-elevate-phone-app' : 'x-elevate-mail-app', '1');
+      if (pathname === '/studio/install') {
+        requestHeaders.set('x-elevate-dev-studio-app', '1');
+      } else {
+        requestHeaders.set(pathname === '/phone/install' ? 'x-elevate-phone-app' : 'x-elevate-mail-app', '1');
+      }
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
     return NextResponse.next();
@@ -272,12 +277,20 @@ export async function middleware(req: NextRequest) {
   requestHeaders.delete('x-elevate-mail-app');
   requestHeaders.delete('x-elevate-phone-app');
   requestHeaders.delete('x-elevate-phone-install');
+  requestHeaders.delete('x-elevate-dev-studio-app');
   if (pathname === '/phone' || pathname.startsWith('/phone/')) {
     requestHeaders.set('x-elevate-phone-app', '1');
   }
   requestHeaders.set('x-pathname', `${pathname}${search}`);
   if (pathname === '/mail' || pathname.startsWith('/mail/')) {
     requestHeaders.set('x-elevate-mail-app', '1');
+  }
+  // Dev Studio (/studio) is a standalone installed app on this origin: the
+  // root layout reads this mark to keep the Admin phone receiver out of the
+  // installed app, exactly like the mail mark above. The /studio subtree
+  // itself stays behind the super_admin/admin role gate in requiredRoles.
+  if (pathname === '/studio' || pathname.startsWith('/studio/')) {
+    requestHeaders.set('x-elevate-dev-studio-app', '1');
   }
 
   const supabase = createMiddlewareSupabaseClient(req, (cookiesToSet) => {

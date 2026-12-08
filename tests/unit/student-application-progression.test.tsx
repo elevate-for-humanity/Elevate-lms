@@ -36,34 +36,32 @@ it('saves each step without interrupting the active application or submitting on
     target: { value: 'self_pay' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  // Step 4 (Background and support needs) is all optional; Continue moves
-  // to step 5, Identity verification — the application collects the full
-  // identity packet there (Dec 7 owner rule), so the walk must complete it
-  // before Review. This test predates the identity step and stopped here.
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   expect(screen.getByRole('heading', { name: 'Identity verification' })).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText(/Social Security Number/), {
-    target: { value: '123-45-6789' },
-  });
-  // ID type defaults to Driver's license, so the issuing state is required.
-  fireEvent.change(screen.getByLabelText(/Issuing State/), { target: { value: 'IN' } });
-  fireEvent.change(screen.getByLabelText(/ID Expiration Date/), {
-    target: { value: '2030-01-01' },
-  });
-  const fileInputs = container.querySelectorAll('input[type="file"]');
-  expect(fileInputs).toHaveLength(3);
-  for (const [input, name] of [
-    [fileInputs[0], 'id-front.jpg'],
-    [fileInputs[1], 'id-back.jpg'],
-    [fileInputs[2], 'selfie.jpg'],
-  ] as const) {
-    fireEvent.change(input, {
-      target: { files: [new File(['image'], name, { type: 'image/jpeg' })] },
-    });
-  }
   const continueButton = screen.getByRole('button', { name: 'Continue' });
   fireEvent.click(continueButton);
+  expect(screen.getByText('Enter your complete 9-digit Social Security number.')).toBeInTheDocument();
+  expect(fetch).not.toHaveBeenCalled();
+  // Deliberately invalid synthetic SSN and in-memory files: this test only
+  // exercises client navigation, never submits or verifies a real identity.
+  fireEvent.change(screen.getByLabelText('Social Security Number'), { target: { value: '000-00-0000' } });
+  fireEvent.change(screen.getByLabelText('Government-Issued ID Type *'), { target: { value: 'drivers_license' } });
+  fireEvent.change(screen.getByLabelText('Issuing State'), { target: { value: 'IN' } });
+  fireEvent.change(screen.getByLabelText('ID Expiration Date'), { target: { value: '2099-01-01' } });
+  expect(container.querySelectorAll('input[type="file"]')).toHaveLength(3);
+  for (const label of ['ID Front *', 'ID Back *', 'Current Selfie *']) {
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { files: [new File(['synthetic fixture'], 'fixture.png', { type: 'image/png' })] },
+    });
+  }
+  fireEvent.click(continueButton);
   expect(screen.getByRole('heading', { name: 'Review and certify' })).toBeInTheDocument();
+  const saved = localStorage.getItem('elevate_app_draft_student-apply');
+  expect(saved).toBeTruthy();
+  expect(JSON.parse(saved!)).toMatchObject({
+    step: 6, data: { form: { idExpiration: '2099-01-01', ssn: '' } },
+  });
+  expect(saved).not.toContain('000-00-0000');
   expect(screen.getByRole('button', { name: 'Submit Intake Application' })).not.toBe(
     continueButton,
   );

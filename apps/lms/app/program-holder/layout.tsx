@@ -112,9 +112,9 @@ export default async function ProgramHolderPortalLayout({
             role="alert"
             className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-400 bg-amber-50 p-4"
           >
-            <h2 className="font-bold">Action required: sign your HVAC curriculum agreement</h2>
+            <h2 className="font-bold">Action required: sign your curriculum agreement</h2>
             <p className="mt-2">
-              Your HVAC workbook requires a current signed curriculum agreement and active teaching
+              Your assigned program workbook requires a current signed curriculum agreement and active teaching
               license. Review and sign the document from your own account.
             </p>
             <Link
@@ -127,7 +127,7 @@ export default async function ProgramHolderPortalLayout({
         )}
         {needsAgreement && !signingAvailable && (
           <p role="status" className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-300 bg-amber-50 p-4">
-            No approved HVAC instructor agreement is available to sign. Your saved records are unchanged.
+            No approved instructor agreement is available to sign. Your saved records are unchanged.
           </p>
         )}
         {needsSupport && <p role="status" className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-300 bg-amber-50 p-4">Curriculum access could not be confirmed. Your saved signatures are preserved. Reload to retry; contact Elevate if this continues.</p>}

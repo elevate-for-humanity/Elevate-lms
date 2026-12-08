@@ -4,9 +4,15 @@ import { redirect } from 'next/navigation';
 import { verifyPaidApplication } from '@/lib/enrollment/paid-application';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
+import { workforceSourceOfferedFor } from '@/lib/programs/funding-options';
 import { resolveSlug } from '@/lib/program-registry';
 import StudentApplicationForm from '../StudentApplicationForm';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import {
+  fallbackApplicationProgramOptions,
+  loadApplicationProgramOptions,
+} from '@/lib/programs/application-program-options';
 import { hostShopStudentPrograms } from '@/lib/partners/host-shop-student-links';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +37,7 @@ export default async function StandardStudentApplicationPage({
   }>;
 }) {
   const params = await searchParams;
-  const initialProgram = resolveSlug(params?.program || '') || '';
+  const initialProgram = resolveSlug(params?.program || '') || getEnchantedHeartsProgram(params?.program || '')?.slug || '';
   if (isEmtInquiryOnly(params?.program) || isEmtInquiryOnly(initialProgram)) redirect(EMT_INQUIRY_HREF);
   let hostShopName = '';
   if (params.host_shop) {
@@ -58,8 +64,11 @@ export default async function StandardStudentApplicationPage({
   // straight into Admissions review; /api/applications remains the
   // enforcement point (an unpaid self-pay enrollment still cannot submit,
   // and a funded application is never activated without verified funding).
-  const declaredFunding = String(params?.funding || '').trim().toLowerCase();
-  const fundedPathDeclared = ['wioa', 'wrg', 'workone', 'jri', 'employer', 'employer_sponsored'].includes(declaredFunding);
+  const rawFunding = String(params?.funding || '').trim().toLowerCase();
+  const declaredFunding = rawFunding === 'workone' ? 'wioa' : rawFunding === 'employer' ? 'employer_sponsored' : rawFunding;
+  const fundedPathDeclared = declaredFunding === 'employer_sponsored' ||
+    (declaredFunding === 'agency_funding' && Boolean(getEnchantedHeartsProgram(initialProgram))) ||
+    (['wioa', 'wrg', 'jri'].includes(declaredFunding) && workforceSourceOfferedFor(initialProgram, declaredFunding));
   if (
     applicationIntent === 'enrollment' &&
     !fundedPathDeclared &&
@@ -73,6 +82,19 @@ export default async function StandardStudentApplicationPage({
     );
   }
   const isHvacApplication = initialProgram === 'hvac-technician';
+
+  // Canonical program list (Dec 7, 2026): the same published DB programs the
+  // catalog and PARIS use — replaces the form's former hard-coded 12.
+  let programOptions: { value: string; label: string }[] | undefined;
+  try {
+    const db = await requireAdminClient();
+    const options = await loadApplicationProgramOptions(db);
+    programOptions = (options ?? fallbackApplicationProgramOptions())
+      .filter((program) => !isEmtInquiryOnly(program.slug))
+      .map((program) => ({ value: program.slug, label: program.title }));
+  } catch {
+    programOptions = undefined;
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-950">
@@ -101,7 +123,7 @@ export default async function StandardStudentApplicationPage({
                   : 'This is the conventional form version. It submits through the same canonical application service used by the PARIS-guided interview.'}
               </p>
             </div>
-            {!isHvacApplication && !hostShopName && (
+            {!isHvacApplication && !hostShopName && !fundedPathDeclared && (
               <Link
                 href={`/apply/student/interview?${new URLSearchParams({
                   ...(initialProgram ? { program: initialProgram } : {}),
@@ -144,6 +166,7 @@ export default async function StandardStudentApplicationPage({
             lockedProgram={Boolean(initialProgram)}
             initialHostShopName={hostShopName}
             initialFundingSource={fundedPathDeclared ? declaredFunding : ''}
+            programOptions={programOptions}
           />
         </div>
       </div>

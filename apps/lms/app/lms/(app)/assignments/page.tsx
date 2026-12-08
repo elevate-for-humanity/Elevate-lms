@@ -50,7 +50,7 @@ export default async function AssignmentsPage() {
   const stats = { pending: 0, submitted: 0, graded: 0, overdue: 0 };
 
   try {
-    const courseIds = await loadLearnerCourseIds(recordsDb, user.id);
+    const courseIds = await loadLearnerCourseIds(recordsDb, user.id, true);
 
     if (courseIds.length > 0) {
       const { data: assignmentData, error: assignmentError } = await recordsDb
@@ -256,12 +256,12 @@ export default async function AssignmentsPage() {
                           <FileText className="w-6 h-6 text-slate-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-3 mb-1">
-                            <h3 className="font-bold text-slate-900 truncate">
+                          <div className="mb-1 flex flex-wrap items-center gap-3">
+                            <h3 className="min-w-0 break-words font-bold text-slate-900">
                               {assignment.title}
                             </h3>
                             <span
-                              className={`px-2 py-1 rounded text-xs font-medium ${statusInfo.color}`}
+                              className={`shrink-0 px-2 py-1 rounded text-xs font-medium ${statusInfo.color}`}
                             >
                               {statusInfo.label}
                             </span>
@@ -283,9 +283,9 @@ export default async function AssignmentsPage() {
                                 ? getDaysUntilDue(assignment.due_date)
                                 : 'No deadline assigned'}
                             </div>
-                            {assignment.max_points && (
-                              <div className="text-slate-500">{assignment.max_points} points</div>
-                            )}
+                            <div className="text-slate-500">
+                              {assignment.max_points ? `${assignment.max_points} points` : 'No points'}
+                            </div>
                           </div>
                           {submission?.grade !== null && submission?.grade !== undefined && (
                             <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 bg-brand-green-50 rounded-lg">

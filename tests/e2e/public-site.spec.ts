@@ -575,7 +575,7 @@ test.describe('application entry audit', () => {
   test('student application has a submission control', async ({ page }) => {
     await gotoWithRestartTolerance(page, page.request, '/apply/student');
     // The canonical entry opens PARIS; its accessible standard-form path is a
-    // five-step intake. Verify the final control through the actual workflow,
+    // six-step intake. Verify the final control through the actual workflow,
     // without submitting a test record or starting paid enrollment.
     await page.getByRole('link', { name: 'Use standard form instead', exact: true }).click();
     await expect(page).toHaveURL(/\/apply\/student\/form\?intent=inquiry$/);
@@ -605,6 +605,20 @@ test.describe('application entry audit', () => {
     await next.click();
     await page.getByLabel(/How do you plan to pay/).selectOption('not_sure');
     await next.click();
+    await next.click();
+    // Step 5 is identity verification: complete the packet to reach review.
+    await expect(page.getByRole('heading', { name: 'Identity verification' })).toBeVisible();
+    await page.getByLabel('Social Security Number').fill('123-45-6789');
+    await page.getByLabel('Issuing State').fill('IN');
+    await page.getByLabel('ID Expiration Date').fill('2030-01-01');
+    const qaJpeg = Buffer.from(
+      '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==',
+      'base64',
+    );
+    const identityFiles = page.locator('input[type="file"]');
+    await identityFiles.nth(0).setInputFiles({ name: 'id-front.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
+    await identityFiles.nth(1).setInputFiles({ name: 'id-back.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
+    await identityFiles.nth(2).setInputFiles({ name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
     await next.click();
     const submit = page.getByRole('button', { name: 'Submit Intake Application', exact: true });
     await expect(submit).toBeVisible();

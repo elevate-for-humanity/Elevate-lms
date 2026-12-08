@@ -1,5 +1,5 @@
 import { createPublicClient } from '@/lib/supabase/public';
-import { STATIC_PROGRAM_MAP, getStaticProgram, normalizePublicProgram } from '@/data/programs/index';
+import { getStaticProgram, normalizePublicProgram } from '@/data/programs/index';
 import type { ProgramSchema } from '@/lib/programs/program-schema';
 import { buildProgramSchemaFromDb } from '@/lib/programs/build-program-schema';
 import { resolveCredentialLabel } from '@/lib/programs/category-normalize';
@@ -11,6 +11,7 @@ import {
   VERIFIED_WORKFORCE_FUNDED_PROGRAMS,
 } from '@/lib/programs/funding-registry';
 import { sanitizePublicFundingText } from '@/lib/programs/public-funding-copy';
+import { isWithdrawnProgram } from './withdrawn-programs.mjs';
 
 export type PublicProgramListItem = {
   slug: string;
@@ -129,25 +130,11 @@ function fromProgramSchema(program: ProgramSchema, fallbackTuition: number | nul
   };
 }
 
-function fromStaticCatalog(): PublicProgramListItem[] {
-  const seen = new Set<string>();
-  const items: PublicProgramListItem[] = [];
-
-  for (const rawProgram of STATIC_PROGRAM_MAP.values()) {
-    const program = getStaticProgram(rawProgram.slug) ?? normalizePublicProgram(rawProgram);
-    const verified = getVerifiedProgramFunding(program.slug);
-    const slug = verified?.slug ?? program.slug;
-    if (seen.has(slug) || SUPPRESSED.has(program.slug)) continue;
-    seen.add(slug);
-    items.push(fromProgramSchema(program));
-  }
-
-  return items.sort((a, b) => a.title.localeCompare(b.title));
-}
-
 function ensureVerifiedPrograms(items: PublicProgramListItem[]): PublicProgramListItem[] {
   const bySlug = new Map(items.map((item) => [item.slug, item]));
   for (const verified of VERIFIED_WORKFORCE_FUNDED_PROGRAMS) {
+    // Funding evidence enriches publication; it does not grant publication.
+    if (!bySlug.has(verified.slug)) continue;
     bySlug.set(verified.slug, {
       slug: verified.slug,
       title: verified.title,
@@ -166,7 +153,7 @@ function ensureVerifiedPrograms(items: PublicProgramListItem[]): PublicProgramLi
 export async function loadPublicProgramList(): Promise<PublicProgramListResult> {
   try {
     const db = createPublicClient();
-    const { data } = await db
+    const { data, error } = await db
       .from('programs')
       .select(
         'slug,title,short_description,description,category,duration,duration_weeks,credential,credential_type,credential_name,image_url,published,status,tuition,price',
@@ -175,18 +162,21 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
       .eq('published', true)
       .neq('status', 'archived')
       .order('title');
+    if (error) throw error;
 
     if (data?.length) {
       const programs = data
         .filter((p) => !SUPPRESSED.has(p.slug))
         .map((p) => {
-          // Full static schemas are the public contract for known programs.
-          // The detail page already follows this ownership order; the catalog
-          // must do the same so stale database seeds cannot change duration,
-          // title, credentials, tuition, or apprenticeship disclosures.
+          // Publication is granted by the filtered DB row only. Static data
+          // enriches that row, never creates a missing offering.
+          // Forklift's governed record explicitly disclaims an external
+          // credential and unconfirmed practical costs; stale seed claims
+          // must not override that safety/compliance contract.
           const staticProgram = getStaticProgram(p.slug);
-          if (staticProgram) return fromProgramSchema(staticProgram);
-
+          if (p.slug === 'forklift' && staticProgram?.slug === p.slug) {
+            return fromProgramSchema(staticProgram);
+          }
           const rawTuition = p.tuition ?? p.price ?? null;
           const tuition = parsePrice(rawTuition);
           const dbProgram = buildProgramSchemaFromDb({
@@ -199,7 +189,18 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
             duration_weeks: p.duration_weeks,
             image_url: p.image_url,
           });
-          return fromProgramSchema(dbProgram, tuition);
+          const item = fromProgramSchema(dbProgram, tuition);
+          if (staticProgram) {
+            const staticItem = fromProgramSchema(staticProgram);
+            if (!item.tuition) {
+              item.tuition = staticItem.tuition;
+              item.price_label = staticItem.price_label;
+            }
+            if (!item.duration) item.duration = staticItem.duration;
+            if (!item.credential) item.credential = staticItem.credential;
+            if (!item.description) item.description = staticItem.description;
+          }
+          return item;
         });
 
       if (programs.length > 0) {
@@ -207,10 +208,12 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
       }
     }
   } catch {
-    // Use static catalog if public DB is unavailable.
+    // No full-static swap (Dec 7, 2026): a DB failure must not silently
+    // substitute a different catalog than the /programs index serves.
+    // Callers render their explicit empty/error state instead.
   }
 
-  return { programs: ensureVerifiedPrograms(fromStaticCatalog()), source: 'static-catalog' };
+  return { programs: [], source: 'database' };
 }
 
 export type ApplyProgramOption = {
@@ -228,7 +231,8 @@ export async function loadApplyProgramOptions(): Promise<{
   source: PublicProgramListResult['source'];
 }> {
   const { programs, source } = await loadPublicProgramList();
-  const options = programs.map((p) => {
+  // A public information page does not reopen a withdrawn enrollment.
+  const options = programs.filter((p) => !isWithdrawnProgram(p.slug)).map((p) => {
     const record = getVerifiedProgramFunding(p.slug);
     return {
       id: p.slug,

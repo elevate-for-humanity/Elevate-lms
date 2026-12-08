@@ -106,17 +106,12 @@ export async function getApprenticeBillingAccess(
   if (authorization.error) {
     throw new Error(`Could not verify apprentice billing account: ${authorization.error.message}`);
   }
-  if (!authorization.data) {
-    return {
-      isApprenticeBillingAccount: false,
-      invoices: [],
-      openInvoices: [],
-      overdueInvoices: [],
-      accessExemptUntil: null,
-      suspended: false,
-    };
-  }
-
+  // Dec 7, 2026: this used to return invoices: [] whenever no
+  // billing_migration_authorizations row existed, which hid real QuickBooks
+  // invoices from learners whose plan lives in the invoice ledger (Angel
+  // Damian-Martinez: $600 paid + open $84.23 invoices, no authorization
+  // row). The ledger is the record — always list it; the authorization row
+  // only marks the recurring-release state, not invoice visibility.
   const [invoices, exemption] = await Promise.all([
     listApprenticeInvoices(db, userId),
     db
@@ -141,7 +136,7 @@ export async function getApprenticeBillingAccess(
       Boolean(invoice.dueDate && invoice.dueDate < today),
   );
   return {
-    isApprenticeBillingAccount: true,
+    isApprenticeBillingAccount: Boolean(authorization.data) || invoices.length > 0,
     invoices,
     openInvoices,
     overdueInvoices,

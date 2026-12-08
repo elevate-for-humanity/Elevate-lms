@@ -11,7 +11,7 @@ import { normalizeProgramSectionKey, resolveCredentialLabel } from './category-n
 const ELEVATE_PROVIDER_SLUG = 'elevate';
 
 export const PUBLIC_PROGRAM_COLUMNS =
-  'id, slug, title, category, category_norm, description, excerpt, short_description, duration, duration_weeks, estimated_weeks, credential_type, credential_name, funding_tags, wioa_approved, funding_eligible, delivery_method, image_url, state_code, completion_rate, placement_rate, partner_name, tenant_id, published, is_active, status';
+  'id, slug, title, category, category_norm, description, excerpt, short_description, duration, duration_weeks, estimated_weeks, credential_type, credential_name, funding_tags, wioa_approved, funding_eligible, delivery_method, image_url, state_code, completion_rate, placement_rate, partner_name, tenant_id, published, is_active, status, tuition, price';
 
 export type CatalogProgram = {
   program_id: string; provider_name: string; provider_slug: string; title: string; slug: string;
@@ -25,6 +25,7 @@ export type CatalogProgram = {
 export type ProgramsListingItem = {
   slug: string; title: string; description: string | null; category: string; sectionKey: string;
   duration: string | null; credential: string | null; funding_eligible: boolean;
+  tuition: number | null; price_label: string | null;
 };
 
 type ProgramsRow = {
@@ -35,6 +36,7 @@ type ProgramsRow = {
   wioa_approved?: boolean | null; funding_eligible?: boolean | null; delivery_method?: string | null;
   image_url?: string | null; state_code?: string | null; completion_rate?: number | null;
   placement_rate?: number | null; partner_name?: string | null; tenant_id?: string | null;
+  tuition?: number | string | null; price?: number | string | null;
 };
 
 export type LoadProgramCatalogParams = {
@@ -81,6 +83,13 @@ export function mapProgramsRowToListing(row: ProgramsRow): ProgramsListingItem {
     description = lastStop > 20 ? description.slice(0, lastStop + 1) : null;
   }
   const weeks = row.duration_weeks ?? row.estimated_weeks;
+  // Dec 7, 2026 (Addendum A): the listing item now carries the canonical DB
+  // price so index cards can show it in the default render — previously no
+  // price column was selected at all and prices appeared/vanished with the
+  // catalog source.
+  const rawTuition = row.tuition ?? row.price ?? null;
+  const parsedTuition = Number(String(rawTuition ?? '').replace(/[^0-9.]/g, ''));
+  const tuition = Number.isFinite(parsedTuition) && parsedTuition > 0 ? parsedTuition : null;
   return {
     slug: row.slug,
     title: row.title,
@@ -90,6 +99,8 @@ export function mapProgramsRowToListing(row: ProgramsRow): ProgramsListingItem {
     duration: row.duration?.trim() || (weeks != null && weeks > 0 ? `${weeks} weeks` : null),
     credential: resolveCredentialLabel(row),
     funding_eligible: Boolean(row.wioa_approved ?? row.funding_eligible),
+    tuition,
+    price_label: tuition !== null ? `$${tuition.toLocaleString('en-US')}` : null,
   };
 }
 

@@ -2,19 +2,29 @@
 import { GuidedInvoiceFields } from './GuidedInvoiceFields';
 import { FormEvent, useEffect, useState } from 'react';
 
-import { BUSINESS_REGISTRATION_GUIDANCE } from '@/lib/program-holder/document-requirements';
+import { BUSINESS_REGISTRATION_GUIDANCE, requiredProgramHolderDocuments } from '@/lib/program-holder/document-requirements';
+import { documentTypeLabel } from '@/lib/program-holder/status-labels';
 
-const commonOptions = [
-  ['government_id', 'Government-issued photo ID'],
-  ['business_registration', 'Business registration'],
-  ['insurance', 'General liability insurance'],
-  ['w9', 'IRS Form W-9'],
-  ['training_plan', 'Program syllabus and training plan'],
+// The upload dropdown is derived from the canonical requirement list so
+// every document the register and readiness checks ask for is uploadable
+// under the same name — this component used to keep its own hardcoded
+// list, which drifted from the requirements (Dec 7, 2026 sweep).
+const extraOptions = [
   ['profile_photo', 'Program Holder profile picture'],
   ['company_logo', 'Program Holder company logo'],
   ['student_photo', 'Student training photo'],
   ['student_video', 'Student training video'],
 ] as const;
+
+function uploadOptions(isHvac: boolean, insuranceRequired: boolean) {
+  const required = requiredProgramHolderDocuments(isHvac, { insurance_required: insuranceRequired })
+    .map(({ type }) => [type, documentTypeLabel(type)] as const);
+  const extras = [
+    ...extraOptions,
+    ...(isHvac ? ([['hvac_training_plan', 'HVAC syllabus and training plan']] as const) : []),
+  ].filter(([value]) => !required.some(([requiredValue]) => requiredValue === value));
+  return [...required, ...extras];
+}
 
 export function ProgramHolderDocumentUpload({
   isHvac = false,
@@ -118,16 +128,7 @@ export function ProgramHolderDocumentUpload({
       {!materialsOnly && !invoiceOnly && onFile.length > 0 && (
         <p className="mt-2 rounded-lg bg-white/70 p-3 text-sm font-semibold text-blue-950">
           Already on file, so you do not need to upload it again:{' '}
-          {onFile
-            .map(
-              (type) =>
-                [
-                  ...commonOptions,
-                  ['epa_608', 'EPA Section 608 certification'],
-                  ['hvac_training_plan', 'HVAC syllabus and training plan'],
-                ].find(([value]) => value === type)?.[1] || type,
-            )
-            .join(', ')}
+          {onFile.map((type) => documentTypeLabel(type)).join(', ')}
           . Upload another copy only if the previous file changed or was rejected.
         </p>
       )}
@@ -217,15 +218,7 @@ export function ProgramHolderDocumentUpload({
             ? materialOptions
             : invoiceOnly
               ? [['provider_invoice', 'Training invoice — include student name and invoice number']]
-              : [
-                  ...commonOptions.filter(([value]) => insuranceRequired || value !== 'insurance'),
-                  ...(isHvac
-                    ? ([
-                        ['epa_608', 'EPA Section 608 certification'],
-                        ['hvac_training_plan', 'HVAC syllabus and training plan'],
-                      ] as const)
-                    : []),
-                ]
+              : uploadOptions(isHvac, insuranceRequired)
           ).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -268,13 +261,7 @@ export function ProgramHolderDocumentUpload({
             [
               ['provider_invoice', 'Training invoice'],
               ...materialOptions,
-              ...commonOptions.filter(([value]) => insuranceRequired || value !== 'insurance'),
-              ...(isHvac
-                ? ([
-                    ['epa_608', 'EPA Section 608 certification'],
-                    ['hvac_training_plan', 'HVAC syllabus and training plan'],
-                  ] as const)
-                : []),
+              ...uploadOptions(isHvac, insuranceRequired),
             ].find(([value]) => value === selectedType)?.[1]
           }
           {invoiceOnly && invoiceMode === 'form' ? '. Complete the fields above, then press Submit invoice.' : '. Choose the matching file from your device, then submit.'}

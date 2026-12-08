@@ -118,7 +118,7 @@ export function SearchDialog() {
           </kbd>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-7xl">
+      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Search</DialogTitle>
         </DialogHeader>
@@ -143,13 +143,13 @@ export function SearchDialog() {
                       setOpen(false);
                       setQuery('');
                     }}
-                    className="flex items-center justify-between p-3 rounded-md hover:bg-accent transition-colors"
+                    className="flex items-center justify-between gap-3 p-3 rounded-md hover:bg-accent transition-colors"
                   >
-                    <div>
-                      <div className="font-medium">{result.title}</div>
+                    <div className="min-w-0">
+                      <div className="font-medium break-words">{result.title}</div>
                       <div className="text-sm text-muted-foreground">{result.category}</div>
                     </div>
-                    <Search className="h-4 w-4 text-muted-foreground" />
+                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </Link>
                 ))
               ) : (

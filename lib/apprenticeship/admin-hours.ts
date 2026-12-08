@@ -78,12 +78,28 @@ export async function loadAdminHours(db: Awaited<ReturnType<typeof requireAdminC
   }
   const entries = hydrateAdminHours(rows, apprentices, programs, profiles);
   applyLedgerReview(entries, ledger, programs);
+  // Dec 7, 2026 (T8): verified transfer credit lives on program_enrollments;
+  // the admin list needs it to reproduce the portal's canonical credited
+  // total (approved OJL + verified transfer) instead of its own ledger sum.
+  const transfers: Array<{
+    user_id: string;
+    transfer_hours: number | null;
+    transfer_hours_verified: boolean | null;
+  }> = [];
+  for (let offset = 0; offset < ids.length; offset += PAGE_SIZE) {
+    const result = await db
+      .from('program_enrollments')
+      .select('user_id,transfer_hours,transfer_hours_verified')
+      .in('user_id', ids.slice(offset, offset + PAGE_SIZE));
+    if (!result.error) transfers.push(...((result.data ?? []) as typeof transfers));
+  }
   return {
     entries,
     apprentices,
     programs,
     profiles,
     ledger,
+    transfers,
     summaries: summarizeAdminHours(entries),
   };
 }

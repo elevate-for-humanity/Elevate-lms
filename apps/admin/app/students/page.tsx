@@ -375,7 +375,7 @@ export default async function StudentsPage({
         )}
       </AdminCard>
       {last > 1 && (
-        <nav aria-label="Student directory pagination" className="flex flex-wrap items-center gap-4 px-1 text-sm text-slate-700">
+        <nav aria-label="Student directory pagination" className="mb-32 flex flex-wrap items-center gap-4 px-1 text-sm text-slate-700">
           <span>Page {page} of {last}</span>
           {page > 1 && (
             <Link className="font-semibold text-blue-700" href={studentDirectoryHref(page - 1, includeTest, search, status)}>

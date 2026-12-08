@@ -50,6 +50,7 @@ export const PROGRAM_OG_IMAGES: Record<string, string> = {
   'esthetician-apprenticeship': '/images/programs/efh-esthetician-client-services-card.jpg',
   'nail-technician-apprenticeship': '/images/pages/nail-tech-hero.webp',
   'culinary-apprenticeship': '/images/pages/programs-hvac-hero.webp',
+  'youth-culinary-apprenticeship': '/images/pages/programs-hvac-hero.webp',
 
   // ── Technology ────────────────────────────────────────────────────────────
   'cybersecurity-analyst': '/images/pages/cybersecurity-hero.webp',

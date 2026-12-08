@@ -85,7 +85,7 @@ export function PayoutAccessPanel() {
         </div>
         <p className="text-sm text-slate-600">Saving a destination does not verify banking or release money. Payments still require your agreement, completion records, and Elevate’s approval. Verified destinations can be changed through <Link href="/program-holder/inbox" className="font-bold text-blue-700 underline">Office Mail</Link>.</p>
         {!status.onboardingReady && <div className="rounded-xl bg-amber-50 p-4 text-sm"><p className="font-bold">Payment release requirements remain outstanding:</p><ul className="mt-2 list-inside list-disc">{status.missingRequirements.map(item => <li key={item}>{item}</li>)}</ul></div>}
-      </> : busy && <p role="status">Loading banking setup…</p>}
+      </> : busy ? <p role="status">Loading banking setup…</p> : <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-900">Banking setup did not load. Use “Retry setup status” above to try again.</p>}
     </section>
   );
 }

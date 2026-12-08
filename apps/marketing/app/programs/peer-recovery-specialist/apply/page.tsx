@@ -2,9 +2,7 @@
 export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react';
-import FundingEligibilityFlow, {
-  type EligibilityStatus,
-} from '@/components/programs/FundingEligibilityFlow';
+import { fundingOptionsForProgram } from '@/lib/programs/funding-options';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle, CreditCard, Loader2 } from 'lucide-react';
@@ -12,19 +10,14 @@ import { BNPL_PROVIDER_SUMMARY } from '@/lib/bnpl-config';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { createBrowserClient } from '@/lib/supabase/client';
 
-type FundingType = 'wioa' | 'self_pay' | 'employer' | 'unsure';
+type FundingType = 'self_pay' | 'employer' | 'unsure';
+const PROGRAM_SLUG = 'peer-recovery-specialist';
 
 const FUNDING_OPTIONS: { value: FundingType; label: string; desc: string; badge?: string }[] = [
   {
-    value: 'wioa',
-    label: 'WIOA / WorkOne',
-    desc: 'Free for eligible unemployed or underemployed Indiana residents. Covers full tuition.',
-    badge: 'Most common',
-  },
-  {
     value: 'employer',
-    label: 'Job Ready Indy / Employer Sponsored',
-    desc: 'Employer or Justice Reinvestment Initiative covers your tuition.',
+    label: 'Employer sponsorship',
+    desc: 'Ask Admissions to verify a sponsorship offered by your employer.',
   },
   {
     value: 'self_pay',
@@ -42,8 +35,7 @@ export default function PeerRecoveryApplyPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [fundingType, setFundingType] = useState<FundingType>('wioa');
-  const [eligibilityStatus, setEligibilityStatus] = useState<EligibilityStatus | null>(null);
+  const [fundingType, setFundingType] = useState<FundingType>('unsure');
   const [paymentPlan, setPaymentPlan] = useState<'full' | 'deposit'>('deposit');
   const [form, setForm] = useState({
     firstName: '',
@@ -86,8 +78,8 @@ export default function PeerRecoveryApplyPage() {
           phone: form.phone,
           city: form.city,
           zip: form.zip,
-          program: 'peer-recovery-specialist',
-          programSlug: 'peer-recovery-specialist',
+          program: PROGRAM_SLUG,
+          programSlug: PROGRAM_SLUG,
           programName: 'Peer Recovery Specialist',
           fundingType,
           contactPreference: form.contactPreference,
@@ -131,7 +123,7 @@ export default function PeerRecoveryApplyPage() {
         </Link>
         <h1 className="text-3xl font-bold">Apply — Peer Recovery Specialist</h1>
         <p className="mt-2 text-black">
-          WIOA and Job Ready Indy funding available for eligible Indiana residents. 8-week program.
+          Choose how you plan to pay for this eight-week program, or ask Admissions for guidance.
         </p>
 
         {error && (
@@ -223,7 +215,7 @@ export default function PeerRecoveryApplyPage() {
               How will you fund your training? *
             </p>
             <div className="space-y-2">
-              {FUNDING_OPTIONS.map((opt) => (
+              {fundingOptionsForProgram(PROGRAM_SLUG, FUNDING_OPTIONS).map((opt) => (
                 <label
                   key={opt.value}
                   className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${
@@ -308,13 +300,6 @@ export default function PeerRecoveryApplyPage() {
             </div>
           )}
 
-          {/* WIOA eligibility flow */}
-          {fundingType === 'wioa' && (
-            <FundingEligibilityFlow
-              fundingType="wioa"
-              onReady={(status) => setEligibilityStatus(status)}
-            />
-          )}
           {fundingType === 'employer' && (
             <div className="rounded-xl border border-brand-green-200 bg-brand-green-50 p-4 flex gap-3">
               <CheckCircle className="w-5 h-5 text-brand-green-600 flex-shrink-0 mt-0.5" />

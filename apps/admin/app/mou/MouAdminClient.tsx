@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { mouVersionLabel } from '@/lib/program-holder/status-labels';
 import {
   FileText,
   Plus,
@@ -60,6 +61,8 @@ interface Props {
   requestLogUnavailable: boolean;
   unavailable: boolean;
   filteredHolder: boolean;
+  holderCountersignedAt: string | null;
+  holderCountersigned: boolean;
   templates: Template[];
   signatures: Signature[];
   sigCount: number | null;
@@ -88,6 +91,8 @@ export default function MouAdminClient({
   sigCount,
   unavailable,
   filteredHolder,
+  holderCountersignedAt,
+  holderCountersigned,
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(
@@ -323,7 +328,7 @@ export default function MouAdminClient({
                           {(mou.partners as any)?.name ?? 'Partner'}
                         </p>
                         <p className="text-xs text-slate-400">
-                          v{mou.mou_version ?? '1.0'} ·{' '}
+                          {mouVersionLabel(mou.mou_version)} ·{' '}
                           {mou.expiry_date
                             ? `Expires ${new Date(mou.expiry_date).toLocaleDateString()}`
                             : 'No expiry'}{' '}
@@ -370,6 +375,16 @@ export default function MouAdminClient({
       {/* ── SIGNATURES TAB ── */}
       {tab === 'signatures' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          {filteredHolder && holderCountersigned && (
+            <p className="border-b p-4 text-sm font-semibold text-slate-800">
+              Holder agreement countersigned{holderCountersignedAt ? ` on ${new Date(holderCountersignedAt).toLocaleDateString('en-US', { timeZone: 'America/Indiana/Indianapolis' })}` : ' (date unavailable)'}.
+            </p>
+          )}
+          {filteredHolder && !holderCountersigned && holderCountersignedAt && (
+            <p className="border-b p-4 text-sm text-slate-700">
+              Historical holder countersignature recorded on {new Date(holderCountersignedAt).toLocaleDateString('en-US', { timeZone: 'America/Indiana/Indianapolis' })}. The current revision awaits a verified countersignature.
+            </p>
+          )}
           {signatures.length === 0 ? (
             <div className="p-10 text-center text-slate-400">No signatures recorded yet.</div>
           ) : (
@@ -407,7 +422,7 @@ export default function MouAdminClient({
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-500">{sig.signer_title ?? '—'}</td>
-                    <td className="px-4 py-3 text-slate-500">{sig.mou_version ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-500">{mouVersionLabel(sig.mou_version)}</td>
                     <td className="px-4 py-3 text-slate-500">
                       {sig.compensation_model
                         ? `${sig.compensation_model}${sig.compensation_rate ? ` · ${sig.compensation_rate}` : ''}`
@@ -419,7 +434,7 @@ export default function MouAdminClient({
                     <td className="px-4 py-3 text-slate-600">
                       {sig.countersigned_at
                         ? new Date(sig.countersigned_at).toLocaleDateString()
-                        : 'Not recorded'}
+                        : 'No date on this version'}
                     </td>
                   </tr>
                 ))}

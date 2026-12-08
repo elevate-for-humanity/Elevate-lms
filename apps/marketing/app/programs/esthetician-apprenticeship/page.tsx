@@ -24,7 +24,7 @@ export const revalidate = 0;
 
 const SAFE_HERO_COPY = {
   microLabel: 'DOL Registered • Competency Based',
-  belowHeroHeadline: 'Esthetician Apprenticeship Pathway — Indiana',
+  belowHeroHeadline: 'Esthetician Apprenticeship Pathway',
   belowHeroSubheadline:
     'Complete 20 verified Appendix A occupational competencies and 300 hours of related instruction through supervised host-site training.',
   trustIndicators: [
@@ -77,9 +77,9 @@ export default async function EstheticianApprenticeshipPage() {
   const program = {
     ...normalizedProgram,
     title: 'Esthetician Apprenticeship Pathway',
-    badge: 'Indiana Esthetics Pathway',
+    badge: 'Esthetics Pathway',
     badgeColor: 'blue' as const,
-    metaTitle: 'Esthetician Apprenticeship Pathway | Indiana | Elevate for Humanity',
+    metaTitle: 'Esthetician Apprenticeship Pathway | Elevate for Humanity',
     metaDescription:
       'Registered competency-based esthetician apprenticeship with 20 occupational competencies, 300 related-instruction hours, supervised host-site practice, and licensing preparation.',
   };
@@ -190,7 +190,7 @@ export default async function EstheticianApprenticeshipPage() {
 
 export async function generateMetadata() {
   return {
-    title: 'Esthetician Apprenticeship Pathway | Indiana | Elevate for Humanity',
+    title: 'Esthetician Apprenticeship Pathway | Elevate for Humanity',
     description:
       'Registered competency-based esthetician apprenticeship with 20 occupational competencies, 300 related-instruction hours, supervised host-site practice, and licensing preparation.',
     keywords: [
@@ -206,7 +206,7 @@ export async function generateMetadata() {
       canonical: 'https://www.elevateforhumanity.org/programs/esthetician-apprenticeship',
     },
     openGraph: {
-      title: 'Esthetician Apprenticeship Pathway | Indiana',
+      title: 'Esthetician Apprenticeship Pathway',
       description:
         'Registered competency-based esthetician apprenticeship requiring 20 verified competencies and 300 related-instruction hours.',
       url: 'https://www.elevateforhumanity.org/programs/esthetician-apprenticeship',

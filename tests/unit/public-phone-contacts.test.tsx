@@ -5,11 +5,13 @@ import ContactPage from '@/apps/marketing/app/contact/page';
 import { siteConfig } from '@/lib/config/site';
 import { SiteFooter } from '@/components/site-footer';
 
-// Owner-directed temporary public contact in e3a438b5, while PBX is repaired.
+// Owner direction Dec 7, 2026: the public contact number is now the main
+// Elevate line (463) 240-1404 everywhere (supersedes the temporary
+// shared-number policy from e3a438b5).
 // Keep independent literals so an accidental config change cannot pass.
-const display = '(317) 314-3757';
-const e164 = '+13173143757';
-const href = 'tel:+13173143757';
+const display = '(463) 240-1404';
+const e164 = '+14632401404';
+const href = 'tel:+14632401404';
 
 function telephoneLinks(markup: string) {
   return Array.from(markup.matchAll(/<a\b[^>]*href="(tel:[^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
@@ -17,17 +19,17 @@ function telephoneLinks(markup: string) {
 }
 
 describe('public phone contacts', () => {
-  it('publishes one main phone in the actual marketing footer during the temporary shared-number policy', () => {
+  it('publishes one main phone in the actual marketing footer', () => {
     const footer = renderToStaticMarkup(<SiteFooter />);
     const links = telephoneLinks(footer);
     expect(links).toHaveLength(1);
     expect(links[0].target).toBe(href);
     expect(links[0].body).toContain('Main Phone: ' + display);
     expect(footer).not.toContain('Technical Support:');
-    expect(footer).not.toContain('tel:+14632401404');
+    expect(footer).not.toContain('tel:+13173143757');
   });
 
-  it('routes both named contact functions and the call CTA to the temporary public number', async () => {
+  it('routes both named contact functions and the call CTA to the main public number', async () => {
     const markup = renderToStaticMarkup(await ContactPage({}));
     const links = telephoneLinks(markup);
     expect(links).toHaveLength(3);
@@ -40,7 +42,7 @@ describe('public phone contacts', () => {
     }
     expect(siteConfig.phone).toEqual({ display, href, e164 });
     expect(siteConfig.technicalSupport).toEqual({ display, href, e164 });
-    expect(markup).not.toContain('tel:+14632401404');
+    expect(markup).not.toContain('tel:+13173143757');
     expect(markup).not.toContain('3140199');
     expect(markup).not.toContain('3177607908');
   });

@@ -1,0 +1,96 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { ALL_PROGRAMS } from '@/lib/programs/static-registry';
+
+export type ApplicationProgramOption = { slug: string; title: string };
+
+/**
+ * Canonical application program list (Dec 7, 2026 platform sweep, item 7).
+ *
+ * Before this module the three application surfaces disagreed: the standard
+ * form hard-coded 12 programs, PARIS listed every published DB row (~73,
+ * including partner short courses like CPR certification and TB validation),
+ * and the program-holder form used a fourth hand-maintained registry with
+ * near-duplicate names. The single source is now the published `programs`
+ * table — the same source as the public catalog — restricted to rows whose
+ * `kind` is 'program' (migration 20261207120000_program_kind.sql). Short
+ * courses and microcourses remain in the catalog; they are not programs an
+ * applicant picks in an application program question.
+ *
+ * Titles come from the same DB rows the catalog renders, so a program shows
+ * one name everywhere (e.g. cosmetology-apprenticeship is the catalog's
+ * "Hair Stylist Apprenticeship" on every application surface).
+ */
+
+/** Slugs backfilled as kind='short_course' by the program-kind migration. */
+export const SHORT_COURSE_PROGRAM_SLUGS: ReadonlySet<string> = new Set([
+  'enchanted-hearts-cpr-certification',
+  'enchanted-hearts-cpr-instructor',
+  'enchanted-hearts-tb-validation',
+  'enchanted-hearts-skills-lab',
+  'enchanted-hearts-qma-insulin',
+  'enchanted-hearts-cna-qma-remediation',
+  'cpr-first-aid',
+]);
+
+type ProgramRow = {
+  slug?: string | null;
+  title?: string | null;
+  kind?: string | null;
+};
+
+/** A row is an application program unless it is explicitly a short course. */
+export function isApplicationProgramRow(row: ProgramRow): boolean {
+  return (row.kind ?? 'program') === 'program';
+}
+
+export function toApplicationProgramOptions(
+  rows: readonly ProgramRow[],
+): ApplicationProgramOption[] {
+  const seen = new Set<string>();
+  const options: ApplicationProgramOption[] = [];
+  for (const row of rows) {
+    const slug = String(row.slug ?? '').trim();
+    const title = String(row.title ?? '').trim();
+    if (!slug || !title || seen.has(slug) || !isApplicationProgramRow(row)) continue;
+    seen.add(slug);
+    options.push({ slug, title });
+  }
+  return options;
+}
+
+/**
+ * Loads the canonical list. Returns null when the query fails (including the
+ * window before the kind migration deploys) or returns nothing, so callers
+ * can fall back to fallbackApplicationProgramOptions().
+ */
+export async function loadApplicationProgramOptions(
+  client: SupabaseClient,
+  opts: { requireOpenEnrollment?: boolean } = {},
+): Promise<ApplicationProgramOption[] | null> {
+  let query = client
+    .from('programs')
+    .select('slug,title,kind')
+    .eq('is_active', true)
+    .eq('published', true)
+    .neq('status', 'archived')
+    .order('display_order', { ascending: true, nullsFirst: false })
+    .order('title', { ascending: true });
+  if (opts.requireOpenEnrollment) {
+    query = query.in('enrollment_state', ['open', 'waitlist']);
+  }
+  const { data, error } = await query.abortSignal(AbortSignal.timeout(10000));
+  if (error || !data?.length) return null;
+  const options = toApplicationProgramOptions(data as ProgramRow[]);
+  return options.length ? options : null;
+}
+
+/**
+ * Static fallback (DB unreachable / kind column not yet deployed): the static
+ * registry minus the known short-course slugs, so the fallback never
+ * reintroduces the short-courses-as-programs defect.
+ */
+export function fallbackApplicationProgramOptions(): ApplicationProgramOption[] {
+  return ALL_PROGRAMS.filter((program) => !SHORT_COURSE_PROGRAM_SLUGS.has(program.slug)).map(
+    (program) => ({ slug: program.slug, title: program.title }),
+  );
+}

@@ -18,6 +18,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import EnrollmentVoucherPanel from '@/components/admin/EnrollmentVoucherPanel';
 import { logger } from '@/lib/logger';
 import { OpenLearnerPortalButton } from '@/components/admin/students/OpenLearnerPortalButton';
+import { AuthorizationActions } from '../../billing/subscriptions/AuthorizationActions';
 import { LessonProgressManager, type ManagedCourse } from './LessonProgressManager';
 
 export const dynamic = 'force-dynamic';
@@ -94,7 +95,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const lastSignIn =
     authRecord.data?.user?.last_sign_in_at || student.last_login_at || student.last_sign_in_at;
 
-  const [enrollmentsRes, applicationsRes, progressRes, billingRes] = await Promise.all([
+  const [enrollmentsRes, applicationsRes, progressRes, billingRes, authorizationsRes] = await Promise.all([
     db
       .from('program_enrollments')
       .select(
@@ -122,6 +123,20 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .eq('customer_external_key', `user:${id}`)
       .order('created_at', { ascending: false })
       .limit(20),
+    // Dec 7, 2026: a learner's submitted recurring-payment release was
+    // invisible on this profile (Brylee Hughes's release sat "awaiting staff
+    // approval" learner-side with no admin surface here). The approval queue
+    // lives at /billing/subscriptions; surface the same records + actions on
+    // the student profile so staff can act from the record they are viewing.
+    db
+      .from('billing_migration_authorizations')
+      .select(
+        'id,product_name,amount_cents,cadence,status,document_name,document_path,billing_schedule_id,submitted_at,rejection_reason,created_at',
+      )
+      .eq('user_id', id)
+      .neq('status', 'superseded')
+      .order('created_at', { ascending: false })
+      .limit(5),
   ]);
 
   if (enrollmentsRes.error)
@@ -134,6 +149,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const onlineStudySessions = await loadHolderOnlineStudy(db, hvacEnrollments);
   const applications = applicationsRes.data ?? [];
   const billingInvoices = (billingRes.data ?? []).filter(isIssuedStudentInvoice);
+  const billingAuthorizations = authorizationsRes.data ?? [];
   const programIds = [
     ...new Set(
       enrollments.map((row) => row.program_id).filter((value): value is string => Boolean(value)),
@@ -350,9 +366,17 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
         </aside>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ['Enrollments', enrollments.length, BookOpen],
+              // Dec 7, 2026 (T1): the header previously showed only the
+              // program-enrollment count ("Enrollments 1") while Lesson
+              // progress below listed the student's courses (2 for Crystal
+              // Simms) — the two figures contradicted each other. Courses
+              // are counted from the same managedCourses set the Lesson
+              // progress section renders, so the numbers agree by
+              // construction.
+              ['Courses', managedCourses.length, BookOpen],
               ['Applications', applications.length, FileText],
               ['Lessons Done', progressRes.count ?? 0, CheckCircle],
             ].map(([label, value, Icon]) => {
@@ -436,6 +460,58 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
               }}
             />
           ))}
+
+          {billingAuthorizations.length ? (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 font-black text-slate-950">
+                  <CreditCard className="h-4 w-4" />
+                  Recurring-payment release
+                </h2>
+                <Link
+                  href="/billing/subscriptions"
+                  className="text-xs font-bold text-brand-blue-700 underline"
+                >
+                  Open the full approval queue
+                </Link>
+              </div>
+              <div className="mt-3 divide-y divide-slate-100">
+                {billingAuthorizations.map((authorization: any) => (
+                  <div key={authorization.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div>
+                      <p className="font-bold text-slate-900">
+                        {authorization.product_name || 'Tuition plan'} —{' '}
+                        {fmtUsd(authorization.amount_cents)} {authorization.cadence}
+                      </p>
+                      <p className="text-xs capitalize text-slate-500">
+                        Status: {authorization.status}
+                        {authorization.document_name
+                          ? ` · Uploaded: ${authorization.document_name}`
+                          : ' · No document uploaded'}
+                        {authorization.submitted_at
+                          ? ` · Submitted ${fmtDate(authorization.submitted_at)}`
+                          : ''}
+                        {authorization.billing_schedule_id
+                          ? ' · Schedule linked'
+                          : ' · No schedule linked'}
+                      </p>
+                      {authorization.rejection_reason ? (
+                        <p className="text-xs font-bold text-red-700">
+                          Correction needed: {authorization.rejection_reason}
+                        </p>
+                      ) : null}
+                    </div>
+                    <AuthorizationActions
+                      id={authorization.id}
+                      status={authorization.status}
+                      hasDocument={Boolean(authorization.document_path)}
+                      hasSchedule={Boolean(authorization.billing_schedule_id)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">

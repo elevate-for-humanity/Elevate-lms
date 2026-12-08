@@ -54,7 +54,7 @@ export default async function HostShopProfilePage() {
   return (
     <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 py-8 sm:px-6" style={{ contain: 'inline-size', maxWidth: '100vw' }}>
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0"><p className="text-xs font-black uppercase tracking-[0.14em] text-brand-blue-700">Host Shop Profile</p><h1 className="mt-2 break-words text-3xl font-black text-slate-950">{board.partner?.name || board.shops[0]?.name || 'Host Shop'}</h1><p className="mt-2 text-slate-600">Live partner, compliance, location, and public-profile information from Supabase.</p></div>
+        <div className="min-w-0"><p className="text-xs font-black uppercase tracking-[0.14em] text-brand-blue-700">Host Shop Profile</p><h1 className="mt-2 break-words text-3xl font-black text-slate-950">{board.partner?.name || board.shops[0]?.name || 'Host Shop'}</h1><p className="mt-2 text-slate-600">Your live partner, compliance, location, and public-profile information.</p></div>
         <div className="flex min-w-0 flex-wrap gap-2">{!isPlatformAdmin ? <Link href="/host-shop/onboarding/profile" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-blue-700 px-4 py-2 text-sm font-bold text-white">Update business profile</Link> : null}<Link href="/host-shop/dashboard" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800">Dashboard</Link></div>
       </div>
 

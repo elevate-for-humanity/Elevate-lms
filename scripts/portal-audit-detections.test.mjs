@@ -138,7 +138,7 @@ for (const [label, path, altered] of [
   ['an optional canonical guard', workspacePath, holderWorkspace.replace(guardCall, 'const ctx = await requireProgramHolder?.();')],
   ['a parallel private read and guard', workspacePath, holderWorkspace.replace(guardCall, 'const ctx = await Promise.all([requireProgramHolder(), readPrivateRecords()]);')],
   ['weakened guard options', workspacePath, holderWorkspace.replace(guardCall, 'const ctx = await requireProgramHolder({ allowPendingApproval: true });')],
-  ['a guard imported from another module', workspacePath, holderWorkspace.replace("'@/lib/auth/require-program-holder'", "'./fake-authority'")],
+  ['a guard imported from another module', workspacePath, holderWorkspace.replace("import { requireProgramHolder } from '@/lib/auth/require-program-holder'", "import { requireProgramHolder } from './fake-authority'")],
   ['a type-only guard import', workspacePath, holderWorkspace.replace('import { requireProgramHolder }', 'import type { requireProgramHolder }')],
   ['a guarded function that is not the actual exported loader', workspacePath, holderWorkspace.replace('export async function getProgramHolderWorkspace()', 'export async function unusedGuardedLoader()') + '\nexport async function getProgramHolderWorkspace() { return {}; }'],
   ['module execution before the workspace guard', workspacePath, holderWorkspace + '\nconst leaked = readPrivateRecords();'],

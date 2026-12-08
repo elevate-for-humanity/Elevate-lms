@@ -12,6 +12,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { notifyPortalAuthEvent, resolvePortalKind } from '@/lib/auth/portal-auth-notify';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 const _POST = withErrorHandling(async (request: NextRequest) => {
   const rateLimited = await applyRateLimit(request, 'auth');
@@ -41,7 +42,14 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     }
   }
 
-  const response = NextResponse.redirect(new URL(error ? '/login?error=signout-failed' : '/', request.url), 303);
+  // Build the redirect from the canonical LMS origin, never from
+  // request.url: behind the Cloud Run/proxy hop request.url carries the
+  // container's internal origin (0.0.0.0), which sent browsers to an
+  // unreachable address on sign-out.
+  const response = NextResponse.redirect(
+    new URL(error ? '/login?error=signout-failed' : '/', siteUrls.app),
+    303,
+  );
   clearUserPreviewCookies(response);
   clearHostShopPreviewCookies(response);
   return response;

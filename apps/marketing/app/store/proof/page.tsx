@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { requireRole } from '@/lib/auth/require-role';
 import { CheckCircle2, ExternalLink, FileCode2, ShieldCheck } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { COMMERCE_CATALOG } from '@/lib/store/commerce-catalog';
@@ -35,7 +36,12 @@ function accessLabel(access: StoreFeatureProof['access']): string {
   return 'Public product evidence';
 }
 
-export default function StoreProofPage() {
+export default async function StoreProofPage() {
+  // Dec 7, 2026: this page prints internal source paths and the full deploy
+  // SHA. It is a staff release-verification surface, not a storefront page —
+  // gated to staff roles; the public "verify claims" links that pointed here
+  // were removed from the storefront cards in the same change.
+  await requireRole(['admin', 'super_admin', 'staff']);
   const deployedSha = getAppVersion();
   const sourceRevision = /^[0-9a-f]{40}$/i.test(deployedSha) ? deployedSha : 'main';
   const featureProofs = Object.entries(STORE_FEATURE_PROOFS)

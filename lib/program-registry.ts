@@ -1,6 +1,11 @@
 /**
  * Canonical public program registry.
- * Exact published slugs only. No aliases, redirects, legacy slugs, or dedicated program application routes.
+ * Exact published slugs only. The list itself carries no duplicates
+ * (Dec 7, 2026: the NHA-branded near-duplicates of Medical Assistant,
+ * Pharmacy Technician and Phlebotomy, and the second Financial Literacy
+ * entry, were collapsed into their canonical programs); legacy slugs still
+ * RESOLVE to the canonical entry via PROGRAM_SLUG_ALIASES so old links and
+ * stored submissions keep working.
  */
 export type ProgramEntry = { slug: string; name: string; category: string; formType: 'apply' | 'inquiry'; active: boolean };
 
@@ -17,7 +22,7 @@ export const PROGRAMS: ProgramEntry[] = [
   { slug: 'chw-cert', name: 'Community Healthcare Worker', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'cna', name: 'Certified Nursing Assistant (CNA)', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'construction-trades-certification', name: 'Construction Trades', category: 'trades', formType: 'apply', active: true },
-  { slug: 'cosmetology-apprenticeship', name: 'Cosmetology Apprenticeship', category: 'beauty', formType: 'apply', active: true },
+  { slug: 'cosmetology-apprenticeship', name: 'Hair Stylist Apprenticeship', category: 'beauty', formType: 'apply', active: true },
   { slug: 'cpr-first-aid', name: 'CPR / First Aid', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'culinary-apprenticeship', name: 'Culinary Apprenticeship', category: 'apprenticeship', formType: 'apply', active: true },
   { slug: 'customer-service-representative', name: 'Customer Service Representative', category: 'business', formType: 'apply', active: true },
@@ -30,7 +35,6 @@ export const PROGRAMS: ProgramEntry[] = [
   { slug: 'emergency-health-safety', name: 'Emergency Health & Safety', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'emt-apprenticeship', name: 'Emergency Medical Technician Apprenticeship', category: 'apprenticeship', formType: 'apply', active: true },
   { slug: 'esthetician-apprenticeship', name: 'Esthetician Apprenticeship', category: 'beauty', formType: 'apply', active: true },
-  { slug: 'financial-literacy', name: 'Financial Literacy', category: 'business', formType: 'apply', active: true },
   { slug: 'forklift', name: 'Forklift and Manufacturing Operations', category: 'trades', formType: 'apply', active: true },
   { slug: 'graphic-design', name: 'Graphic Design', category: 'technology', formType: 'apply', active: true },
   { slug: 'guest-service-gold', name: 'Guest Service Gold', category: 'hospitality', formType: 'apply', active: true },
@@ -57,10 +61,7 @@ export const PROGRAMS: ProgramEntry[] = [
   { slug: 'nha-ehr', name: 'Electronic Health Records Program', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'nha-ekg-technician', name: 'EKG Technician Program', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'nha-medical-admin-assistant', name: 'Medical Administrative Assistant Program', category: 'healthcare', formType: 'apply', active: true },
-  { slug: 'nha-medical-assistant', name: 'Medical Assistant Program', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'nha-patient-care-technician', name: 'Patient Care Technician Program', category: 'healthcare', formType: 'apply', active: true },
-  { slug: 'nha-pharmacy-technician', name: 'Pharmacy Technician Program', category: 'healthcare', formType: 'apply', active: true },
-  { slug: 'nha-phlebotomy', name: 'Phlebotomy Technician Program', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'office-administration', name: 'Office Administration', category: 'business', formType: 'apply', active: true },
   { slug: 'peer-recovery-specialist', name: 'Peer Recovery Specialist', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'pharmacy-technician', name: 'Pharmacy Technician', category: 'healthcare', formType: 'apply', active: true },
@@ -78,8 +79,23 @@ export const PROGRAMS: ProgramEntry[] = [
   { slug: 'youth-culinary-apprenticeship', name: 'Youth Culinary Apprenticeship', category: 'apprenticeship', formType: 'apply', active: true },
 ];
 
+/**
+ * Legacy slugs that resolve to a canonical program (Dec 7, 2026 dedupe).
+ * These are resolution aliases only — they never appear as list entries.
+ */
+export const PROGRAM_SLUG_ALIASES: Readonly<Record<string, string>> = {
+  'nha-medical-assistant': 'medical-assistant',
+  'nha-pharmacy-technician': 'pharmacy-technician',
+  'nha-phlebotomy': 'phlebotomy',
+  'financial-literacy': 'bookkeeping',
+};
+
 export const VALID_SLUGS = new Set(PROGRAMS.map((program) => program.slug));
-export function resolveProgram(rawSlug: string): ProgramEntry | undefined { const slug = rawSlug.toLowerCase().trim(); return PROGRAMS.find((program) => program.slug === slug); }
+export function resolveProgram(rawSlug: string): ProgramEntry | undefined {
+  const slug = rawSlug.toLowerCase().trim();
+  const canonical = PROGRAM_SLUG_ALIASES[slug] ?? slug;
+  return PROGRAMS.find((program) => program.slug === canonical);
+}
 export function resolveSlug(rawSlug: string): string | undefined { return resolveProgram(rawSlug)?.slug; }
 export function getActivePrograms(): ProgramEntry[] { return PROGRAMS.filter((program) => program.active); }
 export function getActiveProgramsByCategory(): { category: string; programs: ProgramEntry[] }[] { const grouped = new Map<string, ProgramEntry[]>(); for (const program of getActivePrograms()) { const list = grouped.get(program.category) ?? []; list.push(program); grouped.set(program.category, list); } return Array.from(grouped.entries()).map(([category, programs]) => ({ category, programs })); }

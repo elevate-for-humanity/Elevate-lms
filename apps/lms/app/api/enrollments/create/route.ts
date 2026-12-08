@@ -20,6 +20,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -189,6 +191,33 @@ async function _POST(request: NextRequest) {
       );
       if (mirrorError) {
         logger.warn('Course enrollment mirror failed (non-fatal)', { error: mirrorError, requestId });
+      }
+    }
+
+    // Link the student's application for this course's program to the new
+    // enrollment. Agreement recording and other downstream flows resolve
+    // the application through applications.enrollment_id and fail when it
+    // is left NULL. Best-effort: never fail an enrollment over the link.
+    if (enrollment?.id) {
+      try {
+        const adminDb = await requireAdminClient();
+        if (adminDb) {
+          const { data: courseRow } = await adminDb
+            .from('courses')
+            .select('program_id')
+            .eq('id', courseId)
+            .maybeSingle();
+          await ensureApplicationEnrollmentLink(adminDb, {
+            userId: user.id,
+            enrollmentId: enrollment.id,
+            programId: courseRow?.program_id ?? null,
+          });
+        }
+      } catch (linkError) {
+        logger.warn('Application enrollment link failed (non-fatal)', {
+          error: linkError,
+          requestId,
+        });
       }
     }
 

@@ -18,6 +18,7 @@ import { logger } from '@/lib/logger';
 import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { requirementGatesProgression } from '@/lib/apprenticeship/document-checklist';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -68,14 +69,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   // Fail closed: OCR submission is not verification. Every applicable
-  // enrollment requirement must be verified or explicitly not applicable.
+  // enrollment requirement must be verified or explicitly not applicable —
+  // EXCEPT the photo ID / selfie item: owner policy (Dec 7, 2026) keeps it
+  // tracked for staff follow-up but it never blocks course access.
   const { data: requirements, error: requirementsError } = await db
     .from('enrollment_requirements')
-    .select('id,status')
+    .select('id,status,requirement_type')
     .eq('enrollment_id', enrollmentId);
   if (requirementsError) return safeInternalError(requirementsError, 'Cannot verify enrollment requirements');
   if (!requirements?.length) return safeError('Enrollment requirements have not been configured', 409);
-  const outstanding = requirements.filter((r) => !['verified', 'not_applicable'].includes(r.status));
+  const outstanding = requirements.filter((r) => requirementGatesProgression(r) && !['verified', 'not_applicable'].includes(r.status));
   if (outstanding.length) return NextResponse.json({ error: 'Document and enrollment requirements need verification before course access', outstanding_requirements: outstanding.length }, { status: 409 });
 
   // Resolve course_id for programs that have a canonical LMS course.

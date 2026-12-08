@@ -422,8 +422,11 @@ test.describe('Apprenticeship API — auth + validation', () => {
   });
 
   test('enroll checkout rejects unauthenticated POST', async ({ request }) => {
+    // The canonical checkout contract takes program_id, and the endpoint
+    // verifies the session before any privileged read: a well-formed body
+    // with no session must be rejected at the account boundary (401).
     const res = await request.post(`${BASE}/api/programs/enroll/checkout`, {
-      data: { programSlug: 'barber-apprenticeship' },
+      data: { program_id: '00000000-0000-4000-8000-000000000000' },
       failOnStatusCode: false,
     });
     expect([401, 403]).toContain(res.status());

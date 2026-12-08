@@ -1,15 +1,41 @@
 import { OPERATIONAL_ENROLLMENT_STATUSES } from '@/lib/enrollment/enrollment-flow';
+import { compareEnrollmentRecency } from '@/lib/learner/hero-course';
 
 /** Program requirements belong to program_enrollments, never partner/course IDs. */
-export function selectOnboardingEnrollment<T extends { source_table: string; status: string }>(
-  enrollments: readonly T[],
-): T | null {
+export function selectOnboardingEnrollment<
+  T extends {
+    source_table: string;
+    status: string;
+    enrollment_id?: string;
+    created_at?: string;
+    updated_at?: string | null;
+  },
+>(enrollments: readonly T[]): T | null {
   const programs = enrollments.filter((row) => row.source_table === 'program_enrollments');
+  // Deterministic pick (Dec 7, 2026): previously the first active program
+  // row in caller order won, so the enrollment that owns requirements and
+  // agreements could change with the database's row order. Rows are now
+  // ordered by the shared recency order (most recent activity, id
+  // tiebreak) before the active-status preference is applied.
+  const ordered = [...programs].sort((a, b) =>
+    compareEnrollmentRecency(
+      {
+        enrollment_id: a.enrollment_id ?? '',
+        created_at: a.created_at ?? '',
+        updated_at: a.updated_at ?? null,
+      },
+      {
+        enrollment_id: b.enrollment_id ?? '',
+        created_at: b.created_at ?? '',
+        updated_at: b.updated_at ?? null,
+      },
+    ),
+  );
   return (
-    programs.find((row) =>
+    ordered.find((row) =>
       ['active', 'enrolled', 'in_progress', 'pending'].includes(row.status.toLowerCase()),
     ) ??
-    programs[0] ??
+    ordered[0] ??
     null
   );
 }

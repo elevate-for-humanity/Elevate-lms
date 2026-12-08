@@ -41,11 +41,11 @@ afterEach(() => {
 });
 
 describe('public program catalog contract', () => {
-  it('static registry has programs for marketing fallback', () => {
+  it('static registry has governed records for enriching published programs', () => {
     expect(STATIC_PROGRAM_MAP.size).toBeGreaterThanOrEqual(25);
   });
 
-  it.each(['unavailable', 'empty'])('includes the canonical forklift inquiry option when the database is %s', async (state) => {
+  it.each(['unavailable', 'empty'])('does not invent publication when the database is %s', async (state) => {
     if (state === 'unavailable') {
       createPublicClient.mockImplementation(() => { throw new Error('Public database unavailable'); });
     } else {
@@ -54,11 +54,10 @@ describe('public program catalog contract', () => {
 
     const result = await loadPublicProgramList();
 
-    expect(result.source).toBe('static-catalog');
-    expect(result.programs.filter((program) => program.slug === 'forklift')).toEqual([
-      expect.objectContaining(expectedForklift),
-    ]);
-    expect(result.programs.some((program) => program.slug === 'forklift-operator')).toBe(false);
+    expect(result.source).toBe('database');
+    expect(result.programs).toEqual([]);
+    const apply = await loadApplyProgramOptions();
+    expect(apply.options).toEqual([]);
   });
 
   it('uses canonical forklift details in database results and retains legacy suppression and publication filters', async () => {
@@ -99,6 +98,16 @@ describe('public program catalog contract', () => {
 
     expect(result.source).toBe('database');
     expect(result.programs.some((program) => program.slug === 'forklift')).toBe(false);
+    expect(result.programs.some((program) => program.slug === 'cdl-training')).toBe(false);
+    expect(result.programs.some((program) => program.slug === 'bookkeeping')).toBe(false);
+  });
+
+  it('keeps a published bookkeeping information page out of application choices', async () => {
+    mockPrograms([{ slug: 'bookkeeping', title: 'Financial Literacy/Bookkeeping' }]);
+    const catalog = await loadPublicProgramList();
+    expect(catalog.programs.some((program) => program.slug === 'bookkeeping')).toBe(true);
+    const apply = await loadApplyProgramOptions();
+    expect(apply.options.some((program) => program.slug === 'bookkeeping')).toBe(false);
   });
 
   it.each([
@@ -122,12 +131,12 @@ describe('public program catalog contract', () => {
     expect(result.programs.find((program) => program.slug === slug)?.credential).toBe(expected);
   });
 
-  it.each(['database', 'static-catalog'])('offers forklift for inquiries without workforce funding in the %s path', async (source) => {
-    mockPrograms(source === 'database' ? [{ slug: 'forklift', title: 'Forklift' }] : []);
+  it('offers published forklift for inquiries without workforce funding', async () => {
+    mockPrograms([{ slug: 'forklift', title: 'Forklift' }]);
 
     const result = await loadApplyProgramOptions();
 
-    expect(result.source).toBe(source);
+    expect(result.source).toBe('database');
     expect(result.options.find((program) => program.slug === 'forklift')).toEqual({
       id: 'forklift',
       slug: 'forklift',

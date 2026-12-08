@@ -51,6 +51,21 @@ test.describe('Application Flow', () => {
     await page.getByLabel(/How do you plan to pay/).selectOption('not_sure');
     await next.click();
     await next.click();
+    // Step 5 is identity verification: the application collects the full
+    // identity packet, and the walk cannot reach review without it.
+    await expect(page.getByRole('heading', { name: 'Identity verification' })).toBeVisible();
+    await page.getByLabel('Social Security Number').fill('123-45-6789');
+    await page.getByLabel('Issuing State').fill('IN');
+    await page.getByLabel('ID Expiration Date').fill('2030-01-01');
+    const qaJpeg = Buffer.from(
+      '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==',
+      'base64',
+    );
+    const identityFiles = page.locator('input[type="file"]');
+    await identityFiles.nth(0).setInputFiles({ name: 'id-front.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
+    await identityFiles.nth(1).setInputFiles({ name: 'id-back.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
+    await identityFiles.nth(2).setInputFiles({ name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
+    await next.click();
     await page.getByRole('checkbox', { name: /I certify that the information provided is accurate/ }).check();
 
     const submission = page.waitForResponse((response) =>

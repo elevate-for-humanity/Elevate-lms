@@ -21,6 +21,7 @@ import {
   deriveTuitionSubscriptionRow,
   mergeTuitionRow,
   type DerivedTuitionRow,
+  type TuitionEnrollmentMoney,
 } from '@/lib/billing/derive-tuition-account';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 
@@ -70,9 +71,10 @@ async function loadDerivedTuitionRow(
     db.from('program_enrollments').select(select).eq('user_id', userId).eq('program_slug', programSlug),
     db.from('program_enrollments').select(select).eq('student_id', userId).eq('program_slug', programSlug),
   ]);
-  const rows = [...((byUser.data as unknown[]) || []), ...((byStudent.data as unknown[]) || [])] as Array<
-    Record<string, unknown> & { created_at?: string }
-  >;
+  const rows: Array<TuitionEnrollmentMoney & { created_at?: string | null }> = [
+    ...(byUser.data ?? []),
+    ...(byStudent.data ?? []),
+  ];
   rows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   return deriveTuitionSubscriptionRow({
     program,

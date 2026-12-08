@@ -1,5 +1,5 @@
-import { isAuthRetryableFetchError } from '@/lib/supabase/auth-errors';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { sessionCookieOptions } from '@/lib/auth/session-cookie-options';
 import { studioHostRedirect } from '@/lib/pwa/studio-host';
 import { checkAdminIP } from '@/lib/api/admin-ip-guard';
@@ -316,12 +316,15 @@ export async function middleware(req: NextRequest) {
     return response;
   };
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution (lib/auth/resolve-session): an expired
+  // access token with a valid refresh token is recovered here instead of
+  // bouncing to /login, and a temporary verification failure (retryable
+  // fetch error, 408/429/5xx from the auth service) answers the 503
+  // below instead of masquerading as a sign-out. Anonymous and expired
+  // sessions keep the historical redirect.
+  const session = await getVerifiedUser(supabase);
 
-  if (error && isAuthRetryableFetchError(error)) {
+  if (session.status === 'verification_unavailable') {
     const response = pathname.startsWith('/api/')
       ? NextResponse.json(
           { error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' },
@@ -334,9 +337,11 @@ export async function middleware(req: NextRequest) {
     return withCookies(response);
   }
 
-  if (error || !user) {
+  if (session.status !== 'authenticated' || !session.user) {
     return withCookies(unauthenticatedRedirect(req, pathname, search));
   }
+
+  const user = session.user;
 
   const [{ data: profile }, { data: roleRows }] = await Promise.all([
     supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
@@ -388,8 +393,8 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // getUser may rotate the session. Forward the mutated cookies to this
-  // request's server components as well as persisting them on the response.
+  // Session resolution may rotate the session. Forward the mutated cookies
+  // to this request's server components as well as persisting them on the response.
   requestHeaders.set('cookie', req.cookies.toString());
   return withCookies(NextResponse.next({ request: { headers: requestHeaders } }));
 }

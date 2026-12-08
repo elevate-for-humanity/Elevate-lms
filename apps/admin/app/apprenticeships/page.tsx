@@ -6,7 +6,12 @@ import Link from 'next/link';
 import { ChevronRight, Users, Clock, BookOpen } from 'lucide-react';
 import ApprenticeshipHoursClient from './ApprenticeshipHoursClient';
 import { loadAdminHours } from '@/lib/apprenticeship/admin-hours';
-import { formatHoursDate, summarizeHoursLedger } from '@/lib/apprenticeship/admin-hours-model';
+import { formatHoursDate } from '@/lib/apprenticeship/admin-hours-model';
+import {
+  approvedOjlHoursFromEntries,
+  creditedHoursTotal,
+} from '@/lib/apprenticeship/hours-summary';
+import { RAPIDS_VERIFIED_INVENTORY } from '@/lib/apprenticeship/rapids-verified-inventory';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Apprenticeships | Admin | Elevate For Humanity' };
@@ -15,24 +20,44 @@ export default async function ApprenticeshipsPage() {
   await requireRole(['admin', 'staff']);
   const db = await requireAdminClient();
 
-  const { apprentices, profiles, programs, summaries, entries, ledger } = await loadAdminHours(db);
+  const { apprentices, profiles, programs, summaries, entries, ledger, transfers } =
+    await loadAdminHours(db);
   const enrollments = apprentices.map((row) => {
     const profile = profiles.find((p) => p.id === row.user_id);
     const program = programs.find((p) => p.id === row.program_id);
     const hours = summaries.find(
       (s) => s.student_id === row.user_id && s.program_key === row.program_id,
     );
-    const credit = summarizeHoursLedger(ledger, row.user_id, program?.slug);
+    // Dec 7, 2026 (T8): the list now uses the SAME canonical computation
+    // as the apprentice portal (lib/apprenticeship/hours-summary.ts):
+    // approved OJL from hour_entries + verified transfer credit, against
+    // the occupation's registered term — previously it summed a separate
+    // ledger and divided by the RTI figure stored on the enrollment row
+    // ("1549.03/260h" for an apprentice whose portal reads 1,548.54 of
+    // 2,000).
+    const approvedOjl = approvedOjlHoursFromEntries(ledger, row.user_id, program?.slug);
+    const transfer = transfers.find((t) => t.user_id === row.user_id);
+    const credited = creditedHoursTotal({
+      approvedOjlHours: approvedOjl,
+      transferHours: transfer?.transfer_hours,
+      transferHoursVerified: transfer?.transfer_hours_verified,
+    });
+    const rapidsOccupation = program?.slug
+      ? RAPIDS_VERIFIED_INVENTORY.occupations.find((o) => o.slug === program.slug)
+      : undefined;
+    const registeredTermHours = rapidsOccupation
+      ? Number(String(rapidsOccupation.displayedTerm).replace(/[^0-9.]/g, '')) || 0
+      : 0;
     return {
       ...row,
       profile,
       program,
-      total_hours_completed: credit.approved,
-      verified_ojt_hours: hours?.approved_hours ?? 0,
+      total_hours_completed: credited,
+      verified_ojt_hours: approvedOjl,
       total_hours_pending: hours?.pending_hours ?? 0,
-      total_hours_required: Number(
-        row.total_hours_required || program?.required_hours || program?.total_hours || 0,
-      ),
+      total_hours_required:
+        registeredTermHours ||
+        Number(row.total_hours_required || program?.required_hours || program?.total_hours || 0),
       start_date: row.start_date || row.enrollment_date,
     };
   });

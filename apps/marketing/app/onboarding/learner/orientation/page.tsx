@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { computeProgressRollup } from '@/lib/onboarding/step-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +54,21 @@ async function completeOrientation() {
   if (!user) redirect('/login?redirect=/onboarding/learner/orientation');
 
   const now = new Date().toISOString();
+  const { data: previousProgress } = await supabase
+    .from('onboarding_progress')
+    .select('status,profile_completed,agreements_completed,handbook_acknowledged,documents_uploaded,orientation_completed')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  const rollup = computeProgressRollup({
+    profile_completed: previousProgress?.profile_completed,
+    agreements_completed: previousProgress?.agreements_completed,
+    handbook_acknowledged: previousProgress?.handbook_acknowledged,
+    documents_uploaded: previousProgress?.documents_uploaded,
+    orientation_completed: true,
+  });
+  // Completion is sticky, matching the other orientation writers.
+  const wasCompleted = previousProgress?.status === 'completed';
+  const isComplete = wasCompleted || rollup.isComplete;
   const results = await Promise.all([
     supabase.from('profiles').update({
       orientation_completed: true,
@@ -64,13 +80,22 @@ async function completeOrientation() {
       completed_at: now,
       orientation_type: 'learner',
     }, { onConflict: 'user_id' }),
+    // One row per learner with the orientation flag — the same shape the
+    // step-complete handler writes. This upsert previously targeted
+    // (user_id, step) with a per-step `completed` boolean, a second row
+    // model the flag-based checklists never read.
     supabase.from('onboarding_progress').upsert({
       user_id: user.id,
       step: 'orientation',
-      completed: true,
-      completed_at: now,
+      orientation_completed: true,
+      orientation_completed_at: now,
+      status: isComplete ? 'completed' : 'in_progress',
+      is_complete: isComplete,
+      current_step: rollup.currentStep,
+      completed: isComplete,
+      ...(rollup.isComplete && !wasCompleted ? { completed_at: now } : {}),
       updated_at: now,
-    }, { onConflict: 'user_id,step' }),
+    }, { onConflict: 'user_id' }),
   ]);
 
   const failed = results.find((result) => result.error)?.error;

@@ -59,12 +59,33 @@ export default async function ProgramHolderAirScriptPage() {
         <ClipboardCheck className="h-7 w-7 text-emerald-700" />
         <h2 className="mt-3 text-xl font-black">Your assigned program talking points</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {programs.map((program: any) => (
-            <div key={program.id} className="rounded-xl border border-slate-200 p-4">
-              <p className="font-black">{program.title || program.name}</p>
-              <p className="mt-1 text-xs text-slate-600">Confirm the amount and funding status on the Programs page before quoting it.</p>
-            </div>
-          ))}
+          {programs.map((program: any) => {
+            // Talking points are built from this program's own record —
+            // every holder used to get one identical placeholder sentence
+            // regardless of program (Dec 7, 2026 sweep).
+            const facts = [
+              program.credential_name ? `Credential: ${program.credential_name}` : null,
+              program.total_hours ? `${program.total_hours} training hours` : null,
+              program.estimated_weeks ? `About ${program.estimated_weeks} weeks` : null,
+              program.delivery_method ? `Delivery: ${program.delivery_method}` : null,
+              program.tuition || program.total_cost || program.price
+                ? `Published amount: $${Number(program.tuition || program.total_cost || program.price).toLocaleString()}`
+                : null,
+            ].filter(Boolean);
+            return (
+              <div key={program.id} className="rounded-xl border border-slate-200 p-4">
+                <p className="font-black">{program.title || program.name}</p>
+                {facts.length > 0 ? (
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-600">
+                    {facts.map((fact) => (
+                      <li key={fact as string}>{fact}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <p className="mt-1 text-xs text-slate-600">Confirm the amount and funding status on the Programs page before quoting it.</p>
+              </div>
+            );
+          })}
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/program-holder/phone" className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 text-sm font-black text-white">Open dashboard phone</Link>

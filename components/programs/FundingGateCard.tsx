@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronDown } from 'lucide-react';
+import { fundingOptionsForProgram } from '@/lib/programs/funding-options';
 
 const SELF_PAY_VALUES = new Set(['self-pay', 'payment-plan']);
 
-const FUNDING_OPTIONS = [
-  { value: '', label: 'How are you planning to pay?' },
+const ALL_FUNDING_OPTIONS = [
   { value: 'self-pay', label: 'Self-pay (out of pocket)' },
   { value: 'payment-plan', label: 'Self-pay with payment plan' },
   { value: 'wioa', label: 'WIOA / WorkOne funding' },
@@ -24,6 +24,10 @@ interface Props {
   description: string;
   enrollHref: string;
   inquiryHref: string;
+  /** Program slug — funding options are filtered by the program's verified
+   * funding rules (beauty programs are self-pay only). Without a slug, only
+   * non-workforce options are offered. */
+  programSlug?: string;
   /** When true, funded applicants stay in the full enrollment application. */
   routeFundedToEnrollment?: boolean;
   /** Retained for API compatibility; visual styling uses canonical brand colors. */
@@ -36,11 +40,16 @@ export default function FundingGateCard({
   description,
   enrollHref,
   inquiryHref,
+  programSlug,
   routeFundedToEnrollment = false,
 }: Props) {
   const router = useRouter();
   const [funding, setFunding] = useState('');
   const [touched, setTouched] = useState(false);
+  const FUNDING_OPTIONS = [
+    { value: '', label: 'How are you planning to pay?' },
+    ...fundingOptionsForProgram(programSlug, ALL_FUNDING_OPTIONS),
+  ];
 
   const handleContinue = () => {
     if (!funding) {

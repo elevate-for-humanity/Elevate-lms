@@ -88,11 +88,25 @@ export async function loadLessonWorkbook(
     const signed = await admin.storage.from('documents').createSignedUrl(pdfPath, 60 * 60);
     if (!signed.error) pdfUrl = signed.data?.signedUrl ?? null;
   }
+  // Dec 7, 2026 (W3): this loader never returned a human account label,
+  // so the workbook view fell back to "Licensed account: <raw UUID>" —
+  // the D10 fix covered the standalone workbook loader but not this
+  // lesson-embedded one. Resolve the learner's email for the label.
+  let accountLabel = 'your Elevate account';
+  if (userId) {
+    const profile = await db
+      .from('profiles')
+      .select('email')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!profile.error && profile.data?.email) accountLabel = profile.data.email;
+  }
   return {
     workbook: book.data as Workbook,
     section: { ...section.data, course_id: courseId } as WorkbookSection,
     response: response || undefined,
     accountId: userId || 'admin-preview',
+    accountLabel,
     readOnly,
     requiredForCompletion: !bookkeeping,
     pdfUrl,

@@ -3,7 +3,7 @@ import { dedicatedPurchasePath } from '@/lib/store/assisted-purchase';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { catalogUnitPriceCents, hasCartStock, isOneTimeCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
-import { parseIndividualAppCartProduct, resolveCartAddParam } from '@/lib/store/resolve-cart-add';
+import { resolveCartAddParam } from '@/lib/store/resolve-cart-add';
 import type { StoreProduct } from '@/lib/store/products';
 import StoreCartView from '@/components/store/StoreCartView';
 
@@ -54,9 +54,16 @@ export default async function CartPage({
           ? row.image_url : '/images/pages/store-hero.webp',
         inStock: true, featured: false, digital: !shipping,
       };
-    } else if (!row) {
-      const appPlan = resolveCartAddParam(slug);
-      if (appPlan && parseIndividualAppCartProduct(appPlan.id)) catalogProduct = appPlan;
+    } else {
+      // Dec 7, 2026 store fix: the fallback used to run only when NO DB row
+      // existed, and even then its result was discarded unless it was an
+      // individual-app plan — so workbooks, the HVAC bundle, STORE_PRODUCTS
+      // and legacy slugs all dead-ended at "unavailable for cart checkout"
+      // even though resolveCartAddParam resolves them and the server
+      // checkout route revalidates every item anyway. Any slug the DB-row
+      // branch did not turn into a cart product now falls through to the
+      // full resolver.
+      catalogProduct = resolveCartAddParam(slug);
     }
   }
 

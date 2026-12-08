@@ -1,35 +1,21 @@
+import { holderHasSignedMou } from './mou-signatures';
 import { ACHIEVE_HOLDER_ID, achieveCnaAgreements, hasCurrentAchieveSignature } from './achieve-cna-agreements';
 import media from './onboarding-media.json';
 import { isApprovedDocument } from './document-review';
+import { requiredProgramHolderDocuments } from './document-requirements';
 
-export const HVAC_PROGRAM_HOLDER_REQUIRED_DOCUMENTS = [
-  { type: 'government_id', label: 'Government-issued photo ID' },
-  { type: 'business_registration', label: 'Business registration for the contracting entity' },
-  { type: 'insurance', label: 'Current general liability insurance certificate' },
-  { type: 'epa_608', label: 'EPA Section 608 technician certification' },
-  { type: 'w9', label: 'Completed IRS Form W-9' },
-  { type: 'hvac_training_plan', label: 'Approved HVAC syllabus and training plan' },
-  { type: 'profile_photo', label: 'Program Holder profile picture' },
-] as const;
-
-export const PROGRAM_HOLDER_STUDENT_MEDIA_DOCUMENTS = [
-  { type: 'student_photo', label: 'Student training photo' },
-  { type: 'student_video', label: 'Student training video' },
-] as const;
-
-export const CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS = [
-  { type: 'government_id', label: 'Government-issued photo ID' },
-  { type: 'business_registration', label: 'Business registration for the contracting entity' },
-  { type: 'insurance', label: 'Current general liability insurance certificate' },
-  { type: 'w9', label: 'Completed IRS Form W-9' },
-  { type: 'training_plan', label: 'Approved program syllabus and training plan' },
-] as const;
-
-export function requiredProgramHolderDocuments(isHvac: boolean, features: Record<string, unknown> = {}) {
-  const requirements = isHvac ? HVAC_PROGRAM_HOLDER_REQUIRED_DOCUMENTS : CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS;
-  return [...requirements, ...(features.student_media_required === true ? PROGRAM_HOLDER_STUDENT_MEDIA_DOCUMENTS : [])]
-    .filter(item => !(item.type === 'insurance' && features.insurance_required === false));
-}
+// The pure requirement lists and requiredProgramHolderDocuments are defined
+// in the client-safe ./document-requirements module: this module is
+// server-only (it reaches node:crypto via achieve-cna-agreements), and a
+// client component importing the resolver from here broke the LMS browser
+// bundle (UnhandledSchemeError on node:crypto). They are re-exported here
+// so existing server callers keep importing them from this module.
+export {
+  CORE_PROGRAM_HOLDER_REQUIRED_DOCUMENTS,
+  HVAC_PROGRAM_HOLDER_REQUIRED_DOCUMENTS,
+  PROGRAM_HOLDER_STUDENT_MEDIA_DOCUMENTS,
+  requiredProgramHolderDocuments,
+} from './document-requirements';
 
 export type ProgramHolderReadiness = {
   ready: boolean;
@@ -72,7 +58,7 @@ export async function getProgramHolderPaymentReadiness(
 ): Promise<ProgramHolderReadiness> {
   const { data: holder, error: holderError } = await db
     .from('program_holders')
-    .select('user_id,mou_signed,mou_status,mou_type,features')
+    .select('id,user_id,mou_signed,mou_holder_signed_at,mou_status,mou_type,features')
     .eq('id', holderId)
     .maybeSingle();
 
@@ -140,9 +126,8 @@ export async function getProgramHolderPaymentReadiness(
         acknowledgedTypes.has(type),
       );
   const mouSigned =
-    holder.mou_signed === true &&
-    (!isAchieve || hasCurrentAchieveSignature(holder.features, 'mou', packet?.digest)) &&
-    ['signed', 'fully_executed'].includes(String(holder.mou_status || 'signed'));
+    holderHasSignedMou({ ...holder, id: holderId }) &&
+    ['signed', 'fully_executed', 'countersigned'].includes(String(holder.mou_status || 'signed'));
   const handbookAcknowledged = acknowledgedTypes.has('handbook_signature_v1') || acknowledgedTypes.has('handbook');
   const rightsAcknowledged = acknowledgedTypes.has('rights');
   const isHvac = (assignments || []).some((item: any) => item.programs?.slug === 'hvac-technician');

@@ -3,6 +3,8 @@ import { verifyPaidApplication, activatePaidApplication } from '@/lib/enrollment
 import { applicationMatchesProgram, resolveCanonicalSlug } from '@/lib/programs/slug';
 import { paidInvoiceMatchesProgram, requiresSelfPayProgramPayment } from '@/lib/programs/paid-intake-policy.mjs';
 import { copyApplicationToProgramHolders } from '@/lib/program-holder/application-copy';
+import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
+import { isWorkforceFundingValue, workforceSourceOfferedFor } from '@/lib/programs/funding-options';
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
 // PUBLIC ROUTE: public program application submission
 
@@ -18,6 +20,10 @@ import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application
 import { sendEmail } from '@/lib/email/sendgrid';
 import { logCommunication } from '@/lib/admissions/status-emails';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
+import {
+  captureApplicationIdentity,
+  type ApplicationIdentityPacketInput,
+} from '@/lib/identity/application-identity';
 
 import { auditMutation } from '@/lib/api/withAudit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
@@ -131,6 +137,32 @@ async function claimIdempotencyKey(
     });
     return { duplicate: false, samePayload: false };
   }
+}
+
+/**
+ * Identity packet submitted with the application (owner rule, Dec 7 2026).
+ * The plaintext SSN exists only in this request body: capture hashes it into
+ * secure_identity immediately and it is never written to the application row,
+ * the profile, notes, or metadata. Capture is opportunistic — surfaces that
+ * collect identity (the standard form and the PARIS interview) always send
+ * it; lightweight intake widgets that post here without it are unaffected,
+ * and their students complete identity at approval/verify-identity instead.
+ */
+function identityPacketFromBody(body: any): ApplicationIdentityPacketInput {
+  const documentIds = Array.isArray(body.identityDocumentIds)
+    ? body.identityDocumentIds.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+  return {
+    ssn: typeof body.ssn === 'string' && body.ssn.trim() ? body.ssn : null,
+    idType: body.idType || null,
+    idState: body.idState || null,
+    idExpiration: body.idExpiration || null,
+    documentIds,
+  };
+}
+
+function hasIdentityPacket(packet: ApplicationIdentityPacketInput): boolean {
+  return Boolean(packet.ssn || (packet.documentIds && packet.documentIds.length > 0));
 }
 
 // CORS preflight for cross-origin form submissions
@@ -328,6 +360,12 @@ async function _POST(req: Request) {
 
     const requiresSelfPayPayment = requiresSelfPayProgramPayment(catalogResult.data, body.fundingType);
     const requestedFunding = String(body.fundingType || '').trim().toLowerCase();
+    const healthcarePartner = getEnchantedHeartsProgram(program);
+    if ((requestedFunding === 'agency_funding' && healthcarePartner?.programId !== catalogResult.data.id) ||
+        (isWorkforceFundingValue(requestedFunding) && !workforceSourceOfferedFor(program, requestedFunding))) {
+      return NextResponse.json({ error: 'Choose an available funding option for this program.' },
+        { status: 400, headers: corsHeadersForOrigin(origin, allowedOrigins) });
+    }
     const usesWorkOne = ['wioa', 'wrg', 'workone'].includes(requestedFunding);
     // Employer sponsorship is a funded path for review purposes: the
     // applicant is never deposit-gated, and the application waits in
@@ -336,6 +374,7 @@ async function _POST(req: Request) {
     const isFunded =
       usesWorkOne ||
       requestedFunding === 'jri' ||
+      requestedFunding === 'agency_funding' ||
       requestedFunding === 'employer' ||
       requestedFunding === 'employer_sponsored';
     const billingInvoiceId = String(body.billingInvoiceId || body.billing_invoice_id || '').trim();
@@ -430,6 +469,18 @@ async function _POST(req: Request) {
         updated_at: new Date().toISOString(),
       }).eq('id', activeApp.id);
       if (saved.error) throw new Error('Full application could not be saved.');
+      // Capture the identity packet BEFORE activation so the activation's
+      // assembly can auto-approve it in the same run.
+      const identityPacket = identityPacketFromBody(body);
+      if (hasIdentityPacket(identityPacket)) {
+        await captureApplicationIdentity(supabase, {
+          userId: paidEvidence.user.id,
+          applicationId: activeApp.id,
+          email: body.email,
+          programSlug: program,
+          packet: identityPacket,
+        });
+      }
       const dashboardUrl = await activatePaidApplication(paidEvidence, activeApp.id);
       return NextResponse.json({ ok: true, existing: true, id: activeApp.id,
         program, referenceNumber: activeApp.reference_number, applicationStatus: 'enrolled',
@@ -800,6 +851,21 @@ async function _POST(req: Request) {
       );
     }
 
+    // Capture the submitted identity packet before paid activation so its
+    // assembly sees the complete packet (the paid user is the session user,
+    // known before this insert). Non-paid capture happens after provisioning
+    // below, once the user id exists.
+    const identityPacket = identityPacketFromBody(body);
+    if (paidEvidence && hasIdentityPacket(identityPacket)) {
+      await captureApplicationIdentity(supabase, {
+        userId: paidEvidence.user.id,
+        applicationId: data.id,
+        email: body.email,
+        programSlug: program,
+        packet: identityPacket,
+      });
+    }
+
     // Activate verified self-pay enrollment before sending admission notices.
     const dashboardUrl = paidEvidence ? await activatePaidApplication(paidEvidence, data.id) : null;
     if (dashboardUrl) applicationStatus = 'enrolled';
@@ -829,6 +895,13 @@ async function _POST(req: Request) {
           postLoginUrl: '/onboarding/learner',
           enrollmentStatus: 'pending',
           sendWelcomeEmail: false,
+          dateOfBirth: body.dateOfBirth || null,
+          address: {
+            street: body.address || null,
+            city: body.city || null,
+            state: body.state || null,
+            zip: body.zip || null,
+          },
         });
 
         if (provision.error) {
@@ -865,6 +938,18 @@ async function _POST(req: Request) {
         logger.warn('[Applications] Account provisioning failed after application saved', {
           applicationId: data.id,
           error: provisionError instanceof Error ? provisionError.message : String(provisionError),
+        });
+      }
+
+      // Identity capture for the provisioned account (paid capture ran above,
+      // before activation). Assembly/auto-approval happens at approval.
+      if (userId && hasIdentityPacket(identityPacket)) {
+        await captureApplicationIdentity(supabase, {
+          userId,
+          applicationId: data.id,
+          email: body.email,
+          programSlug: program,
+          packet: identityPacket,
         });
       }
     }

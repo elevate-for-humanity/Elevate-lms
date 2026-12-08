@@ -104,3 +104,21 @@
 .workspace:has([data-expanded-player='true']) {
   container-type: normal;
 }
+
+/* Dec 7, 2026 (T6/W6): at ~540px the view-switcher buttons squeezed into
+ * narrow columns and their labels wrapped into unreadable vertical strips
+ * ("Spl", "Wo rk oo k &"). Stack the switcher full-width at narrow
+ * container widths so every label stays on one readable line. */
+@container learning-workspace (max-width: 560px) {
+  .views {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .views > button {
+    width: 100%;
+    flex: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

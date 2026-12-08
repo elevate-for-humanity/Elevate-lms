@@ -36,6 +36,13 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
 import { resolveQuickBooksProgramPromotion } from '@/lib/payments/quickbooks-program-promotion';
 import { getVerifiedProgramFunding } from '@/lib/programs/funding-registry';
+import {
+  ACCOUNT_REQUIRED_ERROR,
+  ACCOUNT_REQUIRED_FOR_PAYMENT_ERROR,
+  ACCOUNT_EMAIL_REQUIRED_ERROR,
+  resolvePayerIdentity,
+  type PayerIdentity,
+} from '@/lib/billing/payer-identity';
 
 type FundingSource = 'self_pay' | 'workone' | 'wioa' | 'grant' | 'employer';
 
@@ -48,23 +55,17 @@ interface CheckoutRequest {
   coupon_code?: string;
   partner_key?: string;
   payment_method?: 'quickbooks' | 'affirm';
+  /** Name/email collected on the enroll page before payment (store-form pattern). */
+  payer_name?: string;
+  payer_email?: string;
+  /** Navigation context only; never proof of application ownership or invoice identity. */
+  application_ref?: string;
 }
 
 export async function POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'payment');
   if (rateLimited) return rateLimited;
   try {
-    const supabase = await createClient();
-
-    // Require authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body: CheckoutRequest = await request.json();
     const requiresFullApplication = body.require_full_application !== false;
     const paymentMethod = body.payment_method ?? 'quickbooks';
@@ -95,8 +96,42 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid funding_source' }, { status: 400 });
     }
 
-    // Read the same published catalog available to anonymous visitors. Keep
-    // authentication and student-owned enrollment checks on the session client.
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    // No privileged reads or checkout side effects before session verification.
+    if (authError || !user) {
+      return NextResponse.json(
+        {
+          error:
+            funding_source === 'self_pay'
+              ? ACCOUNT_REQUIRED_FOR_PAYMENT_ERROR
+              : ACCOUNT_REQUIRED_ERROR,
+          code: 'account_required',
+        },
+        { status: 401 },
+      );
+    }
+
+    // The paid-application verifier compares invoice.customer_email with
+    // auth.getUser().email. A profile email, application reference, or
+    // caller-supplied form email cannot replace that account identity.
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('email, full_name')
+      .eq('id', user.id)
+      .maybeSingle();
+    const payerIdentity: PayerIdentity | null = resolvePayerIdentity({
+      sessionName: profile?.full_name,
+      sessionEmail: user.email,
+      payerName: body.payer_name,
+      payerEmail: body.payer_email,
+    });
+
+    // Read the published catalog only after the account boundary above.
     const admin = await requireAdminClient();
     const { data: program, error: programError } = await admin
       .from('programs')
@@ -243,14 +278,13 @@ export async function POST(request: NextRequest) {
       ? `$${(amountCents / 100).toFixed(2)} down; remaining tuition $${(billingTerms.balanceCents / 100).toFixed(2)} in up to ${billingTerms.installmentCount} ${billingTerms.cadence} payments of $${(billingTerms.installmentCents / 100).toFixed(2)}; final payment $${(billingTerms.finalInstallmentCents / 100).toFixed(2)}.`
       : 'Tuition payment in full.';
 
-    // Get user profile for customer details
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('email, full_name')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    const customerEmail = profile?.email || user.email || '';
+    // Paid invoices must use the same account email as payment verification.
+    // Preserve the existing contact fallback only for non-payment requests.
+    const customerEmail = payerIdentity?.email || profile?.email || user.email || '';
+    const customerName = payerIdentity?.displayName || profile?.full_name || customerEmail;
+    if (funding_source === 'self_pay' && amountCents > 0 && !payerIdentity) {
+      return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
+    }
 
     const lmsUrl = (
       process.env.NEXT_PUBLIC_LMS_URL ||
@@ -286,7 +320,7 @@ export async function POST(request: NextRequest) {
               student_id: user.id,
               user_id: user.id,
               email: customerEmail,
-              full_name: profile?.full_name || customerEmail,
+              full_name: customerName,
               funding_source,
               status: agencyFundingRequested
                 ? 'pending'
@@ -333,7 +367,9 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (!customerEmail) throw new Error('An email address is required for a QuickBooks invoice.');
+    if (!payerIdentity) {
+      return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
+    }
     if (paymentMethod === 'affirm' && payment_plan !== 'full')
       return NextResponse.json(
         { error: 'Choose full tuition for Affirm checkout.' },
@@ -358,7 +394,7 @@ export async function POST(request: NextRequest) {
       allowUnpaidProgramRevision: body.payment_plan !== undefined && paymentMethod === 'quickbooks',
       customer: {
         externalKey: `user:${user.id}`,
-        displayName: profile?.full_name || customerEmail,
+        displayName: customerName,
         email: customerEmail,
       },
       lines: [
@@ -409,7 +445,7 @@ export async function POST(request: NextRequest) {
       const schedule = await admin.from('billing_schedules').upsert(
         {
           customer_external_key: `user:${user.id}`,
-          customer_name: profile?.full_name || customerEmail,
+          customer_name: customerName,
           customer_email: customerEmail,
           canonical_product_key: `program-installments-${program.id}`,
           product_name: `${program.title} installment`,
@@ -488,7 +524,12 @@ export async function POST(request: NextRequest) {
       'Program enrollment checkout error',
       error instanceof Error ? error : new Error(String(error)),
     );
-    return NextResponse.json({ error: 'Failed to create QuickBooks invoice' }, { status: 500 });
+    // Unknown provider and database errors can contain credentials or
+    // applicant details. Keep those diagnostics server-side.
+    return NextResponse.json(
+      { error: 'Checkout could not be completed. Please try again or contact admissions.' },
+      { status: 500 },
+    );
   }
 }
 

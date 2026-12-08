@@ -75,13 +75,19 @@ export default async function PortalGuidePage({ searchParams }: { searchParams: 
       )}
       {portal === 'workforce' && (
         <section className="rounded-xl border border-blue-200 bg-blue-50 p-4 sm:p-6" aria-labelledby="practice-title">
-          <h2 id="practice-title" className="text-xl font-bold">Practice with a fictional WorkOne record</h2>
-          <ol className="mt-3 space-y-3">
-            <li><label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-4 shrink-0" />Confirm the example region is Indianapolis / Marion.</label></li>
-            <li><details><summary className="cursor-pointer font-bold">Open practice student DEMO-104</summary><p className="mt-2">Progress is 60%. One practice assessment is recorded. No credential has been earned.</p></details></li>
-            <li><label className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-4 shrink-0" />Identify the next follow-up. Ask the student what remains before the credential can be verified.</label></li>
-            <li><details><summary className="cursor-pointer font-bold">Practice the FAA submission steps</summary><p className="mt-2">A Regional Lead with FAA access selects the enrollment, enters the authorization reference, attaches the signed PDF, and checks for the submission receipt.</p></details></li>
+          <h2 id="practice-title" className="text-xl font-bold">How the Workforce portal is organized</h2>
+          <ol className="mt-3 list-decimal space-y-3 pl-5">
+            <li><strong>Dashboard</strong> — the participants in your scope and their headline status.</li>
+            <li><strong>Participants</strong> — each referred participant&apos;s enrollment and progress; partners see only their own referrals.</li>
+            <li><strong>Funding &amp; Vouchers</strong> — ITA voucher amounts, payments, and status for those participants.</li>
+            <li><strong>Documents</strong> — paperwork on file, including FAA forms and voucher documents.</li>
+            <li><strong>WIOA Export</strong> — the reporting CSV for your current scope.</li>
           </ol>
+          <p className="mt-3 text-slate-700">
+            There is no practice or demo record in the portal — every name you see is a real
+            participant in your scope. If a participant you referred is missing, ask the Elevate
+            administrator to verify the referral record.
+          </p>
         </section>
       )}
       <section aria-labelledby="guide-faq">

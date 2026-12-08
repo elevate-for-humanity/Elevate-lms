@@ -60,12 +60,20 @@ export default function ProgramDepositCalculator({
             </p>
             {terms.installmentCount ? (
               <>
+                {terms.finalInstallmentCents !== terms.installmentCents && terms.installmentCount > 1 ? (
+                  <p>
+                    {terms.installmentCount - 1} {terms.cadence === 'weekly' ? 'weekly' : 'monthly'}{' '}
+                    payments of <strong>{formatPlanMoney(terms.installmentCents)}</strong>, plus a
+                    final payment of <strong>{formatPlanMoney(terms.finalInstallmentCents)}</strong>{' '}
+                    — {terms.installmentCount} payments in total.
+                  </p>
+                ) : (
+                  <p>
+                    Up to {terms.installmentCount} {terms.cadence === 'weekly' ? 'weekly' : 'monthly'}{' '}
+                    payments of <strong>{formatPlanMoney(terms.installmentCents)}</strong>.
+                  </p>
+                )}
                 <p>
-                  Up to {terms.installmentCount} {terms.cadence === 'weekly' ? 'weekly' : 'monthly'}{' '}
-                  payments of <strong>{formatPlanMoney(terms.installmentCents)}</strong>.
-                </p>
-                <p>
-                  Final payment: {formatPlanMoney(terms.finalInstallmentCents)}.{' '}
                   {terms.cadence === 'weekly'
                     ? 'First invoice is due the following Friday.'
                     : 'First invoice is due next month.'}

@@ -1,5 +1,6 @@
 'use client';
 
+import { stripStoredOptionPrefixes } from '@/lib/lms/quiz-option-text';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { CheckCircle, XCircle, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
 import { CheckpointAssist } from '@/components/lms/ai/CheckpointAssist';
@@ -59,7 +60,7 @@ function normalizeQuestion(raw: unknown, index: number): Question | null {
     return {
       id: typeof q.id === 'string' ? q.id : `q-${index}`,
       question: q.question,
-      options: q.options.filter((o): o is string => typeof o === 'string'),
+      options: stripStoredOptionPrefixes(q.options.filter((o): o is string => typeof o === 'string')),
       correctAnswer,
       explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
     };
@@ -68,7 +69,7 @@ function normalizeQuestion(raw: unknown, index: number): Question | null {
   // AI-ingest shape: { question_text, options, correct_answer }
   // correct_answer may be a letter ("A"–"D") or a numeric string ("0"–"3").
   if (typeof q.question_text === 'string' && Array.isArray(q.options)) {
-    const opts = q.options.filter((o): o is string => typeof o === 'string');
+    const opts = stripStoredOptionPrefixes(q.options.filter((o): o is string => typeof o === 'string'));
     let correctIndex: number | null;
 
     if (typeof q.correct_answer === 'string') {

@@ -1,9 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// Pins the funding branch on the shared /enroll/[programId] page (owner rule,
-// 2026-11-28): a deposit may be asked ONLY of self-paying applicants. The
-// branch renders for every priced program — it is not HVAC-specific.
+// Pins the funding branch on the shared /enroll/[programId] page. Two owner
+// rules, reconciled: (2026-11-28) a deposit may be asked ONLY of self-paying
+// applicants, and a declared funded path routes to Admissions review;
+// (Dec 4, 2026, later) beauty programs are SELF-PAY ONLY — workforce funding
+// is not OFFERED for them, nor for any program outside the verified funding
+// registry (lib/programs/funding-options). The branch renders for every
+// priced program — it is not HVAC-specific.
 
 let programId = 'business-administration';
 vi.mock('next/navigation', () => ({
@@ -40,7 +44,6 @@ describe('enroll page funding branch (shared component)', () => {
       render(<EnrollPage />);
       expect(await screen.findByText('How will you fund this program?')).toBeInTheDocument();
       expect(screen.queryByText('How would you like to pay?')).not.toBeInTheDocument();
-      expect(screen.getByRole('radio', { name: /Workforce funding/ })).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: /Employer sponsored/ })).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: /Self-pay/ })).toBeInTheDocument();
       // Phase 3.2 flag 3 (Devin, confirmed live 2026-12-01): EVERY priced
@@ -49,6 +52,24 @@ describe('enroll page funding branch (shared component)', () => {
       // no application collected — that exemption is gone, so their button
       // also reads "Choose a funding path to continue" while undecided.
       expect(screen.getByRole('button', { name: /Choose a funding path to continue/ })).toBeInTheDocument();
+    },
+  );
+
+  it('offers the Workforce funding path only for the verified HVAC program', async () => {
+    programId = 'hvac-technician';
+    stubFetch();
+    render(<EnrollPage />);
+    expect(await screen.findByRole('radio', { name: /Workforce funding/ })).toBeInTheDocument();
+  });
+
+  it.each(['business-administration', 'barber-apprenticeship'])(
+    'does NOT offer workforce funding on %s (self-pay only rule)',
+    async (slug) => {
+      programId = slug;
+      stubFetch();
+      render(<EnrollPage />);
+      expect(await screen.findByText('How will you fund this program?')).toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: /Workforce funding/ })).not.toBeInTheDocument();
     },
   );
 
@@ -63,7 +84,7 @@ describe('enroll page funding branch (shared component)', () => {
   });
 
   it('funded path shows no payment UI and offers the Admissions-review application', async () => {
-    programId = 'business-administration';
+    programId = 'hvac-technician';
     stubFetch();
     render(<EnrollPage />);
     fireEvent.click(await screen.findByRole('radio', { name: /Workforce funding/ }));

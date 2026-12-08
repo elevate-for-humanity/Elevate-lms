@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { FundingType } from '@/lib/programs/program-schema';
+import { fundingOptionsForProgram } from '@/lib/programs/funding-options';
 
 interface Props {
   programSlug: string;
@@ -16,11 +17,20 @@ const STANDARD_PAYMENT_OPTIONS = [
 ];
 
 // Kept as a compatibility export for existing unit tests and callers. The full
-// canonical application owns the actual funding selection UI.
-export function getProgramPaymentOptions(fundingOptions: FundingType[] = []) {
+// canonical application owns the actual funding selection UI. When the
+// program slug is known, workforce options are additionally gated by the
+// verified funding registry (lib/programs/funding-options): a legacy schema
+// fundingOptions flag alone must never offer WIOA/WRG for a program like
+// the self-pay-only beauty apprenticeships.
+export function getProgramPaymentOptions(fundingOptions: FundingType[] = [], programSlug?: string) {
+  const offered = programSlug
+    ? fundingOptionsForProgram(programSlug, fundingOptions.map((value) => ({ value }))).map(
+        (option) => option.value,
+      )
+    : fundingOptions;
   return [
-    ...(fundingOptions.includes('wioa') ? [{ value: 'wioa', label: 'WIOA / WorkOne' }] : []),
-    ...(fundingOptions.includes('wrg') ? [{ value: 'wrg', label: 'Workforce Ready Grant' }] : []),
+    ...(offered.includes('wioa') ? [{ value: 'wioa', label: 'WIOA / WorkOne' }] : []),
+    ...(offered.includes('wrg') ? [{ value: 'wrg', label: 'Workforce Ready Grant' }] : []),
     ...STANDARD_PAYMENT_OPTIONS,
   ];
 }

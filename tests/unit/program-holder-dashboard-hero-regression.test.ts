@@ -52,13 +52,15 @@ describe('program-holder dashboard hero', () => {
     expect(holderData).toContain("import { isIsolatedQaProgramHolderRosterContext, isLearnerRosterProfile } from './roster-eligibility'");
     expect(holderData).toContain('isIsolatedQaProgramHolderRosterContext({');
     expect(holderData).toContain('.filter((row: any) => isLearnerRosterProfile(row, { includeIsolatedQaFixtures }))');
-    expect(holderData).toContain('eligibleRosterUserIds.has(row.user_id)');
+    expect(holderData).toMatch(/const id = learnerProfileId\(row\);\s*return id !== null && eligibleRosterUserIds\.has\(id\)/);
     expect(holderData).not.toContain("'pending',\n        'applied'");
   });
 
   it('loads hands-on training clocks only for the Hours page', () => {
+    // Dec 7, 2026 (F9): sections load through the section-scoped loader;
+    // the online-study clocks remain Hours-only, now via the loader option.
     expect(workspace).toContain(
-      "section === 'hours' ? getProgramHolderWorkspaceWithOnlineStudy() : getProgramHolderWorkspace()",
+      "getProgramHolderWorkspaceForSection(section, { onlineStudy: section === 'hours' })",
     );
     expect(holderData).toMatch(
       /includeOnlineStudy\s*\? await loadHolderOnlineStudy\(db, enrolledRoster\)\s*: \[\]/,

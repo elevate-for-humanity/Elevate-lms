@@ -22,7 +22,7 @@ describe('executed admin dashboard data loader',()=>{
   expect(data.degradedSections).toContain('paid_invoices');
   expect(data.degradedSections).not.toContain('dashboard_data');
   expect(data.revenueAllTimeCents).toBe(35000);
-  expect(data.kpis.find(k=>k.label==='Paid Invoices This Month')?.unavailable).toBe(true);
+  expect(data.kpis.find(k=>k.label==='Paid Billing Invoices')?.unavailable).toBe(true);
  });
  it('keeps genuine source failures visible alongside invoice reconciliation',async()=>{
   state.invoiceSnapshot.month_available=false;
@@ -87,7 +87,7 @@ describe('executed admin dashboard data loader',()=>{
   const data=await getAdminDashboardData();
   expect(data.revenueAllTimeCents).toBe(10000);
   expect(data.counts.revenueThisMonthCents).toBe(10000);
-  expect(data.kpis.find(k=>k.label==='Paid Invoices This Month')?.unavailable).toBe(false);
+  expect(data.kpis.find(k=>k.label==='Paid Billing Invoices')?.unavailable).toBe(false);
  });
  it('uses lead creation for new leads and last contact for stale leads',async()=>{
   const today=new Date().toISOString();
@@ -136,7 +136,7 @@ describe('executed admin dashboard data loader',()=>{
   expect(data.noOutcomeEnrollments.map(row=>row.id)).toEqual(['missing']);
  });
  it('marks failed certificate and document counts unavailable',async()=>{
-  state.fail.add('certificates');state.fail.add('program_holder_documents');
+  state.fail.add('program_completion_certificates');state.fail.add('documents');
   const data=await getAdminDashboardData();
   expect(data.degradedSections).toContain('dashboard_data');
   expect(data.kpis.find(k=>k.label==='Certificates Issued')?.unavailable).toBe(true);

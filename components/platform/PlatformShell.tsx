@@ -316,7 +316,7 @@ export function PlatformShell({
                   <p className="font-bold text-slate-950">{userName}</p>
                   <p className="truncate text-sm text-slate-600">{user.email}</p>
                   <p className="mt-2 flex items-center gap-1 text-xs font-bold text-emerald-700">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Authenticated with Supabase
+                    <ShieldCheck className="h-3.5 w-3.5" /> Signed in securely
                   </p>
                 </div>
                 <form action="/api/auth/signout" method="post">
@@ -487,7 +487,9 @@ export function PlatformShell({
             </div>
           )}
           {['host_shop','host_shop_admin','partner','partner_admin'].includes(role) ? <NarratedTabWalkthrough sections={sections} /> : null}
-          <div className="min-w-0 w-full max-w-none overflow-x-auto break-words p-3 sm:p-4 lg:p-6">
+          {/* Bottom padding clears the fixed PARIS button (bottom-right) so it
+              never covers the end of page content in any portal. */}
+          <div className="min-w-0 w-full max-w-none overflow-x-auto break-words px-3 pt-3 pb-24 sm:px-4 sm:pt-4 lg:px-6 lg:pt-6 lg:pb-28">
             {pathname === new URL(dashboardHref, 'https://local.invalid').pathname && (
               <Link
                 href={`${siteUrls.lms}/portal-guide?portal=${encodeURIComponent(getNavigationRole(role))}`}

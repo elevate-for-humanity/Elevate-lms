@@ -73,7 +73,7 @@ export const RAPIDS_VERIFIED_INVENTORY = {
     "code": "3010CB",
     "version": "V1",
     "approach": "competency-based",
-    "slug": "culinary-apprenticeship",
+    "slug": "youth-culinary-apprenticeship",
     "displayedTerm": "2,000 hours",
     "activeApprentices": 0,
     "status": "Registered",

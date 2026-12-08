@@ -15,9 +15,18 @@ export function MandatoryBillingSetup({
 
   const complete = requirement.status === 'active';
   const heading = complete ? 'Billing setup complete' : 'Your payment setup';
+  // Dec 7, 2026: when the invoice ledger already evidences a live plan (a
+  // paid deposit/installment invoice on file), the plan terms ARE configured
+  // — in QuickBooks. The remaining step is staff issuing the release request,
+  // not "finishing payment terms". Say so instead of contradicting the
+  // tuition card and invoice list rendered next to this panel.
+  const planEvidencedByInvoices = requirement.invoices.some(
+    (invoice) => invoice.status.toLowerCase() === 'paid',
+  );
   const copy = {
-    configuration_required:
-      'Your self-pay enrollment requires a recurring-payment release. Elevate must finish your payment terms before the release can be issued; this task stays open until the release is approved.',
+    configuration_required: planEvidencedByInvoices
+      ? 'Your payment plan is already set up and billing through QuickBooks — your tuition account and invoices are below. The remaining step is your signed recurring-payment release: our team will issue the release request so automatic payments can be enabled.'
+      : 'Your self-pay enrollment requires a recurring-payment release. Elevate must finish your payment terms before the release can be issued; this task stays open until the release is approved.',
     release_required:
       requirement.authorizationStatus === 'rejected'
         ? `Replace the recurring-payment release before automatic payments can be enabled.${requirement.rejectionReason ? ` Correction needed: ${requirement.rejectionReason}` : ''}`

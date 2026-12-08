@@ -103,7 +103,7 @@ export default async function NailTechnicianApprenticeshipPage() {
 
 export async function generateMetadata() {
   return {
-    title: 'Nail Technician Apprenticeship Program | Indiana | Elevate for Humanity',
+    title: 'Nail Technician Apprenticeship Program | Elevate for Humanity',
     description:
       'Registered, competency-based Indiana nail technician and manicurist apprenticeship with 19 verified occupational competencies, 210 related-instruction hours, supervised host-site practice, and licensing preparation.',
     keywords: [
@@ -118,7 +118,7 @@ export async function generateMetadata() {
       canonical: 'https://www.elevateforhumanity.org/programs/nail-technician-apprenticeship',
     },
     openGraph: {
-      title: 'Nail Technician Apprenticeship Program | Indiana',
+      title: 'Nail Technician Apprenticeship Program',
       description:
         'Complete supervised salon/spa training and related instruction through Elevate’s nail technician apprenticeship pathway. Apprenticeship enrollment is self-pay only.',
       url: 'https://www.elevateforhumanity.org/programs/nail-technician-apprenticeship',

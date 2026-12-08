@@ -279,6 +279,46 @@ jobs:
       deployment_run_id: ${{ format('{0}', github.run_id) }}
     secrets: inherit
 
+  holder-writer-rollback:
+    needs: [lms, marketing, marketing-acceptance]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      lms: ${{ steps.pin.outputs.lms }}
+      marketing: ${{ steps.pin.outputs.marketing }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Preserve a verified compatible revision for each holder signing surface
+        id: pin
+        run: node scripts/gcp/pin-holder-mou-rollback.mjs
+
+  holder-receipt-protections:
+    needs: [holder-writer-rollback]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD != 'true'
+    uses: ./.github/workflows/supabase-migrations.yml
+    with:
+      scope: reviewed-2912
+      apply: true
+      confirm: APPLY_PRODUCTION
+      expected_sha: ${{ github.sha }}
+      holder_mou_phase: after-web
+      holder_mou_lms_rollback_url: ${{ needs.holder-writer-rollback.outputs.lms }}
+      holder_mou_marketing_rollback_url: ${{ needs.holder-writer-rollback.outputs.marketing }}
+    secrets: inherit
+
   marketing-reader:
     needs: [marketing]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -334,12 +374,12 @@ jobs:
     secrets: inherit
 
   independent-cutover:
-    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser]
+    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections]
     if: >-
       ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
           github.ref == 'refs/heads/main' && needs.admin.result == 'success' &&
           needs.marketing.result == 'success' && needs.marketing-acceptance.result == 'success' && needs.lms.result == 'success' &&
-          needs.store.result == 'success' && needs.release.result == 'success' &&
+          needs.store.result == 'success' && needs.release.result == 'success' && needs.holder-receipt-protections.result == 'success' &&
           ((needs.release.outputs.studio_required == 'true' && needs.studio-browser.result == 'success') ||
            (needs.release.outputs.studio_required == 'false' && needs.studio-browser.result == 'skipped')) }}
     uses: ./.github/workflows/verify-google-cutover.yml

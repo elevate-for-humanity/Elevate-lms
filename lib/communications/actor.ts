@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
@@ -10,7 +11,7 @@ const COMMUNICATION_ROLES = new Set([
   'site_coordinator','provider_admin','host_shop','host_shop_admin','hostshop','partner','employer','instructor','case_manager','counselor','advisor'
 ]);
 
-export async function requireCommunicationActor(options: { assignedPhone?: boolean } = {}) {
+async function resolveCommunicationActor(options: { assignedPhone?: boolean } = {}) {
   const db = await requireAdminClient();
 
   // Cross-domain Admin previews use a short-lived signed handoff and may not
@@ -92,4 +93,18 @@ export async function requireCommunicationActor(options: { assignedPhone?: boole
     extension,
     system,
   };
+}
+
+// Dec 7, 2026 (F9): the Phone tab resolved this chain once per layer
+// (layout, page, panel) — auth, preview subject, profile, roles, extension
+// and holder status all re-queried serially, which is why the tab took
+// 10–45s. cache() collapses repeats within a request to one resolution,
+// keyed by the assignedPhone variant (same pattern as
+// requireProgramHolder). Authorization semantics are unchanged.
+const cachedResolveCommunicationActor = cache((assignedPhone: boolean) =>
+  resolveCommunicationActor({ assignedPhone }),
+);
+
+export async function requireCommunicationActor(options: { assignedPhone?: boolean } = {}) {
+  return cachedResolveCommunicationActor(options.assignedPhone === true);
 }

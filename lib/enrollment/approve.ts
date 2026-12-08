@@ -18,6 +18,7 @@ import { cachePortalTypeForEnrollment } from '@/lib/portal/router';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
 import { resolveServerSupabaseRawEnv } from '@/lib/supabase/public-config';
 import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
+import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
 
 export interface ApproveApplicationInput {
   applicationId: string;
@@ -383,6 +384,30 @@ export async function approveApplication(
     }
   }
 
+  if (!enrollmentId && userId && resolvedProgramId) {
+    // The enrollment may already exist from a path that never linked it
+    // back to this application (admin create-enrollment, the enforced or
+    // direct enrollment endpoints, manual repair). Resolve it so the
+    // approval update below writes applications.enrollment_id whenever an
+    // enrollment exists: downstream agreement recording resolves the
+    // application through this link and hard-fails when it is NULL.
+    const { data: existingEnrollment } = await db
+      .from('program_enrollments')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('program_id', resolvedProgramId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existingEnrollment?.id) enrollmentId = existingEnrollment.id;
+  }
+  if (!enrollmentId && assignedRole === 'student') {
+    logger.warn('[approve] no enrollment resolved for application; enrollment link left unset', {
+      applicationId,
+      userId,
+    });
+  }
+
   const { error: approvalUpdateError } = await db
     .from('applications')
     .update({
@@ -403,6 +428,14 @@ export async function approveApplication(
       enrollmentId,
     });
     return { success: false, error: 'Failed to finalize application approval' };
+  }
+
+  // Identity assembly (owner rule, Dec 7 2026): the application collected the
+  // full identity packet, so approval fills the profile's DOB/address from it
+  // and auto-approves identity when the packet verifies — no manual review.
+  // Best-effort by design; it never fails the approval itself.
+  if (userId) {
+    await assembleApplicationIdentity(db, { userId, application: app });
   }
 
   if (userId && enrollmentId) {

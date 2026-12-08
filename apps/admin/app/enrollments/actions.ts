@@ -7,6 +7,8 @@ import { writeAdminAuditEvent } from '@/lib/audit';
 import { sendInternalEmail } from '@/lib/email/send-internal';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { requirementGatesProgression } from '@/lib/apprenticeship/document-checklist';
+import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
 
 // ── Auth guard ────────────────────────────────────────────────────────────────
 async function requireAdminAction() {
@@ -128,6 +130,15 @@ export async function createEnrollment(data: {
     target_id: enrollment.id,
     metadata: { user_id: data.user_id, course_id: data.course_id },
   });
+  // Link the student's application for this program to the new enrollment.
+  // Agreement recording and other downstream flows resolve the application
+  // through applications.enrollment_id and fail when it is left NULL.
+  // Best-effort: the resolver reports instead of throwing.
+  await ensureApplicationEnrollmentLink(db, {
+    userId: data.user_id,
+    enrollmentId: enrollment.id,
+    programId,
+  });
   return enrollment;
 }
 
@@ -197,14 +208,18 @@ export async function approveEnrollment(enrollmentId: string, userId: string) {
   const { data: requirements, error: requirementsError } =
     await db
       .from('enrollment_requirements')
-      .select('id,status')
+      .select('id,status,requirement_type')
       .eq('enrollment_id', enrollmentId);
 
+  // Owner policy (Dec 7, 2026): the photo ID / selfie requirement stays
+  // tracked for staff follow-up but never blocks approval — only
+  // non-photo requirements must be verified first.
   if (
     requirementsError ||
     !requirements?.length ||
     requirements.some(
       (r) =>
+        requirementGatesProgression(r) &&
         r.status !== 'verified' &&
         r.status !== 'not_applicable'
     )

@@ -65,13 +65,25 @@ describe('timeclock clock-in persistence contract', () => {
     expect(route).toContain('Successful ${label}');
     expect(route).toContain('${label} blocked');
     expect(route).toContain("code: 'OUTSIDE_GEOFENCE'");
-    expect(route).toContain("code: 'IDENTITY_VERIFICATION_REQUIRED'");
     expect(route).toContain("code: 'THEORY_SESSION_ACTIVE'");
     expect(route).toContain("code: 'ALREADY_CLOCKED_IN'");
     expect(route).toContain('successful: true');
     expect(route).toContain('successful: false');
     expect(route).toContain("db.from('notifications').insert(rows)");
     expect(route).toContain('to: ADMIN_EMAIL');
+  });
+
+  it('does not gate clock-in on identity verification (owner policy, Dec 7, 2026)', () => {
+    // Identity documents are collected and reported, never enforced: the
+    // mutation route does not evaluate identity at all, and no surface
+    // carries the identity blocker code or copy.
+    expect(route).not.toContain('IDENTITY_VERIFICATION_REQUIRED');
+    expect(route).not.toContain('evaluateIdentityClockEligibility');
+    expect(route).not.toContain('identity_verification_required');
+    expect(contextRoute).not.toContain('identity.eligible');
+    expect(contextRoute).not.toContain('Complete secure ID verification before clock-in is enabled');
+    expect(contextRoute).not.toContain('Identity verification unavailable');
+    expect(timeclockPage).not.toContain('Complete identity verification');
   });
 
   it('shows and enforces the weekly apprenticeship time policy', () => {

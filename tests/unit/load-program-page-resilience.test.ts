@@ -11,11 +11,13 @@ function programQuery(result: { data: unknown; error: unknown }) {
     select: vi.fn(),
     eq: vi.fn(),
     neq: vi.fn(),
+    abortSignal: vi.fn(),
     maybeSingle: vi.fn().mockResolvedValue(result),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   query.neq.mockReturnValue(query);
+  query.abortSignal.mockReturnValue(query);
   return query;
 }
 
@@ -39,6 +41,8 @@ describe('public program page availability', () => {
     createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
     await expect(loadProgramForPage('cdl-training')).resolves.toBeNull();
+    expect(query.abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
+    expect(query.maybeSingle).toHaveBeenCalledOnce();
   });
 
   it('fails closed for an unknown slug when Supabase is unavailable', async () => {

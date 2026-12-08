@@ -228,6 +228,11 @@ export async function loadLearnerDashboard(): Promise<LearnerDashboardData> {
           .in('program_id', programIds)
           .order('is_required', { ascending: false })
           .order('order_index', { ascending: true })
+          // Final tiebreak (Dec 7, 2026): without it, two course links that
+          // tie on required/order returned in the database's unspecified
+          // order, and the first-wins map below flipped a multi-course
+          // program's course from load to load.
+          .order('course_id', { ascending: true })
       : { data: [], error: null };
 
   if (pcErr) {
@@ -321,8 +326,12 @@ export async function loadLearnerDashboard(): Promise<LearnerDashboardData> {
   // ── 6. NORMALIZE ENROLLMENTS ───────────────────────────────────────
   const normalizedEnrollments: EnrollmentDTO[] = rows.map((e: any) => {
     let courses: EnrollmentDTO['courses'] = null;
-    const isBookkeeping = e.program_slug === 'bookkeeping' || e.program_slug === 'finance-bookkeeping-accounting';
-    const resolvedCourseId = e.course_id || (e.program_id ? programToCourseMap.get(e.program_id) : null) || (isBookkeeping ? '566e2ef7-6861-4736-9807-b4ff868fc908' : null);
+    // The enrollment's own course wins; the program mapping is only a
+    // fallback for enrollments that carry no course. The former hardcoded
+    // bookkeeping course fallback was removed (Dec 7, 2026): it handed one
+    // fixed course to every bookkeeping learner whose enrollment and
+    // program mapping both missed, whether or not she was enrolled in it.
+    const resolvedCourseId = e.course_id || (e.program_id ? programToCourseMap.get(e.program_id) : null) || null;
 
     if (resolvedCourseId) {
       const course = courseMap.get(resolvedCourseId) ?? trainingCourseMap.get(resolvedCourseId);
@@ -332,13 +341,6 @@ export async function loadLearnerDashboard(): Promise<LearnerDashboardData> {
           title: course.title ?? course.course_name ?? 'Course',
           description: course.description ?? null,
           duration_hours: course.duration_hours ?? null,
-        };
-      } else if (isBookkeeping) {
-        courses = {
-          id: '566e2ef7-6861-4736-9807-b4ff868fc908',
-          title: 'Bookkeeping & Accounting',
-          description: 'Intuit QuickBooks Online Certified User + Intuit Certified Bookkeeping Professional. Includes double-entry accounting principles and BUS103 learning resources.',
-          duration_hours: 60,
         };
       }
     }

@@ -12,6 +12,9 @@ import ProgramDepositCalculator from '@/components/programs/ProgramDepositCalcul
 import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
 import { getEnchantedHeartsProgram, ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
 import { enrollmentFundingSource, workforceFundingOfferedFor } from '@/lib/programs/funding-options';
+import { ACCOUNT_EMAIL_REQUIRED_ERROR, isPayerEmail } from '@/lib/billing/payer-identity';
+import { paymentSetupTarget } from '@/lib/enrollment/payment-setup-target';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 function getClientSearchParam(name: string) {
   if (typeof window === 'undefined') return null;
@@ -54,6 +57,10 @@ export default function EnrollPage() {
   const [couponCode, setCouponCode] = useState(
     () => getClientSearchParam('coupon')?.toUpperCase() || '',
   );
+  // Account identity is hydrated from the verified session, never URL data.
+  const [payerName, setPayerName] = useState('');
+  const [payerEmail, setPayerEmail] = useState('');
+  const [applicationRef] = useState(() => getClientSearchParam('ref') || '');
   const [paymentPlan, setPaymentPlan] = useState<'full' | 'installments'>(() =>
     getClientSearchParam('payment_plan') === 'full' ? 'full' : 'installments',
   );
@@ -83,6 +90,25 @@ export default function EnrollPage() {
     loadProgram();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [programId]);
+
+  useEffect(() => {
+    // Rehydrate the invoice identity from the signed-in account, not a URL.
+    const prefillPayerIdentity = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email, full_name')
+        .eq('id', user.id)
+        .maybeSingle();
+      setPayerName((current) => current || profile?.full_name || '');
+      setPayerEmail(user.email || '');
+    };
+    void prefillPayerIdentity();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadProgram = async () => {
     setLoading(true);
@@ -198,22 +224,23 @@ export default function EnrollPage() {
     setEnrolling(true);
     setMessage('');
 
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        setMessage('Please sign in to enroll');
-        const query = new URLSearchParams(window.location.search);
-        query.set('payment_plan', paymentPlan);
-        query.set('payment_method', paymentMethod);
-        query.set('down_payment', downPayment);
-        if (couponCode.trim()) query.set('coupon', couponCode.trim());
-        const destination = `/enroll/${programId}?${query.toString()}`;
-        router.push(`/login?redirect=${encodeURIComponent(destination)}`);
-        return;
-      }
+    // Preserve only non-identity checkout choices across the canonical LMS
+    // login. Names and emails are rehydrated after authentication.
+    const signInToContinue = () => {
+      setMessage('Please sign in or create your free account to finish paying.');
+      const query = new URLSearchParams(window.location.search);
+      query.set('payment_plan', paymentPlan);
+      query.set('payment_method', paymentMethod);
+      query.set('down_payment', downPayment);
+      if (fundingPath === 'self_pay' || fundingPath === 'employer') query.set('funding', fundingPath);
+      if (couponCode.trim()) query.set('coupon', couponCode.trim());
+      else query.delete('coupon');
+      if (applicationRef) query.set('ref', applicationRef);
+      const destination = new URL(paymentSetupTarget(programId, query), siteUrls.site).toString();
+      router.push(`/login?redirect=${encodeURIComponent(destination)}`);
+    };
 
+    try {
       if (program?.requires_license && !licenseKey) {
         setMessage('This program requires a license key');
         setEnrolling(false);
@@ -231,6 +258,16 @@ export default function EnrollPage() {
       const useSelfPayCheckout = Boolean(isPaid && fundingPath === 'self_pay');
 
       if (useSelfPayCheckout) {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) {
+          signInToContinue();
+          return;
+        }
+        if (!isPayerEmail(user.email)) {
+          setMessage(ACCOUNT_EMAIL_REQUIRED_ERROR);
+          setEnrolling(false);
+          return;
+        }
         const customDownPayment = !onlineSchoolProgram && paymentMethod === 'quickbooks' && paymentPlan === 'installments' && /apprentice/i.test(program?.slug || '')
           ? downPaymentCents(downPayment) : undefined;
         if (customDownPayment !== undefined) programInstallmentTerms(program!.slug!, Math.round(Number(program!.price ?? program!.total_cost) * 100), customDownPayment);
@@ -247,10 +284,18 @@ export default function EnrollPage() {
             coupon_code: onlineSchoolProgram ? undefined : couponCode.trim() || undefined,
             partner_key: getClientSearchParam('partner') || undefined,
             require_full_application: !onlineSchoolProgram,
+            payer_name: payerName.trim(),
+            payer_email: user.email,
+            application_ref: applicationRef || undefined,
           }),
         });
 
         const data = await response.json();
+
+        if (response.status === 401 && data.code === 'account_required') {
+          signInToContinue();
+          return;
+        }
 
         if (!response.ok) {
           throw new Error(data.error || 'Failed to start checkout');
@@ -288,6 +333,11 @@ export default function EnrollPage() {
         });
 
         const data = await response.json();
+
+        if (response.status === 401 && data.code === 'account_required') {
+          signInToContinue();
+          return;
+        }
 
         if (!response.ok) {
           throw new Error(
@@ -525,6 +575,38 @@ export default function EnrollPage() {
 
               {!program.is_free && (program.price || program.total_cost) && fundingPath === 'self_pay' ? (
                 <>
+                  <fieldset className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
+                    <legend className="px-1 font-black text-slate-950">
+                      Who is the invoice for?
+                    </legend>
+                    <p className="mt-2 text-sm text-slate-600">
+                      QuickBooks uses the email on your signed-in Elevate account. Sign in to continue; your account email will be filled in securely.
+                    </p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <label className="grid gap-1 text-sm font-semibold text-slate-700">
+                        Your name
+                        <input
+                          type="text"
+                          autoComplete="name"
+                          required
+                          value={payerName}
+                          onChange={(event) => setPayerName(event.target.value)}
+                          className="rounded-lg border border-slate-300 px-3 py-3 text-base font-normal text-slate-950 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                        />
+                      </label>
+                      <label className="grid gap-1 text-sm font-semibold text-slate-700">
+                        Email for invoice
+                        <input
+                          type="email"
+                          autoComplete="email"
+                          required
+                          value={payerEmail}
+                          readOnly
+                          className="rounded-lg border border-slate-300 px-3 py-3 text-base font-normal text-slate-950 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                        />
+                      </label>
+                    </div>
+                  </fieldset>
                   <fieldset className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
                     <legend className="px-1 font-black text-slate-950">
                       How would you like to pay?

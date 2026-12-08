@@ -20,3 +20,19 @@ test('does not use foreign enrollment IDs when no program is assigned', () => {
   assert.equal(selectOnboardingEnrollment([{ source_table: 'course_enrollments', status: 'active' }]), null);
   assert.equal(selectOnboardingEnrollment([]), null);
 });
+test('picks the most recently active program enrollment deterministically, in either input order', () => {
+  const older = {
+    ...program,
+    enrollment_id: 'program-older',
+    created_at: '2026-11-01T00:00:00.000Z',
+    updated_at: '2026-11-20T00:00:00.000Z',
+  };
+  const newer = {
+    ...program,
+    enrollment_id: 'program-newer',
+    created_at: '2026-11-02T00:00:00.000Z',
+    updated_at: '2026-12-01T00:00:00.000Z',
+  };
+  assert.equal(selectOnboardingEnrollment([older, newer]), newer);
+  assert.equal(selectOnboardingEnrollment([newer, older]), newer);
+});

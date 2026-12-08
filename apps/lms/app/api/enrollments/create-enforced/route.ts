@@ -18,6 +18,8 @@ import {
 import { FundingPathway, BRIDGE_PLAN_CONSTRAINTS } from '@/types/enrollment';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -187,6 +189,27 @@ async function _POST(request: NextRequest) {
           message: 'Bridge payment plan created. Down payment required to activate enrollment.',
         };
         break;
+    }
+
+    // Link the student's application for this program to the new
+    // enrollment. Agreement recording and other downstream flows resolve
+    // the application through applications.enrollment_id and fail when it
+    // is left NULL. Best-effort: the resolver reports instead of throwing.
+    try {
+      const adminDb = await requireAdminClient();
+      if (adminDb) {
+        await ensureApplicationEnrollmentLink(adminDb, {
+          userId: user.id,
+          enrollmentId: enrollment.id,
+          programId,
+        });
+      }
+    } catch (linkError) {
+      logger.error(
+        'Application enrollment link failed (non-fatal)',
+        normalizeError(linkError, 'Application link failed'),
+        getErrorContext(linkError),
+      );
     }
 
     logger.info('Enrollment created with enforcement', {

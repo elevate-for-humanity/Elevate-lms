@@ -4,6 +4,7 @@ import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
+import { staffCoursePreviewProgramIds } from '@/lib/lms/workbook-staff-preview';
 import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 
@@ -48,7 +49,12 @@ export const loadMyDigitalWorkbooks = cache(async function loadMyDigitalWorkbook
   const subject = await resolvePortalPreviewSubject(admin, user?.id);
   if (!subject.previewing) throwIfAuthVerificationUnavailable(authError);
   if ((!user || authError) && !subject.previewing)
-    return { user: null, workbooks: [] as Workbook[], previewing: false };
+    return {
+      user: null,
+      workbooks: [] as Workbook[],
+      previewing: false,
+      staffPreviewProgramIds: [] as string[],
+    };
   let reader = db;
   let programIds: string[] = [];
   if (subject.previewing) {
@@ -88,7 +94,12 @@ export const loadMyDigitalWorkbooks = cache(async function loadMyDigitalWorkbook
       programIds = [...new Set([...programIds, ...teachingPrograms.map((row) => row.programId)])];
     }
     if (!programIds.length)
-      return { user: { id: subject.userId }, workbooks: [] as Workbook[], previewing: true };
+      return {
+        user: { id: subject.userId },
+        workbooks: [] as Workbook[],
+        previewing: true,
+        staffPreviewProgramIds: [] as string[],
+      };
     reader = admin;
   }
   let query = reader
@@ -98,19 +109,54 @@ export const loadMyDigitalWorkbooks = cache(async function loadMyDigitalWorkbook
   if (subject.previewing) query = query.in('program_id', programIds);
   const { data, error } = await query.order('title');
   if (error) throw new Error('Your workbooks could not be loaded. Please try again.');
+  let workbooks = (data ?? []) as Workbook[];
+  // A signed course preview is a staff member's read-only window into one
+  // course. Its program's workbooks join the list through the admin
+  // (read-only) reader: the learner list query runs under the viewer's
+  // own RLS, which can deny a preview the signed handoff has authorized.
+  // Detection failure must never break the ordinary list, so a failed
+  // preview lookup simply leaves the learner path in charge.
+  let staffPreviewProgramIds: string[] = [];
+  if (!subject.previewing && user) {
+    try {
+      staffPreviewProgramIds = await staffCoursePreviewProgramIds(admin, user.id);
+    } catch {
+      staffPreviewProgramIds = [];
+    }
+  }
+  if (staffPreviewProgramIds.length) {
+    const extra = await admin
+      .from('digital_workbooks')
+      .select('id,slug,title,program_id,cover_image,pdf_storage_path')
+      .eq('is_active', true)
+      .in('program_id', staffPreviewProgramIds)
+      .order('title');
+    if (extra.error) throw new Error('Your workbooks could not be loaded. Please try again.');
+    const seen = new Set(workbooks.map((book) => book.id));
+    workbooks = [
+      ...workbooks,
+      ...((extra.data ?? []) as Workbook[]).filter((book) => !seen.has(book.id)),
+    ];
+  }
   return {
     user: subject.previewing ? { id: subject.userId } : user,
-    workbooks: (data ?? []) as Workbook[],
+    workbooks,
     previewing: subject.previewing,
+    staffPreviewProgramIds,
   };
 });
 
 export async function loadMyDigitalWorkbook(slug: string) {
-  const { user, workbooks, previewing } = await loadMyDigitalWorkbooks();
+  const { user, workbooks, previewing, staffPreviewProgramIds } = await loadMyDigitalWorkbooks();
   if (!user) return { status: 'signed-out' } as const;
   const workbook = workbooks.find((book) => book.slug === slug);
   if (!workbook) return { status: 'not-found' } as const;
-  const db = previewing ? await requireAdminClient() : await createClient();
+  // A signed course preview covering this workbook's program is a
+  // read-only staff view, served — like the portal preview — through the
+  // admin reader and the read-only access outcome below, never through
+  // the learner's edit check.
+  const staffPreview = !previewing && staffPreviewProgramIds.includes(workbook.program_id);
+  const db = previewing || staffPreview ? await requireAdminClient() : await createClient();
   const { data: sections, error } = await db
     .from('digital_workbook_sections')
     .select('id,workbook_id,section_number,title,unit,pdf_page,prompts,lesson_id')
@@ -133,7 +179,9 @@ export async function loadMyDigitalWorkbook(slug: string) {
   }
   const ids = typedSections.map((section) => section.id);
   let responses: WorkbookResponse[] = [];
-  if (ids.length) {
+  // A course preview has no learner subject: never surface the staff
+  // viewer's own saved answers as the previewed workbook's responses.
+  if (ids.length && !staffPreview) {
     const result = await db
       .from('digital_workbook_responses')
       .select('section_id,answers,reviewed,version,updated_at')
@@ -143,7 +191,9 @@ export async function loadMyDigitalWorkbook(slug: string) {
     responses = (result.data ?? []) as WorkbookResponse[];
   }
   // The database checks enrollment or this buyer's paid workbook entitlement.
-  const access = previewing
+  // Staff previews (portal or signed course) skip that edit check: their
+  // access outcome is the read-only one.
+  const access = previewing || staffPreview
     ? { data: false, error: null }
     : await db.rpc('can_edit_digital_workbook', { p_workbook_id: workbook.id });
   if (access.error) throw new Error('Workbook access could not be verified.');

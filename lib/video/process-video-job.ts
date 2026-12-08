@@ -841,5 +841,10 @@ export async function processClaimedVideoJob(job: VideoJob): Promise<void> {
   // Canonical Course Builder lesson media never uses the paid-inference
   // authorization gateway. Subscription-licensed Envato/repository media and
   // the configured professional narration/render pipeline execute directly.
+  if (!job.video_url || !job.quality_evidence || job.quality_evidence.gateVersion !== 'media-quality-v9') {
+    await enforceMediaQuality(job);
+    job.quality_evidence = await getQualityEvidence(job.video_url, job.captionUrl, job.transcriptUrl);
+    await persistQualityEvidence(job);
+  }
   await runClaimedVideoJob(job);
 }

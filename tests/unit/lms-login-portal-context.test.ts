@@ -7,6 +7,8 @@ vi.mock('@/lib/api', () => ({ withErrorHandling: (handler: unknown) => handler }
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
 vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_: string, handler: unknown) => handler }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, from: mocks.from }) }));
+import { createPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
+import { COURSE_PREVIEW_COOKIE } from '@/lib/admin/course-preview-cookie';
 import { GET } from '@/apps/lms/app/api/auth/me/route';
 
 const request = () => new NextRequest('https://lms.elevateforhumanity.org/api/auth/me?include=portal&user_id=other');
@@ -43,4 +45,25 @@ describe('LMS sign-in portal context', () => {
     }) }) }));
     expect((await GET(request())).status).toBe(503);
   });
+});
+
+it.each([
+  ['verified', 'staff', true, false, true], ['other', 'staff', true, false, false],
+  ['verified', 'student', true, false, false], ['verified', 'staff', false, false, false],
+  ['verified', 'staff', true, true, false],
+] as const)('checks preview actor, role, and account state (%s, %s, %s, %s)', async (actor, role, is_active, suspended, allowed) => {
+  vi.stubEnv('PORTAL_PREVIEW_SIGNING_SECRET', 'isolated-preview-signing-test');
+  try {
+    mocks.from.mockImplementation((table: string) => ({
+      select: () => ({ eq: () => table === 'profiles'
+        ? { maybeSingle: async () => ({ data: { role, is_active, suspended }, error: null }) }
+        : Promise.resolve({ data: [], error: null }) }),
+    }));
+    const req = request();
+    req.cookies.set(COURSE_PREVIEW_COOKIE, createPortalPreviewHandoff(actor, 'preview-course'));
+    const result = await (await GET(req)).json();
+    expect(result.previewCourseId).toBe(allowed ? 'preview-course' : undefined);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

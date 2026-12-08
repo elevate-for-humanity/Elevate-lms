@@ -5,10 +5,14 @@ import ts from 'typescript';
 
 function compileModule(filename) {
   const source = readFileSync(new URL(`../../lib/admin/${filename}`, import.meta.url), 'utf8');
-  const { outputText } = ts.transpileModule(source, {
+  const { outputText, diagnostics } = ts.transpileModule(source, {
     fileName: filename,
+    reportDiagnostics: true,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
+  assert.equal(diagnostics?.length ?? 0, 0, (diagnostics ?? []).map(
+    diagnostic => filename + ': ' + ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+  ).join('\n'));
   const initialize = new Function('require', 'exports', outputText);
   return (imports) => {
     const exports = {};

@@ -153,6 +153,7 @@ export default function LoginPage() {
         user?: { id?: string };
         profile?: { role: string; portal_type: string | null; onboarding_completed: boolean | null } | null;
         secondaryRoles?: string[];
+        previewCourseId?: string;
       };
       if (portal.user?.id !== userId || !Object.hasOwn(portal, 'profile') || !Array.isArray(portal.secondaryRoles)) {
         throw new Error('Your sign-in session could not be verified. Please sign in again.');
@@ -166,6 +167,18 @@ export default function LoginPage() {
       }
 
       const effectiveRoles = Array.from(new Set([profile.role, ...portal.secondaryRoles].filter(Boolean)));
+
+      // Preserve the lesson only for the course in the server-verified staff preview.
+      if (safeRedirect && portal.previewCourseId) {
+        const preview = new URL(safeRedirect, siteUrls.lms);
+        const coursePath = '/lms/courses/' + encodeURIComponent(portal.previewCourseId);
+        const suffix = preview.pathname.slice(coursePath.length);
+        if (preview.origin === siteUrls.lms && preview.pathname.startsWith(coursePath)
+            && /^(?:\/lessons\/[^/]+)?\/?$/.test(suffix)) {
+          window.location.assign(preserveLegacyContentOrigin(preview.href, window.location.origin, siteUrls.lms));
+          return;
+        }
+      }
 
       const requestedDestination = safeRedirect
         ? resolveRoleCompatiblePostLoginUrl(safeRedirect, profile.role, effectiveRoles)

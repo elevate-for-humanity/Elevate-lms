@@ -116,3 +116,18 @@ it('stays on sign-in if the browser cookie belongs to a different account', asyn
   expect(state.assign).not.toHaveBeenCalled();
   expect(state.tables).toEqual([]);
 });
+
+it.each([['preview-course', true], ['other-course', false], [undefined, false]] as const)(
+  'staff-only sign-in preserves a matching authorized preview (%s)', async (previewCourseId, matches) => {
+    const lesson = '/lms/courses/preview-course/lessons/intro?view=review';
+    currentUrl = new URL('/login', 'https://app.elevateforhumanity.org');
+    currentUrl.searchParams.set('redirect', lesson);
+    state.fetch.mockResolvedValueOnce(Response.json({ success: true, user: { id: 'staff' } }))
+      .mockResolvedValueOnce(Response.json({
+        user: { id: 'staff' }, profile: { role: 'staff' }, secondaryRoles: [], previewCourseId,
+      }));
+    await signIn();
+    if (matches) expect(state.assign).toHaveBeenCalledWith(currentUrl.origin + lesson);
+    else expect(state.assign.mock.calls[0][0]).not.toContain('/lms/courses/preview-course');
+  },
+);

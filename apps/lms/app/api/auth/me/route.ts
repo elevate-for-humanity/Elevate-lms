@@ -8,6 +8,8 @@ import { withErrorHandling } from '@/lib/api';
 import { createClient } from '@/lib/supabase/server';
 import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { COURSE_PREVIEW_COOKIE, isCoursePreviewStaff } from '@/lib/admin/course-preview-cookie';
+import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 
 const _GET = withErrorHandling(async (request: NextRequest) => {
@@ -40,7 +42,7 @@ const _GET = withErrorHandling(async (request: NextRequest) => {
   // The account always comes from the session, including when devices switch accounts.
   if (request.nextUrl.searchParams.get('include') === 'portal') {
     const [profile, roles] = await Promise.all([
-      supabase.from('profiles').select('role,portal_type,onboarding_completed').eq('id', user.id).maybeSingle(),
+      supabase.from('profiles').select('role,portal_type,onboarding_completed,is_active,suspended').eq('id', user.id).maybeSingle(),
       supabase.from('user_roles').select('roles(name)').eq('user_id', user.id),
     ]);
     if (profile.error || roles.error) {
@@ -52,8 +54,13 @@ const _GET = withErrorHandling(async (request: NextRequest) => {
       const relations = Array.isArray(row.roles) ? row.roles : [row.roles];
       return relations.flatMap(role => typeof role?.name === 'string' ? [role.name] : []);
     });
+    const actor = profile.data;
+    const token = request.cookies.get(COURSE_PREVIEW_COOKIE)?.value;
+    const preview = token && isCoursePreviewStaff(actor) ? verifyPortalPreviewHandoff(token) : null;
     return NextResponse.json({
-      success: true, user: { id: user.id }, profile: profile.data, secondaryRoles,
+      success: true, user: { id: user.id }, secondaryRoles,
+      profile: actor && { role: actor.role, portal_type: actor.portal_type, onboarding_completed: actor.onboarding_completed },
+      ...(preview && preview.actorId === user.id && { previewCourseId: preview.targetId }),
     }, { headers });
   }
 

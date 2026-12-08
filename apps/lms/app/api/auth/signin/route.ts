@@ -17,6 +17,7 @@ import { signInSchema } from '@/lib/api/validation-schemas';
 import { setVerifiedApiAuditActor, withApiAudit } from '@/lib/audit/withApiAudit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
+import { logger } from '@/lib/logger';
 import { notifyPortalAuthEvent, resolvePortalKind } from '@/lib/auth/portal-auth-notify';
 
 const _POST = withErrorHandling(async (request: NextRequest) => {
@@ -92,7 +93,7 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     after(async () => {
       try {
         const db = await requireAdminClient();
-        const [{ data: profile }, { data: apprentice }, { data: partnerLinks }] = await Promise.all([
+        const [profileResult, apprenticeResult, partnerResult] = await Promise.all([
           db.from('profiles').select('full_name,email').eq('id', signedInUser.id).maybeSingle(),
           db
             .from('apprentices')
@@ -108,6 +109,11 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
             .eq('user_id', signedInUser.id)
             .in('status', ['active', 'approved']),
         ]);
+        const lookupError = profileResult.error || apprenticeResult.error || partnerResult.error;
+        if (lookupError) throw lookupError;
+        const profile = profileResult.data;
+        const apprentice = apprenticeResult.data;
+        const partnerLinks = partnerResult.data;
         const activeHostLink = (partnerLinks ?? []).find((link: any) => {
           const partner = link.partners;
           return (
@@ -134,8 +140,11 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
           name: displayName,
           extra: shopName ? { shop: shopName } : undefined,
         });
-      } catch {
-        // The session has already been issued. Notification delivery is best effort.
+      } catch (error) {
+        // Do not write the address, credentials, or provider payload to the log.
+        logger.warn('Sign-in notification failed', {
+          userId: signedInUser.id, errorType: error instanceof Error ? error.name : 'NotificationError',
+        });
       }
     });
   }

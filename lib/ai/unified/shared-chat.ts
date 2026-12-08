@@ -19,14 +19,14 @@
 import { AIAgent } from '../types';
 import { DelegationRouter } from './delegation-router';
 import {
-  InMemorySharedMemory, assertScope,
+  InMemorySharedMemory, MemoryScopeError, assertScope, scopeKey,
   type MemoryScope, type SharedMemoryStore,
 } from './shared-memory';
 import {
   addContribution, createConsolidatedResult,
   type ConsolidatedResult,
 } from './consolidated-result';
-import { UNIFIED_ROLES, roleForAgent, type UnifiedRole } from './roles';
+import { ROLE_AGENT, UNIFIED_ROLES, roleForAgent, type UnifiedRole } from './roles';
 
 export interface AgentExecutorInput {
   taskId: string;
@@ -38,6 +38,26 @@ export interface AgentExecutorInput {
 }
 
 export type AgentExecutor = (input: AgentExecutorInput) => Promise<{ output: unknown; verdict?: 'pass' | 'fail' }>;
+
+/** Limit the executor to the task owner's data and preserve the writer's identity. */
+function executorMemory(store: SharedMemoryStore, owner: MemoryScope, agent: AIAgent): SharedMemoryStore {
+  function owned(scope: MemoryScope): MemoryScope {
+    const s = assertScope(scope);
+    if (s.tenantId !== owner.tenantId || s.userId !== owner.userId) {
+      throw new MemoryScopeError('Executor memory belongs to the current task owner.');
+    }
+    return { ...owner };
+  }
+  return {
+    async read(scope, key) { return store.read(owned(scope), key); },
+    async list(scope) { return store.list(owned(scope)); },
+    async forget(scope, key) { return store.forget(owned(scope), key); },
+    async write(scope, key, value, writtenBy) {
+      if (writtenBy !== agent) throw new MemoryScopeError('An executor must record its own writer identity.');
+      return store.write(owned(scope), key, value, writtenBy);
+    },
+  };
+}
 
 export interface ChatMessage {
   agent: AIAgent;
@@ -70,9 +90,11 @@ export class SharedChatSurface {
    */
   async postMessage(scope: MemoryScope, agent: AIAgent, text: string): Promise<ChatMessage> {
     const s = assertScope(scope);
+    const role = roleForAgent(agent);
+    if (!role) throw new Error('Only unified team members may post to team chat.');
     const key = `chat:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
     await this.memory.write(s, key, { agent, text }, agent);
-    return { agent, role: roleForAgent(agent), text, at: Date.now() };
+    return { agent, role, text, at: Date.now() };
   }
 
   /** Recall a fact from shared memory — identical result whichever agent asks. */
@@ -98,32 +120,35 @@ export class SharedChatSurface {
     const prior: Partial<Record<UnifiedRole, unknown>> = {};
 
     for (const role of UNIFIED_ROLES) {
-      const delegation = this.router.delegate(role);
-      const executor = this.executors.get(delegation.agent);
-      if (!executor) {
-        // SEAM: agent is a registry label on main; its Item 1-4 engine
-        // plugs in via registerExecutor at merge time.
-        addContribution(result, role, delegation.agent, null, { status: 'seam-pending' });
-        continue;
-      }
+      const agent = ROLE_AGENT[role];
       try {
+        const delegation = this.router.delegate(role);
+        const executor = this.executors.get(delegation.agent);
+        if (!executor) {
+          addContribution(result, role, agent, null, { status: 'seam-pending' });
+          prior[role] = { status: 'seam-pending' };
+          continue;
+        }
         const { output, verdict } = await executor({
-          taskId, role, title, scope: s, memory: this.memory, prior: { ...prior },
+          taskId: result.taskId, role, title, scope: { ...s }, memory: executorMemory(this.memory, s, agent),
+          prior: structuredClone(prior),
         });
-        prior[role] = output;
-        addContribution(result, role, delegation.agent, output, { verdict });
+        const snapshot = structuredClone(output);
+        addContribution(result, role, agent, snapshot, { verdict });
+        prior[role] = snapshot;
       } catch (err) {
-        addContribution(result, role, delegation.agent,
-          { error: err instanceof Error ? err.message : String(err) }, { status: 'failed' });
+        const failure = { error: err instanceof Error ? err.message : String(err) };
+        addContribution(result, role, agent, failure, { status: 'failed' });
+        prior[role] = failure;
       }
     }
 
-    this.results.set(`${s.tenantId}::${s.userId}::${result.taskId}`, result);
+    this.results.set(scopeKey(s, result.taskId), structuredClone(result));
     return result;
   }
 
   getResult(scope: MemoryScope, taskId: string): ConsolidatedResult | null {
     const s = assertScope(scope);
-    return this.results.get(`${s.tenantId}::${s.userId}::${taskId}`) ?? null;
+    return structuredClone(this.results.get(scopeKey(s, taskId)) ?? null);
   }
 }

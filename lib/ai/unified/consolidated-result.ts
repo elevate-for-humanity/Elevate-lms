@@ -55,12 +55,13 @@ export function addContribution(
   if (ROLE_AGENT[role] !== canonical) {
     throw new Error(`Contribution refused: role "${role}" belongs to ${ROLE_AGENT[role]}, not ${agent}.`);
   }
-  if (role === 'verify' && opts.status === 'contributed' && !opts.verdict) {
+  const status = opts.status ?? 'contributed';
+  if (role === 'verify' && status === 'contributed' && opts.verdict !== 'pass' && opts.verdict !== 'fail') {
     throw new Error('A contributed Zora verification must carry a verdict (pass|fail).');
   }
   result.contributions[role] = {
     role, agent: canonical, output,
-    status: opts.status ?? 'contributed',
+    status,
     verdict: opts.verdict,
     at: Date.now(),
   };
@@ -78,7 +79,7 @@ export function missingRoles(result: ConsolidatedResult): UnifiedRole[] {
  */
 export function isComplete(result: ConsolidatedResult): boolean {
   if (missingRoles(result).length > 0) return false;
-  return typeof result.contributions.verify?.verdict === 'string';
+  return result.contributions.verify?.verdict === 'pass';
 }
 
 export function consolidatedStatus(result: ConsolidatedResult): 'complete' | 'incomplete' {

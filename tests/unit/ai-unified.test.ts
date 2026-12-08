@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
 import { AIAgent } from '@/lib/ai/types';
 import {
   DelegationRouter, OutOfRoleAssignmentError,
-  InMemorySharedMemory, MemoryScopeError,
+  InMemorySharedMemory, MemoryScopeError, SupabaseSharedMemory,
   SharedChatSurface,
   addContribution, createConsolidatedResult, isComplete, missingRoles,
   ROLE_AGENT,
@@ -113,7 +114,106 @@ describe('consolidated result completeness (Line 7)', () => {
     const r = await surface.runUnifiedTask('task-full', scopeA, 'Build a course');
     expect(isComplete(r)).toBe(true);
     expect(r.contributions.check?.output).toBe('checked:repaired');
-    expect(surface.getResult(scopeA, 'task-full')).toBe(r);
+    expect(surface.getResult(scopeA, 'task-full')).toEqual(r);
     expect(surface.getResult(scopeB, 'task-full')).toBeNull();
   });
+});
+
+describe('session-scoped agent memory and results', () => {
+  it('keeps keys, task results, and listings independent for compound identifiers', async () => {
+    const surface = new SharedChatSurface();
+    const first = { tenantId: 'district::north', userId: 'acct' };
+    const other = { tenantId: 'district', userId: 'north::acct' };
+    await surface.remember(first, 'subject', 'HVAC', AIAgent.ELLIE);
+    expect(await surface.memory.list(other)).toEqual([]);
+    expect(await surface.memory.forget(other, 'subject')).toBe(false);
+    expect(await surface.recall(first, 'subject')).toEqual('HVAC');
+    await surface.runUnifiedTask(' winter ', first, 'workbook');
+    expect(surface.getResult(first, ' winter ')?.taskId).toBe('winter');
+    expect(surface.getResult(other, 'winter')).toBeNull();
+  });
+
+  it('binds executor memory to the task owner', async () => {
+    const surface = new SharedChatSurface();
+    surface.registerExecutor(AIAgent.ELLIE, async ({ memory }) => {
+      await memory.read(scopeB, 'program');
+      return { output: 'checked' };
+    });
+    const result = await surface.runUnifiedTask('scoped', scopeA, 'verify enrollment');
+    expect(result.contributions.check?.status).toBe('failed');
+  });
+
+  it('keeps the stored result independent of values returned to the caller', async () => {
+    const surface = new SharedChatSurface();
+    const result = await surface.runUnifiedTask('history', scopeA, 'workbook');
+    result.title = 'edited';
+    const previous = surface.getResult(scopeA, 'history')!;
+    expect(previous.title).toBe('workbook');
+    previous.title = 'edited again';
+    expect(surface.getResult(scopeA, 'history')?.title).toBe('workbook');
+  });
+
+  it('requires a passing verifier for completion and validates the default contribution status', () => {
+    const r = createConsolidatedResult('task', scopeA, 'check');
+    addContribution(r, 'repair', AIAgent.PARIS, 'repair');
+    addContribution(r, 'check', AIAgent.ELLIE, 'check');
+    addContribution(r, 'produce', AIAgent.LIZZY, 'produce');
+    expect(() => addContribution(r, 'verify', AIAgent.ZORA, 'unverified')).toThrow();
+    addContribution(r, 'verify', AIAgent.ZORA, 'rejected', { verdict: 'fail' });
+    expect(isComplete(r)).toBe(false);
+  });
+});
+
+describe('Supabase owner-scoped operations', () => {
+  it('filters list and deletion on the owner and rejects blank keys before issuing a request', async () => {
+    const requests: { url: URL; method: string }[] = [];
+    const client = createClient('https://qa.invalid', 'fixture-key', {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? 'GET';
+        requests.push({ url, method });
+        if (method === 'DELETE') {
+          return new Response(null, { status: 204, headers: { 'content-range': '*/1' } });
+        }
+        return Response.json([{
+          tenant_id: scopeA.tenantId, user_id: scopeA.userId, memory_key: 'course',
+          value: 1, written_by: AIAgent.PARIS, updated_at: '2026-12-07T00:00:00Z',
+        }]);
+      } },
+    });
+    const mem = new SupabaseSharedMemory(client, 'agent_memory');
+    expect(await mem.list(scopeA)).toMatchObject([{ key: 'course', scope: scopeA }]);
+    expect(await mem.forget(scopeA, ' course ')).toBe(true);
+    await expect(mem.write(scopeA, ' ', 1, AIAgent.PARIS)).rejects.toBeInstanceOf(MemoryScopeError);
+    await expect(mem.read(scopeA, ' ')).rejects.toBeInstanceOf(MemoryScopeError);
+    await expect(mem.forget(scopeA, ' ')).rejects.toBeInstanceOf(MemoryScopeError);
+    expect(requests.map(({ method }) => method)).toEqual(['GET', 'DELETE']);
+    for (const { url } of requests) {
+      expect(url.searchParams.get('tenant_id')).toBe(`eq.${scopeA.tenantId}`);
+      expect(url.searchParams.get('user_id')).toBe(`eq.${scopeA.userId}`);
+    }
+    expect(requests[1].url.searchParams.get('memory_key')).toBe('eq.course');
+    await expect(mem.list(scopeB)).rejects.toBeInstanceOf(MemoryScopeError);
+  });
+});
+
+it('keeps the checked history when an earlier agent cannot run', async () => {
+  const router = new DelegationRouter();
+  const delegate = router.delegate.bind(router);
+  router.delegate = role => {
+    if (role === 'check') throw new Error('Ellie temporarily unavailable');
+    return delegate(role);
+  };
+  const surface = new SharedChatSurface(new InMemorySharedMemory(), router);
+  surface.registerExecutor(AIAgent.PARIS, async () => ({ output: 'repair' }));
+  surface.registerExecutor(AIAgent.ZORA, async ({ prior }) => ({
+    output: prior, verdict: 'fail',
+  }));
+  const result = await surface.runUnifiedTask('partial', scopeA, 'workbook');
+  expect(result.contributions.verify?.output).toEqual({
+    repair: 'repair', check: { error: 'Ellie temporarily unavailable' }, produce: { status: 'seam-pending' },
+  });
+  await expect(surface.postMessage(scopeA, AIAgent.ROUTER, 'message')).rejects.toThrow();
+  expect(isComplete(result)).toBe(false);
 });

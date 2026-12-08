@@ -11,8 +11,7 @@
  *  - Every read/write REQUIRES an explicit scope { tenantId, userId }.
  *  - There is NO default scope, NO global bucket, and NO fallback to any
  *    ambient/holder context. A missing/blank tenantId or userId throws.
- *  - Entries are keyed `${tenantId}::${userId}::${key}`; a read can only
- *    ever resolve inside its own scope prefix.
+ *  - Entries use a tuple of tenant, user and key so each part has a distinct boundary.
  *
  * Persistence seam: `SharedMemoryStore` is the interface. The in-memory
  * implementation is the test/reference implementation. The Supabase
@@ -23,6 +22,7 @@
  * canonical shared-memory table is Item 1's seam and inventing a second
  * one would recreate the fragmentation this item removes.
  */
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { AIAgent } from '../types';
 
 export interface MemoryScope {
@@ -57,8 +57,12 @@ export function assertScope(scope: MemoryScope): MemoryScope {
 
 export function scopeKey(scope: MemoryScope, key: string): string {
   const s = assertScope(scope);
-  if (!key || key.trim() === '') throw new MemoryScopeError('Shared memory key must be non-empty.');
-  return `${s.tenantId}::${s.userId}::${key.trim()}`;
+  return JSON.stringify([s.tenantId, s.userId, normalizeKey(key)]);
+}
+
+function normalizeKey(key: string): string {
+  if (typeof key !== 'string' || !key.trim()) throw new MemoryScopeError('Shared memory key must be non-empty.');
+  return key.trim();
 }
 
 export interface SharedMemoryStore {
@@ -68,27 +72,26 @@ export interface SharedMemoryStore {
   forget(scope: MemoryScope, key: string): Promise<boolean>;
 }
 
-/** Reference implementation: one Map, scope-prefixed keys, agent-agnostic reads. */
+/** Each in-memory entry belongs to a single tenant, user and key. */
 export class InMemorySharedMemory implements SharedMemoryStore {
   private entries = new Map<string, MemoryEntry>();
 
   async write(scope: MemoryScope, key: string, value: unknown, writtenBy: AIAgent): Promise<MemoryEntry> {
     const s = assertScope(scope);
-    const entry: MemoryEntry = { key: key.trim(), value, writtenBy, scope: s, updatedAt: Date.now() };
-    this.entries.set(scopeKey(s, key), entry);
+    const entry: MemoryEntry = { key: normalizeKey(key), value, writtenBy, scope: s, updatedAt: Date.now() };
+    this.entries.set(scopeKey(s, key), structuredClone(entry));
     return entry;
   }
 
   async read(scope: MemoryScope, key: string): Promise<MemoryEntry | null> {
-    return this.entries.get(scopeKey(scope, key)) ?? null;
+    return structuredClone(this.entries.get(scopeKey(scope, key)) ?? null);
   }
 
   async list(scope: MemoryScope): Promise<MemoryEntry[]> {
     const s = assertScope(scope);
-    const prefix = `${s.tenantId}::${s.userId}::`;
-    return [...this.entries.entries()]
-      .filter(([k]) => k.startsWith(prefix))
-      .map(([, v]) => v);
+    return [...this.entries.values()]
+      .filter(({ scope }) => scope.tenantId === s.tenantId && scope.userId === s.userId)
+      .map(entry => structuredClone(entry));
   }
 
   async forget(scope: MemoryScope, key: string): Promise<boolean> {
@@ -104,17 +107,16 @@ export class InMemorySharedMemory implements SharedMemoryStore {
  * tenant_id + user_id and every query filters on BOTH — that filter is
  * the isolation boundary, mirroring scopeKey() above.
  */
-export interface SharedMemoryTableClient {
-  // Minimal PostgREST-style surface; the real Supabase client satisfies it.
-  from(table: string): {
-    upsert(row: Record<string, unknown>, opts: { onConflict: string }): Promise<{ error: unknown }>;
-    select(cols: string): {
-      eq(col: string, val: string): {
-        eq(col: string, val: string): {
-          eq(col: string, val: string): Promise<{ data: Record<string, unknown>[] | null; error: unknown }>;
-        };
-      };
-    };
+export type SharedMemoryTableClient = Pick<SupabaseClient, 'from'>;
+
+function memoryEntry(row: Record<string, unknown>, scope: MemoryScope): MemoryEntry {
+  if (row.tenant_id !== scope.tenantId || row.user_id !== scope.userId) {
+    throw new MemoryScopeError('Memory row belongs to a different owner.');
+  }
+  return {
+    key: String(row.memory_key), value: row.value,
+    writtenBy: row.written_by as AIAgent, scope: { ...scope },
+    updatedAt: Date.parse(String(row.updated_at)),
   };
 }
 
@@ -127,34 +129,36 @@ export class SupabaseSharedMemory implements SharedMemoryStore {
   async write(scope: MemoryScope, key: string, value: unknown, writtenBy: AIAgent): Promise<MemoryEntry> {
     const s = assertScope(scope);
     const row = {
-      tenant_id: s.tenantId, user_id: s.userId, memory_key: key.trim(),
+      tenant_id: s.tenantId, user_id: s.userId, memory_key: normalizeKey(key),
       value, written_by: writtenBy, updated_at: new Date().toISOString(),
     };
     const { error } = await this.client.from(this.table).upsert(row, { onConflict: 'tenant_id,user_id,memory_key' });
     if (error) throw new Error(`Shared memory write failed: ${String(error)}`);
-    return { key: key.trim(), value, writtenBy, scope: s, updatedAt: Date.now() };
+    return { key: normalizeKey(key), value, writtenBy, scope: s, updatedAt: Date.now() };
   }
 
   async read(scope: MemoryScope, key: string): Promise<MemoryEntry | null> {
     const s = assertScope(scope);
     // Both tenant_id AND user_id filters are mandatory — never drop one.
     const { data, error } = await this.client.from(this.table).select('*')
-      .eq('tenant_id', s.tenantId).eq('user_id', s.userId).eq('memory_key', key.trim());
+      .eq('tenant_id', s.tenantId).eq('user_id', s.userId).eq('memory_key', normalizeKey(key));
     if (error) throw new Error(`Shared memory read failed: ${String(error)}`);
-    const row = data?.[0];
-    if (!row) return null;
-    return {
-      key: String(row.memory_key), value: row.value,
-      writtenBy: row.written_by as AIAgent, scope: s,
-      updatedAt: Date.parse(String(row.updated_at)) || Date.now(),
-    };
+    return data?.length ? memoryEntry(data[0], s) : null;
   }
 
-  async list(): Promise<MemoryEntry[]> {
-    throw new Error('SupabaseSharedMemory.list is a merge-time seam: implement with tenant_id+user_id filters before use.');
+  async list(scope: MemoryScope): Promise<MemoryEntry[]> {
+    const s = assertScope(scope);
+    const { data, error } = await this.client.from(this.table).select('*')
+      .eq('tenant_id', s.tenantId).eq('user_id', s.userId);
+    if (error) throw new Error(`Shared memory list failed: ${error.message}`);
+    return (data ?? []).map(row => memoryEntry(row, s));
   }
 
-  async forget(): Promise<boolean> {
-    throw new Error('SupabaseSharedMemory.forget is a merge-time seam: implement with tenant_id+user_id filters before use.');
+  async forget(scope: MemoryScope, key: string): Promise<boolean> {
+    const s = assertScope(scope);
+    const { count, error } = await this.client.from(this.table).delete({ count: 'exact' })
+      .eq('tenant_id', s.tenantId).eq('user_id', s.userId).eq('memory_key', normalizeKey(key));
+    if (error) throw new Error(`Shared memory deletion failed: ${error.message}`);
+    return (count ?? 0) > 0;
   }
 }

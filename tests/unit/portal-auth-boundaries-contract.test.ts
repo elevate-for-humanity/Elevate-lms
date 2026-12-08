@@ -23,7 +23,7 @@ const guardedPortals: Array<{ path: string; required: string[]; shellPath?: stri
   {
     path: 'apps/lms/app/apprentice/layout.tsx',
     required: [
-      'supabase.auth.getUser()',
+      'getVerifiedUser(supabase)',
       'resolveApprenticeProgramSlug',
       'if (!privileged && !programSlug)',
     ],
@@ -60,7 +60,7 @@ const guardedPortals: Array<{ path: string; required: string[]; shellPath?: stri
   },
   {
     path: 'apps/marketing/app/workforce/layout.tsx',
-    required: ['supabase.auth.getUser()', 'ALLOWED_ROLES', "redirect('/unauthorized')"],
+    required: ['getVerifiedUser(supabase)', 'ALLOWED_ROLES', "redirect('/unauthorized')"],
   },
 ];
 

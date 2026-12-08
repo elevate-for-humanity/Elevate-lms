@@ -193,10 +193,13 @@ describe('Employer portal — auth-only dynamic pages gate on login', () => {
   for (const pagePath of AUTH_ONLY_PAGES) {
     it(`${pagePath} redirects unauthenticated users to /login`, () => {
       const src = readPage(pagePath);
-      // Must have some auth check — either requireRole or getUser + redirect
+      // Must have some auth check — either requireRole, or session
+      // resolution (the shared resolver since the resolver sweep; a
+      // bare getUser is still accepted) plus a /login redirect.
       const hasAnyAuthCheck =
         hasRequireRoleCall(src) ||
-        (src.includes('supabase.auth.getUser()') && src.includes("redirect('/login"));
+        ((src.includes('getVerifiedUser(') || src.includes('supabase.auth.getUser()')) &&
+          src.includes("redirect('/login"));
       expect(
         hasAnyAuthCheck,
         `${pagePath}: no auth check found — unauthenticated users can access this page`

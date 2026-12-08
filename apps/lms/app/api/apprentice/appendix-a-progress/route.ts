@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getRegisteredProgramStandard, resolveRegisteredProgramContract } from '@/lib/apprenticeship/registered-program-contract';
@@ -8,9 +9,17 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token is recovered from
+  // its refresh token instead of silently resolving no preview subject.
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return NextResponse.json(
+      { error: 'Sign-in verification is temporarily unavailable.' },
+      { status: 503 },
+    );
+  }
   const db = await requireAdminClient();
-  const subject = await resolvePortalPreviewSubject(db, user?.id);
+  const subject = await resolvePortalPreviewSubject(db, session.user?.id);
   if (!subject.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { data: enrollments, error } = await db.from('program_enrollments')
     .select('id, user_id, program_id, program_slug, status, created_at')

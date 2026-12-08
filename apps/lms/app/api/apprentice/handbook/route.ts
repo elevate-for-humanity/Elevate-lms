@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { stampOnboardingProgressMirror } from '@/lib/onboarding/progress-mirror';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -104,7 +105,17 @@ async function _POST(request: NextRequest) {
         .eq('user_id', user.id)
         .eq('handbook_version', version)
         .maybeSingle();
-      if (existing) return NextResponse.json({ success: true, alreadyAcknowledged: true });
+      // The acknowledgment table is this flow's authoritative store, but
+      // compliance and the progress rollup read the onboarding_progress
+      // handbook flag — stamp the mirror so both agree (never throws; a
+      // lagging mirror must not fail the recorded acknowledgment).
+      const stampHandbookMirror = () =>
+        stampOnboardingProgressMirror(db, { userId: user.id, step: 'handbook' });
+
+      if (existing) {
+        await stampHandbookMirror();
+        return NextResponse.json({ success: true, alreadyAcknowledged: true });
+      }
 
       const { error } = await db.from('handbook_acknowledgments').insert({
         user_id: user.id,
@@ -122,6 +133,8 @@ async function _POST(request: NextRequest) {
         );
         return NextResponse.json({ error: 'Failed to acknowledge handbook' }, { status: 500 });
       }
+
+      await stampHandbookMirror();
 
       return NextResponse.json({ success: true });
     }

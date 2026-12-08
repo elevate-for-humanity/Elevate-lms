@@ -38,8 +38,17 @@ describe('deployed portal middleware auth coverage', () => {
   );
 
   it('validates the Supabase user before protected LMS rendering', () => {
-    expect(lms).toContain('supabase.auth.getUser()');
-    expect(lms).toContain('if (error || !user) {');
+    // Session validation runs through the shared resolver, which is the
+    // code that calls getUser() (and refreshSession() on an expired
+    // token) — the middleware no longer calls getUser() bare.
+    const resolver = readFileSync(
+      resolve(process.cwd(), 'lib/auth/resolve-session.ts'),
+      'utf8',
+    );
+    expect(resolver).toContain('supabase.auth.getUser()');
+    expect(resolver).toContain('supabase.auth.refreshSession()');
+    expect(lms).toContain('getVerifiedUser(buildSessionClient())');
+    expect(lms).toContain("if (session.status !== 'authenticated') {");
     expect(lms).toContain('redirect.cookies.set(cookie)');
     expect(lms).toContain("X-Robots-Tag', 'noindex, nofollow, noarchive'");
   });
@@ -52,9 +61,13 @@ describe('deployed portal middleware auth coverage', () => {
   });
 
   it('does not refresh Supabase sessions on public LMS entry points', () => {
+    // Session resolution stays scoped to the protected branch, plus the
+    // cookie-gated authenticated API namespaces — public entry points
+    // (login, host-shop login) never trigger it.
     expect(lms).toMatch(
-      /if \(protectedPath && !previewHandoffVerified\) \{[\s\S]*supabase\.auth\.getUser\(\)/,
+      /if \(protectedPath && !previewHandoffVerified\) \{[\s\S]*getVerifiedUser\(buildSessionClient\(\)\)/,
     );
+    expect(lms).toContain('isAuthenticatedApiPath(pathname) && hasSupabaseAuthCookie(req)');
     expect(lms).not.toContain('hasSupabaseSession || protectedPath');
   });
 

@@ -153,7 +153,10 @@ export default async function CosmetologyOrientationPage() {
           program_id: COSMETOLOGY_PROGRAM_ID,
           visited_at: new Date().toISOString(),
         },
-        { onConflict: 'user_id,program_id', ignoreDuplicates: false }
+        // One row per user (unique index on orientation_completions.user_id,
+        // migration 20261208140000); the previous 'user_id,program_id'
+        // target matched no constraint and the visit upsert failed.
+        { onConflict: 'user_id', ignoreDuplicates: false }
       )
       .select();
   }

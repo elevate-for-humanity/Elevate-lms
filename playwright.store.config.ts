@@ -7,7 +7,11 @@ export default defineConfig({
   testDir: './tests',
   workers: 2,
   retries: 0,
-  timeout: 120_000,
+  // 30s is ample for these public-page assertions against a deployed
+  // store. The former 120s timeout burned ~10 minutes per run whenever a
+  // locator waited on an element that could never appear (five projects
+  // × 120s), masking stale expectations as slow failures.
+  timeout: 30_000,
   use: { trace: 'off', screenshot: 'off', video: 'off' },
   projects: [
     { name: 'desktop-chrome', testMatch: publicSuite, use: devices['Desktop Chrome'] },

@@ -1,4 +1,5 @@
 import { safeInternalError } from '@/lib/api/safe-error';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 
 import { NextResponse } from 'next/server';
@@ -21,13 +22,23 @@ async function _POST(
 
     const supabase = await createClient();
     const { lessonId } = await params;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+    // Shared session resolution: a lesson left open past the access
+    // token's lifetime still saves progress — the resolver recovers the
+    // session from its refresh token instead of answering a flat 401.
+    const session = await getVerifiedUser(supabase);
+    if (session.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error:
+            'Sign-in verification is temporarily unavailable. Keep your progress open and retry saving.',
+        },
+        { status: 503 },
+      );
+    }
+    if (session.status !== 'authenticated' || !session.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const user = session.user;
 
     try {
       await assertLessonAccess(user.id, lessonId);

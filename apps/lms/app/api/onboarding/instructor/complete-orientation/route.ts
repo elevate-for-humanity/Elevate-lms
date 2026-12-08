@@ -33,7 +33,11 @@ export async function POST(req: NextRequest) {
       orientation_type: 'instructor',
       completed_at: new Date().toISOString(),
     },
-    { onConflict: 'user_id,orientation_type', ignoreDuplicates: false },
+    // orientation_completions carries one row per user (unique index on
+    // user_id, migration 20261208140000) — the conflict target must match
+    // it; the previous 'user_id,orientation_type' target matched no
+    // constraint and failed the same way the learner upsert did.
+    { onConflict: 'user_id', ignoreDuplicates: false },
   );
 
   if (error) return safeInternalError(error, 'Failed to record orientation completion');

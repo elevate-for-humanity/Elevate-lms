@@ -69,6 +69,13 @@ if (process.env.QA_BOOKKEEPING_ACCEPTANCE === '1') {
   SPECS.lms.push('bookkeeping-workbook-persistence.spec.ts');
 }
 
+// Session-refresh acceptance uses the same production-disposable QA
+// lifecycle as the bookkeeping spec (expired-token session surgery
+// against the deployed LMS). Never include it in general browser suites.
+if (process.env.QA_SESSION_REFRESH_ACCEPTANCE === '1') {
+  SPECS.lms.push('session-refresh-acceptance.spec.ts');
+}
+
 if (process.env.QA_CROSS_SHOP_ACCEPTANCE === '1') {
   SPECS.lms.push('host-shop-cross-shop-production.spec.ts');
 }

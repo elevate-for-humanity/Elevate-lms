@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   rpc: vi.fn(),
   from: vi.fn(),
+  staffPreview: vi.fn(async () => false),
   sections: {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -27,6 +28,10 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({}) }));
+vi.mock('@/lib/lms/workbook-staff-preview', () => ({
+  isWorkbookStaffPreview: mocks.staffPreview,
+}));
 import { POST } from '@/apps/lms/app/api/workbooks/sections/[sectionId]/route';
 const section = '11111111-1111-4111-8111-111111111111';
 const request = (body: unknown, origin?: string) =>
@@ -55,6 +60,7 @@ beforeEach(() => {
   mocks.reviews.maybeSingle.mockResolvedValue({ data: null, error: null });
   mocks.reviews.in.mockResolvedValue({ data: [], error: null });
   mocks.getUser.mockResolvedValue({ data: { user: { id: 'current-user' } }, error: null });
+  mocks.staffPreview.mockResolvedValue(false);
 });
 describe('Workbook API', () => {
   it('keeps the learner on the workbook when verification is throttled before saving', async () => {
@@ -84,6 +90,26 @@ describe('Workbook API', () => {
     expect((await POST(stale, { params: Promise.resolve({ sectionId: section }) })).status).toBe(
       409,
     );
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it('refuses saves from a read-only staff preview even when the owner header matches', async () => {
+    mocks.staffPreview.mockResolvedValue(true);
+    const response = await POST(request(save), {
+      params: Promise.resolve({ sectionId: section }),
+    });
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe('WORKBOOK_PREVIEW_READ_ONLY');
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it('reports a staff preview instead of a wrong-account conflict', async () => {
+    mocks.staffPreview.mockResolvedValue(true);
+    const previewSave = request(save);
+    previewSave.headers.set('x-workbook-owner', 'previewed-learner');
+    const response = await POST(previewSave, {
+      params: Promise.resolve({ sectionId: section }),
+    });
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe('WORKBOOK_PREVIEW_READ_ONLY');
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it('accepts the canonical LMS origin behind the Google service proxy', async () => {

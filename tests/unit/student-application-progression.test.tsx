@@ -13,7 +13,7 @@ afterEach(() => {
 it('saves each step without interrupting the active application or submitting on entry to review', () => {
   const fetch = vi.fn();
   vi.stubGlobal('fetch', fetch);
-  render(<StudentApplicationForm />);
+  const { container } = render(<StudentApplicationForm />);
   for (const [label, value] of Object.entries({
     'First Name': 'Test',
     'Last Name': 'Applicant',
@@ -48,6 +48,7 @@ it('saves each step without interrupting the active application or submitting on
   fireEvent.change(screen.getByLabelText('Government-Issued ID Type *'), { target: { value: 'drivers_license' } });
   fireEvent.change(screen.getByLabelText('Issuing State'), { target: { value: 'IN' } });
   fireEvent.change(screen.getByLabelText('ID Expiration Date'), { target: { value: '2099-01-01' } });
+  expect(container.querySelectorAll('input[type="file"]')).toHaveLength(3);
   for (const label of ['ID Front *', 'ID Back *', 'Current Selfie *']) {
     fireEvent.change(screen.getByLabelText(label), {
       target: { files: [new File(['synthetic fixture'], 'fixture.png', { type: 'image/png' })] },

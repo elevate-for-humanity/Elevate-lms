@@ -12,18 +12,18 @@
     {
       "source": "app/tax-software/_components/TaxSiteShell.tsx",
       "target": "apps/marketing/app/tax-software/_components/TaxSiteShell.tsx",
-      "sha256": "15341bf325ccbebc42a4a37e2ebce198bb3eca5e83dbe05ce842b12fe4fcea39",
+      "sha256": "a0f864d36976b8c669885b5e861d5fc252cadb6e41ea093a3a7de4b50727e9ae",
       "sourceSha256": "209cc698b65b0207eb05cee1208091e758ee26f4f70a24c02cef6bb30762451b",
       "localRevisionReason": "Reviewed professional portal entry and responsive-menu breakpoint; preserve original Supersonic identity and immutable upstream source. Owner-requested Supersonic payroll and tax-service navigation; preserve the immutable upstream source digest.",
-      "changeReason": "Reviewed contact-only change e3a438b5e8bb74cf54cfaff091e2327060c6f78f: replace the previous public number with temporary main contact (317) 314-3757; immutable upstream digest unchanged."
+      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
     },
     {
       "source": "app/tax-software/about/page.tsx",
       "target": "apps/marketing/app/tax-software/about/page.tsx",
-      "sha256": "51952d6366997d7ba309d49fa7e900425814ca8f836f67657e14e912ec0dc94e",
+      "sha256": "9c83a25cf6e7b935f1a00f2154520d3deaf71c79965694f2bd6cc75480033633",
       "sourceSha256": "fba09019a0efa6c76b5afba6bf42668c69f313a3bfc9df625ce0b4c73677f9ab",
       "localRevisionReason": "Consistent Supersonic public page presentation and accurate preparation walkthrough",
-      "changeReason": "Reviewed contact-only change e3a438b5e8bb74cf54cfaff091e2327060c6f78f: replace the previous public number with temporary main contact (317) 314-3757; immutable upstream digest unchanged."
+      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
     },
     {
       "source": "app/tax-software/bank-products/page.tsx",
@@ -35,10 +35,10 @@
     {
       "source": "app/tax-software/contact/page.tsx",
       "target": "apps/marketing/app/tax-software/contact/page.tsx",
-      "sha256": "04db80b1a983d30434ee786e7b77ca28a2adcf666f40b96406221748ca089cbd",
+      "sha256": "f4bd900bc28af95162705bf51a393ce225166cc8db9e850980f829c4dbba809c",
       "sourceSha256": "492ed08bd44af2c2b36ddc120974f5fe6c0aa1f4eeaf1ea784355f5eeb684ea5",
       "localRevisionReason": "Reviewed same-page professional-help inquiry, durable tax request storage and owner inbox; remove workforce-contact redirects.",
-      "changeReason": "Reviewed contact-only change e3a438b5e8bb74cf54cfaff091e2327060c6f78f: replace the previous public number with temporary main contact (317) 314-3757; immutable upstream digest unchanged."
+      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
     },
     {
       "source": "app/tax-software/demo/page.tsx",

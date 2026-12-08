@@ -129,3 +129,23 @@ test('runNetworkPreflight: every path dead exits 1 and names the failure as infr
   assert.ok(lines.some((line) => line === `::error::${INFRASTRUCTURE_FAILURE_MESSAGE}`));
   assert.ok(lines.some((line) => line.includes('re-run to land on a fresh runner')));
 });
+
+for (const reachable of [true, false]) {
+  test(`configured proxy with dead local DNS requires actual HTTPS reachability: ${reachable}`, async () => {
+    const { lines, log } = recordingLog();
+    const destinations = [];
+    const exit = await runNetworkPreflight({
+      env: { HTTPS_PROXY: 'http://127.0.0.1:1234' },
+      log,
+      systemLookup: async () => { throw new Error('EAI_AGAIN'); },
+      dohLookup: async () => [],
+      httpsViaSystem: async (url) => { destinations.push(url); return reachable; },
+      httpsViaAddresses: async () => false,
+    });
+    assert.equal(exit, reachable ? 0 : 1);
+    for (const host of ['github.com', 'api.github.com', 'registry.npmjs.org']) {
+      assert.ok(destinations.includes(`https://${host}/`));
+    }
+    if (reachable) assert.ok(lines.some(line => line.includes('system resolver failed; reachable through configured HTTPS proxy')));
+  });
+}

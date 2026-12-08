@@ -66,13 +66,14 @@ export function evaluateNetworkReport(report) {
     const rescuedBy = [];
     if (paths.dohGoogle) rescuedBy.push('dns.google DoH');
     if (paths.dohCloudflare) rescuedBy.push('cloudflare-dns DoH');
+    if (paths.proxy) rescuedBy.push('configured HTTPS proxy');
     if (!paths.system && !rescuedBy.length) {
       failures.push(
         `${host}: did not resolve via the system resolver, dns.google DoH, or cloudflare-dns DoH`,
       );
     } else if (!paths.system) {
       warnings.push(
-        `${host}: system resolver failed; resolved via ${rescuedBy.join(' and ')}`,
+        `${host}: system resolver failed; ${paths.proxy ? 'reachable through' : 'resolved via'} ${rescuedBy.join(' and ')}`,
       );
     }
   }
@@ -180,6 +181,8 @@ export async function runNetworkPreflight(deps = {}) {
   const httpsViaSystem = deps.httpsViaSystem ?? defaultHttpsViaSystem;
   const httpsViaAddresses = deps.httpsViaAddresses ?? defaultHttpsViaAddresses;
   const log = deps.log ?? ((line) => console.log(line));
+  const env = deps.env ?? process.env;
+  const proxyConfigured = Boolean(env.HTTPS_PROXY || env.https_proxy || env.ALL_PROXY || env.all_proxy);
 
   const report = { resolution: {}, https: {} };
   const addressesByHost = {};
@@ -211,13 +214,20 @@ export async function runNetworkPreflight(deps = {}) {
           if (found.length && !addresses.length) addresses = found;
         }
       }
+      // Managed executors can delegate name resolution to their approved
+      // outbound proxy. Prove each destination through that path; never claim
+      // a successful local DNS lookup or infer reachability from configuration.
+      if (!paths.system && !paths.dohGoogle && !paths.dohCloudflare && proxyConfigured) {
+        paths.proxy = await httpsViaSystem(`https://${host}/`);
+      }
       report.resolution[host] = paths;
       addressesByHost[host] = addresses;
       const state = (ok, engaged) => (ok ? 'ok' : engaged ? 'FAIL' : 'skipped');
       log(
         `[runner-network] resolve ${host}: system=${state(paths.system, true)} ` +
           `dns.google=${state(paths.dohGoogle, !paths.system)} ` +
-          `cloudflare-dns=${state(paths.dohCloudflare, !paths.system)}`,
+          `cloudflare-dns=${state(paths.dohCloudflare, !paths.system)} ` +
+          `proxy=${state(paths.proxy, proxyConfigured && !paths.system && !paths.dohGoogle && !paths.dohCloudflare)}`,
       );
     }),
   );

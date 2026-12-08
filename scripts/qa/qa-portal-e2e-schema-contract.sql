@@ -249,7 +249,7 @@ GRANT ALL ON public.employer_onboarding_progress TO service_role;
 
 CREATE TABLE IF NOT EXISTS public.documents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
   owner_type text,
   owner_id uuid,
   file_name text NOT NULL,
@@ -273,8 +273,21 @@ CREATE POLICY qa_documents_owner_read ON public.documents
 GRANT SELECT ON public.documents TO authenticated;
 GRANT ALL ON public.documents TO service_role;
 INSERT INTO storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('documents', 'documents', false, 10485760, ARRAY['application/pdf'])
+VALUES ('documents', 'documents', false, 10485760, ARRAY['application/pdf','image/jpeg','image/png','image/webp'])
 ON CONFLICT (id) DO NOTHING;
+-- Match qa-application-interview-documents-contract.sql on an existing portal
+-- as well as a fresh one. Application uploads are staged before account creation.
+DO $qa_documents$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id = 'documents' AND public = false AND file_size_limit >= 10485760
+  ) THEN
+    RAISE EXCEPTION 'PRIVATE_QA_DOCUMENT_BUCKET_REQUIRED';
+  END IF;
+END; $qa_documents$;
+ALTER TABLE public.documents ALTER COLUMN user_id DROP NOT NULL;
+
 DROP POLICY IF EXISTS qa_documents_storage_owner_read ON storage.objects;
 CREATE POLICY qa_documents_storage_owner_read ON storage.objects
   FOR SELECT TO authenticated

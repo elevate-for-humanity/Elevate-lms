@@ -84,6 +84,19 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
     const { githubTokenValid, githubAuthError } = github;
     const denied = isPermanentGitHubFailure(githubAuthError) ||
       (githubProbe.status === 'completed' && !githubAuthError && !githubTokenValid);
+    // This read-only check never exercises writes or dispatch: with a valid
+    // token they stay untested (null); with an invalid one they are not ready
+    // (false). A transient GitHub failure (rate limit, upstream 5xx, network)
+    // settles neither, so a non-denied invalid result is corrected back to
+    // unknown (null) below — only a permanent denial marks writes not ready.
+    const writeCapability = {
+      repositoryWritesReady: githubTokenValid ? null : false,
+      deploymentDispatchReady: githubTokenValid ? null : false,
+    };
+    if (!denied && !githubTokenValid) {
+      writeCapability.repositoryWritesReady = null;
+      writeCapability.deploymentDispatchReady = null;
+    }
     const incomplete = !denied && (githubAuthError !== null || [aiProbe, githubProbe].some(probe => probe.status !== 'completed'));
     const activeProvider = ai.activeProvider;
     const hasElevate = ai.elevate;
@@ -141,12 +154,12 @@ async function collectHealthSnapshot(): Promise<Record<string, unknown>> {
         ready: executionPrerequisitesReady,
         verifiedEndToEnd: false,
         status: incomplete ? 'verification-incomplete' : executionPrerequisitesReady ? 'prerequisites-configured-not-tested' : 'missing-prerequisites',
-        repositoryWritesReady: denied ? false : null,
+        repositoryWritesReady: writeCapability.repositoryWritesReady,
         legacyShellRemoved: true,
       },
       google: {
         provider: 'google-cloud', ready: isGoogleRuntimeReady(), project: googleProjectId(),
-        deploymentDispatchReady: denied ? false : null,
+        deploymentDispatchReady: writeCapability.deploymentDispatchReady,
         services: getGoogleServices().map(({ key, id }) => ({ key, id })),
       },
       runtime: 'nodejs',

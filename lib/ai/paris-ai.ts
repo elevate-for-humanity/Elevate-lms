@@ -9,7 +9,7 @@ interface ClaudeMessage {
 }
 
 import 'server-only';
-import { parisChat } from '@/lib/ai/paris-engine';
+import { parisChat } from '@/lib/ai/paris-engine.ts';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 
 export class ParisAI {

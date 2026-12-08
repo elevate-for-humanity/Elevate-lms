@@ -11,7 +11,7 @@ import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
 import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
-import { verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
+import { commandFromTask, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
 
 export type TaskExecutionRuntimeContext = {
   actorRoles: readonly string[];
@@ -60,15 +60,7 @@ function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AI
   return 'LIZZY';
 }
 
-function commandFromTask(task: Record<string, any>): string {
-  if (typeof task.command === 'string' && task.command.trim()) return task.command.trim();
-  const steps = task.plan_json?.steps;
-  const fromPlan = Array.isArray(steps)
-    ? steps.find((step: any) => typeof step?.input_json?.command === 'string')?.input_json?.command
-    : null;
-  if (typeof fromPlan === 'string' && fromPlan.trim()) return fromPlan.trim();
-  return `${task.title ?? ''} ${task.description ?? ''}`.trim();
-}
+
 
 async function appendTaskLog(
   db: SupabaseClient,
@@ -644,14 +636,12 @@ export async function runTaskExecution(
     let zoraVerification: unknown = null;
     if (runtimeAgent === 'LIZZY') {
       const { getSecret } = await import('@/lib/secrets');
-      const zoraSecret = (process.env.ZORA_VERIFICATION_SECRET?.trim()
-        || await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined)
-        || '').trim();
+      const zoraSecret = (await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined))?.trim();
       const verdict = zoraSecret
         ? verifyProducedOutput({
             taskId,
             goal: command,
-            output: result.payload ?? result.message ?? null,
+            output: result.payload ?? (result.executed ? null : result.message ?? null),
             secret: zoraSecret,
           })
         : null;
@@ -670,10 +660,12 @@ export async function runTaskExecution(
         await writeTask({
             status: 'blocked',
             error_message: `ZORA_VERIFICATION_REJECTED: ${reasons.join(', ')}`.slice(0, 1000),
+            tool_output: result.payload ?? null,
             result_json: {
               ok: false,
               executed: result.executed,
               status: 'blocked',
+              message: result.message,
               tool: result.tool ?? null,
               trace_id: result.traceId ?? null,
               zoraVerification: verdict,

@@ -86,9 +86,7 @@ async function update(
  * never certifies a repair. */
 async function zoraSigningSecret():Promise<string>{
  const {getSecret}=await import('@/lib/secrets');
- return (process.env.ZORA_VERIFICATION_SECRET?.trim()
-  ||await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined)
-  ||'').trim();
+ return (await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined))?.trim() ?? '';
 }
 async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
  const verified={...verification,acceptedReleaseSha:acceptedSha};
@@ -996,9 +994,18 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
     try{
      const comparison=await gh(`/compare/${repair.candidate.base_sha}...${repair.candidate.branch.sha}`);
      if(!Array.isArray(comparison.files)||comparison.files.length>=300)zoraUnavailable='ZORA_CANDIDATE_DIFF_INCOMPLETE';
-     else zoraRecord=verifyRepairCandidate({repairId:repair.id,goal:repair.goal,
-      candidateSha:repair.candidate.branch.sha,baseSha:repair.candidate.base_sha,
-      files:comparison.files,acceptedReleaseSha:targetSha,secret:zoraSecret}) as Record<string,unknown>;
+     else {
+      let releaseFiles;
+      if(targetSha!==repair.candidate.branch.sha){
+       const accepted=await gh(`/compare/${repair.candidate.base_sha}...${targetSha}`);
+       if(accepted.merge_base_commit?.sha!==repair.candidate.base_sha||!Array.isArray(accepted.files)||accepted.files.length>=300){
+        zoraUnavailable='ZORA_ACCEPTED_RELEASE_DIFF_INCOMPLETE';
+       }else releaseFiles=accepted.files;
+      }
+      if(!zoraUnavailable)zoraRecord=verifyRepairCandidate({repairId:repair.id,goal:repair.goal,
+       candidateSha:repair.candidate.branch.sha,baseSha:repair.candidate.base_sha,
+       files:comparison.files,releaseFiles,acceptedReleaseSha:targetSha,secret:zoraSecret}) as Record<string,unknown>;
+     }
     }catch{zoraUnavailable='ZORA_VERIFICATION_UNAVAILABLE';}
    }
    if(!zoraRecord){

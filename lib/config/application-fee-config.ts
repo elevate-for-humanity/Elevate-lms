@@ -44,6 +44,7 @@ export const NO_FEE_PROGRAMS = [
   'esthetician-apprenticeship',
   'nail-technician-apprenticeship',
   'culinary-apprenticeship',
+  'youth-culinary-apprenticeship',
   'barber',
   'cosmetology',
   'esthetician',

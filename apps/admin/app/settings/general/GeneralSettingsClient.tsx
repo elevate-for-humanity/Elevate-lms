@@ -39,7 +39,7 @@ export function GeneralSettingsClient({ initialSettings }: Props) {
   const fields = [
     { key: 'site_name', label: 'Site Name', placeholder: PLATFORM_DEFAULTS.orgName },
     { key: 'support_email', label: 'Support Email', placeholder: PLATFORM_DEFAULTS.supportEmail },
-    { key: 'contact_phone', label: 'Contact Phone', placeholder: '(317) 555-0100' },
+    { key: 'contact_phone', label: 'Contact Phone', placeholder: PLATFORM_DEFAULTS.supportPhone },
     { key: 'timezone', label: 'Timezone', placeholder: 'America/Indiana/Indianapolis' },
   ];
 

@@ -20,6 +20,35 @@ export async function loadStudentDirectoryProfiles(db: SupabaseClient, signal?: 
   return profiles;
 }
 
+/**
+ * Dashboard variant of the directory load (Dec 7, 2026): each page gets a
+ * fresh abort signal (one slow page cannot consume the whole budget), and a
+ * mid-load failure returns the profiles accumulated so far WITH the error
+ * attached, instead of throwing away every row. The Students section page
+ * keeps the strict loader above — same query, same population, so the two
+ * surfaces agree by construction whenever both complete.
+ */
+export async function loadStudentDirectoryProfilesPartial(
+  db: SupabaseClient,
+  pageTimeoutMs = 8_000,
+): Promise<{ profiles: any[]; error: unknown }> {
+  const profiles: any[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db
+      .from('profiles')
+      .select('id, full_name, first_name, last_name, email, phone, created_at, role')
+      .in('role', [...LEARNER_ROSTER_ROLES])
+      .like('email', '%@%')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + 499)
+      .abortSignal(AbortSignal.timeout(pageTimeoutMs));
+    if (error) return { profiles, error };
+    profiles.push(...(data ?? []));
+    if ((data ?? []).length < 500) return { profiles, error: null };
+  }
+}
+
 export async function loadStudentDirectory(db: SupabaseClient) {
   const profiles = await loadStudentDirectoryProfiles(db);
   // Keep concurrency bounded while avoiding two network round trips in series

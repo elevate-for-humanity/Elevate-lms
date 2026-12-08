@@ -31,6 +31,12 @@ export function isProductionRosterProfile(profile: {
     typeof profile.id === 'string' &&
     profile.id.length > 0 &&
     !/^\[QA E2E\]/i.test(String(profile.full_name || '').trim()) &&
+    // Fixture staff personas ("QA Admin", "QA Staff") carry ordinary
+    // names and emails, so the bracketed-name and test-domain checks
+    // above let them through — they were offered to every holder as
+    // office-mail recipients (Dec 7, 2026 sweep). A leading "QA" token
+    // followed by a separator is a fixture marker, not a person's name.
+    !/^QA[\s_-]/i.test(String(profile.full_name || '').trim()) &&
     !TEST_EMAIL_DOMAINS.has(domain) &&
     !domain.endsWith('.test') &&
     // roster.qa.invalid is the one reserved domain allowed through: the QA

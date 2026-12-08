@@ -33,6 +33,7 @@ const fixture = vi.hoisted(() => ({
 vi.mock('@/lib/program-holder/workspace', () => ({
   getProgramHolderWorkspace: vi.fn(async () => fixture),
   getProgramHolderWorkspaceWithOnlineStudy: vi.fn(async () => fixture),
+  getProgramHolderWorkspaceForSection: vi.fn(async () => fixture),
   programTitle: () => 'Assigned program',
 }));
 import { getProgramHolderWorkspace } from '@/lib/program-holder/workspace';
@@ -190,9 +191,15 @@ it('keeps recruiting tools out of the ordinary holder workspace', async () => {
   expect(screen.queryByText('Call Notes')).not.toBeInTheDocument();
 });
 it('identifies pending applications without granting ordinary holders recruiting tools', async () => {
-  render(await ProgramHolderWorkspaceView({ section: 'pending', workspace: fixture as any }));
+  const workspace = {
+    ...fixture,
+    applicants: [{ id: 'assigned', applicant_name: 'Assigned applicant', email: 'private@example.invalid' }],
+  };
+  render(await ProgramHolderWorkspaceView({ section: 'pending', workspace: workspace as any }));
   expect(screen.getByRole('heading', { name: 'Pending Students', level: 1 })).toBeVisible();
-  expect(screen.getByText(/Applicant recruiting tools are available only to assigned recruiters/)).toBeVisible();
+  expect(screen.getByText('Assigned applicant')).toBeVisible();
+  expect(screen.queryByText('private@example.invalid')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /call|email/i })).not.toBeInTheDocument();
   expect(screen.queryByText('Call Notes')).not.toBeInTheDocument();
 });
 it('keeps assigned pending applications under that page title and excludes accepted ones', async () => {

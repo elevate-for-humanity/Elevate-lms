@@ -39,6 +39,7 @@ export default async function AdminStorePage() {
     { data: recentLicenses, error: recentLicenseError },
     { data: invoices, count: invoiceCount, error: invoiceError },
     { count: failedInvoices, error: failedInvoiceError },
+    { data: paidStoreInvoices, error: paidStoreInvoiceError },
   ] = await Promise.all([
     supabase
       .from('products')
@@ -74,11 +75,20 @@ export default async function AdminStorePage() {
       .order('created_at', { ascending: false }).order('id').limit(10),
     supabase.from('billing_invoices').select('id', { count: 'exact', head: true })
       .eq('provider', 'quickbooks').in('fulfillment_type', STORE_INVOICE_TYPES).eq('status', 'failed'),
+    // Dec 7, 2026: paid QuickBooks store invoices are real store revenue —
+    // the totals below used to sum only the legacy purchases/license tables
+    // (empty) and the store_orders table, so the page reported $0 while the
+    // billing ledger held the actual paid invoices. Scoped to the same
+    // STORE_INVOICE_TYPES as the invoice list on this page.
+    supabase.from('billing_invoices')
+      .select('total_cents')
+      .eq('provider', 'quickbooks').in('fulfillment_type', STORE_INVOICE_TYPES)
+      .eq('status', 'paid').limit(1000),
   ]);
 
   const catalogTruncated = productCount != null && productCount > (storeProducts?.length ?? 0);
   const revenueIncomplete =
-    Boolean(purchaseError || licenseError || paidCartError) ||
+    Boolean(purchaseError || licenseError || paidCartError || paidStoreInvoiceError) ||
     (purchaseCount ?? 0) > (purchases?.length ?? 0) ||
     (licenseCount ?? 0) > (licensePurchases?.length ?? 0) ||
     (paidCartOrderCount ?? 0) > (paidCartOrders?.length ?? 0);
@@ -89,7 +99,9 @@ export default async function AdminStorePage() {
   const legacyRevenueCents = [...(purchases ?? []), ...(licensePurchases ?? [])]
     .filter((order) => ['completed', 'succeeded'].includes(order.status))
     .reduce((sum, order) => sum + Number(order.amount_cents ?? 0), 0);
-  const totalRevenue = (legacyRevenueCents +
+  const paidStoreInvoiceCents = (paidStoreInvoices ?? [])
+    .reduce((sum, invoice) => sum + Number(invoice.total_cents ?? 0), 0);
+  const totalRevenue = (legacyRevenueCents + paidStoreInvoiceCents +
     (paidCartOrders ?? []).reduce((sum, order) => sum + Number(order.total_cents ?? 0), 0)) / 100;
 
   const purchaseStatusBadge: Record<string, string> = {

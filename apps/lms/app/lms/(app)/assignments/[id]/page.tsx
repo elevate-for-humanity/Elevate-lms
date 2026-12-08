@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { AssignmentForm } from './AssignmentForm';
 export const dynamic = 'force-dynamic';
@@ -9,10 +10,18 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const auth = await createClient();
   const {
-    data: { user },
+    data: { user: authenticatedUser },
   } = await auth.auth.getUser();
-  if (!user) redirect('/login');
   const db = await requireAdminClient();
+  // Dec 7, 2026 (W2): this page ignored the portal-preview subject — in an
+  // admin preview it resolved the enrollment against the ADMIN's account,
+  // so the learner's assignment rendered as a bare UUID heading with only
+  // the read-only notice (no title, instructions, points, or due state).
+  // It now resolves the same preview subject as the assignments list:
+  // preview stays read-only, but the full assignment renders.
+  const subject = await resolvePortalPreviewSubject(db, authenticatedUser?.id);
+  if (!subject.userId) redirect('/login');
+  const user = { id: subject.userId };
   const { data: assignment, error } = await db
     .from('assignments')
     .select('id,course_id,title,description,instructions,due_date,max_points,submission_type')
@@ -59,7 +68,15 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
       <Link href="/lms/assignments" className="font-bold underline">
         Back to assignments
       </Link>
-      <h1 className="text-3xl font-black">{assignment.title}</h1>
+      {subject.previewing ? (
+        <p
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
+        >
+          Administrator preview: viewing this learner&apos;s assignment. Submissions are disabled.
+        </p>
+      ) : null}
+      <h1 className="break-words text-3xl font-black">{assignment.title}</h1>
       <p className="whitespace-pre-wrap text-slate-700">{assignment.description}</p>
       <div className="whitespace-pre-wrap rounded-xl border p-5">{assignment.instructions}</div>
       <p>
@@ -107,13 +124,19 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
           ))}
         </section>
       )}
-      <AssignmentForm
-        id={id}
-        initialText={submission?.submission_text || ''}
-        initialUrl={submission?.submission_url || ''}
-        graded={submission?.grade != null}
-        closed={enrollment.status === 'completed'}
-      />
+      {subject.previewing ? (
+        <p className="rounded-xl border p-4">
+          Read-only preview — the learner completes this submission in their own sign-in.
+        </p>
+      ) : (
+        <AssignmentForm
+          id={id}
+          initialText={submission?.submission_text || ''}
+          initialUrl={submission?.submission_url || ''}
+          graded={submission?.grade != null}
+          closed={enrollment.status === 'completed'}
+        />
+      )}
     </main>
   );
 }

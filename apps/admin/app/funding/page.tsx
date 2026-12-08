@@ -64,8 +64,28 @@ export default async function FundingPage() {
   const approved = approvedRes.count ?? 0;
   const pending = pendingRes.count ?? 0;
   const expiring = expiringRes.count ?? 0;
-  const totalAuthorized = vouchers.reduce((s, v) => s + Number(v.total_voucher_amount ?? 0), 0);
-  const totalPaid = vouchers.reduce((s, v) => s + Number(v.payments_to_date ?? 0), 0);
+  // Dec 7, 2026: the totals below used to sum only the 100-row display page,
+  // understating authorized/paid amounts whenever more vouchers exist. Sum
+  // over a full paginated amounts-only fetch; the list stays a 100-row view.
+  const voucherAmounts: Array<{ total_voucher_amount: number | null; payments_to_date: number | null }> = [];
+  {
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data: amountRows, error: amountError } = await db
+        .from('ita_vouchers')
+        .select('total_voucher_amount, payments_to_date')
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (amountError) {
+        logger.error('[Funding] ita_vouchers amounts query failed', amountError);
+        break;
+      }
+      voucherAmounts.push(...((amountRows ?? []) as typeof voucherAmounts));
+      if (!amountRows || amountRows.length < pageSize) break;
+    }
+  }
+  const totalAuthorized = voucherAmounts.reduce((s, v) => s + Number(v.total_voucher_amount ?? 0), 0);
+  const totalPaid = voucherAmounts.reduce((s, v) => s + Number(v.payments_to_date ?? 0), 0);
   const totalOutstanding = totalAuthorized - totalPaid;
 
   const enrollments = enrollmentsRes.data ?? [];

@@ -81,7 +81,10 @@ export default async function AdminBillingInvoicesPage() {
                 <td className="px-4 py-3">{row.due_date || '—'}</td>
                 <td className="px-4 py-3 text-right font-bold">{money(row.total ?? row.amount)}</td>
                 <td className="px-4 py-3 text-right">
-                  {row.payment_url ? (
+                  {row.payment_url &&
+                  ['pending', 'open', 'unpaid', 'overdue', 'past_due'].includes(
+                    String(row.status).toLowerCase(),
+                  ) ? (
                     <a
                       href={row.payment_url}
                       target="_blank"
@@ -90,6 +93,8 @@ export default async function AdminBillingInvoicesPage() {
                     >
                       Pay now
                     </a>
+                  ) : row.paid_at || String(row.status).toLowerCase() === 'paid' ? (
+                    <span className="text-xs font-bold text-emerald-700">Paid</span>
                   ) : (
                     '—'
                   )}

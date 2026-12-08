@@ -1,6 +1,20 @@
 
 /* Marketing rhythm: reduce oversized vertical gaps while preserving section hierarchy. */
 .site-main .py-24 { padding-block: clamp(3rem, 6vw, 4.5rem) !important; }
+
+/* Dec 7, 2026 (P3): the fixed narration button (bottom-left) and PARIS
+ * launcher (bottom-right) floated over headings, intro text, and card
+ * titles on nearly every marketing page. Reserve a permanent clearance
+ * dock at the bottom of the main content so page content can always be
+ * scrolled clear of the floating controls. */
+.site-main {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+  .site-main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
 .site-main .py-20 { padding-block: clamp(2.75rem, 5.5vw, 4rem) !important; }
 .site-main .py-16 { padding-block: clamp(2.25rem, 5vw, 3.5rem) !important; }
 .site-main .gap-16 { gap: clamp(2rem, 4vw, 3rem) !important; }

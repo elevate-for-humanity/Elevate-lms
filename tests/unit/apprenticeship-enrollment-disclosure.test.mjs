@@ -17,7 +17,7 @@ test('apprenticeship applicants must acknowledge terms before starting checkout'
 
 test('disclosure clearly separates licensing, materials and financing before payment', () => {
   for (const phrase of ['1,500 school hours', '450 school hours', 'No starter kit is supplied', 'supervised on-the-job training',
-    'does not automatically grant a state license', 'not Buy Now, Pay Later', 'Affirm', 'Dashboard activation follows verified payment']) {
+    'does not automatically grant a state license', 'not Buy Now, Pay Later', 'Affirm', 'submit your full enrollment application and activate dashboard access']) {
     assert.ok(checkout.includes(phrase), `Missing enrollment disclosure: ${phrase}`);
   }
   assert.match(checkout, /aria-labelledby="apprenticeship-disclosure-heading"/);
@@ -30,6 +30,6 @@ test('original payment and full-application guards remain in place', () => {
   assert.match(checkout, /payment_plan: onlineSchoolProgram \|\| paymentMethod === 'affirm' \? 'full' : paymentPlan/);
   assert.match(checkout, /I have paid — verify and continue/);
   assert.match(form, /verifyPaidApplication\(initialProgram, paymentSessionId\)/);
-  assert.match(form, /redirect\(initialProgram \? `\/enroll\//);
+  assert.match(form, /redirect\(\s*initialProgram \? `\/enroll\//);
   assert.match(terms, /const term = slug === 'barber-apprenticeship' \? BARBER_PRICING\.paymentTermWeeks : 3/);
 });

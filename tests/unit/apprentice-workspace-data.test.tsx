@@ -70,7 +70,7 @@ describe('shared learner coursework connections', () => {
     expect(state.calls).toContainEqual({
       table: 'program_enrollments',
       op: 'in',
-      args: ['status', ['active', 'enrolled', 'in_progress', 'confirmed']],
+      args: ['status', ['active', 'enrolled', 'in_progress', 'confirmed', 'completed']],
     });
   });
   it('does not halve a quiz-only grade average or lose its course title', async () => {
@@ -124,6 +124,7 @@ describe('shared learner coursework connections', () => {
     state.tables.checkpoint_scores = [{ lesson_id: 'lesson', score: 90, passed: true }];
     const html = renderToStaticMarkup(await QuizzesPage());
     expect(html).toContain('/lms/courses/c/lessons/lesson');
+    expect(html).toContain('Questions not yet available');
     expect(html).toContain('Best score: 90%');
     expect(html).toContain('Passed');
     expect(state.calls).toContainEqual({

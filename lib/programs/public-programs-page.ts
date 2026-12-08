@@ -7,6 +7,7 @@ import {
   loadPublishedProgramsListing,
   type ProgramsListingItem,
 } from '@/lib/programs/load-program-catalog';
+import { getStaticProgram } from '@/data/programs/index';
 import {
   getProgramFundingTier,
   getPublicFundingLabels,
@@ -53,6 +54,7 @@ export type ProgramsPageRow = {
   category: string;
   duration: string | null;
   credential: string | null;
+  price_label: string | null;
   funding_eligible: boolean;
   funding_tier: 'workforce-funded' | 'self-pay';
   funding_labels: string[];
@@ -73,7 +75,23 @@ export function getCanonicalPublicProgramSlug(slug: string): string {
 export function getPublicProgramCategoryLabel(category: string | null | undefined): string {
   const raw = (category ?? '').trim();
   if (!raw) return 'Career Training';
-  return CATEGORY_LABELS[raw.toLowerCase()] ?? raw;
+  const known = CATEGORY_LABELS[raw.toLowerCase()];
+  if (known) return known;
+  // Dec 7, 2026: unknown categories used to render exactly as stored
+  // (lowercase slugs like "skilled-trades" appeared as filter labels).
+  // Title-case them consistently instead.
+  return raw
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+/** Fill a missing DB price from the program's static record (the repo is
+ * the pricing authority where the DB row carries no tuition). */
+function staticPriceLabel(slug: string): string | null {
+  const program = getStaticProgram(slug);
+  const raw = program?.selfPayCost ? String(program.selfPayCost) : '';
+  const parsed = Number(raw.replace(/[^0-9.]/g, ''));
+  return Number.isFinite(parsed) && parsed > 0 ? `$${parsed.toLocaleString('en-US')}` : null;
 }
 
 function mapListingToRows(listing: ProgramsListingItem[]): ProgramsPageRow[] {
@@ -99,6 +117,7 @@ function mapListingToRows(listing: ProgramsListingItem[]): ProgramsPageRow[] {
       category: getPublicProgramCategoryLabel(verified?.category ?? program.sectionKey),
       duration: verified?.duration ?? program.duration,
       credential: verified?.credential ?? program.credential,
+      price_label: program.price_label ?? staticPriceLabel(slug),
       funding_eligible: isStrictWorkforceFundedProgram(slug),
       funding_tier: getProgramFundingTier(slug),
       funding_labels: getPublicFundingLabels(slug),

@@ -338,7 +338,7 @@ export default function CompetencyManager() {
                     <div className="min-w-0">
                       <div className="flex items-start gap-3">
                         <span className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">
-                          {competency.sourceLabel || index + 1}
+                          {competency.sourceLabel || '•'}
                         </span>
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">

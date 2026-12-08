@@ -21,6 +21,17 @@ import {
   GraduationCap
 } from 'lucide-react';
 import Link from 'next/link';
+import { fundingOptionsForProgram } from '@/lib/programs/funding-options';
+
+/** This wizard's short program ids → canonical program slugs. */
+const WIZARD_PROGRAM_SLUGS: Record<string, string> = {
+  barber: 'barber-apprenticeship',
+  cosmetology: 'cosmetology-apprenticeship',
+  hvac: 'hvac-technician',
+  cna: 'cna',
+  cdl: 'cdl-training',
+  ma: 'medical-assistant',
+};
 
 // Step configuration
 const STEPS = [
@@ -303,7 +314,7 @@ function ContactStep({ data, onUpdate, errors }: { data: FormData; onUpdate: (d:
             className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-red-500 ${
               errors.phone ? 'border-red-500' : 'border-slate-200'
             }`}
-            placeholder="(317) 314-3757"
+            placeholder="(463) 240-1404"
           />
           {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
           <p className="text-xs text-slate-500 mt-1">We'll call or text to discuss your application.</p>
@@ -341,7 +352,10 @@ function FundingStep({ data, onUpdate }: { data: FormData; onUpdate: (d: Partial
       <p className="text-slate-600 mb-8">Select funding sources you want to ask about. This application does not determine eligibility or verify that your selected program is fundable.</p>
       
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        {FUNDING_OPTIONS.map((option) => (
+        {fundingOptionsForProgram(
+          WIZARD_PROGRAM_SLUGS[data.program] ?? data.program,
+          FUNDING_OPTIONS.map((option) => ({ ...option, value: option.id })),
+        ).map((option) => (
           <button
             key={option.id}
             onClick={() => toggleFunding(option.id)}

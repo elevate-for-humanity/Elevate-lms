@@ -1,4 +1,18 @@
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
+import {
+  fundingOptionsForProgram,
+  fundingSourceLabel,
+  workforceFundingOfferedFor,
+} from '@/lib/programs/funding-options';
+
+/** Slug → applicant-readable program name ("barber-apprenticeship" → "Barber Apprenticeship"). */
+function programDisplayName(slug: string): string {
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 export type ApplicationInterviewLocale = 'en' | 'es';
 
 export type ApplicationInterviewField =
@@ -32,6 +46,9 @@ export type ApplicationInterviewField =
   | 'transportationNeeds'
   | 'childcareNeeds'
   | 'supportNeeds'
+  | 'idType'
+  | 'idState'
+  | 'idExpiration'
   | 'applicationCertification';
 
 export type ApplicationInterviewAnswers = Partial<Record<ApplicationInterviewField, string>>;
@@ -96,6 +113,9 @@ const TEXT = {
     transportationNeeds: 'Would transportation support help you participate in training?',
     childcareNeeds: 'Would childcare support help you participate in training?',
     supportNeeds: 'Is there any other support you want the admissions team to know you may need?',
+    idType: 'What type of government-issued photo ID will you use for identity verification?',
+    idState: 'Which state issued your ID? If you are using a passport, say passport.',
+    idExpiration: 'What is the expiration date on your ID? You can use a format like 2030-01-31.',
     applicationCertification:
       'Before submission, do you certify that the information you provided is true and complete to the best of your knowledge and understand that supporting information may be verified?',
     fundingHelp:
@@ -104,6 +124,8 @@ const TEXT = {
       'Claimed transfer hours require supporting evidence and sponsor review before any hours are credited.',
     certificationHelp:
       'Your confirmation is recorded with this application. It is not reused as a signature for any separate agreement that requires its own review and signature.',
+    identityHelp:
+      'Your identity is collected once, on this application, and verified automatically when your application is approved — you will not be asked for it again. You will also enter your Social Security number in the secure field and upload photos of your ID and a selfie in the documents section; the Social Security number is never kept in this chat.',
   },
   es: {
     firstName: '¿Cuál es su nombre legal?',
@@ -145,6 +167,9 @@ const TEXT = {
     childcareNeeds: '¿El apoyo de cuidado infantil le ayudaría a participar en la capacitación?',
     supportNeeds:
       '¿Hay algún otro apoyo que quiera que el equipo de admisiones sepa que podría necesitar?',
+    idType: '¿Qué tipo de identificación oficial con foto usará para verificar su identidad?',
+    idState: '¿Qué estado emitió su identificación? Si usa un pasaporte, diga pasaporte.',
+    idExpiration: '¿Cuál es la fecha de vencimiento de su identificación? Puede usar un formato como 2030-01-31.',
     applicationCertification:
       'Antes de enviar, ¿certifica que la información proporcionada es verdadera y completa según su leal saber y entender y comprende que la información de respaldo puede verificarse?',
     fundingHelp:
@@ -153,6 +178,8 @@ const TEXT = {
       'Las horas de transferencia reclamadas requieren evidencia y revisión del patrocinador antes de que se acrediten.',
     certificationHelp:
       'Su confirmación queda registrada con esta solicitud. No se reutiliza como firma para acuerdos separados que requieran su propia revisión y firma.',
+    identityHelp:
+      'Su identidad se recopila una sola vez, en esta solicitud, y se verifica automáticamente cuando su solicitud sea aprobada; no se le volverá a pedir. También ingresará su número de Seguro Social en el campo seguro y cargará fotos de su identificación y una selfie en la sección de documentos; el número de Seguro Social nunca se guarda en este chat.',
   },
 } as const;
 
@@ -169,6 +196,9 @@ const CRITICAL_FIELDS = new Set<ApplicationInterviewField>([
   'program',
   'fundingSource',
   'transferHours',
+  'idType',
+  'idState',
+  'idExpiration',
   'applicationCertification',
 ]);
 
@@ -187,6 +217,9 @@ const BASE_REQUIRED: ApplicationInterviewField[] = [
   'fundingSource',
   'employmentStatus',
   'highestEducation',
+  'idType',
+  'idState',
+  'idExpiration',
   'applicationCertification',
 ];
 
@@ -258,12 +291,15 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'text', label: es ? 'Mensaje de texto' : 'Text message' },
         { value: 'email', label: es ? 'Correo electrónico' : 'Email' },
       ];
-    case 'fundingSource':
-      // Owner rule (2026-11-28): apprentices see the same funding paths as
-      // every other applicant. Self-pay is the standard apprenticeship path,
-      // but a declared workforce-funding path is accepted and routed to
-      // Admissions review — never rejected or deposit-gated.
-      return [
+    case 'fundingSource': {
+      // Owner rules, reconciled: (2026-11-28) a declared workforce-funding
+      // path is accepted and routed to Admissions review — never rejected or
+      // deposit-gated; (Dec 4, 2026, later and program-specific) beauty
+      // programs are SELF-PAY ONLY and the WIOA/WRG options must not be
+      // OFFERED for them. The shared funding-options module gates the offer
+      // by the verified registry, so workforce options appear only for
+      // programs they are verified for.
+      const allOptions = [
         { value: 'wioa', label: 'WIOA / WorkOne' },
         { value: 'wrg', label: 'Workforce Ready Grant' },
         { value: 'employer', label: es ? 'Patrocinio del empleador' : 'Employer sponsorship' },
@@ -271,6 +307,8 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'payment_plan', label: es ? 'Plan de pagos' : 'Payment plan' },
         { value: 'not_sure', label: es ? 'No estoy seguro' : 'Not sure yet' },
       ];
+      return fundingOptionsForProgram(answers.program, allOptions);
+    }
     case 'hasWorkOneReferral':
     case 'hasHostShop':
       return [
@@ -281,6 +319,13 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
       return [
         { value: 'yes', label: es ? 'Sí, certifico' : 'Yes, I certify' },
         { value: 'no', label: es ? 'No, necesito revisar' : 'No, I need to review' },
+      ];
+    case 'idType':
+      return [
+        { value: 'drivers_license', label: es ? 'Licencia de conducir' : "Driver's license" },
+        { value: 'state_id', label: es ? 'Identificación estatal' : 'State ID' },
+        { value: 'passport', label: es ? 'Pasaporte' : 'Passport' },
+        { value: 'military_id', label: es ? 'Identificación militar' : 'Military ID' },
       ];
     case 'employmentStatus':
       return [
@@ -300,16 +345,38 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
   }
 }
 
+/** Display form of a stored answer: option-backed fields show their label,
+ * never the raw stored slug ("wioa", "part_time", "barber-apprenticeship"). */
+export function interviewAnswerDisplayValue(
+  field: ApplicationInterviewField,
+  value: string,
+  locale: ApplicationInterviewLocale,
+  answers: ApplicationInterviewAnswers,
+): string {
+  const options = questionOptions(field, locale, answers);
+  const match = options?.find((option) => option.value === value);
+  if (match) return match.label;
+  if (field === 'fundingSource') return fundingSourceLabel(value);
+  if (field === 'program') return programDisplayName(value);
+  return value;
+}
+
 export function getNextApplicationInterviewQuestion(
   state: ApplicationInterviewState,
 ): ApplicationInterviewQuestion | null {
   if (state.pendingConfirmation) {
+    const displayValue = interviewAnswerDisplayValue(
+      state.pendingConfirmation.field,
+      state.pendingConfirmation.value,
+      state.locale,
+      state.answers,
+    );
     return {
       field: state.pendingConfirmation.field,
       prompt:
         state.locale === 'es'
-          ? `Antes de guardar este dato importante, confirme: ${state.pendingConfirmation.value}`
-          : `Before I save this important answer, please confirm: ${state.pendingConfirmation.value}`,
+          ? `Antes de guardar este dato importante, confirme: ${displayValue}`
+          : `Before I save this important answer, please confirm: ${displayValue}`,
       required: true,
       critical: true,
       options: [
@@ -330,12 +397,14 @@ export function getNextApplicationInterviewQuestion(
 
   const help =
     next === 'fundingSource'
-      ? isApprenticeshipProgram(state.answers.program) ? state.locale === 'es' ? 'La matrícula del aprendizaje normalmente se paga por cuenta propia. Si tiene financiamiento de WIOA, WorkOne, WRG o un empleador, su solicitud pasa a revisión de Admisiones sin depósito.' : 'Apprenticeship tuition is normally self-pay. If you have WIOA, WorkOne, WRG, or employer funding, your application goes to Admissions review with no deposit required.' : TEXT[state.locale].fundingHelp
+      ? isApprenticeshipProgram(state.answers.program) ? workforceFundingOfferedFor(state.answers.program) ? state.locale === 'es' ? 'La matrícula del aprendizaje normalmente se paga por cuenta propia. Si tiene financiamiento de WIOA, WorkOne, WRG o un empleador, su solicitud pasa a revisión de Admisiones sin depósito.' : 'Apprenticeship tuition is normally self-pay. If you have WIOA, WorkOne, WRG, or employer funding, your application goes to Admissions review with no deposit required.' : state.locale === 'es' ? 'Este programa de aprendizaje es solo de pago personal: WIOA, WorkOne y la Workforce Ready Grant no lo cubren.' : 'This apprenticeship program is self-pay only — WIOA, WorkOne, and Workforce Ready Grant funding do not cover it.' : TEXT[state.locale].fundingHelp
       : next === 'transferHours'
         ? TEXT[state.locale].transferHelp
-        : next === 'applicationCertification'
-          ? TEXT[state.locale].certificationHelp
-          : undefined;
+        : next === 'idType'
+          ? TEXT[state.locale].identityHelp
+          : next === 'applicationCertification'
+            ? TEXT[state.locale].certificationHelp
+            : undefined;
 
   return {
     field: next,
@@ -485,5 +554,11 @@ export function interviewStateToApplicationPayload(state: ApplicationInterviewSt
     preferredLanguage: state.locale,
     source: 'paris-application-interview',
     applicationCertification: true,
+    // Identity packet (owner rule, Dec 7 2026): the ID details ride with the
+    // application payload. The SSN never enters interview state — the
+    // workspace collects it in a secure field and merges it at submission.
+    idType: a.idType,
+    idState: a.idType === 'passport' ? undefined : a.idState,
+    idExpiration: a.idExpiration,
   };
 }

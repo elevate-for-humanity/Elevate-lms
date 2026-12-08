@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Phone, MessageSquare, ChevronDown, ChevronUp, Clock, Calendar, MapPin, FileText } from 'lucide-react';
+import { applicationStatusLabel } from '@/lib/program-holder/status-labels';
 
 interface Applicant {
   id: string;
@@ -201,7 +202,7 @@ export function CallListPanel({ applicants }: { applicants: Applicant[] }) {
                     applicant.application_status === 'under_review' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
                     'bg-slate-100 text-slate-500'
                   }`}>
-                    {applicant.application_status}
+                    {applicationStatusLabel(applicant.application_status)}
                   </span>
 
                   {/* Call outcome pill */}

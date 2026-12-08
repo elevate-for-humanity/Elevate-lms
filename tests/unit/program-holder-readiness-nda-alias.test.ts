@@ -26,6 +26,7 @@ function fakeDb(acknowledgementTypes: string[]) {
   const holder = {
     user_id: 'holder-user',
     mou_signed: true,
+    mou_holder_signed_at: '2026-11-12T12:00:00Z',
     mou_status: 'signed',
     mou_type: 'barber',
     features: {},

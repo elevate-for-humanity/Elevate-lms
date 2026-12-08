@@ -58,7 +58,7 @@ const footerLinks = {
   // Platform / Resources (footer-only)
   platform: [
     { name: 'Platform Overview', href: '/platform' },
-    { name: 'Microclasses', href: '/programs' },
+    { name: 'Microcourses', href: '/microcourses' },
     { name: 'Downloads & Resources', href: '/downloads' },
     { name: 'Credential Verification', href: '/verify' },
   ],

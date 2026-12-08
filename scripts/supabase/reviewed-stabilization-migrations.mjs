@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
+import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
@@ -34,6 +35,8 @@ export const reviewedMigrations = Object.freeze([
   ...parisReviewedMigrations,
   { version: '20261206010000', name: 'project_linked_enrollment_to_crm', sha256: 'd4230f5684bd931954e1cfc5bda2e894c22232bda8a7023de3180381e4563f55' },
   ...storeReviewedMigrations,
+  holderMouProjectionMigration,
+  holderMouReceiptMigration,
   ...studioReviewMigrations,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
@@ -328,7 +331,16 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     return rows;
   }
   let history = await query(historyQuery);
-  const pending = reviewedPending(history);
+  const lateVersion = holderMouReceiptMigration.version;
+  const phase = env.HOLDER_MOU_PHASE || 'before-web';
+  if (!['before-web','after-web'].includes(phase)) throw Error('REVIEWED_MIGRATION_HOLDER_PHASE_INVALID');
+  const allPending = reviewedPending(history);
+  const deferred = phase === 'before-web' && allPending.some(item => item.version === lateVersion);
+  const requiredPending = rows => reviewedPending(rows).filter(item => !(deferred && item.version === lateVersion));
+  const pending = requiredPending(history);
+  if (phase === 'after-web' && pending.some(item => item.version !== lateVersion)) {
+    throw Error('REVIEWED_MIGRATION_HOLDER_BASELINE_REQUIRED');
+  }
   const originals = new Set(parisMigrations.map(item=>item.version));
   const checkpointVersion = parisCheckpointMigration.version;
   const mergeFenceVersion = parisMergeFenceMigration.version;
@@ -340,7 +352,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
   const studioPending = pending.filter(item=>studioVersions.has(item.version));
-  const afterMergeFence = pending.filter(item=>!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
+  const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -483,6 +497,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
       [afterMergeFence,{before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
+      [projectionPending,{before:parisMergeFenceSchemaQuery}],
+      [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [studioPending,{before:parisMergeFenceSchemaQuery,afterWrite:
         studioPending.some(item=>item.version===studioReviewMigrations[0].version) ? acceptInstalledStudioPolicy : verifyStudioReview}],
     ];
@@ -492,7 +508,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (!apply) break;
     }
     if (apply || !pending.length) {
-      if (reviewedPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
+      if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
@@ -509,6 +525,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (crm?.enrollment_crm_projection_ready !== true) {
         throw Error('REVIEWED_MIGRATION_ENROLLMENT_CRM_READBACK_FAILED');
       }
+      const [projection] = await query(holderMouProjectionQuery);
+      if (projection?.holder_mou_projection_retired !== true) throw Error('REVIEWED_MIGRATION_HOLDER_PROJECTION_READBACK_FAILED');
+      if (!deferred) {
+        const [holderMou] = await query(holderMouReceiptSchemaQuery);
+        if (holderMou?.holder_mou_receipts_protected !== true) throw Error('REVIEWED_MIGRATION_HOLDER_MOU_READBACK_FAILED');
+      }
       const [store] = await query(storeSchemaQuery);
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
@@ -518,7 +540,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyCI();
     }
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',
-      migrations:pending.map(item=>item.version),dryRunMigrations,schemaVerified:apply || !pending.length};
+      migrations:pending.map(item=>item.version),dryRunMigrations,receiptPhase:phase,
+      deferredMigrations:deferred?[lateVersion]:[],baselineVerified:apply || !pending.length,schemaVerified:!deferred && (apply || !pending.length)};
   } finally {
     // Fetched historical SQL can include sensitive literals. Never upload it.
     await rm(temporary,{recursive:true,force:true});

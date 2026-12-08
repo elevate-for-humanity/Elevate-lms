@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { enrollmentCheckoutReturn } from '@/lib/enrollment/payment-setup-target';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { getPublicRuntimeService } from '@/lib/health/public-runtime-service';
 import { StoreSignIn } from '@/components/store/StoreSignIn';
@@ -27,8 +28,8 @@ export default async function MarketingLoginRedirect({
   }
   const target = new URL('/login', siteUrls.app);
 
-  if (params.next) target.searchParams.set('next', params.next);
-  if (params.redirect) target.searchParams.set('redirect', params.redirect);
+  if (params.next) target.searchParams.set('next', enrollmentCheckoutReturn(params.next, siteUrls.site) || params.next);
+  if (params.redirect) target.searchParams.set('redirect', enrollmentCheckoutReturn(params.redirect, siteUrls.site) || params.redirect);
   if (params.reason) target.searchParams.set('reason', params.reason);
 
   redirect(target.toString());

@@ -31,6 +31,8 @@ $qa$;
 -- remains unchanged and does not expose null-user documents to other users.
 ALTER TABLE public.documents
   ALTER COLUMN user_id DROP NOT NULL,
+  ADD COLUMN IF NOT EXISTS application_id uuid,
+  ADD COLUMN IF NOT EXISTS uploaded_by uuid,
   ADD COLUMN IF NOT EXISTS file_size integer NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS file_size_bytes integer,
   ADD COLUMN IF NOT EXISTS verification_status text DEFAULT 'pending',

@@ -106,7 +106,10 @@ tables added without RLS and JRI privilege drift before fixture provisioning.
 On a fresh isolated project, install the project identity anchor, core schema
 and read policies, then create the disposable QA tenant. Apply the student
 lifecycle and portal schema contracts first, including the QA HVAC catalog
-entry required by the portal contract. The portal contract installs
+entry required by the portal contract. Apply `qa-application-interview-documents-contract.sql`
+after the portal contract for the identity staging and verification columns, then
+`migrations/20261208000958_qa_identity_document_staging_parity.sql` to verify the
+owner policy, grants, and nullable upload identifiers. The portal contract installs
 `course_lessons`, `documents` and the private `documents` bucket.
 
 Apply the following with stop-on-error against the isolated QA database,

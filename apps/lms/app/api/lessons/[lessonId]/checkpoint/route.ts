@@ -89,7 +89,7 @@ export async function POST(
     }
 
     const prerequisites = await checkBookkeepingFinalPrerequisites(db, user.id, lesson);
-    if (!prerequisites.allowed) {
+    if (prerequisites.allowed === false) {
       return NextResponse.json({ error: prerequisites.error, code: prerequisites.code }, { status: 403 });
     }
 

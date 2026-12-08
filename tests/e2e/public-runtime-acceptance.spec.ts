@@ -143,7 +143,19 @@ test('password recovery confirmation preserves its origin and reports an invalid
   });
 });
 
-registerPublicNavigationAudit();
+// The public navigation audit certifies the marketing site
+// (www.elevateforhumanity.org): every nav destination, its images and its
+// client errors. The shared release-acceptance workflow runs this spec
+// for every deployed component, so without a gate a marketing-site
+// failure failed the Admin, Store and LMS gates too, and the ~240-test
+// battery ran once per service. The workflow passes ACCEPTANCE_COMPONENT
+// from its component input; the audit registers only for the marketing
+// component. Direct and local runs (no component set) keep the audit on,
+// so the marketing gate and manual certification are unchanged.
+const acceptanceComponent = process.env.ACCEPTANCE_COMPONENT;
+if (!acceptanceComponent || acceptanceComponent === 'marketing') {
+  registerPublicNavigationAudit();
+}
 
 
 test('slideshow audit pauses presented controls while preserving hidden responsive markup', async ({ page }) => {

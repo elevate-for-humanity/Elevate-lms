@@ -328,6 +328,11 @@ jobs:
         if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only }}
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/public-runtime
+          # The spec's public navigation audit certifies the marketing
+          # site; it registers only for the marketing component so a
+          # marketing failure cannot fail the Admin/Store/LMS gates and
+          # the battery is not repeated per service.
+          ACCEPTANCE_COMPONENT: ${{ inputs.component }}
         run: pnpm exec playwright test tests/e2e/public-runtime-acceptance.spec.ts --config playwright.config.ts --output=test-results/public-runtime --trace off --project=desktop-chrome --project=tablet-chrome --project=iphone-webkit --project=android-chrome
       - name: Certify Studio sign-in and fonts on all devices
         if: ${{ !cancelled() && steps.portal-identities.outcome == 'success' && !inputs.employer_only }}

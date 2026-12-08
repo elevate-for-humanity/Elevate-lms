@@ -12,7 +12,7 @@ import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDis
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {reconcileRecoveredRepairs} from './repair-reconciliation';
-import {isRepairableCourseFailure,isCourseDependencyFailure,courseRepairOutcome} from './course-repair-policy.mjs';
+import {isRepairableCourseFailure,isCourseDependencyFailure,readCourseOutcome} from './course-repair-policy.mjs';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {getGitHubHeaders} from '@/lib/devstudio/github-token';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
@@ -93,19 +93,8 @@ async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unk
  if(error)throw error;
  if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
 }
-/**
- * THE post-deploy release-SHA link (the one action after a release goes
- * live): stamp every still-unlinked verified repair whose change is proven
- * inside the deployed release with that release's SHA. The 102 repairs
- * verified Oct 22 – Nov 23 2026 predate certifyVerifiedRepair and carry no
- * release_sha; this is the only mechanism that can ever link them. Proof
- * per row is assembled here, never asserted: GitHub compare proves the
- * repair's candidate anchor is contained in the release, the release's own
- * exact-SHA CI must have succeeded, and every required production origin
- * must be probed live serving exactly the release SHA. Rows failing any
- * proof are returned in `skipped` with their reason; see
- * repair-release-link.mjs for the root-cause record.
- */
+/** Reconcile historical labels only when the original source has independent
+ * acceptance on the same release. This observer never resumes a course job. */
 export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
  if(!/^[a-f0-9]{40}$/.test(releaseSha))throw Error('PARIS_RELEASE_LINK_SHA_REQUIRED');
  const db=await requireAdminClient();
@@ -114,25 +103,59 @@ export async function linkVerifiedParisRepairsToRelease(releaseSha:string){
   .order('created_at',{ascending:true}).limit(2000);
  if(error)throw error;
  if(rows?.length===2000)throw Error('PARIS_RELEASE_LINK_SCAN_LIMIT');
+ if(!rows?.length)return {linked:0,skipped:[],stale:0};
+
  const runs=await gh(`/actions/runs?head_sha=${releaseSha}&per_page=100`);
- const ciPassed=(runs.workflow_runs??[]).some((run:any)=>run.name==='CI'&&run.status==='completed'&&run.conclusion==='success');
+ const ciRuns=await gh(`/actions/workflows/ci.yml/runs?branch=main&head_sha=${releaseSha}&per_page=100`);
+ const ci=(ciRuns.workflow_runs??[]).filter((run:any)=>run.head_sha===releaseSha&&run.head_branch==='main'&&
+  run.path==='.github/workflows/ci.yml'&&['push','workflow_dispatch'].includes(run.event)&&
+  run.head_repository?.full_name===REPAIR_REPOSITORY).sort((a:any,b:any)=>b.id-a.id)[0];
+ const ciInventory=ci?.status==='completed'&&ci.conclusion==='success'
+  ?await readOriginalJobInventory({api:path=>gh('/'+path),runId:ci.id}):null;
+ const gate=ciInventory?latestOriginalNamedJobs(ciInventory,ci.id).get('CI Required Gate'):null;
+ const ciPassed=gate?.status==='completed'&&gate.conclusion==='success';
+ const {controller}=await resolveParisReleaseOwner({sha:releaseSha,runs:runs.workflow_runs,token:currentWorkflowGitHubToken(),gh});
+ const inventory=controller?.status==='completed'&&controller.conclusion==='success'
+  ? await readOriginalJobInventory({api:path=>gh('/'+path),runId:controller.id}) : null;
+ const named=inventory?[...latestOriginalNamedJobs(inventory,controller.id).values()]:[];
+ const worker=inspectControlledCourseJobs({jobs:named,total_count:named.length});
  const evidenceByOrigins=new Map<string,Record<string,unknown>>();
  const proofForRow=async(repair:any)=>{
+  const result={releaseSha,tests:ciPassed?'passed':'unverified',ciRunId:ci?.id,ciGateJobId:gate?.id,deployments:'unverified'};
+  if(!repair.source_job_id)return {...result,reasonCode:'ORIGINAL_OUTCOME_REQUIRED'};
+  if(!inventory||worker.state!=='passed')return {...result,reasonCode:'CONTROLLER_EVIDENCE_REQUIRED'};
   const origins=requiredReleaseLinkOrigins(repair);
   const key=origins.join('|');
   if(!evidenceByOrigins.has(key)){
+   const targets=repair.verification?.protectedMerge?[...REPAIR_DEPLOYMENTS,STORE_REPAIR_DEPLOYMENT]:REPAIR_DEPLOYMENTS;
+   const web=inspectNativeWebJobs({sha:releaseSha,parentRunId:controller.id,inventory,
+    workflows:targets.filter(t=>t.workflow!=='deploy-google-course-worker.yml').map(t=>t.workflow)});
    const runtime=await verifyParisRuntimeOrigins({origins,releaseSha,protectedMerge:Boolean(repair.verification?.protectedMerge)});
-   evidenceByOrigins.set(key,{releaseSha,
-    tests:ciPassed?'passed':'unverified',
-    deployments:runtime.passed?'passed':'unverified',
-    runtimeOrigins:runtime.origins,runtimeVerifiedAt:runtime.checkedAt});
+   evidenceByOrigins.set(key,{...result,deployments:web.state==='verified'?'passed':'unverified',
+    webDeploymentEvidence:web,courseDeploymentEvidence:{...worker,approvedSha:releaseSha,controllerRunId:controller.id},
+    runtimeOrigins:runtime.origins,runtimeVerifiedAt:runtime.passed?runtime.checkedAt:null});
   }
   const inclusionSha=repairInclusionSha(repair);
-  let inclusion:{status:string}|null=null;
+  let inclusion=null;
   if(inclusionSha){
-   try{const comparison=await gh(`/compare/${inclusionSha}...${releaseSha}`);inclusion={status:String(comparison?.status??'')};}catch{inclusion=null;}
+   const comparison=await gh(`/compare/${inclusionSha}...${releaseSha}`);
+   inclusion={status:comparison.status,baseSha:comparison.base_commit?.sha,
+    headSha:comparison.merge_base_commit?.sha===inclusionSha?releaseSha:null};
   }
-  return {...evidenceByOrigins.get(key),inclusion};
+  const source=await db.from('ultimate_build_jobs').select('id,build_id,status,payload,execution_generation')
+   .eq('id',repair.source_job_id).maybeSingle();
+  if(source.error)throw source.error;
+  let originalOutcome=null;
+  if(source.data?.status==='completed'&&source.data.payload?.codeRepairId===repair.id&&source.data.payload?.codeRepairSha===releaseSha){
+   const build=await db.from('ultimate_course_builds').select('id,course_id,status,profile').eq('id',source.data.build_id).maybeSingle();
+   if(build.error)throw build.error;
+   if(build.data){
+    const outcome=await readCourseOutcome(db,repair,releaseSha,source.data,build.data);
+    originalOutcome={...outcome,kind:'course-job',repairId:repair.id,sourceJobId:source.data.id,releaseSha,
+     executionGeneration:source.data.execution_generation};
+   }
+  }
+  return {...evidenceByOrigins.get(key),inclusion,originalOutcome};
  };
  return linkVerifiedRepairsToRelease(db,rows??[],proofForRow);
 }
@@ -1025,20 +1048,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      const result=await db.from('ultimate_build_jobs').select('id,build_id,status,payload,execution_generation').eq('id',verification.resumedJobId).single();
      if(result.error)throw result.error;resumed=result.data;
     }
-    let lessonAcceptance;
-    const competencyId=resumed?.payload?.autopilot?.competencyId;
-    const canonicalId=build.profile?.canonicalLessonIds?.[competencyId];
-    if(resumed?.status==='completed' && competencyId && canonicalId){
-     const lesson=await db.from('course_lessons').select('status,is_published,video_status,video_url')
-      .eq('id',canonicalId).eq('course_id',build.course_id).maybeSingle();
-     if(lesson.error)throw lesson.error;
-     const saved=await db.from('ultimate_lesson_builds').select('id').eq('build_id',build.id).eq('competency_id',competencyId).maybeSingle();
-     if(saved.error)throw saved.error;
-     const learner=saved.data?await db.from('ultimate_lesson_steps').select('state').eq('lesson_build_id',saved.data.id).eq('step','learner_runthrough').maybeSingle():{data:null,error:null};
-     if(learner.error)throw learner.error;
-     lessonAcceptance={published:lesson.data?.status==='published'&&lesson.data.is_published===true&&lesson.data.video_status==='complete'&&Boolean(lesson.data.video_url),learnerPassed:learner.data?.state==='passed'};
-    }
-    const outcome=courseRepairOutcome({repairId:repair.id,releaseSha:targetSha,sourceJobId:repair.source_job_id,job:resumed,build,lessonAcceptance});
+    const outcome=await readCourseOutcome(db,repair,targetSha,resumed,build);
     verification.courseExecution=outcome;
     verification.symptom=outcome.reason;
     if(outcome.state==='passed')await certifyVerifiedRepair(repair,verification,targetSha);

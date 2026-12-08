@@ -30,6 +30,19 @@ export interface ProvisionAccountInput {
   enrollmentStatus?: 'pending' | 'active';
   /** The application endpoint sends its own status-specific confirmation email. */
   sendWelcomeEmail?: boolean;
+  /**
+   * Identity passthrough (owner rule, Dec 7 2026): the application already
+   * collected date of birth and address, so provisioning writes them onto the
+   * new profile instead of leaving them blank for a later step to re-ask.
+   * For an existing profile, only fields that are still NULL are filled.
+   */
+  dateOfBirth?: string | null;
+  address?: {
+    street?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip?: string | null;
+  } | null;
 }
 
 export interface ProvisionAccountResult {
@@ -58,6 +71,8 @@ export async function provisionAccount(
     postLoginUrl,
     enrollmentStatus = 'active',
     sendWelcomeEmail = true,
+    dateOfBirth,
+    address,
   } = input;
   const normalizedEmail = email.toLowerCase().trim();
   const nameParts = fullName.trim().split(' ');
@@ -76,6 +91,30 @@ export async function provisionAccount(
     .maybeSingle();
 
   if (existing?.id) {
+    // Fill identity fields the application collected when the profile still
+    // lacks them — never overwrite a value the profile already carries.
+    const fill: Record<string, unknown> = {};
+    const { data: existingProfile } = await db
+      .from('profiles')
+      .select('date_of_birth, address, city, state, zip')
+      .eq('id', existing.id)
+      .maybeSingle();
+    if (existingProfile) {
+      if (!existingProfile.date_of_birth && dateOfBirth) fill.date_of_birth = dateOfBirth;
+      if (!existingProfile.address && address?.street) fill.address = address.street;
+      if (!existingProfile.city && address?.city) fill.city = address.city;
+      if (!existingProfile.state && address?.state) fill.state = address.state;
+      if (!existingProfile.zip && address?.zip) fill.zip = address.zip;
+      if (Object.keys(fill).length > 0) {
+        const { error: fillError } = await db.from('profiles').update(fill).eq('id', existing.id);
+        if (fillError) {
+          logger.warn('[provision-account] identity field fill failed (non-fatal)', {
+            userId: existing.id,
+            error: fillError.message,
+          });
+        }
+      }
+    }
     // Account already exists — send an enrollment confirmation email only
     let emailSent = false;
     if (sendWelcomeEmail) {
@@ -140,6 +179,11 @@ export async function provisionAccount(
     phone: phone ?? null,
     role: 'student',
     enrollment_status: enrollmentStatus,
+    ...(dateOfBirth ? { date_of_birth: dateOfBirth } : {}),
+    ...(address?.street ? { address: address.street } : {}),
+    ...(address?.city ? { city: address.city } : {}),
+    ...(address?.state ? { state: address.state } : {}),
+    ...(address?.zip ? { zip: address.zip } : {}),
   });
 
   if (profileErr) {

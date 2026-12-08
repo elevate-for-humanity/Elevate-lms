@@ -13,7 +13,7 @@ afterEach(() => {
 it('saves each step without interrupting the active application or submitting on entry to review', () => {
   const fetch = vi.fn();
   vi.stubGlobal('fetch', fetch);
-  render(<StudentApplicationForm />);
+  const { container } = render(<StudentApplicationForm />);
   for (const [label, value] of Object.entries({
     'First Name': 'Test',
     'Last Name': 'Applicant',
@@ -36,6 +36,31 @@ it('saves each step without interrupting the active application or submitting on
     target: { value: 'self_pay' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  // Step 4 (Background and support needs) is all optional; Continue moves
+  // to step 5, Identity verification — the application collects the full
+  // identity packet there (Dec 7 owner rule), so the walk must complete it
+  // before Review. This test predates the identity step and stopped here.
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByRole('heading', { name: 'Identity verification' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/Social Security Number/), {
+    target: { value: '123-45-6789' },
+  });
+  // ID type defaults to Driver's license, so the issuing state is required.
+  fireEvent.change(screen.getByLabelText(/Issuing State/), { target: { value: 'IN' } });
+  fireEvent.change(screen.getByLabelText(/ID Expiration Date/), {
+    target: { value: '2030-01-01' },
+  });
+  const fileInputs = container.querySelectorAll('input[type="file"]');
+  expect(fileInputs).toHaveLength(3);
+  for (const [input, name] of [
+    [fileInputs[0], 'id-front.jpg'],
+    [fileInputs[1], 'id-back.jpg'],
+    [fileInputs[2], 'selfie.jpg'],
+  ] as const) {
+    fireEvent.change(input, {
+      target: { files: [new File(['image'], name, { type: 'image/jpeg' })] },
+    });
+  }
   const continueButton = screen.getByRole('button', { name: 'Continue' });
   fireEvent.click(continueButton);
   expect(screen.getByRole('heading', { name: 'Review and certify' })).toBeInTheDocument();

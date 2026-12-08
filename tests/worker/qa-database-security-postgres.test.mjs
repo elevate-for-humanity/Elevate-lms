@@ -162,3 +162,120 @@ test('QA security repair and preflight enforce real PostgreSQL privilege boundar
     await db.close();
   }
 });
+
+test('QA portal bootstrap preserves private, claimable application documents on creation and replay', async t => {
+  const source = readFileSync(new URL('../../scripts/qa/qa-portal-e2e-schema-contract.sql', import.meta.url), 'utf8');
+  const guard = source.indexOf('BEGIN;');
+  const guardEnd = source.indexOf('CREATE SCHEMA IF NOT EXISTS private;');
+  const start = source.indexOf('CREATE TABLE IF NOT EXISTS public.documents (');
+  const end = source.indexOf('CREATE TABLE IF NOT EXISTS public.program_holder_programs (');
+  assert.ok(guard >= 0 && guard < guardEnd && guardEnd < start && start < end);
+  const bootstrap = source.slice(guard, guardEnd) + source.slice(start, end) + 'COMMIT;';
+  const companion = readFileSync(new URL('../../scripts/qa/qa-application-interview-documents-contract.sql', import.meta.url), 'utf8');
+  const staging = readFileSync(new URL('../../scripts/qa/migrations/20261208000958_qa_identity_document_staging_parity.sql', import.meta.url), 'utf8');
+  const acceptance = readFileSync(new URL('../../scripts/qa/bootstrap-apprentice-acceptance-20261122.sql', import.meta.url), 'utf8');
+  const acceptanceBucket = acceptance.slice(0, acceptance.indexOf('ALTER TABLE public.applications')) + 'COMMIT;';
+
+  const db = new PGlite();
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const other = '00000000-0000-4000-8000-000000000002';
+  try {
+    await db.exec(`
+      CREATE ROLE anon;
+      CREATE ROLE authenticated;
+      CREATE ROLE service_role BYPASSRLS;
+      CREATE SCHEMA private;
+      CREATE TABLE private.qa_environment_identity(project_ref text);
+      INSERT INTO private.qa_environment_identity VALUES ('isdgjcdabhxxozarmxta');
+      CREATE TABLE public.tenants(slug text);
+      INSERT INTO public.tenants VALUES ('elevate-lms-qa');
+      CREATE TABLE public.programs(slug text);
+      INSERT INTO public.programs VALUES ('hvac-technician');
+      CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
+        $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      GRANT USAGE ON SCHEMA auth TO authenticated;
+      CREATE SCHEMA storage;
+      CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+      CREATE TABLE storage.objects(bucket_id text, name text);
+      CREATE FUNCTION storage.foldername(text) RETURNS text[] LANGUAGE sql AS $$ SELECT string_to_array($1, '/') $$;
+    `);
+    await db.query('INSERT INTO auth.users VALUES ($1), ($2)', [owner, other]);
+    await t.test('fresh isolated setup stages a private row and only its eventual owner can read it', async () => {
+      await db.exec(bootstrap);
+      const { rows: [bucket] } = await db.query("SELECT public, file_size_limit::int, allowed_mime_types FROM storage.buckets WHERE id='documents'");
+      assert.equal(bucket.public, false);
+      assert.equal(bucket.file_size_limit, 10485760);
+      assert.deepEqual(bucket.allowed_mime_types.toSorted(), ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+      await db.exec(companion);
+      await db.exec(staging);
+      await db.exec(`SET ROLE service_role;
+        INSERT INTO public.documents(user_id, uploaded_by, application_id, document_type, file_name, file_size, file_size_bytes,
+          file_url, file_path, mime_type, status, verification_status, verified, owner_type, owner_id, metadata)
+        VALUES (NULL, NULL, NULL, 'photo_id', 'fixture.png', 1, 1, NULL, 'qa-test', 'image/webp', 'pending_review',
+          'pending', false, NULL, NULL, '{"identity_part":"front"}'); RESET ROLE;`);
+      await db.exec('SET ROLE authenticated');
+      await db.query("SELECT set_config('request.jwt.claim.sub', $1, false)", [owner]);
+      assert.equal((await db.query('SELECT count(*)::int n FROM public.documents')).rows[0].n, 0);
+      await assert.rejects(db.query("INSERT INTO public.documents(file_name) VALUES ('denied')"), /permission denied|row-level security/);
+      await db.exec('RESET ROLE; SET ROLE service_role');
+      await db.query("UPDATE public.documents SET user_id=$1 WHERE file_name='fixture.png'", [owner]);
+      await db.exec('RESET ROLE; SET ROLE authenticated');
+      assert.deepEqual((await db.query('SELECT file_name FROM public.documents')).rows, [{ file_name: 'fixture.png' }]);
+      await db.query("SELECT set_config('request.jwt.claim.sub', $1, false)", [other]);
+      assert.equal((await db.query('SELECT count(*)::int n FROM public.documents')).rows[0].n, 0);
+      await db.exec('RESET ROLE; SET ROLE anon');
+      await assert.rejects(db.query('SELECT * FROM public.documents'), /permission denied/);
+      await db.exec('RESET ROLE');
+    });
+    await t.test('replay repairs legacy NOT NULL, preserves existing owners and enforces the user foreign key', async () => {
+      await db.exec('ALTER TABLE public.documents ALTER COLUMN user_id SET NOT NULL');
+      await db.exec("UPDATE storage.buckets SET file_size_limit=20971520, allowed_mime_types=ARRAY['application/pdf','image/heic'] WHERE id='documents'");
+      await db.exec(bootstrap);
+      await db.exec(bootstrap);
+      const { rows: [bucket] } = await db.query("SELECT public, file_size_limit::int, allowed_mime_types FROM storage.buckets WHERE id='documents'");
+      assert.deepEqual(bucket, { public: false, file_size_limit: 20971520, allowed_mime_types: ['application/pdf', 'image/heic', 'image/jpeg', 'image/png', 'image/webp'] });
+      await db.exec("INSERT INTO public.documents(file_name) VALUES ('next-fixture.png')");
+      assert.deepEqual((await db.query("SELECT user_id FROM public.documents WHERE file_name='fixture.png'")).rows, [{ user_id: owner }]);
+      await assert.rejects(db.query("UPDATE public.documents SET user_id=gen_random_uuid() WHERE file_name='next-fixture.png'"), /foreign key/);
+    });
+    await t.test('both portal and apprentice replay restore WebP for an existing restricted bucket', async () => {
+      for (const stage of [bootstrap, acceptanceBucket]) {
+        await db.exec("UPDATE storage.buckets SET allowed_mime_types=ARRAY['application/pdf']");
+        await db.exec(stage);
+        const { rows: [bucket] } = await db.query("SELECT public, allowed_mime_types FROM storage.buckets WHERE id='documents'");
+        assert.equal(bucket.public, false);
+        assert.deepEqual(bucket.allowed_mime_types, ['application/pdf','image/jpeg','image/png','image/webp']);
+      }
+    });
+    await t.test('identity staging rejects a drifted policy or direct write privilege', async () => {
+      for (const drift of [
+        "ALTER POLICY qa_documents_owner_read ON public.documents USING (true)",
+        "GRANT UPDATE (metadata) ON public.documents TO authenticated",
+        "GRANT SELECT (file_path) ON public.documents TO anon",
+        "GRANT TRUNCATE ON public.documents TO authenticated",
+      ]) {
+        await db.exec('BEGIN; ' + drift);
+        await assert.rejects(db.exec(staging.slice(staging.indexOf('BEGIN;') + 6)), /QA_DOCUMENTS_ACCESS_BOUNDARY_MISMATCH/);
+        await db.exec('ROLLBACK');
+      }
+    });
+    await t.test('wrong project, tenant or unsafe existing bucket prevents the legacy constraint change', async () => {
+      await db.exec('DELETE FROM public.documents WHERE user_id IS NULL; ALTER TABLE public.documents ALTER COLUMN user_id SET NOT NULL');
+      for (const [change, message] of [
+        ["UPDATE private.qa_environment_identity SET project_ref='other-project'", /UNAUTHORIZED_QA_PROJECT_IDENTITY/],
+        ["UPDATE public.tenants SET slug='other-tenant'", /ISOLATED_QA_TENANT_REQUIRED/],
+        ["UPDATE storage.buckets SET public=true WHERE id='documents'", /PRIVATE_QA_DOCUMENT_BUCKET_REQUIRED/],
+        ["UPDATE storage.buckets SET file_size_limit=100 WHERE id='documents'", /PRIVATE_QA_DOCUMENT_BUCKET_REQUIRED/],
+      ]) {
+        await db.exec('BEGIN; ' + change);
+        await assert.rejects(db.exec(bootstrap.slice('BEGIN;'.length)), message);
+        await db.exec('ROLLBACK');
+        assert.equal((await db.query("SELECT attnotnull FROM pg_attribute WHERE attrelid='public.documents'::regclass AND attname='user_id'")).rows[0].attnotnull, true);
+      }
+    });
+  } finally {
+    await db.close();
+  }
+});

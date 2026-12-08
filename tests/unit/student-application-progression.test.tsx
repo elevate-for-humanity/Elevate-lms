@@ -55,8 +55,12 @@ it('saves each step without interrupting the active application or submitting on
   }
   fireEvent.click(continueButton);
   expect(screen.getByRole('heading', { name: 'Review and certify' })).toBeInTheDocument();
-  const storedDrafts = Array.from({ length: localStorage.length }, (_, i) => localStorage.getItem(localStorage.key(i)!));
-  expect(storedDrafts.join(' ')).not.toContain('000-00-0000');
+  const saved = localStorage.getItem('elevate_app_draft_student-apply');
+  expect(saved).toBeTruthy();
+  expect(JSON.parse(saved!)).toMatchObject({
+    step: 6, data: { form: { idExpiration: '2099-01-01', ssn: '' } },
+  });
+  expect(saved).not.toContain('000-00-0000');
   expect(screen.getByRole('button', { name: 'Submit Intake Application' })).not.toBe(
     continueButton,
   );

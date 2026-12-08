@@ -1,10 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { assertIsolatedDocumentTarget } from './helpers/apprentice-synthetic-documents';
+import { createIntakeIdentityFixture } from './helpers/intake-identity-fixture';
 
 /**
  * Application Flow E2E Tests
  * Tests the critical user journey from landing to application submission
  */
+
+const intakeTest = test.extend<{ intake: Awaited<ReturnType<typeof createIntakeIdentityFixture>> }>({
+  intake: [async ({ page }, use) => {
+    await page.goto('/apply/student/form?intent=inquiry');
+    const fixture = await createIntakeIdentityFixture(page);
+    try {
+      await use(fixture);
+    } finally {
+      await fixture.cleanup();
+    }
+  }, { timeout: 60_000 }],
+});
 
 test.describe('Application Flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -33,13 +45,8 @@ test.describe('Application Flow', () => {
     await expect(page.getByRole('textbox', { name: 'First Name', exact: true })).toBeVisible();
   });
 
-  test('should submit valid application', async ({ page }) => {
-    await page.goto(standardIntake);
-    const runId = process.env.QA_PORTAL_E2E_RUN_ID;
-    const email = `e2e-${runId}-${crypto.randomUUID()}@qa.invalid`;
-    assertIsolatedDocumentTarget({
-      appUrl: page.url(), databaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, email, runId,
-    });
+  intakeTest('should submit valid application', async ({ page, intake }) => {
+    const { email } = intake;
     await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Browser');
     await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('QA');
     await page.getByLabel('Date of Birth', { exact: true }).fill('1990-01-01');
@@ -83,6 +90,7 @@ test.describe('Application Flow', () => {
     const documentIds: string[] = receipt.request().postDataJSON().identityDocumentIds;
     expect(documentIds).toHaveLength(3);
     expect(new Set(documentIds).size).toBe(3);
+    expect(documentIds).toEqual(await intake.uploadIds());
     const result = await receipt.json();
     expect(receipt.ok(), `Intake returned HTTP ${receipt.status()}: ${result.error || 'no error detail'}`).toBe(true);
     expect(result).toMatchObject({

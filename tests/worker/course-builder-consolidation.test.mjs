@@ -4,8 +4,7 @@
  *
  * Covers: entry-point inventory (every former entry point resolves to the
  * canonical path or carries a recorded disposition), worker claim/process
- * against a fixture queue (including the Nov 6 ownerPaused freeze and its
- * unfreeze normalization), the stranded-job classifier, and idempotency.
+ * against a fixture queue (including the Nov 6 ownerPaused claim guard and held schedules), the stranded-job classifier, and idempotency.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,9 +17,8 @@ import {
   LEGACY_QUEUE_TABLES, LEGACY_WRITERS,
 } from '../../lib/course-builder/canonical-registry.mjs';
 import {
-  normalizeBuildProfile, claimBlockReason, claimNextJob,
+  claimBlockReason, claimNextJob,
   submitCourseBuild, classifyStrandedJob, classifyStrandedJobs,
-  buildDispositionSql,
 } from '../../lib/course-builder/canonical-service.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -82,15 +80,6 @@ test('inventory: legacy queue writers are retired and legacy tables get no new w
   for (const t of LEGACY_QUEUE_TABLES) assert.ok(!svc.includes(`'${t}'`), `service must not reference ${t}`);
 });
 
-test('unfreeze migration: backfills explicit ownerPaused, adds the guard trigger, touches no claim function', () => {
-  const sql = read('supabase/migrations/20261207120000_course_builder_claim_unfreeze.sql');
-  assert.match(sql, /profile \|\| '\{"ownerPaused":false\}'::jsonb/);
-  assert.match(sql, /ensure_ultimate_build_owner_paused_explicit/);
-  assert.match(sql, /BEFORE INSERT OR UPDATE OF profile ON public\.ultimate_course_builds/);
-  assert.ok(!/CREATE OR REPLACE FUNCTION public\.claim_/.test(sql), 'must not rewrite the claim function');
-  assert.ok(!/ownerPaused":true/.test(sql), 'must never unpause an explicitly paused build');
-});
-
 /* ---------------- fixture queue: claim / process ---------------- */
 
 const NOW = Date.parse('2026-12-07T12:00:00Z');
@@ -119,14 +108,11 @@ test('worker claim: the Nov 6 freeze — a build with no ownerPaused key is NOT 
   assert.equal(claimBlockReason(paused, q.buildsById.paused, q.coursesById.c1, { now: NOW }), 'OWNER_PAUSED');
 });
 
-test('worker claim: after normalization the legacy job is claimable; the paused build stays paused', () => {
+test('worker claim: only the explicitly authorized build is claimable', () => {
   const q = fixtureQueue();
-  q.buildsById.legacy.profile = normalizeBuildProfile(q.buildsById.legacy.profile);
-  assert.equal(q.buildsById.legacy.profile.ownerPaused, false);
-  assert.equal(normalizeBuildProfile({ ownerPaused: true }).ownerPaused, true);
   // Coordinator claim skips autopilot jobs and takes the highest-priority claimable job.
   const claimed = claimNextJob(q, { workerId: 'worker-1', now: NOW });
-  assert.equal(claimed.id, 'j-legacy');
+  assert.equal(claimed.id, 'j-main');
   assert.equal(claimed.status, 'running');
   assert.equal(claimed.lease_owner, 'worker-1');
   assert.equal(claimed.attempts, 1);
@@ -140,11 +126,11 @@ test('worker claim: after normalization the legacy job is claimable; the paused 
 
 test('worker process: a claimed job completes through the fixture lifecycle and frees the next claim', () => {
   const q = fixtureQueue();
-  q.buildsById.legacy.profile = normalizeBuildProfile(q.buildsById.legacy.profile);
   const job = claimNextJob(q, { workerId: 'w', now: NOW });
   job.status = 'completed'; job.lease_owner = null; job.lease_expires_at = null; // worker completion write
-  const next = claimNextJob(q, { workerId: 'w', now: NOW });
-  assert.equal(next.id, 'j-main');
+  assert.equal(claimNextJob(q, { workerId: 'w', now: NOW }), null);
+  q.buildsById.legacy.profile.ownerPaused = false; // explicit decision for this fixture
+  assert.equal(claimNextJob(q, { workerId: 'w', now: NOW }).id, 'j-legacy');
 });
 
 test('worker claim: expired lease is swept back to queued, exhausted lease to failed', () => {
@@ -155,7 +141,6 @@ test('worker claim: expired lease is swept back to queued, exhausted lease to fa
   assert.equal(j.status, 'running'); // re-claimed by w2 after sweep
   assert.equal(j.lease_owner, 'w2');
   const k = q.jobs.find((x) => x.id === 'j-legacy');
-  q.buildsById.legacy.profile = normalizeBuildProfile(q.buildsById.legacy.profile);
   Object.assign(k, { status: 'running', lease_owner: 'dead', lease_expires_at: '2026-12-07T11:00:00Z', attempts: 3, max_attempts: 3 });
   claimNextJob(q, { workerId: 'w3', now: NOW });
   assert.equal(k.status, 'failed');
@@ -186,8 +171,8 @@ test('classifier: resume vs write-off dispositions with reasons', () => {
   assert.equal(classifyStrandedJob(q({ build_id: 'pub' }), ctx).reason, 'BUILD_ALREADY_PUBLISHED');
   assert.equal(classifyStrandedJob(q({ attempts: 3, max_attempts: 3 }), ctx).reason, 'RETRY_BUDGET_EXHAUSTED');
   assert.equal(classifyStrandedJob(q({ build_id: 'paused' }), ctx).reason, 'OWNER_PAUSED_AWAITS_EXPLICIT_RESUME');
-  assert.equal(classifyStrandedJob(q({ build_id: 'legacy' }), ctx).reason, 'LEGACY_PROFILE_NORMALIZED_BY_UNFREEZE_MIGRATION');
-  assert.equal(classifyStrandedJob(q({ available_at: null }), ctx).reason, 'AVAILABILITY_NORMALIZED_BY_UNFREEZE_MIGRATION');
+  assert.equal(classifyStrandedJob(q({ build_id: 'legacy' }), ctx).reason, 'OWNER_DECISION_MISSING');
+  assert.equal(classifyStrandedJob(q({ available_at: null }), ctx).reason, 'AVAILABILITY_NOT_SCHEDULED');
   assert.equal(classifyStrandedJob(q({ status: 'failed' }), ctx).disposition, 'not_stranded');
 });
 
@@ -206,16 +191,16 @@ test('classifier: autopilot prerequisite chain — pending resumes, terminal wri
   assert.equal(classifyStrandedJob(child(), ctx).reason, 'PREREQUISITE_MISSING');
 });
 
-test('classifier + SQL: idempotent — reclassification is stable and write-off SQL is queue-guarded', () => {
-  const ctx = strandedCtx();
-  const jobs = [q({ id: 'a' }), q({ id: 'b', attempts: 3, max_attempts: 3 }), q({ id: 'c', build_id: 'pub' })];
-  const first = classifyStrandedJobs(jobs, ctx);
-  assert.deepEqual(classifyStrandedJobs(jobs, ctx), first);
-  const sql = buildDispositionSql(first);
-  assert.equal((sql.match(/update public\.ultimate_build_jobs/g) ?? []).length, 2); // only write-offs
-  assert.match(sql, /where id='b' and status='queued'/);
-  assert.match(sql, /STRANDED_WRITE_OFF:RETRY_BUDGET_EXHAUSTED/);
-  assert.ok(!sql.includes("id='a'"), 'resume rows need no write');
+test('historical decisions and schedules remain under the original owner', () => {
+  const ctx = {...strandedCtx(), now: NOW};
+  for (const entry of [q({build_id: 'legacy'}), q({build_id:'paused'}), q({available_at: 'infinity'}),
+    q({available_at: null}), q({available_at: 'invalid'}), q({available_at: '2030-01-01T00:00:00Z'}),
+    q({lease_owner:'worker'}), q({external_execution_id:'active'})]) {
+    const copy = structuredClone(entry);
+    assert.equal(classifyStrandedJob(entry,ctx).disposition, 'review');
+    assert.ok(claimBlockReason(entry,ctx.buildsById[entry.build_id],ctx.coursesById.c1,{now:NOW}));
+    assert.deepEqual(entry,copy);
+  }
 });
 
 /* ---------------- service submission idempotency ---------------- */

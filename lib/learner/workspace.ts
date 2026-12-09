@@ -274,7 +274,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   // through the platform's credential→program mapping so they still alert.
   // The mapping is a catalog read (pc_read policy); if it cannot be read, the
   // step is skipped like any other unreadable credential store.
-  let credentialProgramMap: Record<string, string> = {};
+  const credentialProgramMap: Record<string, string> = {};
   let credentialMapFailed = false;
   if (!credentialReadsFailed) {
     const unmappedCredentialIds = [

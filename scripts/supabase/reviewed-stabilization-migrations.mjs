@@ -40,9 +40,9 @@ export const reviewedMigrations = Object.freeze([
   holderMouProjectionMigration,
   holderMouReceiptMigration,
   councilReservationMigration,
+  orientationReconcileMigration,
   enrollmentRequirementsMigration,
   enrollmentRequirementsSyncMigration,
-  orientationReconcileMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');

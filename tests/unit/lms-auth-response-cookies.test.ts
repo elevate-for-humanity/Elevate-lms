@@ -31,15 +31,19 @@ describe('LMS sign-in response cookies', () => {
       writeCookies(response, host);
       const cookies = response.headers.getSetCookie();
       // Fresh chunks (.0/.1) + their host-only expiries + stale-chunk
-      // expiries (.2/.3/.4) for variants the fresh session does not use.
-      expect(cookies).toHaveLength(7);
+      // expiries (.2/.3/.4), each in BOTH scopes (host-only and domain) —
+      // a host-only expiry cannot delete a domain-scoped stale chunk.
+      expect(cookies).toHaveLength(10);
       expect(cookies[0]).toMatch(/^sb-project-auth-token\.0=new-session;.*Domain=\.elevateforhumanity\.org/);
       expect(cookies[1]).toMatch(/^sb-project-auth-token\.1=next-chunk;.*Domain=\.elevateforhumanity\.org/);
       expect(cookies[2]).toBe('sb-project-auth-token.0=; Path=/; Max-Age=0; Secure; SameSite=Lax');
       expect(cookies[3]).toBe('sb-project-auth-token.1=; Path=/; Max-Age=0; Secure; SameSite=Lax');
       expect(cookies[4]).toBe('sb-project-auth-token.2=; Path=/; Max-Age=0; Secure; SameSite=Lax');
-      expect(cookies[5]).toBe('sb-project-auth-token.3=; Path=/; Max-Age=0; Secure; SameSite=Lax');
-      expect(cookies[6]).toBe('sb-project-auth-token.4=; Path=/; Max-Age=0; Secure; SameSite=Lax');
+      expect(cookies[5]).toBe('sb-project-auth-token.2=; Path=/; Max-Age=0; Secure; SameSite=Lax; Domain=.elevateforhumanity.org');
+      expect(cookies[6]).toBe('sb-project-auth-token.3=; Path=/; Max-Age=0; Secure; SameSite=Lax');
+      expect(cookies[7]).toBe('sb-project-auth-token.3=; Path=/; Max-Age=0; Secure; SameSite=Lax; Domain=.elevateforhumanity.org');
+      expect(cookies[8]).toBe('sb-project-auth-token.4=; Path=/; Max-Age=0; Secure; SameSite=Lax');
+      expect(cookies[9]).toBe('sb-project-auth-token.4=; Path=/; Max-Age=0; Secure; SameSite=Lax; Domain=.elevateforhumanity.org');
     },
   );
 

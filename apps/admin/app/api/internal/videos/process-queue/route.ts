@@ -240,9 +240,12 @@ export async function POST(request: NextRequest) {
   }
 
   // Avoid claim RPCs for courses with no pending or expired work. Failed
-  // jobs require explicit repair; completed jobs never need another claim.
+  // jobs require explicit repair. A complete job in not_ready still needs
+  // one claim: it carries a durable candidate whose quality evidence was
+  // never minted, and the claim RPC's inspection class is the only path
+  // that can run the gate against the existing file.
   let pendingQuery = db.from('video_jobs').select('course_id')
-    .or(`status.eq.queued,and(status.eq.rendering,lease_expires_at.lte.${now.toISOString()})`);
+    .or(`status.eq.queued,and(status.eq.rendering,lease_expires_at.lte.${now.toISOString()}),and(status.eq.complete,review_status.eq.not_ready)`);
   if (courseId) pendingQuery = pendingQuery.eq('course_id', courseId);
   const { data: pendingJobs, error: pendingError } = await pendingQuery;
   if (pendingError) {

@@ -35,9 +35,8 @@ export function createAuthResponseClient(
     // are never expired by the loop above, so a stale chunk can be
     // reassembled with the fresh chunks into a corrupt value — which the
     // SDK then treats as an invalid session and deletes, bouncing the
-    // learner back to /login after every successful sign-in (Crystal Simms
-    // workbook login loop, Dec 2026). Expire every chunked variant that is
-    // NOT part of the fresh session.
+    // learner back to /login after a successful sign-in. Expire chunked
+    // variants that are absent from the fresh session.
     const staleChunks = new Set<string>();
     for (const name of authCookies) {
       const base = name.replace(/\.\d+$/, '');

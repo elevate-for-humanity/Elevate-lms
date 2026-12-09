@@ -79,7 +79,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     if (mobile) await locator.tap();
     else await locator.click();
   }
-  async function signIn(page: Page) {
+  async function signIn(page: Page, withStaleChunks = false) {
     const login = new URL(page.url());
     expect([origin, LEGACY_LMS_ORIGIN]).toContain(login.origin);
     expect(login.pathname).toBe('/login');
@@ -107,7 +107,35 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     }
     await emailInput.fill(email);
     await page.locator('input[type="password"]').first().fill(learner.password);
+    if (!withStaleChunks) {
+      await activate(submit);
+      return;
+    }
+
+    const context = page.context();
+    const projectRef = new URL(database).hostname.split('.')[0];
+    const chunk = `sb-${projectRef}-auth-token.4`;
+    const sharedDomain = '.elevateforhumanity.org';
+    const staleValue = 'qa-obsolete-session-tail';
+    await context.addCookies([
+      { name: chunk, value: staleValue, url: login.origin, secure: true, httpOnly: true },
+      { name: chunk, value: staleValue, domain: sharedDomain, path: '/', secure: true, httpOnly: true },
+    ]);
+    const staleCount = async () => (await context.cookies(login.origin))
+      .filter(cookie => cookie.name === chunk && cookie.value === staleValue).length;
+    expect(await staleCount()).toBe(2);
+
+    const signInResponse = page.waitForResponse(response =>
+      response.url() === new URL('/api/auth/signin', login).href && response.request().method() === 'POST',
+    );
     await activate(submit);
+    const response = await signInResponse;
+    expect(response.ok()).toBe(true);
+    const expiries = (await response.headerValues('set-cookie'))
+      .filter(header => header.startsWith(`${chunk}=;`) && /;\s*max-age=0(?:;|$)/i.test(header));
+    expect(expiries.some(header => !/;\s*domain=/i.test(header))).toBe(true);
+    expect(expiries.some(header => /;\s*domain=\.?elevateforhumanity\.org(?:;|$)/i.test(header))).toBe(true);
+    expect(await staleCount()).toBe(0);
   }
   async function verifyLearner(page: Page) {
     const me = await page.request.get(new URL('/api/auth/me', page.url()).href, { maxRedirects: 0 });
@@ -178,7 +206,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     // Open the canonical link a learner actually receives before visiting the course catalog.
     await page.goto(workbook, { waitUntil: 'domcontentloaded' });
     expect(new URL(page.url()).searchParams.get('redirect')).toBe(new URL(workbook).pathname);
-    await signIn(page);
+    await signIn(page, true);
     await expect(page).toHaveURL(workbook, { timeout: 45_000 });
     await expect(page.locator('#workbook-section')).toBeVisible();
     await page.goto(courses, { waitUntil: 'domcontentloaded' });
@@ -264,7 +292,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await fresh.close();
   }
   const evidence = { openedLessonId, dashboardCourseLessonReturned: true, project, browserName, viewport, mobile, revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
-    freshSignIns: 2, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
+    freshSignIns: 2, staleCookieScopesCleared: true, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
     publishedLessons: Number(published) };
   const evidenceFile = info.outputPath('bookkeeping-persistence.json');
   await writeFile(evidenceFile, JSON.stringify(evidence));

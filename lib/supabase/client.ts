@@ -66,9 +66,8 @@ export function createBrowserClient(): SupabaseClient<any> {
     // chunked cookies reassembled with fresh ones) makes the SDK treat the
     // fresh session as invalid and delete it — the fix for that lives in
     // lib/supabase/auth-response.ts, which now expires stale chunks at
-    // sign-in (Crystal Simms workbook login loop, Dec 2026). An absent
-    // session is already the anonymous state; nothing here needs to delete
-    // storage to express it.
+    // sign-in. An absent session is already the anonymous state; the
+    // wrapper does not need to delete storage to represent it.
 
     // Intercept token refresh errors by wrapping getSession — Supabase fires
     // these synchronously on client init when the stored refresh token is stale.

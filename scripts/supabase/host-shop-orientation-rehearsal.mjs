@@ -11,6 +11,8 @@ create table ${schema}.partner_documents(id uuid primary key,partner_id uuid,doc
 create table ${schema}.apprenticeship_standard_versions(standard_key text,rapids_code text,registration_number text,is_active boolean);
 create table ${schema}.programs(id uuid,slug text);
 create table ${schema}.partner_program_access(partner_id uuid,program_id text,revoked_at timestamptz);
+create table ${schema}.shops(id uuid primary key,partner_id uuid,active boolean);
+create table ${schema}.apprentice_placements(shop_id uuid,program_slug text,status text);
 create table ${schema}.onboarding_signatures(id uuid primary key default gen_random_uuid(),user_id uuid,signature_data text,signed_at timestamptz,role text,signature_type text,document_version text,document_hash text,ip_address text,user_agent text,is_valid boolean);
 create table ${schema}.partner_policy_acknowledgments(id uuid primary key default gen_random_uuid(),shop_name text,signer_name text,policies_acknowledged text[],acknowledged_at timestamptz,ip_address text,user_agent text);
 `;
@@ -48,6 +50,10 @@ begin
  update ${schema}.partners set programs='["barber","cosmetology"]';
  rejected:=false; begin perform ${schema}.complete_host_shop_orientation(p,u,body::text,'test','test'); exception when others then rejected:=sqlerrm like 'HOST_SHOP_ORIENTATION_OCCUPATION_MISSING:%'; end; assert rejected,'missing cosmetology contract rejected';
  update ${schema}.partners set programs='["barber"]';
+ insert into ${schema}.shops values('00000000-0000-4000-8000-000000000006',p,true);
+ insert into ${schema}.apprentice_placements values('00000000-0000-4000-8000-000000000006','cosmetology-apprenticeship','active');
+ rejected:=false; begin perform ${schema}.complete_host_shop_orientation(p,u,body::text,'test','test'); exception when others then rejected:=sqlerrm like 'HOST_SHOP_ORIENTATION_OCCUPATION_MISSING:%'; end; assert rejected,'placed occupation cannot be omitted';
+ delete from ${schema}.apprentice_placements;
  update ${schema}.partner_documents set status='pending' where document_type='ein_letter';
  rejected:=false; begin perform ${schema}.complete_host_shop_orientation(p,u,body::text,'test','test'); exception when others then rejected:=sqlerrm='HOST_SHOP_ORIENTATION_DOCUMENT_CHANGED'; end; assert rejected,'pending replacement rejected';
  update ${schema}.partner_documents set status='accepted';
@@ -65,6 +71,11 @@ begin
  assert again->>'replayed'='true','retry reuses receipt';
  assert again->>'signature_id'=receipt->>'signature_id','stable signature';
  assert again->>'acknowledgment_id'=receipt->>'acknowledgment_id','stable acknowledgment';
+ body:=body||jsonb_build_object('evidenceDocuments',(select jsonb_agg(d order by d->>'type' desc) from jsonb_array_elements(body->'evidenceDocuments') d),
+   'policies',(select jsonb_agg(policy_item order by policy_item::text desc) from jsonb_array_elements(body->'policies') policy_item));
+ again:=${schema}.complete_host_shop_orientation(p,u,body::text,'test','test');
+ assert again->>'replayed'='true','unordered scope retry reuses receipt';
+ assert again->>'signature_id'=receipt->>'signature_id','unordered scope preserves signature';
  assert (select count(*)=1 from ${schema}.onboarding_signatures),'one signature';
  assert (select count(*)=1 from ${schema}.partner_policy_acknowledgments),'one acknowledgment';
  assert (select count(*)=1 from ${schema}.host_shop_orientation_receipts),'one receipt';

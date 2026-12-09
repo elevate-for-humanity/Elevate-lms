@@ -24,6 +24,7 @@ declare
   v_profile public.profiles%rowtype;
   v_payload jsonb := p_signature_data::jsonb;
   v_scope_hash text;
+  v_scope jsonb;
   v_document_hash text;
   v_receipt public.host_shop_orientation_receipts%rowtype;
   v_signature uuid;
@@ -108,6 +109,10 @@ begin
     union select coalesce(pr.slug,pa.program_id::text) from public.partner_program_access pa
       left join public.programs pr on pr.id::text=pa.program_id::text
       where pa.partner_id=p_partner_id and pa.revoked_at is null
+    union select ap.program_slug from public.apprentice_placements ap
+      join public.shops sh on sh.id=ap.shop_id
+      where sh.partner_id=p_partner_id and sh.active=true and ap.status='active'
+        and ap.program_slug is not null
   loop
     v_program := case lower(v_assigned)
       when 'barber' then 'barber-apprenticeship' when 'barbershop' then 'barber-apprenticeship'
@@ -124,7 +129,13 @@ begin
     end if;
   end loop;
 
-  v_scope_hash := encode(sha256(convert_to((v_payload-'signedAt')::text,'UTF8')),'hex');
+  -- Query order is not signing intent: normalize set-like arrays on retry.
+  v_scope := (v_payload-'signedAt') || jsonb_build_object(
+    'registeredOccupations',(select jsonb_agg(o order by o->>'standardVersionKey') from jsonb_array_elements(v_payload->'registeredOccupations') o),
+    'evidenceDocuments',(select jsonb_agg(d order by d->>'type',d->>'id') from jsonb_array_elements(v_payload->'evidenceDocuments') d),
+    'policies',(select jsonb_agg(p order by p::text) from jsonb_array_elements(v_payload->'policies') p)
+  );
+  v_scope_hash := encode(sha256(convert_to(v_scope::text,'UTF8')),'hex');
   select * into v_receipt from public.host_shop_orientation_receipts
     where partner_id=p_partner_id and signer_user_id=p_user_id
       and orientation_version=v_payload->>'orientationVersion' and scope_hash=v_scope_hash;

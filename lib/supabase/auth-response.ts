@@ -29,6 +29,23 @@ export function createAuthResponseClient(
       // its expiry after setting fresh cookies, which are keyed by name in Next.
       response.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
     }
+    // A stale session can also survive as chunked cookies (.0–.4) from an
+    // older, larger session: the fresh sign-in above is unchunked, so no
+    // chunked name is in the pending set, and nothing expires them. Expire
+    // every chunked variant that is NOT part of the fresh session, so a
+    // stale chunk can never be reassembled in front of the new cookie
+    // (Crystal Simms workbook login loop, Dec 2026).
+    const staleChunks = new Set<string>();
+    for (const name of authCookies) {
+      const base = name.replace(/\.\d+$/, '');
+      for (let i = 0; i <= 4; i += 1) {
+        const chunk = `${base}.${i}`;
+        if (!authCookies.has(chunk)) staleChunks.add(chunk);
+      }
+    }
+    for (const chunk of staleChunks) {
+      response.headers.append('Set-Cookie', `${chunk}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+    }
   }
 
   return { client, writeCookies };

@@ -39,7 +39,7 @@ export async function StudentCompletionTasks({ userId }: { userId: string }) {
         <Link className="mt-2 block font-bold text-blue-700 underline" href="/lms/certification/upload">{cert?.verification_status === 'approved' ? 'Credential upload approved' : cert?.verification_status === 'pending' ? 'Credential submitted for review' : cert?.verification_status === 'rejected' ? 'Credential rejected — review the reason and resubmit' : 'Upload your certificate for review'}</Link>
       </div>;
     })}
-    {!resumes.data?.length && !documents.data?.length && <Link className="block font-bold text-blue-700 underline" href="/lms/resume-builder">Resume missing — build or upload your resume</Link>}
+    {!resumes.data?.length && !documents.data?.length && <Link className="block font-bold text-blue-700 underline" href="/lms/resume-builder">Optional career tool — build or upload your resume when you are ready to apply for jobs</Link>}
     {!careers.data?.length && <Link className="block font-bold text-blue-700 underline" href="/lms/career">Career Services not started — open career readiness</Link>}
   </section>;
 }

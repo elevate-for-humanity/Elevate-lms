@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import type { Metadata } from 'next';
 import PublicLandingPage from '@/components/marketing/PublicLandingPage';
 
@@ -54,7 +55,7 @@ export default function WorkforcePartnersPage() {
         },
         cta: {
           heading: 'Become a Referral Partner',
-          subtitle: 'Contact us to set up a referral agreement. Call (463) 240-1404 or use the form below.',
+          subtitle: `Contact us to set up a referral agreement. Call ${PUBLIC_CONTACT_PHONE.display} or use the form below.`,
           primaryLabel: 'Contact Us',
           primaryHref: '/contact',
           secondaryLabel: 'View Programs',

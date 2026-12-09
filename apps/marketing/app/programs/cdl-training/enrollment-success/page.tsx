@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const dynamic = 'force-dynamic';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -129,7 +130,7 @@ export default function CDLEnrollmentSuccessPage() {
             Mon–Fri 9am–5pm ET
           </p>
           <a
-            href={`tel:${PLATFORM_DEFAULTS.mainPhone}`}
+            href={PUBLIC_CONTACT_PHONE.href}
             className="text-amber-400 hover:underline text-sm flex items-center justify-center gap-1"
           >
             <Phone className="w-3 h-3" />

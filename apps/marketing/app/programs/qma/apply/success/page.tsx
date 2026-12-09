@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const dynamic = 'force-dynamic';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -54,7 +55,7 @@ export default function QMAApplySuccessPage() {
             Call — {PLATFORM_DEFAULTS.mainPhone}
           </a>
           <a
-            href="sms:4632401404"
+            href={`sms:${PUBLIC_CONTACT_PHONE.e164}`}
             className="rounded-xl border-2 border-brand-blue-700 px-6 py-3.5 font-semibold text-brand-blue-700 hover:bg-brand-blue-50 transition-colors"
           >
             Text — {PLATFORM_DEFAULTS.mainPhone}

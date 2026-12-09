@@ -5,13 +5,11 @@ import ContactPage from '@/apps/marketing/app/contact/page';
 import { siteConfig } from '@/lib/config/site';
 import { SiteFooter } from '@/components/site-footer';
 
-// Owner direction Dec 7, 2026: the public contact number is now the main
-// Elevate line (463) 240-1404 everywhere (supersedes the temporary
-// shared-number policy from e3a438b5).
+// Temporary public number while the primary phone service is being repaired.
 // Keep independent literals so an accidental config change cannot pass.
-const display = '(463) 240-1404';
-const e164 = '+14632401404';
-const href = 'tel:+14632401404';
+const display = '(317) 314-3757';
+const e164 = '+13173143757';
+const href = 'tel:+13173143757';
 
 function telephoneLinks(markup: string) {
   return Array.from(markup.matchAll(/<a\b[^>]*href="(tel:[^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
@@ -26,7 +24,7 @@ describe('public phone contacts', () => {
     expect(links[0].target).toBe(href);
     expect(links[0].body).toContain('Main Phone: ' + display);
     expect(footer).not.toContain('Technical Support:');
-    expect(footer).not.toContain('tel:+13173143757');
+    expect(footer).not.toContain('tel:+14632401404');
   });
 
   it('routes both named contact functions and the call CTA to the main public number', async () => {
@@ -42,7 +40,7 @@ describe('public phone contacts', () => {
     }
     expect(siteConfig.phone).toEqual({ display, href, e164 });
     expect(siteConfig.technicalSupport).toEqual({ display, href, e164 });
-    expect(markup).not.toContain('tel:+13173143757');
+    expect(markup).not.toContain('tel:+14632401404');
     expect(markup).not.toContain('3140199');
     expect(markup).not.toContain('3177607908');
   });

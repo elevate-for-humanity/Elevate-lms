@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 /**
  * Site URL Configuration
  *
@@ -36,7 +37,7 @@ const CANONICAL_DOMAIN = canonicalDomain(
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'elevate4humanityedu@gmail.com';
 const INFO_EMAIL = process.env.NEXT_PUBLIC_INFO_EMAIL || 'elevate4humanityedu@gmail.com';
 const FROM_EMAIL = process.env.NEXT_PUBLIC_EMAIL_FROM_ADDRESS || 'noreply@elevateforhumanity.org';
-const SUPPORT_PHONE = '(317) 314-3757';
+const SUPPORT_PHONE = PUBLIC_CONTACT_PHONE.display;
 
 export const siteUrls = {
   site: SITE_URL,

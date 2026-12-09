@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 /**
  * URL Factory - Single source of truth for all URLs
  * 
@@ -148,7 +149,7 @@ export const assets = {
 export const org = {
   name: process.env.NEXT_PUBLIC_ORG_NAME || 'Elevate for Humanity',
   legalName: process.env.NEXT_PUBLIC_ORG_LEGAl_NAME || 'Elevate for Humanity Technical and Career Institute',
-  phone: '(317) 314-3757',
+  phone: PUBLIC_CONTACT_PHONE.display,
   email: INFO_EMAIL,
   support: SUPPORT_EMAIL,
   address: 'Indianapolis, Indiana',

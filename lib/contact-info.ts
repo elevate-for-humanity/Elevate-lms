@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 // Canonical public contact information for Elevate for Humanity.
@@ -5,7 +6,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 export const CONTACT_INFO = {
   phone: {
     display: PLATFORM_DEFAULTS.mainPhone,
-    tel: '+14632401404',
+    tel: PUBLIC_CONTACT_PHONE.e164,
   },
 
   email: {

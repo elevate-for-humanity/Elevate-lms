@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import type { Metadata } from 'next';
 import PublicLandingPage from '@/components/marketing/PublicLandingPage';
 
@@ -54,7 +55,7 @@ export default function CommunityServicesPage() {
         },
         cta: {
           heading: 'Get Help Today',
-          subtitle: 'Free community services for all Indiana residents. No referral required. Call (463) 240-1404.',
+          subtitle: `Free community services for all Indiana residents. No referral required. Call ${PUBLIC_CONTACT_PHONE.display}.`,
           primaryLabel: 'Contact Us',
           primaryHref: '/contact',
           secondaryLabel: 'Consumer Education',

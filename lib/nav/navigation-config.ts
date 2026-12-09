@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { ROUTES } from '@/lib/routes';
 /**
@@ -242,7 +243,7 @@ export const socialLinks = {
 export const contactInfo = {
   phone: {
     display: PLATFORM_DEFAULTS.supportPhone,
-    tel: '+14632401404',
+    tel: PUBLIC_CONTACT_PHONE.e164,
   },
   email: {
     general: 'info@elevateforhumanity.org',

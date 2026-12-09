@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 /**
  * Central config for the Elevate Testing Center.
@@ -9,7 +10,7 @@ export const TESTING_CENTER = {
   name: 'Elevate for Humanity Testing Center',
   address: '120 E. Market St., Suite 930, Indianapolis, IN 46204',
   phone: '' + PLATFORM_DEFAULTS.supportPhone + '',
-  phoneTel: '+14632401404',
+  phoneTel: PUBLIC_CONTACT_PHONE.e164,
   email: 'testing@elevateforhumanity.org',
   contact: {
     name: 'Elizabeth Greene',

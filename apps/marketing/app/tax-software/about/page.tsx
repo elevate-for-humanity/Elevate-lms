@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TaxSiteShell, taxButton } from '../_components/TaxSiteShell';
@@ -56,10 +57,10 @@ export default function About() {
                 Indianapolis, IN 46204
               </address>
               <a
-                href="tel:+14632401404"
+                href={PUBLIC_CONTACT_PHONE.href}
                 className="mt-5 inline-block text-xl font-bold text-[#082b66]"
               >
-                (463) 240-1404
+                {PUBLIC_CONTACT_PHONE.display}
               </a>
               <p className="mt-5 text-sm leading-7 text-slate-600">
                 Contact us to confirm the appropriate service or appointment before visiting. Keep

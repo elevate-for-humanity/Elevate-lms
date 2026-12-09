@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { publicArtworkMetadata } from '@/lib/marketing/artwork-metadata';
 import { PublicPageLead } from '@/components/site/PublicPageLead';
 import { Metadata } from 'next';
@@ -236,10 +237,10 @@ export default function CareerServicesPage() {
               Contact Us <ArrowRight className="ml-2 w-5 h-5" />
             </Link>
             <a
-              href="tel:+13173141234"
+              href={PUBLIC_CONTACT_PHONE.href}
               className="inline-flex items-center border-2 border-white hover:bg-white hover:text-brand-blue-900 text-white font-bold py-4 px-8 rounded-lg transition-colors"
             >
-              <Phone className="mr-2 w-5 h-5" /> Call (463) 240-1404
+              <Phone className="mr-2 w-5 h-5" /> Call {PUBLIC_CONTACT_PHONE.display}
             </a>
           </div>
         </div>

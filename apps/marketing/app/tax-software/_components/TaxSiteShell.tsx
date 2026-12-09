@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
@@ -30,10 +31,10 @@ export function TaxSiteShell({ children }: { children: ReactNode }) {
       <div className="bg-[#082b66] px-5 py-2 text-center text-xs font-semibold !text-white sm:text-sm">
         Indianapolis tax preparation ·{' '}
         <a
-          href="tel:+14632401404"
+          href={PUBLIC_CONTACT_PHONE.href}
           className="whitespace-nowrap !text-white underline underline-offset-4"
         >
-          (463) 240-1404
+          {PUBLIC_CONTACT_PHONE.display}
         </a>
       </div>
       <header className="relative z-30 border-b border-slate-200 bg-white">
@@ -151,10 +152,10 @@ export function TaxSiteShell({ children }: { children: ReactNode }) {
                 step.
               </p>
               <a
-                href="tel:+14632401404"
+                href={PUBLIC_CONTACT_PHONE.href}
                 className="mt-5 inline-block text-lg font-bold text-[#082b66]"
               >
-                (463) 240-1404
+                {PUBLIC_CONTACT_PHONE.display}
               </a>
             </div>
             <nav aria-label="Tax service footer">

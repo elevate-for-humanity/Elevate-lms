@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -53,7 +54,7 @@ export default function Page() {
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-3xl font-bold mb-4">Prefer to Call?</h2>
           <p className="text-xl text-slate-300 mb-6">Our team is available Monday through Friday, 8am to 5pm EST.</p>
-          <a href="tel:+14632401404" className="text-3xl font-bold text-emerald-400 hover:text-emerald-300">(463) 240-1404</a>
+          <a href={PUBLIC_CONTACT_PHONE.href} className="text-3xl font-bold text-emerald-400 hover:text-emerald-300">{PUBLIC_CONTACT_PHONE.display}</a>
         </div>
       </section>
     </div>

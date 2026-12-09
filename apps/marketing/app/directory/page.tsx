@@ -33,7 +33,6 @@ const PARTNERS = [
     name: 'ProCert Testing Center',
     type: 'testing',
     location: 'Indianapolis, IN',
-    phone: '(463) 240-1404',
     email: 'testing@procert.com',
     status: 'verified',
     programs: ['ACT WorkKeys', 'Certiport', 'EPA 608'],
@@ -77,7 +76,6 @@ const PARTNERS = [
     name: 'TechSkills Academy',
     type: 'training',
     location: 'Carmel, IN',
-    phone: '(463) 240-1404',
     email: 'admissions@techskills.edu',
     status: 'pending',
     programs: ['HVAC', 'Building Maintenance'],
@@ -249,10 +247,12 @@ export default function DirectoryPage() {
                     </div>
 
                     <div className="space-y-2 text-sm">
-                      <a href={`tel:${partner.phone}`} className="flex items-center gap-2 text-slate-600 hover:text-blue-600">
-                        <Phone className="w-4 h-4" />
-                        {partner.phone}
-                      </a>
+                      {partner.phone && (
+                        <a href={`tel:${partner.phone}`} className="flex items-center gap-2 text-slate-600 hover:text-blue-600">
+                          <Phone className="w-4 h-4" />
+                          {partner.phone}
+                        </a>
+                      )}
                       <a href={`mailto:${partner.email}`} className="flex items-center gap-2 text-slate-600 hover:text-blue-600">
                         <Mail className="w-4 h-4" />
                         {partner.email}

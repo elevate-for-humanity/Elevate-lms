@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -95,8 +96,8 @@ export default function BoothRentalLandingPage() {
           </div>
           <div className="flex items-center gap-2">
             <Phone className="w-4 h-4 text-brand-blue-600" />
-            <a href="tel:4632401404" className="font-semibold text-brand-blue-600 hover:underline">
-              (463) 240-1404
+            <a href={PUBLIC_CONTACT_PHONE.href} className="font-semibold text-brand-blue-600 hover:underline">
+              {PUBLIC_CONTACT_PHONE.display}
             </a>
           </div>
         </div>

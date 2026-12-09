@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { useState, useEffect } from 'react';
 import { MessageCircle, Phone, FileText, X, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -13,8 +14,8 @@ interface StickyMobileCTAProps {
 }
 
 export function StickyMobileCTA({
-  phoneNumber = '(463) 240-1404',
-  textNumber = '4632401404',
+  phoneNumber = PUBLIC_CONTACT_PHONE.display,
+  textNumber = PUBLIC_CONTACT_PHONE.e164,
   applyUrl = '/apply',
   hideOnPaths = ['/apply', '/checkout', '/admin', '/portals'],
 }: StickyMobileCTAProps) {

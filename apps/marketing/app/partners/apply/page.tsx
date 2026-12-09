@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { Building2, GraduationCap, Users, Heart, Phone, Mail } from 'lucide-react';
@@ -89,8 +90,8 @@ export default function Page() {
             <h2 className="text-2xl font-bold mb-4">Questions About Partnering?</h2>
             <p className="text-blue-100 mb-6 max-w-xl mx-auto">Our partnership team is here to help you find the right collaboration model.</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a href="tel:+14632401404" className="inline-flex items-center gap-2 bg-white text-brand-blue-700 font-bold py-3 px-8 rounded-lg hover:bg-blue-50 transition-colors">
-                <Phone className="w-5 h-5" /> (463) 240-1404
+              <a href={PUBLIC_CONTACT_PHONE.href} className="inline-flex items-center gap-2 bg-white text-brand-blue-700 font-bold py-3 px-8 rounded-lg hover:bg-blue-50 transition-colors">
+                <Phone className="w-5 h-5" /> {PUBLIC_CONTACT_PHONE.display}
               </a>
               <a href="mailto:partnerships@elevateforhumanity.org" className="inline-flex items-center gap-2 bg-white/20 text-white font-bold py-3 px-8 rounded-lg hover:bg-white/30 transition-colors">
                 <Mail className="w-5 h-5" /> Email Us

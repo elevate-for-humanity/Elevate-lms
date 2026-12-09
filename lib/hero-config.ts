@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 /**
  * Hero Configuration System
  *
@@ -319,7 +320,7 @@ export const PAGE_HEROES: Record<string, PageHeroConfig> = {
     image: '/images/pages/contact-hero.jpg',
     variant: 'split',
     height: 'medium',
-    ctaPrimary: { label: 'Call Now', href: 'tel:4632401404' },
+    ctaPrimary: { label: 'Call Now', href: PUBLIC_CONTACT_PHONE.href },
   },
 
   // Testimonials

@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -167,7 +168,7 @@ export default function ScheduleConsultationPage() {
       setGoogleCalendarUrl(payload.googleCalendarUrl || '');
       setConfirmed(true);
     } catch {
-      setError('Something went wrong. Please try again or call us at (463) 240-1404.');
+      setError(`Something went wrong. Please try again or call us at ${PUBLIC_CONTACT_PHONE.display}.`);
     } finally {
       setSubmitting(false);
     }

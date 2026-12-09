@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 
@@ -36,10 +37,10 @@ export default function ConfirmationError({
             Return Home
           </Link>
           <a
-            href="tel:4632401404"
+            href={PUBLIC_CONTACT_PHONE.href}
             className="w-full px-6 py-3 text-slate-600 text-sm hover:text-slate-900 transition-colors"
           >
-            Call (463) 240-1404 for help
+            Call {PUBLIC_CONTACT_PHONE.display} for help
           </a>
         </div>
       </div>

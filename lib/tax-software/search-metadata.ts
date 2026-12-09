@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const supersonicBusiness = {
   '@context': 'https://schema.org',
   '@type': 'AccountingService',
@@ -5,7 +6,7 @@ export const supersonicBusiness = {
   name: 'Supersonic Fast Cash',
   legalName: 'HOTT KAMODITTY',
   url: 'https://www.elevateforhumanity.org/tax',
-  telephone: '+1-463-240-1404',
+  telephone: PUBLIC_CONTACT_PHONE.e164,
   email: 'supersonicfastcash@gmail.com',
   address: {
     '@type': 'PostalAddress',

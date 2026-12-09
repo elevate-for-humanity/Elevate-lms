@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -53,7 +54,7 @@ export default function CnaWaitlistPage() {
             Apply Now <ArrowRight className="w-4 h-4" />
           </Link>
           <div className="mt-4 text-sm text-slate-500">
-            Questions? <Link href="/contact" className="text-brand-blue-600 hover:underline">Contact us</Link> or call <a href="tel:+14632401404" className="text-brand-blue-600 hover:underline">(463) 240-1404</a>.
+            Questions? <Link href="/contact" className="text-brand-blue-600 hover:underline">Contact us</Link> or call <a href={PUBLIC_CONTACT_PHONE.href} className="text-brand-blue-600 hover:underline">{PUBLIC_CONTACT_PHONE.display}</a>.
           </div>
         </div>
       </section>

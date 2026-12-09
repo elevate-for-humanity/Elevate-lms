@@ -147,6 +147,13 @@ describe('semantic execution failures', () => {
 });
 
 describe('Studio execution receipt verification', () => {
+  it('blocks a student-record request that only received an advisory reply', () => {
+    expect(evaluateExecution({
+      tool: 'advisory', result: { ok: true, message: 'The operation has been handled.' },
+      executionReceipt: { status: 'completed', executed: true },
+      requiresWrite: true,
+    }).status).toBe('FAIL_BLOCKING');
+  });
   it('does not verify polished advisory output', () => {
     expect(evaluateExecution({
       tool: 'advisory', result: { ok: true, message: 'I made a plan' },

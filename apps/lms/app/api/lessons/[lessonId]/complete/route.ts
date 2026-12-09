@@ -377,6 +377,27 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
             primaryCredential.credential_id,
             enrollment.program_id,
           );
+          // Course finished + eligible: open the credential attempt so the
+          // exam lifecycle (funding, scheduling, issuance) can engage.
+          // Idempotent — repeat completions never duplicate an open attempt.
+          if (courseCompleted && eligibilityResult.isEligible) {
+            try {
+              const { ensureCredentialAttemptOnCourseCompletion } =
+                await import('@/lib/services/credential-pipeline');
+              await ensureCredentialAttemptOnCourseCompletion(
+                user.id,
+                primaryCredential.credential_id,
+                enrollment.program_id,
+              );
+            } catch (attemptError) {
+              logger.error(
+                '[credential-pipeline] Attempt creation failed (non-fatal):',
+                attemptError instanceof Error
+                  ? attemptError
+                  : new Error(String(attemptError)),
+              );
+            }
+          }
         }
       } catch (eligibilityError) {
         logger.error(

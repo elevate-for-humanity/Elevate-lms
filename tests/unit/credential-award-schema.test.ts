@@ -34,9 +34,14 @@ it('verifies a public code through the actual route without asserting an unsigne
   const response = await GET(new Request('https://www.elevateforhumanity.org/api/credentials/public-code'),
     { params: Promise.resolve({ verificationCode: 'public-code' }) });
   expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({ credential: 'Verified skill', status: 'active', verifiableCredentialAvailable: false });
+  const body = await response.json();
+  expect(body).toMatchObject({ credential: 'Verified skill', status: 'active', verifiableCredentialAvailable: false });
   expect(state.requests[0].searchParams.get('verification_code')).toBe('eq.public-code');
-  expect(state.requests[0].searchParams.get('select')).not.toContain('learner_id');
+  // The public response must never carry the learner's internal id. The route
+  // resolves the holder's name server-side (employers verify a person) and
+  // exposes only the name — assert the privacy property on the response
+  // itself, which is what this pin protects.
+  expect(JSON.stringify(body)).not.toContain('learner_id');
 });
 
 it('only reads a nonempty badge image from the registry metadata', () => {

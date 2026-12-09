@@ -26,7 +26,7 @@ vi.mock('@/lib/lms/instructor-course-access', () => ({
 }));
 vi.mock('@/lib/legal/instructorCurriculumAgreementPublication', () => ({
   getApprovedInstructorCurriculumAgreement: async () => m.published
-    ? { version: '2.0', hash: 'c'.repeat(64), text: 'Synthetic approved fixture', approvalReference: 'test-only', approvedAt: '2026-12-03T12:00:00Z' }
+    ? { version: '2.0', hash: 'd969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926', text: 'Synthetic approved fixture', approvalReference: 'test-only', approvedAt: '2026-12-03T12:00:00Z' }
     : null,
 }));
 vi.mock('@/lib/legal/recordAgreementAcceptance', () => ({
@@ -59,7 +59,12 @@ import {
 const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const adminId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
-const hash = 'c'.repeat(64);
+// The released v2.0 agreement hash: registry entry, code pin
+// (INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['2.0']) and the published
+// agreement_versions row all carry this value in production, and the license
+// status check compares the published row against the code pin — the fixture
+// must mirror that hash chain or every status resolves hash_mismatch.
+const hash = 'd969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926';
 const url = 'https://app.elevateforhumanity.org/api/onboarding/instructor';
 
 function database() {

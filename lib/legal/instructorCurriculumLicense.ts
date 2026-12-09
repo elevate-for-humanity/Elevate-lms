@@ -1,7 +1,10 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
-import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import {
+  hasAnyActiveCourseAssignment,
+  isAssignedCourseInstructor,
+} from '@/lib/lms/instructor-course-access';
 
 /**
  * Instructor curriculum IP license — server-side enforcement only.
@@ -28,19 +31,22 @@ import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
  * administer licenses; they do not teach through this gate.
  *
  * The agreement text is canonical in
- * docs/legal/instructor-curriculum-ip-agreement-v1.md (version 1.0, DRAFT
- * pending legal review). VERSION_HASHES pins its SHA-256 per version.
+ * docs/legal/instructor-curriculum-ip-agreement-v2.md (version 2.0, FINAL —
+ * owner-approved by Elizabeth Greene on 2026-12-08, released as 2.0 on
+ * 2026-12-09). Version 1.0 (…-v1.md) is the retired draft and stays
+ * unpublishable. VERSION_HASHES pins the SHA-256 per version.
  */
 
 export const INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE = 'instructor_curriculum_ip';
 export const INSTRUCTOR_CURRICULUM_IP_DOCUMENT_URL = '/legal/instructor-curriculum-ip-agreement';
 
-/** SHA-256 of docs/legal/instructor-curriculum-ip-agreement-v1.md, per version. */
+/** SHA-256 of the agreement document file for each version (v1: retired draft, v2: final). */
 export const INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES: Record<string, string> = {
   '1.0': '46afcab2d33b33cb81804815176d064c898c1c060012f8c016ec1fbbf5742889',
+  '2.0': 'd969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926',
 };
 
-export const INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION = '1.0';
+export const INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION = '2.0';
 
 /** Pseudonymous reference shown on instructor views (never a name or email). */
 export function generateLicenseReference(): string {
@@ -96,11 +102,17 @@ async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculum
   };
 }
 
-/** Program holders teach only through an active course assignment. */
+/**
+ * Program holders teach only through an active course assignment. Any active
+ * assignment qualifies them to sign: the license scope snapshot is taken from
+ * the live assignments at signing time, so eligibility must not be pinned to
+ * one course — a holder assigned to any other course would otherwise be
+ * reported as not-an-instructor forever.
+ */
 export async function canSignInstructorCurriculumLicense(db: any, userId: string, role: string): Promise<boolean> {
   if (role === 'instructor') return true;
   if (role !== 'program_holder') return false;
-  return isAssignedCourseInstructor(db, userId, 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201');
+  return hasAnyActiveCourseAssignment(db, userId);
 }
 
 /**

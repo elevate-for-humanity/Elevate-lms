@@ -12,6 +12,8 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/lms/instructor-course-access', () => ({
   isAssignedCourseInstructor: async (_db: unknown, userId: string, courseId: string) =>
     m.assigned.has(`${userId}:${courseId}`),
+  hasAnyActiveCourseAssignment: async (_db: unknown, userId: string) =>
+    [...m.assigned].some((key) => key.startsWith(`${userId}:`)),
 }));
 
 import {
@@ -128,6 +130,24 @@ describe('instructor curriculum license status', () => {
     expect(await canSignInstructorCurriculumLicense(database(), userId, 'student')).toBe(false);
   });
 
+  it('lets a program holder assigned to a non-HVAC course sign, without granting HVAC course access', async () => {
+    // Regression: signing eligibility used to be pinned to the HVAC course id,
+    // so a holder assigned to any other course could never sign. Eligibility is
+    // assignment-based; course-scoped authorization still checks the course.
+    const otherCourseId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    seedAuthorized();
+    m.tables.profiles[0].role = 'program_holder';
+    m.assigned = new Set([`${userId}:${otherCourseId}`]);
+    expect(await canSignInstructorCurriculumLicense(database(), userId, 'program_holder')).toBe(true);
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId })).toMatchObject({
+      authorized: false,
+      reason: 'no_assignment',
+    });
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId: otherCourseId })).toMatchObject({
+      authorized: true,
+    });
+  });
+
   it('authorizes a licensed, assigned instructor for the HVAC course', async () => {
     seedAuthorized();
     const status = await getInstructorCurriculumLicenseStatus(database(), userId, { courseId });
@@ -185,13 +205,15 @@ describe('instructor curriculum license status', () => {
 
   it('fails closed on a newer published version the code does not know', async () => {
     seedAuthorized();
-    (m.tables.agreement_versions[0] as Row).version = '2.0';
-    (m.tables.agreement_versions[0] as Row).current_version = '2.0';
+    // 2.0 is a known, released version since 2026-12-09, so the unknown-
+    // version probe uses 3.0, which the code has never pinned.
+    (m.tables.agreement_versions[0] as Row).version = '3.0';
+    (m.tables.agreement_versions[0] as Row).current_version = '3.0';
     const status = await getInstructorCurriculumLicenseStatus(database(), userId, { courseId });
     expect(status).toMatchObject({
       authorized: false,
       reason: 'stale_version',
-      agreementVersion: '2.0',
+      agreementVersion: '3.0',
     });
   });
 
@@ -220,9 +242,14 @@ describe('instructor curriculum license status', () => {
 
   it('falls back to the code-pinned version when no version row is published yet', async () => {
     seedAuthorized();
+    // The fallback selects the code-pinned CURRENT version (2.0 since the
+    // 2026-12-09 release), so the signer's evidence is seeded at 2.0 here;
+    // the published-row seed above stays at 1.0 for the row-driven cases.
+    (m.tables.license_agreement_acceptances[0] as Row).document_version = '2.0';
+    (m.tables.instructor_curriculum_licenses[0] as Row).agreement_version = '2.0';
     m.tables.agreement_versions = [];
     const status = await getInstructorCurriculumLicenseStatus(database(), userId, { courseId });
-    expect(status).toMatchObject({ authorized: true, reason: 'ok', agreementVersion: '1.0' });
+    expect(status).toMatchObject({ authorized: true, reason: 'ok', agreementVersion: '2.0' });
   });
 });
 

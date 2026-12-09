@@ -31,12 +31,12 @@ export const APPRENTICESHIP_AGREEMENT: RequiredAgreement = {
  * services agreement ('instructor_services') does not satisfy it.
  * Live server-side enforcement is lib/legal/instructorCurriculumLicense.ts;
  * this declaration is the compliance source of truth. The canonical text is
- * docs/legal/instructor-curriculum-ip-agreement-v1.md (v1.0, DRAFT pending
- * legal review).
+ * docs/legal/instructor-curriculum-ip-agreement-v2.md (v2.0, FINAL —
+ * owner-approved 2026-12-08; v1.0 is the retired, unpublishable draft).
  */
 export const INSTRUCTOR_CURRICULUM_IP_AGREEMENT: RequiredAgreement = {
   type: 'instructor_curriculum_ip',
-  version: '1.0',
+  version: '2.0',
   title: 'Proprietary Curriculum and Authorized Instructor License',
   description:
     'Limited, nontransferable teaching authorization for Elevate proprietary curriculum, simulations and instructor materials',

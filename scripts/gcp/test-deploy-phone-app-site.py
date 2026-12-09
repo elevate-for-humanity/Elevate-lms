@@ -35,7 +35,10 @@ def expect_refusal(text, code):
     try:
         deploy.apply_block(text)
     except ValueError as error:
-        assert str(error) == code, f'expected {code}, got {error}'
+        # A refusal may carry a bounded '[diag ...]' structural fingerprint
+        # after the machine-readable code; the code stays the exact prefix.
+        assert str(error) == code or str(error).startswith(code + ' [diag '), \
+            f'expected {code}, got {error}'
         return
     raise AssertionError(f'expected refusal {code}')
 
@@ -165,6 +168,33 @@ def main():
     expect_refusal(FIXTURE.replace('  respond /healthz',
                                    '  handle / {\n    respond "hi" 200\n  }\n  respond /healthz'),
                    'existing_root_route_requires_review')
+
+    # Regression (2026-12-09 live refusal): the gateway file's shape may
+    # drift from the fixture in line endings or brace placement. CRLF files
+    # deploy with their endings preserved, and a nested block whose closing
+    # brace sits at column 0 no longer truncates the site block.
+    crlf = FIXTURE.replace('\n', '\r\n')
+    crlf_updated, crlf_changed = deploy.apply_block(crlf)
+    assert crlf_changed is True
+    assert crlf_updated == updated.replace('\n', '\r\n')
+    flat_inner = ('phone.elevateforhumanity.org {\n'
+                  '  handle /ws {\n'
+                  '    reverse_proxy 127.0.0.1:8088\n'
+                  '}\n'
+                  '  respond /healthz \"ok\" 200\n'
+                  '  respond \"Not Found\" 404\n'
+                  '}\n')
+    flat_updated, flat_changed = deploy.apply_block(flat_inner)
+    assert flat_changed is True and deploy.BLOCK in flat_updated
+    assert flat_updated.index(deploy.BLOCK) < flat_updated.index(deploy.ANCHOR)
+
+    # The anchor refusal carries the structural fingerprint for the next
+    # diagnosis instead of a bare code.
+    try:
+        deploy.apply_block(FIXTURE.replace(deploy.ANCHOR, '  respond /healthz \"ok\" 201'))
+        raise AssertionError('expected the drifted-anchor refusal')
+    except ValueError as error:
+        assert '[diag ' in str(error) and 'healthz' in str(error)
 
     # The pinned landing hash matches the repository page byte for byte.
     page = HERE.parent.parent / 'infra' / 'pbx' / 'phone-app' / 'index.html'

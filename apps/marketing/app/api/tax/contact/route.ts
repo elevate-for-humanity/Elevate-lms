@@ -1,4 +1,3 @@
-import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 // PUBLIC ROUTE: Supersonic professional-help inquiry; stores contact details, never a tax return.
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
@@ -56,7 +55,7 @@ export async function POST(req: NextRequest) {
     return taxJson({ ok: true, reference: saved.data.id }, { status: 201 });
   } catch {
     return taxJson(
-      { error: `Your request could not be saved. Please retry or call ${PUBLIC_CONTACT_PHONE.display}.` },
+      { error: 'Your request could not be saved. Please retry or call (463) 240-1404.' },
       { status: 503 },
     );
   }

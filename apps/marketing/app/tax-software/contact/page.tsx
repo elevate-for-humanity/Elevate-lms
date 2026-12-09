@@ -1,4 +1,3 @@
-import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { InquiryForm } from './InquiryForm';
@@ -24,8 +23,8 @@ export default function Contact() {
             need help with.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href={PUBLIC_CONTACT_PHONE.href} className={taxButton + ' bg-[#c8102e] text-white'}>
-              Call {PUBLIC_CONTACT_PHONE.display}
+            <a href="tel:+14632401404" className={taxButton + ' bg-[#c8102e] text-white'}>
+              Call (463) 240-1404
             </a>
             <Link
               href="#request-help"

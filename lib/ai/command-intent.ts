@@ -63,6 +63,10 @@ export function requestsOperationalWrite(command: string): boolean {
   if (quickBooksCommandIntent(command) === 'authorize') return false;
   const action = affirmativeActionText(command).trim();
   if (isUnregisteredInvoiceExecution(action)) return true;
+  // Lesson progress is a student-record write even when the request starts
+  // with an owner-directed preamble or names a product such as QuickBooks.
+  if (/\b(?:record|mark|set)\s+(?:(?:exactly|only|these|the|\d+)\s+)*(?:lesson(?:s)?\s+)?(?:completion(?:s)?|progress)\b/i.test(action) ||
+      /\bmark\s+(?:(?:exactly|only|these|the|\d+)\s+)*lessons?\s+complete\b/i.test(action)) return true;
   return /^(?:(?:please|now|actually|then)\s+)*(?:(?:go ahead and|can you|could you|i need you to|i want you to)\s+)?(?:apply|approve|assign|build|change|complete|configure|create|deploy|edit|enroll|execute|finish|fix|generate|implement|issue|publish|push|remove|repair|resume|rollback|send|start|sync|update|write)\b/i.test(action) &&
     !/^(?:please\s+)?(?:can you\s+)?(?:create|write|generate)\s+(?:a\s+)?(?:draft|summary|report|outline|plan)\b/i.test(action);
 }

@@ -12,8 +12,10 @@
  * Eligibility now follows the platform's own enrollment semantics (the same
  * resolution `getUserEnrollments` performs for the dashboard):
  * - a non-revoked `program_enrollments` row for the program, or
- * - a non-revoked `course_enrollments` row for a course that belongs to the
- *   program, via `courses.program_id` or a `program_courses` link.
+ * - a `course_enrollments` row in an operational status (the course-access
+ *   guards' list: active, enrolled, in_progress, confirmed, completed) and
+ *   not revoked, for a course that belongs to the program, via
+ *   `courses.program_id` or a `program_courses` link.
  *
  * Revoked enrollments never confer eligibility. The caller passes an admin
  * (service) client; the learner identity is always the authenticated user id
@@ -57,6 +59,10 @@ export async function getCredentialUploadPrograms(
     .select('course_id')
     .eq('student_id', userId)
     .is('revoked_at', null)
+    // Same operational-status list the platform's course-access guards use
+    // (lib/guards/course-access.ts, lib/authGuards.ts): a pending, withdrawn,
+    // or suspended course enrollment confers no upload eligibility.
+    .in('status', ['active', 'enrolled', 'in_progress', 'confirmed', 'completed'])
     .not('course_id', 'is', null);
   if (courseEnrollmentsResult.error) {
     return { programs: [], error: courseEnrollmentsResult.error.message };

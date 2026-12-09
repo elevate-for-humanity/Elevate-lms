@@ -8,8 +8,17 @@
  *
  * A credential is "passed on record" for a program when either store the
  * platform itself treats as authoritative says so:
- * - `credential_attempts` holds a completed attempt with `passed = true`, or
- * - `learner_credentials` holds an issued credential that is not revoked.
+ * - `credential_attempts` holds an attempt with `passed = true` (the caller
+ *   filters on it; the pipeline only sets it on completion), or
+ * - `learner_credentials` holds an issued credential that is active and not
+ *   revoked (the caller filters on both).
+ *
+ * Both stores allow a null `program_id` (issuers may not know it). When a
+ * pass names its credential but not its program, the program is resolved
+ * through the platform's own credential→program mapping
+ * (`program_credentials`, supplied by the caller as `credentialPrograms`).
+ * A pass with neither a program nor a mapping cannot be attributed to a
+ * program and produces no alert — the one documented gap in the targeting.
  *
  * Evidence for a program is a `student_credential_uploads` row of type
  * `exam_result` (the upload form's "Passed certification exam or awarded
@@ -45,13 +54,19 @@ export function resolveCredentialUploadStep(input: {
   passedAttempts: CredentialPassRecord[];
   issuedCredentials: CredentialPassRecord[];
   uploads: CredentialUploadEvidence[];
+  /** credential_id → program_id, from program_credentials, for passes whose own program_id is null. */
+  credentialPrograms?: Record<string, string>;
 }): CredentialUploadStepState {
   const passedPrograms = new Map<string, Set<string>>();
   const notePass = (record: CredentialPassRecord) => {
-    if (!record.program_id) return;
-    const credentials = passedPrograms.get(record.program_id) ?? new Set<string>();
+    const programId =
+      record.program_id ??
+      (record.credential_id ? input.credentialPrograms?.[record.credential_id] : undefined) ??
+      null;
+    if (!programId) return;
+    const credentials = passedPrograms.get(programId) ?? new Set<string>();
     if (record.credential_id) credentials.add(record.credential_id);
-    passedPrograms.set(record.program_id, credentials);
+    passedPrograms.set(programId, credentials);
   };
   for (const attempt of input.passedAttempts) notePass(attempt);
   for (const issued of input.issuedCredentials) notePass(issued);

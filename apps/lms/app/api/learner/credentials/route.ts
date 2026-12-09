@@ -26,7 +26,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Use a PDF, JPG, PNG, or WebP file up to 10 MB.' }, { status: 400 });
 
   const db = await requireAdminClient();
-  const programId = String(form.get('program_id') || '');
+  // Lowercased before the resolver comparison: the old enrollment lookup was
+  // a database uuid comparison (case-insensitive); the resolver compares in
+  // JS, so normalize to keep the same acceptance set.
+  const programId = String(form.get('program_id') || '').toLowerCase();
   if (!/^[0-9a-f-]{36}$/i.test(programId))
     return NextResponse.json({ error: 'Choose one of your enrolled programs.' }, { status: 400 });
   // Eligibility follows the shared resolver (lib/credentials/eligible-programs):

@@ -85,6 +85,29 @@ describe('credential upload dashboard alert derivation', () => {
     expect(state.latestEvidenceAt).toBe('2026-12-08T00:00:00Z');
   });
 
+  it('attributes a pass with a null program through the credential→program mapping', () => {
+    const state = resolveCredentialUploadStep({
+      passedAttempts: [{ program_id: null, credential_id: EPA_608 }],
+      issuedCredentials: [],
+      uploads: [],
+      credentialPrograms: { [EPA_608]: HVAC },
+    });
+    expect(state.hasPassedCredential).toBe(true);
+    expect(state.outstandingProgramIds).toEqual([HVAC]);
+    expect(state.outstandingCredentialIds).toEqual([EPA_608]);
+  });
+
+  it('stays silent for a pass with no program and no mapping (the documented gap)', () => {
+    const state = resolveCredentialUploadStep({
+      passedAttempts: [{ program_id: null, credential_id: EPA_608 }],
+      issuedCredentials: [{ program_id: null, credential_id: null }],
+      uploads: [],
+      credentialPrograms: {},
+    });
+    expect(state.hasPassedCredential).toBe(false);
+    expect(state.outstandingProgramIds).toEqual([]);
+  });
+
   it('ignores uploads for programs with no pass on record', () => {
     const state = resolveCredentialUploadStep({
       passedAttempts: [],

@@ -71,7 +71,7 @@ describe('credential upload program eligibility', () => {
   it('lists the program for a course-only learner via courses.program_id (the EPA 608 shape)', async () => {
     const db = makeDb({
       program_enrollments: [],
-      course_enrollments: [{ student_id: LEARNER, course_id: EPA_COURSE, revoked_at: null }],
+      course_enrollments: [{ student_id: LEARNER, course_id: EPA_COURSE, status: 'active', revoked_at: null }],
       courses: [{ id: EPA_COURSE, program_id: HVAC_PROGRAM }],
       program_courses: [],
       programs: programsTable,
@@ -84,7 +84,7 @@ describe('credential upload program eligibility', () => {
   it('lists the program for a course-only learner via a program_courses link', async () => {
     const db = makeDb({
       program_enrollments: [],
-      course_enrollments: [{ student_id: LEARNER, course_id: BOOKKEEPING_COURSE, revoked_at: null }],
+      course_enrollments: [{ student_id: LEARNER, course_id: BOOKKEEPING_COURSE, status: 'active', revoked_at: null }],
       courses: [{ id: BOOKKEEPING_COURSE, program_id: null }],
       program_courses: [{ program_id: BOOKKEEPING_PROGRAM, course_id: BOOKKEEPING_COURSE }],
       programs: programsTable,
@@ -98,7 +98,7 @@ describe('credential upload program eligibility', () => {
       program_enrollments: [
         { user_id: LEARNER, student_id: null, program_id: HVAC_PROGRAM, title: 'HVAC Technician', program_slug: 'hvac-technician', revoked_at: '2026-12-01T00:00:00Z' },
       ],
-      course_enrollments: [{ student_id: LEARNER, course_id: EPA_COURSE, revoked_at: '2026-12-01T00:00:00Z' }],
+      course_enrollments: [{ student_id: LEARNER, course_id: EPA_COURSE, status: 'active', revoked_at: '2026-12-01T00:00:00Z' }],
       courses: [{ id: EPA_COURSE, program_id: HVAC_PROGRAM }],
       program_courses: [],
       programs: programsTable,
@@ -113,8 +113,8 @@ describe('credential upload program eligibility', () => {
         { user_id: null, student_id: LEARNER, program_id: HVAC_PROGRAM, title: 'HVAC Technician', program_slug: 'hvac-technician', revoked_at: null },
       ],
       course_enrollments: [
-        { student_id: LEARNER, course_id: EPA_COURSE, revoked_at: null },
-        { student_id: LEARNER, course_id: BOOKKEEPING_COURSE, revoked_at: null },
+        { student_id: LEARNER, course_id: EPA_COURSE, status: 'active', revoked_at: null },
+        { student_id: LEARNER, course_id: BOOKKEEPING_COURSE, status: 'active', revoked_at: null },
       ],
       courses: [
         { id: EPA_COURSE, program_id: HVAC_PROGRAM },
@@ -133,13 +133,25 @@ describe('credential upload program eligibility', () => {
   it('returns nothing for a learner whose only course belongs to no program', async () => {
     const db = makeDb({
       program_enrollments: [],
-      course_enrollments: [{ student_id: LEARNER, course_id: UNLINKED_COURSE, revoked_at: null }],
+      course_enrollments: [{ student_id: LEARNER, course_id: UNLINKED_COURSE, status: 'active', revoked_at: null }],
       courses: [{ id: UNLINKED_COURSE, program_id: null }],
       program_courses: [],
       programs: programsTable,
     });
     const { programs, error } = await getCredentialUploadPrograms(db as any, LEARNER);
     expect(error).toBeNull();
+    expect(programs).toEqual([]);
+  });
+
+  it('excludes a course enrollment in a non-operational status (parity with the course-access guards)', async () => {
+    const db = makeDb({
+      program_enrollments: [],
+      course_enrollments: [{ student_id: LEARNER, course_id: EPA_COURSE, status: 'pending', revoked_at: null }],
+      courses: [{ id: EPA_COURSE, program_id: HVAC_PROGRAM }],
+      program_courses: [],
+      programs: programsTable,
+    });
+    const { programs } = await getCredentialUploadPrograms(db as any, LEARNER);
     expect(programs).toEqual([]);
   });
 

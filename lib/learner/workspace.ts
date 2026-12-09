@@ -123,6 +123,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .from('learner_credentials')
       .select('program_id,credential_id')
       .eq('learner_id', userId)
+      .eq('status', 'active')
       .is('revoked_at', null),
     supabase
       .from('student_credential_uploads')
@@ -269,11 +270,43 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   const credentialReadsFailed = Boolean(
     credentialAttemptResult.error || issuedCredentialResult.error || credentialUploadResult.error,
   );
+  // Passes whose own program_id is null (both stores allow it) are attributed
+  // through the platform's credential→program mapping so they still alert.
+  // The mapping is a catalog read (pc_read policy); if it cannot be read, the
+  // step is skipped like any other unreadable credential store.
+  let credentialProgramMap: Record<string, string> = {};
+  let credentialMapFailed = false;
   if (!credentialReadsFailed) {
+    const unmappedCredentialIds = [
+      ...new Set(
+        [...(credentialAttemptResult.data ?? []), ...(issuedCredentialResult.data ?? [])]
+          .filter((record) => !record.program_id && record.credential_id)
+          .map((record) => record.credential_id as string),
+      ),
+    ];
+    if (unmappedCredentialIds.length) {
+      const { data: mappings, error: mappingError } = await supabase
+        .from('program_credentials')
+        .select('credential_id,program_id,is_primary')
+        .in('credential_id', unmappedCredentialIds);
+      if (mappingError) {
+        credentialMapFailed = true;
+        warnings.push('Credential status could not be loaded.');
+      } else {
+        for (const mapping of mappings ?? []) {
+          if (mapping.is_primary || !(mapping.credential_id in credentialProgramMap)) {
+            credentialProgramMap[mapping.credential_id] = mapping.program_id;
+          }
+        }
+      }
+    }
+  }
+  if (!credentialReadsFailed && !credentialMapFailed) {
     const credentialStep = resolveCredentialUploadStep({
       passedAttempts: credentialAttemptResult.data ?? [],
       issuedCredentials: issuedCredentialResult.data ?? [],
       uploads: credentialUploadResult.data ?? [],
+      credentialPrograms: credentialProgramMap,
     });
     if (credentialStep.hasPassedCredential) {
       const programTitles = new Map(

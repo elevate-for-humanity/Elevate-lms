@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   attempts: [] as unknown[],
   issued: [] as unknown[],
   uploads: [] as unknown[],
+  mappings: [] as unknown[],
 }));
 
 const db = vi.hoisted(() => ({
@@ -27,11 +28,13 @@ const db = vi.hoisted(() => ({
       credential_attempts: state.attempts,
       learner_credentials: state.issued,
       student_credential_uploads: state.uploads,
+      program_credentials: state.mappings,
     };
     const query: Record<string, unknown> = {
       select: () => query,
       eq: () => query,
       is: () => query,
+      in: () => query,
       order: () => query,
       limit: () => query,
       maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
@@ -73,6 +76,7 @@ beforeEach(() => {
   state.attempts = [];
   state.issued = [];
   state.uploads = [];
+  state.mappings = [];
 });
 
 describe('workspace credential upload alert', () => {
@@ -88,6 +92,16 @@ describe('workspace credential upload alert', () => {
     const step = credentialStep(workspace);
     expect(step?.status).toBe('missing');
     expect(step?.href).toBe('/lms/certification/upload');
+    expect(step?.description).toContain('HVAC Technician');
+    expect(workspace.nextRequiredAction?.id).toBe('credential_upload');
+  });
+
+  it('attributes an issued credential with no program through the program_credentials mapping', async () => {
+    state.issued = [{ program_id: null, credential_id: EPA_608 }];
+    state.mappings = [{ credential_id: EPA_608, program_id: HVAC_PROGRAM, is_primary: true }];
+    const workspace = await loadLearnerWorkspace('learner', 'student');
+    const step = credentialStep(workspace);
+    expect(step?.status).toBe('missing');
     expect(step?.description).toContain('HVAC Technician');
     expect(workspace.nextRequiredAction?.id).toBe('credential_upload');
   });

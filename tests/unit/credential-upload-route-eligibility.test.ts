@@ -7,6 +7,7 @@ const OTHER_PROGRAM = 'bd503ebf-d8e1-4c79-9efe-a72c001589b4';
 const mock = vi.hoisted(() => ({
   eligible: [] as Array<{ id: string; label: string }>,
   eligibilityError: null as string | null,
+  resolverUserIds: [] as string[],
   storageUpload: vi.fn(async () => ({ error: null })),
   insert: vi.fn(),
 }));
@@ -37,7 +38,10 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 vi.mock('@/lib/credentials/eligible-programs', () => ({
-  getCredentialUploadPrograms: async () => ({ programs: mock.eligible, error: mock.eligibilityError }),
+  getCredentialUploadPrograms: async (_db: unknown, userId: string) => {
+    mock.resolverUserIds.push(userId);
+    return { programs: mock.eligible, error: mock.eligibilityError };
+  },
 }));
 
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
@@ -62,6 +66,7 @@ function uploadRequest(programId: string) {
 beforeEach(() => {
   mock.eligible = [];
   mock.eligibilityError = null;
+  mock.resolverUserIds = [];
   mock.storageUpload.mockClear();
   mock.insert.mockClear();
 });
@@ -75,6 +80,15 @@ describe('learner credential upload route eligibility wiring', () => {
     const [path] = mock.storageUpload.mock.calls[0] as unknown as [string];
     expect(path.startsWith(`${LEARNER}/${HVAC_PROGRAM}/exam_result/`)).toBe(true);
     expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: LEARNER, program_id: HVAC_PROGRAM }));
+    // Eligibility is resolved for the SESSION user, never for request input.
+    expect(mock.resolverUserIds).toEqual([LEARNER]);
+  });
+
+  it('accepts an upper-case program id, as the old database uuid comparison did', async () => {
+    mock.eligible = [{ id: HVAC_PROGRAM, label: 'HVAC Technician' }];
+    const response = await POST(uploadRequest(HVAC_PROGRAM.toUpperCase()));
+    expect(response.status).toBe(201);
+    expect(mock.insert).toHaveBeenCalledWith(expect.objectContaining({ program_id: HVAC_PROGRAM }));
   });
 
   it('rejects a program the resolver does not list, storing nothing', async () => {

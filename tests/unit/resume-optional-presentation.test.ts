@@ -26,6 +26,18 @@ describe('resume builder stays optional, never a requirement', () => {
     expect(requiredList).toContain('/lms/certification/upload');
   });
 
+  it('keeps the résumé card outside the required checklist section', () => {
+    const section = grantChecklist.slice(
+      grantChecklist.indexOf('<section'),
+      grantChecklist.indexOf('</section>'),
+    );
+    expect(section).not.toContain('/lms/resume-builder');
+    expect(section).not.toContain('Save your résumé');
+    expect(grantChecklist.indexOf('Optional career tool: Save your résumé')).toBeGreaterThan(
+      grantChecklist.indexOf('</section>'),
+    );
+  });
+
   it('presents the résumé in the grant checklist only as an optional tool', () => {
     expect(grantChecklist).toContain('Optional career tool: Save your résumé');
     expect(grantChecklist).toContain('not required for your training or your funding');

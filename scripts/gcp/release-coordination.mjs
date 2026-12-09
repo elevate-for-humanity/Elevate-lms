@@ -133,6 +133,9 @@ export async function readEnvironmentReleaseLock({ token, request = fetch } = {}
   return parseLockTag(await tagResponse.json(), ref.object.sha);
 }
 
+const ownsLock = (lock, { sha, runId, runAttempt }) =>
+  lock.sha === sha && lock.runId === Number(runId) && lock.creationAttempt === Number(runAttempt);
+
 function lockHeldError(lock) {
   const error = new Error('RELEASE_LOCK_HELD:' + lock.runId + ':' + lock.sha);
   error.code = 'RELEASE_LOCK_HELD';
@@ -151,7 +154,7 @@ export async function claimEnvironmentReleaseLock({ sha, token, runId, runAttemp
   }
   const existing = await readEnvironmentReleaseLock({ token, request });
   if (existing) {
-    if (existing.runId === Number(runId)) return { ...existing, owner: true, createdThisCall: false };
+    if (ownsLock(existing, { sha, runId, runAttempt })) return { ...existing, owner: true, createdThisCall: false };
     throw lockHeldError(existing);
   }
   const created = await requestGit('git/tags', {
@@ -179,20 +182,20 @@ export async function claimEnvironmentReleaseLock({ sha, token, runId, runAttemp
   }
   const pointer = await readEnvironmentReleaseLock({ token, request });
   if (!pointer) throw Error('RELEASE_LOCK_UNCERTAIN');
-  if (createdThisCall && pointer.tagObjectSha === object && pointer.runId === Number(runId)) {
+  if (createdThisCall && pointer.tagObjectSha === object && ownsLock(pointer, { sha, runId, runAttempt })) {
     return { ...pointer, owner: true, createdThisCall: true };
   }
-  if (pointer.runId === Number(runId)) return { ...pointer, owner: true, createdThisCall: false };
+  if (ownsLock(pointer, { sha, runId, runAttempt })) return { ...pointer, owner: true, createdThisCall: false };
   throw lockHeldError(pointer);
 }
 
 // Release the environment lock. Only the holding run may release it; a
 // missing lock is a no-op so an always() cleanup step is safe to run.
-export async function releaseEnvironmentReleaseLock({ token, runId, request = fetch } = {}) {
-  if (!token?.trim() || !validId(runId)) throw Error('RELEASE_LOCK_IDENTITY_REQUIRED');
+export async function releaseEnvironmentReleaseLock({ sha, token, runId, runAttempt, request = fetch } = {}) {
+  if (!isReleaseSha(sha) || !token?.trim() || !validId(runId) || !validId(runAttempt)) throw Error('RELEASE_LOCK_IDENTITY_REQUIRED');
   const existing = await readEnvironmentReleaseLock({ token, request });
   if (!existing) return { released: false, reason: 'RELEASE_LOCK_NOT_HELD' };
-  if (existing.runId !== Number(runId)) throw lockHeldError(existing);
+  if (!ownsLock(existing, { sha, runId, runAttempt })) throw lockHeldError(existing);
   const removed = await requestGit('git/refs/tags/' + RELEASE_LOCK_TAG, { token, request, method: 'DELETE' });
   if (removed.status !== 204 && removed.status !== 404) throw Error('RELEASE_LOCK_RELEASE_FAILED');
   return { released: removed.status === 204, sha: existing.sha, runId: existing.runId };
@@ -208,14 +211,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     runAttempt: env.GITHUB_RUN_ATTEMPT,
   };
   try {
-    if (command === 'claim-lock') {
+    if (command === 'claim-lock' || command === 'release-lock') {
       if (env.GITHUB_REPOSITORY !== RELEASE_REPOSITORY || env.GITHUB_REF !== 'refs/heads/main' ||
           env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_SHA !== env.REQUESTED_SHA) {
         throw Error('RELEASE_LOCK_IDENTITY_REQUIRED');
       }
-      console.log(JSON.stringify(await claimEnvironmentReleaseLock(identity)));
-    } else if (command === 'release-lock') {
-      console.log(JSON.stringify(await releaseEnvironmentReleaseLock(identity)));
+      console.log(JSON.stringify(await (command === 'claim-lock' ? claimEnvironmentReleaseLock(identity) : releaseEnvironmentReleaseLock(identity))));
     } else if (command === 'status') {
       console.log(JSON.stringify(await readEnvironmentReleaseLock(identity) ?? { status: 'unlocked' }));
     } else {

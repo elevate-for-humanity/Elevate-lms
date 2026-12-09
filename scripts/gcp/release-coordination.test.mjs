@@ -99,12 +99,12 @@ test('only the holding run can release the lock, and release is repeatable', asy
   const { request } = lockFixture();
   await claimEnvironmentReleaseLock({ sha, token, runId: '101', runAttempt: '1', request });
   await assert.rejects(
-    releaseEnvironmentReleaseLock({ token, runId: '202', request }),
+    releaseEnvironmentReleaseLock({ sha, token, runAttempt: '1', runId: '202', request }),
     (error) => error.code === 'RELEASE_LOCK_HELD',
   );
-  assert.deepEqual(await releaseEnvironmentReleaseLock({ token, runId: '101', request }), { released: true, sha, runId: 101 });
+  assert.deepEqual(await releaseEnvironmentReleaseLock({ sha, token, runAttempt: '1', runId: '101', request }), { released: true, sha, runId: 101 });
   assert.equal(await readEnvironmentReleaseLock({ token, request }), null);
-  assert.deepEqual(await releaseEnvironmentReleaseLock({ token, runId: '101', request }), { released: false, reason: 'RELEASE_LOCK_NOT_HELD' });
+  assert.deepEqual(await releaseEnvironmentReleaseLock({ sha, token, runAttempt: '1', runId: '101', request }), { released: false, reason: 'RELEASE_LOCK_NOT_HELD' });
   // After release, a new candidate may claim the lock.
   const next = await claimEnvironmentReleaseLock({ sha: otherSha, token, runId: '303', runAttempt: '1', request });
   assert.equal(next.owner, true);
@@ -116,4 +116,14 @@ test('lock claims fail closed on malformed identity', async () => {
   await assert.rejects(claimEnvironmentReleaseLock({ sha: 'nope', token, runId: '1', runAttempt: '1', request }), /IDENTITY_REQUIRED/);
   await assert.rejects(claimEnvironmentReleaseLock({ sha, token: '', runId: '1', runAttempt: '1', request }), /IDENTITY_REQUIRED/);
   await assert.rejects(claimEnvironmentReleaseLock({ sha, token, runId: '0', runAttempt: '1', request }), /IDENTITY_REQUIRED/);
+});
+
+test('same run cannot claim or release using another candidate or attempt', async () => {
+  const { request } = lockFixture();
+  await claimEnvironmentReleaseLock({ sha, token, runId: '101', runAttempt: '1', request });
+  for (const identity of [{ sha: otherSha, runAttempt: '1' }, { sha, runAttempt: '2' }]) {
+    await assert.rejects(claimEnvironmentReleaseLock({ ...identity, token, runId: '101', request }), /RELEASE_LOCK_HELD/);
+    await assert.rejects(releaseEnvironmentReleaseLock({ ...identity, token, runId: '101', request }), /RELEASE_LOCK_HELD/);
+  }
+  assert.equal((await readEnvironmentReleaseLock({ token, request })).creationAttempt, 1);
 });

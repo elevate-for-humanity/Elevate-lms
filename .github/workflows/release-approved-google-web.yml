@@ -386,8 +386,8 @@ jobs:
     # Always release the environment lock this run claimed, whatever the
     # outcome, so a failed or superseded release cannot deadlock the next one.
     # The script no-ops when this run does not hold the lock.
-    needs: [schema-admission, schema, release, admin, marketing, lms, store, marketing-reader, holder-receipt-protections, independent-cutover]
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema-admission.result == 'success' }}
+    needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

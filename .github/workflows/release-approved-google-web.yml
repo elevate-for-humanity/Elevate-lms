@@ -379,7 +379,7 @@ jobs:
       id-token: write
     with:
       expected_component: all
-        expected_commit: ${{ github.sha }}
+      expected_commit: ${{ github.sha }}
     secrets: inherit
 
   release-lock-release:

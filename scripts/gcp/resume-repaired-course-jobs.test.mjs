@@ -263,3 +263,25 @@ test('a verified image resumes a saved caption inspection only with canonical re
   if(expected)assert.equal(writes[0].body.attempts,undefined);
  }
 });
+
+test('explicit recovery scope bounds writes to one course, build and job and fails closed',async()=>{
+ const scope={courseId:'11111111-1111-4111-8111-111111111111',buildId:'22222222-2222-4222-8222-222222222222',jobId:'33333333-3333-4333-8333-333333333333'};
+ const job={...pooled(),id:scope.jobId,build_id:scope.buildId,lease_owner:null,build:{...base.build,course_id:scope.courseId}};
+ const writes=[],reads=[];let rows=[job],total=0;
+ const request=async(url,options)=>{
+  const p=new URL(url).searchParams;reads.push(p);
+  if(options.method==='PATCH'){writes.push(p);return {ok:true,json:async()=>[{id:job.id,status:'queued',execution_generation:9}]};}
+  if(p.get('status')==='in.(queued,running)'){assert.equal(p.get('build_id'),'eq.'+scope.buildId);assert.equal(options.headers.Prefer,'count=exact');return {ok:true,headers:{get:()=> '*/'+total},json:async()=>[]};}
+  assert.equal(p.get('status'),'eq.failed');assert.equal(p.get('id'),'eq.'+scope.jobId);assert.equal(p.get('build_id'),'eq.'+scope.buildId);assert.equal(p.get('build.course_id'),'eq.'+scope.courseId);
+  return {ok:true,json:async()=>rows};
+ };
+ const execute=()=>resumeRepairedCourseJobs({imageSha,imageDigest,env,scope,request});
+ assert.deepEqual((await execute()).jobIds,[job.id]);assert.equal(writes.length,1);
+ assert.equal(writes[0].get('id'),'eq.'+scope.jobId);assert.equal(writes[0].get('build_id'),'eq.'+scope.buildId);
+ assert.equal(writes[0].get('lease_owner'),'is.null');assert.equal(writes[0].get('lease_expires_at'),'is.null');
+ assert.equal(reads.some(p=>p.get('status')==='eq.queued'),false);
+ await assert.rejects(resumeRepairedCourseJobs({imageSha,imageDigest,env,scope:{courseId:scope.courseId},request}),/INVALID_REPAIR_RESUME_SCOPE/);
+ total=1;await assert.rejects(execute(),/REPAIR_ACTIVE_SCOPE_MISMATCH/);
+ total=0;rows=[job,{...job,id:'44444444-4444-4444-8444-444444444444'}];await assert.rejects(execute(),/REPAIR_RESUME_SCOPE_MISMATCH/);
+ rows=[{...job,lease_owner:'worker'}];assert.deepEqual((await execute()).jobIds,[]);assert.equal(writes.length,1);
+});

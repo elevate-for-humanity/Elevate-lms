@@ -15,6 +15,7 @@ import {
   resolveOrientationStep,
   resolveProfileStep,
 } from '@/lib/onboarding/step-state';
+import { resolveCredentialUploadStep } from '@/lib/credentials/credential-upload-step';
 
 export type LearnerRequirement = {
   id: string;
@@ -64,7 +65,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   const primaryEnrollment = selectOnboardingEnrollment(enrollmentResult.enrollments);
   const trainingEnrollment = selectTrainingEnrollment(enrollmentResult.enrollments);
 
-  const [profileResult, progressResult, requirementResult, agreementResult, binderResult, orientationResult, handbookAckResult] = await Promise.all([
+  const [profileResult, progressResult, requirementResult, agreementResult, binderResult, orientationResult, handbookAckResult, credentialAttemptResult, issuedCredentialResult, credentialUploadResult] = await Promise.all([
     supabase.from('profiles').select('full_name,phone,onboarding_completed,orientation_completed,orientation_completed_at,handbook_acknowledged_at').eq('id', userId).maybeSingle(),
     // Only the step flags are selected — never the derived rollup fields
     // (status / step / current_step / completed_at). The dashboard derives
@@ -108,6 +109,25 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .order('acknowledged_at', { ascending: true })
       .limit(1)
       .maybeSingle(),
+    // Credential evidence alert evidence (Elizabeth, 2026-12-09): a passed
+    // credential on record with no uploaded exam-result file must surface as
+    // a dashboard action. Attempts and issued credentials are the two stores
+    // the platform itself treats as a pass on record; uploads are read with
+    // the same learner-read policies the credential pages use.
+    supabase
+      .from('credential_attempts')
+      .select('program_id,credential_id')
+      .eq('learner_id', userId)
+      .eq('passed', true),
+    supabase
+      .from('learner_credentials')
+      .select('program_id,credential_id')
+      .eq('learner_id', userId)
+      .is('revoked_at', null),
+    supabase
+      .from('student_credential_uploads')
+      .select('program_id,upload_type,verification_status,created_at')
+      .eq('user_id', userId),
   ]);
 
   if (profileResult.error) warnings.push('Profile status could not be loaded.');
@@ -115,6 +135,8 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   if (requirementResult.error) warnings.push('Enrollment requirements could not be loaded.');
   if (agreementResult.error) warnings.push('Agreement status could not be loaded.');
   if (binderResult.error) warnings.push('Digital binder status could not be loaded.');
+  if (credentialAttemptResult.error || issuedCredentialResult.error || credentialUploadResult.error)
+    warnings.push('Credential status could not be loaded.');
 
   const progress = progressResult.data;
   const signed = new Map(
@@ -234,6 +256,47 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       blocking: false,
     },
   ];
+
+  // Credential evidence alert (Elizabeth, 2026-12-09): appended after every
+  // onboarding step so it becomes the learner's next required action only
+  // once onboarding itself is complete — a student who passed a credential
+  // sees "Upload your earned credential" on the dashboard until the
+  // exam-result file lands, and the step completes when it does. The step
+  // exists only for learners with a pass on record, and only when the
+  // credential stores could actually be read: never alert from unreadable
+  // data. Like every workspace step it gates nothing functionally — it
+  // drives the dashboard/onboarding next-action surfaces only.
+  const credentialReadsFailed = Boolean(
+    credentialAttemptResult.error || issuedCredentialResult.error || credentialUploadResult.error,
+  );
+  if (!credentialReadsFailed) {
+    const credentialStep = resolveCredentialUploadStep({
+      passedAttempts: credentialAttemptResult.data ?? [],
+      issuedCredentials: issuedCredentialResult.data ?? [],
+      uploads: credentialUploadResult.data ?? [],
+    });
+    if (credentialStep.hasPassedCredential) {
+      const programTitles = new Map(
+        enrollmentResult.enrollments
+          .filter((enrollment) => enrollment.program_id)
+          .map((enrollment) => [enrollment.program_id as string, enrollment.program_title] as const),
+      );
+      const outstandingTitles = credentialStep.outstandingProgramIds
+        .map((programId) => programTitles.get(programId))
+        .filter(Boolean) as string[];
+      onboardingSteps.push({
+        id: 'credential_upload',
+        title: 'Upload your earned credential',
+        description: credentialStep.outstandingProgramIds.length
+          ? `Your passed credential${outstandingTitles.length ? ` for ${outstandingTitles[0]}` : ''} is on record, but no certificate or exam-result file has been uploaded yet. Upload it so staff can verify it and it counts toward your career matches.`
+          : 'Your credential evidence is uploaded.',
+        href: '/lms/certification/upload',
+        status: credentialStep.outstandingProgramIds.length ? 'missing' : 'complete',
+        completedAt: credentialStep.latestEvidenceAt,
+        blocking: true,
+      });
+    }
+  }
 
   const completed = onboardingSteps.filter((step) => step.status === 'complete').length;
   const nextRequiredAction = onboardingSteps.find((step) => step.blocking && step.status !== 'complete') ?? null;

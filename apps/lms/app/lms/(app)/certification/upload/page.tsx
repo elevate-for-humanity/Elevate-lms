@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { CredentialUploadForm } from '@/components/lms/CredentialUploadForm';
+import { getCredentialUploadPrograms } from '@/lib/credentials/eligible-programs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Upload Credential | Elevate LMS', robots: { index: false, follow: false } };
@@ -13,10 +14,11 @@ export default async function CredentialUploadPage() {
   if (!user) redirect('/login?redirect=/lms/certification/upload');
 
   const adminDb = await requireAdminClient();
-  const { data: enrollments } = await adminDb.from('program_enrollments')
-    .select('program_id,program_slug,title').or(`user_id.eq.${user.id},student_id.eq.${user.id}`)
-    .is('revoked_at', null).not('program_id','is',null);
-  const programs = [...new Map((enrollments ?? []).filter(row => row.program_id).map(row => [row.program_id!, { id: row.program_id!, label: row.title || row.program_slug || 'Enrolled program' }])).values()];
+  // Eligible programs follow the shared resolver: program enrollments AND
+  // course enrollments whose course belongs to a program. A learner who
+  // passed a credential through a course-only enrollment must be able to
+  // submit its evidence (see lib/credentials/eligible-programs.ts).
+  const { programs } = await getCredentialUploadPrograms(adminDb, user.id);
   const { data: availableCredentials } = await adminDb.from('credential_registry').select('id,name').order('name').limit(150);
   const credentials = (availableCredentials ?? []).map(row => ({id: row.id, label: row.name}));
   const { data: uploads } = await db

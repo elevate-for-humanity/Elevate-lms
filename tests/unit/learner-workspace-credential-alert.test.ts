@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const HVAC_PROGRAM = '4226f7f6-fbc1-44b5-83e8-b12ea149e4c7';
+const EPA_608 = 'd37ae8a2-9297-44d1-83db-fa7ef375b796';
+
+const state = vi.hoisted(() => ({
+  attempts: [] as unknown[],
+  issued: [] as unknown[],
+  uploads: [] as unknown[],
+}));
+
+const db = vi.hoisted(() => ({
+  auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) },
+  from: (table: string) => {
+    const rows: Record<string, unknown> = {
+      profiles: { full_name: 'QA Learner', phone: '555-0100', orientation_completed: true },
+      onboarding_progress: { profile_completed: true, profile_completed_at: '2026-12-01T12:00:00Z' },
+      enrollment_requirements: [{ id: 'requirement', status: 'verified', requirement_type: 'identity', title: 'Identity' }],
+      license_agreement_acceptances: ['enrollment', 'handbook', 'data_sharing', 'mou'].map((agreement_type) => ({
+        agreement_type,
+        document_version: '1.0',
+        accepted_at: '2026-12-01T12:00:00Z',
+      })),
+      digital_binders: null,
+      orientation_completions: null,
+      handbook_acknowledgments: null,
+      credential_attempts: state.attempts,
+      learner_credentials: state.issued,
+      student_credential_uploads: state.uploads,
+    };
+    const query: Record<string, unknown> = {
+      select: () => query,
+      eq: () => query,
+      is: () => query,
+      order: () => query,
+      limit: () => query,
+      maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
+      then: (resolve: (result: unknown) => unknown) =>
+        Promise.resolve({ data: rows[table] ?? [], error: null }).then(resolve),
+    };
+    return query;
+  },
+}));
+
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db }));
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => db }));
+vi.mock('@/lib/admin/portal-preview', () => ({
+  resolvePortalPreviewSubject: async () => ({ previewing: false, userId: 'learner' }),
+}));
+vi.mock('@/lib/enrollments/getUserEnrollments', () => ({
+  getUserEnrollments: async () => ({
+    error: null,
+    enrollments: [{
+      source_table: 'program_enrollments',
+      enrollment_id: 'enrollment',
+      status: 'active',
+      program_id: HVAC_PROGRAM,
+      program_slug: 'hvac-technician',
+      program_title: 'HVAC Technician',
+      course_id: 'course',
+      continue_url: '/lms/courses/course',
+      orientation_completed_at: '2026-12-01T12:00:00Z',
+    }],
+  }),
+}));
+
+import { loadLearnerWorkspace } from '@/lib/learner/workspace';
+
+const credentialStep = (workspace: Awaited<ReturnType<typeof loadLearnerWorkspace>>) =>
+  workspace.onboardingSteps.find((step) => step.id === 'credential_upload');
+
+beforeEach(() => {
+  state.attempts = [];
+  state.issued = [];
+  state.uploads = [];
+});
+
+describe('workspace credential upload alert', () => {
+  it('adds no credential step when no credential is passed on record', async () => {
+    const workspace = await loadLearnerWorkspace('learner', 'student');
+    expect(credentialStep(workspace)).toBeUndefined();
+    expect(workspace.nextRequiredAction).toBeNull();
+  });
+
+  it('alerts as the next required action when a pass is on record with no evidence uploaded', async () => {
+    state.attempts = [{ program_id: HVAC_PROGRAM, credential_id: EPA_608 }];
+    const workspace = await loadLearnerWorkspace('learner', 'student');
+    const step = credentialStep(workspace);
+    expect(step?.status).toBe('missing');
+    expect(step?.href).toBe('/lms/certification/upload');
+    expect(step?.description).toContain('HVAC Technician');
+    expect(workspace.nextRequiredAction?.id).toBe('credential_upload');
+  });
+
+  it('completes and clears the alert when the exam-result evidence lands', async () => {
+    state.attempts = [{ program_id: HVAC_PROGRAM, credential_id: EPA_608 }];
+    state.uploads = [{
+      program_id: HVAC_PROGRAM,
+      upload_type: 'exam_result',
+      verification_status: 'approved',
+      created_at: '2026-12-09T07:23:26Z',
+    }];
+    const workspace = await loadLearnerWorkspace('learner', 'student');
+    const step = credentialStep(workspace);
+    expect(step?.status).toBe('complete');
+    expect(step?.completedAt).toBe('2026-12-09T07:23:26Z');
+    expect(workspace.nextRequiredAction).toBeNull();
+  });
+});

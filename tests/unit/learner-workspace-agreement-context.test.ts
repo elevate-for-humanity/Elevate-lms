@@ -17,7 +17,7 @@ const db = vi.hoisted(() => ({
       digital_binders: null,
     };
     const query = {
-      select: () => query, eq: () => query, order: () => query, limit: () => query,
+      select: () => query, eq: () => query, is: () => query, order: () => query, limit: () => query,
       maybeSingle: async () => ({ data: rows[table], error: null }),
       then: (resolve: (result: unknown) => unknown) => Promise.resolve({ data: rows[table], error: null }).then(resolve),
       insert: () => { state.writes += 1; throw new Error('Must not mutate learner records'); },

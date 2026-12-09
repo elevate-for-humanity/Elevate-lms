@@ -1,3 +1,5 @@
+import { loadLearnerWorkspace } from '@/lib/learner/workspace';
+import { selectHeroEnrollment } from '@/lib/learner/hero-course';
 import HvacOrientation from '@/components/learner/HvacOrientation';
 import Link from 'next/link';
 import { Book, Users, Award, Briefcase } from 'lucide-react';
@@ -34,15 +36,17 @@ export default async function OrientationPage() {
         .select('address').eq('program_holder_id', bookkeeping.program_holder_id)
         .eq('active', true).eq('mailbox_kind', 'program_holder').limit(1).maybeSingle()
     : { data: null };
-  const typedProfile = profile as typeof profile & { orientation_completed?: boolean | null };
-  const isCompleted = Boolean(typedProfile.orientation_completed);
+  const workspace = await loadLearnerWorkspace(user.id, profile.role);
+  const training = selectHeroEnrollment(workspace.enrollments);
+  const startHref = training?.continue_url || (training?.course_id ? `/lms/courses/${training.course_id}` : '/lms/courses');
+  const isCompleted = workspace.onboardingSteps.some(step => step.id === 'orientation' && step.status === 'complete');
 
   return (
     <main className="min-h-screen bg-white">
       <div className="mx-auto max-w-7xl px-4 py-4"><Breadcrumbs items={[{ label: 'My Programs', href: '/lms/courses' }, { label: 'Orientation' }]} /></div>
       <div className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-8"><h1 className="mb-2 text-3xl font-bold text-black md:text-4xl">Program Orientation</h1><p className="text-lg text-black">{isCompleted ? 'You have completed your orientation. Review the orientation anytime.' : 'Review your program orientation, then submit your acknowledgement below.'}</p></div>
-        {isCompleted ? <div className="mb-8 rounded-xl border border-green-200 bg-green-50 p-6"><h2 className="font-bold text-green-900">Orientation Completed</h2><p className="mt-1 text-sm text-green-800">You can continue to your program and enrollment steps.</p></div> : null}
+        {isCompleted ? <div className="mb-8 rounded-xl border border-green-200 bg-green-50 p-6"><h2 className="font-bold text-green-900">Orientation Completed</h2><p className="mt-1 text-sm text-green-800">Your orientation is complete. Open your assigned course to start learning.</p></div> : null}
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             {isHvac ? <HvacOrientation /> : <DashboardOrientation bookkeeping={Boolean(bookkeeping)} instructorEmail={instructorMailbox?.address} />}
@@ -60,7 +64,7 @@ export default async function OrientationPage() {
           <aside className="space-y-6">
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-black">Next Steps</h2>
-              <ol className="space-y-3 text-sm text-slate-700"><li>1. Complete orientation</li><li>2. Verify eligibility or payment path</li><li>3. Choose a program</li><li>4. Start training</li></ol>
+              {training ? <div className="space-y-4"><p className="text-sm text-slate-700">Your course is already assigned. After orientation, open your lesson and workbook. Funding and payment arrangements are handled through your application.</p>{isCompleted ? <Link href={startHref} className="inline-flex min-h-12 items-center rounded-lg bg-brand-blue-700 px-5 py-3 font-bold text-white">Start Lesson</Link> : <p className="text-sm text-slate-700">Complete the orientation acknowledgement to continue.</p>}</div> : <p className="text-sm text-slate-700">Contact learner support to connect your approved course assignment.</p>}
             </section>
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-black">Quick Links</h2>

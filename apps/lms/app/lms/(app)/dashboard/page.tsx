@@ -634,7 +634,7 @@ export default async function StudentDashboard() {
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-brand-blue-500"
                   >
                     <Play className="h-4 w-4" />{' '}
-                    {isComplete ? 'Review Course' : 'Continue Learning'}
+                    {isComplete ? 'Review Course' : isFirstVisit ? 'Start Lesson' : 'Continue Learning'}
                   </Link>
                 ) : (
                   <Link

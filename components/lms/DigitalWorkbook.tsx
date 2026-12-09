@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import WorkbookNarration from './WorkbookNarration';
+import WorkbookLessonSimulation from './WorkbookLessonSimulation';
 import LearningWorkspace from './LearningWorkspace';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
 import WorkbookPdfPage from './WorkbookPdfPage';
@@ -234,6 +235,9 @@ export function SectionEditor({
                   <BeautyWorkbookSimulator slug={workbookSlug} />
                 ) : null}
 
+                {!hidden && workbookSlug === 'intuit-bookkeeping-guided-practice' && section.section_number === 17 && section.course_id && section.lesson_id ? (
+                  <WorkbookLessonSimulation courseId={section.course_id} lessonId={section.lesson_id} readOnly={readOnly} />
+                ) : null}
                 {!hidden && workbookSlug === HVAC_WORKBOOK_SLUG ? (
                   <HvacWorkbookTeaching number={section.section_number} />
                 ) : null}

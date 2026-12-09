@@ -51,3 +51,14 @@ it('models annual subscription recovery and handles smaller programs without neg
   fireEvent.change(screen.getByRole('slider', { name: /Platform Cost/ }), { target: { value: '29' } });
   expect(screen.getByText('-$48')).toBeTruthy();
 });
+
+it('distinguishes standalone prices, included plans and optional SMS across the marketplace', () => {
+  render(<UnifiedSalesMarketplace />);
+  expect(screen.getAllByText('Included in Solo · $29/mo plan')).toHaveLength(4);
+  expect(screen.getByText('From $29/mo')).toBeTruthy();
+  expect(screen.getByText('$15/mo add-on · included in Business and Professional')).toBeTruthy();
+  expect(screen.getByText('Included in Business · $59/mo plan')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'View All' }));
+  expect(screen.getAllByRole('article')).toHaveLength(24);
+  expect(screen.getByText('$130/mo')).toBeTruthy();
+});

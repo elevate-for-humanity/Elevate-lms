@@ -93,6 +93,21 @@ describe('Store subscriptions preserve delivery on every renewal invoice', () =>
 });
 
 describe('checkout invoice configuration identity', () => {
+  it('blocks an assistant that is already included in the AI Business Team bundle', async () => {
+    const { POST } = await import('@/apps/marketing/app/api/store/platform-checkout/route');
+    const response = await POST(request({ planId: 'solo', addonSlugs: ['ai-team', 'paris-assistant'] }));
+    expect(response.status).toBe(400);
+    expect(state.invoices).toHaveLength(0);
+  });
+
+  it('prices an annual bundle exactly once', async () => {
+    const { POST } = await import('@/apps/marketing/app/api/store/platform-checkout/route');
+    const response = await POST(request({ planId: 'solo', interval: 'annual', addonSlugs: ['ai-team'] }));
+    expect(response.status).toBe(200);
+    expect(state.invoices[0].fulfillment.payload.amount_cents).toBe(123800);
+    expect(state.invoices[0].lines).toHaveLength(2);
+  });
+
   it('does not reuse an invoice when the purchased add-ons change', async () => {
     const { POST } = await import('@/apps/marketing/app/api/store/platform-checkout/route');
     await POST(request({ planId: 'solo', addonSlugs: [] }));

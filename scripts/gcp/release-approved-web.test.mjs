@@ -206,7 +206,14 @@ test('the Marketing reader must verify before native writer jobs can run',()=>{
  }
  assert.match(root,/marketing-reader:\n    needs: \[marketing\]/);
  assert.match(root,/Verify the original nested Marketing rollout completed at this commit/);
- assert.match(root,/waitForMarketingReader\(\{sha:process.env.GITHUB_SHA,assertCurrentMain\}\)/);
+ // Immutable candidate (Block 1+4 fix, 2026-12-09): the reader verifies the
+ // live revision against this release's PINNED sha only. The former
+ // assertCurrentMain recheck failed already-deployed releases whenever a
+ // merge landed mid-release; supersession now applies to the NEXT release.
+ assert.match(root,/waitForMarketingReader\(\{sha:process.env.GITHUB_SHA\}\)/);
+ assert.doesNotMatch(root,/assertCurrentMain/);
+ assert.match(root,/release-coordination\.mjs claim-lock/);
+ assert.match(root,/release-coordination\.mjs release-lock/);
 });
 test('service submission is native even when resuming the original job after interruption',()=>{
  assert.doesNotMatch(impl,/actions\/workflows\/\$\{workflow\}\/dispatches/);

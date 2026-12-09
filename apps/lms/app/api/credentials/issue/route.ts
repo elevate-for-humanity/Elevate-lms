@@ -120,10 +120,29 @@ async function _POST(req: NextRequest) {
     }
 
     if (data.attemptId) {
-      await db
+      // Issuing against an attempt means the exam was passed: close the
+      // attempt out as passed so certificate-issuance eligibility (which
+      // reads passed attempts) and the learner lifecycle can advance.
+      // Scoped to this learner + credential so a mismatched attempt id can
+      // never close out someone else's attempt.
+      const { error: attemptUpdateError } = await db
         .from('credential_attempts')
-        .update({ credential_issued_id: award.id })
-        .eq('id', data.attemptId);
+        .update({
+          credential_issued_id: award.id,
+          passed: true,
+          completed_at: issuedAt,
+          ...(data.examScore != null ? { score: Math.round(data.examScore) } : {}),
+        })
+        .eq('id', data.attemptId)
+        .eq('learner_id', data.studentId)
+        .eq('credential_id', data.credentialId);
+      if (attemptUpdateError) {
+        logger.error('Failed to close credential attempt after issuance', attemptUpdateError, {
+          attemptId: data.attemptId,
+          credentialId: data.credentialId,
+          studentId: data.studentId,
+        });
+      }
     }
 
     let openBadge: Awaited<ReturnType<typeof issueNativeOpenBadge>> | null = null;

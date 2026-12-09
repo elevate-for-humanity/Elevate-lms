@@ -25,6 +25,13 @@ const storeReviewedMigrations = Object.freeze([
 const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
 const enrollmentRequirementsMigration = { version: '20261208191500', name: 'materialize_enrollment_requirements_on_create', sha256: '8e62cf3498b8fdd39a4d74ac63d8324a3d117f88f18b7c47b29ed44a67a0697f' };
 const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: 'sync_enrollment_requirements_from_documents', sha256: 'a9dabea5692c67e8bd87c3b0bb418f4ab777ff04b333b6c2509ac1dadd6e91d0' };
+// HVAC improvements (2026-12-08): seed the EPA 608 Certification Prep
+// learning path. Runs as its own final phase (see phases below) so its
+// higher version never makes the earlier phases look out of order.
+// Reconciled 2026-12-09: this phase runs after the enrollment-requirements
+// phase; the barber workbook phase [20261209003000] appends after it at
+// that branch's own reconciliation.
+const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -41,6 +48,7 @@ export const reviewedMigrations = Object.freeze([
   councilReservationMigration,
   enrollmentRequirementsMigration,
   enrollmentRequirementsSyncMigration,
+  hvacLearningPathSeedMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -364,9 +372,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
   const enrollmentRequirementsVersions = new Set([enrollmentRequirementsMigration.version,enrollmentRequirementsSyncMigration.version]);
   const enrollmentRequirementsPending = pending.filter(item=>enrollmentRequirementsVersions.has(item.version));
+  const hvacPathSeedPending = pending.filter(item=>item.version===hvacLearningPathSeedMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==hvacLearningPathSeedMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -491,6 +500,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
       [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
+      [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;

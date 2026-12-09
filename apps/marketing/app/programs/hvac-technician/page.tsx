@@ -37,6 +37,35 @@ export default async function HvacTechnicianPage() {
           </div>
         </div>
       </section>
+      <section aria-labelledby="hvac-esco-bundle" className="border-t border-slate-200 bg-white px-4 py-10">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
+            Self-pay certification bundle
+          </p>
+          <h2 id="hvac-esco-bundle" className="mt-2 text-2xl font-black text-slate-950">
+            Train and test in one place: the ESCO EPA 608 exam is included
+          </h2>
+          <p className="mt-2 max-w-3xl leading-7 text-slate-700">
+            Elevate is a national ESCO test provider and proctors the EPA Section 608 exam
+            in-house. The self-pay bundle pairs this course and its four practice exams with the
+            official ESCO exam, proctored by Elevate — one price, no separate testing-center
+            booking. Bundle price is the program&apos;s self-pay tuition: {p.selfPayCost}.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/enroll/hvac-technician" className="inline-flex min-h-11 items-center font-bold text-brand-blue-800 underline">
+              Enroll self-pay with the exam included
+            </Link>
+            <Link href="/store/courses/epa-608-certification-bundle" className="inline-flex min-h-11 items-center font-bold text-brand-blue-800 underline">
+              See the bundle in the store
+            </Link>
+          </div>
+          <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-600">
+            Enrolling through WorkOne, WIOA, the Workforce Ready Grant, or another agency? The
+            bundle is not for you — funded students are never charged for training or testing;
+            your exam is arranged through your funding path.
+          </p>
+        </div>
+      </section>
       <section className="border-t border-slate-200 bg-slate-950 px-4 py-12 text-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>

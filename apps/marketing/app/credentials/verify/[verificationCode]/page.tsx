@@ -22,7 +22,7 @@ export default async function CredentialVerificationPage({
   const { data, error } = await db
     .from('learner_credentials')
     .select(
-      `verification_code, status, issued_at, expires_at, revoked_at, revoked_reason,
+      `learner_id, verification_code, status, issued_at, expires_at, revoked_at, revoked_reason,
        badge_url, certificate_url, open_badge_status, open_badge_credential_url,
        open_badge_proof_type,
        ${PUBLIC_AWARD_DEFINITION}`
@@ -31,6 +31,19 @@ export default async function CredentialVerificationPage({
     .maybeSingle();
 
   if (error || !data) notFound();
+
+  // Employers verify a person, not just a credential: show who earned it.
+  // Two-step read (no FK dependency); a missing profile renders as a
+  // truthful "name unavailable" rather than hiding the record.
+  const { data: holder } = await db
+    .from('profiles')
+    .select('full_name')
+    .eq('id', data.learner_id)
+    .maybeSingle();
+  const holderName =
+    typeof holder?.full_name === 'string' && holder.full_name.trim()
+      ? holder.full_name.trim()
+      : null;
 
   const definition = Array.isArray(data.credentials) ? data.credentials[0] : data.credentials;
   if (!definition) notFound();
@@ -79,14 +92,18 @@ export default async function CredentialVerificationPage({
 
           <dl className="grid gap-0 sm:grid-cols-2">
             <div className="border-b border-slate-200 p-5 sm:border-r">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Credential holder</dt>
+              <dd className="mt-1 font-medium text-slate-900">{holderName ?? 'Name unavailable'}</dd>
+            </div>
+            <div className="border-b border-slate-200 p-5">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Issuer</dt>
               <dd className="mt-1 font-medium text-slate-900">{issuerName}</dd>
             </div>
-            <div className="border-b border-slate-200 p-5">
+            <div className="border-b border-slate-200 p-5 sm:border-r">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Verification ID</dt>
               <dd className="mt-1 break-all font-mono text-sm text-slate-900">{data.verification_code}</dd>
             </div>
-            <div className="border-b border-slate-200 p-5 sm:border-r">
+            <div className="border-b border-slate-200 p-5">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Issued</dt>
               <dd className="mt-1 text-slate-900">{formatDate(data.issued_at)}</dd>
             </div>

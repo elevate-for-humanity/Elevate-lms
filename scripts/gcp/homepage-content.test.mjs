@@ -75,3 +75,18 @@ test('exact-release acceptance runs homepage and canonical enrollment regression
  assert.ok(step.run.includes('--project=${{ matrix.device }}'));
  assert.ok(publicJob.steps.find(row => row.name === 'Capture the live Marketing release being tested').run.includes('version.commitSha, process.env.EXPECTED_MARKETING_SHA'));
 });
+
+test('beauty directory acceptance covers the laptop production gap without repeating the four-device portal audit', () => {
+ const {jobs} = load(readFileSync(new URL('../../.github/workflows/registered-apprenticeship-e2e.yml', import.meta.url), 'utf8'));
+ const step = jobs['hvac-public-playback'].steps.find(row => row.name === 'Verify beauty Host Shop navigation, slideshow controls and images');
+ assert.equal(step.if, "github.event_name == 'pull_request' || matrix.device == 'laptop-chrome'");
+ const grep = step.run.match(/--grep '([^']+)'/)[1];
+ const pattern = new RegExp(grep);
+ for (const path of ['', '/barber', '/cosmetology', '/esthetician', '/nail-technician']) {
+   assert.ok(pattern.test('navigation destination /partners/host-shops' + path + ': content, images, layout and client errors'), path);
+ }
+ assert.ok(!pattern.test('navigation destination /partners/host-shop/apply: content, images, layout and client errors'));
+ assert.ok(step.run.includes('--project=${{ matrix.device }}'));
+ const portal = jobs['production-authenticated-e2e'].steps.find(row => row.name === 'Verify public hydration, startup stability and audible-media exclusivity');
+ for (const device of ['desktop-chrome','tablet-chrome','iphone-webkit','android-chrome']) assert.ok(portal.run.includes('--project=' + device), device);
+});

@@ -338,6 +338,7 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/job-feed-import" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 900 \
             || echo "::warning::job-feed-import failed"
+
       - name: Funding follow-up
         run: |
           curl -sf -X GET "$ADMIN_URL/api/cron/funding-followup" \

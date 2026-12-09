@@ -34,6 +34,11 @@ export default async function InstructorOrientationPage() {
     .from('orientation_completions')
     .select('id, completed_at')
     .eq('user_id', user.id)
+    .eq('orientation_type', 'instructor')
+    .is('program_id', null)
+    .is('video_url', null)
+    .not('completed_at', 'is', null)
+    .order('completed_at', { ascending: true })
     .limit(1)
     .maybeSingle();
 

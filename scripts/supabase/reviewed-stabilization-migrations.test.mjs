@@ -50,6 +50,8 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   }
   if(query.includes('as holder_mou_projection_retired'))return Response.json([{holder_mou_projection_retired:projection}]);
   if(query.includes('as holder_mou_receipts_protected'))return Response.json([{holder_mou_receipts_protected:holderMou}]);
+  if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:true}]);
+  if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);

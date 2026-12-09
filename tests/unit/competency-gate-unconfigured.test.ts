@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const paris = vi.hoisted(() => ({ record: vi.fn().mockResolvedValue(undefined) }));
+const paris = vi.hoisted(() => ({
+  record: vi.fn().mockResolvedValue(undefined),
+  reportCourseBlock: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('@/lib/ai/runtime/supervision', () => ({ recordParisObservation: paris.record }));
 
-import { checkCompetencyGate } from '@/lib/lms/competency-gate';
+vi.mock('@/lib/lms/lesson-requirements', () => ({ reportCourseBlockToParis: paris.reportCourseBlock }));
+
+import { checkCompetencyGate, requiredPracticalBlockers } from '@/lib/lms/competency-gate';
 
 // Minimal chainable fake for the three tables the gate reads.
 function fakeDb({ lesson, approvedSubmissions = [], practicals = [] }: any) {
@@ -38,6 +43,7 @@ const unconfiguredLesson = {
 describe('competency gate — unconfigured practical (over-blocking fix, Dec 9 2026)', () => {
   beforeEach(() => {
     paris.record.mockClear();
+    paris.reportCourseBlock.mockClear();
   });
 
   it('allows the learner and routes the configuration error to PARIS when no rubric keys exist', async () => {
@@ -52,6 +58,31 @@ describe('competency gate — unconfigured practical (over-blocking fix, Dec 9 2
         actorId: 'user-1',
       }),
     );
+  });
+
+  it('can defer the advisory write until after the completion response', async () => {
+    const deferObservation = vi.fn<(write: () => Promise<void>) => void>();
+    const result = await checkCompetencyGate(fakeDb({ lesson: unconfiguredLesson }) as any, {
+      userId: 'user-1', lessonId: 'lesson-1', deferObservation,
+    });
+    expect(result.allowed).toBe(true);
+    expect(paris.record).not.toHaveBeenCalled();
+    expect(paris.reportCourseBlock).not.toHaveBeenCalled();
+    await deferObservation.mock.calls[0][0]();
+    expect(paris.reportCourseBlock).toHaveBeenCalledWith(expect.objectContaining({
+      fingerprint: 'lesson-block:lesson-1:practical-rubric-missing',
+      candidate: { kind: 'lesson_practical_rubric_missing', lessonId: 'lesson-1' },
+    }));
+    expect(paris.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds course and certificate completion while the required rubric is missing', async () => {
+    const db: any = fakeDb({ lesson: unconfiguredLesson });
+    expect(await requiredPracticalBlockers(db, 'user-1', ['lesson-1'])).toEqual([
+      'School staff need to configure the rubric for 1 required practical lesson(s)',
+    ]);
+    expect(paris.record).not.toHaveBeenCalled();
+    expect(paris.reportCourseBlock).not.toHaveBeenCalled();
   });
 
   it('treats checks without instructor-signoff flags as unconfigured too', async () => {

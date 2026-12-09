@@ -459,6 +459,7 @@ const workspaceDb = vi.hoisted(() => ({
     const query: Record<string, unknown> = {
       select: () => query,
       eq: () => query,
+      not: () => query,
       order: () => query,
       limit: () => query,
       maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),

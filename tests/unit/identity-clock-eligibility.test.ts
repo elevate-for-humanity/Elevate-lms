@@ -9,6 +9,7 @@ const approvedPart = (identity_part: string, id_type = 'drivers_license') => ({
   status: 'approved',
   verification_status: 'verified',
   verified: true,
+  verified_by: 'staff-reviewer',
   metadata: { identity_part, id_type },
 });
 
@@ -171,7 +172,7 @@ describe('identity timeclock eligibility', () => {
       approvedEnrollmentId(),
     ])).toEqual({
       eligible: true,
-      basis: 'secure_identity_verified',
+      basis: 'identity_documents_on_file',
       selfieOutstanding: true,
       identityDocumentsOutstanding: false,
     });
@@ -182,7 +183,7 @@ describe('identity timeclock eligibility', () => {
       approvedEnrollmentId('identity'),
     ])).toEqual({
       eligible: true,
-      basis: 'secure_identity_verified',
+      basis: 'identity_documents_on_file',
       selfieOutstanding: true,
       identityDocumentsOutstanding: false,
     });
@@ -194,10 +195,16 @@ describe('identity timeclock eligibility', () => {
       approvedPart('selfie'),
     ])).toEqual({
       eligible: true,
-      basis: 'secure_identity_verified',
+      basis: 'identity_documents_on_file',
       selfieOutstanding: false,
       identityDocumentsOutstanding: false,
     });
+  });
+
+  it('reports a staff-verified enrollment requirement as verified evidence', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      { document_type: 'government_id', status: 'verified', verified_by: 'staff-reviewer' },
+    ]).basis).toBe('secure_identity_verified');
   });
 
   it('still reports the ID outstanding when the government_id is only submitted, not approved', () => {

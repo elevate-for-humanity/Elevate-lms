@@ -1,73 +1,40 @@
--- Dec 8, 2026 (onboarding live-progress fix):
---
--- PART A — orientation_completions: the marketing learner orientation
--- action (and the instructor route) upsert with onConflict 'user_id',
--- but the table had NO unique constraint on user_id — only the PK on id
--- and the FK on user_id (verified against the live schema Dec 8, 2026).
--- Every such upsert failed with "there is no unique or exclusion
--- constraint matching the ON CONFLICT specification". In the marketing
--- action the failure landed AFTER the profiles and onboarding_progress
--- writes in the same Promise.all had committed, leaving both mirror
--- stores claiming an orientation with no evidence row behind it
--- (Kimberly Pritchett, Dec 8, 13:42:59Z). This part folds any duplicate
--- rows per user into one keeper row and adds the unique index the
--- upserts require.
---
--- PART B — onboarding_progress: heal signings recorded after the
--- 20261207160000 (#3194) reconciliation (the canonical agreement recorder
--- wrote only license_agreement_acceptances and never stamped the mirror
--- flags until this fix) and repair derived fields that contradict the
--- step flags (a row sat at step='complete', current_step=5 with
--- orientation open and status='in_progress'). Flags only ever flip
--- false -> true; completion stays sticky (upgrade-only), matching
--- 20261207160000.
+-- Keep independent orientation evidence for each user, role, program and video.
+-- Historical duplicates remain available under their original IDs. Only their
+-- canonical row participates in upserts for that orientation scope.
+ALTER TABLE public.orientation_completions
+  ADD COLUMN IF NOT EXISTS duplicate_discriminator uuid;
 
--- A1. Fold duplicates per user -------------------------------------------
--- Keeper: earliest completion, then earliest row. The keeper inherits
--- the strongest evidence from its duplicates (latest completed_at is NOT
--- used — the earliest completion is the recorded one; visited_at keeps
--- the earliest visit).
+UPDATE public.orientation_completions
+SET orientation_type = CASE
+  WHEN name = 'Instructor Orientation' THEN 'instructor'
+  ELSE 'learner'
+END
+WHERE orientation_type IS NULL
+  AND (name = 'Instructor Orientation' OR program_id IS NOT NULL OR video_url IS NOT NULL);
+
 WITH ranked AS (
   SELECT
     id,
-    user_id,
-    row_number() OVER (
-      PARTITION BY user_id
-      ORDER BY (completed_at IS NULL), completed_at ASC, created_at ASC, id ASC
-    ) AS rn,
-    max(completed_at) OVER (PARTITION BY user_id) AS any_completed_at,
-    min(visited_at) OVER (PARTITION BY user_id) AS first_visited_at,
-    min(created_at) OVER (PARTITION BY user_id) AS first_created_at
+    row_number() OVER orientation_scope AS position,
+    min(visited_at) OVER orientation_scope AS first_visit
   FROM public.orientation_completions
-  WHERE user_id IS NOT NULL
+  WHERE duplicate_discriminator IS NULL
+  WINDOW orientation_scope AS (
+    PARTITION BY user_id, orientation_type, program_id, video_url
+    ORDER BY completed_at ASC NULLS LAST, created_at ASC NULLS LAST, id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+  )
 )
-UPDATE public.orientation_completions oc
-SET completed_at = COALESCE(oc.completed_at, r.any_completed_at),
-    visited_at = COALESCE(oc.visited_at, r.first_visited_at),
-    updated_at = now()
-FROM ranked r
-WHERE oc.id = r.id AND r.rn = 1 AND EXISTS (
-  SELECT 1 FROM public.orientation_completions dup
-  WHERE dup.user_id = oc.user_id AND dup.id <> oc.id
-);
+UPDATE public.orientation_completions AS orientation
+SET duplicate_discriminator = CASE WHEN ranked.position > 1 THEN orientation.id END,
+    visited_at = CASE WHEN ranked.position = 1 THEN ranked.first_visit ELSE orientation.visited_at END
+FROM ranked
+WHERE orientation.id = ranked.id
+  AND (ranked.position > 1 OR orientation.visited_at IS DISTINCT FROM ranked.first_visit);
 
-DELETE FROM public.orientation_completions oc
-WHERE oc.user_id IS NOT NULL
-  AND EXISTS (
-    SELECT 1 FROM public.orientation_completions keeper
-    WHERE keeper.user_id = oc.user_id
-      AND keeper.id <> oc.id
-      AND (
-        (keeper.completed_at IS NOT NULL AND oc.completed_at IS NULL)
-        OR (keeper.completed_at IS NOT DISTINCT FROM oc.completed_at
-            AND keeper.created_at <= oc.created_at AND keeper.id < oc.id)
-        OR (keeper.completed_at < oc.completed_at)
-      )
-  );
-
--- A2. The unique index the upserts require --------------------------------
-CREATE UNIQUE INDEX IF NOT EXISTS orientation_completions_user_id_unique
-  ON public.orientation_completions (user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS orientation_completions_scope_unique
+  ON public.orientation_completions (user_id, orientation_type, program_id, video_url, duplicate_discriminator)
+  NULLS NOT DISTINCT;
 
 -- B1. Backfill mirror flags from the authoritative stores -----------------
 -- Agreements: the canonical enrollment agreement acceptance.

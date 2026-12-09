@@ -95,6 +95,8 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .from('orientation_completions')
       .select('completed_at')
       .eq('user_id', userId)
+      .eq('orientation_type', 'learner')
+      .not('completed_at', 'is', null)
       .order('completed_at', { ascending: true })
       .limit(1)
       .maybeSingle(),

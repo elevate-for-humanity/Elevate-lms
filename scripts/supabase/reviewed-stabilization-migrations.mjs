@@ -25,7 +25,31 @@ const storeReviewedMigrations = Object.freeze([
 const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
 const enrollmentRequirementsMigration = { version: '20261208191500', name: 'materialize_enrollment_requirements_on_create', sha256: '8e62cf3498b8fdd39a4d74ac63d8324a3d117f88f18b7c47b29ed44a67a0697f' };
 const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: 'sync_enrollment_requirements_from_documents', sha256: 'a9dabea5692c67e8bd87c3b0bb418f4ab777ff04b333b6c2509ac1dadd6e91d0' };
-const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '0ba1e96b491422f6d3137c9a5953cdad0bb6bc182c1d3b3333a67cb293e6f7f1' };
+const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '01b2149110991f93603b7ac935421c360d719549f22c71c2af954cdd409dda0d' };
+export const orientationPrerequisitesQuery = `select current_setting('server_version_num')::int >= 150000
+  and to_regclass('public.orientation_completions_user_id_unique') is null
+  and (
+    select count(*) = 9
+    from information_schema.columns
+    where table_schema = 'public' and table_name = 'orientation_completions'
+      and column_name in (
+        'id', 'user_id', 'orientation_type', 'program_id', 'video_url',
+        'name', 'created_at', 'completed_at', 'visited_at'
+      )
+  ) as orientation_prerequisites_ready`;
+export const orientationScopeQuery = `select exists (
+  select 1 from pg_index i
+  where i.indexrelid = to_regclass('public.orientation_completions_scope_unique')
+    and i.indrelid = to_regclass('public.orientation_completions')
+    and i.indisunique and i.indisvalid and i.indnullsnotdistinct
+    and i.indpred is null and i.indnatts = 5
+    and array(
+      select a.attname::text
+      from unnest(i.indkey) with ordinality as k(attnum, position)
+      join pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum
+      order by k.position
+    ) = array['user_id', 'orientation_type', 'program_id', 'video_url', 'duplicate_discriminator']
+) as orientation_scope_ready`;
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -452,7 +476,19 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     };
     // A later phase does not exist in the isolated source directory until its
     // predecessor has committed and the exact live readback has succeeded.
-    const runPhase = async (batch, {before, after, quiescence} = {}) => {
+    const verifyOrientationPrerequisites = async () => {
+      const [orientation] = await query(orientationPrerequisitesQuery);
+      if (orientation?.orientation_prerequisites_ready !== true) {
+        throw Error('REVIEWED_MIGRATION_ORIENTATION_PREREQUISITES_FAILED');
+      }
+    };
+    const verifyOrientationScope = async () => {
+      const [orientation] = await query(orientationScopeQuery);
+      if (orientation?.orientation_scope_ready !== true) {
+        throw Error('REVIEWED_MIGRATION_ORIENTATION_SCOPE_READBACK_FAILED');
+      }
+    };
+    const runPhase = async (batch, {before, after, quiescence, verifyApplied} = {}) => {
       if (!batch.length) return;
       await verifyHistory();
       await verifyPolicies();
@@ -479,6 +515,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       history = byVersion([...history,...batch.map(({version,name})=>({version,name}))]);
       await verifyHistory();
       if (after) await assertInstalledPhase(after);
+      if (verifyApplied) await verifyApplied();
       await verifyPolicies();
     };
     // When auditing a fresh or partial target, only the first feasible phase
@@ -494,7 +531,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
       [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
-      [orientationReconcilePending,{before:parisMergeFenceSchemaQuery}],
+      [orientationReconcilePending,{quiescence:verifyOrientationPrerequisites,verifyApplied:verifyOrientationScope}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -525,6 +562,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         const [holderMou] = await query(holderMouReceiptSchemaQuery);
         if (holderMou?.holder_mou_receipts_protected !== true) throw Error('REVIEWED_MIGRATION_HOLDER_MOU_READBACK_FAILED');
       }
+      await verifyOrientationScope();
       const [council] = await query(councilReservationQuery);
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);

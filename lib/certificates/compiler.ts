@@ -30,6 +30,7 @@ import { evaluateCriticalCompetencyStatus } from '@/lib/course-completion';
 import { computeCertificateHours } from '@/lib/course-builder/hours-engine';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { requiredPracticalBlockers } from '@/lib/lms/competency-gate';
 
 export type { CertificateEvidence };
 
@@ -136,29 +137,18 @@ export async function checkCertificateGate(
   }
 
   // ── Gate 3: All labs/assignments approved ─────────────────────────────────
-  const { data: practicalLessons } = await db
+  const { data: practicalLessons, error: practicalError } = await db
     .from('course_lessons')
     .select('id')
     .eq('course_id', courseId)
     .eq('practical_required', true);
 
-  const practicalIds = (practicalLessons ?? []).map((l) => l.id);
-
-  if (practicalIds.length > 0) {
-    const { data: approvedSubs } = await db
-      .from('step_submissions')
-      .select('course_lesson_id')
-      .eq('user_id', userId)
-      .eq('status', 'approved')
-      .in('course_lesson_id', practicalIds);
-
-    const approvedLessons = new Set((approvedSubs ?? []).map((s) => s.course_lesson_id));
-    const unapproved = practicalIds.filter((id) => !approvedLessons.has(id));
-
-    if (unapproved.length > 0) {
-      blockers.push(`${unapproved.length} practical lesson(s) not yet approved by instructor`);
-    }
-  }
+  if (practicalError) throw practicalError;
+  blockers.push(...await requiredPracticalBlockers(
+    db,
+    userId,
+    (practicalLessons ?? []).map((lesson) => lesson.id),
+  ));
 
   // ── Gate 4: Final exam passed ─────────────────────────────────────────────
   let finalExamScore: number | undefined;

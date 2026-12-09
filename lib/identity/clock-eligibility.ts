@@ -28,13 +28,14 @@ type IdentityDocument = {
   status?: string | null;
   verification_status?: string | null;
   verified?: boolean | null;
+  verified_by?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 
 export type IdentityClockEligibility = {
   /** Always true — identity state never blocks clock-in (owner policy). */
   eligible: boolean;
-  basis: 'transition_cohort' | 'secure_identity_verified' | 'identity_outstanding';
+  basis: 'transition_cohort' | 'secure_identity_verified' | 'identity_documents_on_file' | 'identity_outstanding';
   /**
    * True when no approved selfie is on file for an apprentice who is
    * evaluated under the secure-identity path. Tracked for staff follow-up
@@ -92,11 +93,9 @@ export function evaluateIdentityClockEligibility(
   // such apprentices as missing an ID they had already provided and had
   // approved (over-blocking audit, Dec 9, 2026). Reporting only — this
   // never changes `eligible`, which is always true.
-  const hasApprovedIdDocument = documents.some(
-    (document) =>
-      (document.document_type === 'government_id' || document.document_type === 'identity') &&
-      accepted(document),
-  );
+  const isGovernmentId = (document: IdentityDocument) =>
+    document.document_type === 'government_id' || document.document_type === 'identity';
+  const hasApprovedIdDocument = documents.some(document => isGovernmentId(document) && accepted(document));
 
   const approvedIdentityParts = new Set(
     documents
@@ -121,9 +120,20 @@ export function evaluateIdentityClockEligibility(
   // follow-up via `identityDocumentsOutstanding`, never enforced.
   const idPackageComplete = hasApprovedIdDocument || (hasFront && (passport || hasBack));
 
+  // A successful upload can be auto-approved. Only explicit reviewer
+  // attribution (or the independent provider check above) proves verification.
+  const reviewedParts = documents.filter(document => Boolean(document.verified_by) && accepted(document));
+  const reviewedPhotos = reviewedParts.filter(document => document.document_type === 'photo_id');
+  const hasReviewedFront = reviewedPhotos.some(document => document.metadata?.identity_part === 'front');
+  const hasReviewedBackOrPassport = reviewedPhotos.some(document =>
+    document.metadata?.identity_part === 'back' ||
+    (document.metadata?.identity_part === 'front' && document.metadata?.id_type === 'passport')
+  );
+  const verified = reviewedParts.some(isGovernmentId) || (hasReviewedFront && hasReviewedBackOrPassport);
+
   return {
     eligible: true,
-    basis: idPackageComplete ? 'secure_identity_verified' : 'identity_outstanding',
+    basis: verified ? 'secure_identity_verified' : idPackageComplete ? 'identity_documents_on_file' : 'identity_outstanding',
     selfieOutstanding: !hasSelfie,
     identityDocumentsOutstanding: !idPackageComplete,
   };

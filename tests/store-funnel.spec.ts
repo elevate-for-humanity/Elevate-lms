@@ -97,7 +97,7 @@ test.describe('Store funnel release contract', () => {
     await expect(demo).toHaveAttribute('href', apprenticeship!.evidenceHref);
     await demo.click();
     await expect(page).toHaveURL(new RegExp(apprenticeship!.evidenceHref.replace(/\//g, '\\/') + '$'));
-    await expect(page.getByRole('heading', { name: 'Employer Portal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Employer Portal', level: 1, exact: true })).toBeVisible();
   });
 
   test('guided setup carries the selected audience and recommendations into trial', async ({ page }) => {

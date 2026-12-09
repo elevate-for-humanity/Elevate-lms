@@ -21,7 +21,20 @@ export default function VerifyPage() {
         <div className="max-w-2xl mx-auto px-4">
           <div className="bg-white rounded-2xl shadow-xl p-8">
             <h2 className="text-2xl font-bold text-slate-900 mb-4">How to Verify a Credential</h2>
-            <p className="text-slate-600 mb-6">If you received a credential from Elevate for Humanity, you can verify it by:</p>
+            <p className="text-slate-600 mb-6">Credentials issued by Elevate for Humanity carry a verification ID. You can check it instantly online:</p>
+            <div className="mb-8">
+              <Link
+                href="/credentials/verify"
+                className="inline-flex rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                Verify a credential online
+              </Link>
+              <p className="mt-3 text-sm text-slate-600">
+                Enter the verification ID printed on the credential to see who earned it, when it
+                was issued, and whether it is still valid.
+              </p>
+            </div>
+            <p className="text-slate-600 mb-6">You can also verify by contacting our office:</p>
             <ol className="space-y-3 text-slate-700">
               <li className="flex gap-3"><span className="font-bold">1.</span> Contact our office at <a href="mailto:info@elevateforhumanity.org" className="text-brand-blue-600">info@elevateforhumanity.org</a></li>
               <li className="flex gap-3"><span className="font-bold">2.</span> Provide your full name and the program you completed</li>

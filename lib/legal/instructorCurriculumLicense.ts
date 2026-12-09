@@ -1,7 +1,10 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
-import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import {
+  hasAnyActiveCourseAssignment,
+  isAssignedCourseInstructor,
+} from '@/lib/lms/instructor-course-access';
 
 /**
  * Instructor curriculum IP license — server-side enforcement only.
@@ -96,11 +99,17 @@ async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculum
   };
 }
 
-/** Program holders teach only through an active course assignment. */
+/**
+ * Program holders teach only through an active course assignment. Any active
+ * assignment qualifies them to sign: the license scope snapshot is taken from
+ * the live assignments at signing time, so eligibility must not be pinned to
+ * one course — a holder assigned to any other course would otherwise be
+ * reported as not-an-instructor forever.
+ */
 export async function canSignInstructorCurriculumLicense(db: any, userId: string, role: string): Promise<boolean> {
   if (role === 'instructor') return true;
   if (role !== 'program_holder') return false;
-  return isAssignedCourseInstructor(db, userId, 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201');
+  return hasAnyActiveCourseAssignment(db, userId);
 }
 
 /**

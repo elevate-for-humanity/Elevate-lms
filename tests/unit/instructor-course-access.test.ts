@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import {
+  hasAnyActiveCourseAssignment,
+  isAssignedCourseInstructor,
+} from '@/lib/lms/instructor-course-access';
 function database(data: unknown, error: unknown = null) {
   const filters: unknown[][] = [];
   const query: any = { select: vi.fn(() => query), eq: (column: string, value: unknown) => { filters.push([column, value]); return query; }, limit: () => query, maybeSingle: async () => ({ data, error }) };
@@ -17,6 +20,18 @@ describe('instructor assignment authorization', () => {
   });
   it('surfaces database outages without granting access', async () => {
     await expect(isAssignedCourseInstructor(database(null, { message: 'offline' }) as any, 'instructor', 'course')).rejects.toThrow('Instructor assignment unavailable');
+  });
+  it('detects any active assignment regardless of course', async () => {
+    const db = database({ id: 'assignment' });
+    expect(await hasAnyActiveCourseAssignment(db as any, 'instructor')).toBe(true);
+    expect(db.from).toHaveBeenCalledWith('instructor_assignments');
+    expect(db.filters).toEqual([['instructor_id', 'instructor'], ['active', true]]);
+  });
+  it('denies a holder with no active assignment', async () => {
+    expect(await hasAnyActiveCourseAssignment(database(null) as any, 'other')).toBe(false);
+  });
+  it('surfaces database outages for the any-assignment check', async () => {
+    await expect(hasAnyActiveCourseAssignment(database(null, { message: 'offline' }) as any, 'instructor')).rejects.toThrow('Instructor assignment unavailable');
   });
 });
 

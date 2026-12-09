@@ -18,6 +18,28 @@ export async function isAssignedCourseInstructor(
   return Boolean(data);
 }
 
+/**
+ * True when the user holds at least one active instructor assignment, for any
+ * course. Used by gates that ask whether the user is an assigned instructor at
+ * all — for example eligibility to sign the instructor curriculum license,
+ * whose scope snapshot is taken from the live assignments — rather than
+ * whether they are assigned to one specific course.
+ */
+export async function hasAnyActiveCourseAssignment(
+  db: SupabaseClient,
+  instructorId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from('instructor_assignments')
+    .select('id')
+    .eq('instructor_id', instructorId)
+    .eq('active', true)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`Instructor assignment unavailable: ${error.message}`);
+  return Boolean(data);
+}
+
 /** Load only courses backed by an active, persisted instructor assignment. */
 export async function loadAssignedInstructorCourses(
   db: SupabaseClient,

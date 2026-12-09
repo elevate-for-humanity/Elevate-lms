@@ -23,6 +23,10 @@ type LearningPath = {
   courses: Course[];
   totalDuration: string;
   matchScore: number;
+  /** Real completion share (0–100) from lesson progress; null when unknown. */
+  progressPercentage: number | null;
+  completedLessons: number | null;
+  totalLessons: number | null;
 };
 
 function calculateMatchScore(path: any, skills: any[]) {
@@ -57,6 +61,11 @@ export function AdaptiveLearningPath() {
             description: path.description || '',
             totalDuration: path.total_duration || 'Duration varies',
             matchScore: calculateMatchScore(path, skills || []),
+            progressPercentage:
+              typeof path.progress_percentage === 'number' ? path.progress_percentage : null,
+            completedLessons:
+              typeof path.completed_lessons === 'number' ? path.completed_lessons : null,
+            totalLessons: typeof path.total_lessons === 'number' ? path.total_lessons : null,
             courses: (path.programs || []).map((entry: any) => ({
               id: entry.program_id,
               title: entry.name || 'Program',
@@ -159,6 +168,31 @@ export function AdaptiveLearningPath() {
             <p className="mt-4 text-sm text-slate-600">
               {path.courses.length} courses · {path.totalDuration}
             </p>
+
+            {path.progressPercentage !== null && path.totalLessons ? (
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-slate-900">Your progress</span>
+                  <span className="text-slate-600">
+                    {path.completedLessons} of {path.totalLessons} lessons ·{' '}
+                    {path.progressPercentage}%
+                  </span>
+                </div>
+                <div
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-valuenow={Math.round(path.progressPercentage)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Progress in ${path.name}`}
+                >
+                  <div
+                    className="h-full rounded-full bg-brand-orange-500"
+                    style={{ width: `${Math.min(100, Math.max(0, path.progressPercentage))}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
 
             <div className="mt-4 space-y-2">
               {path.courses.slice(0, 3).map((course) => (

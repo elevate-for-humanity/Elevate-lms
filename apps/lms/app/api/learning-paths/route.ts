@@ -3,6 +3,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { getCurrentUser } from '@/lib/auth';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getLearningPathProgress } from '@/lib/lms/learning-path-progress';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,60 @@ async function _GET(request: NextRequest) {
     db.from('user_skills').select('skill_name,proficiency_level').eq('user_id', user.id),
   ]);
   if (error) return NextResponse.json({ error: 'Learning paths are unavailable' }, { status: 500 });
-  return NextResponse.json({ paths: paths ?? [], skills: skills ?? [] });
+
+  // Attach the caller's real progress per path, derived from lesson
+  // completions. Progress is best-effort: a path whose progress cannot be
+  // computed still lists, with a null percentage rather than a false zero.
+  const pathsWithProgress = await Promise.all(
+    (paths ?? []).map(async (path) => {
+      try {
+        const progress = await getLearningPathProgress(db, user.id, path.programs);
+        return {
+          ...path,
+          progress_percentage: progress.progressPercentage,
+          completed_lessons: progress.completedLessons,
+          total_lessons: progress.totalLessons,
+        };
+      } catch {
+        return {
+          ...path,
+          progress_percentage: null,
+          completed_lessons: null,
+          total_lessons: null,
+        };
+      }
+    }),
+  );
+
+  // Keep the caller's stored start records truthful: sync the derived
+  // percentage onto any user_learning_paths rows they already hold.
+  try {
+    const { data: started } = await db
+      .from('user_learning_paths')
+      .select('id, learning_path_id, progress_percentage')
+      .eq('user_id', user.id);
+    for (const row of started ?? []) {
+      const match = pathsWithProgress.find((path) => path.id === row.learning_path_id);
+      if (match && typeof match.progress_percentage === 'number') {
+        const stored = typeof row.progress_percentage === 'number' ? row.progress_percentage : 0;
+        if (Math.abs(stored - match.progress_percentage) > 0.05) {
+          await db
+            .from('user_learning_paths')
+            .update({
+              progress: match.progress_percentage,
+              progress_percentage: match.progress_percentage,
+              ...(match.progress_percentage >= 100 ? { status: 'completed' } : {}),
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', row.id);
+        }
+      }
+    }
+  } catch {
+    // Sync is a courtesy write; the response above already carries the truth.
+  }
+
+  return NextResponse.json({ paths: pathsWithProgress, skills: skills ?? [] });
 }
 
 async function _POST(request: NextRequest) {

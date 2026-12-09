@@ -12,6 +12,8 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/lms/instructor-course-access', () => ({
   isAssignedCourseInstructor: async (_db: unknown, userId: string, courseId: string) =>
     m.assigned.has(`${userId}:${courseId}`),
+  hasAnyActiveCourseAssignment: async (_db: unknown, userId: string) =>
+    [...m.assigned].some((key) => key.startsWith(`${userId}:`)),
 }));
 
 import {
@@ -126,6 +128,24 @@ describe('instructor curriculum license status', () => {
   it('denies unassigned program holders and student self-licensing', async () => {
     expect(await canSignInstructorCurriculumLicense(database(), userId, 'program_holder')).toBe(false);
     expect(await canSignInstructorCurriculumLicense(database(), userId, 'student')).toBe(false);
+  });
+
+  it('lets a program holder assigned to a non-HVAC course sign, without granting HVAC course access', async () => {
+    // Regression: signing eligibility used to be pinned to the HVAC course id,
+    // so a holder assigned to any other course could never sign. Eligibility is
+    // assignment-based; course-scoped authorization still checks the course.
+    const otherCourseId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    seedAuthorized();
+    m.tables.profiles[0].role = 'program_holder';
+    m.assigned = new Set([`${userId}:${otherCourseId}`]);
+    expect(await canSignInstructorCurriculumLicense(database(), userId, 'program_holder')).toBe(true);
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId })).toMatchObject({
+      authorized: false,
+      reason: 'no_assignment',
+    });
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId: otherCourseId })).toMatchObject({
+      authorized: true,
+    });
   });
 
   it('authorizes a licensed, assigned instructor for the HVAC course', async () => {

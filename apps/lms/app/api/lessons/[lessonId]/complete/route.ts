@@ -18,6 +18,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { hasRequiredLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { hasRequiredManufacturingSimulation } from '@/lib/lms/manufacturing-simulation-progress';
 import { checkRequiredLessonWork } from '@/lib/lms/lesson-requirements';
+import { checkBookkeepingFinalPrerequisites } from '@/lib/lms/bookkeeping-final-prerequisites';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -67,7 +68,7 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
     const db = await requireAdminClient();
     const { data: lesson, error: lessonError } = await db
       .from('course_lessons')
-      .select('id,course_id,module_id,title,lesson_type,duration_minutes,video_url,content_json')
+      .select('id,course_id,module_id,title,slug,lesson_type,duration_minutes,video_url,content_json')
       .eq('id', lessonId)
       .maybeSingle();
     if (lessonError || !lesson) {
@@ -94,6 +95,11 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
     }
     if (!ACTIVE_ENROLLMENT_STATUSES.has(enrollmentStatus)) {
       return NextResponse.json({ error: 'Enrollment is not active' }, { status: 403 });
+    }
+
+    const prerequisites = await checkBookkeepingFinalPrerequisites(db, user.id, lesson);
+    if (prerequisites.allowed === false) {
+      return NextResponse.json({ error: prerequisites.error, code: prerequisites.code }, { status: 403 });
     }
 
     if (!(await hasRequiredLessonWorkbook(db, lesson.course_id, lessonId, user.id))) {

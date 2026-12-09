@@ -1,3 +1,4 @@
+import { hostShopOrientationMigration, hostShopOrientationSchemaQuery, requireHostShopOrientationSchema } from './host-shop-orientation-schema.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -41,6 +42,7 @@ export const reviewedMigrations = Object.freeze([
   councilReservationMigration,
   enrollmentRequirementsMigration,
   enrollmentRequirementsSyncMigration,
+  hostShopOrientationMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -364,9 +366,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
   const enrollmentRequirementsVersions = new Set([enrollmentRequirementsMigration.version,enrollmentRequirementsSyncMigration.version]);
   const enrollmentRequirementsPending = pending.filter(item=>enrollmentRequirementsVersions.has(item.version));
+  const orientationPending = pending.filter(item=>item.version===hostShopOrientationMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==hostShopOrientationMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -491,6 +494,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
       [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
+      [orientationPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -499,6 +503,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
     if (apply || !pending.length) {
       if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
+      const [orientation] = await query(hostShopOrientationSchemaQuery);
+      requireHostShopOrientationSchema(orientation?.host_shop_orientation_state);
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');

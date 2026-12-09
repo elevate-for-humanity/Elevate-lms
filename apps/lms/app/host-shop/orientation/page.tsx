@@ -1,7 +1,11 @@
 import { missingHostShopRegisteredStandards } from '@/lib/partners/host-shop-orientation-readiness';
 import VisualDashboardOrientation from '@/components/orientation/VisualDashboardOrientation';
 import Link from 'next/link';
-import { createHash } from 'node:crypto';
+import {
+  hostShopOrientationDataUnavailable,
+  hostShopOrientationSignerAllowed,
+  saveHostShopOrientation,
+} from '@/lib/partners/host-shop-orientation-signing';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
@@ -81,6 +85,14 @@ async function completeOrientation(formData: FormData) {
   }
 
   const db = await requireAdminClient();
+  if (!(await hostShopOrientationSignerAllowed(db, board.partner.id, user.id)))
+    redirect('/host-shop/orientation?error=signer_authority');
+  if (
+    !board.documentsComplete ||
+    hostShopOrientationDataUnavailable(board.unavailableData) ||
+    board.contentAgreementSigned !== true
+  )
+    redirect('/host-shop/orientation?error=onboarding_requirements');
   const contracts = await loadRegisteredContracts(db, board);
   const primaryContract = contracts[0];
   if (!primaryContract) redirect('/host-shop/orientation?error=registered_standard');
@@ -134,51 +146,20 @@ async function completeOrientation(formData: FormData) {
       })),
     })),
     policies: [...REQUIRED_POLICIES],
+    evidenceDocuments: board.documentStatuses
+      .filter((document) => document.is_required)
+      .map((document) => ({ id: document.document?.id, type: document.document_type }))
+      .sort((a, b) => a.type.localeCompare(b.type)),
     signedAt,
   };
   const signatureData = JSON.stringify(signedPayload);
-  const documentHash = createHash('sha256').update(signatureData).digest('hex');
-
-  const { error: signatureError } = await db.from('onboarding_signatures').insert({
-    user_id: user.id,
-    signature_data: signatureData,
-    signed_at: signedAt,
-    role: 'host_shop',
-    signature_type: 'host_shop_orientation',
-    document_version: HOST_SHOP_ORIENTATION_VERSION,
-    document_hash: documentHash,
-    ip_address: ip,
-    user_agent: userAgent,
-    is_valid: true,
+  await saveHostShopOrientation(db, {
+    partnerId: board.partner.id,
+    userId: user.id,
+    signatureData,
+    ip,
+    userAgent,
   });
-  if (signatureError)
-    throw new Error(`HOST_SHOP_ORIENTATION_SIGNATURE_FAILED:${signatureError.message}`);
-
-  const { error: acknowledgmentError } = await db.from('partner_policy_acknowledgments').insert({
-    shop_name: signedPayload.shopName,
-    signer_name: signerName,
-    policies_acknowledged: [
-      ...REQUIRED_POLICIES,
-      ...contracts.map((contract) => `registered-standard:${contract.standardVersionKey}`),
-      `orientation-version:${HOST_SHOP_ORIENTATION_VERSION}`,
-      `document-hash:${documentHash}`,
-    ],
-    acknowledged_at: signedAt,
-    ip_address: ip,
-    user_agent: userAgent,
-  });
-  if (acknowledgmentError)
-    throw new Error(`HOST_SHOP_ACKNOWLEDGMENT_FAILED:${acknowledgmentError.message}`);
-
-  const { error: partnerError } = await db
-    .from('partners')
-    .update({
-      onboarding_completed: true,
-      onboarding_step: `orientation_complete:${HOST_SHOP_ORIENTATION_VERSION}`,
-      updated_at: signedAt,
-    })
-    .eq('id', board.partner.id);
-  if (partnerError) throw new Error(`HOST_SHOP_ONBOARDING_UPDATE_FAILED:${partnerError.message}`);
   redirect('/host-shop/dashboard');
 }
 
@@ -193,7 +174,12 @@ export default async function HostShopOrientationPage({
   const contracts = await loadRegisteredContracts(db, board);
   const params = searchParams ? await searchParams : {};
   const missingStandards = missingHostShopRegisteredStandards(board);
+  const signerAllowed = await hostShopOrientationSignerAllowed(db, board.partner.id, user.id);
   const canSign =
+    signerAllowed &&
+    board.documentsComplete &&
+    !hostShopOrientationDataUnavailable(board.unavailableData) &&
+    board.contentAgreementSigned === true &&
     missingStandards.length === 0 &&
     Boolean(board.partner?.mou_signed) &&
     board.missingDocuments.length === 0 &&
@@ -212,8 +198,8 @@ export default async function HostShopOrientationPage({
         </p>
         <h1 className="mt-2 text-3xl font-black">Host Shop Orientation</h1>
         <p className="mt-3 text-slate-700">
-          Learn how to use your dashboard for {board.partner.name}, record supervised training,
-          and review the requirements for your assigned programs.
+          Learn how to use your dashboard for {board.partner.name}, record supervised training, and
+          review the requirements for your assigned programs.
         </p>
         <Link
           href="/host-shop/dashboard"
@@ -351,6 +337,12 @@ export default async function HostShopOrientationPage({
               <h2 className="font-black text-amber-950">
                 Required registered-program acknowledgment and electronic signature
               </h2>
+              {!signerAllowed && (
+                <p role="alert" className="mt-3 font-bold">
+                  An authorized shop owner or partner administrator must sign from their own
+                  account. Admin preview cannot sign for a shop.
+                </p>
+              )}
               <div className="mt-4 space-y-3 text-sm font-semibold text-amber-950">
                 <label className="flex gap-2">
                   <input required type="checkbox" name="registered-standard-source-of-truth" /> I

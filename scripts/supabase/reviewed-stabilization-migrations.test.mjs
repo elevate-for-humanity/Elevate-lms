@@ -19,7 +19,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,council=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,council=true,holderMou=true,projection=true,writer=true,orientation=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -38,6 +38,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   const query=JSON.parse(options.body).query;
   assert.match(query,/^select /);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
+  if(query.includes('as host_shop_orientation_state'))return Response.json([{host_shop_orientation_state:Object.fromEntries(['table','rls','function','invoker','body','private_function','private_table'].map(key=>[key,orientation]))}]);
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
   assert.equal(JSON.parse(options.body).read_only,true);
   if(query.includes('as paris_policy_state'))return Response.json([{paris_policy_state:policyReads++===0?goodPolicies:installed.length?policyAfter:policyBeforePush}]);
@@ -115,12 +116,13 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,8);
- assert.deepEqual(s.applyBatches.at(-5),['20261206010000']);
- assert.deepEqual(s.applyBatches.at(-4),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
- assert.deepEqual(s.applyBatches.at(-3),['20261207070359']);
- assert.deepEqual(s.applyBatches.at(-2),['20261207112200']);
- assert.deepEqual(s.applyBatches.at(-1),['20261208191500','20261208191600']);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,9);
+ assert.deepEqual(s.applyBatches.at(-6),['20261206010000']);
+ assert.deepEqual(s.applyBatches.at(-5),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
+ assert.deepEqual(s.applyBatches.at(-4),['20261207070359']);
+ assert.deepEqual(s.applyBatches.at(-3),['20261207112200']);
+ assert.deepEqual(s.applyBatches.at(-2),['20261208191500','20261208191600']);
+ assert.deepEqual(s.applyBatches.at(-1),['20261209103811']);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
@@ -217,7 +219,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,16);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,18);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
@@ -417,5 +419,11 @@ test('a combined production apply does not write earlier phases when v10 is not 
 test('verifies the paid Council reservation function even when its migration is already recorded',async()=>{
  const s=setup({initial:canonical,council:false});
  await assert.rejects(s.run(),/COUNCIL_RESERVATION_READBACK_FAILED/);
+ assert.equal(s.applyBatches.length,0);
+});
+
+test('installed Host Shop migration requires private invoker RPC and RLS readback',async()=>{
+ const s=setup({initial:canonical,orientation:false});
+ await assert.rejects(s.run(),/HOST_SHOP_ORIENTATION_SCHEMA_READBACK_FAILED/);
  assert.equal(s.applyBatches.length,0);
 });

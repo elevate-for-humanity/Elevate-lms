@@ -19,7 +19,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,council=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,council=true,orientationPrerequisites=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -50,7 +50,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   }
   if(query.includes('as holder_mou_projection_retired'))return Response.json([{holder_mou_projection_retired:projection}]);
   if(query.includes('as holder_mou_receipts_protected'))return Response.json([{holder_mou_receipts_protected:holderMou}]);
-  if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:true}]);
+  if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:orientationPrerequisites}]);
   if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
@@ -421,4 +421,11 @@ test('verifies the paid Council reservation function even when its migration is 
  const s=setup({initial:canonical,council:false});
  await assert.rejects(s.run(),/COUNCIL_RESERVATION_READBACK_FAILED/);
  assert.equal(s.applyBatches.length,0);
+});
+
+test('missing onboarding columns stop the combined push before earlier phases can write', async () => {
+  const execution = setup({ orientationPrerequisites: false });
+  await assert.rejects(execution.run(), /ORIENTATION_PREREQUISITES_FAILED/);
+  assert.deepEqual(execution.commands, []);
+  assert.deepEqual(execution.applyBatches, []);
 });

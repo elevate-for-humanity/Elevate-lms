@@ -37,6 +37,9 @@ test('orientation migration keeps duplicate evidence and isolates role, program,
     `);
     assert.deepEqual((await db.query(orientationPrerequisitesQuery)).rows, [{ orientation_prerequisites_ready: true }]);
     assert.deepEqual((await db.query(orientationScopeQuery)).rows, [{ orientation_scope_ready: false }]);
+    await db.exec('alter table public.onboarding_progress rename orientation_completed_at to missing_orientation_completed_at');
+    assert.deepEqual((await db.query(orientationPrerequisitesQuery)).rows, [{ orientation_prerequisites_ready: false }]);
+    await db.exec('alter table public.onboarding_progress rename missing_orientation_completed_at to orientation_completed_at');
 
     const migration = await readFile(new URL('../../supabase/migrations/20261208140000_onboarding_live_progress_reconcile.sql', import.meta.url), 'utf8');
     await db.exec(migration);

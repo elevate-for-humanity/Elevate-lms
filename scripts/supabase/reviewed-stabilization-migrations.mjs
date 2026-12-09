@@ -28,14 +28,27 @@ const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: '
 const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '01b2149110991f93603b7ac935421c360d719549f22c71c2af954cdd409dda0d' };
 export const orientationPrerequisitesQuery = `select current_setting('server_version_num')::int >= 150000
   and to_regclass('public.orientation_completions_user_id_unique') is null
-  and (
-    select count(*) = 9
-    from information_schema.columns
-    where table_schema = 'public' and table_name = 'orientation_completions'
-      and column_name in (
-        'id', 'user_id', 'orientation_type', 'program_id', 'video_url',
-        'name', 'created_at', 'completed_at', 'visited_at'
-      )
+  and to_regtype('public.onboarding_status') is not null
+  and not exists (
+    select 1
+    from (values
+      ('orientation_completions', array['id', 'user_id', 'orientation_type', 'program_id',
+        'video_url', 'name', 'created_at', 'completed_at', 'visited_at']),
+      ('onboarding_progress', array['id', 'user_id', 'step', 'status', 'current_step',
+        'is_complete', 'completed', 'completed_at', 'updated_at', 'profile_completed',
+        'profile_completed_at', 'agreements_completed', 'agreements_completed_at',
+        'handbook_acknowledged', 'handbook_acknowledged_at', 'documents_uploaded',
+        'documents_uploaded_at', 'orientation_completed', 'orientation_completed_at']),
+      ('license_agreement_acceptances', array['user_id', 'agreement_type', 'accepted_at']),
+      ('handbook_acknowledgments', array['user_id', 'acknowledged_at']),
+      ('profiles', array['id', 'handbook_acknowledged_at'])
+    ) as prerequisite(table_name, columns)
+    cross join lateral unnest(prerequisite.columns) as required(column_name)
+    where not exists (
+      select 1 from information_schema.columns actual
+      where actual.table_schema = 'public' and actual.table_name = prerequisite.table_name
+        and actual.column_name = required.column_name
+    )
   ) as orientation_prerequisites_ready`;
 export const orientationScopeQuery = `select exists (
   select 1 from pg_index i
@@ -436,6 +449,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
   };
   const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+  const verifyOrientationPrerequisites = async () => {
+    const [orientation] = await query(orientationPrerequisitesQuery);
+    if (orientation?.orientation_prerequisites_ready !== true) {
+      throw Error('REVIEWED_MIGRATION_ORIENTATION_PREREQUISITES_FAILED');
+    }
+  };
+  if (orientationReconcilePending.length) await verifyOrientationPrerequisites();
   // Do not partially apply the earlier phases when the combined production
   // release already cannot proceed. The v10 checks also run at its write boundary.
   if (apply && mergeFence.length) await verifyMergeFenceQuiescence();
@@ -476,12 +496,6 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     };
     // A later phase does not exist in the isolated source directory until its
     // predecessor has committed and the exact live readback has succeeded.
-    const verifyOrientationPrerequisites = async () => {
-      const [orientation] = await query(orientationPrerequisitesQuery);
-      if (orientation?.orientation_prerequisites_ready !== true) {
-        throw Error('REVIEWED_MIGRATION_ORIENTATION_PREREQUISITES_FAILED');
-      }
-    };
     const verifyOrientationScope = async () => {
       const [orientation] = await query(orientationScopeQuery);
       if (orientation?.orientation_scope_ready !== true) {

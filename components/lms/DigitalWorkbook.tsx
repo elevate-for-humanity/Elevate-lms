@@ -27,7 +27,6 @@ import type { Workbook, WorkbookSection, WorkbookResponse } from '@/lib/lms/digi
 import { useWorkbookSave } from './useWorkbookSave';
 import type { WorkbookAnswers } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
-import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
 
 function PromptText({ text, id }: { text: string; id?: string }) {

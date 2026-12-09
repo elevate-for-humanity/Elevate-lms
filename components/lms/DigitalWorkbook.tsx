@@ -73,9 +73,12 @@ export function SectionEditor({
   );
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
+  const screenHeading = useRef<HTMLHeadingElement>(null);
+  const focusAfterMove = useRef(false);
   const slide = slides[step];
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
+  const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
   const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
@@ -93,11 +96,17 @@ export function SectionEditor({
       /* Navigation still works when browser storage is disabled. */
     }
   }, [positionKey, readOnly, slides.length]);
-  async function move(next: number) {
+  useEffect(() => {
+    if (!focusAfterMove.current) return;
+    focusAfterMove.current = false;
+    screenHeading.current?.focus();
+  }, [step]);
+  async function move(next: number, focusHeading = false) {
     if (moving) return;
     setMoving(true);
     try {
       if (!(await save())) return;
+      focusAfterMove.current = focusHeading;
       setStep(next);
       if (!readOnly) {
         try {
@@ -160,8 +169,21 @@ export function SectionEditor({
                   max={slides.length}
                   className="my-3 h-2 w-full accent-amber-300"
                 />
-                <h3 className="text-xl font-bold leading-snug sm:text-2xl">{slide.title}</h3>
+                <h3 ref={screenHeading} tabIndex={-1} className="text-xl font-bold leading-snug sm:text-2xl">{slide.title}</h3>
                 <PromptText text={activityText} id={`${section.id}-activity-instructions`} />
+                {showNotesGuidance && (
+                  <div className="mt-4 space-y-3">
+                    <p>The box below is for your study notes. Each practice activity has its own answer box.</p>
+                    <button
+                      type="button"
+                      disabled={moving}
+                      onClick={() => { void move(1, true); }}
+                      className="min-h-12 rounded-lg bg-stone-900 px-5 py-3 font-semibold text-white disabled:opacity-40"
+                    >
+                      {moving ? 'Saving…' : 'Open Practice 1 answer box'}
+                    </button>
+                  </div>
+                )}
                 {hvac && (
                   <p className="mt-4 text-base leading-relaxed" id={`${section.id}-next-step`}>
                     <strong>Your next step: </strong>
@@ -238,7 +260,11 @@ export function SectionEditor({
                   <HvacWorkbookTeaching number={section.section_number} />
                 ) : null}
                 {!hidden && workbookSlug !== HVAC_WORKBOOK_SLUG ? (
-                  <WorkbookTeaching slug={workbookSlug} number={section.section_number} />
+                  <WorkbookTeaching
+                    slug={workbookSlug}
+                    number={section.section_number}
+                    showNotesGuidance={showNotesGuidance}
+                  />
                 ) : null}
                 {!hidden &&
                 section.course_id === HVAC_COURSE_ID &&

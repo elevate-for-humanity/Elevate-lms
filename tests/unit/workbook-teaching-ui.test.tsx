@@ -15,6 +15,14 @@ describe('WorkbookTeaching', () => {
     expect(screen.getByText(/Instruction 1 of/)).toBeTruthy();
   });
 
+  it('connects Angela to the bookkeeping explanation and narration controls', () => {
+    render(<WorkbookTeaching slug="intuit-bookkeeping-guided-practice" number={1} />);
+    expect(screen.getByRole('heading', { name: 'Learn with Angela Thompson' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Angela Thompson, virtual bookkeeping instructor' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Listen with Angela Thompson' })).toBeTruthy();
+    expect(screen.getAllByText(/Self-check:/).length).toBeGreaterThan(0);
+  });
+
   it('renders nothing for a workbook without authored teaching', () => {
     const { container } = render(<WorkbookTeaching slug="hvac-epa608-guided-practice" number={1} />);
     expect(container.innerHTML).toBe('');

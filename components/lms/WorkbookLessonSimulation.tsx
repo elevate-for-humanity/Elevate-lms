@@ -1,5 +1,6 @@
 'use client';
 
+import { BOOKKEEPING_INSTRUCTOR } from '@/lib/lms/bookkeeping-workbook-contract';
 import { useEffect, useState } from 'react';
 import ScenarioSimulator from './ScenarioSimulator';
 import WorkbookNarration from './WorkbookNarration';
@@ -78,6 +79,7 @@ export default function WorkbookLessonSimulation({
       ) : lab ? (
         <>
           <WorkbookNarration
+            guideName={BOOKKEEPING_INSTRUCTOR.name}
             text={`${lab.data.title}. ${lab.data.setting}. ${lab.data.instructions.join(' ')} ${lab.data.steps.map((step) => `${step.title}. ${step.prompt}`).join(' ')}`}
           />
           <ScenarioSimulator

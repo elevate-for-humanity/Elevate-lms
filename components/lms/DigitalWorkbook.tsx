@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
+import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import LearningWorkspace from './LearningWorkspace';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
 import WorkbookPdfPage from './WorkbookPdfPage';
@@ -67,7 +68,8 @@ export function SectionEditor({
     readOnly,
     accountId,
   );
-  const slides = workbookSlides(section, visual?.caption);
+  const guideName = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG ? BOOKKEEPING_INSTRUCTOR.name : 'PARIS';
+  const slides = workbookSlides(section, visual?.caption, guideName);
   const hasMissingWriting = !workbookWritingComplete(
     draft.answers,
     Math.min(3, section.prompts.length),
@@ -179,7 +181,7 @@ export function SectionEditor({
                 )}
               </div>
               <div className="p-5 sm:p-8">
-                {!hidden && <WorkbookNarration text={slide.narration} />}
+                {!hidden && <WorkbookNarration text={slide.narration} guideName={guideName} />}
                 {workedExample && slide.field && slide.field !== 'nextGoal' ? (
                   <aside aria-label="Worked bookkeeping example" className="my-5 rounded-xl border border-slate-300 bg-slate-50 p-4">
                     <h4 className="font-bold">Worked example — read before writing</h4>
@@ -235,7 +237,7 @@ export function SectionEditor({
                   <BeautyWorkbookSimulator slug={workbookSlug} />
                 ) : null}
 
-                {!hidden && workbookSlug === 'intuit-bookkeeping-guided-practice' && section.section_number === 17 && section.course_id && section.lesson_id ? (
+                {!hidden && workbookSlug === BOOKKEEPING_WORKBOOK_SLUG && section.section_number === 17 && section.course_id && section.lesson_id ? (
                   <WorkbookLessonSimulation courseId={section.course_id} lessonId={section.lesson_id} readOnly={readOnly} />
                 ) : null}
                 {!hidden && workbookSlug === HVAC_WORKBOOK_SLUG ? (

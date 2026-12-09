@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
 import { narrationChunks } from '@/lib/lms/workbook-slides';
 
-export default function WorkbookNarration({ text, title = 'PARIS · Your workbook guide', description }: {
+export default function WorkbookNarration({ text, title, description, guideName = 'PARIS' }: {
   text: string;
   title?: string;
   description?: string;
+  guideName?: string;
 }) {
   const { play, stop, pause, resume, isPlaying, isPaused, isLoading, error } = useNaturalVoice();
   const [guided, setGuided] = useState(false);
@@ -46,10 +47,10 @@ export default function WorkbookNarration({ text, title = 'PARIS · Your workboo
 
   return (
     <aside
-      aria-label="PARIS narration"
+      aria-label={`${guideName} narration`}
       className="my-5 rounded-2xl border border-stone-300 bg-white p-4 text-stone-950"
     >
-      <p className="font-bold">{title}</p>
+      <p className="font-bold">{title || `${guideName} · Your workbook guide`}</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <button
           type="button"
@@ -68,10 +69,10 @@ export default function WorkbookNarration({ text, title = 'PARIS · Your workboo
           {isLoading
             ? 'Preparing narration…'
             : isPlaying
-              ? 'Pause PARIS'
+              ? `Pause ${guideName}`
               : isPaused
-                ? 'Resume PARIS'
-                : 'Listen with PARIS'}
+                ? `Resume ${guideName}`
+                : `Listen with ${guideName}`}
         </button>
         <button
           type="button"
@@ -98,11 +99,11 @@ export default function WorkbookNarration({ text, title = 'PARIS · Your workboo
         </button>
       </div>
       <p className="mt-3 text-sm">
-        {description || 'Once started, PARIS reads each screen as you move through it, then waits while you write. Your private answers are never read aloud.'}
+        {description || `Once started, ${guideName} reads each screen as you move through it, then waits while you write. Your private answers are never read aloud.`}
       </p>
       {error && (
         <p role="alert" className="mt-3 text-red-700">
-          Narration is unavailable. Choose Listen with PARIS to retry. Your answers remain
+          Narration is unavailable. Choose Listen with {guideName} to retry. Your answers remain
           available.
         </p>
       )}

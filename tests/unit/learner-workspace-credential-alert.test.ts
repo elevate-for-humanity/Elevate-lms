@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   issued: [] as unknown[],
   uploads: [] as unknown[],
   mappings: [] as unknown[],
+  eligiblePrograms: [] as { id: string; label: string }[],
 }));
 
 const db = vi.hoisted(() => ({
@@ -45,6 +46,9 @@ const db = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('@/lib/credentials/eligible-programs', () => ({
+  getCredentialUploadPrograms: async () => ({ programs: state.eligiblePrograms, error: null }),
+}));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => db }));
 vi.mock('@/lib/admin/portal-preview', () => ({
@@ -77,6 +81,7 @@ beforeEach(() => {
   state.issued = [];
   state.uploads = [];
   state.mappings = [];
+  state.eligiblePrograms = [{ id: HVAC_PROGRAM, label: 'HVAC Technician' }];
 });
 
 describe('workspace credential upload alert', () => {
@@ -104,6 +109,13 @@ describe('workspace credential upload alert', () => {
     expect(step?.description).toContain('HVAC Technician');
     expect(workspace.nextRequiredAction).toBeNull();
     expect(workspace.onboardingPercent).toBe(100);
+  });
+
+  it('directs the learner to support when the passed program is no longer eligible', async () => {
+    state.attempts = [{ program_id: HVAC_PROGRAM, credential_id: EPA_608 }];
+    state.eligiblePrograms = [{ id: 'another-program', label: 'Another program' }];
+    const workspace = await loadLearnerWorkspace('learner', 'student');
+    expect(credentialStep(workspace)?.href).toBe('/lms/support');
   });
 
   it('completes and clears the alert when the exam-result evidence lands', async () => {

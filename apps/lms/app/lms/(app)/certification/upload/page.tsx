@@ -36,11 +36,10 @@ export default async function CredentialUploadPage() {
       </div>
       {error ? (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          We couldn’t verify your enrollment right now. Refresh this page to try again.
+          We couldn’t verify all enrollments right now. Refresh this page if your program is missing.
         </p>
-      ) : (
-        <CredentialUploadForm programs={programs} credentials={credentials} />
-      )}
+      ) : null}
+      {(!error || programs.length > 0) && <CredentialUploadForm programs={programs} credentials={credentials} />}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-black text-slate-950">Your submissions</h2>
         {uploads?.length ? <ul className="mt-3 space-y-2">{uploads.map((upload) => <li key={upload.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-slate-50 p-3 text-sm"><a href={`/api/learner/credentials/${upload.id}`} target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">{String(upload.upload_type).replaceAll('-', ' ')} — Preview</a><span className="text-slate-600">{upload.original_filename} · {upload.verification_status === 'pending' ? 'Submitted for review' : upload.verification_status}{upload.rejection_reason ? ` · Reason: ${upload.rejection_reason}` : ''}{upload.credential_earned_date ? ` · Earned: ${upload.credential_earned_date}` : ''}{upload.verified_at ? ` · Reviewed: ${upload.verified_at.slice(0, 10)}` : ''}</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-600">No credential files submitted yet.</p>}

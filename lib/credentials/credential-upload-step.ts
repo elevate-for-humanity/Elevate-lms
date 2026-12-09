@@ -13,18 +13,8 @@
  * - `learner_credentials` holds an issued credential that is active and not
  *   revoked (the caller filters on both).
  *
- * Both stores allow a null `program_id` (issuers may not know it). When a
- * pass names its credential but not its program, the program is resolved
- * through the platform's own credential→program mapping
- * (`program_credentials`, supplied by the caller as `credentialPrograms`).
- * A pass with neither a program nor a mapping cannot be attributed to a
- * program and produces no alert — the one documented gap in the targeting.
- *
- * Evidence for a program is a `student_credential_uploads` row of type
- * `exam_result` (the upload form's "Passed certification exam or awarded
- * credential" type) that was not rejected. Prerequisite uploads do not clear
- * the alert — they are a different document — and a rejected exam-result
- * upload re-arms it so the student resubmits.
+ * Programless passes use eligible catalog mappings. A submitted exam result
+ * clears its matching pass, with a fallback for an unambiguous legacy upload.
  */
 
 export type CredentialPassRecord = {
@@ -34,6 +24,7 @@ export type CredentialPassRecord = {
 
 export type CredentialUploadEvidence = {
   program_id: string;
+  credential_id?: string | null;
   upload_type: string;
   verification_status: string;
   created_at?: string | null;
@@ -54,47 +45,59 @@ export function resolveCredentialUploadStep(input: {
   passedAttempts: CredentialPassRecord[];
   issuedCredentials: CredentialPassRecord[];
   uploads: CredentialUploadEvidence[];
-  /** credential_id → program_id, from program_credentials, for passes whose own program_id is null. */
-  credentialPrograms?: Record<string, string>;
+  /** Candidate program IDs in preference order, from program_credentials. */
+  credentialPrograms?: Record<string, string[]>;
+  eligibleProgramIds?: ReadonlySet<string>;
 }): CredentialUploadStepState {
-  const passedPrograms = new Map<string, Set<string>>();
-  const notePass = (record: CredentialPassRecord) => {
-    const programId =
-      record.program_id ??
-      (record.credential_id ? input.credentialPrograms?.[record.credential_id] : undefined) ??
-      null;
-    if (!programId) return;
-    const credentials = passedPrograms.get(programId) ?? new Set<string>();
-    if (record.credential_id) credentials.add(record.credential_id);
-    passedPrograms.set(programId, credentials);
-  };
-  for (const attempt of input.passedAttempts) notePass(attempt);
-  for (const issued of input.issuedCredentials) notePass(issued);
+  const passes = [...input.passedAttempts, ...input.issuedCredentials];
+  const obligations: { credentialId: string | null; programIds: string[] }[] = [];
+  const seen = new Set<string>();
+  for (const pass of passes) {
+    const credentialId = pass.credential_id || null;
+    const key = JSON.stringify([pass.program_id, credentialId]);
+    if (seen.has(key)) continue;
+    seen.add(key);
 
-  const evidencePrograms = new Set<string>();
+    const mapped = credentialId ? input.credentialPrograms?.[credentialId] ?? [] : [];
+    const eligible = mapped.filter(programId => input.eligibleProgramIds?.has(programId) ?? true);
+    const programIds = pass.program_id ? [pass.program_id] : eligible.length ? eligible : mapped.slice(0, 1);
+    if (!programIds.length) continue;
+    if (!pass.program_id && passes.some(other =>
+      other.program_id && other.credential_id === credentialId && programIds.includes(other.program_id)
+    )) continue;
+    obligations.push({ credentialId, programIds });
+  }
+
+  const obligationCount = new Map<string, number>();
+  for (const { programIds } of obligations) {
+    for (const id of programIds) obligationCount.set(id, (obligationCount.get(id) ?? 0) + 1);
+  }
+
+  const outstandingProgramIds = new Set<string>();
+  const outstandingCredentialIds = new Set<string>();
   let latestEvidenceAt: string | null = null;
-  for (const upload of input.uploads) {
-    if (upload.upload_type !== 'exam_result') continue;
-    if (upload.verification_status === 'rejected') continue;
-    if (!passedPrograms.has(upload.program_id)) continue;
-    evidencePrograms.add(upload.program_id);
-    if (upload.created_at && (!latestEvidenceAt || upload.created_at > latestEvidenceAt)) {
-      latestEvidenceAt = upload.created_at;
+  for (const { credentialId, programIds } of obligations) {
+    const evidence = input.uploads.filter(upload =>
+      upload.upload_type === 'exam_result' &&
+      upload.verification_status !== 'rejected' &&
+      programIds.includes(upload.program_id) &&
+      (upload.credential_id ? upload.credential_id === credentialId : obligationCount.get(upload.program_id) === 1)
+    );
+    if (!evidence.length) {
+      for (const id of programIds) outstandingProgramIds.add(id);
+      if (credentialId) outstandingCredentialIds.add(credentialId);
+    }
+    for (const upload of evidence) {
+      if (upload.created_at && (!latestEvidenceAt || upload.created_at > latestEvidenceAt)) {
+        latestEvidenceAt = upload.created_at;
+      }
     }
   }
 
-  const outstandingProgramIds: string[] = [];
-  const outstandingCredentialIds: string[] = [];
-  for (const [programId, credentialIds] of passedPrograms) {
-    if (evidencePrograms.has(programId)) continue;
-    outstandingProgramIds.push(programId);
-    for (const credentialId of credentialIds) outstandingCredentialIds.push(credentialId);
-  }
-
   return {
-    hasPassedCredential: passedPrograms.size > 0,
-    outstandingProgramIds,
-    outstandingCredentialIds,
+    hasPassedCredential: obligations.length > 0,
+    outstandingProgramIds: [...outstandingProgramIds],
+    outstandingCredentialIds: [...outstandingCredentialIds],
     latestEvidenceAt,
   };
 }

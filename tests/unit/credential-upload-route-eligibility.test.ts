@@ -99,6 +99,12 @@ describe('learner credential upload route eligibility wiring', () => {
     expect(mock.insert).not.toHaveBeenCalled();
   });
 
+  it('accepts a verified program while another eligibility lookup is unavailable', async () => {
+    mock.eligible = [{ id: HVAC_PROGRAM, label: 'HVAC Technician' }];
+    mock.eligibilityError = 'course lookup unavailable';
+    expect((await POST(uploadRequest(HVAC_PROGRAM))).status).toBe(201);
+  });
+
   it('fails closed with 503 when eligibility cannot be verified', async () => {
     mock.eligibilityError = 'database unavailable';
     const response = await POST(uploadRequest(HVAC_PROGRAM));

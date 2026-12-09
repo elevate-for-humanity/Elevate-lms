@@ -4,7 +4,7 @@ import { getCredentialUploadPrograms } from '@/lib/credentials/eligible-programs
 type Row = Record<string, any>;
 
 /** Minimal PostgREST-shaped fake: chains record filters, awaiting resolves rows. */
-function makeDb(tables: Record<string, Row[]>) {
+function makeDb(tables: Record<string, Row[]>, failedTables: string[] = []) {
   return {
     from(table: string) {
       let rows = [...(tables[table] ?? [])];
@@ -34,8 +34,8 @@ function makeDb(tables: Record<string, Row[]>) {
           rows = rows.filter((row) => values.includes(row[column]));
           return builder;
         },
-        then: (resolve: (value: { data: Row[]; error: null }) => void) =>
-          resolve({ data: rows, error: null }),
+        then: (resolve: (value: { data: Row[]; error: { message: string } | null }) => void) =>
+          resolve({ data: rows, error: failedTables.includes(table) ? { message: table } : null }),
       };
       return builder;
     },
@@ -165,5 +165,16 @@ describe('credential upload program eligibility', () => {
     });
     const { programs } = await getCredentialUploadPrograms(db as any, LEARNER);
     expect(programs).toEqual([{ id: HVAC_PROGRAM, label: 'HVAC Technician' }]);
+  });
+});
+
+it('retains verified program eligibility when the course and label lookups fail', async () => {
+  const db = makeDb({
+    program_enrollments: [{ user_id: LEARNER, program_id: HVAC_PROGRAM, title: 'HVAC' }],
+  }, ['course_enrollments', 'programs']);
+  const result = await getCredentialUploadPrograms(db, LEARNER);
+  expect(result).toEqual({
+    programs: [{ id: HVAC_PROGRAM, label: 'HVAC' }],
+    error: 'course_enrollments',
   });
 });

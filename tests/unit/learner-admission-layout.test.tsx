@@ -25,6 +25,7 @@ it.each([
   '/lms/apply/status',
   '/lms/documents',
   '/lms/documents/upload',
+  '/lms/certification/upload',
   '/lms/agreements',
   '/lms/onboarding',
   '/lms/profile',
@@ -47,6 +48,7 @@ it.each([
   '/lms/enrollment-materials',
   '/lms/apply/coursework',
   '/lms/documents/course-materials',
+  '/lms/certification/upload/other',
   '/lms/onboarding/coursework',
   '/lms/legal/other-materials',
 ])('continues to deny protected route %s', async pathname => {

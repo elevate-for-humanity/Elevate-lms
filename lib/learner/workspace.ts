@@ -15,6 +15,7 @@ import {
   resolveOrientationStep,
   resolveProfileStep,
 } from '@/lib/onboarding/step-state';
+import { getCredentialUploadPrograms } from '@/lib/credentials/eligible-programs';
 import { resolveCredentialUploadStep } from '@/lib/credentials/credential-upload-step';
 
 export type LearnerRequirement = {
@@ -128,7 +129,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .is('revoked_at', null),
     supabase
       .from('student_credential_uploads')
-      .select('program_id,upload_type,verification_status,created_at')
+      .select('program_id,credential_id,upload_type,verification_status,created_at')
       .eq('user_id', userId),
   ]);
 
@@ -275,7 +276,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   // through the platform's credential→program mapping so they still alert.
   // The mapping is a catalog read (pc_read policy); if it cannot be read, the
   // step is skipped like any other unreadable credential store.
-  const credentialProgramMap: Record<string, string> = {};
+  const credentialProgramMap: Record<string, string[]> = {};
   let credentialMapFailed = false;
   if (!credentialReadsFailed) {
     const unmappedCredentialIds = [
@@ -295,35 +296,40 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
         warnings.push('Credential status could not be loaded.');
       } else {
         for (const mapping of mappings ?? []) {
-          if (mapping.is_primary || !(mapping.credential_id in credentialProgramMap)) {
-            credentialProgramMap[mapping.credential_id] = mapping.program_id;
-          }
+          const candidates = credentialProgramMap[mapping.credential_id] ??= [];
+          if (candidates.includes(mapping.program_id)) continue;
+          if (mapping.is_primary) candidates.unshift(mapping.program_id);
+          else candidates.push(mapping.program_id);
         }
       }
     }
   }
   let credentialAlert: LearnerWorkspace['credentialAlert'] = null;
-  if (!credentialReadsFailed && !credentialMapFailed) {
+  if (!credentialReadsFailed && !credentialMapFailed &&
+      (credentialAttemptResult.data?.length || issuedCredentialResult.data?.length)) {
+    const { programs, error } = await getCredentialUploadPrograms(previewDb, userId);
+    if (error) warnings.push('Credential upload eligibility could not be fully verified.');
+    const eligibleProgramIds = new Set(programs.map(program => program.id));
     const credentialStep = resolveCredentialUploadStep({
       passedAttempts: credentialAttemptResult.data ?? [],
       issuedCredentials: issuedCredentialResult.data ?? [],
       uploads: credentialUploadResult.data ?? [],
       credentialPrograms: credentialProgramMap,
+      eligibleProgramIds,
     });
     if (credentialStep.outstandingProgramIds.length) {
-      const programTitles = new Map(
-        enrollmentResult.enrollments
-          .filter((enrollment) => enrollment.program_id)
-          .map((enrollment) => [enrollment.program_id as string, enrollment.program_title] as const),
-      );
-      const outstandingTitles = credentialStep.outstandingProgramIds
-        .map((programId) => programTitles.get(programId))
-        .filter(Boolean) as string[];
-      credentialAlert = {
-        title: 'Upload your earned credential',
-        description: `Your passed credential${outstandingTitles.length ? ` for ${outstandingTitles[0]}` : ''} is on record. Upload your exam-result evidence.`,
-        href: '/lms/certification/upload',
-      };
+      const uploadProgram = programs.find(program => credentialStep.outstandingProgramIds.includes(program.id));
+      credentialAlert = uploadProgram
+        ? {
+          title: 'Upload your earned credential',
+          description: `Your passed credential for ${uploadProgram.label} is on record. Upload your exam-result evidence.`,
+          href: '/lms/certification/upload',
+        }
+        : {
+          title: 'Get help submitting credential evidence',
+          description: 'Your passed credential is on record. Contact learner support for help submitting the evidence.',
+          href: '/lms/support',
+        };
     }
   }
 

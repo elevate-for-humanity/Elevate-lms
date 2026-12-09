@@ -807,7 +807,7 @@ export default async function StudentDashboard() {
             <h2 className="text-lg font-bold text-slate-950">{workspace.credentialAlert.title}</h2>
             <p className="mt-2 text-slate-700">{workspace.credentialAlert.description}</p>
             <Link href={workspace.credentialAlert.href} className="mt-3 inline-block font-bold text-blue-700 underline">
-              Upload evidence
+              {workspace.credentialAlert.title}
             </Link>
           </section>
         ) : null}

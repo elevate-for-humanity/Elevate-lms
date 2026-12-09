@@ -50,9 +50,7 @@ export async function getCredentialUploadPrograms(
     .or(`user_id.eq.${userId},student_id.eq.${userId}`)
     .is('revoked_at', null)
     .not('program_id', 'is', null);
-  if (programEnrollmentsResult.error) {
-    return { programs: [], error: programEnrollmentsResult.error.message };
-  }
+  let eligibilityError = programEnrollmentsResult.error?.message ?? null;
 
   const courseEnrollmentsResult: QueryResult = await db
     .from('course_enrollments')
@@ -64,12 +62,10 @@ export async function getCredentialUploadPrograms(
     // or suspended course enrollment confers no upload eligibility.
     .in('status', ['active', 'enrolled', 'in_progress', 'confirmed', 'completed'])
     .not('course_id', 'is', null);
-  if (courseEnrollmentsResult.error) {
-    return { programs: [], error: courseEnrollmentsResult.error.message };
-  }
+  eligibilityError ??= courseEnrollmentsResult.error?.message ?? null;
 
   const courseIds = [
-    ...new Set((courseEnrollmentsResult.data ?? []).map((row) => row.course_id).filter(Boolean)),
+    ...new Set((courseEnrollmentsResult.error ? [] : courseEnrollmentsResult.data ?? []).map((row) => row.course_id).filter(Boolean)),
   ] as string[];
 
   const courseProgramIds = new Set<string>();
@@ -78,18 +74,17 @@ export async function getCredentialUploadPrograms(
       db.from('courses').select('id,program_id').in('id', courseIds),
       db.from('program_courses').select('program_id,course_id').in('course_id', courseIds),
     ]);
-    if (coursesResult.error) return { programs: [], error: coursesResult.error.message };
-    if (linksResult.error) return { programs: [], error: linksResult.error.message };
-    for (const course of coursesResult.data ?? []) {
+    eligibilityError ??= coursesResult.error?.message ?? linksResult.error?.message ?? null;
+    for (const course of coursesResult.error ? [] : coursesResult.data ?? []) {
       if (course.program_id) courseProgramIds.add(course.program_id);
     }
-    for (const link of linksResult.data ?? []) {
+    for (const link of linksResult.error ? [] : linksResult.data ?? []) {
       if (link.program_id) courseProgramIds.add(link.program_id);
     }
   }
 
   const enrollmentTitles = new Map<string, string>();
-  for (const row of programEnrollmentsResult.data ?? []) {
+  for (const row of programEnrollmentsResult.error ? [] : programEnrollmentsResult.data ?? []) {
     if (row.program_id && !enrollmentTitles.has(row.program_id)) {
       enrollmentTitles.set(row.program_id, row.title || (row.program_slug ? formatSlug(row.program_slug) : ''));
     }
@@ -103,15 +98,14 @@ export async function getCredentialUploadPrograms(
       orderedIds.push(id);
     }
   }
-  if (!orderedIds.length) return { programs: [], error: null };
+  if (!orderedIds.length) return { programs: [], error: eligibilityError };
 
   const programsResult: QueryResult = await db
     .from('programs')
     .select('id,title,name,slug')
     .in('id', orderedIds);
-  if (programsResult.error) return { programs: [], error: programsResult.error.message };
   const programsById = new Map<string, Row>(
-    (programsResult.data ?? []).map((program) => [program.id, program]),
+    (programsResult.error ? [] : programsResult.data ?? []).map((program) => [program.id, program]),
   );
 
   const programs = orderedIds.map((id) => {
@@ -125,5 +119,5 @@ export async function getCredentialUploadPrograms(
     return { id, label };
   });
 
-  return { programs, error: null };
+  return { programs, error: eligibilityError };
 }

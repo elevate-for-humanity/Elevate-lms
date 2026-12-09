@@ -90,7 +90,7 @@ describe('credential upload dashboard alert derivation', () => {
       passedAttempts: [{ program_id: null, credential_id: EPA_608 }],
       issuedCredentials: [],
       uploads: [],
-      credentialPrograms: { [EPA_608]: HVAC },
+      credentialPrograms: { [EPA_608]: [HVAC] },
     });
     expect(state.hasPassedCredential).toBe(true);
     expect(state.outstandingProgramIds).toEqual([HVAC]);
@@ -105,6 +105,32 @@ describe('credential upload dashboard alert derivation', () => {
       credentialPrograms: {},
     });
     expect(state.hasPassedCredential).toBe(false);
+    expect(state.outstandingProgramIds).toEqual([]);
+  });
+
+  it('matches identified uploads to the credential in the same program', () => {
+    const state = resolveCredentialUploadStep({
+      passedAttempts: [
+        { program_id: HVAC, credential_id: EPA_608 },
+        { program_id: HVAC, credential_id: 'second-credential' },
+      ],
+      issuedCredentials: [],
+      uploads: [
+        { program_id: HVAC, upload_type: 'exam_result', verification_status: 'approved' },
+        { program_id: HVAC, credential_id: EPA_608, upload_type: 'exam_result', verification_status: 'approved' },
+      ],
+    });
+    expect(state.outstandingCredentialIds).toEqual(['second-credential']);
+  });
+
+  it('accepts matching evidence from an eligible mapping for a shared credential', () => {
+    const state = resolveCredentialUploadStep({
+      passedAttempts: [{ program_id: null, credential_id: EPA_608 }],
+      issuedCredentials: [],
+      uploads: [{ program_id: HVAC, credential_id: EPA_608, upload_type: 'exam_result', verification_status: 'approved' }],
+      credentialPrograms: { [EPA_608]: [BOOKKEEPING, HVAC] },
+      eligibleProgramIds: new Set([HVAC]),
+    });
     expect(state.outstandingProgramIds).toEqual([]);
   });
 

@@ -39,9 +39,10 @@ export async function POST(request: NextRequest) {
   // still gets the same 403.
   const { programs: eligiblePrograms, error: eligibilityError } =
     await getCredentialUploadPrograms(db, user.id);
-  if (eligibilityError) return NextResponse.json({ error: 'Enrollment could not be verified.' }, { status: 503 });
-  if (!eligiblePrograms.some((program) => program.id === programId))
+  if (!eligiblePrograms.some((program) => program.id === programId)) {
+    if (eligibilityError) return NextResponse.json({ error: 'Enrollment could not be verified.' }, { status: 503 });
     return NextResponse.json({ error: 'An active enrollment in the selected program is required.' }, { status: 403 });
+  }
 
   const credentialId = String(form.get('credential_id') || '');
   if (credentialId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(credentialId))

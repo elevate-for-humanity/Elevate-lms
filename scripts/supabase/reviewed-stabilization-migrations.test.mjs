@@ -51,6 +51,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('as holder_mou_projection_retired'))return Response.json([{holder_mou_projection_retired:projection}]);
   if(query.includes('as holder_mou_receipts_protected'))return Response.json([{holder_mou_receipts_protected:holderMou}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
+  if(query.includes('as barber_workbook_section_ready'))return Response.json([{barber_workbook_section_ready:state.barber_workbook_section_ready ?? true}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);

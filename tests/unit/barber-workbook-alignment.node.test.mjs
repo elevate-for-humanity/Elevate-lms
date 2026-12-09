@@ -36,3 +36,15 @@ test('non-barber and unlinked sections retain their established link behavior', 
   assert.equal(workbookLessonHref({ ...section, lesson_id:null }, data.workbook_slug), null);
   assert.equal(workbookInstructionAnchor('abc'), 'workbook-instruction-abc');
 });
+
+test('lesson 14 companion has an independent anchor and does not renumber the printed crosswalk', () => {
+  const migration = readFileSync(new URL('../../supabase/migrations/20261209003000_barber_workbook_client_records_section.sql', import.meta.url), 'utf8');
+  const [prompts, entries] = [...migration.matchAll(/\$json\$(.*?)\$json\$/gs)].map(match => JSON.parse(match[1]));
+  const [entry] = workbookInstructions(entries);
+  assert.equal(entry.section_number, 51);
+  assert.deepEqual(entry.prompts, prompts);
+  assert.ok(!data.sections.some(section => section.section_id === entry.section_id));
+  assert.ok(!data.sections.some(section => section.lesson_id === entry.lesson_id));
+  assert.equal(workbookLessonHref({ id: entry.section_id, course_id: data.course_id, lesson_id: entry.lesson_id }, data.workbook_slug),
+    '/lms/courses/' + data.course_id + '/lessons/' + entry.lesson_id + '#workbook-instruction-' + entry.section_id);
+});

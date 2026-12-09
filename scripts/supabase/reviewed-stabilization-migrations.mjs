@@ -23,7 +23,7 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
 ]);
 const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
-const barberWorkbookSectionMigration = { version: '20261209003000', name: 'barber_workbook_client_records_section', sha256: 'c9e75b1f4a40dda6d558c89bd5d8862b6f9ee39e32fdc4fd1654b5a5a723457c' };
+const barberWorkbookSectionMigration = { version: '20261209003000', name: 'barber_workbook_client_records_section', sha256: '098f929cd85888d68fd1750b6ba47aba419837af3da5d31cb5dea8b599107787' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -178,7 +178,19 @@ export const storeSchemaQuery = `select jsonb_build_object(
     and i.indpred is null and i.indnkeyatts=2 and pg_get_indexdef(i.indexrelid,1,true)='product_id'
     and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')
 ) as store_release_state`;
-export const councilReservationQuery = `select exists(select 1 from pg_proc p
+export const barberWorkbookSectionQuery = `select exists (
+  select 1 from public.digital_workbook_sections s
+  join public.course_lessons l on l.id=s.lesson_id
+  where s.id='1dc23c79-56b6-4529-a174-e4e6d1a41d65'::uuid
+    and s.workbook_id='2796d4d5-8dbc-4223-aec0-17cf640c2918'::uuid
+    and s.section_number=51 and s.pdf_page=88 and s.title='Maintaining Client Information & Service Records'
+    and l.course_id='2c723bfa-8c40-4acc-b961-98d917710ffc'::uuid and l.slug='barber-m'
+    and (select count(*) from jsonb_array_elements(coalesce(l.resources,'[]'::jsonb)) resource
+      where resource->>'type'='workbook_instruction'
+        and resource->>'workbook_slug'='prestige-elevation-barbering'
+        and resource->>'section_id'=s.id::text and resource->>'title'=s.title)=1
+) as barber_workbook_section_ready`;
+const councilReservationQuery = `select exists(select 1 from pg_proc p
   where p.oid=to_regprocedure('public.reserve_paid_inference_v1(text,uuid,uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,bigint)')
     and p.prosecdef
     and has_function_privilege('service_role',p.oid,'execute')
@@ -520,6 +532,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       }
       const [council] = await query(councilReservationQuery);
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
+      const [barberWorkbook] = await query(barberWorkbookSectionQuery);
+      if (barberWorkbook?.barber_workbook_section_ready !== true) throw Error('REVIEWED_MIGRATION_BARBER_WORKBOOK_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');

@@ -154,6 +154,69 @@ describe('identity timeclock eligibility', () => {
     });
   });
 
+  // The government ID also arrives keyed as the enrollment requirement
+  // type (`government_id` / `identity`): one approved document, no
+  // front/back parts. It must read as the ID on file (Dec 9, 2026
+  // over-blocking fix — Rebecca Sebree's case).
+  const approvedEnrollmentId = (document_type = 'government_id') => ({
+    document_type,
+    status: 'approved',
+    verification_status: 'approved',
+    verified: true,
+    metadata: { program_slug: 'barber-apprenticeship' },
+  });
+
+  it('accepts an approved government_id enrollment document as the ID on file', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedEnrollmentId(),
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  it('accepts an approved identity-keyed enrollment document as the ID on file', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedEnrollmentId('identity'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  it('clears the selfie follow-up too when a selfie is approved alongside the government_id', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      approvedEnrollmentId(),
+      approvedPart('selfie'),
+    ])).toEqual({
+      eligible: true,
+      basis: 'secure_identity_verified',
+      selfieOutstanding: false,
+      identityDocumentsOutstanding: false,
+    });
+  });
+
+  it('still reports the ID outstanding when the government_id is only submitted, not approved', () => {
+    expect(evaluateIdentityClockEligibility(IDENTITY_TIMECLOCK_ENFORCEMENT_AT, [
+      {
+        document_type: 'government_id',
+        status: 'submitted',
+        verification_status: 'pending',
+        verified: false,
+        metadata: {},
+      },
+    ])).toEqual({
+      eligible: true,
+      basis: 'identity_outstanding',
+      selfieOutstanding: true,
+      identityDocumentsOutstanding: true,
+    });
+  });
+
   it('never returns ineligible on identity grounds, whatever the documents', () => {
     const scenarios: Array<{ createdAt: string | null | undefined; documents: any[]; providerVerified?: boolean }> = [
       { createdAt: IDENTITY_TIMECLOCK_ENFORCEMENT_AT, documents: [] },

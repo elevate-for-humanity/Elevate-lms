@@ -43,7 +43,7 @@ async function _GET(request: NextRequest) {
         .from('documents')
         .select('document_type,status,verification_status,verified,metadata')
         .eq('user_id', subject.userId)
-        .eq('document_type', 'photo_id')
+        .in('document_type', ['photo_id', 'government_id', 'identity'])
     : { data: [] };
   const { data: providerIdentity } = apprentice
     ? await db

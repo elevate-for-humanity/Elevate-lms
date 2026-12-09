@@ -12,6 +12,7 @@
 import type { SupabaseClient } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 import { requiredPracticalKeys, practicalReviewPasses } from './course-practical-policy';
+import { recordParisObservation } from '@/lib/ai/runtime/supervision';
 
 interface CompetencyCheck {
   key: string;
@@ -24,8 +25,12 @@ export interface CompetencyGateResult {
   /** Keys of competency checks that still need instructor approval. Empty when allowed. */
   missingKeys: string[];
   /**
-   * True when the lesson has practical_required=true.
-   * False means the gate was not applicable — lesson has no sign-off requirement.
+   * True when the lesson has practical_required=true with a configured
+   * rubric. False means the gate was not applicable — either the lesson
+   * has no sign-off requirement, or its practical requirement is
+   * unconfigured (no rubric keys), in which case the learner is allowed
+   * through and the configuration error is routed to the repair layer
+   * instead of blocking the student.
    */
   applicable: boolean;
 }
@@ -63,8 +68,27 @@ export async function checkCompetencyGate(
 
   const requiredKeys = requiredPracticalKeys(lesson);
   if (!requiredKeys.length) {
-    // A practical flag with no rubric cannot legitimately award competence.
-    return { allowed: false, missingKeys: ['practical_requirements_not_configured'], applicable: true };
+    // A practical flag with no configured rubric is a COURSE-CONFIGURATION
+    // error, not a learner shortfall: no submission could ever satisfy a
+    // rubric that does not exist, so failing closed here strands the
+    // learner permanently (owner fail-safe principle; over-blocking audit,
+    // Dec 9, 2026). The gate does not apply — the learner proceeds and the
+    // configuration error is routed to the repair layer (PARIS) via the
+    // durable observation log. The CONFIGURED case below is unchanged:
+    // where a rubric exists, instructor sign-off is still required.
+    logger.warn('[competency-gate] practical_required lesson has no configured competency keys — gate not applied, routed to repair', {
+      lessonId,
+      userId,
+    });
+    await recordParisObservation({
+      kind: 'workflow',
+      operation: 'lms.competency_gate.unconfigured',
+      status: 'advisory',
+      durationMs: 0,
+      actorId: userId,
+      correlationId: lessonId,
+    });
+    return { allowed: true, missingKeys: [], applicable: false };
   }
 
   // Query approved submissions for this learner + lesson + required keys

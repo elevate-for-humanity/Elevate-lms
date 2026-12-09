@@ -42,10 +42,11 @@ export type IdentityClockEligibility = {
    */
   selfieOutstanding: boolean;
   /**
-   * True when the approved government ID package (front, plus back or a
-   * passport) is not on file for an apprentice evaluated under the
-   * secure-identity path. Tracked for staff follow-up only — it never
-   * affects `eligible`.
+   * True when the approved government ID package is not on file for an
+   * apprentice evaluated under the secure-identity path — neither an
+   * approved enrollment ID document (`government_id` / `identity`) nor
+   * the photo-ID package (front, plus back or a passport). Tracked for
+   * staff follow-up only — it never affects `eligible`.
    */
   identityDocumentsOutstanding: boolean;
 };
@@ -82,6 +83,21 @@ export function evaluateIdentityClockEligibility(
     };
   }
 
+  // The government ID also reaches this report keyed as the enrollment
+  // requirement type — `government_id`, or `identity` (the two keys
+  // enrollment_requirements rows use; see
+  // lib/apprenticeship/document-checklist.ts). One approved document under
+  // those keys IS the government ID on file: that requirement is a single
+  // document with no front/back parts. Counting only `photo_id` reported
+  // such apprentices as missing an ID they had already provided and had
+  // approved (over-blocking audit, Dec 9, 2026). Reporting only — this
+  // never changes `eligible`, which is always true.
+  const hasApprovedIdDocument = documents.some(
+    (document) =>
+      (document.document_type === 'government_id' || document.document_type === 'identity') &&
+      accepted(document),
+  );
+
   const approvedIdentityParts = new Set(
     documents
       .filter((document) => document.document_type === 'photo_id' && accepted(document))
@@ -103,7 +119,7 @@ export function evaluateIdentityClockEligibility(
   // only whether the identity package reads complete. Complete or not, the
   // apprentice can clock in — the outstanding state is reported for
   // follow-up via `identityDocumentsOutstanding`, never enforced.
-  const idPackageComplete = hasFront && (passport || hasBack);
+  const idPackageComplete = hasApprovedIdDocument || (hasFront && (passport || hasBack));
 
   return {
     eligible: true,

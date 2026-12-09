@@ -3,9 +3,11 @@ import VisualDashboardOrientation from '@/components/orientation/VisualDashboard
 import Link from 'next/link';
 import {
   hostShopOrientationDataUnavailable,
+  HostShopOrientationRuleError,
   hostShopOrientationSignerAllowed,
   saveHostShopOrientation,
 } from '@/lib/partners/host-shop-orientation-signing';
+import { HOST_SHOP_CONTENT_AGREEMENT_VERSION } from '@/lib/partners/host-shop-content-agreement';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
@@ -45,6 +47,36 @@ const REQUIRED_POLICIES = [
   'no-double-billing',
   'transfer-credit-sponsor-approval',
 ] as const;
+
+const ORIENTATION_ERROR_MESSAGES: Record<string, string> = {
+  onboarding_requirements:
+    'Complete the MOU, content agreement, and every current required document before signing.',
+  signer_authority:
+    'An authorized shop owner or partner administrator must sign from their own account.',
+  registered_standard:
+    'Every hosted registered occupation must have an active approved standard before signing.',
+  signature: 'Enter the account holder name exactly as shown on the profile.',
+  acknowledgment: 'Accept every required acknowledgment before signing.',
+  document_changed:
+    'A required document changed. Review the latest document status before signing again.',
+  content_agreement: 'The current content-protection agreement must be accepted before signing.',
+  receipt_conflict:
+    'The prior orientation receipt no longer matches the active completion. Restart orientation.',
+};
+
+function orientationRuleErrorParam(code: string): string {
+  if (code === 'HOST_SHOP_ORIENTATION_SIGNER_FORBIDDEN') return 'signer_authority';
+  if (code === 'HOST_SHOP_ORIENTATION_CONTENT_AGREEMENT_MISSING') return 'content_agreement';
+  if (code === 'HOST_SHOP_ORIENTATION_DOCUMENT_CHANGED') return 'document_changed';
+  if (
+    code === 'HOST_SHOP_ORIENTATION_STANDARD_CHANGED' ||
+    code === 'HOST_SHOP_ORIENTATION_OCCUPATION_MISSING'
+  )
+    return 'registered_standard';
+  if (code === 'HOST_SHOP_ORIENTATION_RECEIPT_CONFLICT') return 'receipt_conflict';
+  if (code === 'HOST_SHOP_ORIENTATION_INVALID_SIGNATURE') return 'signature';
+  return 'onboarding_requirements';
+}
 
 async function loadRegisteredContracts(
   db: SupabaseClient,
@@ -123,6 +155,7 @@ async function completeOrientation(formData: FormData) {
     signerName,
     signerUserId: user.id,
     orientationVersion: HOST_SHOP_ORIENTATION_VERSION,
+    contentAgreementVersion: HOST_SHOP_CONTENT_AGREEMENT_VERSION,
     sponsorRegistration: primaryContract.sponsor.registrationNumber,
     registeredOccupations: contracts.map((contract) => ({
       standardKey: contract.standardKey,
@@ -153,13 +186,19 @@ async function completeOrientation(formData: FormData) {
     signedAt,
   };
   const signatureData = JSON.stringify(signedPayload);
-  await saveHostShopOrientation(db, {
-    partnerId: board.partner.id,
-    userId: user.id,
-    signatureData,
-    ip,
-    userAgent,
-  });
+  try {
+    await saveHostShopOrientation(db, {
+      partnerId: board.partner.id,
+      userId: user.id,
+      signatureData,
+      ip,
+      userAgent,
+    });
+  } catch (error) {
+    if (error instanceof HostShopOrientationRuleError)
+      redirect(`/host-shop/orientation?error=${orientationRuleErrorParam(error.code)}`);
+    throw error;
+  }
   redirect('/host-shop/dashboard');
 }
 
@@ -236,9 +275,8 @@ export default async function HostShopOrientationPage({
         ) : null}
         {params?.error ? (
           <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-900">
-            Complete the MOU and required documents, ensure every hosted occupation has an active
-            registered standard, accept every acknowledgment, and sign with the exact account name
-            before continuing.
+            {ORIENTATION_ERROR_MESSAGES[params.error] ||
+              ORIENTATION_ERROR_MESSAGES.onboarding_requirements}
           </div>
         ) : null}
         {board.unconfiguredPrograms.length ? (

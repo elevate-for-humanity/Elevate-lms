@@ -38,7 +38,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   const query=JSON.parse(options.body).query;
   assert.match(query,/^select /);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
-  if(query.includes('as host_shop_orientation_state'))return Response.json([{host_shop_orientation_state:Object.fromEntries(['table','rls','function','invoker','body','private_function','private_table'].map(key=>[key,orientation]))}]);
+  if(query.includes('as host_shop_orientation_state'))return Response.json([{host_shop_orientation_state:Object.fromEntries(['table','rls','function','invoker','body','private_function','private_table','signature_identity','cycle','retention','writer_locks'].map(key=>[key,orientation]))}]);
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
   assert.equal(JSON.parse(options.body).read_only,true);
   if(query.includes('as paris_policy_state'))return Response.json([{paris_policy_state:policyReads++===0?goodPolicies:installed.length?policyAfter:policyBeforePush}]);
@@ -424,6 +424,6 @@ test('verifies the paid Council reservation function even when its migration is 
 
 test('installed Host Shop migration requires private invoker RPC and RLS readback',async()=>{
  const s=setup({initial:canonical,orientation:false});
- await assert.rejects(s.run(),/HOST_SHOP_ORIENTATION_SCHEMA_READBACK_FAILED/);
+ await assert.rejects(s.run(),error=>error.message==='REVIEWED_MIGRATION_HOST_SHOP_ORIENTATION_SCHEMA_READBACK_FAILED'&&reviewedErrorPattern.test(error.message));
  assert.equal(s.applyBatches.length,0);
 });

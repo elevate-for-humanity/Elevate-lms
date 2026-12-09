@@ -73,10 +73,13 @@ export async function deleteUserData(userId: string, options: { keepProfile?: bo
       supabase.from('quiz_attempts').delete().eq('student_id', userId),
       supabase.from('discussion_threads').delete().eq('author_id', userId),
     ]);
+    const deletionError = deletions.find((result) => result.error)?.error;
+    if (deletionError) throw new Error(`GDPR dependent deletion failed: ${deletionError.code}`);
 
     // Optionally delete profile
     if (!options.keepProfile) {
-      await supabase.from('profiles').delete().eq('id', userId);
+      const { error: profileError } = await supabase.from('profiles').delete().eq('id', userId);
+      if (profileError) throw new Error(`GDPR profile deletion failed: ${profileError.code}`);
     }
 
     // Log the deletion request

@@ -106,6 +106,15 @@ test('one exact RPC must return both durable receipt identifiers', async () => {
     mod.saveHostShopOrientation({ rpc: async () => ({ error: { message: 'rollback' } }) }, input),
     /SAVE_FAILED:rollback/,
   );
+  await assert.rejects(
+    mod.saveHostShopOrientation(
+      { rpc: async () => ({ error: { message: 'HOST_SHOP_ORIENTATION_DOCUMENT_CHANGED' } }) },
+      input,
+    ),
+    (error) =>
+      error instanceof mod.HostShopOrientationRuleError &&
+      error.code === 'HOST_SHOP_ORIENTATION_DOCUMENT_CHANGED',
+  );
 });
 test('orientation action retains registered-standard guard and delegates all writes to the transaction', () => {
   const page = fs.readFileSync(
@@ -121,6 +130,8 @@ test('orientation action retains registered-standard guard and delegates all wri
   assert.match(action, /saveHostShopOrientation/);
   assert.doesNotMatch(action, /\.insert\(|\.update\(/);
   assert.match(action, /evidenceDocuments/);
+  assert.match(action, /contentAgreementVersion: HOST_SHOP_CONTENT_AGREEMENT_VERSION/);
+  assert.match(action, /HostShopOrientationRuleError/);
 });
 test('PostgreSQL transaction rejects unauthorized/stale evidence, rolls back injected failure, and reuses a retry receipt', async () => {
   const database = new PGlite();

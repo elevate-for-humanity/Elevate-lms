@@ -158,11 +158,14 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/homepage-enrollment
         run: pnpm exec playwright test tests/e2e/home-config-leaks.spec.ts tests/e2e/canonical-application-flow.spec.ts --config playwright.config.ts --reporter=line,html --output=test-results/homepage-enrollment --project=${{ matrix.device }}
-      - name: Verify Host Shop slideshow controls and images on every device
-        if: github.event_name == 'pull_request'
+      # The full Marketing portal audit already exercises these routes on desktop,
+      # tablet, iPhone and Android. The public matrix supplies laptop coverage
+      # without duplicating those four production audits.
+      - name: Verify beauty Host Shop navigation, slideshow controls and images
+        if: github.event_name == 'pull_request' || matrix.device == 'laptop-chrome'
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/host-shop-navigation
-        run: pnpm exec playwright test tests/e2e/public-runtime-acceptance.spec.ts --grep 'navigation destination /partners/host-shops:' --config playwright.config.ts --reporter=line,html --output=test-results/host-shop-navigation --project=${{ matrix.device }}
+        run: pnpm exec playwright test tests/e2e/public-runtime-acceptance.spec.ts --grep 'navigation destination /partners/host-shops(/[^: ]+)?:' --config playwright.config.ts --reporter=line,html --output=test-results/host-shop-navigation --project=${{ matrix.device }}
       - name: Verify the attested Marketing release remained live through public QA
         if: github.event_name == 'workflow_dispatch'
         env:

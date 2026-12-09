@@ -15,6 +15,7 @@ import { logger } from '@/lib/logger';
 import { assertLessonAccess, accessErrorResponse } from '@/lib/lms/access-control';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { checkBookkeepingFinalPrerequisites } from '@/lib/lms/bookkeeping-final-prerequisites';
 import {evaluateAnswer,scoreAnswers,type StoredQuizQuestion} from '@/lib/lms/assessment-feedback';
 import { sendTeamsMessage } from '@/lib/notifications/teams';
 
@@ -71,7 +72,7 @@ export async function POST(
     const db = await requireAdminClient();
     const { data: lesson, error: lessonError } = await db
       .from('course_lessons')
-      .select('id, course_id, lesson_type, passing_score, quiz_questions, is_published')
+      .select('id, course_id, slug, content_json, lesson_type, passing_score, quiz_questions, is_published')
       .eq('id', lessonId)
       .eq('course_id', courseId)
       .maybeSingle();
@@ -85,6 +86,11 @@ export async function POST(
       )
     ) {
       return NextResponse.json({ error: 'Lesson is not an assessment' }, { status: 400 });
+    }
+
+    const prerequisites = await checkBookkeepingFinalPrerequisites(db, user.id, lesson);
+    if (prerequisites.allowed === false) {
+      return NextResponse.json({ error: prerequisites.error, code: prerequisites.code }, { status: 403 });
     }
 
     const questions = Array.isArray(lesson.quiz_questions)

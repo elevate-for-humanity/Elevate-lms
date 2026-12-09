@@ -20,7 +20,8 @@ export function createAuthResponseClient(
       response.cookies.set(name, value, sessionCookieOptions(options, hostname));
     }
 
-    if (!sessionCookieOptions<{ domain?: string }>({}, hostname).domain) return;
+    const domain = sessionCookieOptions<{ domain?: string }>({}, hostname).domain;
+    if (!domain) return;
     const authCookies = new Set(pending.map(({ name }) => name).filter((name) =>
       /^sb-[a-z0-9-]+-auth-token(?:\.\d+)?$/.test(name),
     ));
@@ -28,6 +29,30 @@ export function createAuthResponseClient(
       // A host-only cookie can shadow the newly issued domain cookie. Append
       // its expiry after setting fresh cookies, which are keyed by name in Next.
       response.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+    }
+    // A stale session can also survive as chunked cookies (.0–.4) from an
+    // older, larger session: chunked variants the fresh sign-in does not use
+    // are never expired by the loop above, so a stale chunk can be
+    // reassembled with the fresh chunks into a corrupt value — which the
+    // SDK then treats as an invalid session and deletes, bouncing the
+    // learner back to /login after a successful sign-in. Expire chunked
+    // variants that are absent from the fresh session.
+    const staleChunks = new Set<string>();
+    for (const name of authCookies) {
+      const base = name.replace(/\.\d+$/, '');
+      for (let i = 0; i <= 4; i += 1) {
+        const chunk = `${base}.${i}`;
+        if (!authCookies.has(chunk)) staleChunks.add(chunk);
+      }
+    }
+    for (const chunk of staleChunks) {
+      // Expire BOTH scopes. The stale chunks were most plausibly set
+      // domain-scoped by this same sign-in route, and a host-only expiry
+      // cannot delete a domain cookie (RFC 6265: different cookie entries).
+      // Only names outside the fresh pending set reach this loop, so a fresh
+      // session — chunked or not — is never expired here.
+      response.headers.append('Set-Cookie', `${chunk}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+      response.headers.append('Set-Cookie', `${chunk}=; Path=/; Max-Age=0; Secure; SameSite=Lax; Domain=${domain}`);
     }
   }
 

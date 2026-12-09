@@ -100,6 +100,9 @@ jobs:
       - name: Isolated QA database security regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs tests/worker/active-workbook-sections-postgres.test.mjs
+      - name: Verify installed watch evidence and instructor receipt migrations
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test tests/database/video-progress-rollup.node.test.mjs tests/database/instructor-signature-receipts.node.test.mjs
       - name: Verify authenticated canonical SCORM tracking
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test cloudflare-workers/scorm-player-worker.test.mjs

@@ -23,6 +23,7 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
 ]);
 const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
+const barberWorkbookSectionMigration = { version: '20261209003000', name: 'barber_workbook_client_records_section', sha256: 'c9e75b1f4a40dda6d558c89bd5d8862b6f9ee39e32fdc4fd1654b5a5a723457c' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -37,6 +38,7 @@ export const reviewedMigrations = Object.freeze([
   holderMouProjectionMigration,
   holderMouReceiptMigration,
   councilReservationMigration,
+  barberWorkbookSectionMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -358,9 +360,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
+  const barberWorkbookPending = pending.filter(item=>item.version===barberWorkbookSectionMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -484,6 +487,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
+      [barberWorkbookPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;

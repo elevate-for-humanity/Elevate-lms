@@ -115,11 +115,12 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,7);
- assert.deepEqual(s.applyBatches.at(-4),['20261206010000']);
- assert.deepEqual(s.applyBatches.at(-3),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
- assert.deepEqual(s.applyBatches.at(-2),['20261207070359']);
- assert.deepEqual(s.applyBatches.at(-1),['20261207112200']);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,8);
+ assert.deepEqual(s.applyBatches.at(-5),['20261206010000']);
+ assert.deepEqual(s.applyBatches.at(-4),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
+ assert.deepEqual(s.applyBatches.at(-3),['20261207070359']);
+ assert.deepEqual(s.applyBatches.at(-2),['20261207112200']);
+ assert.deepEqual(s.applyBatches.at(-1),['20261209003000']);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
@@ -216,7 +217,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,14);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,16);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

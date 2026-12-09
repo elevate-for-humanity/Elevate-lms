@@ -1,3 +1,4 @@
+import { isStaffVerifiedExamEvidence, type ReviewedCredentialUpload } from '@/lib/credentials/upload-verification';
 import { learnerProfileId } from './enrollment-identity';
 import { evidenceEnrollment } from './testing-report';
 import { isApprovedDocument } from './document-review';
@@ -38,13 +39,20 @@ export function completionAlert(row: Record<string, any>, today = new Intl.DateT
 }
 
 /** A submitted file is evidence awaiting review, never automatic certification. */
-export function holderCredentialStatus(row: Record<string, any>, uploads: Record<string, any>[]) {
+export function holderCredentialStatus(
+  row: Record<string, any>,
+  uploads: Array<ReviewedCredentialUpload & { user_id?: string; program_id?: string; verified_at?: string | null }>,
+) {
   const learnerId = learnerProfileId(row);
   const matching = uploads.filter(c => learnerId && row.program_id &&
     c.user_id === learnerId && c.program_id === row.program_id);
-  const approved = matching.filter(c => c.verification_status === 'approved').sort((a, b) => String(b.verified_at || '').localeCompare(String(a.verified_at || '')))[0];
+  const approved = matching.filter(isStaffVerifiedExamEvidence).sort((a, b) => String(b.verified_at || '').localeCompare(String(a.verified_at || '')))[0];
   return {
-    certification_status: approved ? 'Approved evidence' : matching.some(c => c.verification_status === 'pending') ? 'Submitted for review' : matching.some(c => c.verification_status === 'rejected') ? 'Rejected — resubmit' : 'Upload missing',
+    certification_status: approved ? 'Approved evidence'
+      : matching.some(c => c.verification_status === 'pending') ? 'Submitted for review'
+      : matching.some(c => ['approved', 'verified'].includes(c.verification_status)) ? 'Upload received'
+      : matching.some(c => c.verification_status === 'rejected') ? 'Rejected — resubmit'
+      : 'Upload missing',
     credential_earned_date: approved?.credential_earned_date || null,
     certificate_verified_at: approved?.verified_at || null,
   };

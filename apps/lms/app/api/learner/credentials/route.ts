@@ -72,8 +72,7 @@ export async function POST(request: NextRequest) {
     // review-queue hold. Invalid files are rejected above with a 400
     // before anything is stored.
     verification_status: 'approved',
-    notes: 'Auto-approved on arrival (present + uploaded = approved).',
-    verified_at: new Date().toISOString(),
+    notes: 'Upload accepted after file validation.',
   }).select('id,upload_type,verification_status,created_at').single();
   if (error) {
     await db.storage.from('credential-uploads').remove([path]);

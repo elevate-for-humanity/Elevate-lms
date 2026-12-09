@@ -33,7 +33,7 @@ export function CredentialUploadForm({ programs, credentials }: { programs: Prog
       setBusy(false);
       return;
     }
-    setMessage('Credential uploaded for verification. Elevate will review it before certificate issuance.');
+    setMessage('Your credential file was received.');
     form.reset();
     router.refresh();
     setBusy(false);

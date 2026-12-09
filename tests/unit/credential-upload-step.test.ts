@@ -134,6 +134,23 @@ describe('credential upload dashboard alert derivation', () => {
     expect(state.outstandingProgramIds).toEqual([]);
   });
 
+  it('keeps evidence on file when the program mapped to a programless pass is no longer eligible', () => {
+    const state = resolveCredentialUploadStep({
+      passedAttempts: [{ program_id: null, credential_id: EPA_608 }],
+      issuedCredentials: [],
+      uploads: [{
+        program_id: HVAC,
+        credential_id: EPA_608,
+        upload_type: 'exam_result',
+        verification_status: 'approved',
+      }],
+      credentialPrograms: { [EPA_608]: [BOOKKEEPING, HVAC] },
+      eligibleProgramIds: new Set([BOOKKEEPING]),
+    });
+    expect(state.outstandingProgramIds).toEqual([]);
+    expect(state.outstandingCredentialIds).toEqual([]);
+  });
+
   it('ignores uploads for programs with no pass on record', () => {
     const state = resolveCredentialUploadStep({
       passedAttempts: [],

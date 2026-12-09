@@ -13,7 +13,8 @@
  * - `learner_credentials` holds an issued credential that is active and not
  *   revoked (the caller filters on both).
  *
- * Programless passes use eligible catalog mappings. A submitted exam result
+ * Programless passes use catalog mappings to match evidence and current
+ * eligibility to choose upload destinations. A submitted exam result
  * clears its matching pass, with a fallback for an unambiguous legacy upload.
  */
 
@@ -50,7 +51,11 @@ export function resolveCredentialUploadStep(input: {
   eligibleProgramIds?: ReadonlySet<string>;
 }): CredentialUploadStepState {
   const passes = [...input.passedAttempts, ...input.issuedCredentials];
-  const obligations: { credentialId: string | null; programIds: string[] }[] = [];
+  const obligations: {
+    credentialId: string | null;
+    programIds: string[];
+    evidenceProgramIds: string[];
+  }[] = [];
   const seen = new Set<string>();
   for (const pass of passes) {
     const credentialId = pass.credential_id || null;
@@ -65,23 +70,27 @@ export function resolveCredentialUploadStep(input: {
     if (!pass.program_id && passes.some(other =>
       other.program_id && other.credential_id === credentialId && programIds.includes(other.program_id)
     )) continue;
-    obligations.push({ credentialId, programIds });
+    obligations.push({ credentialId, programIds, evidenceProgramIds: pass.program_id ? programIds : mapped });
   }
 
-  const obligationCount = new Map<string, number>();
-  for (const { programIds } of obligations) {
-    for (const id of programIds) obligationCount.set(id, (obligationCount.get(id) ?? 0) + 1);
+  const programCredentials = new Map<string, Set<string | null>>();
+  for (const { credentialId, evidenceProgramIds } of obligations) {
+    for (const id of evidenceProgramIds) {
+      const credentials = programCredentials.get(id) ?? new Set<string | null>();
+      credentials.add(credentialId);
+      programCredentials.set(id, credentials);
+    }
   }
 
   const outstandingProgramIds = new Set<string>();
   const outstandingCredentialIds = new Set<string>();
   let latestEvidenceAt: string | null = null;
-  for (const { credentialId, programIds } of obligations) {
+  for (const { credentialId, programIds, evidenceProgramIds } of obligations) {
     const evidence = input.uploads.filter(upload =>
       upload.upload_type === 'exam_result' &&
       upload.verification_status !== 'rejected' &&
-      programIds.includes(upload.program_id) &&
-      (upload.credential_id ? upload.credential_id === credentialId : obligationCount.get(upload.program_id) === 1)
+      evidenceProgramIds.includes(upload.program_id) &&
+      (upload.credential_id ? upload.credential_id === credentialId : programCredentials.get(upload.program_id)?.size === 1)
     );
     if (!evidence.length) {
       for (const id of programIds) outstandingProgramIds.add(id);

@@ -70,7 +70,7 @@ vi.mock('@/lib/enrollments/getUserEnrollments', () => ({
 import { loadLearnerWorkspace } from '@/lib/learner/workspace';
 
 const credentialStep = (workspace: Awaited<ReturnType<typeof loadLearnerWorkspace>>) =>
-  workspace.onboardingSteps.find((step) => step.id === 'credential_upload');
+  workspace.credentialAlert;
 
 beforeEach(() => {
   state.attempts = [];
@@ -82,18 +82,18 @@ beforeEach(() => {
 describe('workspace credential upload alert', () => {
   it('adds no credential step when no credential is passed on record', async () => {
     const workspace = await loadLearnerWorkspace('learner', 'student');
-    expect(credentialStep(workspace)).toBeUndefined();
+    expect(credentialStep(workspace)).toBeNull();
     expect(workspace.nextRequiredAction).toBeNull();
   });
 
-  it('alerts as the next required action when a pass is on record with no evidence uploaded', async () => {
+  it('shows a separate alert when a pass is on record with no evidence uploaded', async () => {
     state.attempts = [{ program_id: HVAC_PROGRAM, credential_id: EPA_608 }];
     const workspace = await loadLearnerWorkspace('learner', 'student');
     const step = credentialStep(workspace);
-    expect(step?.status).toBe('missing');
     expect(step?.href).toBe('/lms/certification/upload');
     expect(step?.description).toContain('HVAC Technician');
-    expect(workspace.nextRequiredAction?.id).toBe('credential_upload');
+    expect(workspace.nextRequiredAction).toBeNull();
+    expect(workspace.onboardingPercent).toBe(100);
   });
 
   it('attributes an issued credential with no program through the program_credentials mapping', async () => {
@@ -101,9 +101,9 @@ describe('workspace credential upload alert', () => {
     state.mappings = [{ credential_id: EPA_608, program_id: HVAC_PROGRAM, is_primary: true }];
     const workspace = await loadLearnerWorkspace('learner', 'student');
     const step = credentialStep(workspace);
-    expect(step?.status).toBe('missing');
     expect(step?.description).toContain('HVAC Technician');
-    expect(workspace.nextRequiredAction?.id).toBe('credential_upload');
+    expect(workspace.nextRequiredAction).toBeNull();
+    expect(workspace.onboardingPercent).toBe(100);
   });
 
   it('completes and clears the alert when the exam-result evidence lands', async () => {
@@ -116,8 +116,7 @@ describe('workspace credential upload alert', () => {
     }];
     const workspace = await loadLearnerWorkspace('learner', 'student');
     const step = credentialStep(workspace);
-    expect(step?.status).toBe('complete');
-    expect(step?.completedAt).toBe('2026-12-09T07:23:26Z');
+    expect(step).toBeNull();
     expect(workspace.nextRequiredAction).toBeNull();
   });
 });

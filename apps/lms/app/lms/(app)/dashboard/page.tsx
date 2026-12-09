@@ -802,6 +802,15 @@ export default async function StudentDashboard() {
             </div>
           </section>
         ) : null}
+        {workspace.credentialAlert ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-4">
+            <h2 className="text-lg font-bold text-slate-950">{workspace.credentialAlert.title}</h2>
+            <p className="mt-2 text-slate-700">{workspace.credentialAlert.description}</p>
+            <Link href={workspace.credentialAlert.href} className="mt-3 inline-block font-bold text-blue-700 underline">
+              Upload evidence
+            </Link>
+          </section>
+        ) : null}
         {billingRequirement ? (
           <details className="rounded-xl border border-slate-200 p-4">
             <summary className="cursor-pointer font-bold">Payment setup and status</summary>

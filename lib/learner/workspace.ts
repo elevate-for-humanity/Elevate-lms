@@ -45,6 +45,7 @@ export type LearnerWorkspace = {
   onboardingSteps: LearnerOnboardingStep[];
   binder: { id: string; status: string; enrollment_id: string | null } | null;
   nextRequiredAction: LearnerOnboardingStep | null;
+  credentialAlert: Pick<LearnerOnboardingStep, 'title' | 'description' | 'href'> | null;
   onboardingPercent: number;
   warnings: string[];
 };
@@ -301,6 +302,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       }
     }
   }
+  let credentialAlert: LearnerWorkspace['credentialAlert'] = null;
   if (!credentialReadsFailed && !credentialMapFailed) {
     const credentialStep = resolveCredentialUploadStep({
       passedAttempts: credentialAttemptResult.data ?? [],
@@ -308,7 +310,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       uploads: credentialUploadResult.data ?? [],
       credentialPrograms: credentialProgramMap,
     });
-    if (credentialStep.hasPassedCredential) {
+    if (credentialStep.outstandingProgramIds.length) {
       const programTitles = new Map(
         enrollmentResult.enrollments
           .filter((enrollment) => enrollment.program_id)
@@ -317,17 +319,11 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       const outstandingTitles = credentialStep.outstandingProgramIds
         .map((programId) => programTitles.get(programId))
         .filter(Boolean) as string[];
-      onboardingSteps.push({
-        id: 'credential_upload',
+      credentialAlert = {
         title: 'Upload your earned credential',
-        description: credentialStep.outstandingProgramIds.length
-          ? `Your passed credential${outstandingTitles.length ? ` for ${outstandingTitles[0]}` : ''} is on record, but no certificate or exam-result file has been uploaded yet. Upload it so staff can verify it and it counts toward your career matches.`
-          : 'Your credential evidence is uploaded.',
+        description: `Your passed credential${outstandingTitles.length ? ` for ${outstandingTitles[0]}` : ''} is on record. Upload your exam-result evidence.`,
         href: '/lms/certification/upload',
-        status: credentialStep.outstandingProgramIds.length ? 'missing' : 'complete',
-        completedAt: credentialStep.latestEvidenceAt,
-        blocking: true,
-      });
+      };
     }
   }
 
@@ -341,6 +337,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
     onboardingSteps,
     binder: binderResult.data ?? null,
     nextRequiredAction,
+    credentialAlert,
     onboardingPercent: onboardingSteps.length ? Math.round((completed / onboardingSteps.length) * 100) : 0,
     warnings,
   };

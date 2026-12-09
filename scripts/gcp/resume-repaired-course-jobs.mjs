@@ -3,7 +3,10 @@ const COURSES=new Set(['a6b0b712-1cf0-475a-ba79-ee2023dea8ec',
  '580f7eeb-aa36-4b2a-8526-bbfa6899bb14','d48c61c4-8880-4d9d-9ab5-fab4dd51b201',
  'e9a2547c-ae03-418e-97fc-51377d438f8c']);
 const ROOT='https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/ultimate_build_jobs';
-export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process.env,request=fetch,now=new Date()}={}) {
+export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process.env,request=fetch,now=new Date(),scope=null}={}) {
+ // An explicit owner-scoped repair must never fall back to global writes.
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ if(scope!==null&&(!scope||!['courseId','buildId','jobId'].every(k=>typeof scope[k]==='string'&&uuid.test(scope[k]))))throw Error('INVALID_REPAIR_RESUME_SCOPE');
  if(!/^[a-f0-9]{40}$/.test(imageSha??'')||!/^sha256:[a-f0-9]{64}$/.test(imageDigest??''))throw Error('VERIFIED_REPAIR_IMAGE_REQUIRED');
  const token=env.SUPABASE_SERVICE_ROLE_KEY;if(!token)throw Error('DATABASE_AUTH_REQUIRED');
  const headers={apikey:token,Authorization:'Bearer '+token};
@@ -16,6 +19,7 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
  // zero runnable stages. Normalize these stranded rows to 'failed' so the
  // existing recovery scan can resume them from their saved cursor. This is a
  // truthful correction: an exhausted row is failed, not runnable.
+ if(scope===null){
  const zombieUrl=new URL(ROOT);
  zombieUrl.searchParams.set('select','id,status,attempts,max_attempts,execution_generation,lease_owner,lease_expires_at');
  zombieUrl.searchParams.set('status','eq.queued');
@@ -37,17 +41,24 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
   // whole scan for a lost compare-and-swap.
   if(!changed.ok&&changed.status!==409)throw Error('REPAIR_ZOMBIE_WRITE_HTTP_'+changed.status);
  }
+ }
  const url=new URL(ROOT);
- url.searchParams.set('select','id,build_id,payload,status,attempts,max_attempts,execution_generation,lease_expires_at,last_error,monitor,build:ultimate_course_builds!inner(course_id,status,profile)');
+ url.searchParams.set('select','id,build_id,payload,status,attempts,max_attempts,execution_generation,lease_owner,lease_expires_at,last_error,monitor,build:ultimate_course_builds!inner(course_id,status,profile)');
  url.searchParams.set('status','eq.failed');
+ if(scope){url.searchParams.set('id','eq.'+scope.jobId);url.searchParams.set('build_id','eq.'+scope.buildId);url.searchParams.set('build.course_id','eq.'+scope.courseId);}
  const response=await request(url,{headers,signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('REPAIR_RESUME_READ_HTTP_'+response.status);
  const jobs=await response.json();if(!Array.isArray(jobs))throw Error('REPAIR_RESUME_INVENTORY_INVALID');
+ if(scope&&(jobs.length>1||jobs.some(j=>j.id!==scope.jobId||j.build_id!==scope.buildId||j.build?.course_id!==scope.courseId)))throw Error('REPAIR_RESUME_SCOPE_MISMATCH');
  const activeUrl=new URL(ROOT);activeUrl.searchParams.set('select','id,build_id,payload,status,available_at,lease_owner,lease_expires_at');
  activeUrl.searchParams.set('status','in.(queued,running)');
- const activeResponse=await request(activeUrl,{headers,signal:AbortSignal.timeout(15000)});
+ if(scope)activeUrl.searchParams.set('build_id','eq.'+scope.buildId);
+ const activeResponse=await request(activeUrl,{headers:scope?{...headers,Prefer:'count=exact'}:headers,signal:AbortSignal.timeout(15000)});
  if(!activeResponse.ok)throw Error('REPAIR_ACTIVE_READ_HTTP_'+activeResponse.status);
  const active=await activeResponse.json();if(!Array.isArray(active))throw Error('REPAIR_ACTIVE_INVENTORY_INVALID');
+ if(scope){const total=/\/(\d+)$/.exec(activeResponse.headers?.get('content-range')??'');
+  if(!total||Number(total[1])!==active.length||active.some(j=>j.build_id!==scope.buildId))throw Error('REPAIR_ACTIVE_SCOPE_MISMATCH');
+ }
  // A repaired image does not create missing licensed course media. Fail closed
  // when a scene-license failure has no course-scoped, ready entitled source.
  const availableMedia = new Map();
@@ -164,6 +175,7 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
   if(job.status!=='failed'||(!pool&&!COURSES.has(job.build?.course_id))||job.build?.profile?.ownerPaused===true||
    ['published','archived','cancelled'].includes(job.build?.status)||job.monitor?.enabled!==true||
    job.monitor?.lastRepairDeployment?.imageSha===imageSha||
+   (scope&&(job.lease_owner!==null||job.lease_expires_at!==null))||
    (job.lease_expires_at && !(Date.parse(job.lease_expires_at)<=now.getTime()))||
    !Number.isSafeInteger(job.execution_generation)||
    !Number.isSafeInteger(job.attempts)||job.attempts<0||
@@ -209,6 +221,7 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
   if(await hasUnfinishedCodeRepair(job))continue;
   const target=new URL(ROOT);target.searchParams.set('id','eq.'+job.id);
   target.searchParams.set('status','eq.failed');
+  if(scope){target.searchParams.set('build_id','eq.'+scope.buildId);target.searchParams.set('lease_owner','is.null');target.searchParams.set('lease_expires_at','is.null');}
   target.searchParams.set('execution_generation','eq.'+job.execution_generation);
   target.searchParams.set('attempts','eq.'+job.attempts);
   target.searchParams.set('max_attempts','eq.'+job.max_attempts);
@@ -255,5 +268,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const job=JSON.parse(google(['run','jobs','describe',name,'--project='+PROJECT,'--region='+region,'--format=json']));
   if(job.spec?.template?.spec?.template?.spec?.containers?.[0]?.image!==image+'@'+digest)throw Error('REPAIR_IMAGE_READBACK_MISMATCH');
  }
- console.log(JSON.stringify(await resumeRepairedCourseJobs({imageSha:sha,imageDigest:digest})));
+ const keys=['REPAIR_RESUME_COURSE_ID','REPAIR_RESUME_BUILD_ID','REPAIR_RESUME_JOB_ID'];
+ const scope=keys.some(key=>Object.hasOwn(process.env,key))?{courseId:process.env[keys[0]],buildId:process.env[keys[1]],jobId:process.env[keys[2]]}:null;
+ console.log(JSON.stringify(await resumeRepairedCourseJobs({imageSha:sha,imageDigest:digest,scope})));
 }

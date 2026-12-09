@@ -117,12 +117,12 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: '22', cache: pnpm }
       - name: Verify the explicit Marketing deployment receipt before public QA
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           ACCEPTANCE_COMPONENT: marketing
-          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
-          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha || github.event.workflow_run.head_sha }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id || github.event.workflow_run.id }}
         run: node scripts/gcp/production-acceptance.mjs verify
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
       - if: matrix.device == 'iphone-webkit'
@@ -165,14 +165,18 @@ jobs:
         if: github.event_name == 'pull_request' || matrix.device == 'laptop-chrome'
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/host-shop-navigation
-        run: pnpm exec playwright test tests/e2e/public-runtime-acceptance.spec.ts --grep 'navigation destination /partners/host-shops(/[^: ]+)?:' --config playwright.config.ts --reporter=line,html --output=test-results/host-shop-navigation --project=${{ matrix.device }}
+        run: >-
+          pnpm exec playwright test tests/e2e/public-runtime-acceptance.spec.ts
+          --grep 'navigation destination /partners/host-shops(/[^: ]+)?:'
+          --config playwright.config.ts --reporter=line,html
+          --output=test-results/host-shop-navigation --project=${{ matrix.device }}
       - name: Verify the attested Marketing release remained live through public QA
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           ACCEPTANCE_COMPONENT: marketing
-          ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
-          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
+          ACCEPTANCE_SHA: ${{ inputs.deployed_sha || github.event.workflow_run.head_sha }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id || github.event.workflow_run.id }}
         run: node scripts/gcp/production-acceptance.mjs verify
       - name: Preserve playback samples, screenshots and browser report
         if: always()

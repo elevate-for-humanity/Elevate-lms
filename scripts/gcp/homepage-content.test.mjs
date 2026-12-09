@@ -78,7 +78,8 @@ test('exact-release acceptance runs homepage and canonical enrollment regression
 
 test('beauty directory acceptance covers the laptop production gap without repeating the four-device portal audit', () => {
  const {jobs} = load(readFileSync(new URL('../../.github/workflows/registered-apprenticeship-e2e.yml', import.meta.url), 'utf8'));
- const step = jobs['hvac-public-playback'].steps.find(row => row.name === 'Verify beauty Host Shop navigation, slideshow controls and images');
+ const steps = jobs['hvac-public-playback'].steps;
+ const step = steps.find(row => row.name === 'Verify beauty Host Shop navigation, slideshow controls and images');
  assert.equal(step.if, "github.event_name == 'pull_request' || matrix.device == 'laptop-chrome'");
  const grep = step.run.match(/--grep '([^']+)'/)[1];
  const pattern = new RegExp(grep);
@@ -87,6 +88,17 @@ test('beauty directory acceptance covers the laptop production gap without repea
  }
  assert.ok(!pattern.test('navigation destination /partners/host-shop/apply: content, images, layout and client errors'));
  assert.ok(step.run.includes('--project=${{ matrix.device }}'));
+ for (const [name, before] of [
+  ['Verify the explicit Marketing deployment receipt before public QA', true],
+  ['Verify the attested Marketing release remained live through public QA', false],
+ ]) {
+  const receipt = steps.find(row => row.name === name);
+  assert.notEqual(receipt, undefined);
+  assert.equal(steps.indexOf(receipt) < steps.indexOf(step), before);
+  assert.equal(receipt.if, "github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run'");
+  assert.match(receipt.env.ACCEPTANCE_SHA, /github\.event\.workflow_run\.head_sha/);
+  assert.match(receipt.env.ACCEPTANCE_RUN_ID, /github\.event\.workflow_run\.id/);
+ }
  const portal = jobs['production-authenticated-e2e'].steps.find(row => row.name === 'Verify public hydration, startup stability and audible-media exclusivity');
  for (const device of ['desktop-chrome','tablet-chrome','iphone-webkit','android-chrome']) assert.ok(portal.run.includes('--project=' + device), device);
 });

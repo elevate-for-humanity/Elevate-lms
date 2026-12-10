@@ -23,7 +23,7 @@ import {
 } from '@/lib/lms/hvac-workbook-contract';
 import type { Workbook, WorkbookSection, WorkbookResponse } from '@/lib/lms/digital-workbooks';
 import { useWorkbookSave } from './useWorkbookSave';
-import type { WorkbookAnswers } from '@/lib/lms/workbook-validation';
+import { WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
@@ -73,6 +73,10 @@ export function SectionEditor({
   );
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
+  const [selfCheckInput, setSelfCheckInput] = useState<string>();
+  const [submittingSelfCheck, setSubmittingSelfCheck] = useState(false);
+  const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
+  const selfCheckText = selfCheckInput ?? draft.answers.selfCheck ?? '';
   const screenHeading = useRef<HTMLHeadingElement>(null);
   const focusAfterMove = useRef(false);
   const slide = slides[step];
@@ -101,6 +105,18 @@ export function SectionEditor({
     focusAfterMove.current = false;
     screenHeading.current?.focus();
   }, [step]);
+  async function submitSelfCheck() {
+    const answer = selfCheckText.trim();
+    if (readOnly || submittingSelfCheck || !answer) return;
+    setSubmittingSelfCheck(true);
+    setSubmittedSelfCheck(false);
+    try {
+      edit({ ...draft, answers: { ...draft.answers, selfCheck: answer } });
+      if (await save()) setSubmittedSelfCheck(true);
+    } finally {
+      setSubmittingSelfCheck(false);
+    }
+  }
   async function move(next: number, focusHeading = false) {
     if (moving) return;
     setMoving(true);
@@ -263,7 +279,37 @@ export function SectionEditor({
                   <WorkbookTeaching
                     slug={workbookSlug}
                     number={section.section_number}
-                    showNotesGuidance={showNotesGuidance}
+                    selfCheck={showNotesGuidance ? (
+                      <div className="mt-3 space-y-3">
+                        <label htmlFor={`${section.id}-self-check`} className="block font-semibold">
+                          Your self-check answer
+                        </label>
+                        <textarea
+                          id={`${section.id}-self-check`}
+                          value={selfCheckText}
+                          onChange={({ target }) => {
+                            setSelfCheckInput(target.value);
+                            setSubmittedSelfCheck(false);
+                          }}
+                          readOnly={readOnly}
+                          disabled={submittingSelfCheck}
+                          maxLength={WORKBOOK_SELF_CHECK_LIMIT}
+                          rows={3}
+                          className="block w-full rounded-lg border border-stone-400 p-3"
+                        />
+                        {!readOnly && (
+                          <button type="button"
+                            disabled={!selfCheckText.trim() || submittingSelfCheck || moving}
+                            onClick={() => { void submitSelfCheck(); }}
+                            className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
+                            {submittingSelfCheck ? 'Submitting…' : 'Submit self-check'}
+                          </button>
+                        )}
+                        {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
+                        <p className="text-sm">Practice 1 has a separate answer box. Choose Next beside
+                          { ` ${step + 1} / ${slides.length}` } or Open Practice 1 answer box.</p>
+                      </div>
+                    ) : undefined}
                   />
                 ) : null}
                 {!hidden &&

@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { isWorkbookStaffPreview } from '@/lib/lms/workbook-staff-preview';
 import { validWorkbookSave } from '@/lib/lms/workbook-validation';
+import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { logger } from '@/lib/logger';
 
@@ -64,7 +65,7 @@ export async function POST(
     // reuses this row.
     const { data: targetSection, error: targetError } = await db
       .from('digital_workbook_sections')
-      .select('prompts,workbook_id')
+      .select('prompts,workbook_id,digital_workbooks(slug)')
       .eq('id', sectionId)
       .maybeSingle();
     if (targetError || !targetSection)
@@ -126,9 +127,29 @@ export async function POST(
       )
     )
       return reply({ error: 'Finish the writing activities before reviewing this section.' }, 400);
+    const bookkeeping = targetSection.digital_workbooks?.slug === BOOKKEEPING_WORKBOOK_SLUG;
+    if (body.answers.selfCheck !== undefined && !bookkeeping)
+      return reply({ error: 'This section does not accept a self-check answer.' }, 400);
+    let answers = body.answers;
+    if (bookkeeping && body.answers.selfCheck === undefined && body.expectedVersion > 0) {
+      // Older tabs submit only the five original fields. Preserve a self-check
+      // from the same row version; the RPC still rejects a concurrent change.
+      const previous = await db.from('digital_workbook_responses')
+        .select('answers,version').eq('user_id', user.id).eq('section_id', sectionId).maybeSingle();
+      if (previous.error)
+        return reply({ error: 'Saved answers could not be checked. Keep your browser copy and retry.' }, 503);
+      if (
+        previous.data?.version === body.expectedVersion &&
+        typeof previous.data.answers?.selfCheck === 'string'
+      ) {
+        answers = { ...body.answers, selfCheck: previous.data.answers.selfCheck };
+        if (!validWorkbookSave({ ...body, answers }))
+          return reply({ error: 'Combined answers are too large. Shorten an answer and try again.' }, 400);
+      }
+    }
     const { data, error } = await db.rpc('save_digital_workbook_section', {
       p_section_id: sectionId,
-      p_answers: body.answers,
+      p_answers: answers,
       p_reviewed: body.reviewed,
       p_expected_version: body.expectedVersion,
     });
@@ -173,7 +194,7 @@ export async function POST(
     // The RPC must return the actual stored row, not merely an accepted version.
     // Never tell a learner their writing saved when the returned database copy
     // differs from what they submitted (a common cause of missing practice work).
-    const submitted = body.answers;
+    const submitted = answers;
     const matches = Boolean(
       saved &&
       saved.section_id === sectionId &&

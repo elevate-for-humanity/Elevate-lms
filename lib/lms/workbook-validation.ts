@@ -5,7 +5,10 @@ export const WORKBOOK_FIELDS = [
   'practice3',
   'nextGoal',
 ] as const;
-export type WorkbookAnswers = Record<(typeof WORKBOOK_FIELDS)[number], string>;
+export const WORKBOOK_SELF_CHECK_LIMIT = 1000;
+export type WorkbookAnswers = Record<(typeof WORKBOOK_FIELDS)[number], string> & {
+  selfCheck?: string;
+};
 export const emptyWorkbookAnswers = (): WorkbookAnswers => ({
   notes: '',
   practice1: '',
@@ -30,7 +33,12 @@ export function validWorkbookSave(value: unknown): value is {
   if (!row.answers || typeof row.answers !== 'object' || Array.isArray(row.answers)) return false;
   const answers = row.answers as Record<string, unknown>;
   return (
-    Object.keys(answers).length === WORKBOOK_FIELDS.length &&
+    Object.keys(answers).length ===
+      WORKBOOK_FIELDS.length + (Object.hasOwn(answers, 'selfCheck') ? 1 : 0) &&
+    (!Object.hasOwn(answers, 'selfCheck') ||
+      (typeof answers.selfCheck === 'string' &&
+        answers.selfCheck.trim().length > 0 &&
+        answers.selfCheck.length <= WORKBOOK_SELF_CHECK_LIMIT)) &&
     WORKBOOK_FIELDS.every(
       (key) => typeof answers[key] === 'string' && answers[key].length <= 6000,
     ) &&

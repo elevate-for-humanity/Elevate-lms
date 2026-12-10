@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
+import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { emptyWorkbookAnswers } from '@/lib/lms/workbook-validation';
 
 afterEach(() => {
@@ -129,6 +131,31 @@ it('keeps administrator previews read-only', () => {
   for (const input of screen.getAllByRole('textbox')) expect(input).toBeDisabled();
   for (const button of screen.getAllByRole('button', { name: 'Save answers' }))
     expect(button).toBeDisabled();
+});
+
+it('enables the bookkeeping self-check only after restoring its browser draft', () => {
+  const key = 'workbook-self-check-draft:current-user:section-1';
+  const workbookView = (
+    <DigitalWorkbook
+      accountId="current-user"
+      workbook={{ ...workbook, slug: BOOKKEEPING_WORKBOOK_SLUG }}
+      sections={[sections[0]]}
+      responses={[]}
+      readOnly={false}
+    />
+  );
+  const initialMarkup = document.createElement('div');
+  initialMarkup.innerHTML = renderToStaticMarkup(workbookView);
+  expect(initialMarkup.querySelector('#section-1-self-check')).toBeDisabled();
+
+  sessionStorage.setItem(key, JSON.stringify({ text: 'Recovered self-check', basedOn: '' }));
+  try {
+    render(workbookView);
+    expect(screen.getByRole('textbox', { name: 'Your self-check answer' })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: 'Your self-check answer' })).toHaveValue('Recovered self-check');
+  } finally {
+    sessionStorage.removeItem(key);
+  }
 });
 
 it.each([

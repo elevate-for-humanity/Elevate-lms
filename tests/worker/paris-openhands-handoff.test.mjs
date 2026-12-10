@@ -69,30 +69,29 @@ test('OpenHands failures expose only exact safe state codes and retain approval 
 });
 test('starts exactly one tracked task, persists before start, then polls that same task', async () => {
   const h = harness();
-  assert.deepEqual(await h.run(), {pending: true, provider: 'internal', taskId: 'tracked-task', retryAfterSeconds: 30});
+  assert.deepEqual(await h.run(), {pending: true, provider: 'openhands', taskId: 'tracked-task', retryAfterSeconds: 30});
   assert.equal((await h.run()).pending, true);
   assert.equal((await h.run()).pending, true);
   assert.equal(h.dispatches, 1); assert.equal(h.refreshes, 2);
   assert.match(h.task.command, /Push only that branch/);
   assert.match(h.task.command, /Do not merge, deploy/);
 });
-test('pending receipts name the internal engine on dispatch and on every resume poll', async () => {
+test('legacy pending receipts retain the retired provider on dispatch and resume', async () => {
   const h = harness();
-  // Fresh dispatch receipt and both same-task resume polls must carry the
-  // truthful engine label: the owned internal engine runs, never the
-  // retired OpenHands provider.
+  // Legacy tasks must stay distinguishable from the owned planner so
+  // workflow policy can refuse the retired provider on every poll.
   for (let i = 0; i < 3; i++) {
     const receipt = await h.run();
     assert.equal(receipt.pending, true);
-    assert.equal(receipt.provider, 'internal');
+    assert.equal(receipt.provider, 'openhands');
     assert.equal(receipt.taskId, 'tracked-task');
   }
   assert.equal(h.dispatches, 1);
 });
-test('checkpoint branch keeps the frozen historical namespace while the engine label stays internal', async () => {
+test('legacy checkpoint keeps its historical namespace and provider', async () => {
   const h = harness();
   const receipt = await h.run();
-  assert.equal(receipt.provider, 'internal');
+  assert.equal(receipt.provider, 'openhands');
   // Stored checkpoints and Git refs already carry this exact branch name;
   // it is a frozen identifier, not an engine claim, and must not drift.
   assert.equal(h.cp.branch, `studio/paris-openhands-${input.repairId}-${input.attempt}`);
@@ -198,4 +197,5 @@ test('a transient resume failure keeps polling the same task; a named provider r
   h.deps.resumeSandbox = async () => {throw Error('PARIS_OPENHANDS_SANDBOX_NOT_RESUMABLE');};
   await assert.rejects(h.run(), /PARIS_OPENHANDS_SANDBOX_NOT_RESUMABLE/); assert.equal(h.dispatches, 1);
 });
+
 

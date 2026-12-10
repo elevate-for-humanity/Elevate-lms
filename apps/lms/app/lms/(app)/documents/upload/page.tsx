@@ -50,8 +50,8 @@ function DocumentUploadForm() {
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-black">Upload Required Document</h1>
       <p className="mt-2 text-slate-700">
-        PDF, JPG, PNG, or WebP · maximum 10 MB. Submitted documents remain pending until staff
-        review.
+        PDF, JPG, PNG, or WebP · maximum 10 MB. Your document is saved and approved as soon as the
+        upload finishes — you will see it on your documents page right away.
       </p>
       <form onSubmit={submit} className="mt-6 space-y-5 rounded-2xl border bg-white p-6">
         <input
@@ -70,7 +70,7 @@ function DocumentUploadForm() {
           disabled={busy}
           className="rounded-xl bg-slate-950 px-5 py-3 font-black text-white disabled:opacity-60"
         >
-          {busy ? 'Uploading…' : 'Submit for review'}
+          {busy ? 'Uploading…' : 'Upload document'}
         </button>
       </form>
     </div>

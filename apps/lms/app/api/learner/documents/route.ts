@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { autoExtract } from '@/lib/ocr/tesseract-ocr';
 import { setAuditContext } from '@/lib/audit-context';
 import { learnerDocumentApplies } from '@/lib/apprenticeship/document-checklist';
 
@@ -38,54 +37,64 @@ export async function POST(req: NextRequest) {
   const admin = await requireAdminClient();
   if (!admin) return NextResponse.json({ error: 'Document service unavailable' }, { status: 503 });
   await setAuditContext(admin, { systemActor: 'learner_document_upload' });
-  // OCR assists reviewers; a failed extraction must not block scanned PDFs or IDs.
-  // Do not treat readable text as proof of identity or eligibility.
-  const extracted = await autoExtract(Buffer.from(await file.arrayBuffer()), file.type);
+  // Owner rule (2026-11-26, reaffirmed 2026-12-10): student documents are
+  // AUTOMATICALLY APPROVED when present + uploaded; unreadable files surface
+  // as staff exceptions, never silent pending. Save the file and write the
+  // documents row approved — the sync trigger
+  // (20261208191600_sync_enrollment_requirements_from_documents) verifies the
+  // requirement row and stamps documents_submitted_at from that write.
+  //
+  // No inline OCR on this path. The previous implementation awaited
+  // tesseract.js extraction before saving anything; the worker hangs in the
+  // production container, so every learner requirement upload died as a
+  // plain-text 503 and no file or record ever landed (proven live
+  // 2026-12-10: JPEG and PDF uploads 503, zero audit/review rows ever).
+  // Extraction stays asynchronous via extraction_status.
   const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
   const path = `${user.id}/${requirementId}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await admin.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false });
   if (uploadError) return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
-  const { data: savedRequirement, error: updateError } = await admin.from('enrollment_requirements').update({ evidence_url: path, status: 'completed', verified_by: null, updated_at: new Date().toISOString() }).eq('id', requirementId).eq('enrollment_id', requirement.enrollment_id).not('status', 'in', '(verified,not_applicable)').select('id').maybeSingle();
-  if (updateError || !savedRequirement) { await admin.storage.from('documents').remove([path]); return NextResponse.json({ error: 'Document record could not be saved or has already been verified' }, { status: updateError ? 500 : 409 }); }
-  // The existing enrollment workspace treats 'completed' as submitted/pending
-  // verification and only 'verified' as approved. Keep that distinction intact.
-  // Record review evidence in the existing audit trail; never auto-verify IDs,
-  // eligibility, or funding documents from OCR readability alone.
+  const now = new Date().toISOString();
+  const { data: document, error: documentError } = await admin.from('documents').insert({
+    user_id: user.id,
+    enrollment_id: requirement.enrollment_id,
+    requirement_id: requirementId,
+    document_type: requirement.requirement_type,
+    file_name: file.name,
+    file_size: file.size,
+    file_size_bytes: file.size,
+    mime_type: file.type,
+    file_path: path,
+    storage_path: path,
+    status: 'approved',
+    verification_status: 'approved',
+    verified: true,
+    verified_at: now,
+    reviewed_at: now,
+    verification_notes: 'Auto-approved on arrival (present + uploaded = approved).',
+    extraction_status: 'pending',
+    metadata: { storage_bucket: 'documents', storage_path: path, enrollment_id: requirement.enrollment_id, requirement_id: requirementId },
+  }).select('id').maybeSingle();
+  if (documentError || !document) {
+    await admin.storage.from('documents').remove([path]);
+    return NextResponse.json({ error: 'Document record could not be saved' }, { status: 500 });
+  }
+  // Point the requirement at its submitted evidence for staff/student
+  // display; the trigger owns the status flip to 'verified'.
+  const { error: evidenceError } = await admin.from('enrollment_requirements')
+    .update({ evidence_url: path, updated_at: now })
+    .eq('id', requirementId)
+    .eq('enrollment_id', requirement.enrollment_id);
+  if (evidenceError) console.error('[learner/documents] evidence link failed', evidenceError.message);
   const { error: auditError } = await admin.from('audit_logs').insert({
     action: 'learner_document_submitted_for_verification',
     target_type: 'enrollment_requirement',
     target_id: requirementId,
     actor_id: user.id,
     metadata: { enrollment_id: requirement.enrollment_id, requirement_title: requirement.title,
-      storage_path: path, ocr_source: extracted.source,
-      ocr_confidence: extracted.confidence, ocr_readable: Boolean(extracted.text.trim()) },
-    created_at: new Date().toISOString(),
+      storage_path: path, document_id: document.id, verification_status: 'approved' },
+    created_at: now,
   });
   if (auditError) console.error('[learner/documents] audit log failed', auditError.message);
-  // Create a reviewer work item for every submission. OCR cannot establish
-  // authenticity or eligibility, so activation must wait for verified status.
-  const { error: reviewError } = await admin.from('review_queue').insert({
-    queue_type: 'document_review',
-    subject_type: 'enrollment_requirement',
-    subject_id: requirementId,
-    reasons: [extracted.text.trim() ? 'authenticity_requires_verification' : 'ocr_unreadable_requires_review'],
-    entity_type: 'enrollment_requirement',
-    entity_id: requirementId,
-    review_type: 'document_verification',
-    priority: 5,
-    status: 'open',
-    extracted_data: { text: extracted.text.slice(0, 12000), source: extracted.source },
-    confidence_score: Math.max(0, Math.min(1, extracted.confidence / 100)),
-    failed_rules: extracted.text.trim() ? 'authenticity_requires_verification' : 'ocr_unreadable_requires_review',
-    system_recommendation: 'manual_review_required',
-    context: { enrollment_id: requirement.enrollment_id, requirement_id: requirementId, storage_path: path },
-    created_at: new Date().toISOString(),
-  });
-  if (reviewError) {
-    console.error('[learner/documents] review queue insert failed', reviewError.message);
-    // Do not acknowledge a submission that reviewers cannot see. Keep the
-    // evidence in private storage for recovery; fail closed and surface error.
-    return NextResponse.json({ error: 'Document saved but verification queue unavailable. Contact staff; do not upload sensitive documents again.' }, { status: 503 });
-  }
-  return NextResponse.json({ success: true, verification_status: 'pending_review', ocr_readable: Boolean(extracted.text.trim()) });
+  return NextResponse.json({ success: true, verification_status: 'approved' });
 }

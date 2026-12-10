@@ -69,12 +69,34 @@ test('OpenHands failures expose only exact safe state codes and retain approval 
 });
 test('starts exactly one tracked task, persists before start, then polls that same task', async () => {
   const h = harness();
-  assert.deepEqual(await h.run(), {pending: true, provider: 'openhands', taskId: 'tracked-task', retryAfterSeconds: 30});
+  assert.deepEqual(await h.run(), {pending: true, provider: 'internal', taskId: 'tracked-task', retryAfterSeconds: 30});
   assert.equal((await h.run()).pending, true);
   assert.equal((await h.run()).pending, true);
   assert.equal(h.dispatches, 1); assert.equal(h.refreshes, 2);
   assert.match(h.task.command, /Push only that branch/);
   assert.match(h.task.command, /Do not merge, deploy/);
+});
+test('pending receipts name the internal engine on dispatch and on every resume poll', async () => {
+  const h = harness();
+  // Fresh dispatch receipt and both same-task resume polls must carry the
+  // truthful engine label: the owned internal engine runs, never the
+  // retired OpenHands provider.
+  for (let i = 0; i < 3; i++) {
+    const receipt = await h.run();
+    assert.equal(receipt.pending, true);
+    assert.equal(receipt.provider, 'internal');
+    assert.equal(receipt.taskId, 'tracked-task');
+  }
+  assert.equal(h.dispatches, 1);
+});
+test('checkpoint branch keeps the frozen historical namespace while the engine label stays internal', async () => {
+  const h = harness();
+  const receipt = await h.run();
+  assert.equal(receipt.provider, 'internal');
+  // Stored checkpoints and Git refs already carry this exact branch name;
+  // it is a frozen identifier, not an engine claim, and must not drift.
+  assert.equal(h.cp.branch, `studio/paris-openhands-${input.repairId}-${input.attempt}`);
+  assert.equal(h.task.tool_input.branch, h.cp.branch);
 });
 test('a failed checkpoint save prevents provider dispatch', async () => {
   const h = harness(); h.deps.save = async () => {throw Error('checkpoint unavailable');};

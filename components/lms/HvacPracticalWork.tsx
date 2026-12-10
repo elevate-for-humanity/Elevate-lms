@@ -84,6 +84,18 @@ function History({ attempts }: { attempts: Attempt[] }) {
                     </li>
                   ))}
                 </ul>
+                {attempt.chapter === 8 && review.decision === 'approved' && review.observation && (
+                  <div className="mt-3 border-t border-teal-300 pt-3">
+                    <h6 className="font-bold">Supervised equipment observation</h6>
+                    <p>
+                      Observed on{' '}
+                      <time dateTime={review.observation.observedOn}>
+                        {review.observation.observedOn}
+                      </time>
+                    </p>
+                    <p className="break-all">Checkoff reference {review.observation.reference}</p>
+                  </div>
+                )}
               </div>
             )}
             <dl>
@@ -362,7 +374,7 @@ export default function HvacPracticalWork({
       <h3 className="text-lg font-bold text-teal-900">Chapter {chapter} · Written practical</h3>
       <p>
         Submit this record separately from your study notes. Physical skills require a separate
-        observed checkoff.
+        observed checkoff. {chapter === 8 && "Your instructor must verify the inspection, measurement and disconnection on the trainer before Chapter 8 can be approved."}
       </p>
       {error ? (
         <>
@@ -380,17 +392,60 @@ export default function HvacPracticalWork({
   );
 }
 
+const observationCriteria = [
+  {
+    key: 'classification',
+    title: 'Appliance Classification and Pre-Recovery Inspection',
+    statement:
+      'I observed the learner verify the factory hermetic data plate, identify the refrigerant, check equipment and container compatibility, and review the machine directions without improvising.',
+  },
+  {
+    key: 'measurement',
+    title: 'Target Selection and Calibrated Measurement',
+    statement:
+      'I observed the learner identify the applicable target (90% operating, 80% non-operating or the 4-inch vacuum benchmark), zero the scale and operate the equipment according to its directions.',
+  },
+  {
+    key: 'disconnection',
+    title: 'Safe Line Disconnection and Checkoff Retention',
+    statement:
+      'I observed the learner isolate the container valves, disconnect the lines safely without venting, verify the scale weight and retain a separate practical checkoff.',
+  },
+] as const;
+
 function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
   const [comments, setComments] = useState('');
   const [marks, setMarks] = useState<Record<string, boolean>>({});
+  const [observation, setObservation] = useState({
+    classification: false,
+    measurement: false,
+    disconnection: false,
+    observedOn: '',
+    reference: '',
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const needsObservation = item.chapter === 8;
+  const today = new Date().toISOString().slice(0, 10);
+  const { observedOn, reference } = observation;
+  const observationDate = new Date(observedOn + 'T00:00:00Z');
+  const validDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(observedOn) &&
+    !observedOn.startsWith('0000') &&
+    observedOn <= today &&
+    Number.isFinite(observationDate.valueOf()) &&
+    observationDate.toISOString().slice(0, 10) === observedOn;
+  const validReference = /^[A-Za-z0-9][A-Za-z0-9._/-]{3,79}$/.test(reference);
+  const observed =
+    validDate && validReference && observationCriteria.every(({ key }) => observation[key]);
   const eligible =
+    (!needsObservation || observed) &&
     item.rubric.fields
       .filter((f) => f.kind === 'number')
       .every((f) => item.checks[f.key] === true) &&
     item.rubric.competencies.every((c) => marks[c.key] === true);
   async function decide(decision: string) {
+    if (saving || comments.trim().length < 3 || (decision === 'approved' && !eligible)) return;
     setSaving(true);
     setError('');
     try {
@@ -403,6 +458,7 @@ function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
         decision,
         comments,
         competencyResults,
+        ...(needsObservation && decision === 'approved' ? { observation } : {}),
       });
       if (!result.success) throw Error('Check the saved decision before retrying.');
       reload();
@@ -430,6 +486,64 @@ function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
             {c.label}
           </label>
         ))}
+      </fieldset>
+      {needsObservation && (
+        <fieldset
+          className="min-w-0 space-y-3 rounded-lg border border-teal-700 p-4"
+          disabled={saving}
+        >
+          <legend className="font-bold">Chapter 8 · Supervised equipment observation</legend>
+          <p>
+            Confirm only skills you personally observed during supervised equipment work. Keep the
+            physical checkoff separate from the written submission. Approval requires all three
+            observations, the date and the checkoff reference. This review awards no training hours.
+          </p>
+          {observationCriteria.map(({ key, title, statement }) => (
+            <label key={key} className="flex items-start gap-2">
+              <input
+                className="mt-1 h-5 w-5 shrink-0"
+                type="checkbox"
+                checked={observation[key]}
+                onChange={(e) => setObservation({ ...observation, [key]: e.target.checked })}
+              />
+              <span>
+                <strong className="block">{title}</strong>
+                {statement}
+              </span>
+            </label>
+          ))}
+          <label className="block">
+            Observation date
+            <input
+              className={field}
+              type="date"
+              max={today}
+              value={observedOn}
+              aria-invalid={!!observedOn && !validDate}
+              onChange={(e) => setObservation({ ...observation, observedOn: e.target.value })}
+            />
+          </label>
+          {observedOn && !validDate && <p role="alert">Enter a valid date through today (UTC).</p>}
+          <label className="block">
+            Checkoff reference
+            <input
+              className={field + ' min-w-0'}
+              type="text"
+              value={reference}
+              maxLength={80}
+              autoComplete="off"
+              aria-invalid={!!reference && !validReference}
+              onChange={(e) => setObservation({ ...observation, reference: e.target.value })}
+            />
+          </label>
+          <p className="text-sm" role={reference && !validReference ? 'alert' : undefined}>
+            Enter 4–80 characters beginning with a letter or number. Use only letters, numbers,
+            periods, underscores, slashes and hyphens. For example, LAB-1234.
+          </p>
+        </fieldset>
+      )}
+      <fieldset className="min-w-0 space-y-3" disabled={saving}>
+        <legend className="font-bold">Instructor decision</legend>
         <label className="block">
           Comments and specific corrections required
           <textarea
@@ -443,7 +557,7 @@ function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
         <div className="flex flex-wrap gap-3">
           {[
             ['revision_required', 'Request correction'],
-            ['approved', 'Approve written work'],
+            ['approved', needsObservation ? 'Approve written work and observed skills' : 'Approve written work'],
             ['rejected', 'Reject permanently'],
           ].map(([value, label]) => (
             <button

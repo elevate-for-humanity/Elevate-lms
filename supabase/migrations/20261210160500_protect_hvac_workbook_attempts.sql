@@ -18,6 +18,13 @@ CREATE POLICY hvac_case_read ON public.course_practical_submissions AS RESTRICTI
 FOR SELECT TO authenticated, anon USING (
   interaction_id NOT LIKE 'hvac-written:%' OR learner_id = (SELECT auth.uid()));
 
+-- Chapter 8's signed observation stays distinct from the written evidence.
+-- The reviewer_id is the observer. No identifiers are accepted in the record.
+-- Prior reviews and all other exercises keep a NULL observation.
+ALTER TABLE public.course_practical_reviews ADD COLUMN IF NOT EXISTS hvac_observation jsonb;
+REVOKE INSERT(hvac_observation),UPDATE(hvac_observation)
+  ON public.course_practical_reviews FROM PUBLIC, anon, authenticated;
+
 -- Preserve the October server-only review grant boundary, even when a broad
 -- default grant was installed between that migration and this one.
 REVOKE INSERT, UPDATE, DELETE ON public.course_practical_reviews FROM PUBLIC, anon, authenticated;
@@ -32,7 +39,7 @@ FOR INSERT TO authenticated, anon WITH CHECK (EXISTS (
 DROP POLICY IF EXISTS hvac_case_review_read ON public.course_practical_reviews;
 CREATE POLICY hvac_case_review_read ON public.course_practical_reviews AS RESTRICTIVE
 FOR SELECT TO authenticated, anon USING (
-  NOT competency_results ?| ARRAY['hvac.8.1','hvac.9.1','hvac.10.1','hvac.12.1']
+  (hvac_observation IS NULL AND NOT competency_results ?| ARRAY['hvac.8.1','hvac.9.1','hvac.10.1','hvac.12.1'])
   OR EXISTS (SELECT 1 FROM public.course_practical_submissions s
              WHERE s.id=submission_id AND s.learner_id=(SELECT auth.uid())));
 
@@ -100,11 +107,16 @@ DECLARE
   key_id text;
   chapter integer;
   outcome jsonb;
+  observation jsonb := p_data->'observation';
   response jsonb;
   moment timestamptz;
 BEGIN
   IF p_actor IS NULL OR p_action IS NULL OR p_action NOT IN ('read','queue','submit','review','preview','can_review') THEN
     RAISE EXCEPTION 'HVAC_REQUEST_INVALID' USING ERRCODE='22023';
+  END IF;
+
+  IF p_data ? 'observation' AND (p_action <> 'review' OR decision_value IS DISTINCT FROM 'approved') THEN
+    RAISE EXCEPTION 'HVAC_OBSERVATION_UNEXPECTED' USING ERRCODE='22023';
   END IF;
 
   IF p_action IN ('queue','review','preview','can_review') THEN
@@ -153,7 +165,8 @@ BEGIN
       'id',s.id,'learnerId',s.learner_id,'lessonId',s.lesson_id,'submittedAt',s.submitted_at,
       'status',s.status,'answers',s.evidence->0->'answers','review',(
         SELECT jsonb_build_object('decision',r.decision,'comments',r.comments,
-          'reviewedAt',r.reviewed_at,'competencyResults',r.competency_results)
+          'reviewedAt',r.reviewed_at,'competencyResults',r.competency_results,
+          'observation',r.hvac_observation)
         FROM public.course_practical_reviews r WHERE r.submission_id=s.id
       )) ORDER BY s.submitted_at DESC,s.id DESC),'[]'::jsonb) INTO response
     FROM public.course_practical_submissions s
@@ -225,12 +238,43 @@ BEGIN
         CASE chapter WHEN 8 THEN '{"running":true,"stopped":true}'::jsonb
         WHEN 9 THEN '{"vacuum":true}'::jsonb WHEN 10 THEN '{"microns":true}'::jsonb ELSE '{"superheat":true}'::jsonb END
     ) THEN RAISE EXCEPTION 'HVAC_APPROVAL_INVALID' USING ERRCODE='22023'; END IF;
-    -- Only the server derives the lesson competency; no hours, certificates or
-    -- physically observed sign-offs are created by this transaction.
+    -- Only the three authored written marks may arrive from the route.
+    -- Neither the official competency nor the observation flags are client claims.
+    IF (outcome - ARRAY['hvac.'||chapter||'.1','hvac.'||chapter||'.2','hvac.'||chapter||'.3']) <> '{}'::jsonb
+       OR EXISTS (SELECT 1 FROM jsonb_each(outcome) WHERE jsonb_typeof(value) <> 'boolean') THEN
+      RAISE EXCEPTION 'HVAC_REVIEW_INVALID' USING ERRCODE='22023';
+    END IF;
+    IF chapter=8 AND decision_value='approved' THEN
+      -- The signed, assigned reviewer must separately attest to each observation
+      -- and reference the retained checkoff before this lesson key can pass.
+      IF jsonb_typeof(observation) IS DISTINCT FROM 'object'
+         OR NOT (observation @> '{"classification":true,"measurement":true,"disconnection":true}'::jsonb)
+         OR jsonb_typeof(observation->'observedOn') IS DISTINCT FROM 'string'
+         OR jsonb_typeof(observation->'reference') IS DISTINCT FROM 'string'
+         OR (observation - ARRAY['classification','measurement','disconnection','observedOn','reference']) <> '{}'::jsonb
+         OR (observation->>'reference') COLLATE "C" !~ '^[A-Za-z0-9][A-Za-z0-9._/-]{3,79}$'
+         OR (observation->>'observedOn') COLLATE "C" !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
+        RAISE EXCEPTION 'HVAC_OBSERVATION_INVALID' USING ERRCODE='22023';
+      END IF;
+      BEGIN
+        IF (observation->>'observedOn')::date > (clock_timestamp() AT TIME ZONE 'UTC')::date THEN
+          RAISE EXCEPTION 'HVAC_OBSERVATION_INVALID' USING ERRCODE='22023';
+        END IF;
+      EXCEPTION WHEN datetime_field_overflow OR invalid_datetime_format THEN
+        RAISE EXCEPTION 'HVAC_OBSERVATION_INVALID' USING ERRCODE='22023';
+      END;
+      outcome:=outcome||jsonb_build_object(
+        'hvac.8.observed.classification',true,
+        'hvac.8.observed.measurement',true,
+        'hvac.8.observed.disconnection',true);
+    ELSIF p_data ? 'observation' THEN
+      RAISE EXCEPTION 'HVAC_OBSERVATION_UNEXPECTED' USING ERRCODE='22023';
+    END IF;
+    -- No hours, credentials or unrelated skills are awarded here.
     outcome:=outcome||jsonb_build_object(key_id,decision_value='approved');
     moment:=clock_timestamp();
-    INSERT INTO public.course_practical_reviews(submission_id,reviewer_id,decision,competency_results,comments,reviewed_at)
-      VALUES(target.id,p_actor,decision_value,outcome,trim(p_data->>'comments'),moment) RETURNING id INTO new_id;
+    INSERT INTO public.course_practical_reviews(submission_id,reviewer_id,decision,competency_results,comments,reviewed_at,hvac_observation)
+      VALUES(target.id,p_actor,decision_value,outcome,trim(p_data->>'comments'),moment,observation) RETURNING id INTO new_id;
     UPDATE public.course_practical_submissions SET status=decision_value,updated_at=moment WHERE id=target.id;
     INSERT INTO public.learning_action_events(learner_id,course_id,lesson_id,action,source_type,source_id,payload)
       VALUES(target.learner_id,course,lesson,CASE WHEN decision_value='approved' THEN 'record_mastery' ELSE 'assign_remediation' END,

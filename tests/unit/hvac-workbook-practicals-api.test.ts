@@ -42,10 +42,17 @@ vi.mock('@/lib/auth/requireAuth', () => ({
   requireAuth: async () => ({ user: m.id ? { id: m.id } : null }),
 }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: m.rate }));
-vi.mock('@/lib/lms/workbook-staff-preview', () => ({ isWorkbookStaffPreview: () => m.preview }));
-vi.mock('@/lib/lms/hvac-access-mode', () => ({ getHvacAccessMode: () => ({ mode: m.mode }) }));
+vi.mock('@/lib/lms/workbook-staff-preview', () => ({
+  isWorkbookStaffPreview: () => m.preview,
+}));
+vi.mock('@/lib/lms/hvac-access-mode', () => ({
+  getHvacAccessMode: () => ({ mode: m.mode }),
+}));
 vi.mock('@/lib/legal/instructorCurriculumLicense', () => ({
-  getInstructorCurriculumLicenseStatus: () => ({ authorized: m.signed, agreementVersion: '2.0' }),
+  getInstructorCurriculumLicenseStatus: () => ({
+    authorized: m.signed,
+    agreementVersion: '2.0',
+  }),
 }));
 vi.mock('@/lib/lms/access-control', () => ({
   assertLessonAccess: m.access,
@@ -59,7 +66,9 @@ vi.mock('@/lib/supabase/server', () => ({
     }),
   }),
 }));
-vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: () => ({ from: book, rpc: m.rpc }) }));
+vi.mock('@/lib/supabase/admin', () => ({
+  requireAdminClient: () => ({ from: book, rpc: m.rpc }),
+}));
 vi.mock('@/lib/lms/competency-gate', () => ({ checkCompetencyGate: vi.fn() }));
 
 const student = randomUUID(),
@@ -71,7 +80,11 @@ const post = (body: object, owner = student, origin = 'https://lms.elevateforhum
   POST(
     new NextRequest(url, {
       method: 'POST',
-      headers: { origin, 'content-type': 'application/json', 'x-workbook-owner': owner },
+      headers: {
+        origin,
+        'content-type': 'application/json',
+        'x-workbook-owner': owner,
+      },
       body: JSON.stringify(body),
     }),
   );
@@ -100,6 +113,13 @@ const pending = {
   answers,
 };
 const results = Object.fromEntries(rubric.competencies.map((c) => [c.key, true]));
+const observation = {
+  classification: true,
+  measurement: true,
+  disconnection: true,
+  observedOn: '2025-02-28',
+  reference: 'LAB-1234',
+};
 const review = {
   action: 'review',
   submissionId: id,
@@ -165,7 +185,10 @@ it('permits a licensed preview without access to learner records or submissions'
   m.signed = true;
   m.id = teacher;
   m.rows = [pending];
-  expect(await (await get()).json()).toMatchObject({ preview: true, attempts: [] });
+  expect(await (await get()).json()).toMatchObject({
+    preview: true,
+    attempts: [],
+  });
   expect((await post(submission, teacher)).status).toBe(403);
   expect(m.rpc.mock.calls.every((row) => row[1].p_action === 'preview')).toBe(true);
 });
@@ -219,7 +242,9 @@ it('requires a current licensed reviewer and every server-defined criterion, den
   m.id = student;
   expect((await post(review)).status).toBe(403);
   m.id = teacher;
-  expect((await post(review)).status).toBe(201);
+  expect((await post(review)).status).toBe(409);
+  expect((await post({ ...review, observation })).status).toBe(201);
+  expect(m.rpc.mock.calls.at(-1)?.[1].p_data.observation).toEqual(observation);
 });
 it('returns only same-chapter, same-learner prior evidence in a queued case', async () => {
   m.id = teacher;
@@ -265,7 +290,9 @@ it.each([
     expect(checkHvacAnswers(chapter, { ...fields, [key]: target })?.[key]).toBe(true);
     expect(checkHvacAnswers(chapter, { ...fields, [key]: '0' })?.[key]).toBe(false);
     await expect(
-      submitCoursePractical({}, student, { lessonId: item.lessonId.toUpperCase() }),
+      submitCoursePractical({}, student, {
+        lessonId: item.lessonId.toUpperCase(),
+      }),
     ).rejects.toThrow('PRACTICAL_USE_HVAC_WORKBOOK');
   },
 );
@@ -276,7 +303,58 @@ it('falls back only to a licensed preview for a dual-role account with course ac
   m.edit = false;
   expect((await get()).status).toBe(403);
   m.signed = true;
-  expect(await (await get()).json()).toMatchObject({ preview: true, attempts: [] });
+  expect(await (await get()).json()).toMatchObject({
+    preview: true,
+    attempts: [],
+  });
   expect((await post(submission, teacher)).status).toBe(403);
   expect(m.rpc.mock.calls.every((row) => row[1].p_action === 'preview')).toBe(true);
+});
+
+it('rejects forged, future or incomplete checkoffs and keeps them separate from revision requests', async () => {
+  expect((await post({ ...submission, observation })).status).toBe(400);
+  m.id = teacher;
+  m.signed = true;
+  m.rows = [pending];
+  for (const edit of [
+    { measurement: false },
+    { observedOn: '2025-02-29' },
+    { observedOn: '2999-01-01' },
+    { reference: '?' },
+    { reviewerId: teacher },
+  ]) {
+    expect((await post({ ...review, observation: { ...observation, ...edit } })).status).toBe(400);
+  }
+  expect((await post({ ...review, observation, decision: 'revision_required' })).status).toBe(400);
+  expect(m.rpc.mock.calls.some((row) => row[1].p_action === 'review')).toBe(false);
+  m.id = student;
+  m.rows = [
+    {
+      ...pending,
+      status: 'approved',
+      review: { ...review, reviewedAt: pending.submittedAt, observation },
+    },
+  ];
+  const data = await (await get()).json();
+  expect(data.attempts[0].review.observation).toEqual(observation);
+});
+
+it('does not attach physical credit to the separate Chapter 9 written case', async () => {
+  const item = getHvacPracticalRubric(9)!;
+  const fields = Object.fromEntries(
+    item.fields.map((f) => [
+      f.key,
+      f.kind === 'number' ? '10' : 'Written case for a reviewer to evaluate.',
+    ]),
+  );
+  m.id = teacher;
+  m.signed = true;
+  m.rows = [{ ...pending, lessonId: item.lessonId, answers: fields }];
+  const request = {
+    ...review,
+    competencyResults: Object.fromEntries(item.competencies.map((c) => [c.key, true])),
+  };
+  expect((await post({ ...request, observation })).status).toBe(400);
+  expect((await post(request)).status).toBe(201);
+  expect(m.rpc.mock.calls.at(-1)?.[1].p_data).not.toHaveProperty('observation');
 });

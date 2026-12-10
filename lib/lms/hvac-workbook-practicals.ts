@@ -1,4 +1,5 @@
 import 'server-only';
+import { z } from 'zod';
 import content from './hvac-workbook-content.json';
 
 type Field = {
@@ -18,6 +19,28 @@ export type HvacPracticalRubric = {
   competencies: Criterion[];
 };
 type Decision = 'approved' | 'revision_required' | 'rejected';
+// Only the signed-in reviewer can supply this record. The reference points to
+// the separately retained trainer checkoff, never to a virtual exercise.
+export const hvacObservation = z
+  .object({
+    classification: z.literal(true),
+    measurement: z.literal(true),
+    disconnection: z.literal(true),
+    observedOn: z
+      .string()
+      .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)
+      .refine((value) => {
+        const instant = new Date(value + 'T00:00:00Z');
+        return (
+          Number.isFinite(instant.valueOf()) &&
+          !value.startsWith('0000') &&
+          instant.toISOString().slice(0, 10) === value &&
+          instant.valueOf() <= Date.now()
+        );
+      }),
+    reference: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{3,79}$/),
+  })
+  .strict();
 export type HvacPracticalAttempt = {
   id: string;
   chapter: number;
@@ -31,12 +54,17 @@ export type HvacPracticalAttempt = {
     comments: string;
     competencyResults: Record<string, boolean>;
     reviewedAt: string;
+    observation?: z.infer<typeof hvacObservation> | null;
   };
   rubric: HvacPracticalRubric;
   history?: HvacPracticalAttempt[];
 };
 
-const written = (key: string, label: string): Field => ({ key, label, kind: 'text' });
+const written = (key: string, label: string): Field => ({
+  key,
+  label,
+  kind: 'text',
+});
 const calculated = (key: string, label: string, unit: string, guidance: string): Field => ({
   key,
   label,

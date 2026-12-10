@@ -71,7 +71,7 @@ export const orientationScopeQuery = `select exists (
 // that branch's own reconciliation.
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
-const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: '2dbd1e36706b4ab3044798e7e299f41061767ffb15fa27e2bfc115079d663334' };
+const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: 'acec73a8820f589ad54317343bd77349f70c8a22a3ab3e663dc938b8b07dd130' };
 const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 export const reviewedMigrations = Object.freeze([
@@ -105,7 +105,7 @@ export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
     ('rpc_private.guard_hvac_case_evidence()','b6752da2de2968ef4ce35b5cde1a4105'),
     ('rpc_private.hvac_case_enrolled(uuid,uuid)','94b3eb1267e21c680c1aa2de08a132cf'),
-    ('public.hvac_workbook_attempts(uuid,text,jsonb)','c963b352855a8981eb3925c47c11d8b5')
+    ('public.hvac_workbook_attempts(uuid,text,jsonb)','99ef7fce35e3153b1c7838a489a5f5a1')
   ) as approved(signature,digest) join pg_proc p on p.oid=to_regprocedure(approved.signature)
   where md5(p.prosrc)=approved.digest and not p.prosecdef
     and not has_function_privilege('anon',p.oid,'execute')
@@ -128,6 +128,14 @@ export const hvacWrittenQuery = `select (
   select 1 from unnest(array['anon','authenticated']) as r(role_name)
   where has_table_privilege(r.role_name,'public.course_practical_reviews','INSERT,UPDATE,DELETE')
     or has_table_privilege(r.role_name,'public.course_practical_submissions','DELETE')
+) and exists (
+  select 1 from pg_attribute a
+  where a.attrelid='public.course_practical_reviews'::regclass and a.attname='hvac_observation'
+    and a.atttypid='jsonb'::regtype and not a.attnotnull and not a.atthasdef and not a.attisdropped
+    and has_column_privilege('service_role',a.attrelid,a.attnum,'INSERT')
+    and has_column_privilege('service_role',a.attrelid,a.attnum,'SELECT')
+    and not has_column_privilege('anon',a.attrelid,a.attnum,'INSERT,UPDATE')
+    and not has_column_privilege('authenticated',a.attrelid,a.attnum,'INSERT,UPDATE')
 ) as hvac_written_ready`;
 export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) filter (
   where version='2.0' and current_version='2.0'

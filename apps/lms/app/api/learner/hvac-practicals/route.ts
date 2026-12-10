@@ -11,6 +11,7 @@ import { isWorkbookStaffPreview } from '@/lib/lms/workbook-staff-preview';
 import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import {
   checkHvacAnswers,
+  hvacObservation,
   getHvacPracticalRubric,
   hvacPracticalChapter,
   type HvacPracticalAttempt,
@@ -38,6 +39,7 @@ const Input = z.discriminatedUnion('action', [
       decision: Decision,
       comments: z.string().trim().min(3).max(4000),
       competencyResults: Results,
+      observation: hvacObservation.optional(),
     })
     .strict(),
 ]);
@@ -54,6 +56,7 @@ const Stored = z.object({
       comments: z.string(),
       competencyResults: Results,
       reviewedAt: z.string(),
+      observation: hvacObservation.nullish(),
     })
     .nullable(),
 });
@@ -89,7 +92,9 @@ async function context(request: NextRequest) {
       'Sign in to view your case.',
     );
   const id = auth.user.id;
-  const limited = await applyRateLimit(request, 'api', { key: 'hvac-practicals:' + id });
+  const limited = await applyRateLimit(request, 'api', {
+    key: 'hvac-practicals:' + id,
+  });
   if (limited) throw new CaseError(429, 'Please wait before retrying.');
   const db = await createClient();
   const ready = await db.rpc('hvac_simulation_session_ready');
@@ -141,7 +146,9 @@ async function context(request: NextRequest) {
     // A teacher can also hold a course enrollment for reading and demonstrations.
     const edit =
       mode.mode === 'learner'
-        ? await db.rpc('can_edit_digital_workbook', { p_workbook_id: book.data.id })
+        ? await db.rpc('can_edit_digital_workbook', {
+            p_workbook_id: book.data.id,
+          })
         : null;
     if (edit?.error) throw new CaseError(503, 'Workbook access could not be verified.');
     if (mode.mode === 'instructor' || edit?.data !== true) {
@@ -185,6 +192,7 @@ function attempts(raw: unknown): HvacPracticalAttempt[] {
             decision: row.review.decision,
             comments: row.review.comments,
             reviewedAt: row.review.reviewedAt,
+            observation: row.review.observation,
             competencyResults: Object.fromEntries(
               rubric.competencies.map((c) => [
                 c.key,
@@ -297,11 +305,17 @@ export async function POST(request: NextRequest) {
           409,
           'Every calculation and rubric criterion must pass before approval.',
         );
+      const needsObservation = row.chapter === 8 && data.decision === 'approved';
+      if (needsObservation && !data.observation)
+        throw new CaseError(409, 'A separate observed trainer checkoff is required for Chapter 8.');
+      if (!needsObservation && data.observation)
+        throw new CaseError(400, 'Observed checkoffs apply only to Chapter 8 approval.');
       await ctx.rpc('review', {
         submissionId: row.id,
         decision: data.decision,
         comments: data.comments,
         competencyResults: results,
+        ...(data.observation ? { observation: data.observation } : {}),
       });
     }
     return json({ success: true }, 201);

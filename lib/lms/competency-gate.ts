@@ -11,6 +11,7 @@
 
 import type { SupabaseClient } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import { hvacPracticalChapter, hvacWrittenKey, hvacObservation, checkHvacAnswers } from './hvac-workbook-practicals';
 import { requiredPracticalKeys, practicalReviewPasses } from './course-practical-policy';
 import { recordParisObservation } from '@/lib/ai/runtime/supervision';
 import { reportCourseBlockToParis } from '@/lib/lms/lesson-requirements';
@@ -132,13 +133,34 @@ export async function checkCompetencyGate(
   }
 
   const approvedKeys = new Set((approved ?? []).map((s) => s.competency_key));
+  // A legacy step approval contains neither the written rubric nor trainer evidence.
+  // Restrict this rule to the four authored cases and keep other programs unchanged.
+  const chapter = hvacPracticalChapter(lessonId);
+  const caseKey = chapter ? hvacWrittenKey(chapter) : null;
+  if (caseKey) approvedKeys.delete(caseKey);
   const { data: practicals, error: practicalError } = await db.from('course_practical_submissions')
-    .select('status,competency_keys,evidence,learner_attestation,submitted_at,updated_at,course_practical_reviews(reviewer_id,decision,competency_results,reviewed_at)')
+    .select(chapter === 8
+      ? 'status,competency_keys,evidence,learner_attestation,submitted_at,updated_at,course_practical_reviews(reviewer_id,decision,competency_results,reviewed_at,hvac_observation)'
+      : 'status,competency_keys,evidence,learner_attestation,submitted_at,updated_at,course_practical_reviews(reviewer_id,decision,competency_results,reviewed_at)')
     .eq('learner_id', userId).eq('lesson_id', lessonId).order('updated_at', { ascending: false });
   if (practicalError) throw new Error(`Failed to load practical reviews: ${practicalError.message}`);
   for (const key of requiredKeys) {
     const latest = (practicals ?? []).find((submission: any) => submission.competency_keys?.includes(key));
     if (!latest) continue;
+    if (chapter && key === caseKey) {
+      const reviews = latest.course_practical_reviews;
+      const review = reviews?.[0];
+      const marks = review?.competency_results;
+      const checks = checkHvacAnswers(chapter, latest.evidence?.[0]?.answers);
+      if (reviews?.length !== 1 || !review || review.reviewer_id === userId ||
+          !checks || !Object.values(checks).every(Boolean) ||
+          ![1, 2, 3].every(i => marks?.['hvac.' + chapter + '.' + i] === true)) continue;
+      if (chapter === 8) {
+        const record = hvacObservation.safeParse('hvac_observation' in review ? review.hvac_observation : null);
+        if (!record.success || Date.parse(record.data.observedOn) > Date.parse(review.reviewed_at) ||
+            !['classification', 'measurement', 'disconnection'].every(k => marks?.['hvac.8.observed.' + k] === true)) continue;
+      }
+    }
     // Newer canonical evidence is authoritative, including a failed/revised
     // review; an earlier legacy approval must never override it.
     if (practicalReviewPasses(latest, key)) approvedKeys.add(key);

@@ -77,6 +77,22 @@ const change = (input: HTMLElement, value: string) =>
   fireEvent.change(input, { target: { value } });
 const attestation = () => screen.getByRole('checkbox', { name: /I completed this simulated case/ });
 const record = () => screen.findByRole('group', { name: 'Your service record' });
+const observation = {
+  classification: true,
+  measurement: true,
+  disconnection: true,
+  observedOn: '2024-02-29',
+  reference: 'LAB-1234',
+} as const;
+const physicalReview = () =>
+  within(screen.getByRole('group', { name: /Supervised equipment observation/ }));
+const reviewComment = () => screen.getByRole('textbox', { name: /Comments and specific/ });
+function enterObservation() {
+  const group = physicalReview();
+  for (const row of group.getAllByRole('checkbox')) fireEvent.click(row);
+  change(group.getByLabelText('Observation date'), observation.observedOn);
+  change(group.getByLabelText('Checkoff reference'), observation.reference);
+}
 
 afterEach(() => {
   cleanup();
@@ -89,6 +105,8 @@ it('requires complete work, valid numbers and a fresh attestation, sends owner-b
   const request = mockApi(page, { success: true }, { ...page, attempts: [submitted] });
   render(<HvacPracticalWork chapter={8} />);
   const inputs = within(await record()).getAllByRole('textbox');
+  expect(screen.queryByLabelText('Observation date')).toBeNull();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   expect(request.mock.calls[0][0]).toBe(endpoint + '?chapter=8');
   expect(screen.getByTestId('spoken-case')).toHaveTextContent(rubric.scenario);
   const submit = button('Submit for instructor review');
@@ -220,7 +238,7 @@ it('rejects unrelated chapter content and never exposes a form after access deni
   expect(screen.queryByRole('textbox')).toBeNull();
 });
 
-it('requires every competency and comments for approval, submits against the new attempt only and refreshes the assigned queue', async () => {
+it('requires the written criteria, comments and each supervised observation for chapter 8 approval', async () => {
   const request = mockApi(
     { submissions: [{ ...submitted, history: [first] }] },
     { success: true },
@@ -231,12 +249,40 @@ it('requires every competency and comments for approval, submits against the new
   expect(request.mock.calls[0][0]).toBe(endpoint + '?queue=1');
   expect(within(article).getByText(/Previously submitted — 7/)).toBeVisible();
   expect(within(article).getByText(/Original submission/)).toBeVisible();
-  const approve = button('Approve written work');
-  const rows = within(article).getAllByRole('checkbox');
+  const approve = button('Approve written work and observed skills');
+  const rows = within(
+    screen.getByRole('group', { name: /Verify the written evidence/ }),
+  ).getAllByRole('checkbox');
   expect(rows).toHaveLength(rubric.competencies.length);
   for (const row of rows) fireEvent.click(row);
   expect(approve).toBeDisabled();
-  change(screen.getByRole('textbox'), 'Reviewed the correction.');
+  const physical = physicalReview();
+  const attestations = physical.getAllByRole('checkbox');
+  expect(attestations).toHaveLength(3);
+  expect(
+    physical.getByRole('checkbox', {
+      name: /Appliance Classification and Pre-Recovery Inspection/,
+    }),
+  ).not.toBeChecked();
+  expect(
+    physical.getByRole('checkbox', { name: /Target Selection and Calibrated Measurement/ }),
+  ).not.toBeChecked();
+  expect(
+    physical.getByRole('checkbox', { name: /Safe Line Disconnection and Checkoff Retention/ }),
+  ).not.toBeChecked();
+  expect(physical.getByText(/awards no training hours/)).toBeVisible();
+  change(reviewComment(), 'Reviewed the correction.');
+  expect(approve).toBeDisabled();
+  enterObservation();
+  expect(approve).toBeEnabled();
+  for (const box of attestations) {
+    fireEvent.click(box);
+    expect(approve).toBeDisabled();
+    fireEvent.click(box);
+  }
+  change(reviewComment(), '  ');
+  expect(approve).toBeDisabled();
+  change(reviewComment(), 'Reviewed the correction.');
   fireEvent.click(rows[0]);
   expect(approve).toBeDisabled();
   fireEvent.click(rows[0]);
@@ -249,8 +295,85 @@ it('requires every competency and comments for approval, submits against the new
     decision: 'approved',
     comments: 'Reviewed the correction.',
     competencyResults: marks(true),
+    observation,
   });
   expect(request).toHaveBeenCalledTimes(3);
+});
+
+it('validates the UTC observation date and exact checkoff reference format before approval', async () => {
+  const request = mockApi({ submissions: [submitted] });
+  render(<HvacPracticalReviews />);
+  const article = await screen.findByRole('article');
+  change(reviewComment(), 'Verified during the lab.');
+  for (const box of within(article).getAllByRole('checkbox')) fireEvent.click(box);
+  const approval = button('Approve written work and observed skills');
+  const date = physicalReview().getByLabelText('Observation date');
+  const reference = physicalReview().getByLabelText('Checkoff reference');
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  expect(date).toHaveAttribute('max', today);
+  expect(date).toHaveValue('');
+  expect(reference).toHaveValue('');
+  change(reference, 'A._/');
+  expect(approval).toBeDisabled();
+  change(date, tomorrow);
+  expect(approval).toBeDisabled();
+  expect(date).toHaveAttribute('aria-invalid', 'true');
+  change(date, '2025-02-29');
+  expect(approval).toBeDisabled();
+  change(date, today);
+  expect(approval).toBeEnabled();
+  for (const invalid of ['', 'AB1', '_ABC', 'LAB 123', 'LAB:123', 'LAB-123 ', 'L'.repeat(81)]) {
+    change(reference, invalid);
+    expect(approval).toBeDisabled();
+    fireEvent.click(approval);
+  }
+  change(reference, '1'.repeat(80));
+  expect(approval).toBeEnabled();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it('shows the saved checkoff date and reference as history without editable instructor controls', async () => {
+  const approved = {
+    ...submitted,
+    status: 'approved',
+    review: { ...first.review, decision: 'approved', competencyResults: marks(true), observation },
+  };
+  mockApi({ ...page, attempts: [approved, first] });
+  render(<HvacPracticalWork chapter={8} />);
+  expect(await screen.findByText('Supervised equipment observation')).toBeVisible();
+  expect(screen.getByText(observation.observedOn)).toHaveAttribute(
+    'datetime',
+    observation.observedOn,
+  );
+  expect(screen.getByText('Checkoff reference LAB-1234')).toBeVisible();
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.queryByLabelText('Observation date')).toBeNull();
+  expect(screen.queryByLabelText('Checkoff reference')).toBeNull();
+});
+
+it.each([9, 10, 12])('preserves written-only approval for chapter %i', async (chapter) => {
+  const other = getHvacPracticalRubric(chapter)!;
+  const checks = Object.fromEntries(
+    other.fields.filter((f) => f.kind === 'number').map((f) => [f.key, true]),
+  );
+  const request = mockApi(
+    { submissions: [{ ...submitted, chapter, rubric: other, checks }] },
+    { success: true },
+    { submissions: [] },
+  );
+  render(<HvacPracticalReviews />);
+  const article = await screen.findByRole('article');
+  expect(screen.queryByRole('group', { name: /Supervised equipment observation/ })).toBeNull();
+  const rows = within(article).getAllByRole('checkbox');
+  expect(rows).toHaveLength(other.competencies.length);
+  rows.forEach((row) => fireEvent.click(row));
+  change(reviewComment(), 'Written evidence confirmed.');
+  fireEvent.click(button('Approve written work'));
+  expect(await screen.findByText(/No submissions are waiting/)).toBeVisible();
+  const body = posted(request, 'review');
+  expect(body.decision).toBe('approved');
+  expect(body).not.toHaveProperty('observation');
 });
 
 it('prevents approval of an incorrect calculation and sends individual marks with a correction request', async () => {
@@ -262,11 +385,14 @@ it('prevents approval of an incorrect calculation and sends individual marks wit
   render(<HvacPracticalReviews />);
   const article = await screen.findByRole('article');
   expect(within(article).getByText(/Calculations correct 1 of 2/)).toBeVisible();
-  const rows = within(article).getAllByRole('checkbox');
+  const rows = within(
+    screen.getByRole('group', { name: /Verify the written evidence/ }),
+  ).getAllByRole('checkbox');
   rows.forEach((row) => fireEvent.click(row));
+  enterObservation();
   expect(button('Request correction')).toBeDisabled();
-  change(screen.getByRole('textbox'), comments);
-  expect(button('Approve written work')).toBeDisabled();
+  change(reviewComment(), comments);
+  expect(button('Approve written work and observed skills')).toBeDisabled();
   fireEvent.click(rows[1]);
   fireEvent.click(button('Request correction'));
   expect(await screen.findByText(/No submissions are waiting/)).toBeVisible();
@@ -279,12 +405,25 @@ it('prevents approval of an incorrect calculation and sends individual marks wit
   });
 });
 
+it('allows a correction or rejection before a supervised checkoff is available', async () => {
+  const request = mockApi({ submissions: [submitted] }, { success: true }, { submissions: [] });
+  render(<HvacPracticalReviews />);
+  await screen.findByRole('article');
+  change(reviewComment(), comments);
+  expect(button('Approve written work and observed skills')).toBeDisabled();
+  expect(button('Reject permanently')).toBeEnabled();
+  fireEvent.click(button('Request correction'));
+  expect(await screen.findByText(/No submissions are waiting/)).toBeVisible();
+  expect(posted(request, 'review')).not.toHaveProperty('observation');
+});
+
 it('keeps the instructor draft on a failed decision and asks before permanent rejection', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
   const request = mockApi({ submissions: [submitted] }, Response.json({}, { status: 409 }));
   render(<HvacPracticalReviews />);
-  const input = await screen.findByRole('textbox');
+  const input = await screen.findByRole('textbox', { name: /Comments and specific/ });
   change(input, comments);
+  enterObservation();
   const reject = button('Reject permanently');
   fireEvent.click(reject);
   expect(request).toHaveBeenCalledTimes(1);
@@ -292,7 +431,9 @@ it('keeps the instructor draft on a failed decision and asks before permanent re
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(await screen.findByRole('alert')).toHaveTextContent(/newer record/);
   expect(input).toHaveValue(comments);
-  expect(posted(request, 'review').decision).toBe('rejected');
+  const body = posted(request, 'review');
+  expect(body.decision).toBe('rejected');
+  expect(body).not.toHaveProperty('observation');
   expect(reject).toBeEnabled();
 });
 

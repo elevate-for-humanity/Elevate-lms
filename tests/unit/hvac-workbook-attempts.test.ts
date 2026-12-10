@@ -8,6 +8,7 @@ import {
   getHvacPracticalRubric,
   hvacWrittenKey,
 } from '@/lib/lms/hvac-workbook-practicals';
+import { checkCompetencyGate, requiredPracticalBlockers } from '@/lib/lms/competency-gate';
 import { practicalReviewPasses } from '@/lib/lms/course-practical-policy';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 
@@ -110,7 +111,20 @@ const caseInput = (chapter: number, wrong = false, previousAttemptId: string | n
     checks: checkHvacAnswers(chapter, answers),
   };
 };
+const observation = {
+  classification: true,
+  measurement: true,
+  disconnection: true,
+  observedOn: new Date().toISOString().slice(0, 10),
+  reference: 'LAB-1234',
+};
+const observedFlags = {
+  'hvac.8.observed.classification': true,
+  'hvac.8.observed.measurement': true,
+  'hvac.8.observed.disconnection': true,
+};
 const review = (chapter: number, submissionId: string, decision = 'approved') => ({
+  ...(chapter === 8 && decision === 'approved' ? { observation } : {}),
   submissionId,
   decision,
   comments: 'I reviewed the calculation and reasoning.',
@@ -163,6 +177,66 @@ it('permits a properly licensed teaching preview while denying unlicensed holder
   await db.exec("update agreement_versions set current_version='2.0'");
 });
 
+it('rejects observation data from a learner or from unrelated actions', async () => {
+  for (const action of ['submit', 'read', 'queue', 'preview', 'can_review']) {
+    await expect(rpc(student, action, { ...caseInput(8), observation })).rejects.toThrow(
+      'HVAC_OBSERVATION_UNEXPECTED',
+    );
+  }
+});
+
+it('requires a valid retained observation on top of all three written marks in chapter 8', async () => {
+  await db.exec('BEGIN');
+  try {
+    const original = (await rpc(student, 'submit', caseInput(8))) as { id: string };
+    const valid = review(8, original.id);
+    for (const invalid of [
+      undefined,
+      null,
+      true,
+      [],
+      {},
+      { ...observation, classification: false },
+      { ...observation, measurement: 'true' },
+      { ...observation, disconnection: undefined },
+      { ...observation, reviewerId: other },
+      { ...observation, observedOn: '2025-02-29' },
+      { ...observation, observedOn: '0000-01-01' },
+      { ...observation, observedOn: '2024-1-01' },
+      { ...observation, observedOn: '9999-01-01' },
+      ...[1234, 'A123\n', 'B'.repeat(81), 'TAB', '-BAD', 'R#23', 'Lab 1234', 'Ä1234'].map(
+        (reference) => ({ ...observation, reference }),
+      ),
+    ]) {
+      await db.exec('SAVEPOINT invalid');
+      await expect(rpc(instructor, 'review', { ...valid, observation: invalid })).rejects.toThrow(
+        'HVAC_OBSERVATION_INVALID',
+      );
+      await db.exec('ROLLBACK TO SAVEPOINT invalid');
+    }
+    for (const decision of ['revision_required', 'rejected']) {
+      await db.exec('SAVEPOINT invalid');
+      await expect(rpc(instructor, 'review', { ...valid, decision })).rejects.toThrow(
+        'HVAC_OBSERVATION_UNEXPECTED',
+      );
+      await db.exec('ROLLBACK TO SAVEPOINT invalid');
+    }
+    expect(await rpc(student, 'read', { lessonId: caseInput(8).lessonId })).toMatchObject([
+      { id: original.id, status: 'submitted', review: null },
+    ]);
+    expect(
+      (
+        await db.query(
+          "select id from learning_action_events where action='record_mastery' and lesson_id=$1",
+          [caseInput(8).lessonId],
+        )
+      ).rows,
+    ).toEqual([]);
+  } finally {
+    await db.exec('ROLLBACK');
+  }
+});
+
 it.each([8, 9, 10, 12])(
   'preserves both attempts and requires a verified instructor review for chapter %i',
   async (chapter) => {
@@ -211,18 +285,34 @@ it.each([8, 9, 10, 12])(
       'HVAC_REVIEW_FORBIDDEN',
     );
     await db.exec('UPDATE instructor_curriculum_licenses SET revoked_at=null');
-    await rpc(instructor, 'review', review(chapter, corrected.id));
+    const proposed = review(chapter, corrected.id);
+    await expect(
+      rpc(instructor, 'review', {
+        ...proposed,
+        competencyResults: { ...proposed.competencyResults, ...observedFlags },
+      }),
+    ).rejects.toThrow('HVAC_REVIEW_INVALID');
+    if (chapter !== 8) {
+      await expect(rpc(instructor, 'review', { ...proposed, observation })).rejects.toThrow(
+        'HVAC_OBSERVATION_UNEXPECTED',
+      );
+    }
+    await rpc(instructor, 'review', proposed);
     await expect(rpc(instructor, 'review', review(chapter, corrected.id))).rejects.toThrow(
       'HVAC_REVIEW_CONFLICT',
     );
     const history = await rpc(student, 'read', { lessonId: invalid.lessonId });
     expect(history).toMatchObject([
-      { id: corrected.id, status: 'approved', review: { decision: 'approved' } },
+      {
+        id: corrected.id,
+        status: 'approved',
+        review: { decision: 'approved', observation: chapter === 8 ? observation : null },
+      },
       {
         id: original.id,
         answers: invalid.answers,
         status: 'revision_required',
-        review: { comments: review(chapter, original.id).comments },
+        review: { comments: review(chapter, original.id).comments, observation: null },
       },
     ]);
     await expect(
@@ -242,6 +332,76 @@ it.each([8, 9, 10, 12])(
       [corrected.id],
     );
     expect(practicalReviewPasses(actual.rows[0], hvacWrittenKey(chapter))).toBe(true);
+    // Feed the actual PostgreSQL review into both consumers, with a legacy pass
+    // present to prove it cannot override missing or incomplete rubric evidence.
+    const key = hvacWrittenKey(chapter);
+    const lessonId = invalid.lessonId;
+    const records: Record<string, unknown>[] = [...actual.rows] as Record<string, unknown>[];
+    const client = {
+      from(table: string) {
+        const result = {
+          data: table === 'step_submissions' ? [{ competency_key: key }] : records,
+          error: null,
+        };
+        const chain = {
+          eq: () => chain,
+          select: () => chain,
+          in: () => result,
+          order: () => result,
+          maybeSingle: () => ({
+            data: {
+              practical_required: true,
+              content_json: { experience: { practicalTask: { competencyKeys: [key] } } },
+            },
+            error: null,
+          }),
+        };
+        return chain;
+      },
+    } as unknown as Parameters<typeof checkCompetencyGate>[0];
+    const lesson = () => checkCompetencyGate(client, { userId: student, lessonId });
+    const certificate = () => requiredPracticalBlockers(client, student, [lessonId]);
+    expect((await lesson()).allowed).toBe(true);
+    expect(await certificate()).toEqual([]);
+    const row = structuredClone(records[0]) as {
+      course_practical_reviews: {
+        hvac_observation: unknown;
+        competency_results: Record<string, boolean>;
+      }[];
+    };
+    records[0] = row;
+    if (chapter === 8) row.course_practical_reviews[0].hvac_observation = null;
+    else row.course_practical_reviews[0].competency_results['hvac.' + chapter + '.1'] = false;
+    expect((await lesson()).allowed).toBe(false);
+    expect(await certificate()).toHaveLength(1);
+    records.length = 0;
+    expect((await lesson()).allowed).toBe(false);
+    expect(await certificate()).toHaveLength(1);
+    expect(actual.rows[0].course_practical_reviews).toMatchObject([
+      {
+        reviewer_id: instructor,
+        hvac_observation: chapter === 8 ? observation : null,
+        competency_results: chapter === 8 ? observedFlags : proposed.competencyResults,
+      },
+    ]);
+    if (chapter === 8) {
+      await expect(
+        db.query(
+          'UPDATE course_practical_reviews SET hvac_observation=null WHERE submission_id=$1',
+          [corrected.id],
+        ),
+      ).rejects.toThrow('HVAC_REVIEW_IMMUTABLE');
+    } else {
+      expect(
+        Object.keys(
+          (
+            actual.rows[0].course_practical_reviews as {
+              competency_results: Record<string, boolean>;
+            }[]
+          )[0].competency_results,
+        ),
+      ).not.toContain('hvac.8.observed.measurement');
+    }
     await expect(rpc(student, 'submit', caseInput(chapter, false, corrected.id))).rejects.toThrow(
       'HVAC_REVISION_CONFLICT',
     );
@@ -254,7 +414,19 @@ it('checks the reviewed deployment query against the installed protections and d
   await db.exec('RESET ROLE; BEGIN');
   try {
     expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: true }]);
-    await db.exec('ALTER TABLE public.course_practical_reviews DISABLE TRIGGER guard_hvac_review');
+    await db.exec('SAVEPOINT drift');
+    // Explicit defaults and column-level write grants are outside the reviewed contract.
+    await db.exec(
+      "ALTER TABLE public.course_practical_reviews ALTER COLUMN hvac_observation SET DEFAULT '{}'::jsonb",
+    );
+    expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: false }]);
+    await db.exec(
+      'ROLLBACK TO SAVEPOINT drift; GRANT UPDATE(hvac_observation) ON public.course_practical_reviews TO authenticated',
+    );
+    expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: false }]);
+    await db.exec(
+      'ROLLBACK TO SAVEPOINT drift; ALTER TABLE public.course_practical_reviews DISABLE TRIGGER guard_hvac_review',
+    );
     expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: false }]);
   } finally {
     await db.exec('ROLLBACK; SET ROLE service_role');

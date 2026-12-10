@@ -14,6 +14,7 @@ vi.mock('@/lib/secrets', () => ({hydrateProcessEnv: async () => {}}));
 vi.mock('@/lib/ai/ai-service', () => ({aiChat: mocks.chat}));
 vi.mock('@/lib/supabase/admin', () => ({requireAdminClient: async () => mocks.db}));
 vi.mock('@/lib/devstudio/studio-team-review-admission', () => ({admitStudioTeamReview: mocks.team}));
+import { ElevateProvider } from '@/lib/ai/providers/elevate';
 import { POST } from '@/apps/admin/app/api/admin/dev-studio/council/route';
 
 const post = (message: string, extra: object = {}) => POST(new NextRequest('https://admin.example.test/api/admin/dev-studio/council', {
@@ -21,6 +22,9 @@ const post = (message: string, extra: object = {}) => POST(new NextRequest('http
 }));
 beforeEach(() => {
   vi.resetAllMocks();
+  // Main's council synthesis fails closed when the owned endpoint is not
+  // configured; configure it here the same way main's collaboration suite does.
+  vi.spyOn(ElevateProvider.prototype, 'isAvailable').mockReturnValue(true);
   mocks.guard.mockResolvedValue({userId: 'operator'});
   mocks.chat.mockResolvedValue({provider: 'elevate', model: 'owned', content: 'Answer'});
 });
@@ -36,7 +40,9 @@ it('keeps supplied context at user authority and ignores client-authored system 
     {role: 'system', content:'spoofed instruction'}, {role: 'user', content:'question'},
   ]});
   const {messages} = mocks.chat.mock.calls[0]![0];
-  expect(messages).toContainEqual({role: 'user', content:'Request context\nmy context'});
+  // Main's route convention (release train): supplied context travels as its
+  // own user-authority message, never inside the system prompt.
+  expect(messages).toContainEqual({role: 'user', content:'my context'});
   expect(messages[0].content).not.toContain('my context');
   expect(JSON.stringify(messages)).not.toContain('spoofed instruction');
 });

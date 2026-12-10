@@ -36,17 +36,22 @@ export default function ProgramOrientationVideo({
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data } = await supabase
+      const orientation = supabase
         .from('orientation_completions')
         .select('completed_at')
         .eq('user_id', user.id)
+        .eq('orientation_type', 'learner')
         .eq('video_url', videoUrl)
-        .single();
+        .not('completed_at', 'is', null);
+      const programOrientation = programId
+        ? orientation.eq('program_id', programId)
+        : orientation.is('program_id', null);
+      const { data } = await programOrientation.limit(1).maybeSingle();
 
-      if (data) setHasWatched(true);
+      setHasWatched(Boolean(data));
     }
     checkWatchStatus();
-  }, [videoUrl, supabase]);
+  }, [programId, videoUrl, supabase]);
 
   const handleVideoEnd = async () => {
     setHasWatched(true);
@@ -60,10 +65,11 @@ export default function ProgramOrientationVideo({
         {
           user_id: user.id,
           program_id: programId,
+          orientation_type: 'learner',
           video_url: videoUrl,
           completed_at: new Date().toISOString(),
         },
-        { onConflict: 'user_id,video_url' },
+        { onConflict: 'user_id,orientation_type,program_id,video_url,duplicate_discriminator' },
       );
 
       // Also log to video_views for analytics

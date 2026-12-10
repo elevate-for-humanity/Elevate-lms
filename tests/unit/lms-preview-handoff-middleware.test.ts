@@ -10,6 +10,9 @@ vi.mock('@/lib/supabase/middleware', () => ({
 
 import { middleware } from '../../apps/lms/middleware';
 import { createPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
+import { COURSE_PREVIEW_COOKIE } from '@/lib/admin/course-preview-cookie';
+import { LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
+import { LMS_HOST } from '@/lib/routing/portal-map';
 import { PORTAL_PREVIEW_SESSION_COOKIE } from '@/lib/admin/portal-preview';
 
 function request(path: string, cookie?: string) {
@@ -32,6 +35,31 @@ describe('LMS middleware and cross-domain portal previews', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
+
+  it('keeps a matching course preview on its original host while requiring ordinary sign-in', async () => {
+    const course = '/lms/courses/preview-course/lessons/lesson-one';
+    const token = createPortalPreviewHandoff('staff', 'preview-course');
+    const headers = { cookie: COURSE_PREVIEW_COOKIE + '=' + token };
+    const response = await middleware(new NextRequest(LEGACY_LMS_ORIGIN + course, { headers }));
+    const signIn = new URL(response.headers.get('location')!);
+    expect(signIn.origin).toBe(LEGACY_LMS_ORIGIN);
+    expect(signIn.pathname).toBe('/login');
+    expect(signIn.searchParams.get('redirect')).toBe(course);
+    const login = await middleware(new NextRequest(signIn, { headers }));
+    expect(login.headers.get('location')).toBeNull();
+  });
+
+  it.each([['other-course', 60000], ['preview-course', -100]])(
+    'redirects a mismatched or expired preview to the canonical course',
+    async (target, lifetime) => {
+      const path = '/lms/courses/preview-course';
+      const token = createPortalPreviewHandoff('staff', String(target), Number(lifetime));
+      const response = await middleware(new NextRequest(LEGACY_LMS_ORIGIN + path, {
+        headers: { cookie: COURSE_PREVIEW_COOKIE + '=' + token },
+      }));
+      expect(response.headers.get('location')).toBe(LMS_HOST + path);
+    },
+  );
 
   it.each([
     '/program-holder/dashboard',

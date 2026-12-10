@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { safeError } from '@/lib/api/safe-error';
 
 type Role = 'admin' | 'super_admin' | 'staff' | 'instructor' | 'student';
@@ -28,14 +29,17 @@ export function withAuth(handler: AuthedHandler, options: WithAuthOptions = {}) 
   return async function (req: NextRequest): Promise<NextResponse> {
     try {
       const supabase = await createClient();
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+      // Shared session resolution: an expired access token with a valid
+      // refresh token authenticates here instead of answering 401.
+      const session = await getVerifiedUser(supabase);
 
-      if (authError || !user) {
+      if (session.status === 'verification_unavailable') {
+        return safeError('Sign-in verification is temporarily unavailable', 503);
+      }
+      if (session.status !== 'authenticated' || !session.user) {
         return safeError('Unauthorized', 401);
       }
+      const user = session.user;
 
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -43,8 +47,14 @@ export function withAuth(handler: AuthedHandler, options: WithAuthOptions = {}) 
         .eq('id', user.id)
         .maybeSingle();
 
-      if (profileError || !profile) {
-        return safeError('Unauthorized', 401);
+      // The session is verified at this point: a profile lookup failure is
+      // a server problem (503) and a missing profile is a permission
+      // problem (403) — neither is an authentication failure.
+      if (profileError) {
+        return safeError('Profile lookup is temporarily unavailable', 503);
+      }
+      if (!profile) {
+        return safeError('Forbidden', 403);
       }
 
       if (!allowedRoles.includes(profile.role as Role)) {

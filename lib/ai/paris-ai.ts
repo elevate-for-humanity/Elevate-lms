@@ -9,20 +9,16 @@ interface ClaudeMessage {
 }
 
 import 'server-only';
-import { aiChat } from '@/lib/ai/ai-service';
+import { parisChat } from '@/lib/ai/paris-engine.ts';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 
 export class ParisAI {
-  /** Use the canonical provider runtime; errors must reach the caller. */
+  /** The portal surface resolves to the single Paris engine (lib/ai/paris-engine). */
   async sendMessage(messages: ClaudeMessage[], systemPrompt?: string): Promise<string> {
-    const result = await aiChat({
-      messages: [
-        { role: 'system', content: systemPrompt || this.getDefaultSystemPrompt() },
-        ...messages,
-      ],
+    return parisChat({
+      messages,
+      systemPrompt: systemPrompt || this.getDefaultSystemPrompt(),
     });
-    if (!result.content?.trim()) throw new Error('PARIS_AI_EMPTY_RESPONSE');
-    return result.content;
   }
 
   /**

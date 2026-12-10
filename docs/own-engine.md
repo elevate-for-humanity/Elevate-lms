@@ -53,18 +53,24 @@ it, provisions a GPU, or spends anything. `PARIS_GPU_ENABLED=true` +
 `PARIS_INFERENCE_TIER=gpu` would select it, but only after acceptance —
 that is an open cost decision (see below).
 
-## OpenHands is opt-in-only
+## OpenHands execution is removed
 
 OpenHands is **not** the engine and is **not** a required path. Record
 (2026-11-23): 29 tasks, 22 failed, 0 completed; API key untested since
-2026-09-15. The adapter code is retained, gated off behind
-`PARIS_REPAIR_ENGINE=openhands` (`lib/devstudio/openhands-opt-in.ts`).
+2026-09-15. The execution path was removed entirely (Dec 2026): the
+provider client (`lib/devstudio/openhands/client.ts`), its dispatch
+runtime (`lib/devstudio/openhands/runtime.ts`), and the Paris adapter
+(`lib/devstudio/paris-openhands-adapter.ts`) are deleted, and
+`PARIS_REPAIR_ENGINE` can no longer select OpenHands — the deploy gate
+accepts `internal` only. Engineering execution goes through the shared
+in-house service, `lib/devstudio/engineering-execution.ts`. Historical
+OpenHands task records remain readable through the history projections.
 
-Gated, fail-closed without the opt-in:
+Engine selection after removal:
 
-| Place | What happens without the opt-in |
+| Place | What happens |
 |---|---|
-| `lib/devstudio/paris-openhands-repair.mjs` (`parisRepairEngine`) | Without the opt-in every repair selects `internal`; with it, a fresh repair or a historical OpenHands checkpoint selects OpenHands (falling back to internal when OpenHands readiness fails), and planner checkpoints always stay `internal` |
+| `lib/devstudio/paris-openhands-repair.mjs` (`parisRepairEngine`) | Every repair selects `internal`; the legacy `PARIS_REPAIR_ENGINE` value is inert and cannot select OpenHands, and a historical OpenHands checkpoint restages on the owned engine |
 | `lib/ai/runtime/code-repair.ts` (PARIS staging + tick admission) | Checkpoints restage on the owned engine; new repairs admit on the owned model |
 | `lib/ai/tools/planner.ts` | Naming OpenHands in a command routes to `studio.engineering.execute` |
 | `lib/studio/master-runtime.ts` | Code-word plan steps fall through to `ROUTER`, not `OPENHANDS` |

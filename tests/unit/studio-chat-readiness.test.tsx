@@ -4,6 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import UnifiedEllieChat from '@/components/studio/UnifiedEllieChat';
 import { shouldOrchestrateMessage, streamOrchestratedPlan, streamPlatformChat } from '@/lib/devstudio/ellie-unified-handlers';
 
+vi.mock('@/components/studio/ParisCouncilPanel', () => ({
+  default: ({ onDraft }: { onDraft: (text: string) => void }) => (
+    <button onClick={() => onDraft('Check system health before choosing.')}>Attach test review</button>
+  ),
+}));
 vi.mock('@/components/voice/useNaturalVoice', () => ({
   useNaturalVoice: () => ({ play: vi.fn(), stop: vi.fn() }),
 }));
@@ -275,3 +280,30 @@ it.each(['before dispatch', 'during dispatch', 'save retry'] as const)(
     }
   },
 );
+
+it.each([
+  ['Which option is better?', false],
+  ['Check system health', true],
+] as const)('routes only the operator instruction with a Council review: %s', async (instruction, isPlan) => {
+  const router = await vi.importActual<typeof import('@/lib/devstudio/ellie-message-router')>('@/lib/devstudio/ellie-message-router');
+  vi.mocked(shouldOrchestrateMessage).mockImplementationOnce(router.shouldOrchestrateMessage);
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true, json: async () => ({ conversation: { id: 'owned-conversation' } }),
+  }));
+  render(<UnifiedEllieChat embedded restoreLatest={false} council="expanded" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Attach test review' }));
+  const input = screen.getByRole('textbox', { name: 'Tell Paris what you need done...' });
+  expect(input).toHaveValue('');
+  fireEvent.change(input, { target: { value: instruction } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  await waitFor(() => expect(shouldOrchestrateMessage).toHaveBeenCalledWith(instruction));
+  if (isPlan) {
+    expect(streamOrchestratedPlan).toHaveBeenCalledWith(instruction, expect.any(Function),
+      expect.objectContaining({ councilReference: 'Check system health before choosing.' }));
+    expect(streamPlatformChat).not.toHaveBeenCalled();
+  } else {
+    expect(streamPlatformChat).toHaveBeenCalledWith(expect.any(Array),
+      expect.objectContaining({ documentsContext: expect.stringContaining('Check system health before choosing.') }));
+    expect(streamOrchestratedPlan).not.toHaveBeenCalled();
+  }
+});

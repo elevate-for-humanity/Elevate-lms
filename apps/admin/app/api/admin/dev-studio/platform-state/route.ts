@@ -14,14 +14,17 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
-import { refreshSecrets } from '@/lib/secrets';
+import { getSelectedRuntimeSecrets } from '@/lib/secrets';
+import {
+  configuredHealthProvider,
+  providerCredentialFlags,
+  readAIHealthSecrets,
+} from '@/lib/ai/provider-runtime';
+import { runHealthProbe, STUDIO_HEALTH_SECRET_MS } from '@/lib/devstudio/health-probes.mjs';
 import { getGitHubAppToken } from '@/lib/devstudio/github-app-token';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { isGroqConfigured } from '@/lib/groq-client';
-import { isGeminiConfigured } from '@/lib/gemini-client';
 import { PLATFORM_DEBT, SYSTEMS } from '@/lib/platform/knowledge-graph';
 import { safeInternalError } from '@/lib/api/safe-error';
-import { isXAIConfigured } from '@/lib/ai/xai-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,12 +33,49 @@ export async function GET(req: NextRequest) {
   const auth = await apiRequireDevStudio(req);
   if (auth.error) return auth.error;
 
-  await refreshSecrets();
-
   try {
     const supabase = await requireAdminClient();
 
-    // Run DB queries in parallel — each is a simple count
+    const [counts, providerRead, integrationRead] = await Promise.all([
+      Promise.allSettled([
+        supabase
+          .from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('role', 'student'),
+        supabase.from('applications').select('id', { count: 'exact', head: true }),
+        supabase.from('enrollments').select('id', { count: 'exact', head: true }),
+        supabase
+          .from('programs')
+          .select('id', { count: 'exact', head: true })
+          .eq('published', true)
+          .eq('is_active', true),
+        supabase
+          .from('applications')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending'),
+        supabase
+          .from('program_completion_certificates')
+          .select('id', { count: 'exact', head: true }),
+      ]),
+      runHealthProbe(
+        async (signal) => {
+          const secrets = await readAIHealthSecrets(signal);
+          return {
+            configuredProvider: configuredHealthProvider(secrets),
+            credentials: providerCredentialFlags(secrets),
+          };
+        },
+        { signal: req.signal, timeoutMs: STUDIO_HEALTH_SECRET_MS },
+      ),
+      runHealthProbe(
+        (signal) =>
+          getSelectedRuntimeSecrets(
+            ['PARIS_GITHUB_AUTH_MODE', 'GITHUB_TOKEN', 'STRIPE_SECRET_KEY', 'RESEND_API_KEY'],
+            { signal },
+          ),
+        { signal: req.signal, timeoutMs: STUDIO_HEALTH_SECRET_MS },
+      ),
+    ]);
     const [
       studentsRes,
       applicationsRes,
@@ -43,76 +83,18 @@ export async function GET(req: NextRequest) {
       programsRes,
       pendingAppsRes,
       activeCertRes,
-    ] = await Promise.allSettled([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
-      supabase.from('applications').select('id', { count: 'exact', head: true }),
-      supabase.from('enrollments').select('id', { count: 'exact', head: true }),
-      supabase
-        .from('programs')
-        .select('id', { count: 'exact', head: true })
-        .eq('published', true)
-        .eq('is_active', true),
-      supabase
-        .from('applications')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'pending'),
-      supabase.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
-    ]);
+    ] = counts;
 
     const count = (res: PromiseSettledResult<{ count: number | null }>) =>
       res.status === 'fulfilled' ? (res.value.count ?? 0) : null;
 
-    // Deployment health — check both process.env and platform_secrets table
-    let groqFromDb = false;
-    let geminiFromDb = false;
-    let openaiFromDb = false;
-    let xaiFromDb = false;
-    try {
-      const { data: secretRows } = await supabase
-        .from('platform_secrets')
-        .select('key, value_enc')
-        .in('key', [
-          'XAI_API_KEY',
-          'GROK_API_KEY',
-          'XAI_API_TOKEN',
-          'GROK_API_TOKEN',
-          'GROQ_API_KEY',
-          'GEMINI_API_KEY',
-          'OPENAI_API_KEY',
-        ]);
-      for (const row of secretRows ?? []) {
-        if (row.key === 'GROQ_API_KEY' && row.value_enc?.length > 10) groqFromDb = true;
-        if (row.key === 'GEMINI_API_KEY' && row.value_enc?.length > 10) geminiFromDb = true;
-        if (row.key === 'OPENAI_API_KEY' && row.value_enc?.length > 10) openaiFromDb = true;
-        if (
-          ['XAI_API_KEY', 'GROK_API_KEY', 'XAI_API_TOKEN', 'GROK_API_TOKEN'].includes(row.key) &&
-          row.value_enc?.length > 10
-        )
-          xaiFromDb = true;
-      }
-    } catch {
-      /* non-fatal — fall back to process.env only */
-    }
-
-    const aiProviders = {
-      xai: isXAIConfigured() || xaiFromDb,
-      groq: isGroqConfigured() || groqFromDb,
-      gemini: isGeminiConfigured() || geminiFromDb,
-      openai: !!process.env.OPENAI_API_KEY || openaiFromDb,
-    };
-    const requestedProvider = process.env.AI_PROVIDER?.toLowerCase();
-    const activeAiProvider =
-      requestedProvider && aiProviders[requestedProvider as keyof typeof aiProviders]
-        ? requestedProvider
-        : aiProviders.xai
-          ? 'xai'
-          : aiProviders.groq
-            ? 'groq'
-            : aiProviders.gemini
-              ? 'gemini'
-              : aiProviders.openai
-                ? 'openai'
-                : 'none';
+    // These are credential configuration flags. Report an unreadable source separately from a missing binding.
+    const aiProviders =
+      providerRead.value?.credentials ??
+      Object.fromEntries(
+        Object.keys(providerCredentialFlags({})).map((provider) => [provider, null]),
+      );
+    const integrations = integrationRead.value;
 
     // System status summary
     const systemStatus = SYSTEMS.map((s) => ({ id: s.id, name: s.name, status: s.status }));
@@ -124,19 +106,26 @@ export async function GET(req: NextRequest) {
       low: PLATFORM_DEBT.filter((d) => d.severity === 'low').length,
     };
 
-    const githubConnected = process.env.PARIS_GITHUB_AUTH_MODE === 'app'
-      ? Boolean(await getGitHubAppToken().catch(() => null))
-      : Boolean(process.env.GITHUB_TOKEN);
+    let githubConnected: boolean | null = integrations ? Boolean(integrations.GITHUB_TOKEN) : null;
+    if (integrations?.PARIS_GITHUB_AUTH_MODE === 'app') {
+      const githubProbe = await runHealthProbe(
+        async (signal) => Boolean(await getGitHubAppToken({ signal })),
+        { signal: req.signal },
+      );
+      githubConnected = githubProbe.value ?? null;
+    }
     const state = {
       timestamp: new Date().toISOString(),
       deployment: {
         environment: process.env.NODE_ENV ?? 'unknown',
         service: 'admin',
-        ai_provider: activeAiProvider,
+        ai_provider: providerRead.value?.configuredProvider ?? 'unknown',
+        ai_provider_basis: providerRead.value ? 'configuration' : 'unknown',
+        ai_provider_probe: providerRead.status,
         ai_providers: aiProviders,
         github_connected: githubConnected,
-        stripe_connected: !!process.env.STRIPE_SECRET_KEY,
-        resend_connected: !!process.env.RESEND_API_KEY,
+        stripe_connected: integrations ? Boolean(integrations.STRIPE_SECRET_KEY) : null,
+        resend_connected: integrations ? Boolean(integrations.RESEND_API_KEY) : null,
       },
       platform: {
         active_students: count(studentsRes as PromiseSettledResult<{ count: number | null }>),

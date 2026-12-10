@@ -51,19 +51,29 @@ export function createBrowserClient(): SupabaseClient<any> {
 
     if (initializedBrowserClients.has(client)) return client;
 
-    // Silently clear stale sessions when the refresh token is invalid or expired.
-    // Without this, Supabase logs "Invalid Refresh Token: Refresh Token Not Found"
-    // as an unhandled error every time a user with an old session cookie visits
-    // any page — it's expected browser behaviour, not an application error.
-    client.auth.onAuthStateChange((event, session) => {
-      if (event === 'TOKEN_REFRESHED' && !session) {
-        // Refresh succeeded but returned no session — sign out to clear cookies
-        client.auth.signOut({ scope: 'local' }).catch(() => {});
-      }
-    });
+    // Stale-token errors are expected browser behaviour, not an application
+    // error: Supabase logs "Invalid Refresh Token: Refresh Token Not Found"
+    // whenever a user with an old session cookie visits any page.
+    //
+    // NOTE: no sign-out lives in this file on purpose. A previous version
+    // called signOut({ scope: 'local' }) here and from a TOKEN_REFRESHED
+    // listener, on the theory that it cleared a stale session — but the SDK
+    // already removes the stored session itself before these errors reach a
+    // caller (@supabase/auth-js: _callRefreshToken's catch, __loadSession
+    // and _recoverAndRefresh all call _removeSession() first), so the local
+    // sign-out was a redundant deletion, not the operative one. The operative
+    // loop was never this wrapper either: a corrupt session value (stale
+    // chunked cookies reassembled with fresh ones) makes the SDK treat the
+    // fresh session as invalid and delete it — the fix for that lives in
+    // lib/supabase/auth-response.ts, which now expires stale chunks at
+    // sign-in. An absent session is already the anonymous state; the
+    // wrapper does not need to delete storage to represent it.
 
     // Intercept token refresh errors by wrapping getSession — Supabase fires
     // these synchronously on client init when the stored refresh token is stale.
+    // Report the anonymous state and leave storage alone: the SDK has
+    // already removed the stored session by the time this error surfaces
+    // (see the note above), and the next sign-in overwrites the stale value.
     const originalGetSession = client.auth.getSession.bind(client.auth);
     client.auth.getSession = async () => {
       const result = await originalGetSession();
@@ -73,8 +83,6 @@ export function createBrowserClient(): SupabaseClient<any> {
           result.error.message?.includes('Invalid Refresh Token') ||
           result.error.message?.includes('refresh_token_not_found'))
       ) {
-        // Stale cookie — clear it silently so the user gets a clean anonymous state
-        await client.auth.signOut({ scope: 'local' }).catch(() => {});
         return { data: { session: null }, error: null };
       }
       return result;

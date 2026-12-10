@@ -30,7 +30,7 @@ describe('buildCommandCenterSnapshot', () => {
     });
 
     const snapshot = await buildCommandCenterSnapshot(db, {
-      health: { hasGitHub: true, supabaseUrlPresent: true, supabaseServiceKeyPresent: true },
+      health: { hasGitHub: true, githubTokenValid: true, probes: { github: { status: 'completed' } }, supabaseUrlPresent: true, supabaseServiceKeyPresent: true },
       activityScope: { kind: 'global' },
     });
 
@@ -158,4 +158,19 @@ it('keeps retired provider work out of operational counts and latest build while
   for (const url of tasks) expect(url.searchParams.get('tool_name')).toBe('isdistinct.openhands.execute');
   const agents = requests.find(url => url.pathname.endsWith('/ai_agents'));
   expect(agents?.searchParams.get('active_tasks.tool_name')).toBe('isdistinct.openhands.execute');
+});
+
+it.each([
+  [true, 'completed', null, true],
+  [false, 'completed', 'GITHUB_TOKEN_REJECTED', false],
+  [false, 'timed_out', null, null],
+  [false, 'completed', 'GITHUB_CREDENTIAL_CHECK_UNAVAILABLE_HTTP_503', null],
+  [undefined, undefined, null, null],
+])('uses repository read evidence independently of configured credentials (%s, %s, %s)', async (valid, status, error, expected) => {
+  const snapshot = await buildCommandCenterSnapshot(mockDb({}), {
+    health: { hasGitHub: true, supabaseUrlPresent: true, githubTokenValid: valid, githubAuthError: error, probes: { github: { status } } },
+    activityScope: { kind: 'global' },
+  });
+  expect(snapshot.health.website).toBe(expected);
+  expect(snapshot.integrationPending.some(label => label.startsWith('GitHub repository'))).toBe(expected !== true);
 });

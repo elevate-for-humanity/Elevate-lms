@@ -16,6 +16,7 @@
  */
 
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { checkExamEligibility } from '@/lib/services/exam-eligibility';
 import { setAuditContext } from '@/lib/audit-context';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import {
@@ -260,7 +261,13 @@ export async function startCredentialAttempt(
   const db = await requireAdminClient();
   if (!db) return { error: 'Database unavailable' };
 
-  // Verify eligibility before creating attempt
+  // Verify eligibility before creating attempt. The persisted
+  // learner_exam_eligibility summary row is the fast path, but it is not
+  // written for every credential: evaluate_exam_eligibility_v2 deliberately
+  // skips its summary write whenever learner_exam_eligibility.domain_key
+  // carries a foreign key (the EPA pipeline schema), so credentials evaluated
+  // through the v2 path never persist a summary row. Fall back to the live
+  // evaluation so an eligible learner is not blocked by the missing row.
   const { data: eligibility } = await db
     .from('learner_exam_eligibility')
     .select('is_eligible')
@@ -268,7 +275,15 @@ export async function startCredentialAttempt(
     .eq('credential_id', credentialId)
     .maybeSingle();
 
-  if (!eligibility?.is_eligible) {
+  let isEligible = eligibility?.is_eligible === true;
+  if (!eligibility && programId) {
+    // Fallback only when NO row was persisted. A persisted row that says
+    // not-eligible is an authoritative answer and is never overridden.
+    const live = await checkExamEligibility(learnerId, credentialId, programId);
+    isEligible = live.isEligible;
+  }
+
+  if (!isEligible) {
     return { error: 'Learner is not eligible for this credential' };
   }
 
@@ -329,6 +344,52 @@ export async function startCredentialAttempt(
   }
 
   return { attemptId: attempt.id, funding };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ensureCredentialAttemptOnCourseCompletion
+//
+// Called from the lesson-completion flow when a course is finished and the
+// learner is eligible for the program's primary credential. Idempotent:
+//   - a passed attempt already exists      → returns it, creates nothing
+//   - an attempt is still open              → returns it, creates nothing
+//   - the latest attempt closed unpassed    → starts a fresh attempt
+//   - no attempt exists                     → starts the first attempt
+// Without this wiring nothing ever created credential_attempts rows, so the
+// downstream lifecycle (funding, verification, issuance) never engaged.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function ensureCredentialAttemptOnCourseCompletion(
+  learnerId: string,
+  credentialId: string,
+  programId: string,
+): Promise<{ attemptId: string | null; created: boolean; reason?: string }> {
+  const db = await requireAdminClient();
+  if (!db) return { attemptId: null, created: false, reason: 'database_unavailable' };
+
+  const { data: latest } = await db
+    .from('credential_attempts')
+    .select('id, passed, completed_at')
+    .eq('learner_id', learnerId)
+    .eq('credential_id', credentialId)
+    .order('attempted_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (latest) {
+    if (latest.passed === true) {
+      return { attemptId: latest.id, created: false, reason: 'already_passed' };
+    }
+    if (latest.completed_at == null) {
+      return { attemptId: latest.id, created: false, reason: 'attempt_in_progress' };
+    }
+  }
+
+  const started = await startCredentialAttempt(learnerId, credentialId, programId);
+  if ('error' in started) {
+    return { attemptId: null, created: false, reason: started.error };
+  }
+  return { attemptId: started.attemptId, created: true };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

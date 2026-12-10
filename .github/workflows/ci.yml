@@ -47,7 +47,18 @@ jobs:
         run: node --test scripts/gcp/prune-web-release-requests.test.mjs
       - name: Install dependencies
         id: dependencies
-        run: node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
+        run: |
+          node scripts/verify-runner-network.mjs
+          if node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false; then
+            echo "Dependency install succeeded on the first attempt."
+          else
+            echo "::warning::Dependency install failed once; retrying after a 30s backoff in case the runner hit a transient registry/network failure."
+            sleep 30
+            node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
+          fi
+      - name: Verify runner network preflight decision logic
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test scripts/verify-runner-network.test.mjs
       - name: Verify release security gate source contracts
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test scripts/gcp/release-security-gate.test.mjs
@@ -82,12 +93,16 @@ jobs:
           node tests/integration/practical-authorization-postgres.mjs
           node tests/integration/classroom-conflict-index-postgres.mjs
           node tests/integration/payment-integrity-evidence-postgres.mjs
+          node --test tests/integration/studio-council-reservations-postgres.mjs
           node tests/integration/native-epa-postgres.mjs
           node tests/integration/supersonic-payroll-postgres.mjs
           node --experimental-strip-types --test lib/testing/native-exam-policy.test.mjs
       - name: Isolated QA database security regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs tests/worker/active-workbook-sections-postgres.test.mjs
+      - name: Verify installed watch evidence and instructor receipt migrations
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --test tests/database/video-progress-rollup.node.test.mjs tests/database/instructor-signature-receipts.node.test.mjs
       - name: Verify authenticated canonical SCORM tracking
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test cloudflare-workers/scorm-player-worker.test.mjs
@@ -95,7 +110,7 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           node --test scripts/run-critical-cron.test.mjs
-          pnpm exec vitest run tests/unit/openhands-reconciliation-queue.test.ts tests/unit/openhands-exact-reconcile-contract.test.ts tests/unit/cron-scheduler-session.test.ts
+          pnpm exec vitest run tests/unit/openhands-reconciliation-queue.test.ts tests/unit/devstudio-inhouse-execution.test.ts tests/unit/cron-scheduler-session.test.ts
       - name: Verify isolated admissions recovery dispatch
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/cron/admissions-selected-dispatch.node.test.mjs

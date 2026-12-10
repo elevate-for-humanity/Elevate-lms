@@ -22,6 +22,9 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 let cache: Record<string, string> | null = null;
 let cacheTimestamp = 0;
+// Remember the container fallback before hydration overwrites a process binding.
+// A fresh read must not turn a deleted Vault alias back into a live credential.
+const originalBindings = new Map<string, string | undefined>();
 let hydrated = false;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 // A failed canonical read is cached as an outcome too. Before this, only a
@@ -263,7 +266,10 @@ async function loadSecrets(): Promise<Record<string, string>> {
 
 function mergeSecretsIntoEnv(secrets: Record<string, string>): void {
   for (const [key, value] of Object.entries(secrets)) {
-    if (!usesGoogleRuntimeBindings(key) && value.trim()) process.env[key] = value;
+    if (!usesGoogleRuntimeBindings(key) && value.trim()) {
+      if (!originalBindings.has(key)) originalBindings.set(key, process.env[key]);
+      process.env[key] = value;
+    }
   }
 }
 
@@ -358,13 +364,20 @@ export async function getSecrets<K extends string>(
 /** Read only the requested runtime keys for bounded diagnostics. Reuse the
  * canonical cache when warm; never mark a partial read as a full cache fill. */
 export async function getSelectedRuntimeSecrets<K extends string>(
-  keys: K[], { signal }: { signal?: AbortSignal } = {},
+  keys: K[], { signal, fresh = false, allowInjected = false, aliasGroups = [] }: {
+    signal?: AbortSignal;
+    fresh?: boolean;
+    allowInjected?: boolean;
+    aliasGroups?: readonly (readonly string[])[];
+  } = {},
 ): Promise<Record<K, string | undefined>> {
   signal?.throwIfAborted();
-  if (cache && Date.now() - cacheTimestamp < CACHE_TTL_MS) return getSecrets(keys);
+  if (!fresh && successCacheFresh()) return getSecrets(keys);
   const requested = [...new Set(keys.filter(key => !isRetiredPhoneSecret(key) && !usesGoogleRuntimeBindings(key)))];
   const values: Record<string, string> = {};
   const client = requested.length ? getBootstrapClient() : null;
+  const unreadable = new Set<string>();
+  if (fresh && !allowInjected && requested.length && !client) throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
   if (client) {
     const bounded = <T extends { abortSignal(signal: AbortSignal): T }>(query: T) => signal ? query.abortSignal(signal) : query;
     const [legacy, canonical] = await Promise.all([
@@ -376,14 +389,35 @@ export async function getSelectedRuntimeSecrets<K extends string>(
       throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
     for (const row of legacy.data ?? []) if (requested.includes(row.key)) acceptSecret(values, row.key, row.value);
     await Promise.all((canonical.data ?? []).filter(row => requested.includes(row.key)).map(async row => {
-      const result = await bounded(client.rpc('get_platform_secret', { p_key: row.key }));
-      signal?.throwIfAborted();
-      if (result.error) throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
-      acceptSecret(values, row.key, result.data);
+      try {
+        const result = await bounded(client.rpc('get_platform_secret', { p_key: row.key }));
+        if (result.error || (fresh && (typeof result.data !== 'string' || !result.data.trim()))) {
+          unreadable.add(row.key);
+        } else {
+          acceptSecret(values, row.key, result.data);
+        }
+      } catch {
+        unreadable.add(row.key);
+      }
     }));
   }
   signal?.throwIfAborted();
-  return Object.fromEntries(keys.map(key => [key, isRetiredPhoneSecret(key) ? undefined : usesGoogleRuntimeBindings(key) ? process.env[key] : values[key] ?? process.env[key]])) as Record<K, string | undefined>;
+  const result = {} as Record<K, string | undefined>;
+  for (const key of keys) {
+    if (unreadable.has(key) || isRetiredPhoneSecret(key)) result[key] = undefined;
+    else if (usesGoogleRuntimeBindings(key)) result[key] = process.env[key];
+    else {
+      const fallback = fresh && originalBindings.has(key) ? originalBindings.get(key) : process.env[key];
+      result[key] = values[key] ?? fallback;
+    }
+  }
+  for (const key of unreadable) {
+    // Ignore an unusable alias only if a higher-priority credential is already authoritative.
+    const family = aliasGroups.find(group => group.includes(key));
+    const superseded = family?.slice(0, family.indexOf(key)).some(higher => result[higher as K]?.trim());
+    if (!superseded) throw new Error('RUNTIME_SECRET_READ_UNAVAILABLE');
+  }
+  return result;
 }
 
 /** Synchronous read after hydration; process.env remains the final fallback. */

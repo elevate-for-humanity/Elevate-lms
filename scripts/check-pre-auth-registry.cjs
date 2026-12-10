@@ -51,6 +51,7 @@ if (registeredTables.size === 0) {
 const AUTH_PATTERNS = [
   /await\s+requireCleaningOwner\s*\(/,
   /\.getUser\s*\(/,
+  /getVerifiedUser\s*\(/,
   /\.getSession\s*\(/,
   /getCurrentUser\s*\(/,
   /createServerSupabaseClient\s*\(/,
@@ -65,6 +66,7 @@ const AUTH_PATTERNS = [
   /requireAdmin\s*\(/,
   /requireRole\s*\(/,
   /requireApiAuth\s*\(/,
+  /requireAuth\s*\(/,
   /withAuth\s*\(/,
   /withRuntime\s*\(\s*\{\s*cron\s*:\s*true/,
   /CRON_SECRET/,

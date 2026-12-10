@@ -30,7 +30,9 @@ const ELLIE_CAPABILITIES: AgentCapabilities = {
 };
 
 const LIZZY_CAPABILITIES: AgentCapabilities = {
-  intents: [AgentIntent.OPS],
+  // Owner's role split (Dec 7, 2026): Lizzy PRODUCES — content/course
+  // production work, executed by the real engine in lib/ai/lizzy/engine.ts.
+  intents: [AgentIntent.OPS, AgentIntent.COURSE_BUILDER],
   maxConcurrentTasks: 8,
   timeout: 240000, // 4 minutes
   retryable: true,
@@ -103,7 +105,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     maxConcurrentTasks: LIZZY_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
     metadata: {
-      description: 'Operations automation, admin tasks, document processing, and queue management',
+      description: 'Production engine (PRODUCE): content and course production, operations automation, document processing, and queue management — executes LIZZY ai_tasks via lib/ai/lizzy/engine.ts',
       keywords: ['approve', 'review', 'admin', 'queue', 'document', 'process', 'operation'],
     },
   },

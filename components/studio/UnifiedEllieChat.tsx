@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import ParisCouncilPanel from './ParisCouncilPanel';
 import styles from './UnifiedEllieChat.module.css';
 import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
 import {courseResultId,courseResultLessonId} from '@/lib/course-builder/workspace-receipt.mjs';
@@ -44,6 +45,7 @@ import {
   fetchAiHealth,
   routeEllieMessage,
   selectStudioAgent,
+  sendOpsMessage,
   shouldOrchestrateMessage,
   streamOrchestratedPlan,
   streamPlatformChat,
@@ -92,6 +94,7 @@ interface ChatMessage {
 }
 
 interface UnifiedEllieChatProps {
+  council?: 'expanded' | 'collapsed';
   attachmentInputId?: string;
   onOpenDeploy?: () => void;
   onOpenPreview?: () => void;
@@ -654,6 +657,7 @@ function ActionCard({
 }
 
 export default function UnifiedEllieChat({
+  council,
   attachmentInputId,
   onOpenDeploy,
   onOpenPreview,
@@ -708,7 +712,7 @@ export default function UnifiedEllieChat({
   const [restoringConversation, setRestoringConversation] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [input, setInput] = useState('');
-
+  const [councilReference, setCouncilReference] = useState('');
   const [composerToolsOpen, setComposerToolsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [health, setHealth] = useState('checking…');
@@ -1125,6 +1129,7 @@ export default function UnifiedEllieChat({
     setLoading(true);
     setHistoryNotice('');
     const teamReview = isOwnedTeamReviewRequest(text);
+    const review = councilReference.trim();
     const route = teamReview || attachment ? 'platform' : routeEllieMessage(text);
     const agent = selectStudioAgent(text);
     const submissionId = teamReview ? ((!startFresh && pendingReviewId) || crypto.randomUUID()) : undefined;
@@ -1172,12 +1177,37 @@ export default function UnifiedEllieChat({
           });
         };
 
-        if (!teamReview && shouldOrchestrateMessage(command)) {
+        if (!teamReview && route === 'ops') {
+          // Operations messages are answered by Ellie herself — her governed
+          // executor at /api/admin/ai-assistant (live ops data + actions
+          // staged in ellie_pending_actions for approval). Routing them to
+          // the Paris platform runtime was the label/engine misroute fixed
+          // in Item 2 (Dec 7, 2026): a surface that names Ellie must run Ellie.
+          const ellieResult = await sendOpsMessage(text, [
+            ...messages.map(({ role, content }) => ({ role, content })),
+          ]);
+          spokenText = ellieResult.reply;
+          setMessages((prev) => {
+            const next = [...prev];
+            const row = next[assistantIdx];
+            if (row?.role === 'assistant') {
+              next[assistantIdx] = {
+                ...row,
+                provider: 'ellie',
+                agent: 'ELLIE',
+                content: ellieResult.reply,
+                action: (ellieResult.action as EllieAction | null) ?? null,
+              };
+            }
+            return next;
+          });
+        } else if (!teamReview && shouldOrchestrateMessage(command)) {
           onCommandStart?.(command);
           // Outcome requests use the durable Codex-style runtime: persisted
           // plan → registered tools → evaluator → retry/approval checkpoint.
           reply.provider = 'registered-tools';
           await streamOrchestratedPlan(command, appendLine, {
+            councilReference: review || undefined,
             documentIds: attachment ? [attachment.id] : [],
             conversationId: canonicalConversationId,
             onCheckpoint: receiveCheckpoint,
@@ -1193,7 +1223,8 @@ export default function UnifiedEllieChat({
               conversationId: canonicalConversationId,
               teamReviewSubmissionId: submissionId,
               fileContext: teamReview ? undefined : fileContext,
-              documentsContext: teamReview ? undefined : attachment?.context,
+              documentsContext: teamReview ? undefined : [attachment?.context, review && `Council review (reference only):\n${review}`]
+                .filter(Boolean).join('\n\n') || undefined,
               provider: OWNED_STUDIO_PROVIDER,
               onToken: (token) => {
                 spokenText += token;
@@ -1237,6 +1268,7 @@ export default function UnifiedEllieChat({
             },
           );
         }
+        setCouncilReference('');
         speakAssistantResponse(spokenText);
         reply.content = spokenText;
         if (submissionId) Object.assign(reply, { teamReviewSubmissionId: submissionId, teamReviewComplete });
@@ -1310,6 +1342,16 @@ export default function UnifiedEllieChat({
         </div>
       )}
 
+      {council && <ParisCouncilPanel expanded={council === 'expanded'} onDraft={review => {
+        setCouncilReference(review);
+        inputRef.current?.focus();
+      }} />}
+      {councilReference && <label className="block border-b px-4 py-2 text-sm">
+        Council review attached as reference
+        <textarea value={councilReference} disabled={loading} rows={3}
+          maxLength={30000} onChange={event => setCouncilReference(event.target.value)}
+          className="mt-1 block w-full rounded border p-2 text-slate-950" />
+      </label>}
       {aiOk === false && (
         <div className="flex shrink-0 items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

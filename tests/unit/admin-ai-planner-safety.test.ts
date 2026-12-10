@@ -5,10 +5,19 @@ vi.mock('server-only', () => ({}));
 describe('Admin AI operational planner safety', () => {
   let planAIToolFromCommand: typeof import('@/lib/ai/tools/planner').planAIToolFromCommand;
   let decomposePlan: typeof import('@/lib/platform/planner').decomposePlan;
+  let requestsOperationalWrite: typeof import('@/lib/ai/command-intent').requestsOperationalWrite;
 
   beforeAll(async () => {
     ({ planAIToolFromCommand } = await import('@/lib/ai/tools/planner'));
     ({ decomposePlan } = await import('@/lib/platform/planner'));
+    ({ requestsOperationalWrite } = await import('@/lib/ai/command-intent'));
+  });
+
+  it('does not certify a student lesson-progress request as QuickBooks advice', () => {
+    const goal = 'Owner-directed admin override — record lesson completions for one student in the Bookkeeping & QuickBooks course. Mark exactly these 16 lessons complete; do not change hours.';
+    expect(requestsOperationalWrite(goal)).toBe(true);
+    expect(planAIToolFromCommand(goal)).toBeNull();
+    expect(requestsOperationalWrite('Status check: have the 16 lessons been marked complete?')).toBe(false);
   });
 
   it('reads the repository revision without submitting a repair', () => {

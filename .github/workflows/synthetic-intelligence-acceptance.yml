@@ -104,8 +104,7 @@ jobs:
               lib/ai/tools/planner.ts \
               lib/ai/tools/executor.ts \
               lib/devstudio/os/task-runner.ts \
-              lib/devstudio/openhands/client.ts \
-              lib/devstudio/openhands/runtime.ts \
+              lib/devstudio/engineering-execution.ts \
               lib/devstudio/openhands/github-verifier.ts \
               lib/platform/planner.ts \
               lib/platform/orchestration/context-service.ts \

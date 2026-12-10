@@ -41,9 +41,9 @@ async function _GET(request: NextRequest) {
   const { data: identityDocuments } = apprentice
     ? await db
         .from('documents')
-        .select('document_type,status,verification_status,verified,metadata')
+        .select('document_type,status,verification_status,verified,verified_by,metadata')
         .eq('user_id', subject.userId)
-        .eq('document_type', 'photo_id')
+        .in('document_type', ['photo_id', 'government_id', 'identity'])
     : { data: [] };
   const { data: providerIdentity } = apprentice
     ? await db
@@ -54,12 +54,6 @@ async function _GET(request: NextRequest) {
         .limit(1)
         .maybeSingle()
     : { data: null };
-  const identity = evaluateIdentityClockEligibility(
-    apprentice?.created_at,
-    identityDocuments || [],
-    Boolean(providerIdentity),
-  );
-
   // The action endpoint validates apprentice_sites.id, so the context must
   // return that same canonical site identity. Returning shops.id here makes the
   // UI look configured but every clock action fail with "Site not found".
@@ -97,7 +91,7 @@ async function _GET(request: NextRequest) {
       shopId: site.shop_id,
     }));
 
-  let enrollmentQuery = db.from('program_enrollments').select('program_slug,program_id,transfer_hours,transfer_hours_verified')
+  let enrollmentQuery = db.from('program_enrollments').select('id,program_slug,program_id,transfer_hours,transfer_hours_verified')
     .or(`user_id.eq.${subject.userId},student_id.eq.${subject.userId}`)
     .in('status', ['active', 'enrolled', 'in_progress', 'confirmed'])
     .is('revoked_at', null).is('suspended_at', null).is('cancelled_at', null);
@@ -105,6 +99,26 @@ async function _GET(request: NextRequest) {
   const { data: enrollment, error: enrollmentError } = await enrollmentQuery
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (enrollmentError) return NextResponse.json({ error: 'Enrollment unavailable' }, { status: 503 });
+  const { data: reviewedRequirements } = apprentice && enrollment?.id
+    ? await db.from('enrollment_requirements')
+        .select('requirement_type,verified_by')
+        .eq('enrollment_id', enrollment.id)
+        .eq('status', 'verified')
+        .not('verified_by', 'is', null)
+        .in('requirement_type', ['government_id', 'identity'])
+    : { data: [] };
+  const identity = evaluateIdentityClockEligibility(
+    apprentice?.created_at,
+    [
+      ...(identityDocuments ?? []),
+      ...(reviewedRequirements ?? []).map(requirement => ({
+        document_type: requirement.requirement_type,
+        status: 'verified',
+        verified_by: requirement.verified_by,
+      })),
+    ],
+    Boolean(providerIdentity),
+  );
   const { data: program } = enrollment?.program_id
     ? await db.from('programs').select('name').eq('id', enrollment.program_id).maybeSingle()
     : { data: null };

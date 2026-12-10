@@ -3,11 +3,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   emptyWorkbookAnswers,
   validWorkbookSave,
+  WORKBOOK_FIELDS,
   type WorkbookAnswers,
 } from '@/lib/lms/workbook-validation';
 import type { WorkbookResponse } from '@/lib/lms/digital-workbooks';
 
 type Draft = { answers: WorkbookAnswers; reviewed: boolean };
+type SaveResult = { saved: boolean; selfCheckSubmitted: boolean };
+
+function writingAnswers(answers?: Record<string, string | undefined>): WorkbookAnswers {
+  const writing = emptyWorkbookAnswers();
+  for (const field of WORKBOOK_FIELDS) writing[field] = answers?.[field] ?? '';
+  return writing;
+}
+
 export function useWorkbookSave(
   sectionId: string,
   initial?: WorkbookResponse,
@@ -15,7 +24,7 @@ export function useWorkbookSave(
   ownerId = '',
 ) {
   const [draft, setDraft] = useState<Draft>(() => ({
-    answers: { ...emptyWorkbookAnswers(), ...initial?.answers },
+    answers: writingAnswers(initial?.answers),
     reviewed: initial?.reviewed ?? false,
   }));
   const [status, setStatus] = useState(initial ? 'Saved to your account' : 'Ready to write');
@@ -24,7 +33,7 @@ export function useWorkbookSave(
   const revision = useRef(0);
   const savedRevision = useRef(0);
   const version = useRef(initial?.version ?? 0);
-  const running = useRef<Promise<boolean> | null>(null);
+  const running = useRef<Promise<SaveResult> | null>(null);
   const conflict = useRef(false);
   const [recoveryText, setRecoveryText] = useState('');
   const recoveryKey = `workbook-unsaved:${ownerId}:${sectionId}`;
@@ -49,12 +58,13 @@ export function useWorkbookSave(
       if (!raw) return;
       const cached: unknown = JSON.parse(raw);
       if (!validWorkbookSave(cached)) return;
+      const answers = writingAnswers(cached.answers);
       const saved = {
-        answers: { ...emptyWorkbookAnswers(), ...initial?.answers },
+        answers: writingAnswers(initial?.answers),
         reviewed: initial?.reviewed ?? false,
       };
       if (
-        JSON.stringify(cached.answers) === JSON.stringify(saved.answers) &&
+        JSON.stringify(answers) === JSON.stringify(saved.answers) &&
         cached.reviewed === saved.reviewed
       ) {
         sessionStorage.removeItem(recoveryKey);
@@ -63,7 +73,7 @@ export function useWorkbookSave(
       // A reload after a timeout may find a newer server version. Never overwrite it.
       if (cached.expectedVersion !== version.current) {
         setRecoveryText(
-          Object.entries(cached.answers)
+          Object.entries(answers)
             .map(([field, value]) => `${field}:\n${value}`)
             .join('\n\n'),
         );
@@ -73,7 +83,7 @@ export function useWorkbookSave(
         setError(true);
         return;
       }
-      const recovered = { answers: cached.answers, reviewed: cached.reviewed };
+      const recovered = { answers, reviewed: cached.reviewed };
       current.current = recovered;
       revision.current += 1;
       setDraft(recovered);
@@ -84,22 +94,29 @@ export function useWorkbookSave(
     // The editor is keyed by account and section; do not rehydrate over active typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recoveryKey, readOnly, ownerId]);
-  const save = useCallback((): Promise<boolean> => {
+  const persist = useCallback((selfCheck?: string): Promise<SaveResult> => {
     if (running.current) return running.current;
-    if (readOnly || savedRevision.current === revision.current) return Promise.resolve(true);
-    if (conflict.current) return Promise.resolve(false);
+    if (readOnly || (selfCheck === undefined && savedRevision.current === revision.current))
+      return Promise.resolve({ saved: true, selfCheckSubmitted: false });
+    if (conflict.current) return Promise.resolve({ saved: false, selfCheckSubmitted: false });
     setStatus('Saving…');
     setError(false);
     running.current = Promise.resolve().then(async () => {
+      let pendingSelfCheck = selfCheck;
+      let selfCheckSubmitted = false;
       try {
-        while (savedRevision.current < revision.current) {
+        while (pendingSelfCheck !== undefined || savedRevision.current < revision.current) {
           const sentRevision = revision.current;
+          const sent = current.current;
+          const answers = pendingSelfCheck === undefined
+            ? sent.answers
+            : { ...sent.answers, selfCheck: pendingSelfCheck };
           const response = await fetch(`/api/workbooks/sections/${sectionId}`, {
             method: 'POST',
             credentials: 'same-origin',
             keepalive: true,
             headers: { 'Content-Type': 'application/json', 'x-workbook-owner': ownerId },
-            body: JSON.stringify({ ...current.current, expectedVersion: version.current }),
+            body: JSON.stringify({ answers, reviewed: sent.reviewed, expectedVersion: version.current }),
             signal: AbortSignal.timeout(15000),
           });
           const body = await response.json();
@@ -115,6 +132,10 @@ export function useWorkbookSave(
             throw new Error('Save was not confirmed. Please retry.');
           version.current = body.version;
           savedRevision.current = sentRevision;
+          if (pendingSelfCheck !== undefined) {
+            selfCheckSubmitted = true;
+            pendingSelfCheck = undefined;
+          }
           if (savedRevision.current < revision.current) preserve();
         }
         if (ownerId) {
@@ -125,20 +146,27 @@ export function useWorkbookSave(
           }
         }
         setStatus('Saved to your account');
-        return true;
+        return { saved: true, selfCheckSubmitted };
       } catch (cause) {
-        preserve();
+        if (savedRevision.current < revision.current) preserve();
         setError(true);
         setStatus(
           cause instanceof Error ? cause.message : 'Save failed. Please retry before leaving.',
         );
-        return false;
+        return { saved: false, selfCheckSubmitted };
       } finally {
         running.current = null;
       }
     });
     return running.current;
   }, [sectionId, readOnly, ownerId, preserve, recoveryKey]);
+  const save = useCallback(async () => (await persist()).saved, [persist]);
+  const submitSelfCheck = useCallback(async (answer: string) => {
+    // An automatic save may already own the current row version. Wait for it
+    // before attempting the explicit submission through the same writer.
+    if (running.current && !(await running.current).saved) return false;
+    return (await persist(answer)).selfCheckSubmitted;
+  }, [persist]);
   const edit = useCallback(
     (next: Draft) => {
       if (readOnly) return;
@@ -180,5 +208,5 @@ export function useWorkbookSave(
       void save();
     };
   }, [save]);
-  return { draft, edit, save, status, error, recoveryText };
+  return { draft, edit, save, submitSelfCheck, status, error, recoveryText };
 }

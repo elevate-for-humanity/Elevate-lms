@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 const routeAuth = vi.hoisted(() => ({ guard: vi.fn(), admin: vi.fn() }));
 vi.mock('@/lib/auth/require-api-role', () => ({ requireApiRole: routeAuth.guard }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: routeAuth.admin }));
+vi.mock('@/lib/ai/runtime/supervision', () => ({ recordParisObservation: vi.fn().mockResolvedValue(undefined) }));
 import { GET, POST } from '@/apps/admin/app/api/admin/course-builder/practical-reviews/route';
 import {
   submitCoursePractical,
@@ -227,7 +228,7 @@ describe('practical submission to actual completion gate', () => {
       expect(rows.learning_action_events.some((row) => row.action === 'unlock_next')).toBe(false);
     },
   );
-  it('blocks missing competency configuration, missing review, false competency approval and enrollment mismatch', async () => {
+  it('routes missing competency configuration to repair instead of blocking, and blocks missing review, false competency approval and enrollment mismatch', async () => {
     const { db, rows } = fixture();
     await submitCoursePractical(db, 'learner', input);
     await expect(
@@ -241,9 +242,15 @@ describe('practical submission to actual completion gate', () => {
       false,
     );
     rows.course_lessons[0].content_json = {};
-    expect(
-      (await checkCompetencyGate(db, { userId: 'learner', lessonId: 'lesson' })).missingKeys,
-    ).toEqual(['practical_requirements_not_configured']);
+    // Unconfigured practical (flag set, no rubric keys): the gate no longer
+    // blocks — the learner is allowed through with the gate not applicable
+    // and the configuration error routed to the repair layer
+    // (over-blocking fix, Dec 9, 2026).
+    expect(await checkCompetencyGate(db, { userId: 'learner', lessonId: 'lesson' })).toEqual({
+      allowed: true,
+      missingKeys: [],
+      applicable: false,
+    });
     rows.course_lessons[0].content_json = { competencyId: 'safe-work' };
     rows.program_enrollments[0].status = 'withdrawn';
     await expect(submitCoursePractical(db, 'learner', input)).rejects.toThrow(

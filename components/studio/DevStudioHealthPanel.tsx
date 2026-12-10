@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, AlertTriangle, ExternalLink, Loader2, RefreshCw, Server } from 'lucide-react';
+import { isPermanentGitHubFailure } from '@/lib/devstudio/github-access-status';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
@@ -11,7 +12,7 @@ const ServicesPanel = dynamic(
 );
 
 type HealthPayload = Record<string, unknown> & {
-  probes?: Partial<Record<'ai' | 'cloudflare' | 'github', { status: 'completed' | 'timed_out' | 'unavailable'; checkedAt?: string }>>;
+  probes?: Partial<Record<'credentials' | 'ai' | 'cloudflare' | 'github', { status: 'completed' | 'timed_out' | 'unavailable'; checkedAt?: string }>>;
   githubAuthError?: string | null;
   hasElevate?: boolean;
   hasCloudflare?: boolean;
@@ -34,8 +35,8 @@ type HealthPayload = Record<string, unknown> & {
   google?: { ready?: boolean; project?: string; deploymentDispatchReady?: boolean | null };
 };
 
-function flag(ok: boolean | undefined) {
-  return ok === undefined ? 'not reported' : ok ? 'configured' : 'missing';
+function flag(ok: boolean | null | undefined) {
+  return ok == null ? 'not reported' : ok ? 'configured' : 'missing';
 }
 
 function operationStatus(ready?: boolean | null) {
@@ -79,13 +80,14 @@ export default function DevStudioHealthPanel() {
   }, [load]);
 
   const aiUnknown = incompleteProbe(health?.probes?.ai?.status);
+  const credentialsUnknown = incompleteProbe(health?.probes?.credentials?.status ?? health?.probes?.ai?.status);
   const githubUnknown = incompleteProbe(health?.probes?.github?.status);
   const incomplete = health?.probes && Object.entries(health.probes).filter(([, probe]) => probe?.status !== 'completed');
   const rows = health
     ? [
         [
           'Container GitHub token',
-          githubUnknown ?? (health.githubAuthError ? `not verified (${health.githubAuthError})` : health.hasGitHub === undefined
+          (githubUnknown && health.hasGitHub === true ? 'credential configured; ' + githubUnknown : githubUnknown) ?? (isPermanentGitHubFailure(health.githubAuthError) ? `access denied (${health.githubAuthError})` : health.githubAuthError ? `not verified (${health.githubAuthError})` : health.hasGitHub == null
             ? 'not reported'
             : !health.hasGitHub
               ? 'missing'
@@ -95,11 +97,11 @@ export default function DevStudioHealthPanel() {
                   ? 'valid'
                   : 'invalid'),
         ],
-        ['Groq', aiUnknown ?? flag(health.hasGroq)],
-        ['Grok / xAI', aiUnknown ?? flag(health.hasXAI)],
-        ['OpenAI', aiUnknown ?? flag(health.hasOpenAI)],
-        ['Anthropic', aiUnknown ?? flag(health.hasAnthropic)],
-        ['Gemini', aiUnknown ?? flag(health.hasGemini)],
+        ['Groq', credentialsUnknown ?? flag(health.hasGroq)],
+        ['Grok / xAI', credentialsUnknown ?? flag(health.hasXAI)],
+        ['OpenAI', credentialsUnknown ?? flag(health.hasOpenAI)],
+        ['Anthropic', credentialsUnknown ?? flag(health.hasAnthropic)],
+        ['Gemini', credentialsUnknown ?? flag(health.hasGemini)],
         ['Cloudflare Workers AI', incompleteProbe(health.probes?.cloudflare?.status) ?? (health.hasCloudflare ? 'verified reachable' : 'not verified')],
         ['Supabase URL', flag(health.supabaseUrlPresent)],
         ['Supabase service key', flag(health.supabaseServiceKeyPresent)],

@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       orientation_type: 'instructor',
       completed_at: new Date().toISOString(),
     },
-    { onConflict: 'user_id,orientation_type', ignoreDuplicates: false },
+    { onConflict: 'user_id,orientation_type,program_id,video_url,duplicate_discriminator', ignoreDuplicates: false },
   );
 
   if (error) return safeInternalError(error, 'Failed to record orientation completion');

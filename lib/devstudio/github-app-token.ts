@@ -1,3 +1,4 @@
+import { isGitHubRateLimited } from './github-access-status';
 import 'server-only';
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -87,6 +88,7 @@ export async function getGitHubAppToken(options: { requireWorkflowWrite?: boolea
       } catch {
         throw new Error('GITHUB_APP_REQUEST_UNAVAILABLE');
       }
+      if (isGitHubRateLimited(response)) throw new Error('GITHUB_APP_REQUEST_RATE_LIMITED');
       if (!response.ok) throw new Error(`GITHUB_APP_REQUEST_HTTP_${response.status}`);
       try {
         const result = await response.json();

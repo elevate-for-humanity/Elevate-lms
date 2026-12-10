@@ -444,6 +444,15 @@ export async function scanAllGaps(): Promise<GapScanResult> {
  * Create draft course generation jobs from gaps
  */
 export async function createDraftJobsFromGaps(gaps: CourseGap[]): Promise<string[]> {
+  // RETIRED (Item 6, Course Builder consolidation): this wrote into the
+  // legacy course_generation_jobs queue, which no worker drains. Course
+  // creation goes through the canonical builder service
+  // (lib/course-builder/canonical-service.mjs). Gap detection itself stays.
+  // See lib/course-builder/canonical-registry.mjs (LEGACY_WRITERS).
+  void gaps;
+  throw new Error(
+    'LEGACY_COURSE_GENERATION_QUEUE_RETIRED: use the canonical course builder service',
+  );
   const db = await getGapSupabase() as any;
   const jobIds: string[] = [];
 

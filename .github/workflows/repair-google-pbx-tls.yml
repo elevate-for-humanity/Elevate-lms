@@ -47,7 +47,15 @@ jobs:
           set -euo pipefail
           test "$(gcloud compute instances describe elevate-pbx --project=elegant-racer-299721 --zone=us-central1-a --format='value(status)')" = RUNNING
           test "$(gcloud compute instances describe elevate-pbx --project=elegant-racer-299721 --zone=us-central1-a --format='value(networkInterfaces[0].accessConfigs[0].natIP)')" = 107.178.216.162
-          test "$(dig +short A phone.elevateforhumanity.org @8.8.8.8 | head -1)" = 107.178.216.162
+          resolved=""
+          for resolver in 8.8.8.8 1.1.1.1; do
+            resolved="$(dig +short A phone.elevateforhumanity.org @"$resolver" 2>/dev/null | head -1 || true)"
+            if [[ -n "$resolved" ]]; then break; fi
+          done
+          if [[ -z "$resolved" ]]; then
+            resolved="$(dig +short A phone.elevateforhumanity.org 2>/dev/null | head -1 || true)"
+          fi
+          test "$resolved" = 107.178.216.162
       - name: Deploy gateway on existing VM
         if: inputs.apply
         shell: bash

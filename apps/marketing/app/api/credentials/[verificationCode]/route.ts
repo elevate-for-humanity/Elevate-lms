@@ -22,7 +22,7 @@ export async function GET(
   const { data, error } = await db
     .from('learner_credentials')
     .select(
-      `id, verification_code, status, expires_at, revoked_at, open_badge_credential,
+      `id, learner_id, verification_code, status, expires_at, revoked_at, open_badge_credential,
        open_badge_credential_url, open_badge_status, badge_url,
        credentials:credential_registry!inner(id, name, description)`,
     )
@@ -32,6 +32,16 @@ export async function GET(
   if (error || !data) {
     return NextResponse.json({ error: 'Credential not found' }, { status: 404 });
   }
+
+  const { data: holder } = await db
+    .from('profiles')
+    .select('full_name')
+    .eq('id', data.learner_id)
+    .maybeSingle();
+  const holderName =
+    typeof holder?.full_name === 'string' && holder.full_name.trim()
+      ? holder.full_name.trim()
+      : null;
 
   const definition = Array.isArray(data.credentials) ? data.credentials[0] : data.credentials;
   if (!definition) {
@@ -53,6 +63,7 @@ export async function GET(
         verificationCode: data.verification_code,
         credential: definition.name,
         description: definition.description,
+        holderName,
         status,
         badgeUrl: data.badge_url,
         openBadgeStatus: data.open_badge_status,

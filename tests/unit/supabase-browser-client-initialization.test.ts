@@ -14,7 +14,7 @@ beforeEach(() => {
   } };
 });
 describe('cached Supabase browser client initialization', () => {
-  it('installs one listener and one wrapper across repeated component calls', async () => {
+  it('installs one wrapper and no sign-out listener across repeated component calls', async () => {
     const { createBrowserClient } = await import('@/lib/supabase/client');
     const client = createBrowserClient();
     const getSession = client.auth.getSession;
@@ -22,9 +22,13 @@ describe('cached Supabase browser client initialization', () => {
       expect(createBrowserClient()).toBe(client);
       expect(client.auth.getSession).toBe(getSession);
     }
-    expect(mocks.client.auth.onAuthStateChange).toHaveBeenCalledOnce();
+    // No auth-state-change listener is installed: the SDK already removes a
+    // stale session itself before these errors reach a caller, so a local
+    // sign-out listener here would be a redundant deletion (Crystal Simms
+    // workbook login loop, Dec 2026).
+    expect(mocks.client.auth.onAuthStateChange).not.toHaveBeenCalled();
   });
-  it('cleans an invalid refresh token once rather than once per factory call', async () => {
+  it('reports anonymous without signing out when the refresh token is invalid', async () => {
     const original = mocks.client.auth.getSession.mockResolvedValue({
       data: { session: null }, error: { message: 'Invalid Refresh Token: Refresh Token Not Found' },
     });
@@ -32,7 +36,10 @@ describe('cached Supabase browser client initialization', () => {
     for (let i = 0; i < 20; i++) createBrowserClient();
     expect(await mocks.client.auth.getSession()).toEqual({ data: { session: null }, error: null });
     expect(original).toHaveBeenCalledOnce();
-    expect(mocks.client.auth.signOut).toHaveBeenCalledOnce();
+    // The SDK removes the stored session itself on a failed refresh; the
+    // wrapper must not delete anything on top of that (Crystal Simms
+    // workbook login loop, Dec 2026).
+    expect(mocks.client.auth.signOut).not.toHaveBeenCalled();
   });
   it('does not clear a session for transient auth rate limiting', async () => {
     const limited = { data: { session: null }, error: { message: 'Request rate limit reached', status: 429 } };

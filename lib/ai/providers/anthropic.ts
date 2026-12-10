@@ -64,15 +64,16 @@ function splitMessages(options: ChatCompletionOptions) {
   return { system, messages };
 }
 
-async function requestClaude(body: Record<string, unknown>): Promise<ClaudeResponse> {
+async function requestClaude(body: Record<string, unknown>, signal?: AbortSignal): Promise<ClaudeResponse> {
   const credential = getAnthropicAPIKey();
   if (!credential) throw new Error('ANTHROPIC_API_KEY not configured');
 
+  const deadline = AbortSignal.timeout(60_000);
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: headersForCredential(credential),
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(60_000),
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
   });
 
   const payload = (await response.json().catch(() => ({}))) as ClaudeResponse;
@@ -104,7 +105,7 @@ export class AnthropicProvider implements AIProvider {
         : {}),
       ...(system ? { system } : {}),
       messages,
-    });
+    }, options.signal);
 
     const content = (payload.content ?? [])
       .filter(

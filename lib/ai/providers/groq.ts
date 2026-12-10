@@ -18,6 +18,8 @@ export class GroqProvider implements AIProvider {
   readonly name = 'groq' as const;
   private client: Groq | null = null;
 
+  constructor(private readonly options: { maxRetries?: number } = {}) {}
+
   private static readonly PLACEHOLDER_KEYS = ['placeholder-build-key', 'sk-placeholder-build-key'];
 
   private getClient(): Groq {
@@ -27,7 +29,7 @@ export class GroqProvider implements AIProvider {
     if (!apiKey || GroqProvider.PLACEHOLDER_KEYS.includes(apiKey)) {
       throw new Error('GROQ_API_KEY not configured');
     }
-    this.client = new Groq({ apiKey });
+    this.client = new Groq({ apiKey, ...this.options });
     return this.client;
   }
 
@@ -46,7 +48,7 @@ export class GroqProvider implements AIProvider {
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens || 2048,
       ...(requestsJson(options) ? { response_format: { type: 'json_object' as const } } : {}),
-    });
+    }, { signal: options.signal });
 
     const choice = res.choices[0];
     return {

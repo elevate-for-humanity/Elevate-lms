@@ -11,6 +11,7 @@ import 'server-only';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getCourseRequirements } from '@/lib/courses/completion-requirements';
 import { checkHvacWorkbookCompletion } from '@/lib/lms/hvac-workbook-completion';
+import { requiredPracticalBlockers } from '@/lib/lms/competency-gate';
 
 export interface CourseCompletionStatus {
   isComplete: boolean;
@@ -73,7 +74,10 @@ export async function checkCourseCompletion(
     checkHvacWorkbookCompletion(db, userId, courseId),
   ]);
 
-  const missingRequirements: string[] = [];
+  const practicalBlockers = internal.complete
+    ? await requiredPracticalBlockers(db, userId, internal.practicalLessonIds)
+    : [];
+  const missingRequirements: string[] = [...practicalBlockers];
   if (!workbook.complete) missingRequirements.push(`Required HVAC workbook: ${workbook.completed} of 17 chapters complete. Save all five responses (at least 10 meaningful characters each) and the reviewed checklist in every chapter, and pass all four 25-question practice tests at 80% or higher.`);
   if (!internal.complete) {
     missingRequirements.push(
@@ -106,6 +110,7 @@ export async function checkCourseCompletion(
   return {
     isComplete:
       internal.complete &&
+      practicalBlockers.length === 0 &&
       external.complete &&
       assessments.allPassed &&
       workbook.complete &&
@@ -136,7 +141,7 @@ async function checkInternalLessons(userId: string, courseId: string) {
     await Promise.all([
       db
         .from('course_lessons')
-        .select('id')
+        .select('id,practical_required')
         .eq('course_id', courseId)
         .eq('is_required', true)
         .eq('is_published', true),
@@ -157,7 +162,12 @@ async function checkInternalLessons(userId: string, courseId: string) {
   ).size;
   const total = lessonIds.size;
 
-  return { complete: total > 0 && completed >= total, total, completed };
+  return {
+    complete: total > 0 && completed >= total,
+    total,
+    completed,
+    practicalLessonIds: (lessons ?? []).filter((lesson) => lesson.practical_required).map((lesson) => lesson.id),
+  };
 }
 
 async function checkExternalModules(userId: string, courseId: string) {

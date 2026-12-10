@@ -121,7 +121,11 @@ jobs:
     secrets: inherit
 
   bookkeeping-acceptance:
-    name: Bookkeeping learner workbook persistence (production)
+    name: Bookkeeping learner workbook persistence (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chrome, android-chrome, iphone-webkit]
     needs: deploy
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha
     runs-on: ubuntu-24.04
@@ -138,7 +142,8 @@ jobs:
     env:
       QA_BOOKKEEPING_ACCEPTANCE: '1'
       QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
-      QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-bookkeeping
+      QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}-bookkeeping
+      QA_BOOKKEEPING_PROJECT: ${{ matrix.project }}
       QA_PORTAL_E2E_STATE_PATH: .qa-bookkeeping-fixture.json
       PLAYWRIGHT_APPS: lms
       PLAYWRIGHT_LMS_URL: https://lms.elevateforhumanity.org
@@ -162,7 +167,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           node scripts/qa/provision-learner-program-holder-e2e.mjs provision-bookkeeping
-          pnpm exec playwright test tests/e2e/bookkeeping-workbook-persistence.spec.ts --project=desktop-chrome --workers=1 --retries=0 --trace=off --reporter=line --output=test-results/bookkeeping
+          pnpm exec playwright test tests/e2e/bookkeeping-workbook-persistence.spec.ts --project="$QA_BOOKKEEPING_PROJECT" --workers=1 --retries=0 --trace=off --reporter=line --output=test-results/bookkeeping
       - name: Remove the exact disposable response and enrollment
         if: ${{ always() && steps.workbook.outcome != 'skipped' }}
         env:
@@ -176,7 +181,7 @@ jobs:
         if: ${{ success() }}
         uses: actions/upload-artifact@v7
         with:
-          name: bookkeeping-persistence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: bookkeeping-persistence-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.project }}
           path: test-results/bookkeeping/**/bookkeeping-persistence.json
           if-no-files-found: error
           retention-days: 14

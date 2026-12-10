@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
-import { studioReviewMigrations,studioReviewPolicy } from './studio-team-review-schema.mjs';
-const goodStudio={private_policy:true,private_view:true,completed_audit_index:true,session_identity:true};
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
+import { studioReviewMigrations,studioReviewPolicy } from './studio-team-review-schema.mjs';
+const goodStudio={private_policy:true,private_view:true,completed_audit_index:true,session_identity:true};
 const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true};
 const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_matches:true,learner_document_classifier_matches:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
@@ -21,7 +21,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,orientationPrerequisites=true,workbook=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -59,6 +59,10 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   }
   if(query.includes('as holder_mou_projection_retired'))return Response.json([{holder_mou_projection_retired:projection}]);
   if(query.includes('as holder_mou_receipts_protected'))return Response.json([{holder_mou_receipts_protected:holderMou}]);
+  if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:orientationPrerequisites}]);
+  if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
+  if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
+  if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
@@ -123,16 +127,43 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,7);
- assert.deepEqual(s.applyBatches.at(-4),['20261206010000']);
- assert.deepEqual(s.applyBatches.at(-3),['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100']);
- assert.deepEqual(s.applyBatches.at(-2),['20261207070359']);
- assert.deepEqual(s.applyBatches.at(-1),studioReviewMigrations.map(item=>item.version));
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,13);
+ assert.deepEqual(s.applyBatches.slice(-10),[
+  ['20261206010000'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'],
+  ['20261207070359'],
+  ['20261207112200'],
+  studioReviewMigrations.map(item=>item.version),
+  ['20261208191500','20261208191600'],
+  ['20261208140000'],
+  ['20261209010000'],
+  ['20261210040500'],
+  ['20261210040600'],
+ ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
  assert.ok(s.commands.every(args=>!args.includes('repair')));
  assert.throws(()=>readFileSync(join(s.temporary(),'supabase','config.toml')),/ENOENT/);
+});
+test('Studio review release validates privacy, both indexes, and every existing PARIS policy',async()=>{
+ const versions=studioReviewMigrations.map(item=>item.version);
+ const initial=canonical.filter(item=>!versions.includes(item.version));
+ const applied=setup({initial});
+ assert.equal((await applied.run()).schemaVerified,true);
+ assert.deepEqual(applied.applyBatches,[versions]);
+ for (const field of Object.keys(goodStudio)) {
+  const drifted=setup({initial:canonical,studio:{...goodStudio,[field]:false}});
+  await assert.rejects(drifted.run(),/STUDIO_REVIEW_SCHEMA_READBACK_FAILED/);
+  assert.deepEqual(drifted.applyBatches,[]);
+ }
+ const unrelated=goodPolicies.map(row=>row.table==='studio_runs'?{...row,policies:[{name:'unexpected'}]}:row);
+ await assert.rejects(setup({initial,studioPolicyAfter:unrelated}).run(),/PARIS_POLICY_READBACK_FAILED/);
+});
+test('production readback requires the validated workbook constraint and enabled scope trigger',async()=>{
+ const s=setup({initial:canonical,workbook:false});
+ await assert.rejects(s.run(),/WORKBOOK_SELF_CHECK_READBACK_FAILED/);
+ assert.deepEqual(s.applyBatches,[]);
 });
 test('already-applied canonical history never replays SQL and still requires actual schema readback',async()=>{
  const s=setup({initial:canonical});assert.equal((await s.run()).baselineVerified,true);
@@ -181,20 +212,6 @@ test('Store migrations run in chronological order after prior phases and require
   assert.deepEqual(missing.applyBatches,[]);
  }
 });
-test('Studio review release validates privacy, both indexes, and every existing PARIS policy',async()=>{
- const versions=studioReviewMigrations.map(item=>item.version);
- const initial=canonical.filter(item=>!versions.includes(item.version));
- const applied=setup({initial});
- assert.equal((await applied.run()).schemaVerified,true);
- assert.deepEqual(applied.applyBatches,[versions]);
- for (const field of Object.keys(goodStudio)) {
-  const drifted=setup({initial:canonical,studio:{...goodStudio,[field]:false}});
-  await assert.rejects(drifted.run(),/STUDIO_REVIEW_SCHEMA_READBACK_FAILED/);
-  assert.deepEqual(drifted.applyBatches,[]);
- }
- const unrelated=goodPolicies.map(row=>row.table==='studio_runs'?{...row,policies:[{name:'unexpected'}]}:row);
- await assert.rejects(setup({initial,studioPolicyAfter:unrelated}).run(),/PARIS_POLICY_READBACK_FAILED/);
-});
 test('reviewed audit mode never applies pending SQL and does not claim schema verification',async()=>{
  const s=setup();const result=await s.run({APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:''});assert.equal(result.schemaVerified,false);
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
@@ -238,9 +255,9 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,14);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,26);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,2);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,4);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
@@ -433,4 +450,17 @@ test('a combined production apply does not write earlier phases when v10 is not 
    assert.deepEqual(s.dryBatches,[]);
    assert.deepEqual(s.applyBatches,[]);
  }
+});
+
+test('verifies the paid Council reservation function even when its migration is already recorded',async()=>{
+ const s=setup({initial:canonical,council:false});
+ await assert.rejects(s.run(),/COUNCIL_RESERVATION_READBACK_FAILED/);
+ assert.equal(s.applyBatches.length,0);
+});
+
+test('missing onboarding columns stop the combined push before earlier phases can write', async () => {
+  const execution = setup({ orientationPrerequisites: false });
+  await assert.rejects(execution.run(), /ORIENTATION_PREREQUISITES_FAILED/);
+  assert.deepEqual(execution.commands, []);
+  assert.deepEqual(execution.applyBatches, []);
 });

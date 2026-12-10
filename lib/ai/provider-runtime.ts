@@ -1,20 +1,17 @@
 import 'server-only';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 
+import { XAI_SECRET_KEYS, isXAIConfigured } from './xai-config';
+import { ANTHROPIC_KEY_ALIASES, isAnthropicConfigured } from './anthropic-config';
 import { getActiveProviderName } from '@/lib/ai/ai-service';
 import { getSecrets, getSelectedRuntimeSecrets, hydrateProcessEnv } from '@/lib/secrets';
 
 const PROVIDER_SECRET_KEYS = [
   'GROQ_API_KEY',
-  'XAI_API_KEY',
-  'GROK_API_KEY',
-  'XAI_API_TOKEN',
-  'GROK_API_TOKEN',
+  ...XAI_SECRET_KEYS,
   'GEMINI_API_KEY',
   'OPENAI_API_KEY',
-  'ANTHROPIC_API_KEY',
-  'CLAUDE_API_KEY',
-  'ANTHROPIC_API_TOKEN',
+  ...ANTHROPIC_KEY_ALIASES,
   'CLOUDFLARE_ACCOUNT_ID',
   'CLOUDFLARE_AI_API_TOKEN',
   'CLOUDFLARE_API_TOKEN',
@@ -114,6 +111,30 @@ export async function probeCloudflareWorkersAI(options: HealthProbeOptions = {})
   }
 }
 
+// Evaluate stored configuration independently of model discovery and vendor calls.
+export function providerCredentialFlags(secrets: HealthSecrets) {
+  const present = (...keys: (typeof PROVIDER_SECRET_KEYS)[number][]) =>
+    keys.some((key) => Boolean(secrets[key]?.trim()));
+
+  return {
+    xai: isXAIConfigured(secrets),
+    groq: present('GROQ_API_KEY'),
+    gemini: present('GEMINI_API_KEY'),
+    openai: present('OPENAI_API_KEY'),
+    anthropic: isAnthropicConfigured(secrets),
+    cloudflare:
+      present('CLOUDFLARE_ACCOUNT_ID') &&
+      present('CLOUDFLARE_AI_API_TOKEN', 'CLOUDFLARE_API_TOKEN') &&
+      present('CLOUDFLARE_AI_MODEL'),
+  };
+}
+
+export function configuredHealthProvider(snapshot: HealthSecrets): string {
+  const selected = snapshot.AI_PROVIDER?.trim().toLowerCase() || snapshot.AI_PROVIDER_ORDER?.split(',')
+    .map(name => name.trim().toLowerCase()).find(name => name && name !== 'none') || 'elevate';
+  return ['elevate', 'gemini', 'google', 'groq', 'xai', 'cloudflare', 'openai', 'anthropic', 'azure', 'none'].includes(selected) ? selected : 'invalid';
+}
+
 export type AIRuntimeState = Awaited<ReturnType<typeof resolveAIRuntimeState>>;
 
 /**
@@ -128,29 +149,11 @@ export async function resolveAIRuntimeState(options: HealthProbeOptions = {}) {
   if (!options.secrets) await hydrateProcessEnv();
   const secrets = options.secrets ? await options.secrets : await getSecrets([...PROVIDER_SECRET_KEYS]);
   options.signal?.throwIfAborted();
-  const present = (...keys: (typeof PROVIDER_SECRET_KEYS)[number][]) =>
-    keys.some((key) => Boolean(secrets[key]?.trim()));
-
-  const providers = {
-    xai: present('XAI_API_KEY', 'GROK_API_KEY', 'XAI_API_TOKEN', 'GROK_API_TOKEN'),
-    groq: present('GROQ_API_KEY'),
-    gemini: present('GEMINI_API_KEY'),
-    openai: present('OPENAI_API_KEY'),
-    anthropic: present('ANTHROPIC_API_KEY', 'CLAUDE_API_KEY', 'ANTHROPIC_API_TOKEN'),
-    cloudflare:
-      present('CLOUDFLARE_ACCOUNT_ID') &&
-      present('CLOUDFLARE_AI_API_TOKEN', 'CLOUDFLARE_API_TOKEN') &&
-      present('CLOUDFLARE_AI_MODEL'),
-  };
+  const providers = providerCredentialFlags(secrets);
   // getActiveProviderName may populate the inference discovery cache. A scoped
   // diagnostic must not select a provider or mutate that cache before hydration.
   const activeProvider = options.secrets ? 'not_tested' : getActiveProviderName();
-  const snapshot = secrets as HealthSecrets;
-  const selected = snapshot.AI_PROVIDER?.trim().toLowerCase() || snapshot.AI_PROVIDER_ORDER?.split(',')
-    .map(name => name.trim().toLowerCase()).find(name => name && name !== 'none') || 'elevate';
-  const configuredProvider = options.secrets
-    ? ['elevate', 'gemini', 'google', 'groq', 'xai', 'cloudflare', 'openai', 'anthropic', 'azure', 'none'].includes(selected) ? selected : 'invalid'
-    : activeProvider;
+  const configuredProvider = options.secrets ? configuredHealthProvider(secrets) : activeProvider;
   const ownedModel = await probeOwnedModel({ env: { ...process.env, ...secrets }, signal: options.signal, timeoutMs: options.ownedModelTimeoutMs });
 
   return {

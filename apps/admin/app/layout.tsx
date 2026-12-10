@@ -82,6 +82,10 @@ export default async function AdminGroupLayout({ children }: { children: React.R
   const phoneApp = requestHeaders.get('x-elevate-phone-app') === '1';
   const phoneInstall = phoneApp && requestHeaders.get('x-elevate-phone-install') === '1';
   const mailApp = requestHeaders.get('x-elevate-mail-app') === '1';
+  // Dev Studio (/studio) is likewise a separate installed app on this
+  // origin: it registers its own service worker (AdminHostedPwaRegistration
+  // selects it by pathname) and never activates the phone receiver.
+  const devStudioApp = requestHeaders.get('x-elevate-dev-studio-app') === '1';
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -97,7 +101,7 @@ export default async function AdminGroupLayout({ children }: { children: React.R
         <I18nProvider>
           <Suspense fallback={<main className="min-h-dvh min-w-0">{children}</main>}>
             <DashboardReadingSupport>
-              <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox} notices={<CloudBudgetNotice />}>{children}{phoneInstall ? null : mailApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
+              <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox} notices={<CloudBudgetNotice />}>{children}{phoneInstall ? null : mailApp ? null : devStudioApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
             </DashboardReadingSupport>
           </Suspense>
         </I18nProvider>

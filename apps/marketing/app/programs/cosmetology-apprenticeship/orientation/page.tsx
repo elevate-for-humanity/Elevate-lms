@@ -151,9 +151,10 @@ export default async function CosmetologyOrientationPage() {
         {
           user_id: user.id,
           program_id: COSMETOLOGY_PROGRAM_ID,
+          orientation_type: 'learner',
           visited_at: new Date().toISOString(),
         },
-        { onConflict: 'user_id,program_id', ignoreDuplicates: false }
+        { onConflict: 'user_id,orientation_type,program_id,video_url,duplicate_discriminator', ignoreDuplicates: true }
       )
       .select();
   }

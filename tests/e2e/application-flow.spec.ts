@@ -1,9 +1,22 @@
 import { test, expect } from '@playwright/test';
+import { createIntakeIdentityFixture } from './helpers/intake-identity-fixture';
 
 /**
  * Application Flow E2E Tests
  * Tests the critical user journey from landing to application submission
  */
+
+const intakeTest = test.extend<{ intake: Awaited<ReturnType<typeof createIntakeIdentityFixture>> }>({
+  intake: [async ({ page }, use) => {
+    await page.goto('/apply/student/form?intent=inquiry');
+    const fixture = await createIntakeIdentityFixture(page);
+    try {
+      await use(fixture);
+    } finally {
+      await fixture.cleanup();
+    }
+  }, { timeout: 60_000 }],
+});
 
 test.describe('Application Flow', () => {
   test.beforeEach(async ({ page }) => {
@@ -32,12 +45,12 @@ test.describe('Application Flow', () => {
     await expect(page.getByRole('textbox', { name: 'First Name', exact: true })).toBeVisible();
   });
 
-  test('should submit valid application', async ({ page }) => {
-    await page.goto(standardIntake);
+  intakeTest('should submit valid application', async ({ page, intake }) => {
+    const { email } = intake;
     await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Browser');
     await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('QA');
     await page.getByLabel('Date of Birth', { exact: true }).fill('1990-01-01');
-    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(`e2e-${crypto.randomUUID()}@qa.invalid`);
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email);
     await page.getByRole('textbox', { name: 'Phone', exact: true }).fill('317-555-1234');
     await page.getByRole('textbox', { name: 'Street Address', exact: true }).fill('100 QA Test Way');
     await page.getByRole('textbox', { name: 'City', exact: true }).fill('Indianapolis');
@@ -51,21 +64,21 @@ test.describe('Application Flow', () => {
     await page.getByLabel(/How do you plan to pay/).selectOption('not_sure');
     await next.click();
     await next.click();
-    // Step 5 is identity verification: the application collects the full
-    // identity packet, and the walk cannot reach review without it.
     await expect(page.getByRole('heading', { name: 'Identity verification' })).toBeVisible();
-    await page.getByLabel('Social Security Number').fill('123-45-6789');
-    await page.getByLabel('Issuing State').fill('IN');
-    await page.getByLabel('ID Expiration Date').fill('2030-01-01');
-    const qaJpeg = Buffer.from(
-      '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==',
+    // An unassignable 000-area SSN and a one-pixel PNG exercise the isolated QA intake.
+    await page.getByLabel('Social Security Number', { exact: true }).fill('000-01-0001');
+    await page.getByLabel('Government-Issued ID Type *', { exact: true }).selectOption('drivers_license');
+    await page.getByLabel('Issuing State', { exact: true }).fill('IN');
+    await page.getByLabel('ID Expiration Date', { exact: true }).fill('2099-01-01');
+    const image = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTj2FAAAAABJRU5ErkJggg==',
       'base64',
     );
-    const identityFiles = page.locator('input[type="file"]');
-    await identityFiles.nth(0).setInputFiles({ name: 'id-front.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
-    await identityFiles.nth(1).setInputFiles({ name: 'id-back.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
-    await identityFiles.nth(2).setInputFiles({ name: 'selfie.jpg', mimeType: 'image/jpeg', buffer: qaJpeg });
+    for (const [label, name] of [['ID Front *', 'front'], ['ID Back *', 'back'], ['Current Selfie *', 'selfie']]) {
+      await page.getByLabel(label, { exact: true }).setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: image });
+    }
     await next.click();
+    await expect(page.getByRole('heading', { name: 'Review and certify' })).toBeVisible();
     await page.getByRole('checkbox', { name: /I certify that the information provided is accurate/ }).check();
 
     const submission = page.waitForResponse((response) =>
@@ -74,6 +87,10 @@ test.describe('Application Flow', () => {
     );
     await page.getByRole('button', { name: 'Submit Intake Application' }).click();
     const receipt = await submission;
+    const documentIds: string[] = receipt.request().postDataJSON().identityDocumentIds;
+    expect(documentIds).toHaveLength(3);
+    expect(new Set(documentIds).size).toBe(3);
+    expect(documentIds).toEqual(await intake.uploadIds());
     const result = await receipt.json();
     expect(receipt.ok(), `Intake returned HTTP ${receipt.status()}: ${result.error || 'no error detail'}`).toBe(true);
     expect(result).toMatchObject({

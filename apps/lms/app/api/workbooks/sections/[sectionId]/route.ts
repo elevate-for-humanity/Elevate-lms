@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { isTemporaryAuthVerificationError } from '@/lib/supabase/auth-errors';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { isWorkbookStaffPreview } from '@/lib/lms/workbook-staff-preview';
 import { validWorkbookSave } from '@/lib/lms/workbook-validation';
+import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type WorkbookSaveSection = {
+  prompts: unknown;
+  workbook_id: string;
+  digital_workbooks: { slug: string } | null;
+};
 const reply = (body: unknown, status = 200) =>
   NextResponse.json(body, {
     status,
@@ -36,11 +44,11 @@ export async function POST(
     return reply({ error: 'Response is too large.' }, 413);
   try {
     const db = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await db.auth.getUser();
-    if (isTemporaryAuthVerificationError(authError)) {
+    // Shared session resolution: a workbook left open past the access
+    // token's lifetime still saves — the resolver recovers the session
+    // from its refresh token instead of answering "Please sign in".
+    const session = await getVerifiedUser(db);
+    if (session.status === 'verification_unavailable') {
       const unavailable = reply(
         { error: 'Sign-in verification is temporarily unavailable. Keep your draft open and retry saving.' },
         503,
@@ -48,7 +56,49 @@ export async function POST(
       unavailable.headers.set('Retry-After', '30');
       return unavailable;
     }
-    if (authError || !user) return reply({ error: 'Please sign in to save your answers.' }, 401);
+    if (session.status !== 'authenticated' || !session.user) {
+      return reply(
+        session.status === 'session_expired'
+          ? { error: 'Please sign in to save your answers.', code: 'SESSION_EXPIRED' }
+          : { error: 'Please sign in to save your answers.' },
+        401,
+      );
+    }
+    const user = session.user;
+    // Load the target section before the write path: the preview guard
+    // below needs its workbook, and the save validation further down
+    // reuses this row.
+    const { data: targetSection, error: targetError } = await db
+      .from('digital_workbook_sections')
+      .select('prompts,workbook_id,digital_workbooks(slug)')
+      .eq('id', sectionId)
+      .maybeSingle()
+      .overrideTypes<WorkbookSaveSection, { merge: false }>();
+    if (targetError || !targetSection)
+      return reply({ error: 'This workbook section is not available.' }, 403);
+    // A signed staff preview (portal preview of a learner, or a signed
+    // course preview covering this workbook's program) is a read-only
+    // window. Refuse the write here, before the owner check and the save
+    // RPC: a preview must never create or change saved answers, and must
+    // not masquerade as a wrong-account conflict. If the preview lookup
+    // itself fails, the ordinary learner checks below still run and the
+    // database's own rules remain the backstop.
+    let staffPreview = false;
+    try {
+      const admin = await requireAdminClient();
+      staffPreview = await isWorkbookStaffPreview(admin, user.id, targetSection.workbook_id);
+    } catch {
+      staffPreview = false;
+    }
+    if (staffPreview)
+      return reply(
+        {
+          error:
+            'This workbook is open in a read-only staff preview. Answers cannot be saved from a preview.',
+          code: 'WORKBOOK_PREVIEW_READ_ONLY',
+        },
+        403,
+      );
     if (request.headers.get('x-workbook-owner') !== user.id)
       return reply(
         {
@@ -73,14 +123,8 @@ export async function POST(
       );
     // Pacing is enforced on the server as well as in the dashboard. Do not
     // infer a workbook completion from approved workplace hours, old browser
-    // position, or a purchased workbook entitlement.
-    const { data: targetSection, error: targetError } = await db
-      .from('digital_workbook_sections')
-      .select('prompts')
-      .eq('id', sectionId)
-      .maybeSingle();
-    if (targetError || !targetSection)
-      return reply({ error: 'This workbook section is not available.' }, 403);
+    // position, or a purchased workbook entitlement. (The target section
+    // row was loaded before the preview guard above.)
     if (
       body.reviewed &&
       !workbookWritingComplete(
@@ -89,9 +133,29 @@ export async function POST(
       )
     )
       return reply({ error: 'Finish the writing activities before reviewing this section.' }, 400);
+    const bookkeeping = targetSection.digital_workbooks?.slug === BOOKKEEPING_WORKBOOK_SLUG;
+    if (body.answers.selfCheck !== undefined && !bookkeeping)
+      return reply({ error: 'This section does not accept a self-check answer.' }, 400);
+    let answers = body.answers;
+    if (bookkeeping && body.answers.selfCheck === undefined && body.expectedVersion > 0) {
+      // Older tabs submit only the five original fields. Preserve a self-check
+      // from the same row version; the RPC still rejects a concurrent change.
+      const previous = await db.from('digital_workbook_responses')
+        .select('answers,version').eq('user_id', user.id).eq('section_id', sectionId).maybeSingle();
+      if (previous.error)
+        return reply({ error: 'Saved answers could not be checked. Keep your browser copy and retry.' }, 503);
+      if (
+        previous.data?.version === body.expectedVersion &&
+        typeof previous.data.answers?.selfCheck === 'string'
+      ) {
+        answers = { ...body.answers, selfCheck: previous.data.answers.selfCheck };
+        if (!validWorkbookSave({ ...body, answers }))
+          return reply({ error: 'Combined answers are too large. Shorten an answer and try again.' }, 400);
+      }
+    }
     const { data, error } = await db.rpc('save_digital_workbook_section', {
       p_section_id: sectionId,
-      p_answers: body.answers,
+      p_answers: answers,
       p_reviewed: body.reviewed,
       p_expected_version: body.expectedVersion,
     });
@@ -136,7 +200,7 @@ export async function POST(
     // The RPC must return the actual stored row, not merely an accepted version.
     // Never tell a learner their writing saved when the returned database copy
     // differs from what they submitted (a common cause of missing practice work).
-    const submitted = body.answers;
+    const submitted = answers;
     const matches = Boolean(
       saved &&
       saved.section_id === sectionId &&

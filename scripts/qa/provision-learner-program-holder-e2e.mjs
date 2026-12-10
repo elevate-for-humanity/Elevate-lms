@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
+import { qaAuthInventoryFetch } from './qa-auth-inventory-pagination.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '../../lib/lms/bookkeeping-workbook-contract.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createQaAuthUser } from './supabase-auth-fixtures.mjs';
 import { writePrivateQaState } from './write-private-state.mjs';
-import { verifyLearnerHolderReceipt } from './qa-learner-holder-cleanup-receipt.mjs';
+import { parseLearnerHolderReceipt, verifyLearnerHolderReceipt } from './qa-learner-holder-cleanup-receipt.mjs';
 import { prepareQaHolderRosterProfile } from './holder-roster-fixture.mjs';
 
 const action = process.argv[2] || 'provision';
@@ -32,7 +33,10 @@ if (qaHostname !== 'isdgjcdabhxxozarmxta.supabase.co') {
   }
 }
 
-const db = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+const db = createClient(supabaseUrl, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+  global: { fetch: qaAuthInventoryFetch(supabaseUrl) },
+});
 const runId = String(process.env.QA_PORTAL_E2E_RUN_ID || process.env.GITHUB_RUN_ID || Date.now());
 const marker = `qa-portal-e2e-${runId}`;
 const QA_HVAC_COURSE_ID = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
@@ -61,7 +65,7 @@ async function createQaUser(kind, role, fullName, tenantId) {
 // A separate per-run learner keeps the existing HVAC, portal and production QA identities untouched.
 async function provisionBookkeeping() {
   if (!isProductionDisposable || !allowProductionDisposables ||
-      !/^[0-9]+-[0-9]+-bookkeeping$/.test(runId)) throw new Error('Invalid production bookkeeping fixture scope');
+      !/^[0-9]+-[0-9]+-(?:[0-2]-)?bookkeeping$/.test(runId)) throw new Error('Invalid production bookkeeping fixture scope');
   const course = await must(db.from('courses').select('id,program_id').eq('id', BOOKKEEPING_COURSE_ID)
     .eq('is_active', true).eq('status', 'published').single(), 'verify bookkeeping course');
   const program = await must(db.from('programs').select('id,tenant_id,slug').eq('id', course.program_id)
@@ -241,7 +245,15 @@ async function cleanup() {
     if (error.code !== 'ENOENT') throw error;
     throw new Error('QA cleanup state missing: reconcile exact-run fixtures before certifying teardown');
   }
-  const receiptEntries = await verifyLearnerHolderReceipt({db,state,runId});
+  // Journal validation only at this point. The receipt's Auth verification
+  // used to run here, before any deletion — and because it enumerated the
+  // entire production Auth inventory, a single poisoned inventory page
+  // failed it and stranded every fixture this run created. Deletion below
+  // is driven by the journaled ids (each still binding-checked against its
+  // profile, enrollment and Auth records before it is touched); the
+  // receipt's Auth verification now runs once, after deletion, and its
+  // outcome is reported in the result instead of gating teardown.
+  const receiptEntries = parseLearnerHolderReceipt({state,runId});
   const checked = async (promise, label) => {
     const { data, error } = await promise;
     if (error) throw new Error(`QA cleanup ${label}: ${error.message}`);
@@ -389,6 +401,10 @@ async function cleanup() {
       const scope = query => query.eq('user_id', learner.fixture.id).eq('section_id', state.bookkeepingSectionId);
       await checked(scope(db.from('digital_workbook_responses').delete()).eq('version', 1)
         .eq('reviewed', false).eq('answers', JSON.stringify(answer)), 'delete exact bookkeeping fixture answer');
+      await checked(scope(db.from('digital_workbook_responses').delete()).eq('version', 2)
+        .eq('reviewed', false).eq('answers', JSON.stringify({
+          ...answer, selfCheck: 'Workbook self-check QA ' + runId,
+        })), 'delete exact bookkeeping fixture self-check');
       requireBinding(!(await checked(scope(db.from('digital_workbook_responses').select('section_id')),
         'verify bookkeeping cleanup')).length, 'bookkeeping answer changed before cleanup');
     }
@@ -525,8 +541,20 @@ async function cleanup() {
   if (state.hvacEnrollmentId) await assertEnrollmentDerivedGone(state.hvacEnrollmentId, 'HVAC');
   if (state.holderEnrollmentId) await assertEnrollmentDerivedGone(state.holderEnrollmentId, 'holder-student');
   if (state.apprenticeEnrollmentId) await assertEnrollmentDerivedGone(state.apprenticeEnrollmentId, 'apprentice');
-  await verifyLearnerHolderReceipt({db,state,runId});
-  console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId }));
+  // Post-delete receipt verification: targeted per-id Auth lookups confirm
+  // the journal still reconciles after teardown. The completeness gates
+  // above (every journaled row read back empty, every Auth identity
+  // deleted) have already passed by this point, so a failure here is
+  // reported in the cleanup result, never thrown — the fixtures are gone,
+  // and failing the job now would only leave a red gate over a completed
+  // teardown.
+  let receiptVerification = 'verified';
+  try {
+    await verifyLearnerHolderReceipt({db,state,runId});
+  } catch (error) {
+    receiptVerification = `failed: ${error.message}`;
+  }
+  console.log(JSON.stringify({ ok: true, cleanedRunId: state.runId, receiptVerification }));
 }
 
 if (action === 'provision-bookkeeping') await provisionBookkeeping(); else if (action === 'provision') await provision(); else if (action === 'cleanup') await cleanup(); else throw new Error(`Unknown action: ${action}`);

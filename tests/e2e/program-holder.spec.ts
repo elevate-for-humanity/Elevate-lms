@@ -301,15 +301,23 @@ test.describe('Program Holder Portal', () => {
     test('should view pending students', async ({ page }) => {
       await page.goto('/program-holder/students/pending');
 
-      // The "Pending Students" h1 now lives in the recruiting section
-      // (/program-holder/recruiting, `Applicants`), which requires a
-      // recruiting assignment the disposable QA holder does not have. The
-      // pending route itself renders the unassigned-recruiter state: the
-      // assignment hero plus the recruiting-tools notice. Assert that real
-      // view instead of a heading this route no longer renders.
+      await expect(page.getByRole('heading', { level: 1, name: 'Pending Students' })).toBeVisible();
       await expect(
-        page.getByText('Applicant recruiting tools are available only to assigned recruiters.'),
+        page.getByText('School applications and applicant records that are not yet enrolled.'),
       ).toBeVisible();
+
+      // Recruiting tools are not part of this page, and the guard on
+      // them is real: /program-holder/recruiting requires a recruiting
+      // assignment (features.recruiting_enabled === true), which the
+      // disposable QA holder does not have, so the route redirects to
+      // /unauthorized instead of rendering the outreach/call tools.
+      // The school roster heading ('New school applications') is not
+      // asserted here: the roster renders only when the holder has
+      // school applicants (features.school_partner_ids), which the QA
+      // fixture never provisions, so that heading cannot appear for
+      // this holder.
+      await page.goto('/program-holder/recruiting');
+      await expect(page).toHaveURL(/.*unauthorized/);
     });
 
     test('should search for students', async ({ page }) => {

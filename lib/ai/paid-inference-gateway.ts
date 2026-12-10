@@ -163,7 +163,10 @@ async function finishPaidInference(
   }
 }
 
+export class PaidInferenceReconciliationRequired extends Error {}
+
 function isUncertainProviderOutcome(cause: unknown): boolean {
+  if (cause instanceof PaidInferenceReconciliationRequired) return true;
   if (cause && typeof cause === 'object') {
     const record = cause as Record<string, unknown>;
     const code = typeof record.code === 'string' ? record.code.toLowerCase() : '';
@@ -191,7 +194,11 @@ export async function executePaidInference<T>(input: {
   const startedAt = Date.now();
   try {
     const value = await runWithPaidInferenceContext(requestId, () => input.dispatch(requestId));
-    await finishPaidInference(input.db, requestId, 'completed', Date.now() - startedAt);
+    try {
+      await finishPaidInference(input.db, requestId, 'completed', Date.now() - startedAt);
+    } catch (cause) {
+      throw new PaidInferenceReconciliationRequired('Provider returned a result but completion could not be confirmed', { cause });
+    }
     return { decision: 'approved', requestId, value };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);

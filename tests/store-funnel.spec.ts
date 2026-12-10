@@ -1,4 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { PlatformFeature } from '../lib/platform/features';
+import { STORE_FEATURE_PROOFS, STORE_PRODUCT_PROOFS } from '../lib/store/offer-proof';
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 test.use({ baseURL });
@@ -44,7 +46,7 @@ test.describe('Store funnel release contract', () => {
     ]);
   });
 
-  test('all visible Store product links resolve and their proof sections exist', async ({ page, request }) => {
+  test('all visible Store product links resolve and their evidence destinations exist', async ({ page, request }) => {
     await page.goto('/store');
     const all = page.getByRole('button', { name: 'View All', exact: true });
     await all.click();
@@ -56,13 +58,28 @@ test.describe('Store funnel release contract', () => {
     const paths = [...new Set(hrefs.map(href => href.split('#')[0]))];
     expect(paths).toContain('/store/apps/website-builder');
     await expectRoutesHealthy(request, paths);
-    const proofIds = hrefs.filter(href => href.startsWith('/store/proof#')).map(href => href.split('#')[1]);
-    expect(proofIds).toContain('feature-apprenticeship');
-    await page.goto('/store/proof');
-    for (const id of proofIds) await expect(page.locator(`article[id="${id}"]`)).toHaveCount(1);
+    // The proof model (lib/store/offer-proof.ts) backs public offers with
+    // evidence destinations — demos and product pages — not /store/proof#
+    // anchor links from the cards (the retired design this test used to
+    // assert). Every public-demo destination the proof data promises must
+    // resolve, and the apprenticeship offer's demo must be linked from the
+    // marketplace itself. Assertions are driven by the same data module
+    // the proof page renders from, so they cannot drift from the model.
+    const publicDemoPaths = [...new Set(
+      [...Object.values(STORE_FEATURE_PROOFS), ...Object.values(STORE_PRODUCT_PROOFS)]
+        .filter(proof => proof && 'access' in proof && proof.access === 'public-demo')
+        .map(proof => proof.evidenceHref)
+        .filter(href => href.startsWith('/'))
+        .map(href => href.split('#')[0]),
+    )];
+    expect(publicDemoPaths.length).toBeGreaterThan(0);
+    await expectRoutesHealthy(request, publicDemoPaths);
+    const apprenticeship = STORE_FEATURE_PROOFS[PlatformFeature.APPRENTICESHIP];
+    expect(apprenticeship?.access).toBe('public-demo');
+    expect(paths).toContain(apprenticeship!.evidenceHref.split('#')[0]);
   });
 
-  test('buyers can filter the marketplace and open the apprenticeship proof', async ({ page }) => {
+  test('buyers can filter the marketplace and open the apprenticeship demo', async ({ page }) => {
     await page.goto('/store#marketplace');
     const marketplace = page.locator('#marketplace');
     await expect(marketplace.getByRole('button', { name: /^Business Platform/ })).toHaveAttribute('aria-pressed', 'true');
@@ -70,10 +87,17 @@ test.describe('Store funnel release contract', () => {
     await education.click();
     await expect(education).toHaveAttribute('aria-pressed', 'true');
     await expect(marketplace.getByRole('button', { name: 'View All' })).toHaveAttribute('aria-pressed', 'false');
+    // The card's demo action is the offer-proof evidence destination for
+    // Apprenticeship Management (lib/store/offer-proof.ts), rendered by
+    // the marketplace as its "Open Live Demo" link.
+    const apprenticeship = STORE_FEATURE_PROOFS[PlatformFeature.APPRENTICESHIP];
+    expect(apprenticeship?.access).toBe('public-demo');
     const card = marketplace.locator('article').filter({ has: page.getByRole('heading', { name: 'Apprenticeship Management' }) });
-    await card.getByRole('link', { name: 'View source-backed proof' }).click();
-    await expect(page).toHaveURL(/\/store\/proof#feature-apprenticeship$/);
-    await expect(page.locator('#feature-apprenticeship')).toBeVisible();
+    const demo = card.getByRole('link', { name: 'Open Live Demo' });
+    await expect(demo).toHaveAttribute('href', apprenticeship!.evidenceHref);
+    await demo.click();
+    await expect(page).toHaveURL(new RegExp(apprenticeship!.evidenceHref.replace(/\//g, '\\/') + '$'));
+    await expect(page.getByRole('heading', { name: 'Employer Portal', level: 1, exact: true })).toBeVisible();
   });
 
   test('guided setup carries the selected audience and recommendations into trial', async ({ page }) => {

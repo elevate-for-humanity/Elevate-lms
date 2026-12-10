@@ -49,7 +49,15 @@ vi.mock('@/lib/supabase/admin', () => ({
           then: undefined,
         };
       },
-      update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
+      update: () => ({
+        eq: () => ({
+          eq: () => ({
+            not: () => ({
+              select: () => ({ maybeSingle: async () => ({ data: { id: 'req-1' }, error: null }) }),
+            }),
+          }),
+        }),
+      }),
     }),
   }),
 }));

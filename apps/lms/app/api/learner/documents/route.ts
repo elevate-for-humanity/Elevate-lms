@@ -44,8 +44,8 @@ export async function POST(req: NextRequest) {
   // (20261208191600_sync_enrollment_requirements_from_documents) verifies the
   // requirement row and stamps documents_submitted_at from that write.
   //
-  // No inline OCR on this path. The previous implementation awaited
-  // tesseract.js extraction before saving anything; the worker hangs in the
+  // No inline OCR on this path. The previous implementation awaited an
+  // OCR worker's extraction before saving anything; the worker hangs in the
   // production container, so every learner requirement upload died as a
   // plain-text 503 and no file or record ever landed (proven live
   // 2026-12-10: JPEG and PDF uploads 503, zero audit/review rows ever).

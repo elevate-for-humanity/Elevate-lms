@@ -26,6 +26,7 @@ export type AIToolExecutionContext = {
 export type AIToolExecutionResult = {
   ok: boolean;
   status: 'completed' | 'accepted' | 'failed' | 'blocked' | 'approval_required';
+  toolRun?: { id: string; agent: AIAgentId };
   httpStatus: number;
   tool: string;
   risk: AIToolDefinition['risk'];
@@ -401,7 +402,7 @@ export async function executeRegisteredAITool(
     const eventId = await emitAuditEvent(tool, context, input, 'started');
     try {
       const payload = await getPlatformHealth();
-      await writeToolRun(tool, context, input, {
+      const toolRunId = await writeToolRun(tool, context, input, {
         status: 'completed', output: payload, startedAt,
         completedAt: new Date().toISOString(),
       });
@@ -410,6 +411,7 @@ export async function executeRegisteredAITool(
       });
       return {
         ok: true, status: 'completed', httpStatus: 200, tool: tool.name,
+        ...(toolRunId ? { toolRun: { id: toolRunId, agent: context.agent } } : {}),
         risk: tool.risk, classification: tool.classification,
         approvalRequired: false, payload, traceId: eventId,
       };
@@ -567,7 +569,7 @@ export async function executeRegisteredAITool(
         };
       }
 
-      await writeToolRun(tool, context, input, {
+      const toolRunId = await writeToolRun(tool, context, input, {
         status: 'completed',
         output: payload,
         startedAt,
@@ -577,6 +579,7 @@ export async function executeRegisteredAITool(
       return {
         ok: true,
         status: 'completed',
+        ...(toolRunId ? { toolRun: { id: toolRunId, agent: context.agent } } : {}),
         httpStatus: response.status,
         tool: tool.name,
         risk: tool.risk,

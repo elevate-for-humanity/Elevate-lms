@@ -1,4 +1,7 @@
 import { isOwnedStudioProviderRequest, OWNED_STUDIO_PROVIDER } from '@/lib/devstudio/owned-provider-policy';
+import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
+import { admitStudioTeamReview } from '@/lib/devstudio/studio-team-review-admission';
+import { appendStudioRunEvent } from '@/lib/devstudio/studio-run';
 import { studioTextStreamResponse } from '@/lib/devstudio/studio-text-stream';
 import { prohibitsToolUse } from '@/lib/ai/command-intent';
 import { executeStudioCommand } from '@/lib/studio/runtime-command';
@@ -77,37 +80,6 @@ function normalizeAgent(_value: unknown): StudioAgent {
   return 'ADMIN_AI';
 }
 
-const UNIFIED_CAPABILITY_RULES = [
-  { pattern: /\b(course|curriculum|lesson|assessment|lms)\b/i, slugs: ['ellie', 'ai-lms-builder'] },
-  { pattern: /\b(website|page|design|seo|content)\b/i, slugs: ['paris', 'ai-website-manager'] },
-  {
-    pattern: /\b(compliance|policy|audit|security|rls|claim)\b/i,
-    slugs: ['zora', 'ai-compliance-assistant'],
-  },
-  { pattern: /\b(workflow|automation|pipeline)\b/i, slugs: ['ai-workflow-builder'] },
-  {
-    pattern: /\b(deploy|test|container|build|ci|workflow run)\b/i,
-    slugs: ['ai-devops-engineer', 'ai-qa-tester'],
-  },
-  {
-    pattern: /\b(code|schema|repository|repo|debug|route|component|typescript)\b/i,
-    slugs: ['ai-architect', 'ai-developer', 'ai-debugger'],
-  },
-  {
-    pattern: /\b(operation|report|application|enrollment|business|analytics)\b/i,
-    slugs: ['ai-business-operations-manager'],
-  },
-] as const;
-
-function unifiedCapabilities(message: string, toolCalls: ToolCallRecord[]): string[] {
-  const evidence = `${message} ${toolCalls.map((call) => call.tool).join(' ')}`;
-  const selected = new Set<string>(['lizzy']);
-  for (const rule of UNIFIED_CAPABILITY_RULES) {
-    if (rule.pattern.test(evidence)) rule.slugs.forEach((slug) => selected.add(slug));
-  }
-  return [...selected];
-}
-
 async function ensureUnifiedStudioExecution(db: Awaited<ReturnType<typeof requireAdminClient>>, actorId: string, command: string, conversationId?: string) {
   // Durable run/plan bookkeeping is supporting evidence, not a precondition for
   // answering or executing a command. A transient write failure here must never
@@ -119,40 +91,6 @@ async function ensureUnifiedStudioExecution(db: Awaited<ReturnType<typeof requir
     logger.warn('[devstudio/chat] unified studio run could not be recorded', normalizeError(error));
     return null;
   }
-}
-
-async function recordUnifiedCapabilityUse(
-  db: Awaited<ReturnType<typeof requireAdminClient>>,
-  slugs: string[],
-  provider: string,
-  model: string,
-  toolCalls: ToolCallRecord[],
-) {
-  const { data, error } = await db.from('ai_agents').select('slug, metadata').in('slug', slugs);
-  if (error) throw error;
-  const usedAt = new Date().toISOString();
-  await Promise.all(
-    (data ?? []).map((row) =>
-      db
-        .from('ai_agents')
-        .update({
-          metadata: {
-            ...((row.metadata as Record<string, unknown> | null) ?? {}),
-            connected: true,
-            orchestrator: 'admin-ai',
-            execution_route: '/api/admin/dev-studio/chat',
-            last_used_at: usedAt,
-            last_provider: provider,
-            last_model: model,
-            last_tools: toolCalls.map((call) => call.tool),
-          },
-          model_hint: `${provider}:${model}`,
-          status: 'idle',
-          updated_at: usedAt,
-        })
-        .eq('slug', row.slug),
-    ),
-  );
 }
 
 function toChatMessages(messages: ChatMessage[]) {
@@ -832,7 +770,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export const metadata: Metadata = {
   title: '${pageTitle} | \${PLATFORM_DEFAULTS.orgName}',
@@ -1301,6 +1239,7 @@ async function execTool(
 
 async function _POST(req: NextRequest) {
   try {
+    const ordinaryDeadline = AbortSignal.timeout(60_000);
     const rateLimited = await applyRateLimit(req, 'api');
     if (rateLimited) return rateLimited;
 
@@ -1341,20 +1280,40 @@ async function _POST(req: NextRequest) {
     if (!isOwnedStudioProviderRequest(rawProvider)) {
       return NextResponse.json({ error: 'Dev Studio uses the Elevate-owned engine only.', code: 'OWNED_PROVIDER_REQUIRED' }, { status: 403 });
     }
-    const owned = await ownedModelReachable();
-    if (!owned.verified) {
-      return NextResponse.json(
-        {
-          error: 'The Elevate-owned AI engine is temporarily unavailable.',
-          code: 'OWNED_MODEL_UNAVAILABLE',
-        },
-        { status: 503 },
-      );
-    }
-
     const lastUserMessage =
       messages.findLast((m: { role: string }) => m.role === 'user')?.content ?? '';
+    const teamReviewRequested = isOwnedTeamReviewRequest(lastUserMessage);
+    if (!teamReviewRequested) {
+      const owned = await ownedModelReachable();
+      if (!owned.verified) {
+        return NextResponse.json(
+          {
+            error: 'The Elevate-owned AI engine is temporarily unavailable.',
+            code: 'OWNED_MODEL_UNAVAILABLE',
+          },
+          { status: 503 },
+        );
+      }
+    }
+
     const masterDb = await requireAdminClient();
+    if (teamReviewRequested) {
+      // Only the operator's current brief enters the read-only review.
+      const admitted = await admitStudioTeamReview(req, masterDb, {
+        actorId: auth.userId, conversationId: body.conversationId,
+        submissionId: body.teamReviewSubmissionId, brief: lastUserMessage,
+      });
+      if (admitted instanceof Response) return admitted;
+      const { runId, review } = admitted;
+      const event = {
+        token: review.content, done: true, provider: 'elevate', model: review.synthesisModel,
+        capabilitiesUsed: review.roles.map(role => role.toLowerCase()), toolCalls: [],
+        studioRun: { studioRunId: runId }, teamReviewComplete: review.complete,
+      };
+      return new Response('data: ' + JSON.stringify(event) + '\n\n', {
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'private, no-store' },
+      });
+    }
     const conversationId = typeof body.conversationId === 'string'
       ? body.conversationId.trim() : undefined;
     if (conversationId) {
@@ -1393,11 +1352,11 @@ async function _POST(req: NextRequest) {
       documentsContext,
       lastUserMessage,
       automaticEvidence: formatAutomaticEvidence(automaticEvidence),
-      toolInventory: toolsAllowed ? TOOLS.map((tool) => tool.function.name) : [],
+      toolInventory: TOOLS.map((tool) => tool.function.name).filter(name => toolCalls.some(call => call.tool === name)),
     });
 
     return studioTextStreamResponse({
-      signal: req.signal,
+      signal: AbortSignal.any([req.signal, ordinaryDeadline]),
       tokens: (signal) => aiChatStream({
         providerPolicy: 'owned-only',
         messages: [{ role: 'system', content: systemPrompt }, ...toChatMessages(messages)],
@@ -1406,7 +1365,6 @@ async function _POST(req: NextRequest) {
         signal,
       }),
       complete: async (content) => {
-        const capabilitiesUsed = unifiedCapabilities(lastUserMessage, toolCalls);
         try {
           const { error: logError } = await masterDb.from('devstudio_chat_log').insert({
             user_id: auth.userId,
@@ -1417,7 +1375,11 @@ async function _POST(req: NextRequest) {
             model: 'elevate-local',
           });
           if (logError) logger.warn('[devstudio/chat] owned response log failed', { reason: logError.message });
-          await recordUnifiedCapabilityUse(masterDb, capabilitiesUsed, 'elevate', 'elevate-local', toolCalls);
+          if (masterExecution) {
+            await appendStudioRunEvent(masterDb, masterExecution.studioRunId, 'chat.answered', 'PARIS answered the operator', {
+              provider: 'elevate', model: 'elevate-local', attemptedTools: toolCalls.map(call => call.tool),
+            });
+          }
         } catch (error) {
           logger.warn('[devstudio/chat] owned response audit failed', normalizeError(error));
         }
@@ -1427,7 +1389,7 @@ async function _POST(req: NextRequest) {
           providerPreference: OWNED_STUDIO_PROVIDER,
           availableProviders: { [OWNED_STUDIO_PROVIDER]: true },
           toolCalls,
-          capabilitiesUsed,
+          capabilitiesUsed: [],
           studioRun: masterExecution,
         };
       },

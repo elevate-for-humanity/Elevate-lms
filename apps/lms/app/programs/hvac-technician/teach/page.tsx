@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
+import HvacSimulationReview from '@/components/lms/HvacSimulationReview';
+import { HvacPracticalReviews } from '@/components/lms/HvacPracticalWork';
 import HvacClassroomPlayer from '@/components/lms/HvacClassroomPlayer';
 import { HVAC_TEACHING_PATH, loadHvacTeachingPlaylist, requireHvacTeachingAccess } from '@/lib/lms/hvac-teaching-presentation';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'HVAC Classroom Presentation', robots: { index: false, follow: false } };
 
-export default async function HvacClassroomPage() {
+export default async function HvacClassroomPage({searchParams}: {searchParams:Promise<{view?:string}>} = {searchParams:Promise.resolve({})}) {
   const access = await requireHvacTeachingAccess();
   if (access.status === 'signed_out') redirect(`/login?next=${HVAC_TEACHING_PATH}`);
 
@@ -21,6 +23,16 @@ export default async function HvacClassroomPage() {
       <Link href="/lms/support" className="font-bold text-blue-800 underline">Contact Elevate support</Link>
     </main>
   );
+  if (access.courseId === HVAC_COURSE_ID && (await searchParams).view==='reviews') {
+    const profile = await access.db.from('profiles').select('role').eq('id',access.userId).maybeSingle();
+    return <main className="mx-auto max-w-5xl px-4 py-10">
+      <Link href={HVAC_TEACHING_PATH} className="font-bold text-blue-800 underline">Return to classroom presentation</Link>
+      <h1 className="my-5 text-3xl font-bold">Private instructor review</h1>
+      {profile.data?.role==='instructor' ? <HvacPracticalReviews/> :
+        <p>Written approvals require a designated instructor. Your teaching view includes assigned simulation evidence.</p>}
+      <HvacSimulationReview/>
+    </main>;
+  }
   const lessons = await loadHvacTeachingPlaylist(access);
 
   return (
@@ -32,6 +44,7 @@ export default async function HvacClassroomPage() {
         {access.courseId === HVAC_COURSE_ID && (
           <nav className="flex flex-wrap gap-4 font-bold text-blue-800 underline" aria-label="HVAC teaching materials">
             <Link href={`/lms/courses/${access.courseId}`}>View full course and lessons</Link>
+            <Link href={HVAC_TEACHING_PATH+'?view=reviews'}>Private reviews · exit screen sharing first</Link>
             <Link href={`/workbooks/${HVAC_WORKBOOK_SLUG}`}>Open the full HVAC workbook</Link>
           </nav>
         )}

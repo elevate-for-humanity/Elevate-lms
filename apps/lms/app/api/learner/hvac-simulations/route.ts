@@ -18,6 +18,14 @@ import type {
   HvacSimulationResponse,
   HvacSimulationView,
 } from '@/lib/lms/hvac-simulation-types';
+import {
+  callSchema,
+  callView,
+  advanceCall,
+  parseCall,
+  type CallCommand,
+} from '@/lib/lms/hvac-service-call-engine';
+import { systems, serviceLesson, titles, type Equipment } from '@/lib/lms/hvac-service-call';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -86,6 +94,7 @@ type SimulatorContext = {
   lessonId: string;
   lessonSlug: string;
   definition: Definition;
+  learner: boolean;
 };
 
 function engineAction(
@@ -218,7 +227,14 @@ async function authorizedContext(
       'SIMULATION_NOT_CONFIGURED',
       'This lesson uses its existing assessment instead of a visual simulation.',
     );
-  return { db, userId, ...identity, lessonSlug: lesson.data.slug, definition };
+  return {
+    db,
+    userId,
+    ...identity,
+    lessonSlug: lesson.data.slug,
+    definition,
+    learner: capacity.mode === 'learner',
+  };
 }
 
 async function readProgress(context: SimulatorContext): Promise<ProgressRow | null> {
@@ -358,6 +374,84 @@ async function concurrentResult(context: SimulatorContext, input: SimulatorReque
   );
 }
 
+const callBody = IdentitySchema.extend({ serviceCall: callSchema }).strict();
+async function serviceCall(ctx: SimulatorContext, system: Equipment, input?: CallCommand) {
+  if (ctx.lessonId !== serviceLesson || !ctx.learner)
+    throw new SimulatorError(
+      403,
+      'SERVICE_CALL_DENIED',
+      'Independent assessment requires learner access to Chapter 14.',
+    );
+  // This namespace already has restrictive browser write policies. Never overwrite
+  // guided progress or permit a learner to provide a fault, a reading or a grade.
+  const id = 'hvac-sim:service-call:v1:' + system;
+  const current = await ctx.db
+    .from('interaction_progress')
+    .select('id,answers,completed_at')
+    .eq('learner_id', ctx.userId)
+    .eq('course_id', ctx.courseId)
+    .eq('lesson_id', ctx.lessonId)
+    .eq('interaction_type', 'simulation')
+    .eq('interaction_id', id)
+    .maybeSingle();
+  if (current.error) throw current.error;
+  const stored = parseCall(system, current.data?.answers);
+  if (!input) return privateJson({ accountId: ctx.userId, ...callView(stored) });
+  const conflict = new SimulatorError(
+    409,
+    'REVISION_CONFLICT',
+    'Reload the saved service call before continuing.',
+  );
+  if (stored.revision !== input.revision) throw conflict;
+  const next = advanceCall(stored, input);
+  if (!next)
+    throw new SimulatorError(
+      400,
+      'INVALID_ACTION',
+      'Choose an available action in the current service call.',
+    );
+  const view = callView(next);
+  const mastered = next.calls.some((call) => call.result?.passed === true);
+  const now = new Date().toISOString();
+  const values = {
+    learner_id: ctx.userId,
+    course_id: ctx.courseId,
+    lesson_id: ctx.lessonId,
+    lesson_slug: ctx.lessonSlug,
+    interaction_id: id,
+    interaction_type: 'simulation',
+    answers: next,
+    attempts: view.attempts,
+    score: view.best ?? null,
+    completed: mastered,
+    completed_at: mastered ? (current.data?.completed_at ?? now) : null,
+    updated_at: now,
+    weak_objectives:
+      view.result && !view.result.passed ? [titles[system] + ' diagnosis and safe handoff'] : [],
+    feedback: view.result ?? {},
+  };
+  const writer = await requireAdminClient();
+  const table = writer.from('interaction_progress');
+  const mutation = current.data
+    ? table
+        .update(values)
+        .eq('id', current.data.id)
+        .eq('learner_id', ctx.userId)
+        .eq('course_id', ctx.courseId)
+        .eq('lesson_id', ctx.lessonId)
+        .eq('interaction_type', 'simulation')
+        .eq('interaction_id', id)
+        .eq('answers->>revision', String(input.revision))
+        .eq('answers->>contentVersion', 'call-v1')
+    : table.insert(values);
+  const saved = await mutation.select('id,answers').maybeSingle();
+  if (saved.error?.code === '23505' || (!saved.error && !saved.data)) throw conflict;
+  if (saved.error) throw saved.error;
+  const confirmed = parseCall(system, saved.data.answers);
+  if (confirmed.revision !== next.revision) throw conflict;
+  return privateJson({ accountId: ctx.userId, ...callView(confirmed) });
+}
+
 export async function GET(request: NextRequest) {
   try {
     const identity = await authenticate(request);
@@ -369,6 +463,12 @@ export async function GET(request: NextRequest) {
     if (!parsed.success)
       throw new SimulatorError(400, 'INVALID_REQUEST', 'A valid course and lesson are required.');
     const context = await authorizedContext(identity, parsed.data);
+    const requested = request.nextUrl.searchParams.get('serviceCall');
+    if (requested !== null) {
+      const system = z.enum(systems).safeParse(requested);
+      if (!system.success) throw new SimulatorError(400, 'INVALID_REQUEST', 'Unknown equipment.');
+      return await serviceCall(context, system.data);
+    }
     return privateJson(responseFor(context.definition, await readProgress(context)));
   } catch (error) {
     return failure(error);
@@ -393,6 +493,14 @@ export async function POST(request: NextRequest) {
       body = JSON.parse(raw);
     } catch {
       throw new SimulatorError(400, 'INVALID_REQUEST', 'The simulation request is not valid JSON.');
+    }
+    const call = callBody.safeParse(body);
+    if (call.success) {
+      if (request.headers.get('x-workbook-owner') !== identity)
+        throw new SimulatorError(409, 'OWNER_CHANGED', 'Sign-in changed. Reopen the workbook.');
+      const { courseId, lessonId, serviceCall: command } = call.data;
+      const context = await authorizedContext(identity, { courseId, lessonId });
+      return await serviceCall(context, command.system, command);
     }
     const parsed = RequestSchema.safeParse(body);
     if (!parsed.success)

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
 import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
@@ -28,6 +28,11 @@ import { useWorkbookSave } from './useWorkbookSave';
 import { readWorkbookSelfCheckRecovery, recoverWorkbookSelfCheck, WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
+
+const HvacPracticalWork = lazy(() => import('./HvacPracticalWork'));
+const HvacRecoveryCase = lazy(() => import('./HvacRecoveryCase'));
+const HvacServiceCalls = lazy(() => import('./HvacServiceCalls'));
+const HvacTroubleshootingLab = lazy(() => import('./HvacTroubleshootingLab'));
 
 function PromptText({ text, id }: { text: string; id?: string }) {
   const parts = text.split(/\s+(?=Guided:|Independent:|Expected |Reviewer rubric:)/);
@@ -394,6 +399,36 @@ export function SectionEditor({
                 [5, 12].includes(section.section_number) ? (
                   <HvacSystemLab />
                 ) : null}
+                {!hidden && hvac && section.course_id === HVAC_COURSE_ID && [8,9,10,12].includes(section.section_number) ? (
+                  <Suspense fallback={<p>Loading the chapter practical…</p>}>
+                    {section.section_number === 9 && <HvacRecoveryCase />}
+                    <HvacPracticalWork key={section.id} chapter={section.section_number} readOnly={readOnly} />
+                  </Suspense>
+                ) : null}
+                {!hidden && hvac && section.course_id === HVAC_COURSE_ID && [12,14].includes(section.section_number) ? (
+                  <Suspense fallback={<p>Loading the service-call trainer…</p>}>
+                    <HvacServiceCalls readOnly={readOnly} guidedOnly={section.section_number === 12} />
+                  </Suspense>
+                ) : null}
+                {!hidden && hvac && section.course_id === HVAC_COURSE_ID && section.section_number === 14 ? (
+                  <Suspense fallback={<p>Loading the optional troubleshooting activity…</p>}>
+                    <HvacTroubleshootingLab
+                      readOnly={readOnly}
+                      reviewed={draft.reviewed}
+                      notes={draft.answers.notes}
+                      onAppend={async (record) => {
+                        const notes = draft.answers.notes;
+                        if (readOnly || moving || draft.reviewed || notes.trim().length < 10) return false;
+                        if (!notes.includes(record)) {
+                          const next = notes + '\n\n' + record;
+                          if (next.length > 6000) return false;
+                          edit({ ...draft, answers: { ...draft.answers, notes: next } });
+                        }
+                        return save();
+                      }}
+                    />
+                  </Suspense>
+                ) : null}
                 {!hidden &&
                 [
                   BUSINESS_RETAIL_WORKBOOK_SLUG,
@@ -667,7 +702,9 @@ export default function DigitalWorkbook({
                   Complete all 17 chapters and 51 activities. Save notes, each practice response,
                   and your next goal with at least 10 meaningful characters in every field, then
                   review and save each chapter checklist. Pass each of the four practice tests at
-                  80% or higher. Your existing lesson progress stays saved. Internal practice does
+                  80% or higher. Submit the separate written practicals in Chapters 8, 9, 10 and 12.
+                  Reopen each record for instructor comments, corrections and approval.
+                  Your existing lesson progress stays saved. Internal practice does
                   not award EPA certification or hands-on hours.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">

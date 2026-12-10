@@ -99,6 +99,12 @@ function fixture() {
           filters.push((row) => row[key] === value);
           return q;
         },
+        not: (key: string, operator: string, value: string) => {
+          if (operator !== 'in') throw new Error('Unsupported filter');
+          const excluded = value.slice(1, -1).split(',');
+          filters.push((row) => !excluded.includes(row[key]));
+          return q;
+        },
         in: (key: string, values: any[]) => {
           filters.push((row) => values.includes(row[key]));
           return q;
@@ -177,6 +183,12 @@ describe('practical submission to actual completion gate', () => {
     rows.course_practical_submissions.push(
       { id: 'own', course_id: 'course', status: 'submitted' },
       { id: 'outside', course_id: 'outside', status: 'submitted' },
+      {
+        id: 'hvac',
+        course_id: 'course',
+        lesson_id: '5aeceec0-92a6-49d6-9218-cce0ab5c99e6',
+        status: 'submitted',
+      },
     );
     routeAuth.guard.mockResolvedValue({ user: { id: 'instructor' } });
     routeAuth.admin.mockResolvedValue(db);
@@ -185,6 +197,10 @@ describe('practical submission to actual completion gate', () => {
     expect((await response.json()).submissions.map((row: { id: string }) => row.id)).toEqual([
       'own',
     ]);
+    await expect(
+      reviewCoursePractical(db, 'instructor', { ...review, submissionId: 'hvac' }),
+    ).rejects.toThrow('PRACTICAL_REVIEW_FORBIDDEN');
+    expect(rows.course_practical_reviews).toHaveLength(0);
   });
   it('keeps submitted evidence blocked until assigned instructor verifies every competency', async () => {
     const { db, rows } = fixture();

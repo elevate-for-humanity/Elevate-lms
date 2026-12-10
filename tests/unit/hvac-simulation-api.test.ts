@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { HvacSimulationAction, HvacSimulationRequest } from '@/lib/lms/hvac-simulation-types';
+import { serviceLesson, systems, type Equipment } from '@/lib/lms/hvac-service-call';
+import type { CallCommand } from '@/lib/lms/hvac-service-call-engine';
 
 type Row = Record<string, unknown>;
 type DatabaseError = { code?: string; message: string };
@@ -49,7 +51,9 @@ vi.mock('@/lib/lms/access-control', () => ({
 // The transport test deliberately uses a tiny deterministic engine. The actual
 // curriculum engine has its own full-catalog tests; these cases isolate trusted
 // persistence, authorization, optimistic concurrency and replay/reset behavior.
-vi.mock('@/lib/lms/hvac-course-simulations', () => {
+vi.mock('@/lib/lms/hvac-course-simulations', async (importOriginal) => {
+  // Independent calls still have to resolve a real, configured Chapter 14.
+  const actual = await importOriginal<typeof import('@/lib/lms/hvac-course-simulations')>();
   type State = { mode: string; observed: boolean; finished: boolean; mistakes: number };
   const definition = {
     id: 'hvac-sim:chapter-01:v1',
@@ -80,7 +84,7 @@ vi.mock('@/lib/lms/hvac-course-simulations', () => {
   }
   return {
     getHvacSimulationDefinition: (lessonId: string) =>
-      lessonId === definition.lessonId ? definition : undefined,
+      lessonId === definition.lessonId ? definition : actual.getHvacSimulationDefinition(lessonId),
     replayHvacSimulation: (def: unknown, actions: HvacSimulationAction[]) =>
       actions.reduce((state, action) => apply(def, state, action), {
         mode: 'stop',
@@ -212,7 +216,7 @@ function database(privileged: boolean) {
   };
 }
 
-function get(query = { courseId, lessonId }) {
+function get(query: Record<string, string> = { courseId, lessonId }) {
   return GET(new NextRequest(`${url}?${new URLSearchParams(query)}`));
 }
 function request(
@@ -230,11 +234,14 @@ function request(
     ...overrides,
   };
 }
-function post(body: unknown) {
+function post(body: unknown, owner?: string) {
   return POST(
     new NextRequest(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(owner ? { 'x-workbook-owner': owner } : {}),
+      },
       body: JSON.stringify(body),
     }),
   );
@@ -543,4 +550,271 @@ it('allows licensed demonstration without learner credit gates', async () => {
   m.capacity = 'instructor';
   expect((await get()).status).toBe(200);
   expect(m.access).not.toHaveBeenCalled();
+});
+
+describe('independent Chapter 14 service-call API', () => {
+  const identity = { courseId, lessonId: serviceLesson };
+  const splitId = 'hvac-sim:service-call:v1:split';
+  const start = { kind: 'start' } as const;
+  const filter = { kind: 'inspect', point: 'filter', tool: 'eyes' } as const;
+  const blower = { kind: 'inspect', point: 'blower', tool: 'meter' } as const;
+  const diagnose = { kind: 'diagnose', choice: 0, safety: 'hold' } as const;
+  const otherId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const key = {
+    learner_id: learnerId,
+    course_id: courseId,
+    lesson_id: serviceLesson,
+    interaction_type: 'simulation',
+    interaction_id: splitId,
+  };
+  const load = (system = 'split') => get({ ...identity, serviceCall: system });
+  function body(revision = 0, action: CallCommand['action'] = start, system: Equipment = 'split') {
+    return { ...identity, serviceCall: { system, revision, action } };
+  }
+  function act(revision: number, action: CallCommand['action'], system: Equipment = 'split') {
+    return post(body(revision, action, system), learnerId);
+  }
+  beforeEach(() => {
+    m.lesson = { ...m.lesson, id: serviceLesson, slug: 'no-cooling' };
+  });
+
+  it.each([...systems])(
+    'stores and restores a private server-generated %s case',
+    async (system) => {
+      const first = await load(system);
+      expect(first.status).toBe(200);
+      expect(first.headers.get('cache-control')).toBe('private, no-store');
+      expect(await first.json()).toMatchObject({
+        accountId: learnerId,
+        revision: 0,
+        attempts: 0,
+        readings: [],
+      });
+      expect(m.access).toHaveBeenCalledWith(learnerId, serviceLesson);
+      expect(m.writes).toHaveLength(0);
+
+      const response = await act(0, start, system);
+      expect(response.status).toBe(200);
+      const active = await response.json();
+      expect(active).toMatchObject({
+        accountId: learnerId,
+        revision: 1,
+        attempts: 0,
+        ticket: expect.any(String),
+      });
+      expect(active.choices).toHaveLength(4);
+      expect(JSON.stringify(active)).not.toMatch(
+        /"(seed|calls|fault|observations|needed|reason|result|best)":/,
+      );
+      expect(m.writes).toHaveLength(1);
+      expect(m.writes[0]).toMatchObject({
+        table: 'interaction_progress',
+        mode: 'insert',
+        values: {
+          ...key,
+          interaction_id: 'hvac-sim:service-call:v1:' + system,
+          lesson_slug: 'no-cooling',
+          answers: {
+            system,
+            revision: 1,
+            contentVersion: 'call-v1',
+            calls: [{ seed: expect.any(String), readings: [] }],
+          },
+          attempts: 0,
+          score: null,
+          completed: false,
+          completed_at: null,
+          feedback: {},
+        },
+      });
+      const checked = await act(1, filter, system);
+      expect(checked.status).toBe(200);
+      const restored = await (await load(system)).json();
+      expect(restored).toEqual(await checked.json());
+      expect(restored).toMatchObject({
+        revision: 2,
+        attempts: 0,
+        readings: [{ point: 'filter', tool: 'eyes', value: expect.any(String) }],
+      });
+      expect(JSON.stringify(restored)).not.toMatch(
+        /"(seed|calls|fault|observations|needed|reason|result|best)":/,
+      );
+      expect(m.writes).toHaveLength(2);
+    },
+  );
+
+  it('isolates guided activity, other learners, equipment and lessons', async () => {
+    for (const variant of [
+      { interaction_id: 'hvac-sim:chapter-14:v1' },
+      { learner_id: otherId },
+      { interaction_id: 'hvac-sim:service-call:v1:furnace' },
+      { lesson_id: lessonId },
+    ])
+      m.rows.push({ id: randomUUID(), ...key, ...variant, answers: { private: true } });
+    const unrelated = structuredClone(m.rows);
+    expect(await (await load()).json()).toMatchObject({ revision: 0, attempts: 0 });
+    expect((await act(0, start)).status).toBe(200);
+    expect((await act(1, filter)).status).toBe(200);
+    expect(m.rows.slice(0, unrelated.length)).toEqual(unrelated);
+    expect(m.rows).toHaveLength(unrelated.length + 1);
+  });
+
+  it('counts finished diagnoses only and keeps the first mastery and best score across retries', async () => {
+    // A persisted server seed for a known call-v1 case allows an exact score assertion.
+    m.rows.push({
+      ...key,
+      id: randomUUID(),
+      completed_at: null,
+      answers: {
+        contentVersion: 'call-v1',
+        system: 'split',
+        revision: 1,
+        calls: [{ seed: '00000000-0000-4000-8000-000000000007', readings: [] }],
+      },
+    });
+    expect((await act(1, filter)).status).toBe(200);
+    expect((await act(2, blower)).status).toBe(200);
+    const graded = await (await act(3, diagnose)).json();
+    expect(graded).toMatchObject({
+      revision: 4,
+      attempts: 1,
+      best: 100,
+      result: { score: 100, passed: true, safety: 20, diagnosis: 45, evidence: 20, efficiency: 15 },
+    });
+    const mastered = m.rows.at(-1)!;
+    expect(mastered).toMatchObject({
+      ...key,
+      score: 100,
+      completed: true,
+      completed_at: expect.any(String),
+      attempts: 1,
+      feedback: graded.result,
+      weak_objectives: [],
+    });
+    const retry = await (await act(4, start)).json();
+    expect(retry).toMatchObject({ revision: 5, attempts: 1, readings: [], best: 100 });
+    expect(retry).not.toHaveProperty('result');
+    expect((await act(5, filter)).status).toBe(200);
+    expect((await act(6, blower)).status).toBe(200);
+    const failed = await (await act(7, { ...diagnose, safety: 'override' })).json();
+    expect(failed).toMatchObject({
+      revision: 8,
+      attempts: 2,
+      best: 100,
+      result: { score: 0, passed: false },
+    });
+    expect(await (await load()).json()).toEqual(failed);
+    expect(m.rows.at(-1)).toMatchObject({
+      ...key,
+      id: mastered.id,
+      score: 100,
+      attempts: 2,
+      completed: true,
+      completed_at: mastered.completed_at,
+      feedback: failed.result,
+      weak_objectives: [expect.stringContaining('Residential split system')],
+      answers: { calls: [{ result: graded.result }, { result: failed.result }] },
+    });
+    expect((await act(8, diagnose)).status).toBe(400);
+    expect(m.writes).toHaveLength(7);
+  });
+
+  it('denies independent GET and POST for licensed instructor preview', async () => {
+    m.capacity = 'instructor';
+    for (const response of [await load(), await act(0, start)]) {
+      expect(response.status).toBe(403);
+      expect((await response.json()).code).toBe('SERVICE_CALL_DENIED');
+    }
+    expect(m.writes).toEqual([]);
+  });
+
+  it('denies service calls on a different configured course chapter', async () => {
+    m.lesson = { ...m.lesson, id: lessonId };
+    expect((await get({ courseId, lessonId, serviceCall: 'split' })).status).toBe(403);
+    expect((await post({ ...body(), lessonId }, learnerId)).status).toBe(403);
+    expect(m.writes).toEqual([]);
+  });
+
+  it.each([undefined, otherId])(
+    'refuses missing or changed workbook owner (%s) before access',
+    async (owner) => {
+      const response = await post(body(), owner);
+      expect(response.status).toBe(409);
+      expect((await response.json()).code).toBe('OWNER_CHANGED');
+      expect(m.admin).not.toHaveBeenCalled();
+      expect(m.writes).toEqual([]);
+    },
+  );
+
+  it('rejects unknown equipment and client-provided identity, grades, seeds, faults and readings', async () => {
+    expect((await load('invalid')).status).toBe(400);
+    const command = body().serviceCall;
+    for (const spoof of [
+      { learner_id: otherId },
+      { score: 100 },
+      { completed: true },
+      { serviceCall: { ...command, system: 'invalid' } },
+      { serviceCall: { ...command, seed: randomUUID() } },
+      { serviceCall: { ...command, result: { score: 100, passed: true } } },
+      { serviceCall: { ...command, action: { ...start, fault: 'airflow' } } },
+      { serviceCall: { ...command, action: { ...filter, value: 'fabricated' } } },
+    ]) {
+      const response = await post({ ...body(), ...spoof }, learnerId);
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe('INVALID_REQUEST');
+    }
+    expect(m.writes).toEqual([]);
+  });
+
+  it('requires an active case, valid equipment and two readings before diagnosis', async () => {
+    expect((await act(0, filter)).status).toBe(400);
+    expect((await act(0, start)).status).toBe(200);
+    for (const action of [start, { ...filter, point: 'inducer' }, diagnose]) {
+      const response = await act(1, action);
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe('INVALID_ACTION');
+    }
+    expect(m.writes).toHaveLength(1);
+  });
+
+  it('rejects stale commands before writing and protects racing updates by row identity and revision', async () => {
+    expect((await act(0, start)).status).toBe(200);
+    const saved = structuredClone(m.rows);
+    const stale = await act(0, filter);
+    expect(stale.status).toBe(409);
+    expect((await stale.json()).code).toBe('REVISION_CONFLICT');
+    expect(m.writes).toHaveLength(1);
+    m.conflict = true;
+    const race = await act(1, filter);
+    expect(race.status).toBe(409);
+    expect((await race.json()).code).toBe('REVISION_CONFLICT');
+    expect(m.writes[1].mode).toBe('update');
+    expect(Object.fromEntries(m.writes[1].filters)).toMatchObject({
+      ...key,
+      id: saved.at(-1)!.id,
+      'answers->>revision': '1',
+      'answers->>contentVersion': 'call-v1',
+    });
+    expect(m.rows).toEqual(saved);
+  });
+
+  it('reports an insert race and resumes the single winning case without double counting', async () => {
+    m.insertRace = true;
+    const race = await act(0, start);
+    expect(race.status).toBe(409);
+    expect((await race.json()).code).toBe('REVISION_CONFLICT');
+    expect(await (await load()).json()).toMatchObject({ revision: 1, attempts: 0 });
+    expect(m.rows.filter((row) => row.interaction_id === splitId)).toHaveLength(1);
+  });
+
+  it('never confirms a failed save or returns a database error message to the learner', async () => {
+    m.saveError = { message: 'Internal database details' };
+    const response = await act(0, start);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({
+      code: 'PERSISTENCE_ERROR',
+      error: expect.not.stringContaining('Internal database'),
+    });
+    expect(await (await load()).json()).toMatchObject({ revision: 0, attempts: 0 });
+  });
 });

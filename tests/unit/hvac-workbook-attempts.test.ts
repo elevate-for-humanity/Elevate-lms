@@ -1,0 +1,250 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import {
+  checkHvacAnswers,
+  getHvacPracticalRubric,
+  hvacWrittenKey,
+} from '@/lib/lms/hvac-workbook-practicals';
+import { practicalReviewPasses } from '@/lib/lms/course-practical-policy';
+import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+
+const db = new PGlite();
+const student = randomUUID(),
+  instructor = randomUUID(),
+  other = randomUUID(),
+  cohort = randomUUID(),
+  acceptance = randomUUID();
+const hash = 'd969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926';
+const migration = (name: string) => readFileSync('supabase/migrations/' + name + '.sql', 'utf8');
+const change = migration('20261210160500_protect_hvac_workbook_attempts');
+
+beforeAll(async () => {
+  await db.exec(`
+  CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role BYPASSRLS;
+  CREATE SCHEMA auth; CREATE SCHEMA rpc_private;
+  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT '${student}'::uuid $$;
+  CREATE TABLE auth.users(id uuid PRIMARY KEY);
+  INSERT INTO auth.users VALUES ('${student}'),('${instructor}'),('${other}');
+  CREATE TABLE public.profiles(id uuid PRIMARY KEY,role text,is_active boolean,suspended boolean);
+  INSERT INTO profiles VALUES('${student}','student',true,false),('${instructor}','instructor',true,false),('${other}','program_holder',true,false);
+  CREATE TABLE public.courses(id uuid PRIMARY KEY,program_id uuid,is_active boolean,status text);
+  INSERT INTO courses VALUES('${HVAC_COURSE_ID}',gen_random_uuid(),true,'published');
+  CREATE TABLE public.course_lessons(id uuid PRIMARY KEY,course_id uuid,is_published boolean,practical_required boolean,requires_verification boolean,requires_instructor_signoff boolean,content_json jsonb);
+  CREATE TABLE public.program_enrollments(user_id uuid,student_id uuid,course_id uuid,program_id uuid,cohort_id uuid,status text,enrollment_state text,access_granted_at timestamptz,revoked_at timestamptz,suspended_at timestamptz,cancelled_at timestamptz);
+  INSERT INTO program_enrollments SELECT '${student}',null,id,program_id,'${cohort}','active','active',now(),null,null,null FROM courses;
+  CREATE TABLE public.instructor_assignments(instructor_id uuid,course_id uuid,cohort_id uuid,active boolean);
+  INSERT INTO instructor_assignments VALUES('${instructor}','${HVAC_COURSE_ID}','${cohort}',true),('${other}','${HVAC_COURSE_ID}',null,true);
+  CREATE TABLE public.instructor_curriculum_licenses(user_id uuid,agreement_type text,agreement_version text,agreement_hash text,status text,revoked_at timestamptz,signature_receipt jsonb);
+  INSERT INTO instructor_curriculum_licenses VALUES('${instructor}','instructor_curriculum_ip','2.0','${hash}','active',null,'{"acceptanceId":"${acceptance}"}');
+  CREATE TABLE public.agreement_versions(agreement_type text,version text,current_version text,document_hash text,is_current boolean);
+  INSERT INTO agreement_versions VALUES('instructor_curriculum_ip','2.0','2.0','${hash}',true);
+  CREATE TABLE public.license_agreement_acceptances(id uuid,user_id uuid,agreement_type text,document_version text);
+  INSERT INTO license_agreement_acceptances VALUES('${acceptance}','${instructor}','instructor_curriculum_ip','2.0');
+  CREATE FUNCTION public.can_access_lesson(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+  ${migration('20260911090000_universal_practical_verification')}
+  ${migration('20261031074025_practical_submission_authorization')}
+  GRANT USAGE ON SCHEMA auth,rpc_private,public TO authenticated,service_role;
+  GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+  GRANT SELECT,INSERT,UPDATE ON public.course_practical_submissions TO authenticated;
+  GRANT SELECT ON public.profiles,public.program_enrollments,public.course_lessons,public.courses TO authenticated;
+  GRANT INSERT, UPDATE, DELETE ON public.course_practical_reviews TO authenticated;
+  `);
+  for (const n of [8, 9, 10, 12]) {
+    const row = getHvacPracticalRubric(n)!;
+    await db.query('insert into course_lessons values($1,$2,true,true,true,false,$3::jsonb)', [
+      row.lessonId,
+      HVAC_COURSE_ID,
+      JSON.stringify({ experience: { practicalTask: { competencyKeys: [hvacWrittenKey(n)] } } }),
+    ]);
+  }
+  await db.exec(change);
+  await db.exec(change);
+  await db.exec('SET ROLE service_role');
+}, 60000);
+afterAll(async () => db.close());
+
+async function rpc(actor: string, action: string, body: object) {
+  const { rows } = await db.query<{ result: unknown }>(
+    'select public.hvac_workbook_attempts($1,$2,$3::jsonb) result',
+    [actor, action, JSON.stringify(body)],
+  );
+  return rows[0].result;
+}
+const values: Record<number, Record<string, string>> = {
+  8: { running: '9', stopped: '8' },
+  9: { vacuum: '10' },
+  10: { microns: '25000' },
+  12: { superheat: '15' },
+};
+const caseInput = (chapter: number, wrong = false, previousAttemptId: string | null = null) => {
+  const rubric = getHvacPracticalRubric(chapter)!;
+  const answers = Object.fromEntries(
+    rubric.fields.map((f) => [
+      f.key,
+      f.kind === 'number'
+        ? wrong
+          ? '17'
+          : values[chapter][f.key]
+        : 'Detailed reasoning for the simulated record.',
+    ]),
+  );
+  return {
+    lessonId: rubric.lessonId,
+    answers,
+    previousAttemptId,
+    learnerAttestation: true,
+    checks: checkHvacAnswers(chapter, answers),
+  };
+};
+const review = (chapter: number, submissionId: string, decision = 'approved') => ({
+  submissionId,
+  decision,
+  comments: 'I reviewed the calculation and reasoning.',
+  competencyResults: Object.fromEntries(
+    getHvacPracticalRubric(chapter)!.competencies.map((c) => [c.key, true]),
+  ),
+});
+
+it('denies direct writes to covered lessons and direct browser RPC calls', async () => {
+  await db.exec('SET ROLE authenticated');
+  try {
+    await expect(rpc(student, 'submit', caseInput(8))).rejects.toThrow(/permission denied/);
+    for (const operation of ['INSERT', 'UPDATE', 'DELETE']) {
+      const { rows } = await db.query(
+        "select has_table_privilege('authenticated','public.course_practical_reviews',$1) as permit",
+        [operation],
+      );
+      expect(rows[0].permit).toBe(false);
+    }
+    await expect(
+      db.query(
+        "insert into course_practical_reviews(submission_id,reviewer_id,decision,comments) values(gen_random_uuid(),$1,'approved','spoof')",
+        [student],
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      db.query(
+        "insert into course_practical_submissions(learner_id,course_id,lesson_id,interaction_id,learner_attestation,competency_keys,evidence)values($1,$2,$3,'alternate',true,ARRAY['correct'],'[{}]'::jsonb)",
+        [student, HVAC_COURSE_ID, caseInput(8).lessonId],
+      ),
+    ).rejects.toThrow(/row-level security/);
+  } finally {
+    await db.exec('SET ROLE service_role');
+  }
+});
+
+it('permits a properly licensed teaching preview while denying unlicensed holders and retired receipts', async () => {
+  expect(await rpc(instructor, 'preview', {})).toBe(true);
+  await expect(rpc(other, 'preview', {})).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
+  await db.query("UPDATE profiles SET role='program_holder' where id=$1", [instructor]);
+  try {
+    expect(await rpc(instructor, 'preview', {})).toBe(true);
+    await expect(rpc(instructor, 'queue', {})).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
+  } finally {
+    await db.query("UPDATE profiles SET role='instructor' where id=$1", [instructor]);
+  }
+  await db.exec("update agreement_versions set current_version='1.0'");
+  await expect(rpc(instructor, 'preview', {})).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
+  await db.exec("update agreement_versions set current_version='2.0'");
+});
+
+it.each([8, 9, 10, 12])(
+  'preserves both attempts and requires a verified instructor review for chapter %i',
+  async (chapter) => {
+    const invalid = caseInput(chapter, true);
+    const original = (await rpc(student, 'submit', invalid)) as { id: string };
+    await db.exec('SET ROLE authenticated');
+    try {
+      const spoof = await db.query(
+        "update course_practical_submissions set evidence='[{}]' where id=$1 returning id",
+        [original.id],
+      );
+      expect(spoof.rows).toEqual([]);
+    } finally {
+      await db.exec('SET ROLE service_role');
+    }
+    await expect(rpc(student, 'submit', invalid)).rejects.toThrow('HVAC_REVISION_CONFLICT');
+    await expect(rpc(other, 'queue', {})).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
+    await expect(rpc(student, 'review', review(chapter, original.id))).rejects.toThrow(
+      'HVAC_REVIEW_FORBIDDEN',
+    );
+    await expect(rpc(instructor, 'review', review(chapter, original.id))).rejects.toThrow(
+      'HVAC_APPROVAL_INVALID',
+    );
+    await db.exec('UPDATE instructor_assignments SET cohort_id=gen_random_uuid()');
+    expect(await rpc(instructor, 'queue', {})).toEqual([]);
+    await expect(
+      rpc(instructor, 'review', review(chapter, original.id, 'revision_required')),
+    ).rejects.toThrow('HVAC_REVIEW_CONFLICT');
+    await db.query('UPDATE instructor_assignments SET cohort_id=$1', [cohort]);
+    await rpc(instructor, 'review', review(chapter, original.id, 'revision_required'));
+    await expect(
+      rpc(student, 'submit', { ...invalid, previousAttemptId: original.id }),
+    ).rejects.toThrow('HVAC_REVISION_CONFLICT');
+    const corrected = (await rpc(student, 'submit', caseInput(chapter, false, original.id))) as {
+      id: string;
+    };
+    const rows = (await rpc(instructor, 'queue', { submissionId: corrected.id })) as {
+      id: string;
+    }[];
+    expect(rows.map((row) => row.id)).toEqual([corrected.id, original.id]);
+    await expect(
+      rpc(instructor, 'review', { ...review(chapter, corrected.id), competencyResults: {} }),
+    ).rejects.toThrow('HVAC_APPROVAL_INVALID');
+    await db.exec('UPDATE instructor_curriculum_licenses SET revoked_at=now()');
+    await expect(rpc(instructor, 'review', review(chapter, corrected.id))).rejects.toThrow(
+      'HVAC_REVIEW_FORBIDDEN',
+    );
+    await db.exec('UPDATE instructor_curriculum_licenses SET revoked_at=null');
+    await rpc(instructor, 'review', review(chapter, corrected.id));
+    await expect(rpc(instructor, 'review', review(chapter, corrected.id))).rejects.toThrow(
+      'HVAC_REVIEW_CONFLICT',
+    );
+    const history = await rpc(student, 'read', { lessonId: invalid.lessonId });
+    expect(history).toMatchObject([
+      { id: corrected.id, status: 'approved', review: { decision: 'approved' } },
+      {
+        id: original.id,
+        answers: invalid.answers,
+        status: 'revision_required',
+        review: { comments: review(chapter, original.id).comments },
+      },
+    ]);
+    await expect(
+      db.query("update course_practical_submissions set evidence='[]' where id=$1", [original.id]),
+    ).rejects.toThrow('HVAC_ATTEMPT_IMMUTABLE');
+    await expect(
+      db.query("update course_practical_reviews set comments='changed' where submission_id=$1", [
+        corrected.id,
+      ]),
+    ).rejects.toThrow('HVAC_REVIEW_IMMUTABLE');
+    await expect(
+      db.query('delete from course_practical_reviews where submission_id=$1', [corrected.id]),
+    ).rejects.toThrow('HVAC_REVIEW_IMMUTABLE');
+    const actual = await db.query(
+      `select s.*,jsonb_agg(to_jsonb(r)) course_practical_reviews from course_practical_submissions s
+    join course_practical_reviews r on r.submission_id=s.id where s.id=$1 group by s.id`,
+      [corrected.id],
+    );
+    expect(practicalReviewPasses(actual.rows[0], hvacWrittenKey(chapter))).toBe(true);
+    await expect(rpc(student, 'submit', caseInput(chapter, false, corrected.id))).rejects.toThrow(
+      'HVAC_REVISION_CONFLICT',
+    );
+  },
+);
+
+it('checks the reviewed deployment query against the installed protections and detects readback drift', async () => {
+  const { hvacWrittenQuery } =
+    await import('../../scripts/supabase/reviewed-stabilization-migrations.mjs');
+  await db.exec('RESET ROLE; BEGIN');
+  try {
+    expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: true }]);
+    await db.exec('ALTER TABLE public.course_practical_reviews DISABLE TRIGGER guard_hvac_review');
+    expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: false }]);
+  } finally {
+    await db.exec('ROLLBACK; SET ROLE service_role');
+  }
+});

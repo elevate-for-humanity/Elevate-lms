@@ -1,7 +1,7 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -18,6 +18,7 @@ type HVACSimulationProps = {
   hotspots?: Hotspot[];
   requiredHotspotIds?: string[];
   onComplete?: () => void;
+  onInspect?: (hotspotId: string) => boolean;
 };
 
 // Maps hotspot IDs to GLB mesh names for highlighting
@@ -42,6 +43,7 @@ function Model({
   selectedHotspotId: string | null;
 }) {
   const { scene } = useGLTF(modelPath);
+  const invalidate = useThree((state) => state.invalidate);
   const groupRef = useRef<THREE.Group>(null);
   const originalMaterials = useRef<Map<string, THREE.Material>>(new Map());
 
@@ -54,12 +56,29 @@ function Model({
         // Store original material for un-highlighting
         const mesh = child as THREE.Mesh;
         if (!originalMaterials.current.has(mesh.name)) {
-          originalMaterials.current.set(mesh.name, (mesh.material as THREE.Material).clone());
+          originalMaterials.current.set(mesh.name, mesh.material as THREE.Material);
+        }
+        // useGLTF caches materials. Keep the cutaway and highlights local to this viewer.
+        mesh.material = (mesh.material as THREE.MeshStandardMaterial).clone();
+        if (mesh.name === 'Casing') {
+          mesh.material.transparent = true;
+          mesh.material.opacity = 0.19;
+          mesh.material.depthWrite = false;
         }
       }
     });
     return clone;
   }, [scene]);
+
+  useEffect(
+    () => () => {
+      clonedScene.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh)
+          ((child as THREE.Mesh).material as THREE.Material).dispose();
+      });
+    },
+    [clonedScene],
+  );
 
   // Highlight/unhighlight meshes when selection changes
   useEffect(() => {
@@ -82,17 +101,30 @@ function Model({
         }
       }
     });
-  }, [selectedHotspotId, clonedScene]);
+    invalidate();
+  }, [selectedHotspotId, clonedScene, invalidate]);
 
-  return <primitive ref={groupRef} object={clonedScene} scale={1.6} />;
+  return <primitive ref={groupRef} object={clonedScene} />;
+}
+
+function Assembly({ children }: { children: ReactNode }) {
+  const { width, height } = useThree((state) => state.size);
+  const scale = 1.14 * Math.min(1, width / Math.max(1, height));
+  return (
+    <group scale={scale} position={[0, -0.7 * scale, 0]}>
+      {children}
+    </group>
+  );
 }
 
 function HotspotMarker({
   hotspot,
+  number,
   isClicked,
   onClick,
 }: {
   hotspot: Hotspot;
+  number: number;
   isClicked: boolean;
   onClick: () => void;
 }) {
@@ -118,17 +150,23 @@ function HotspotMarker({
         />
       </mesh>
 
-      <Html distanceFactor={4} center style={{ pointerEvents: 'none' }}>
-        <div
-          className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-bold shadow-lg ${
-            isClicked
-              ? 'bg-brand-green-600 text-white'
-              : 'bg-white text-slate-900 border border-slate-200'
-          }`}
-          style={{ transform: 'translateY(-24px)' }}
+      <Html center style={{ pointerEvents: 'none' }} zIndexRange={[5, 0]}>
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'grid',
+            placeItems: 'center',
+            border: '2px solid white',
+            background: isClicked ? '#166534' : hovered ? '#1d4ed8' : '#b91c1c',
+            color: 'white',
+            width: 21,
+            height: 21,
+            borderRadius: '50%',
+            font: 'bold 12px sans-serif',
+          }}
         >
-          {hotspot.label}
-        </div>
+          {number}
+        </span>
       </Html>
     </group>
   );
@@ -140,11 +178,13 @@ export default function HVACSimulation({
   hotspots = [],
   requiredHotspotIds = [],
   onComplete,
+  onInspect,
 }: HVACSimulationProps) {
   const [clickedIds, setClickedIds] = useState<Set<string>>(new Set());
   const [selectedHotspot, setSelectedHotspot] = useState<Hotspot | null>(null);
 
   const handleClick = (hotspot: Hotspot) => {
+    if (onInspect && !onInspect(hotspot.id)) return;
     setSelectedHotspot(hotspot);
     setClickedIds((prev) => {
       const next = new Set(prev);
@@ -170,27 +210,37 @@ export default function HVACSimulation({
         <div className="border-b bg-slate-50 px-5 py-3">
           <h3 className="text-lg font-bold text-slate-900">{title}</h3>
           <p className="text-sm text-slate-600 mt-0.5">
-            Select each marker or component name to identify it. Drag to rotate the model.
+            Select a marker or component name to{' '}
+            {onInspect ? 'view simulated readings' : 'identify it'}. Drag to rotate the cutaway
+            model.
           </p>
         </div>
       )}
 
-      <div className="h-[420px] w-full bg-slate-100">
-        <Canvas camera={{ position: [2.5, 2, 2.5], fov: 45 }} shadows gl={{ antialias: true }}>
+      <div className="relative isolate h-[370px] w-full overflow-hidden bg-slate-100">
+        <Canvas
+          camera={{ position: [2.5, 2, 2.5], fov: 45 }}
+          frameloop="demand"
+          shadows="percentage"
+          gl={{ antialias: true }}
+        >
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 8, 5]} intensity={1} castShadow />
           <directionalLight position={[-3, 4, -2]} intensity={0.3} />
 
           <Suspense fallback={null}>
-            <Model modelPath={modelPath} selectedHotspotId={selectedHotspot?.id || null} />
-            {hotspots.map((h) => (
-              <HotspotMarker
-                key={h.id}
-                hotspot={h}
-                isClicked={clickedIds.has(h.id)}
-                onClick={() => handleClick(h)}
-              />
-            ))}
+            <Assembly>
+              <Model modelPath={modelPath} selectedHotspotId={selectedHotspot?.id || null} />
+              {hotspots.map((h, index) => (
+                <HotspotMarker
+                  key={h.id}
+                  hotspot={h}
+                  number={index + 1}
+                  isClicked={clickedIds.has(h.id)}
+                  onClick={() => handleClick(h)}
+                />
+              ))}
+            </Assembly>
           </Suspense>
 
           <OrbitControls
@@ -207,7 +257,9 @@ export default function HVACSimulation({
       <div className="border-t px-5 py-4 space-y-3">
         <div>
           <div className="flex justify-between text-sm mb-1">
-            <span className="font-semibold text-slate-700">Components identified</span>
+            <span className="font-semibold text-slate-700">
+              {onInspect ? 'Inspection points opened' : 'Components identified'}
+            </span>
             <span className="text-slate-500">
               {requiredHotspotIds.filter((id) => clickedIds.has(id)).length} /{' '}
               {requiredHotspotIds.length}
@@ -222,21 +274,25 @@ export default function HVACSimulation({
         </div>
 
         {selectedHotspot && (
-          <div className="rounded-lg bg-slate-50 border p-3">
+          <div aria-live="polite" className="rounded-lg bg-slate-50 border p-3">
             <div className="font-semibold text-slate-900">{selectedHotspot.label}</div>
-            <p className="text-sm text-slate-600 mt-1">{selectedHotspot.description}</p>
+            <p className="text-sm text-slate-600 mt-1">
+              {hotspots.find((h) => h.id === selectedHotspot.id)?.description}
+            </p>
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          {hotspots.map((h) => (
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
+          {hotspots.map((h, index) => (
             <button
               type="button"
               key={h.id}
               aria-pressed={selectedHotspot?.id === h.id}
               onClick={() => handleClick(h)}
               className={`flex min-h-11 items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${
-                clickedIds.has(h.id) ? 'bg-brand-green-50 text-brand-green-800' : 'bg-slate-50 text-slate-500'
+                clickedIds.has(h.id)
+                  ? 'bg-brand-green-50 text-brand-green-800'
+                  : 'bg-slate-50 text-slate-500'
               }`}
             >
               {clickedIds.has(h.id) ? (
@@ -256,7 +312,10 @@ export default function HVACSimulation({
               ) : (
                 <div className="w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0" />
               )}
-              {h.label}
+              <span>
+                <span aria-hidden="true">{index + 1}. </span>
+                {h.label}
+              </span>
             </button>
           ))}
         </div>

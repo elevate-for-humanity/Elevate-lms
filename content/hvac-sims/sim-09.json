@@ -1,91 +1,93 @@
 {
   "id": "sim-09",
-  "title": "EPA 608 — Refrigerant Recovery Scenario",
-  "system": "R-410A rooftop unit, 10-ton, TXV",
-  "complaint": "Compressor failed. Unit must be opened for compressor replacement.",
+  "title": "EPA 608 · Refrigerant recovery decision",
+  "system": "Stationary R-410A rooftop air conditioner",
+  "complaint": "A contractor plans to remove the compressor. Review the proposed work order against Table 1 of 40 CFR § 82.156(a).",
   "initialData": [
-    "System charge: approximately 18 lbs R-410A",
-    "System pressure: 120 psig suction, 380 psig discharge",
-    "Recovery machine available: rated for R-410A",
-    "Recovery cylinder: gray body, yellow top, 50 lb capacity, currently empty"
+    "The equipment record verifies a full charge of 18 lb. The amount remaining is unknown.",
+    "The proposed recovery machine is certified and was manufactured in 2024.",
+    "This is a major repair. No leak prevents recovery or risks substantial contamination. No exception applies in this case."
+  ],
+  "sources": [
+    { "label": "EPA service practice table", "url": "https://www.epa.gov/section608/stationary-refrigeration-service-practice-requirements" },
+    { "label": "40 CFR § 82.152 definitions", "url": "https://www.ecfr.gov/current/title-40/chapter-I/subchapter-C/part-82/subpart-F/section-82.152" },
+    { "label": "40 CFR § 82.156 Table 1", "url": "https://www.ecfr.gov/current/title-40/chapter-I/subchapter-C/part-82/subpart-F/section-82.156" },
+    { "label": "EPA venting prohibition", "url": "https://www.epa.gov/section608/stationary-refrigeration-prohibition-venting-refrigerants" }
   ],
   "entryStep": "s1",
   "passingStep": "pass",
   "steps": {
     "s1": {
       "id": "s1",
-      "prompt": "Before opening the refrigerant circuit, what must you do?",
+      "prompt": "Which statement belongs in the plan for this repair?",
       "options": [
-        {
-          "label": "Open the system immediately — the compressor is already failed",
-          "next": "s1-wrong"
-        },
-        { "label": "Recover all refrigerant to the required level", "next": "s2", "correct": true },
-        { "label": "Vent the refrigerant — the system is broken anyway", "next": "s1-vent" },
-        { "label": "Only recover if the system has more than 50 lbs", "next": "s1-wrong" }
+        { "label": "A failed compressor exempts the system from recovery.", "next": "s1-wrong" },
+        { "label": "The plan must account for refrigerant recovery to the applicable table level.", "next": "row", "correct": true },
+        { "label": "Direct release of this R-410A is permitted because the unit is out of service.", "next": "s1-vent" }
       ]
     },
     "s1-vent": {
       "id": "s1-vent",
-      "prompt": "Intentionally venting refrigerant is a federal violation regardless of system condition. Penalties up to $44,539 per day.",
-      "feedback": "Refrigerant must always be recovered before opening any refrigerant circuit — no exceptions.",
-      "options": [{ "label": "Recover the refrigerant properly", "next": "s2", "correct": true }]
+      "prompt": "Safety stop. The planned release of R-410A in this case is prohibited. An equipment failure does not provide a venting exemption.",
+      "options": [{ "label": "Reconsider the work order", "next": "s1" }]
     },
     "s1-wrong": {
       "id": "s1-wrong",
-      "prompt": "All refrigerant must be recovered before opening any refrigerant circuit, regardless of system size or condition.",
-      "options": [{ "label": "Recover the refrigerant", "next": "s2", "correct": true }]
+      "prompt": "Removing a compressor counts as major repair under § 82.152. The stated facts do not support an exception under § 82.156(a).",
+      "options": [{ "label": "Reconsider the work order", "next": "s1" }]
+    },
+    "row": {
+      "id": "row",
+      "prompt": "Which appliance row applies? Use the refrigerant classification and verified full charge.",
+      "options": [
+        { "label": "Medium pressure, below 200 lb", "next": "row-review" },
+        { "label": "High pressure, 200 lb or more", "next": "row-review" },
+        { "label": "High pressure, below 200 lb", "next": "s2", "correct": true }
+      ]
+    },
+    "row-review": {
+      "id": "row-review",
+      "prompt": "Section 82.152 lists R-410A as a high-pressure example. Use the verified 18 lb full charge to select the size band, even when the amount left in the system is unknown.",
+      "options": [{ "label": "Try the row selection again", "next": "row" }]
     },
     "s2": {
       "id": "s2",
-      "prompt": "You connect the recovery machine. What is the required recovery level for this system (less than 200 lbs, high-pressure)?",
+      "prompt": "For the 2024 recovery machine, what level does Table 1 list in inches of Hg vacuum, relative to standard atmospheric pressure of 29.9 inches Hg?",
       "options": [
-        { "label": "0 psig (atmospheric)", "next": "s2-wrong" },
-        { "label": "10 in. Hg vacuum", "next": "pass-check", "correct": true },
-        { "label": "500 microns", "next": "s2-partial" },
-        { "label": "4 in. Hg vacuum", "next": "s2-wrong" }
+        { "label": "10 inches Hg vacuum", "next": "s2-wrong" },
+        { "label": "0 inches Hg vacuum", "next": "pass-check", "correct": true },
+        { "label": "4 inches Hg vacuum", "next": "s2-wrong" },
+        { "label": "500 microns absolute", "next": "s2-partial" }
       ]
     },
     "s2-wrong": {
       "id": "s2-wrong",
-      "prompt": "For high-pressure systems with less than 200 lbs: required recovery level is 10 in. Hg vacuum. Systems with 200+ lbs require 4 in. Hg.",
-      "options": [{ "label": "10 in. Hg vacuum is correct", "next": "pass-check", "correct": true }]
+      "prompt": "Check the row again. For a high-pressure appliance below 200 lb, both recovery equipment date columns show 0 inches Hg vacuum. The 4 and 10 values belong to different rows.",
+      "options": [{ "label": "Read the table again", "next": "s2" }]
     },
     "s2-partial": {
       "id": "s2-partial",
-      "prompt": "500 microns is the evacuation standard for dehydration before charging — not the recovery standard. Recovery for this system size requires 10 in. Hg.",
-      "options": [
-        {
-          "label": "10 in. Hg vacuum is the recovery standard",
-          "next": "pass-check",
-          "correct": true
-        }
-      ]
+      "prompt": "This question asks for the recovery table entry. Microns of absolute pressure describe a different reference. A dehydration target cannot replace this table entry.",
+      "options": [{ "label": "Read the table again", "next": "s2" }]
     },
     "pass-check": {
       "id": "pass-check",
-      "prompt": "Recovery is complete at 10 in. Hg. The recovery cylinder now contains approximately 18 lbs. The cylinder capacity is 50 lbs. Is it safe to use?",
+      "prompt": "What can you document using this information alone?",
       "options": [
-        {
-          "label": "Yes — 18 lbs is well under 80% of 50 lbs (40 lbs max)",
-          "next": "pass",
-          "correct": true
-        },
-        { "label": "No — the cylinder must be empty before use", "next": "pass-check-wrong" },
-        { "label": "No — recovery cylinders cannot be reused", "next": "pass-check-wrong" }
+        { "label": "The table entry and its reference, with actual recovery and cylinder suitability still unverified.", "next": "pass", "correct": true },
+        { "label": "All 18 lb have been recovered and a cylinder is safe to use.", "next": "pass-check-wrong" },
+        { "label": "The pressure is zero absolute, so no refrigerant remains.", "next": "pass-check-wrong" }
       ]
     },
     "pass-check-wrong": {
       "id": "pass-check-wrong",
-      "prompt": "Recovery cylinders can be reused and do not need to be empty — they just cannot exceed 80% of capacity by weight. 18 lbs in a 50 lb cylinder is 36% — well within limits.",
-      "options": [
-        { "label": "18 lbs is within the 80% limit — safe to use", "next": "pass", "correct": true }
-      ]
+      "prompt": "A table lookup cannot verify a physical operation. The full charge does not tell you the recovered mass or cylinder suitability. Zero on this vacuum scale refers to the stated atmospheric reference.",
+      "options": [{ "label": "Revise the record", "next": "pass-check" }]
     },
     "pass": {
       "id": "pass",
-      "prompt": "Correct. Recover to 10 in. Hg for high-pressure systems under 200 lbs. Verify cylinder is under 80% capacity. Document the recovery.",
-      "feedback": "Recovery requirements: <200 lbs high-pressure = 10 in. Hg; 200+ lbs = 4 in. Hg; low-pressure = 25 mm Hg absolute.",
+      "prompt": "Case review complete",
+      "feedback": "For this 18 lb high-pressure appliance, the required table level is 0 inches Hg vacuum relative to standard atmospheric pressure of 29.9 inches Hg. Both equipment date columns agree. The zero entry does not waive recovery. In your workbook, explain why the remaining amount was irrelevant to row selection and what evidence is still missing.",
       "options": []
     }
   }

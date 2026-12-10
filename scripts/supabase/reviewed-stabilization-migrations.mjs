@@ -71,6 +71,7 @@ export const orientationScopeQuery = `select exists (
 // that branch's own reconciliation.
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
+const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: 'aeaf57e7125c52b41c009c0be3a6e7ab57c6b13f1d9038b0b90f568518b8d537' };
 const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 export const reviewedMigrations = Object.freeze([
@@ -94,11 +95,40 @@ export const reviewedMigrations = Object.freeze([
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
   hvacInstructorReadMigration,
+  hvacWrittenMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
+export const hvacWrittenQuery = `select (
+  select count(*)=3 from (values
+    ('rpc_private.guard_hvac_case_evidence()','b6752da2de2968ef4ce35b5cde1a4105'),
+    ('rpc_private.hvac_case_enrolled(uuid,uuid)','9ed8ecd3d1208c89dece9d3012a25b6e'),
+    ('public.hvac_workbook_attempts(uuid,text,jsonb)','1edd8093cfaf26825970fda64119c468')
+  ) as approved(signature,digest) join pg_proc p on p.oid=to_regprocedure(approved.signature)
+  where md5(p.prosrc)=approved.digest and not p.prosecdef
+    and not has_function_privilege('anon',p.oid,'execute')
+    and not has_function_privilege('authenticated',p.oid,'execute')
+    and (p.prorettype='trigger'::regtype or has_function_privilege('service_role',p.oid,'execute'))
+) and (
+  select count(*)=2 from pg_trigger t
+  where not t.tgisinternal and t.tgenabled in ('O','A')
+    and t.tgfoid=to_regprocedure('rpc_private.guard_hvac_case_evidence()')
+    and ((t.tgrelid='public.course_practical_submissions'::regclass and t.tgname='guard_hvac_case')
+       or (t.tgrelid='public.course_practical_reviews'::regclass and t.tgname='guard_hvac_review'))
+) and (
+  select count(*)=5 from pg_policy pol join pg_class c on pol.polrelid=c.oid
+  where c.relrowsecurity and not pol.polpermissive
+    and ((pol.polrelid='public.course_practical_submissions'::regclass
+         and pol.polname in ('hvac_case_insert','hvac_case_update','hvac_case_read'))
+       or (pol.polrelid='public.course_practical_reviews'::regclass
+         and pol.polname in ('hvac_case_review_insert','hvac_case_review_read')))
+) and not exists (
+  select 1 from unnest(array['anon','authenticated']) as r(role_name)
+  where has_table_privilege(r.role_name,'public.course_practical_reviews','INSERT,UPDATE,DELETE')
+    or has_table_privilege(r.role_name,'public.course_practical_submissions','DELETE')
+) as hvac_written_ready`;
 export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) filter (
   where version='2.0' and current_version='2.0'
     and document_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
@@ -460,10 +490,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const hvacPathSeedPending = pending.filter(item=>item.version===hvacLearningPathSeedMigration.version);
   const workbookSelfCheckPending = pending.filter(item=>item.version===workbookSelfCheckMigration.version);
   const workbookSelfCheckValidationPending = pending.filter(item=>item.version===workbookSelfCheckValidation.version);
+  const hvacWrittenPending = pending.filter(item=>item.version===hvacWrittenMigration.version);
   const hvacInstructorReadPending = pending.filter(item=>item.version===hvacInstructorReadMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==hvacInstructorReadMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -516,7 +547,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(hvacInstructorPrerequisitesQuery);
     if (row?.hvac_instructor_publication_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_PUBLICATION_FAILED');
   };
-  if (hvacInstructorReadPending.length) await verifyHvacPublication();
+  if (hvacInstructorReadPending.length || hvacWrittenPending.length) await verifyHvacPublication();
   if (orientationReconcilePending.length) await verifyOrientationPrerequisites();
   // Do not partially apply the earlier phases when the combined production
   // release already cannot proceed. The v10 checks also run at its write boundary.
@@ -612,6 +643,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
       [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
+      [hvacWrittenPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -647,7 +679,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
-      await verifyHvacPublication();
+      // Recheck the version only for this installation. A future agreement
+      // rotation must not halt shared Store releases. The LMS independently
+      // checks the exact current version on every licensed teaching request.
+      if (hvacInstructorReadPending.length || hvacWrittenPending.length) await verifyHvacPublication();
+      const [written] = await query(hvacWrittenQuery);
+      if (written?.hvac_written_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_WRITTEN_READBACK_FAILED');
       const [instructor] = await query(hvacInstructorReadQuery);
       if (instructor?.hvac_instructor_read_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);

@@ -23,7 +23,7 @@ import {
 } from '@/lib/lms/hvac-workbook-contract';
 import type { Workbook, WorkbookSection, WorkbookResponse } from '@/lib/lms/digital-workbooks';
 import { useWorkbookSave } from './useWorkbookSave';
-import { WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
+import { recoverWorkbookSelfCheck, WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
@@ -74,7 +74,9 @@ export function SectionEditor({
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
   const [selfCheckInput, setSelfCheckInput] = useState<string>();
-  const [savedSelfCheck, setSavedSelfCheck] = useState(initial?.answers.selfCheck ?? '');
+  const initialSelfCheck = initial?.answers.selfCheck ?? '';
+  const [savedSelfCheck, setSavedSelfCheck] = useState(initialSelfCheck);
+  const [recoveredSelfCheck, setRecoveredSelfCheck] = useState<string>();
   const [submittingSelfCheck, setSubmittingSelfCheck] = useState(false);
   const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
   const selfCheckText = selfCheckInput ?? savedSelfCheck;
@@ -92,11 +94,15 @@ export function SectionEditor({
     if (!bookkeeping || readOnly || !accountId) return;
     try {
       const stored = sessionStorage.getItem(selfCheckKey);
-      if (stored !== null) setSelfCheckInput(stored);
+      if (stored !== null) {
+        const recovered = recoverWorkbookSelfCheck(stored, initialSelfCheck);
+        if (recovered.isCurrent) setSelfCheckInput(recovered.text);
+        else setRecoveredSelfCheck(recovered.text);
+      }
     } catch {
       /* The editor still works when browser storage is unavailable. */
     }
-  }, [bookkeeping, readOnly, accountId, selfCheckKey]);
+  }, [bookkeeping, readOnly, accountId, selfCheckKey, initialSelfCheck]);
   useEffect(() => {
     if (readOnly) return;
     try {
@@ -121,7 +127,7 @@ export function SectionEditor({
     if (!accountId) return;
     try {
       if (value === undefined || value === '') sessionStorage.removeItem(selfCheckKey);
-      else sessionStorage.setItem(selfCheckKey, value);
+      else sessionStorage.setItem(selfCheckKey, JSON.stringify({ text: value, basedOn: savedSelfCheck }));
     } catch {
       /* The answer remains editable in this tab. */
     }
@@ -135,6 +141,7 @@ export function SectionEditor({
       if (await submitSelfCheck(answer)) {
         setSavedSelfCheck(answer);
         changeSelfCheck(undefined);
+        setRecoveredSelfCheck(undefined);
         setSubmittedSelfCheck(true);
       }
     } finally {
@@ -321,6 +328,22 @@ export function SectionEditor({
                           rows={3}
                           className="block w-full rounded-lg border border-stone-400 p-3"
                         />
+                        {!readOnly && recoveredSelfCheck !== undefined && (
+                          <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                            <p>This draft could not be matched to your saved answer. It has not replaced it.</p>
+                            <label htmlFor={`${section.id}-older-self-check`}>Older self-check draft (not submitted)</label>
+                            <textarea id={`${section.id}-older-self-check`} readOnly value={recoveredSelfCheck}
+                              rows={3} className="block w-full rounded-lg border border-stone-400 p-3" />
+                            <button type="button" disabled={submittingSelfCheck}
+                              onClick={() => {
+                                changeSelfCheck(recoveredSelfCheck);
+                                setRecoveredSelfCheck(undefined);
+                                setSubmittedSelfCheck(false);
+                              }} className="min-h-12 rounded-lg border border-stone-400 px-4 py-2">
+                              Use older draft for editing
+                            </button>
+                          </div>
+                        )}
                         {!readOnly && (
                           <button type="button"
                             disabled={!selfCheckText.trim() || submittingSelfCheck || moving}

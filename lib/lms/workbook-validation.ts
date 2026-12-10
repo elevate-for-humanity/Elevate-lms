@@ -45,3 +45,21 @@ export function validWorkbookSave(value: unknown): value is {
     new TextEncoder().encode(JSON.stringify(answers)).byteLength <= 60000
   );
 }
+
+/** Keep drafts separate when the saved answer changed after the draft was started. */
+export function recoverWorkbookSelfCheck(raw: string, confirmed: string): {
+  text: string;
+  isCurrent: boolean;
+} {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (value && typeof value === 'object' &&
+      'text' in value && typeof value.text === 'string' &&
+      'basedOn' in value && typeof value.basedOn === 'string') {
+      return { text: value.text.slice(0, WORKBOOK_SELF_CHECK_LIMIT), isCurrent: value.basedOn === confirmed };
+    }
+  } catch {
+    // Plain-text drafts have no saved-answer baseline; keep them separate.
+  }
+  return { text: raw.slice(0, WORKBOOK_SELF_CHECK_LIMIT), isCurrent: false };
+}

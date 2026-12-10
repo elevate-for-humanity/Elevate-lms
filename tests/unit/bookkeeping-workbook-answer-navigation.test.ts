@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { workbookSlides } from '../../lib/lms/workbook-slides';
-import { emptyWorkbookAnswers, validWorkbookSave } from '../../lib/lms/workbook-validation';
+import { emptyWorkbookAnswers, recoverWorkbookSelfCheck, validWorkbookSave } from '../../lib/lms/workbook-validation';
 import type { WorkbookSection } from '../../lib/lms/digital-workbooks';
 
 const editor = readFileSync('components/lms/DigitalWorkbook.tsx', 'utf8');
@@ -42,6 +42,14 @@ describe('bookkeeping workbook answer navigation', () => {
     expect(editor).toContain('Practice 1 has a separate answer box.');
     expect(editor).toMatch(/if \(await submitSelfCheck\(answer\)\) \{[\s\S]+setSubmittedSelfCheck\(true\);/);
     expect(editor).toContain("{moving ? 'Saving…' : slide.review ? 'Review below' : 'Next'}");
+  });
+
+  it('only restores a draft into the editor when it matches the last confirmed answer', () => {
+    const raw = JSON.stringify({ text: 'draft answer', basedOn: 'saved answer' });
+    expect(recoverWorkbookSelfCheck(raw, 'saved answer')).toEqual({ text: 'draft answer', isCurrent: true });
+    expect(recoverWorkbookSelfCheck(raw, 'newer saved answer')).toEqual({ text: 'draft answer', isCurrent: false });
+    expect(recoverWorkbookSelfCheck('older raw draft', '')).toEqual({ text: 'older raw draft', isCurrent: false });
+    expect(editor).toContain('Use older draft for editing');
   });
 
   it('accepts older clients and a bounded self-check without losing or substituting practice answers', () => {

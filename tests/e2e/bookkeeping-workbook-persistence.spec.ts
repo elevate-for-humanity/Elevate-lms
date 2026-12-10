@@ -242,6 +242,12 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await page.reload();
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     expect((await responseRow()).data?.version).toBe(1);
+    const olderTab = await first.newPage();
+    const olderSelfCheck = 'Older browser-only self-check ' + runId;
+    await olderTab.goto(page.url());
+    await expect(selfCheck(olderTab)).toHaveValue('');
+    await selfCheck(olderTab).fill(olderSelfCheck);
+    await expect(olderTab.getByText('Submit this draft to save it to your account.')).toBeVisible();
     const checkSaved = page.waitForResponse(r => r.url() === origin + '/api/workbooks/sections/' + section &&
       r.request().method() === 'POST' && r.request().postDataJSON()?.answers?.selfCheck === selfCheckMarker);
     await activate(page.getByRole('button', { name: 'Submit self-check' }));
@@ -254,6 +260,14 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
       reviewed: false,
       version: 2,
     });
+    // The other tab reloads after a newer submission. Its stale draft must
+    // remain a recovery copy and must not become the active submit value.
+    await olderTab.reload();
+    await expect(selfCheck(olderTab)).toHaveValue(selfCheckMarker);
+    await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
+      .toHaveValue(olderSelfCheck);
+    expect((await responseRow()).data?.version).toBe(2);
+    await olderTab.close();
     await page.goto(origin + '/lms/settings');
     const signOutReceipt = page.waitForResponse(response =>
       response.url() === origin + '/api/auth/signout' && response.request().method() === 'POST');

@@ -95,7 +95,8 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .from('orientation_completions')
       .select('completed_at')
       .eq('user_id', userId)
-      .order('completed_at', { ascending: true })
+      .eq('orientation_type', 'learner')
+      .order('completed_at', { ascending: true, nullsFirst: false })
       .limit(1)
       .maybeSingle(),
     // Handbook evidence written by the marketing/compliance acknowledgment

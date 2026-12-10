@@ -1,5 +1,6 @@
 'use client';
 
+import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { useState, type ReactNode } from 'react';
 import { LearningPreview } from './LearningWorkspace';
 import WorkbookNarration from './WorkbookNarration';
@@ -25,6 +26,7 @@ export default function WorkbookTeaching({
   selfCheck?: ReactNode;
 }) {
   const [active, setActive] = useState(0);
+  const instructor = slug === BOOKKEEPING_WORKBOOK_SLUG ? BOOKKEEPING_INSTRUCTOR : null;
   const chapter = getWorkbookTeachingChapter(slug, number);
   if (!chapter) return null;
 
@@ -41,7 +43,7 @@ export default function WorkbookTeaching({
       className="my-6 space-y-5 rounded-2xl border border-stone-300 bg-stone-50 p-4 sm:p-6"
       aria-label={`Section ${number} illustrated instruction`}
     >
-      <h3 className="text-2xl font-bold">Learn and work through the example</h3>
+      {instructor ? <div className="flex items-center gap-4"><img src={instructor.avatar} alt="Angela Thompson, virtual bookkeeping instructor" className="h-16 w-16 rounded-full object-cover" /><div><p className="text-sm font-semibold">Virtual bookkeeping instructor</p><h3 className="text-2xl font-bold">Learn with {instructor.name}</h3><p className="mt-2">Follow the explanation, work through the example, then try your workbook activity.</p></div></div> : <h3 className="text-2xl font-bold">Learn and work through the example</h3>}
 
       {diagram.length > 0 ? (
         <LearningPreview>
@@ -124,6 +126,7 @@ export default function WorkbookTeaching({
         <h4 className="text-xl font-bold">{page.heading}</h4>
         <p className="mt-3 max-w-prose leading-loose">{page.text}</p>
         <WorkbookNarration
+          guideName={instructor?.name}
           text={`${page.heading}. ${page.text} Pause and explain the idea in your own words.`}
         />
         <nav aria-label="Workbook instruction pages" className="mt-4 flex flex-wrap gap-3">

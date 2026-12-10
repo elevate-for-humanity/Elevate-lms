@@ -12,6 +12,8 @@
 import type { SupabaseClient } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 import { requiredPracticalKeys, practicalReviewPasses } from './course-practical-policy';
+import { recordParisObservation } from '@/lib/ai/runtime/supervision';
+import { reportCourseBlockToParis } from '@/lib/lms/lesson-requirements';
 
 interface CompetencyCheck {
   key: string;
@@ -24,8 +26,12 @@ export interface CompetencyGateResult {
   /** Keys of competency checks that still need instructor approval. Empty when allowed. */
   missingKeys: string[];
   /**
-   * True when the lesson has practical_required=true.
-   * False means the gate was not applicable — lesson has no sign-off requirement.
+   * True when the lesson has practical_required=true with a configured
+   * rubric. False means the gate was not applicable — either the lesson
+   * has no sign-off requirement, or its practical requirement is
+   * unconfigured (no rubric keys), in which case the learner is allowed
+   * through and the configuration error is routed to the repair layer
+   * instead of blocking the student.
    */
   applicable: boolean;
 }
@@ -38,7 +44,12 @@ export interface CompetencyGateResult {
  */
 export async function checkCompetencyGate(
   db: SupabaseClient,
-  { userId, lessonId }: { userId: string; lessonId: string },
+  { userId, lessonId, deferObservation, requireConfiguredRubric = false }: {
+    userId: string;
+    lessonId: string;
+    deferObservation?: (write: () => Promise<void>) => void;
+    requireConfiguredRubric?: boolean;
+  },
 ): Promise<CompetencyGateResult> {
   // Load lesson metadata
   const { data: lesson, error: lessonErr } = await db
@@ -63,8 +74,43 @@ export async function checkCompetencyGate(
 
   const requiredKeys = requiredPracticalKeys(lesson);
   if (!requiredKeys.length) {
-    // A practical flag with no rubric cannot legitimately award competence.
-    return { allowed: false, missingKeys: ['practical_requirements_not_configured'], applicable: true };
+    if (requireConfiguredRubric) {
+      return { allowed: false, missingKeys: [], applicable: false };
+    }
+    // A practical flag with no configured rubric is a COURSE-CONFIGURATION
+    // error, not a learner shortfall: no submission could ever satisfy a
+    // rubric that does not exist, so failing closed here strands the
+    // learner permanently (owner fail-safe principle; over-blocking audit,
+    // Dec 9, 2026). The gate does not apply — the learner proceeds and the
+    // configuration error is recorded and queued through the existing PARIS repair path. The CONFIGURED case below is unchanged:
+    // where a rubric exists, instructor sign-off is still required.
+    logger.warn('[competency-gate] practical_required lesson has no configured competency keys — gate not applied, routed to repair', {
+      lessonId,
+      userId,
+    });
+    const observe = async () => {
+      await Promise.all([
+        recordParisObservation({
+          kind: 'workflow',
+          operation: 'lms.competency_gate.unconfigured',
+          status: 'advisory',
+          durationMs: 0,
+          actorId: userId,
+          correlationId: lessonId,
+        }),
+        reportCourseBlockToParis({
+          db,
+          fingerprint: `lesson-block:${lessonId}:practical-rubric-missing`,
+          goal: `Lesson ${lessonId} requires a practical but has no configured competency keys. ` +
+            'Restore only the rubric supported by the approved course materials. If those materials ' +
+            'do not establish the requirements, leave the item blocked for course staff. Preserve sign-off rules.',
+          candidate: { kind: 'lesson_practical_rubric_missing', lessonId },
+        }),
+      ]);
+    };
+    if (deferObservation) deferObservation(observe);
+    else await observe();
+    return { allowed: true, missingKeys: [], applicable: false };
   }
 
   // Query approved submissions for this learner + lesson + required keys
@@ -105,4 +151,24 @@ export async function checkCompetencyGate(
     missingKeys,
     applicable: true,
   };
+}
+
+
+// Course and certificate decisions require the rubric as well as its sign-offs.
+export async function requiredPracticalBlockers(
+  db: SupabaseClient,
+  userId: string,
+  practicalLessonIds: string[],
+): Promise<string[]> {
+  const results = await Promise.all(
+    practicalLessonIds.map((lessonId) =>
+      checkCompetencyGate(db, { userId, lessonId, requireConfiguredRubric: true }),
+    ),
+  );
+  const unconfigured = results.filter((result) => !result.applicable).length;
+  const unsigned = results.filter((result) => result.applicable && !result.allowed).length;
+  const blockers: string[] = [];
+  if (unconfigured) blockers.push(`School staff need to configure the rubric for ${unconfigured} required practical lesson(s)`);
+  if (unsigned) blockers.push(`${unsigned} required practical lesson(s) still need instructor approval`);
+  return blockers;
 }

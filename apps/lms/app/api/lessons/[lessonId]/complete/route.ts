@@ -1,6 +1,6 @@
 import { logger } from '@/lib/logger';
 import { checkEligibilityAndAuthorize } from '@/lib/services/exam-eligibility';
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getCurrentUser } from '@/lib/auth';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -173,7 +173,7 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
       );
     }
 
-    const competencyGate = await checkCompetencyGate(db, { userId: user.id, lessonId });
+    const competencyGate = await checkCompetencyGate(db, { userId: user.id, lessonId, deferObservation: after });
     if (!competencyGate.allowed) {
       return NextResponse.json(
         {

@@ -60,16 +60,14 @@ export async function completeLearnerOrientation(
   const wasCompleted = previousProgress?.status === 'completed';
   const isComplete = wasCompleted || rollup.isComplete;
 
-  // 1. Evidence first. Backed by the unique index on
-  // orientation_completions(user_id) added by migration
-  // 20261208140000_onboarding_live_progress_reconcile.sql.
+  // 1. Record evidence for general learner orientation before updating mirrors.
   const { error: evidenceError } = await db.from('orientation_completions').upsert(
     {
       user_id: userId,
       completed_at: now,
       orientation_type: 'learner',
     },
-    { onConflict: 'user_id' },
+    { onConflict: 'user_id,orientation_type,program_id,video_url,duplicate_discriminator' },
   );
   if (evidenceError) {
     return { ok: false, isComplete: false, stage: 'evidence', error: evidenceError.message };

@@ -39,13 +39,14 @@ export default function InstructorOrientationClient({ userId, alreadyDone, compl
       if (!user || user.id !== userId) throw new Error('Authentication could not be verified.');
 
       const now = new Date().toISOString();
-      const { error: insertError } = await supabase.from('orientation_completions').insert({
+      const { error: insertError } = await supabase.from('orientation_completions').upsert({
         user_id: user.id,
+        orientation_type: 'instructor',
         name: 'Instructor Orientation',
         description: 'Instructor onboarding orientation completed',
         status: 'completed',
         completed_at: now,
-      });
+      }, { onConflict: 'user_id,orientation_type,program_id,video_url,duplicate_discriminator' });
       if (insertError) throw insertError;
       router.refresh();
     } catch (err) {

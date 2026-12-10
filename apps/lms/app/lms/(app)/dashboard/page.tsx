@@ -375,6 +375,10 @@ export default async function StudentDashboard() {
   const activeCourseIsAvailable =
     isPartnerCourse || (activeCourse?.status === 'published' && activeCourse.is_active === true);
 
+  const readyForLearning = activeCourseIsAvailable && workspace.onboardingSteps.some(
+    (step) => step.id === 'orientation' && step.status === 'complete',
+  );
+
   let lessons: LessonRow[] = [];
   let completedLessonIds = new Set<string>();
 
@@ -634,7 +638,7 @@ export default async function StudentDashboard() {
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-brand-blue-500"
                   >
                     <Play className="h-4 w-4" />{' '}
-                    {isComplete ? 'Review Course' : 'Continue Learning'}
+                    {isComplete ? 'Review Course' : isFirstVisit ? 'Start Lesson' : 'Continue Learning'}
                   </Link>
                 ) : (
                   <Link
@@ -777,7 +781,7 @@ export default async function StudentDashboard() {
             </a>
           </section>
         ) : null}
-        {workspace.nextRequiredAction ? (
+        {workspace.nextRequiredAction && !readyForLearning ? (
           <section role="alert" className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-black uppercase tracking-widest text-red-800">
               Onboarding incomplete · {workspace.onboardingPercent}% complete

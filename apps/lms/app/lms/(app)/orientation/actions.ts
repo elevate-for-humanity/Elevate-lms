@@ -87,5 +87,5 @@ export async function acknowledgeLearnerOrientation(
   revalidatePath('/lms/orientation');
   revalidatePath('/lms/onboarding');
   revalidatePath('/lms/dashboard');
-  redirect('/lms/onboarding');
+  redirect('/lms/dashboard');
 }

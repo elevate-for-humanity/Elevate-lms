@@ -223,7 +223,9 @@ export default async function LearnerOnboardingPage({
     // A row alone is not completion: the cosmetology program page records
     // visit-only rows (visited_at set, completed_at NULL). Only a row with
     // a completion timestamp counts.
-    supabase.from('orientation_completions').select('completed_at').eq('user_id', user.id).limit(1),
+    supabase.from('orientation_completions').select('completed_at')
+      .eq('user_id', user.id).eq('orientation_type', 'learner')
+      .not('completed_at', 'is', null).order('completed_at', { ascending: true }).limit(1),
   ]);
 
   const profile = profileResult.data;

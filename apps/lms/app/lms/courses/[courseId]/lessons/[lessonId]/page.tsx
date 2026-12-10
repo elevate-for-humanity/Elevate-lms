@@ -34,6 +34,7 @@ import WorkbookLessonInstruction from '@/components/lms/WorkbookLessonInstructio
 import { lessonKeyTerms } from '@/lib/lms/lesson-key-terms';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
 import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
+import { completeTeachingSlides } from '@/lib/lms/complete-teaching-slides';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
 import {
@@ -372,7 +373,9 @@ export default async function LessonPage({
     experience?.film?.sceneData?.captionUrl,
     experience?.media?.caption_url,
   ].find((value): value is string => typeof value === 'string' && /^https:\/\//.test(value));
-  const slides = teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
+  const slides = course.id === BOOKKEEPING_COURSE_ID
+    ? completeTeachingSlides(lesson.title, lessonHtml)
+    : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
   const videoConfig =
     lesson.video_config && typeof lesson.video_config === 'object'
       ? (lesson.video_config as Record<string, unknown>)
@@ -771,6 +774,15 @@ export default async function LessonPage({
                   />
                 ) : null}
 
+                {lesson.video_url && course.id === BOOKKEEPING_COURSE_ID ? (
+                  <details className="rounded-xl border border-slate-300 bg-white p-4">
+                    <summary className="min-h-12 cursor-pointer font-bold">Listen to {instructorName} explain this lesson</summary>
+                    <AITeachingPlayer courseTitle={course.title} lessonTitle={lesson.title}
+                      instructorName={instructorName} instructorImage={instructorImage}
+                      visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
+                      slides={slides} />
+                  </details>
+                ) : null}
                 {lesson.video_url ? (
                   <section
                     aria-label="Instructional lesson video"

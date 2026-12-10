@@ -9,6 +9,7 @@ import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workfl
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
 import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
+import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
 import {budgetRepairTurn} from './repair-inference-time-budget.mjs';
@@ -402,6 +403,7 @@ export type ParisRepairCheckpoint = {
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
+  attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -483,11 +485,42 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
   // executions. Goal parts are extracted deterministically from the
   // task text; addressed indexes persist the same way.
   let barredEdits = seedBarredEditsFromHistory(saved?.barredEdits ?? continuation?.getRebasedBarredEdits?.(baseSha), editHistory);
+  // Attempt ledger (2026-12-10): every safeguard-refused edit, persisted
+  // in the checkpoint so a prohibited edit proposed in an earlier turn or
+  // attempt is still on the ledger — and still escalates — after a
+  // continuation or rebase, instead of starting with a clean slate.
+  let attemptLedger = normalizeAttemptLedger(saved?.attemptLedger);
+  // Prohibited-edit guard (2026-12-10). A replace/create aimed at a
+  // safeguard-refused path used to escape the loop entirely: readFile /
+  // writeFile threw "Repository path is not allowed" out of the turn,
+  // the stage returned a generic 500, and the re-dispatched task
+  // re-proposed the identical prohibited edit with no memory of the
+  // refusal. Now the refusal is checked BEFORE any read or write is
+  // spent, recorded in the checkpoint-persisted attempt ledger, and the
+  // planner is redirected with a rotated strategy; the identical edit
+  // proposed after the ledger's bounded refusals hard-stops the repair
+  // with PARIS_PLANNER_PROHIBITED_EDIT_REPEAT. The safeguard itself is
+  // untouched: blockedPathReason still refuses exactly what it refused,
+  // and this guard never executes the edit — it only decides between
+  // rotation feedback and escalation.
   const goalParts = extractGoalParts(task);
   let lastIncompleteGoal = saved?.lastIncompleteGoal;
   let goalPartsAddressed = new Set<number>(Array.isArray(saved?.goalPartsAddressed)
     ? saved.goalPartsAddressed.filter(index => Number.isInteger(index) && index >= 0 && index < goalParts.length)
     : []);
+  const refuseProhibitedEdit = (action: AgentAction & {path: string}): 'rotate' | 'escalate' | null => {
+    const reasonClass = blockedPathReason(normalizePath(action.path));
+    if (reasonClass === 'ALLOWED') return null;
+    const decision = refusedAttemptDecision(attemptLedger, action);
+    if (decision.decision === 'escalate') return 'escalate';
+    attemptLedger = recordRefusedAttempt(attemptLedger, {
+      action, reason: `Repository path is not allowed. [${reasonClass}]`, reasonClass,
+      at: new Date().toISOString(),
+    });
+    observations.push(`EDIT REFUSED ${action.path} [${reasonClass}]: this path is prohibited and the refusal is final — it will not be relaxed, bypassed, or reclassified, and the attempt has been recorded in the repair ledger (refusal ${decision.prior + 1}). ${decision.strategy}` +
+      (goalPartsDirective(goalParts, goalPartsAddressed) ? ' ' + goalPartsDirective(goalParts, goalPartsAddressed) : ''));
+    return 'rotate';
+  };
   // Only successful GitHub readFile() calls may raise the CPU edit allowance.
   // A read: inspection key is an attempt, not evidence that source was read.
   let verifiedSourceRead = saved?.verifiedSourceRead === true ||
@@ -512,7 +545,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
   };
 
@@ -553,11 +586,12 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
+              refusedEditsAlreadyAttempted: summarizeRefusedAttempts(attemptLedger),
               ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
               nextActionConstraint: (needsMoreSource
                 ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
                 : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts)) +
-                ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
+                ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Do not repeat a refusedEditsAlreadyAttempted edit: a safeguard refusal is final for that path and is never relaxed; rotate strategy (different file decomposition or a different tool path through allowed code) or complete as blocked. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },
         ],
@@ -777,6 +811,14 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
 
       if (action.type === 'replace') {
         if (writes >= MAX_WRITES) throw new Error('Internal engineering write limit reached.');
+        // Safeguard-refused path: never reach readFile/writeFile with it.
+        // Rotate on the ledger, or hard-stop when the identical refused
+        // edit keeps coming back (see refuseProhibitedEdit above).
+        const prohibitedReplace = refuseProhibitedEdit(action);
+        if (prohibitedReplace === 'escalate') {
+          return NextResponse.json({error:'PARIS_PLANNER_PROHIBITED_EDIT_REPEAT',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+        }
+        if (prohibitedReplace === 'rotate') continue;
         // Planner rule (2026-12-02): a repeated identical blocked edit is
         // a loop, not new information. The first repeat still executes
         // with a strategy-change directive; a further identical repeat is
@@ -913,6 +955,14 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
 
       if (action.type === 'create') {
         if (writes >= MAX_WRITES) throw new Error('Internal engineering write limit reached.');
+        // Same prohibited-edit guard as replace: a create aimed at a
+        // secret/protected path is ledger-recorded and rotated, never
+        // probed against GitHub and never written.
+        const prohibitedCreate = refuseProhibitedEdit(action);
+        if (prohibitedCreate === 'escalate') {
+          return NextResponse.json({error:'PARIS_PLANNER_PROHIBITED_EDIT_REPEAT',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+        }
+        if (prohibitedCreate === 'rotate') continue;
         // A test-only patch cannot validate a production repair. Preserve the
         // checkpoint and redirect the planner before creating a test artifact.
         // Shared helpers/fixtures are the exception: a defect there is itself

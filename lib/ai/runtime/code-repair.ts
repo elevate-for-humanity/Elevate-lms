@@ -34,7 +34,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,repairRunsSettled,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -255,7 +255,11 @@ export async function enqueueParisRepair({actorId,goal,candidate,fingerprint,sou
   if(original.error)throw original.error;
   if(original.data?.id)return original.data;
  }
- const key=sourceJobId?`course:${sourceJobId}:quality`:fingerprint??crypto.randomUUID();
+ // Dedup (2026-12-10): no explicit fingerprint and no source job used to
+ // mean a random UUID per call, so the same repair submitted twice became
+ // two rows (two agents/tasks for one repair). A deterministic goal
+ // fingerprint lets the fingerprint upsert below dedupe resubmissions.
+ const key=sourceJobId?`course:${sourceJobId}:quality`:fingerprint??repairGoalFingerprint(actorId,goal);
  const {data,error}=await db.from('paris_code_repairs').upsert({actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null},{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
  if(error)throw error;
  if(data?.id)return data;
@@ -481,8 +485,13 @@ export async function tickParisCodeRepairs(options:{workflowOwnedDispatch?:boole
  }
  return result;
 }
-/** Bounded requeue of an in-flight repair that stopped progressing and no
- * longer has a live workflow run. Attempt count is intentionally preserved. */
+/** Bounded recovery of an in-flight repair that stopped progressing and no
+ * longer has a live workflow run. Attempt count is intentionally preserved.
+ * Returns 'recovered' (requeued with its checkpoint intact, so the next
+ * claim resumes from the checkpoint), 'escalated' (attempt budget spent:
+ * settled blocked with a stall receipt instead of requeueing into the
+ * same timeout again), or false when the repair is not stalled or a live
+ * run still owns it. A stalled repair is never silently parked. */
 async function requeueTimedOutRepair(db:any,repair:any){
  // Exact-main CI has its own bounded, persisted observation contract. Never
  // erase dispatch intent via generic timeout before it records success/failure.
@@ -497,16 +506,27 @@ async function requeueTimedOutRepair(db:any,repair:any){
   const deployments=await runOrNull(`/actions/runs?head_sha=${repair.release_sha}&per_page=100`);
   runs.push(...(deployments?.workflow_runs??[]));
  }
- if(!repairRunsSettled(runs))return false;
+ const disposition=stalledRepairDisposition(repair,runs);
+ if(disposition.action==='wait')return false;
  const at=new Date().toISOString();
+ if(disposition.action==='escalate'){
+  const escalated=await db.from('paris_code_repairs').update({
+   status:'blocked',error_code:disposition.errorCode,
+   attempt_history:[...(repair.attempt_history??[]),{error:'REPAIR_STALL_ESCALATED:'+repair.status,at,runId:repair.workflow_run_id??null,stateSince:repair.updated_at}],
+   updated_at:at,
+  }).eq('id',repair.id).eq('status',repair.status).eq('attempt_count',repair.attempt_count)
+   .eq('updated_at',repair.updated_at).select('id').maybeSingle();
+  if(escalated.error)throw escalated.error;
+  return escalated.data?'escalated':false;
+ }
  const requeued=await db.from('paris_code_repairs').update({
   status:'queued',workflow_run_id:null,error_code:null,
-  attempt_history:[...(repair.attempt_history??[]),{error:'REPAIR_STATE_TIMEOUT:'+repair.status,at,runId:repair.workflow_run_id??null,stateSince:repair.updated_at}],
+  attempt_history:[...(repair.attempt_history??[]),{error:'REPAIR_STATE_TIMEOUT:'+repair.status,at,runId:repair.workflow_run_id??null,stateSince:repair.updated_at,resumeFromCheckpoint:disposition.resumeFromCheckpoint}],
   updated_at:at,
  }).eq('id',repair.id).eq('status',repair.status).eq('attempt_count',repair.attempt_count)
   .eq('updated_at',repair.updated_at).select('id').maybeSingle();
  if(requeued.error)throw requeued.error;
- return Boolean(requeued.data);
+ return requeued.data?'recovered':false;
 }
 // The claim is authoritative even if GitHub's filtered listing is delayed or
 // capped. A missing/invalid claimed run cannot authorize a standalone receipt.
@@ -924,10 +944,16 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const {reconcileWorkflowRepairActions}=await import('@/lib/control-plane/workflow-repairs');
   await reconcileWorkflowRepairActions(db,repair);
  }
- const active=await db.from('paris_code_repairs').select('id,status,goal,candidate,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).limit(10);
+ // Stalest first (2026-12-10): the bounded page must work the repairs
+ // that have waited longest. Without this ordering the same newest rows
+ // filled every tick's page and older stalled repairs were never even
+ // inspected — silently parked behind the limit.
+ const active=await db.from('paris_code_repairs').select('id,status,goal,candidate,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).order('updated_at',{ascending:true}).limit(10);
  if(active.error)throw active.error;
  for(const repair of active.data??[]){
-  if(await requeueTimedOutRepair(db,repair)){repair.status='queued';continue;}
+  const stallOutcome=await requeueTimedOutRepair(db,repair);
+  if(stallOutcome==='recovered'){repair.status='queued';continue;}
+  if(stallOutcome==='escalated'){repair.status='blocked';continue;}
   if(repair.status==='validating'&&repair.verification?.pullRequest){
    try{
     const pr=await gh('/pulls/'+repair.verification.pullRequest.number);

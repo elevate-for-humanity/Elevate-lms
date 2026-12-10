@@ -391,6 +391,7 @@ export default async function LessonPage({
   const passingScore = Number(lesson.passing_score ?? 80);
   const moduleOrder = Number(moduleRow?.order_index ?? 1);
 
+  const bookkeepingMedia = lesson.video_url ? 'Lesson video' : 'Narrated slides';
   const lessonHeader = (
     <header className="border-b border-slate-200 bg-white">
       <div className={`${lessonWidth} px-4 py-6 sm:px-6`}>
@@ -498,7 +499,7 @@ export default async function LessonPage({
           ) : null}
           {course.id === BOOKKEEPING_COURSE_ID ? (
             <p className="rounded-xl border border-teal-300 bg-teal-50 p-4 leading-relaxed">
-              Start your theory timeclock when prompted. Use 1. Lesson video to watch, then 2.
+              Start your theory timeclock when prompted. Use 1. {bookkeepingMedia} to study, then 2.
               Reading &amp; workbook to read, write, save, and complete the lesson assessment. You
               can switch views without losing your writing.
             </p>
@@ -522,7 +523,7 @@ export default async function LessonPage({
                 : 'Workbook & lesson activities'
             }
             previewLabel={
-              course.id === BOOKKEEPING_COURSE_ID ? '1. Lesson video' : 'Theory lesson & video'
+              course.id === BOOKKEEPING_COURSE_ID ? '1. ' + bookkeepingMedia : 'Theory lesson & video'
             }
             instructions={
               <>

@@ -1,22 +1,17 @@
-import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { siteUrls } from '@/lib/utils/site-urls';
 import { notFound, redirect } from 'next/navigation';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { getCurrentUser } from '@/lib/auth';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import {
-  INSTRUCTOR_CURRICULUM_IP_DOCUMENT_URL,
-  getInstructorCurriculumLicenseStatus,
-} from '@/lib/legal/instructorCurriculumLicense';
+import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
 import CanonicalHvacCourseHome from './CanonicalHvacCourseHome';
 import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
-import { HVAC_TEACHING_PATH } from '@/lib/lms/hvac-teaching-presentation';
+import { canOfferHvacAgreement, HVAC_TEACHING_AGREEMENT, HVAC_TEACHING_PATH } from '@/lib/lms/hvac-teaching-presentation';
 
 const INSTRUCTOR_LICENSE_DENIALS: Record<string, string> = {
   unsigned:
@@ -56,7 +51,7 @@ function InstructorLicenseRequired({
           does not satisfy this requirement.
         </p>
         {signingAvailable ? <Link
-          href={`${siteUrls.site}${INSTRUCTOR_CURRICULUM_IP_DOCUMENT_URL}`}
+          href={HVAC_TEACHING_AGREEMENT}
           className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-cyan-800 px-5 py-3 font-bold text-white"
         >
           Read and sign the instructor license agreement
@@ -138,8 +133,7 @@ export default async function HvacCoursePage() {
           <InstructorLicenseRequired
             reason={licenseStatus.reason}
             version={licenseStatus.agreementVersion}
-            signingAvailable={['unsigned', 'no_license', 'revoked'].includes(licenseStatus.reason) &&
-              Boolean(await getApprovedInstructorCurriculumAgreement(db))}
+            signingAvailable={await canOfferHvacAgreement(db, user.id, course.id, licenseStatus)}
           />
         );
       }

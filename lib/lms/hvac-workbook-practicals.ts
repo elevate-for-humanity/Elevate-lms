@@ -238,6 +238,15 @@ export function getHvacPracticalRubric(chapter: number): HvacPracticalRubric | n
   };
 }
 
+// Resolve the required set independently of mutable course_lessons flags.
+export function hvacWrittenLessonIds(): string[] {
+  return Object.keys(cases).map((number) => {
+    const rubric = getHvacPracticalRubric(Number(number));
+    if (!rubric?.lessonId) throw Error('Missing HVAC workbook lesson for Chapter ' + number);
+    return rubric.lessonId;
+  });
+}
+
 export function hvacWrittenKey(chapter: number) {
   return cases[chapter]?.competency;
 }

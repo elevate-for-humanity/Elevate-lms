@@ -52,6 +52,7 @@ export function SectionEditor({
   pdfUrl,
   onReviewSaved,
   sectionPicker,
+  embedded = false,
   showTimeclock = true,
 }: {
   section: WorkbookSection;
@@ -64,6 +65,7 @@ export function SectionEditor({
   pdfUrl?: string | null;
   onReviewSaved?: (sectionId: string, reviewed: boolean) => void;
   sectionPicker: ReactNode;
+  embedded?: boolean;
   showTimeclock?: boolean;
 }) {
   const { draft, edit, save, submitSelfCheck, status, error, recoveryText } = useWorkbookSave(
@@ -88,6 +90,12 @@ export function SectionEditor({
   const [submittingSelfCheck, setSubmittingSelfCheck] = useState(false);
   const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
   const selfCheckText = selfCheckInput ?? savedSelfCheck;
+  const [linkMessage, setLinkMessage] = useState('');
+  const linkedPage = embedded
+    ? `/workbooks/${encodeURIComponent(workbookSlug)}?section=${encodeURIComponent(section.id)}`
+    : section.course_id && section.lesson_id
+      ? `/lms/courses/${encodeURIComponent(section.course_id)}/lessons/${encodeURIComponent(section.lesson_id)}`
+      : null;
   const screenHeading = useRef<HTMLHeadingElement>(null);
   const focusAfterMove = useRef(false);
   const slide = slides[step];
@@ -142,6 +150,7 @@ export function SectionEditor({
   }, [step]);
   function changeSelfCheck(value: string | undefined) {
     setSelfCheckInput(value);
+    setLinkMessage('');
     if (!accountId) return false;
     try {
       if (value === undefined || value === '') sessionStorage.removeItem(selfCheckKey);
@@ -171,6 +180,7 @@ export function SectionEditor({
     setSubmittedSelfCheck(false);
     try {
       if (await submitSelfCheck(answer)) {
+        setLinkMessage('');
         setSavedSelfCheck(answer);
         changeSelfCheck(undefined);
         setSubmittedSelfCheck(true);
@@ -230,12 +240,34 @@ export function SectionEditor({
             >
               {section.section_number}. {section.title}
             </h2>
-            {section.course_id && section.lesson_id ? (
+            {linkedPage ? (
               <a className="inline-flex min-h-12 items-center font-bold underline"
-                href={`/lms/courses/${section.course_id}/lessons/${section.lesson_id}`}>
-                Open the matching course lesson
+                href={linkedPage}
+                aria-disabled={!editorReady || moving || submittingSelfCheck}
+                onClick={async event => {
+                  if (!editorReady || moving || submittingSelfCheck) {
+                    event.preventDefault();
+                    return;
+                  }
+                  if (readOnly || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  if (selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck) {
+                    setLinkMessage('Use Submit self-check on the first screen to save that draft before leaving.');
+                    return;
+                  }
+                  setLinkMessage('');
+                  setMoving(true);
+                  try {
+                    if (await save()) window.location.assign(linkedPage);
+                    else setLinkMessage('Your answers could not be saved. Keep this page open and retry.');
+                  } finally {
+                    setMoving(false);
+                  }
+                }}>
+                {embedded ? 'Open this chapter in the full workbook' : 'Open the matching course lesson'}
               </a>
             ) : null}
+            {linkMessage && <p role="alert" className="mb-3 font-semibold text-red-900">{linkMessage}</p>}
             <div className="my-6 overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-sm">
               <div className="bg-teal-50 p-5 text-slate-950 sm:p-8">
                 <p className="text-sm font-semibold text-teal-800">
@@ -304,6 +336,7 @@ export function SectionEditor({
                       value={draft.answers[slide.field]}
                       disabled={!editorReady || readOnly}
                       onChange={(event) => {
+                        setLinkMessage('');
                         edit({
                           ...draft,
                           answers: { ...draft.answers, [slide.field!]: event.target.value },
@@ -407,7 +440,7 @@ export function SectionEditor({
                 ) : null}
                 {!hidden && hvac && section.course_id === HVAC_COURSE_ID && [12,14].includes(section.section_number) ? (
                   <Suspense fallback={<p>Loading the service-call trainer…</p>}>
-                    <HvacServiceCalls readOnly={readOnly} guidedOnly={section.section_number === 12} />
+                    <HvacServiceCalls accountId={accountId} readOnly={readOnly} guidedOnly={section.section_number === 12} />
                   </Suspense>
                 ) : null}
                 {!hidden && hvac && section.course_id === HVAC_COURSE_ID && section.section_number === 14 ? (
@@ -574,7 +607,7 @@ export function SectionEditor({
               <WorkbookLessonPicture key={visual.src} visual={visual} />
             ) : (
               <p className="rounded-xl border border-slate-200 bg-white p-5 leading-relaxed">
-                {section.course_id && section.lesson_id
+                {embedded ? 'You can answer here or use Open this chapter in the full workbook. Both views share the same saved work.' : section.course_id && section.lesson_id
                   ? 'Use Open the matching course lesson to review the teaching. The activity instructions and answer box are in Workbook instructions & answers.'
                   : 'Follow the activity instructions and write in the answer box. Use Back to check an earlier screen.'}
               </p>
@@ -752,7 +785,7 @@ export default function DigitalWorkbook({
         {workbook.slug === HVAC_WORKBOOK_SLUG && (
           <details className="mb-5 rounded-xl border border-slate-300 bg-white p-4">
             <summary className="cursor-pointer font-bold">My HVAC completion checklist</summary>
-            <HvacCompletionReview readOnly={readOnly} />
+            <HvacCompletionReview key={accountId} accountId={accountId} readOnly={readOnly} />
           </details>
         )}
         {sections.length ? (
@@ -767,7 +800,7 @@ export default function DigitalWorkbook({
             </div>
             {sections.map((section) => (
               <SectionEditor
-                key={section.id}
+                key={accountId + ":" + section.id}
                 section={section}
                 workbookSlug={workbook.slug}
                 pdfUrl={pdfUrl}

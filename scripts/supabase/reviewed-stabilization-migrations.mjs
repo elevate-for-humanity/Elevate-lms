@@ -72,7 +72,7 @@ export const orientationScopeQuery = `select exists (
 // that branch's own reconciliation.
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
-const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: 'f7286162bcb57abd9bd5696bd7343d82cf642fc19b9a8e0d2da3905c3bbf4fd2' };
+const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: '1f437f0ed0b0654134e6fc0232aae8a6da05cf06af15c80d0433404626c6f3d9' };
 const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 export const reviewedMigrations = Object.freeze([
@@ -138,6 +138,22 @@ export const hvacWrittenQuery = `select (
     and has_column_privilege('service_role',a.attrelid,a.attnum,'SELECT')
     and not has_column_privilege('anon',a.attrelid,a.attnum,'INSERT,UPDATE')
     and not has_column_privilege('authenticated',a.attrelid,a.attnum,'INSERT,UPDATE')
+) and exists (
+  select 1 from pg_policy p join pg_class c on c.oid=p.polrelid
+  where c.oid='public.interaction_progress'::regclass and c.relrowsecurity
+    and p.polname='hvac_service_call_private' and not p.polpermissive and p.polcmd='r'
+    and p.polroles=array[0]::oid[] and md5(pg_get_expr(p.polqual,p.polrelid))='e7292d1bc5aa906ec1f631f2ca1be183'
+) and exists (
+  select 1 from pg_proc p where p.oid=to_regprocedure('public.hvac_service_call_owner()')
+    and not p.prosecdef and md5(p.prosrc)='bce4099269d4a7d530ac127de92bab9f'
+    and has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
+) and exists (
+  select 1 from pg_proc p where p.oid=to_regprocedure('rpc_private.assigned_educator_lesson_for_user_read(uuid,uuid)')
+    and p.prosecdef and md5(p.prosrc)='7807b8af38fdf4e222ee616372aa219e'
+    and has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and has_function_privilege('service_role',p.oid,'EXECUTE')
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
 ) as hvac_written_ready`;
 export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) filter (
   where version='2.0' and current_version='2.0'
@@ -327,7 +343,10 @@ const coverageQuery = `select count(*) as missing_publication_snapshots from pub
 // but emit only a fixed operation and category; redaction is not a data-loss prevention boundary.
 const cliSecretEnvKeys = ['SUPABASE_DB_PASSWORD','SUPABASE_ACCESS_TOKEN','GH_TOKEN'];
 export function redactCliDiagnosticText(text, env = {}) {
-  let out = String(text ?? '').replace(/[\u0000-\u001F\u007F]/g,' ');
+  let out = Array.from(String(text ?? ''), char => {
+    const code = char.charCodeAt(0);
+    return code < 32 || code === 127 ? ' ' : char;
+  }).join('');
   for (const key of cliSecretEnvKeys) {
     const value = env[key];
     if (typeof value === 'string' && value.length) out = out.split(value).join('[REDACTED]');
@@ -740,7 +759,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
+  runReviewedMigrations().then(result=>console.info(JSON.stringify(result))).catch(error=>{
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }

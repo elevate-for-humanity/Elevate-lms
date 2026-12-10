@@ -106,7 +106,11 @@ function engineAction(
     if (typeof action.value !== 'string' && typeof action.value !== 'number') {
       throw new Error('A simulation control value is required');
     }
-    return { type: action.type, controlId: action.controlId, value: action.value };
+    return {
+      type: action.type,
+      controlId: action.controlId,
+      value: action.value,
+    };
   }
   return action;
 }
@@ -153,7 +157,9 @@ async function authenticate(request: NextRequest) {
   const { user, error } = await requireAuth(request);
   if (error || !user)
     throw new SimulatorError(401, 'UNAUTHORIZED', 'Sign in to use your course simulations.');
-  const limited = await applyRateLimit(request, 'api', { key: `hvac-simulations:${user.id}` });
+  const limited = await applyRateLimit(request, 'api', {
+    key: `hvac-simulations:${user.id}`,
+  });
   if (limited) {
     limited.headers.set('Cache-Control', 'private, no-store');
     limited.headers.set('Referrer-Policy', 'no-referrer');
@@ -375,17 +381,58 @@ async function concurrentResult(context: SimulatorContext, input: SimulatorReque
 }
 
 const callBody = IdentitySchema.extend({ serviceCall: callSchema }).strict();
-async function serviceCall(ctx: SimulatorContext, system: Equipment, input?: CallCommand) {
+async function serviceStore(ctx: SimulatorContext) {
   if (ctx.lessonId !== serviceLesson || !ctx.learner)
     throw new SimulatorError(
       403,
       'SERVICE_CALL_DENIED',
       'Independent assessment requires learner access to Chapter 14.',
     );
-  // This namespace already has restrictive browser write policies. Never overwrite
-  // guided progress or permit a learner to provide a fault, a reading or a grade.
-  const id = 'hvac-sim:service-call:v1:' + system;
-  const current = await ctx.db
+  // This invoker check binds the authenticated database session to the verified
+  // learner and refuses to proceed without the restrictive seed-read policy.
+  const owner = await ctx.db.rpc('hvac_service_call_owner');
+  if (owner.error || owner.data !== ctx.userId)
+    throw new SimulatorError(
+      403,
+      'SERVICE_CALL_DENIED',
+      'Your assessment session could not be verified.',
+    );
+  return requireAdminClient();
+}
+
+const callId = (system: Equipment) => 'hvac-sim:service-call:v1:' + system;
+
+async function serviceSummary(ctx: SimulatorContext) {
+  const store = await serviceStore(ctx);
+  const rows = await store
+    .from('interaction_progress')
+    .select('interaction_id,score,attempts,completed,updated_at')
+    .eq('learner_id', ctx.userId)
+    .eq('course_id', ctx.courseId)
+    .eq('lesson_id', ctx.lessonId)
+    .eq('interaction_type', 'simulation')
+    .in('interaction_id', systems.map(callId));
+  if (rows.error || !rows.data) throw Error('Service assessment summary unavailable');
+  return privateJson({
+    accountId: ctx.userId,
+    scores: systems.map((system) => {
+      const row = rows.data.find((item) => item.interaction_id === callId(system));
+      return {
+        system,
+        attempts: row?.attempts ?? 0,
+        best: row?.score ?? null,
+        mastered: row?.completed === true,
+        updatedAt: row?.updated_at ?? null,
+      };
+    }),
+  });
+}
+
+async function serviceCall(ctx: SimulatorContext, system: Equipment, input?: CallCommand) {
+  // Raw rows are server-only for learners. Never return seeds or other learners' history.
+  const writer = await serviceStore(ctx);
+  const id = callId(system);
+  const current = await writer
     .from('interaction_progress')
     .select('id,answers,completed_at')
     .eq('learner_id', ctx.userId)
@@ -430,7 +477,6 @@ async function serviceCall(ctx: SimulatorContext, system: Equipment, input?: Cal
       view.result && !view.result.passed ? [titles[system] + ' diagnosis and safe handoff'] : [],
     feedback: view.result ?? {},
   };
-  const writer = await requireAdminClient();
   const table = writer.from('interaction_progress');
   const mutation = current.data
     ? table
@@ -462,9 +508,12 @@ export async function GET(request: NextRequest) {
     });
     if (!parsed.success)
       throw new SimulatorError(400, 'INVALID_REQUEST', 'A valid course and lesson are required.');
-    const context = await authorizedContext(identity, parsed.data);
     const requested = request.nextUrl.searchParams.get('serviceCall');
+    if (requested !== null && request.headers.get('x-workbook-owner') !== identity)
+      throw new SimulatorError(409, 'OWNER_CHANGED', 'Sign-in changed. Reopen the workbook.');
+    const context = await authorizedContext(identity, parsed.data);
     if (requested !== null) {
+      if (requested === 'summary') return await serviceSummary(context);
       const system = z.enum(systems).safeParse(requested);
       if (!system.success) throw new SimulatorError(400, 'INVALID_REQUEST', 'Unknown equipment.');
       return await serviceCall(context, system.data);

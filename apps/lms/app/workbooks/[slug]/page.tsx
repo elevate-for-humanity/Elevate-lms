@@ -1,6 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 import { workbookLoginHref } from '@/lib/lms/workbook-lesson-links';
 import type { PageSearchParams } from '@/lib/page-params';
+import { HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
+import { HVAC_TEACHING_AGREEMENT, requireHvacTeachingAccess } from '@/lib/lms/hvac-teaching-presentation';
 import { loadMyDigitalWorkbook } from '@/lib/lms/digital-workbooks';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveTheoryClockApplies } from '@/lib/lms/theory-clock-scope';
@@ -22,7 +24,15 @@ export default async function DigitalWorkbookPage({
   const { slug } = await params;
   const result = await loadMyDigitalWorkbook(slug);
   if (result.status === 'signed-out') redirect(await workbookLoginHref(slug, searchParams));
-  if (result.status === 'not-found') notFound();
+  if (result.status === 'not-found') {
+    // An unsigned teacher cannot read the book. Offer the agreement only to
+    // an authenticated, active assignee. All other unavailable books stay 404.
+    if (slug === HVAC_WORKBOOK_SLUG) {
+      const access = await requireHvacTeachingAccess({ offerSigning: true });
+      if (access.status === 'agreement_required') redirect(HVAC_TEACHING_AGREEMENT);
+    }
+    notFound();
+  }
   // Theory Timeclock scope for this learner and workbook, resolved
   // server-side (dashboard scoping fix, 2026-12-02).
   const courseIds = [

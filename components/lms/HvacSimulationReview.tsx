@@ -12,7 +12,12 @@ import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
 
 /** Authenticated RLS restricts rows to licensed course/cohort assignments. */
-export default async function HvacSimulationReview() {
+export default async function HvacSimulationReview({ page }: { page?: string } = {}) {
+  const size = 20;
+  const current = typeof page === 'string' && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1;
+  const start = (current - 1) * size;
+  const href = (target: number) =>
+    '?view=reviews&simulationPage=' + target + '#hvac-simulation-review';
   const db = await createClient();
   const { data, error } = await db
     .from('interaction_progress')
@@ -23,23 +28,44 @@ export default async function HvacSimulationReview() {
     .eq('interaction_type', 'simulation')
     .like('interaction_id', 'hvac-sim:%')
     .order('updated_at', { ascending: false })
-    .limit(201);
+    .order('id', { ascending: true })
+    .range(start, start + size);
   if (error) throw new Error('Simulation review evidence could not be loaded');
   return (
-    <section aria-label="HVAC simulation practice review" className="mt-8 space-y-4">
+    <section
+      id="hvac-simulation-review"
+      aria-label="HVAC simulation practice review"
+      className="mt-8 space-y-4"
+    >
       <h2 className="text-2xl font-bold">Simulation practice review</h2>
       <p>
         Server-scored practice only. These results do not verify physical hands-on hours or
         certification.
       </p>
-      {(data?.length ?? 0) > 200 && (
-        <p role="status">Showing the latest 200 saved labs. Older evidence remains saved.</p>
+      {(current > 1 || (data?.length ?? 0) > size) && (
+        <nav aria-label="Saved simulation pages" className="flex flex-wrap items-center gap-4">
+          {current > 1 && (
+            <a className="py-3 font-bold text-blue-800 underline" href={href(current - 1)}>
+              Newer labs
+            </a>
+          )}
+          <span>Page {current}</span>
+          {(data?.length ?? 0) > size && (
+            <a className="py-3 font-bold text-blue-800 underline" href={href(current + 1)}>
+              Older labs
+            </a>
+          )}
+        </nav>
       )}
       {!data?.length ? (
-        <p>No saved simulation evidence is visible in your assigned scope.</p>
+        <p>
+          {current > 1
+            ? 'No further saved labs on this page.'
+            : 'No saved simulation evidence is visible in your assigned scope.'}
+        </p>
       ) : (
         <ul className="space-y-3">
-          {data.slice(0, 200).map((row) => (
+          {data.slice(0, size).map((row) => (
             <li
               key={`${row.learner_id}-${row.lesson_id}-${row.interaction_id}`}
               className="break-words rounded-xl border p-4"

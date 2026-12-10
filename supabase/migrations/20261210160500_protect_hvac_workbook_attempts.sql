@@ -289,3 +289,72 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.hvac_workbook_attempts(uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.hvac_workbook_attempts(uuid,text,jsonb) TO service_role;
+
+-- BEGIN HVAC educator lesson gate
+-- Service readers resolve an explicit actor after authentication. The private
+-- teacher branch must require the same current receipt as the classroom.
+-- Keep the separate learner and admin branches of can_access_lesson intact.
+CREATE OR REPLACE FUNCTION rpc_private.assigned_educator_lesson_for_user_read(p_user uuid, p_lesson uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT coalesce(auth.uid() = p_user OR auth.role() = 'service_role', false) AND EXISTS (
+    SELECT 1
+    FROM public.course_lessons l
+    JOIN public.courses c ON c.id = l.course_id
+    JOIN public.instructor_assignments a ON a.course_id = c.id
+    JOIN public.profiles p ON p.id = a.instructor_id
+    WHERE l.id = p_lesson AND l.is_published AND l.status = 'published'
+      AND c.is_active AND c.status = 'published'
+      AND a.instructor_id = p_user AND a.active
+      AND p.role IN ('instructor', 'program_holder') AND p.is_active IS TRUE
+      AND NOT coalesce(p.suspended, false)
+      AND (c.id <> 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid OR EXISTS (
+        SELECT 1
+        FROM public.instructor_curriculum_licenses lic
+        JOIN public.agreement_versions v
+          ON v.agreement_type::text = lic.agreement_type AND v.is_current
+          AND v.version = lic.agreement_version AND v.current_version = lic.agreement_version
+          AND v.document_hash = lic.agreement_hash
+        JOIN public.license_agreement_acceptances acc
+          ON acc.user_id = lic.user_id AND acc.agreement_type::text = lic.agreement_type
+          AND acc.document_version = lic.agreement_version
+          AND acc.id::text = lic.signature_receipt->>'acceptanceId'
+        WHERE lic.user_id = a.instructor_id AND lic.status = 'active' AND lic.revoked_at IS NULL
+          AND lic.agreement_type = 'instructor_curriculum_ip'
+          AND lic.agreement_version = '2.0'
+          AND lic.agreement_hash = 'd969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
+          AND (SELECT count(*) FROM public.agreement_versions av
+               WHERE av.agreement_type::text = lic.agreement_type AND av.is_current) = 1
+      ))
+  )
+$$;
+REVOKE ALL ON FUNCTION rpc_private.assigned_educator_lesson_for_user_read(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION rpc_private.assigned_educator_lesson_for_user_read(uuid,uuid) TO authenticated,service_role;
+-- END HVAC educator lesson gate
+
+-- Raw service-call rows contain the randomized fault seed. Learners resume
+-- through the owner-bound LMS route, which returns only observations and results.
+-- Existing MFA and write restrictions continue to apply to the entire namespace.
+DROP POLICY IF EXISTS hvac_service_call_private ON public.interaction_progress;
+CREATE POLICY hvac_service_call_private ON public.interaction_progress AS RESTRICTIVE
+FOR SELECT TO PUBLIC USING (
+  interaction_id NOT LIKE 'hvac-sim:service-call:%' OR (
+    learner_id <> auth.uid() AND interaction_type='simulation'
+    AND lesson_id='a605aae6-9e8f-48aa-bd47-d686059f2a9f'::uuid
+    AND course_id='d48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid
+    AND rpc_private.can_review_hvac_simulation(learner_id,course_id)
+  )
+);
+
+-- Bind the authenticated database subject to the verified HTTP subject before
+-- any server-side read or write. An incomplete rollout fails closed.
+CREATE OR REPLACE FUNCTION public.hvac_service_call_owner()
+RETURNS uuid LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
+  SELECT auth.uid() WHERE public.hvac_simulation_session_ready() AND EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policy p JOIN pg_catalog.pg_class c ON c.oid=p.polrelid
+    WHERE c.oid='public.interaction_progress'::regclass AND c.relrowsecurity
+      AND p.polname='hvac_service_call_private' AND NOT p.polpermissive AND p.polcmd='r'
+      AND p.polroles=ARRAY[0]::oid[] AND md5(pg_get_expr(p.polqual,p.polrelid))='e7292d1bc5aa906ec1f631f2ca1be183'
+  )
+$$;
+REVOKE ALL ON FUNCTION public.hvac_service_call_owner() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hvac_service_call_owner() TO authenticated;

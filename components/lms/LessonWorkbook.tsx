@@ -37,7 +37,7 @@ export default function LessonWorkbook({
       </p>
       <p role="status" className="my-3 font-semibold">
         {readOnly
-          ? 'Administrator preview · saving is disabled'
+          ? 'Read-only workbook · saving is disabled'
           : reviewed
             ? 'Chapter review saved. You can finish the lesson assessment below.'
             : requiredForCompletion
@@ -45,6 +45,7 @@ export default function LessonWorkbook({
               : 'Write and save your practice here. Lesson assessments and course completion are recorded separately.'}
       </p>
       <SectionEditor
+        embedded
         key={`${accountId}:${section.id}`}
         section={section}
         initial={response}

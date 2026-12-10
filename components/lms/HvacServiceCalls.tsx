@@ -74,10 +74,12 @@ function Display({ reading }: { reading: Reading }) {
 
 function Station({
   system,
+  accountId,
   readOnly,
   guidedOnly,
 }: {
   system: Equipment;
+  accountId: string;
   readOnly: boolean;
   guidedOnly: boolean;
 }) {
@@ -94,7 +96,8 @@ function Station({
   const active = independent && view?.ticket && !view.result;
   const last = independent ? view?.readings.at(-1) : demo;
   async function send(action?: CallCommand['action']) {
-    if (busy || readOnly || guidedOnly || (action && !view?.accountId)) return;
+    if (busy || readOnly || guidedOnly || !accountId || (action && view?.accountId !== accountId))
+      return;
     setBusy(true);
     setError('');
     const ids = { courseId: HVAC_COURSE_ID, lessonId: serviceLesson };
@@ -103,7 +106,10 @@ function Station({
         ? await fetch(api, {
             method: 'POST',
             cache: 'no-store',
-            headers: { 'Content-Type': 'application/json', 'x-workbook-owner': view!.accountId },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-workbook-owner': accountId,
+            },
             body: JSON.stringify({
               ...ids,
               serviceCall: { system, revision: view!.revision, action },
@@ -111,7 +117,10 @@ function Station({
           })
         : await fetch(api + '?' + new URLSearchParams({ ...ids, serviceCall: system }), {
             cache: 'no-store',
+            headers: { 'x-workbook-owner': accountId },
           });
+      if (response.status === 409 && !action)
+        throw Error('Sign-in changed. Reopen your own workbook.');
       if (!response.ok)
         throw Error(
           response.status === 403
@@ -119,9 +128,14 @@ function Station({
             : 'Could not confirm this action. Reload the saved case to check your progress.',
         );
       const result: View = await response.json();
-      if (!result.accountId || !Array.isArray(result.readings) || !Array.isArray(result.choices))
+      if (
+        result.accountId !== accountId ||
+        !Array.isArray(result.readings) ||
+        !Array.isArray(result.choices)
+      )
         throw Error('The saved assessment is unavailable.');
       setView(result);
+      if (action?.kind === 'diagnose') window.dispatchEvent(new Event('hvac-service-score-saved'));
       setIndependent(true);
       if (!action || action.kind === 'start') {
         setChoice('');
@@ -166,7 +180,7 @@ function Station({
             remaining readings to check competing explanations. The trainer shows recorded values
             only.
           </p>
-          {!readOnly && !guidedOnly && (
+          {!readOnly && !guidedOnly && accountId && (
             <button type="button" className={primary} disabled={busy} onClick={() => void send()}>
               Open independent examination
             </button>
@@ -392,7 +406,8 @@ function Station({
               <p>Your selection — {view.result.selection}</p>
               <p>
                 Accuracy {view.result.diagnosis}/45 · Evidence {view.result.evidence}/20 ·
-                Efficiency {view.result.efficiency}/15 · Safety {view.result.safety}/20
+                Efficiency {view.result.efficiency}
+                /15 · Safety {view.result.safety}/20
               </p>
               <p>{view.result.feedback}</p>
             </div>
@@ -404,9 +419,11 @@ function Station({
 }
 
 export default function HvacServiceCalls({
+  accountId,
   readOnly,
   guidedOnly = false,
 }: {
+  accountId: string;
   readOnly: boolean;
   guidedOnly?: boolean;
 }) {
@@ -440,7 +457,13 @@ export default function HvacServiceCalls({
               </button>
             ))}
           </div>
-          <Station key={system} system={system} readOnly={readOnly} guidedOnly={guidedOnly} />
+          <Station
+            key={accountId + ':' + system + ':' + readOnly + ':' + guidedOnly}
+            accountId={accountId}
+            system={system}
+            readOnly={readOnly}
+            guidedOnly={guidedOnly}
+          />
         </>
       )}
     </section>

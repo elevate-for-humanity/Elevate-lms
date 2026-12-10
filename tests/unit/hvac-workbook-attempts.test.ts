@@ -27,13 +27,14 @@ beforeAll(async () => {
   CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role BYPASSRLS;
   CREATE SCHEMA auth; CREATE SCHEMA rpc_private;
   CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT '${student}'::uuid $$;
+  CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT current_setting('role',true) $$;
   CREATE TABLE auth.users(id uuid PRIMARY KEY);
   INSERT INTO auth.users VALUES ('${student}'),('${instructor}'),('${other}');
   CREATE TABLE public.profiles(id uuid PRIMARY KEY,role text,is_active boolean,suspended boolean);
   INSERT INTO profiles VALUES('${student}','student',true,false),('${instructor}','instructor',true,false),('${other}','program_holder',true,false);
   CREATE TABLE public.courses(id uuid PRIMARY KEY,program_id uuid,is_active boolean,status text);
   INSERT INTO courses VALUES('${HVAC_COURSE_ID}',gen_random_uuid(),true,'published');
-  CREATE TABLE public.course_lessons(id uuid PRIMARY KEY,course_id uuid,is_published boolean,practical_required boolean,requires_verification boolean,requires_instructor_signoff boolean,content_json jsonb);
+  CREATE TABLE public.course_lessons(id uuid PRIMARY KEY,course_id uuid,is_published boolean,practical_required boolean,requires_verification boolean,requires_instructor_signoff boolean,content_json jsonb,status text DEFAULT 'published');
   CREATE TABLE public.program_enrollments(user_id uuid,student_id uuid,course_id uuid,program_id uuid,cohort_id uuid,status text,enrollment_state text,access_granted_at timestamptz,revoked_at timestamptz,suspended_at timestamptz,cancelled_at timestamptz);
   INSERT INTO program_enrollments SELECT '${student}',null,id,program_id,'${cohort}','active','active',now(),null,null,null FROM courses;
   CREATE TABLE public.instructor_assignments(instructor_id uuid,course_id uuid,cohort_id uuid,active boolean);
@@ -74,6 +75,13 @@ beforeAll(async () => {
       JSON.stringify({ experience: { practicalTask: { competencyKeys: [hvacWrittenKey(n)] } } }),
     ]);
   }
+  await db.exec(`
+    CREATE TABLE public.interaction_progress(learner_id uuid, course_id uuid, lesson_id uuid,
+      interaction_type text, interaction_id text);
+    ALTER TABLE public.interaction_progress ENABLE ROW LEVEL SECURITY;
+    CREATE FUNCTION rpc_private.can_review_hvac_simulation(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+    CREATE FUNCTION public.hvac_simulation_session_ready() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+  `);
   await db.exec(change);
   await db.exec(change);
   await db.exec('SET ROLE service_role');
@@ -359,10 +367,17 @@ it.each([8, 9, 10, 12])(
           eq: () => chain,
           select: () => chain,
           in: () => result,
-          order: () => result,
+          like: () => chain,
+          order: () => chain,
+          limit: () => chain,
           maybeSingle: () => ({
-            data: {
+            data: table === 'course_practical_submissions' ? records[0] ?? null : {
+              course_id: HVAC_COURSE_ID,
+              is_required: true,
+              is_published: true,
               practical_required: true,
+              requires_verification: true,
+              requires_instructor_signoff: false,
               content_json: { experience: { practicalTask: { competencyKeys: [key] } } },
             },
             error: null,
@@ -375,6 +390,18 @@ it.each([8, 9, 10, 12])(
     const certificate = () => requiredPracticalBlockers(client, student, [lessonId]);
     expect((await lesson()).allowed).toBe(true);
     expect(await certificate()).toEqual([]);
+    const canonical = records[0];
+    for (const invalid of [
+      { ...canonical, interaction_id: 'legacy' },
+      { ...canonical, status: 'submitted' },
+      { ...canonical, competency_keys: [] },
+      { ...canonical, evidence: [{ type: 'text', answers: caseInput(chapter).answers }] },
+    ]) {
+      records.unshift(invalid);
+      expect((await lesson()).allowed).toBe(false);
+      expect(await certificate()).toHaveLength(1);
+      records.shift();
+    }
     const row = structuredClone(records[0]) as {
       course_practical_reviews: {
         hvac_observation: unknown;

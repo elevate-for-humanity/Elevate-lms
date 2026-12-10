@@ -5,14 +5,24 @@ import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-cont
 import HvacSimulationReview from '@/components/lms/HvacSimulationReview';
 import { HvacPracticalReviews } from '@/components/lms/HvacPracticalWork';
 import HvacClassroomPlayer from '@/components/lms/HvacClassroomPlayer';
-import { HVAC_TEACHING_PATH, loadHvacTeachingPlaylist, requireHvacTeachingAccess } from '@/lib/lms/hvac-teaching-presentation';
+import InstructorCurriculumIpAgreementPage from '@/apps/marketing/app/legal/instructor-curriculum-ip-agreement/page';
+import { HVAC_TEACHING_AGREEMENT, HVAC_TEACHING_PATH, loadHvacTeachingPlaylist, requireHvacTeachingAccess } from '@/lib/lms/hvac-teaching-presentation';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'HVAC Classroom Presentation', robots: { index: false, follow: false } };
 
-export default async function HvacClassroomPage({searchParams}: {searchParams:Promise<{view?:string}>} = {searchParams:Promise.resolve({})}) {
-  const access = await requireHvacTeachingAccess();
-  if (access.status === 'signed_out') redirect(`/login?next=${HVAC_TEACHING_PATH}`);
+export default async function HvacClassroomPage({searchParams}: {searchParams:Promise<{view?:string; simulationPage?:string}>} = {searchParams:Promise.resolve({})}) {
+  const { view, simulationPage } = await searchParams;
+  const access = await requireHvacTeachingAccess({ offerSigning: true });
+  if (access.status === 'signed_out') {
+    const next = view === 'agreement' || view === 'reviews'
+      ? encodeURIComponent(HVAC_TEACHING_PATH + '?view=' + view) : HVAC_TEACHING_PATH;
+    redirect('/login?next=' + next);
+  }
+  if (access.status === 'agreement_required' && view === 'agreement') {
+    // Reuse the published document and existing signing action on the LMS host.
+    return InstructorCurriculumIpAgreementPage();
+  }
 
   if (access.status !== 'authorized') return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-12">
@@ -20,10 +30,17 @@ export default async function HvacClassroomPage({searchParams}: {searchParams:Pr
       <p role="status">{access.status === 'unavailable'
         ? 'Teaching access could not be verified. Try again or contact Elevate.'
         : 'An active teaching assignment and signed, current HVAC instructor license are required.'}</p>
+      {access.status === 'agreement_required' && (
+        <p>
+          <Link href={HVAC_TEACHING_AGREEMENT} className="inline-flex min-h-11 items-center rounded-lg bg-blue-800 px-4 font-bold text-white">
+            Review and sign the instructor license agreement
+          </Link>
+        </p>
+      )}
       <Link href="/lms/support" className="font-bold text-blue-800 underline">Contact Elevate support</Link>
     </main>
   );
-  if (access.courseId === HVAC_COURSE_ID && (await searchParams).view==='reviews') {
+  if (access.courseId === HVAC_COURSE_ID && view === 'reviews') {
     // Use the same authorization decision as the queue. A primary profile
     // title alone cannot establish or rule out an assigned instructor role.
     const permission = await access.db.rpc('hvac_workbook_attempts', {
@@ -34,7 +51,7 @@ export default async function HvacClassroomPage({searchParams}: {searchParams:Pr
       <h1 className="my-5 text-3xl font-bold">Private instructor review</h1>
       {!permission.error && permission.data===true ? <HvacPracticalReviews/> :
         <p>Written approvals require a designated instructor. Your teaching view includes assigned simulation evidence.</p>}
-      <HvacSimulationReview/>
+      <HvacSimulationReview page={simulationPage}/>
     </main>;
   }
   const lessons = await loadHvacTeachingPlaylist(access);

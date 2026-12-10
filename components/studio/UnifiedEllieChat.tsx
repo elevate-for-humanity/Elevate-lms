@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ParisCouncilPanel from './ParisCouncilPanel';
 import styles from './UnifiedEllieChat.module.css';
+import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
 import {courseResultId,courseResultLessonId} from '@/lib/course-builder/workspace-receipt.mjs';
 import {
   Activity,
@@ -83,6 +84,9 @@ interface ChatMessage {
   toolCalls?: ToolCall[];
   action?: EllieAction | null;
   capabilitiesUsed?: string[];
+  turnId?: string;
+  teamReviewSubmissionId?: string;
+  teamReviewComplete?: boolean;
   actionOutcome?: {
     status: 'executed' | 'rejected' | 'failed';
     message: string;
@@ -108,6 +112,20 @@ interface UnifiedEllieChatProps {
   selectedConversationId?: string | null;
   restoredCheckpoint?: OrchestratedPlanCheckpoint | null;
   onCourseResult?: (courseId:string,lessonId?:string)=>void;
+}
+
+class ConversationHistoryConflict extends Error {
+  constructor(readonly messages: ChatMessage[], readonly version?: string) {
+    super('Conversation history changed.');
+  }
+}
+
+interface CompletedTurn {
+  id: string;
+  user: ChatMessage;
+  reply: ChatMessage;
+  messages: ChatMessage[];
+  version?: string;
 }
 
 const ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
@@ -518,6 +536,7 @@ function CanonicalRunActivity({ runId }: { runId: string | null }) {
 }
 
 const QUICK = [
+  { label: 'Ask the Elevate AI team', text: '/team ' },
   {
     label: 'Build a course',
     text: 'Build a complete workforce course from my instructions, including modules, lessons, assessments, objectives, and completion rules. Show me the draft before saving.',
@@ -663,6 +682,10 @@ export default function UnifiedEllieChat({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [restoreError, setRestoreError] = useState('');
+  const [conversationVersion, setConversationVersion] = useState<string | undefined>();
+  const [historyNotice, setHistoryNotice] = useState('');
+  const [pendingHistory, setPendingHistory] = useState<CompletedTurn | null>(null);
+  const unsavedTurn = pendingHistory?.id === conversationId ? pendingHistory : null;
   useEffect(()=>{
     if(!conversationId || !courseResultCallback.current)return;
     let cancelled=false,pending=false;
@@ -727,6 +750,7 @@ export default function UnifiedEllieChat({
   useEffect(() => {
     if (!restoreLatest && !selectedConversationId) {
       setConversationId(null);
+      setConversationVersion(undefined);
       setMessages([]);
       onConversationChange?.(null);
       return;
@@ -747,6 +771,7 @@ export default function UnifiedEllieChat({
         if (cancelled || !conversation?.id) return;
         const restoredId = String(conversation.id);
         setConversationId(restoredId);
+        setConversationVersion(conversation.updated_at);
         onConversationChange?.(restoredId);
         if (Array.isArray(conversation.messages)) {
           setMessages(
@@ -778,8 +803,8 @@ export default function UnifiedEllieChat({
     setCanonicalRunId(restoredCheckpoint?.runId ?? null);
   }, [restoredCheckpoint]);
 
-  async function ensureConversation(nextMessages: ChatMessage[]): Promise<string> {
-    if (conversationId) return conversationId;
+  async function ensureConversation(nextMessages: ChatMessage[]) {
+    if (conversationId) return { id: conversationId, version: conversationVersion };
     const response = await fetch('/api/admin/dev-studio/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -797,22 +822,69 @@ export default function UnifiedEllieChat({
     }
     const id = String(payload.conversation.id);
     setConversationId(id);
+    setConversationVersion(payload.conversation.updated_at);
     onConversationChange?.(id);
-    return id;
+    return { id, version: payload.conversation.updated_at as string | undefined };
   }
 
-  async function persistConversation(id: string, nextMessages: ChatMessage[]) {
+  async function persistConversation(id: string, nextMessages: ChatMessage[], expectedUpdatedAt?: string) {
     const firstUser = nextMessages.find((message) => message.role === 'user');
     const response = await fetch('/api/admin/dev-studio/conversations', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        id,
+        id, expectedUpdatedAt,
         title: firstUser?.content.slice(0, 100) || 'Studio conversation',
         messages: nextMessages,
       }),
     });
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 409 && payload.conversation?.id === id && Array.isArray(payload.conversation.messages)) {
+      throw new ConversationHistoryConflict(payload.conversation.messages, payload.conversation.updated_at);
+    }
     if (!response.ok) throw new Error('Could not save Studio conversation history.');
+    setConversationVersion(payload.conversation?.updated_at);
+    return payload.conversation?.updated_at as string | undefined;
+  }
+
+  async function saveCompletedTurn(turn: CompletedTurn) {
+    let pending = turn;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await persistConversation(pending.id, pending.messages, pending.version);
+        setPendingHistory(null);
+        setHistoryNotice('');
+        setMessages(pending.messages);
+        return;
+      } catch (error) {
+        if (!(error instanceof ConversationHistoryConflict)) break;
+        setConversationVersion(error.version);
+        const latest = error.messages;
+        if (latest.some(message => message.role === 'assistant' && message.turnId === turn.user.turnId)) {
+          setMessages(latest);
+          setPendingHistory(null);
+          setHistoryNotice('');
+          return;
+        }
+        const userIndex = latest.findIndex(message => message.role === 'user' && message.turnId === turn.user.turnId);
+        const merged = [...latest];
+        if (userIndex >= 0) merged.splice(userIndex + 1, 0, turn.reply);
+        else merged.push(turn.user, turn.reply);
+        pending = {...pending, messages: merged, version: error.version};
+        // Restore a missing request only when its owner explicitly saves the completed turn.
+        if (userIndex < 0) break;
+      }
+    }
+    setMessages(pending.messages);
+    setPendingHistory(pending);
+    setHistoryNotice('The reply is complete. Save it to conversation history to continue.');
+  }
+
+  async function retryHistorySave() {
+    if (!unsavedTurn || loading) return;
+    setLoading(true);
+    try { await saveCompletedTurn(unsavedTurn); }
+    finally { setLoading(false); }
   }
 
   async function uploadAttachment(file: File) {
@@ -1039,25 +1111,44 @@ export default function UnifiedEllieChat({
     }
   }
 
-  async function send() {
+  const previousReview = input.trim()
+    ? [...messages].reverse().find(message => message.role === 'user' && message.content === input.trim() && message.teamReviewSubmissionId)
+    : undefined;
+  const pendingReviewId = previousReview?.teamReviewSubmissionId && !messages.some(message =>
+    message.role === 'assistant' && message.teamReviewComplete && message.teamReviewSubmissionId === previousReview.teamReviewSubmissionId)
+    ? previousReview.teamReviewSubmissionId : undefined;
+
+  async function send(startFresh = false) {
     const text = input.trim();
-    if (!text || loading || restoringConversation || restoreError) return;
+    if (!text || loading || restoringConversation || restoreError || unsavedTurn) return;
 
     recognitionRef.current?.stop();
     recognitionRef.current = null;
     setListening(false);
     setInput('');
     setLoading(true);
+    setHistoryNotice('');
+    const teamReview = isOwnedTeamReviewRequest(text);
     const review = councilReference.trim();
-    const route = attachment ? 'platform' : routeEllieMessage(text);
+    const route = teamReview || attachment ? 'platform' : routeEllieMessage(text);
     const agent = selectStudioAgent(text);
-    const userMsg: ChatMessage = { role: 'user', content: text, route, agent };
+    const submissionId = teamReview ? ((!startFresh && pendingReviewId) || crypto.randomUUID()) : undefined;
+    const userMsg: ChatMessage = {
+      role: 'user', content: text, turnId: crypto.randomUUID(), route, agent, ...(submissionId && { teamReviewSubmissionId: submissionId }),
+    };
     setMessages((prev) => [...prev, userMsg]);
     const assistantIdx = messages.length + 1;
     let spokenText = '';
 
     try {
-      const canonicalConversationId = await ensureConversation([...messages, userMsg]);
+      const saved = await ensureConversation([...messages, userMsg]);
+      const canonicalConversationId = saved.id;
+      let version = saved.version;
+      // New conversations already include this user turn in their initial insert.
+      // Reserve every turn before tools or the planner can start work.
+      if (conversationId) version = await persistConversation(canonicalConversationId, [...messages, userMsg], version);
+      const reply: ChatMessage = { role: 'assistant', turnId: userMsg.turnId, content: '', provider: 'admin-ai', route, agent };
+      let teamReviewComplete = false;
       {
         setMessages((prev) => [
           ...prev,
@@ -1086,7 +1177,7 @@ export default function UnifiedEllieChat({
           });
         };
 
-        if (route === 'ops') {
+        if (!teamReview && route === 'ops') {
           // Operations messages are answered by Ellie herself — her governed
           // executor at /api/admin/ai-assistant (live ops data + actions
           // staged in ellie_pending_actions for approval). Routing them to
@@ -1110,10 +1201,11 @@ export default function UnifiedEllieChat({
             }
             return next;
           });
-        } else if (shouldOrchestrateMessage(command)) {
+        } else if (!teamReview && shouldOrchestrateMessage(command)) {
           onCommandStart?.(command);
           // Outcome requests use the durable Codex-style runtime: persisted
           // plan → registered tools → evaluator → retry/approval checkpoint.
+          reply.provider = 'registered-tools';
           await streamOrchestratedPlan(command, appendLine, {
             councilReference: review || undefined,
             documentIds: attachment ? [attachment.id] : [],
@@ -1125,12 +1217,13 @@ export default function UnifiedEllieChat({
           // Questions retain conversation context and the unified provider
           // fallback path instead of being forced through a stateless command.
           await streamPlatformChat(
-            [...messages.map(({ role, content }) => ({ role, content })), userMsg],
+            teamReview ? [userMsg] : [...messages.map(({ role, content }) => ({ role, content })), userMsg],
             {
               agent: 'ADMIN_AI',
               conversationId: canonicalConversationId,
-              fileContext,
-              documentsContext: [attachment?.context, review && `Council review (reference only):\n${review}`]
+              teamReviewSubmissionId: submissionId,
+              fileContext: teamReview ? undefined : fileContext,
+              documentsContext: teamReview ? undefined : [attachment?.context, review && `Council review (reference only):\n${review}`]
                 .filter(Boolean).join('\n\n') || undefined,
               provider: OWNED_STUDIO_PROVIDER,
               onToken: (token) => {
@@ -1149,6 +1242,10 @@ export default function UnifiedEllieChat({
                 });
               },
               onDone: (meta) => {
+                teamReviewComplete = meta.teamReviewComplete === true;
+                reply.provider = meta.provider ?? reply.provider;
+                reply.toolCalls = meta.toolCalls;
+                reply.capabilitiesUsed = meta.capabilitiesUsed;
                 for(const call of meta.toolCalls??[]){
                   if(!['build_course','edit_course'].includes(call.tool))continue;
                   const id=courseResultId(call.result);if(id)courseResultCallback.current?.(id,courseResultLessonId(call.result)??undefined);
@@ -1162,6 +1259,7 @@ export default function UnifiedEllieChat({
                       provider: meta.provider ?? row.provider,
                       toolCalls: meta.toolCalls,
                       capabilitiesUsed: meta.capabilitiesUsed,
+                      ...(submissionId && { teamReviewSubmissionId: submissionId, teamReviewComplete }),
                     };
                   }
                   return next;
@@ -1172,19 +1270,19 @@ export default function UnifiedEllieChat({
         }
         setCouncilReference('');
         speakAssistantResponse(spokenText);
-        await persistConversation(canonicalConversationId, [
-          ...messages,
-          userMsg,
-          {
-            role: 'assistant',
-            content: spokenText,
-            provider: 'admin-ai',
-            route,
-            agent,
-          },
-        ]);
+        reply.content = spokenText;
+        if (submissionId) Object.assign(reply, { teamReviewSubmissionId: submissionId, teamReviewComplete });
+        await saveCompletedTurn({ id: canonicalConversationId, user: userMsg, reply,
+          messages: [...messages, userMsg, reply], version });
       }
     } catch (error) {
+      if (error instanceof ConversationHistoryConflict) {
+        setConversationVersion(error.version);
+        setMessages(error.messages);
+        setInput(text);
+        setHistoryNotice('This conversation was updated in another tab. The latest messages are shown and your request is in the composer.');
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -1321,6 +1419,9 @@ export default function UnifiedEllieChat({
           Restoring your conversation…
         </p>
       ) : null}
+      {historyNotice && <p role="status">{historyNotice}</p>}
+      {unsavedTurn && <button type="button" disabled={loading} onClick={() => void retryHistorySave()}
+        className="min-h-12 rounded-xl border border-gray-300 px-4">Save completed reply</button>}
       {restoreError ? (
         <div
           role="alert"
@@ -1620,10 +1721,16 @@ export default function UnifiedEllieChat({
               )}
               <span>{voiceOutputEnabled ? 'Voice on' : 'Voice off'}</span>
             </button>
+            {pendingReviewId && (
+              <button type="button" disabled={loading || restoringConversation || Boolean(restoreError) || Boolean(unsavedTurn)}
+                className="rounded-xl border border-gray-300 px-3 text-sm" onClick={() => void send(true)}>
+                Start a new review
+              </button>
+            )}
             <button
               type="button"
               aria-label="Send request"
-              disabled={!input.trim() || loading || restoringConversation || Boolean(restoreError)}
+              disabled={!input.trim() || loading || restoringConversation || Boolean(restoreError) || Boolean(unsavedTurn)}
               onClick={() => void send()}
               className="ml-auto flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-red-700 px-4 text-base font-bold text-white transition hover:bg-brand-red-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -1632,7 +1739,7 @@ export default function UnifiedEllieChat({
               ) : (
                 <Send className="h-5 w-5" aria-hidden="true" />
               )}
-              <span>Send</span>
+              <span>{pendingReviewId ? 'Resume review' : 'Send'}</span>
             </button>
           </div>
           {speechError ? (

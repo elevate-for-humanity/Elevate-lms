@@ -33,6 +33,7 @@ export async function GET(req: NextRequest) {
       .select('id,command,context,course_id')
       .eq('id', acquisitionRunId)
       .eq('user_id', auth.id)
+      .eq('context->>acquisition_mode', 'envato-workspace-batch')
       .single();
     if (error || !run)
       return NextResponse.json({ error: 'Media acquisition request not found' }, { status: 404 });

@@ -4,7 +4,9 @@
  * Migration: runAITask({ task: 'general_chat' | 'instructor_support', ... })
  */
 import { NextResponse } from 'next/server';
-import { aiChat } from '@/lib/ai/ai-service';
+import { answerLearner, learnerConversation } from '@/lib/ai-instructor/learner-conversation';
+import { requireAuth } from '@/lib/api/requireAuth';
+import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { createClient } from '@/lib/supabase/server';
 import { getInstructorByProgramId, getInstructorById } from '@/lms-data/instructors';
 import { allPrograms } from '@/lms-data/programs';
@@ -20,20 +22,24 @@ interface HistoryMessage { role: 'user' | 'assistant'; content: string; }
 
 async function _POST(req: Request) {
   try {
+    const rateLimited = await applyRateLimit(req, 'api');
+    if (rateLimited) return rateLimited;
+    const auth = await requireAuth(req);
+    if (auth.error) return auth.error;
     const body = await req.json().catch(() => ({}));
     const { programId, instructorId, history, latest } = body as {
       programId?: string; instructorId?: string;
       history?: HistoryMessage[]; latest?: string;
     };
 
-    if (!programId || !latest) {
+    if (!programId || typeof latest !== 'string' || !latest.trim()) {
       return NextResponse.json({ message: 'Missing programId or latest message.' }, { status: 400 });
     }
 
     const program = allPrograms.find((p) => p.id === programId);
     const instructor = instructorId ? getInstructorById(instructorId) : getInstructorByProgramId(programId);
 
-    if (!program || !instructor) {
+    if (!program || !instructor || instructor.programId !== programId) {
       return NextResponse.json({ message: 'Program or instructor not found.' }, { status: 404 });
     }
 
@@ -51,18 +57,11 @@ SAFETY RULES: ${instructor.safetyNotes}
 Keep responses concise (2-4 paragraphs max), practical, and encouraging. Focus on helping the student understand the program content and workplace expectations.`;
 
     try {
-      const completion = await aiChat({
-        model: 'gpt-4.1-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...(history || []),
-          { role: 'user', content: latest },
-        ],
-        temperature: 0.7,
-        maxTokens: 500,
+      const reply = await answerLearner({
+        teachingContext: systemPrompt,
+        messages: [...learnerConversation(history), { role: 'user', content: latest }],
+        maxTokens: 500, signal: req.signal,
       });
-
-      const reply = completion.content || "I'm here to help. Please try asking your question again.";
 
       try {
         const supabase = await createClient();
@@ -83,7 +82,7 @@ Keep responses concise (2-4 paragraphs max), practical, and encouraging. Focus o
         `1. Re-read the relevant module or lesson for this topic.\n` +
         `2. Write down what part is confusing you (steps, terms, or expectations).\n` +
         `3. Bring this to your live instructor, coach, or case manager so they can walk through it with you.`;
-      return NextResponse.json({ text: fallback });
+      return NextResponse.json({ text: fallback, fallback: true });
     }
   } catch (error) {
     logger.error('AI instructor route error:', error instanceof Error ? error : new Error(String(error)));

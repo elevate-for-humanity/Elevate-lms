@@ -114,6 +114,12 @@ test('first dispatch and authorized retry each have one winner and stale attempt
   const run = compile(source, 'runTaskExecution', {
     getAITool: () => ({ idempotent: true }),
     runtimeAgentForDevAgent: () => 'PARIS',
+    // The runner now resolves the task's bound core role through
+    // paris-identity; supply it in eval scope (same harness pattern as the
+    // admission-eligibility fix) with its real lookup semantics.
+    parisCapabilityRole: value => typeof value === 'string'
+      ? ['PARIS', 'ELLIE', 'LIZZY', 'ZORA'].find(role => role === value.toUpperCase())
+      : undefined,
     commandFromTask: () => 'fixture only',
     noteClaimed: () => { reachedDispatch++; },
   });

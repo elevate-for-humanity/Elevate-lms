@@ -26,6 +26,12 @@ describe('combined PARIS execution',()=>{
   expect(result).toMatchObject({status:'running',executed:true});
   expect(result.message).toContain('PARIS dispatched');
  });
+ it.each(['ELLIE','ZORA'] as const)('dispatches as the trusted Studio capability %s and propagates its real audit receipt',async role=>{
+  mocks.execute.mockImplementation(async(name,_input,ctx)=>({ok:true,status:'completed',classification:'read',tool:name,toolRun:{id:'owned-audit',agent:ctx.agent}}));
+  const result=await executeAICommand('check course health',{...context,commandContext:{toolName:'courses.health'}},role);
+  expect(mocks.execute).toHaveBeenCalledWith('courses.health',expect.anything(),expect.objectContaining({agent:role,actorRoles:['admin']}));
+  expect(result.toolRun).toEqual({id:'owned-audit',agent:role});
+ });
  it('does not turn approval into success',async()=>{
   mocks.execute.mockResolvedValue({ok:false,status:'approval_required',tool:'courses.generate',requiredConfirmation:'CONFIRM'});
   expect(await executeAICommand('build a course',context)).toMatchObject({ok:false,executed:false,status:'approval_required'});

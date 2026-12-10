@@ -10,7 +10,7 @@
  */
 
 import { buildUnifiedEngineeringStages } from '@/lib/devstudio/engineering-runner/plan';
-import { affirmativeActionText, isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, prohibitsToolUse, quickBooksCommandIntent } from '@/lib/ai/command-intent';
+import { affirmativeActionText, isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, prohibitsToolUse, quickBooksCommandIntent, requestsOperationalWrite } from '@/lib/ai/command-intent';
 
 export type StepStatus =
   | 'pending'
@@ -468,6 +468,12 @@ export function decomposePlan(goal: string, params: Record<string, string> = {})
     steps = GOAL_TEMPLATES.quickbooks_repair!({});
   } else if (quickBooksIntent === 'status') {
     steps = GOAL_TEMPLATES.quickbooks_connection!({});
+  } else if (requestsOperationalWrite(instruction) && /\blesson(?:s)?\b|\blesson[_ -]?progress\b/i.test(g) &&
+      /\b(?:record|mark|set)\b/i.test(g) && !compoundEngineeringExecution) {
+    steps = [{
+      id: 's1', order: 1, title: 'Record requested lesson progress', command: goal,
+      status: 'pending', expected_output: 'Registered student-record write receipt or explicit block', max_attempts: 1,
+    }];
   } else if (/\bquickbooks\b/.test(g) && !compoundEngineeringExecution) {
     steps = [{
       id: 's1', order: 1, title: 'Execute requested QuickBooks operation', command: goal,

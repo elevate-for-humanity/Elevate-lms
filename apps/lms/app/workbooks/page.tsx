@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { workbookLoginHref } from '@/lib/lms/workbook-lesson-links';
 import type { PageSearchParams } from '@/lib/page-params';
 import { loadMyDigitalWorkbooks } from '@/lib/lms/digital-workbooks';
+import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -50,10 +51,10 @@ export default async function WorkbooksPage({ searchParams }: { searchParams?: P
                 </p>
                 <h2 className="my-3 text-xl font-bold leading-relaxed">{book.title}</h2>
                 <Link
-                  href={`/workbooks/${book.slug}`}
+                  href={book.slug === BOOKKEEPING_WORKBOOK_SLUG ? `/lms/courses/${BOOKKEEPING_COURSE_ID}` : `/workbooks/${book.slug}`}
                   className="inline-block min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white"
                 >
-                  Open workbook
+                  {book.slug === BOOKKEEPING_WORKBOOK_SLUG ? 'Open course and workbook' : 'Open workbook'}
                 </Link>
               </div>
             </article>

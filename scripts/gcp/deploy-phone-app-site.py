@@ -60,45 +60,60 @@ ANCHOR = '  respond /healthz "ok" 200'
 ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v2.original')
 
 
-def _brace_delta(line):
-    """Net brace change of one Caddyfile line, ignoring comments and quotes."""
-    out = []
-    quote = None
-    i = 0
-    while i < len(line):
-        ch = line[i]
-        if quote:
-            if ch == '\\' and quote == '"':
-                i += 2
-                continue
-            if ch == quote:
-                quote = None
-        elif ch in ('"', "'", '`'):
-            quote = ch
-        elif ch == '#':
-            break
-        else:
-            out.append(ch)
-        i += 1
-    text = ''.join(out)
-    return text.count('{') - text.count('}')
+def _structural_rows(lines):
+    """Track structural brace tokens, ignoring quotes and heredoc bodies."""
+    quote = heredoc = None
+    depth = 0
+    for line in lines:
+        if heredoc:
+            if line.rstrip('\r\n \t').lstrip(' \t') == heredoc:
+                heredoc = None
+            yield depth, False
+            continue
+        visible = []
+        starts_in_literal = quote is not None
+        i = 0
+        while i < len(line):
+            ch = line[i]
+            if quote:
+                if ch == '\\' and quote == '"' and i + 1 < len(line):
+                    i += 2
+                    continue
+                if ch == quote:
+                    quote = None
+            elif ch in ('"', chr(96)):
+                quote = ch
+                visible.append('x')
+            elif ch == '#' and (i == 0 or line[i-1].isspace()):
+                break
+            else:
+                visible.append(ch)
+            i += 1
+        tokens = ''.join(visible).split()
+        for j, token in enumerate(tokens):
+            if token.startswith('<<'):
+                if j != len(tokens) - 1 or not re.fullmatch(r'<<[A-Za-z0-9_-]+', token):
+                    raise ValueError('phone_app_site_block_not_found')
+                heredoc = token[2:]
+        yield depth, not starts_in_literal
+        depth += tokens.count('{') - tokens.count('}')
+        if depth < 0:
+            raise ValueError('phone_app_site_block_not_found')
+    if depth != 0 or quote or heredoc:
+        raise ValueError('phone_app_site_block_not_found')
 
 
-def _phone_block_span(lines):
-    """Locate the phone site block by brace counting, not by a naive
-    first-closing-brace search: a nested block whose closing brace sits at
-    column 0 must not truncate the block body (the live gateway file's
-    shape drifted from the fixture in exactly this class)."""
+def _phone_block_span(lines, structural):
     starts = [i for i, line in enumerate(lines)
-              if re.fullmatch(re.escape(SITE) + r'[ \t]*\r?', line.rstrip('\n'))]
+              if structural[i] == (0, True) and line.rstrip('\r\n \t') == SITE]
     if len(starts) != 1:
         raise ValueError('phone_app_site_block_not_found')
     start = starts[0]
-    depth = 0
-    for i in range(start, len(lines)):
-        depth += _brace_delta(lines[i])
-        if i > start and depth == 0:
+    for i in range(start + 1, len(lines)):
+        if structural[i] == (1, True) and re.fullmatch(r'\s*}\s*(?:#.*)?', lines[i]):
             return start, i
+        if structural[i][0] < 1:
+            break
     raise ValueError('phone_app_site_block_not_found')
 
 
@@ -106,42 +121,61 @@ def _block_diagnostic(lines, start, end):
     """Bounded structural fingerprint for a refusal: no config values, only
     the healthz route lines' shapes (indent + hash of the stripped line)."""
     healthz = []
+    matches = 0
     for i in range(start + 1, end):
         stripped = lines[i].strip()
         if 'healthz' in stripped:
+            matches += 1
+            if len(healthz) == 8:
+                continue
             indent = len(lines[i]) - len(lines[i].lstrip(' \t'))
             healthz.append({'line': i - start, 'indent': indent,
                             'sha256': hashlib.sha256(stripped.encode()).hexdigest()[:12]})
     crlf = any(line.endswith('\r\n') for line in lines)
-    return (' [diag block_lines=%d crlf=%s healthz=%s]'
-            % (end - start - 1, crlf, json.dumps(healthz)))
+    return (' [diag block_lines=%d crlf=%s healthz_matches=%d healthz=%s]'
+            % (end - start - 1, crlf, matches, json.dumps(healthz)))
 
 
 def apply_block(original):
     """Make a scoped edit only in the known phone host and against exact known blocks."""
     lines = original.splitlines(keepends=True)
-    start, end = _phone_block_span(lines)
+    structural = list(_structural_rows(lines))
+    start, end = _phone_block_span(lines, structural)
     body_lines = lines[start + 1:end]
     body = ''.join(body_lines)
     anchor_rows = [i for i, line in enumerate(body_lines)
-                   if line.rstrip('\r\n').rstrip(' \t') == ANCHOR]
+                   if structural[start + 1 + i] == (1, True)
+                   and line.rstrip('\r\n').rstrip(' \t') == ANCHOR]
     if len(anchor_rows) != 1:
         raise ValueError('existing_tls_routes_require_review'
                          + _block_diagnostic(lines, start, end))
     def unreviewed(excluding):
         return '@phoneApp' in excluding or 'handle / ' in excluding or 'path /)' in excluding
 
-    if MARKER in body:
-        if (body.count(BLOCK) == 1 and body.count(MARKER) == 1
-                and LEGACY_MARKER not in body and not unreviewed(body.replace(BLOCK, '', 1))):
-            return original, False
-        raise ValueError('phone_app_block_requires_review')
-    if LEGACY_MARKER in body:
-        if (body.count(LEGACY_BLOCK) != 1 or body.count(LEGACY_MARKER) != 1
-                or unreviewed(body.replace(LEGACY_BLOCK, '', 1))):
+    def managed_span(template, marker):
+        expected = template.splitlines()
+        spans = [i for i in range(len(body_lines) - len(expected) + 1)
+                 if structural[start + 1 + i] == (1, True)
+                 and [row.rstrip('\r\n') for row in body_lines[i:i + len(expected)]] == expected]
+        if len(spans) != 1 or body.count(marker) != 1:
             raise ValueError('phone_app_block_requires_review')
-        return (''.join(lines[:start + 1]) + body.replace(LEGACY_BLOCK, BLOCK, 1)
-                + ''.join(lines[end:])), True
+        lower = spans[0]
+        upper = lower + len(expected)
+        if unreviewed(''.join(body_lines[:lower] + body_lines[upper:])):
+            raise ValueError('phone_app_block_requires_review')
+        return lower, upper
+
+    if MARKER in body:
+        managed_span(BLOCK, MARKER)
+        if LEGACY_MARKER in body:
+            raise ValueError('phone_app_block_requires_review')
+        return original, False
+    if LEGACY_MARKER in body:
+        lower, upper = managed_span(LEGACY_BLOCK, LEGACY_MARKER)
+        replacement = ''.join(new + old[len(old.rstrip('\r\n')):]
+                              for new, old in zip(BLOCK.splitlines(), body_lines[lower:upper]))
+        return (''.join(lines[:start + 1 + lower]) + replacement
+                + ''.join(lines[start + 1 + upper:])), True
     if unreviewed(body):
         raise ValueError('existing_root_route_requires_review')
     ending = '\r\n' if body_lines[anchor_rows[0]].endswith('\r\n') else '\n'
@@ -309,8 +343,8 @@ def deploy(staged_landing):
     config_written = False
     try:
         created = install_landing(data)
-        require_landing_in_container()
-        require_gateway_mounts()
+        require_gateway_mounts(gateway_id)
+        require_landing_in_container(gateway_id)
         check_no_active_calls()
         # Do not overwrite another release's concurrent config change. Keep
         # the inode because the running container binds this exact file.

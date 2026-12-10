@@ -87,6 +87,7 @@ export async function saveStudentProgressReport(form: FormData) {
   const { request_id, ...fields } = input.data;
   const { error } = await db.from('admin_student_progress_reports').insert({
     ...fields,
+    student_id: studentId,
     id: request_id,
     student_name: studentName,
     program_name: programName,

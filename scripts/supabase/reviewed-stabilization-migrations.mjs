@@ -73,6 +73,7 @@ export const orientationScopeQuery = `select exists (
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
+const adminStudentProgressMigration = { version: '20261210172000', name: 'create_admin_student_progress_reports', sha256: '41bc947e43cc9d573f46c3737ffc477d13e86d7c19be9dabbe5c22888146de3a' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -94,11 +95,24 @@ export const reviewedMigrations = Object.freeze([
   hvacLearningPathSeedMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
+  adminStudentProgressMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
+export const adminStudentProgressQuery = `select exists (
+  select 1 from pg_class c
+  where c.oid=to_regclass('public.admin_student_progress_reports')
+    and c.relrowsecurity
+    and not has_table_privilege('anon',c.oid,'SELECT')
+    and not has_table_privilege('authenticated',c.oid,'SELECT')
+    and not has_table_privilege('anon',c.oid,'INSERT')
+    and not has_table_privilege('authenticated',c.oid,'INSERT')
+    and has_table_privilege('service_role',c.oid,'SELECT')
+    and has_table_privilege('service_role',c.oid,'INSERT')
+    and not has_table_privilege('service_role',c.oid,'UPDATE')
+) as admin_student_progress_ready`;
 export const workbookSelfCheckQuery = `select exists (
     select 1 from pg_constraint
     where conrelid=to_regclass('public.digital_workbook_responses')
@@ -443,7 +457,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const workbookSelfCheckValidationPending = pending.filter(item=>item.version===workbookSelfCheckValidation.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version>mergeFenceVersion);
+  const adminStudentProgressPending = pending.filter(item=>item.version===adminStudentProgressMigration.version);
+  const afterMergeFence = pending.filter(item=>item.version!==adminStudentProgressMigration.version&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -610,6 +625,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
+      [adminStudentProgressPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -643,6 +659,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyOrientationScope();
       const [council] = await query(councilReservationQuery);
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
+      const [adminProgress] = await query(adminStudentProgressQuery);
+      if (adminProgress?.admin_student_progress_ready !== true) throw Error('REVIEWED_MIGRATION_ADMIN_STUDENT_PROGRESS_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);

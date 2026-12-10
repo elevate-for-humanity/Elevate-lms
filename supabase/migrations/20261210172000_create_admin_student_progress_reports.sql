@@ -1,7 +1,8 @@
 -- Administrative report snapshots are separate from enrollment and instructor attestations.
 CREATE TABLE public.admin_student_progress_reports (
   id uuid PRIMARY KEY,
-  enrollment_id uuid NOT NULL REFERENCES public.program_enrollments(id) ON DELETE CASCADE,
+  enrollment_id uuid REFERENCES public.program_enrollments(id) ON DELETE SET NULL,
+  student_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   prepared_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   prepared_by_name text NOT NULL CHECK (length(prepared_by_name) BETWEEN 1 AND 200),
   student_name text NOT NULL,
@@ -22,8 +23,8 @@ CREATE TABLE public.admin_student_progress_reports (
     CHECK (completion_status <> 'completed' OR (progress_percent = 100 AND remaining_work IS NULL))
 );
 
-CREATE INDEX admin_student_progress_reports_enrollment_date_idx
-  ON public.admin_student_progress_reports (enrollment_id, report_date DESC, created_at DESC);
+CREATE INDEX admin_student_progress_reports_student_date_idx
+  ON public.admin_student_progress_reports (student_id, report_date DESC, created_at DESC);
 
 ALTER TABLE public.admin_student_progress_reports ENABLE ROW LEVEL SECURITY;
 

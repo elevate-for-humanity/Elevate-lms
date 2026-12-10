@@ -69,7 +69,6 @@ export default async function StudentProgressReportPage({
   const available = (enrollments.data ?? []).filter(
     (row) => (row.user_id ?? row.student_id) === id,
   );
-  const enrollmentIds = available.map((row) => row.id);
   const programIds = [
     ...new Set(available.map((row) => row.program_id).filter(Boolean)),
   ];
@@ -77,30 +76,27 @@ export default async function StudentProgressReportPage({
     programIds.length
       ? db.from('programs').select('id,title').in('id', programIds)
       : { data: [], error: null },
-    enrollmentIds.length
-      ? db
-          .from('admin_student_progress_reports')
-          .select('id,program_name,report_date,progress_percent')
-          .in('enrollment_id', enrollmentIds)
-          .order('report_date', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(50)
-      : { data: [], error: null },
+    db
+      .from('admin_student_progress_reports')
+      .select('id,program_name,report_date,progress_percent')
+      .eq('student_id', id)
+      .order('report_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(50),
   ]);
   if (programs.error)
     throw new Error('Student report programs could not be loaded.');
   const programNames = new Map(
     (programs.data ?? []).map((row) => [row.id, row.title]),
   );
-  const report =
-    reportId && enrollmentIds.length
-      ? await db
-          .from('admin_student_progress_reports')
-          .select('*')
-          .eq('id', reportId)
-          .in('enrollment_id', enrollmentIds)
-          .maybeSingle()
-      : null;
+  const report = reportId
+    ? await db
+        .from('admin_student_progress_reports')
+        .select('*')
+        .eq('id', reportId)
+        .eq('student_id', id)
+        .maybeSingle()
+    : null;
   if (report?.error)
     throw new Error('The selected report could not be loaded.');
   if (reportId && !report?.data) notFound();

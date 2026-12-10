@@ -209,3 +209,64 @@ it('keeps a bookmark for deliberately selected chapters, including next and prev
     window.history.replaceState(previousState, '', previousUrl);
   }
 });
+
+it.each([BOOKKEEPING_WORKBOOK_SLUG, 'hvac-epa608-guided-practice'])(
+  'waits for the %s editor before accepting notes or navigation',
+  async (slug) => {
+    const view = (
+      <DigitalWorkbook accountId="hydration-learner" workbook={{ ...workbook, slug }}
+        sections={[sections[0]]} responses={[]} readOnly={false} />
+    );
+    const initial = document.createElement('div');
+    initial.innerHTML = renderToStaticMarkup(view);
+    expect(initial.querySelector('#section-1-notes')).toBeDisabled();
+    expect(initial.querySelector('#workbook-section')).toBeDisabled();
+    const serverButton = (name: string) =>
+      Array.from(initial.querySelectorAll('button')).find((button) => button.textContent === name);
+    expect(serverButton('Save answers')).toBeDisabled();
+    expect(serverButton('Next')).toBeDisabled();
+    const action = slug === BOOKKEEPING_WORKBOOK_SLUG ? 'Open Practice 1 answer box' : 'Next';
+    expect(serverButton(action)).toBeDisabled();
+
+    const key = 'workbook-unsaved:hydration-learner:section-1';
+    const recovered = { ...emptyWorkbookAnswers(), notes: 'My recovered notes' };
+    sessionStorage.setItem(key, JSON.stringify({ answers: recovered, reviewed: false, expectedVersion: 0 }));
+    const save = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ section_id: 'section-1', version: 1 }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', save);
+    try {
+      render(view);
+      const notes = screen.getByRole('textbox', { name: /My key ideas/ });
+      expect(notes).toBeEnabled();
+      expect(notes).toHaveValue(recovered.notes);
+      expect(screen.getByLabelText('Choose a workbook section')).toBeEnabled();
+      fireEvent.click(screen.getByRole('button', { name: action }));
+      expect(await screen.findByRole('textbox', { name: 'My answer for practice 1' })).toBeEnabled();
+      expect(JSON.parse(save.mock.calls[0][1].body)).toMatchObject({ answers: recovered });
+      expect(sessionStorage.getItem(key)).toBeNull();
+    } finally {
+      sessionStorage.removeItem(key);
+      sessionStorage.removeItem('workbook-screen:hydration-learner:section-1');
+    }
+  },
+);
+
+it.each([false, true])('allows navigation when storage is blocked, readOnly=%s', async (readOnly) => {
+  const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('Storage unavailable', 'SecurityError');
+  });
+  try {
+    render(
+      <DigitalWorkbook accountId="blocked-storage" workbook={{ ...workbook, slug: BOOKKEEPING_WORKBOOK_SLUG }}
+        sections={[sections[0]]} responses={[]} readOnly={readOnly} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const answer = await screen.findByRole('textbox', { name: 'My answer for practice 1' });
+    expect(answer).toHaveProperty('disabled', readOnly);
+    expect(screen.getByRole('button', { name: 'Save answers' })).toHaveProperty('disabled', readOnly);
+  } finally {
+    blocked.mockRestore();
+    sessionStorage.removeItem('workbook-screen:blocked-storage:section-1');
+  }
+});

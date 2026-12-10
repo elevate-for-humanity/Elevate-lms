@@ -369,4 +369,77 @@ describe('instructor curriculum IP license migration', () => {
       'instructor_curriculum_ip v1.0 hash changed; publish a new agreement version instead',
     );
   });
+
+  it('checks the signed final agreement under caller privileges, including the workbook', async () => {
+    const db = await fixture();
+    const courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
+    const programId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const receiptId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const finalHash = createHash('sha256').update(readFileSync(
+      new URL('../../docs/legal/instructor-curriculum-ip-agreement-v2.md', import.meta.url),
+    )).digest('hex');
+    const upgrade = readFileSync(new URL(
+      '../../supabase/migrations/20261210151333_align_hvac_instructor_workbook_license.sql', import.meta.url,
+    ), 'utf8');
+    await db.exec(migration);
+    await db.exec(`
+      ALTER FUNCTION rpc_private.workbook_program_access(uuid) SECURITY INVOKER;
+      GRANT SELECT ON profiles, instructor_assignments, license_agreement_acceptances,
+        courses, program_enrollments TO authenticated;
+      ALTER TABLE agreement_versions ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY published_metadata ON agreement_versions FOR SELECT USING (true);
+      SELECT set_config('test.user_id','${userId}',false);
+      INSERT INTO profiles VALUES ('${userId}','program_holder',true,false);
+      INSERT INTO courses VALUES ('${courseId}','${programId}',true,'published');
+      INSERT INTO instructor_assignments VALUES ('${userId}','${courseId}',true,NULL);
+      UPDATE agreement_versions SET is_current=false;
+      INSERT INTO agreement_versions (agreement_type,version,current_version,document_url,document_hash)
+        VALUES ('instructor_curriculum_ip','2.0','2.0','/legal/instructor-curriculum-ip-agreement','${finalHash}');
+    `);
+    await db.exec(upgrade);
+    await db.exec(upgrade);
+    const check = async (expected: boolean) => {
+      await db.exec('SET ROLE authenticated');
+      try {
+        expect((await db.query(`SELECT
+          rpc_private.assigned_educator_course_read('${courseId}') AS course,
+          rpc_private.workbook_program_access('${programId}') AS workbook,
+          has_column_privilege('agreement_versions','created_by','SELECT') AS extra,
+          has_column_privilege('agreement_versions','version','UPDATE') AS writable,
+          has_column_privilege('anon','agreement_versions','version','SELECT') AS guest`)).rows)
+          .toEqual([{ course: expected, workbook: expected, extra: false, writable: false, guest: false }]);
+      } finally {
+        await db.exec('RESET ROLE');
+      }
+    };
+    await check(false);
+    await db.exec(`INSERT INTO license_agreement_acceptances VALUES
+      ('${receiptId}','${userId}','instructor_curriculum_ip','2.0','Fixture')`);
+    await check(false);
+    await db.query(`INSERT INTO instructor_curriculum_licenses
+      (user_id,agreement_version,agreement_hash,license_reference,signature_receipt)
+      VALUES ($1,'2.0',$2,'FIXTURE',$3::jsonb)`, [userId, finalHash, JSON.stringify({
+      acceptanceId: receiptId, signedAt: '2026-12-10T00:00:00Z', signerName: 'Fixture',
+      signerEmail: 'test@example.invalid', method: 'typed', signature: 'Fixture',
+      ipAddress: '127.0.0.1', userAgent: 'test',
+    })]);
+    await check(true);
+    for (const mutation of [
+      "UPDATE agreement_versions SET is_current=false",
+      "UPDATE agreement_versions SET document_hash='different'",
+      "UPDATE agreement_versions SET current_version='1.0'",
+      "UPDATE instructor_curriculum_licenses SET agreement_version='1.0'",
+      "UPDATE license_agreement_acceptances SET id=gen_random_uuid()",
+      "UPDATE profiles SET suspended=true",
+      "UPDATE profiles SET role='student'",
+      "UPDATE instructor_assignments SET active=false",
+      "UPDATE instructor_curriculum_licenses SET status='revoked', revoked_at=now()",
+    ]) {
+      await db.exec('BEGIN');
+      await db.exec(mutation);
+      await check(false);
+      await db.exec('ROLLBACK');
+    }
+    await check(true);
+  });
 });

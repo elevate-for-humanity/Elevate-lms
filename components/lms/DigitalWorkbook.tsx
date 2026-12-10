@@ -75,7 +75,7 @@ export function SectionEditor({
   );
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
-  const [selfCheckReady, setSelfCheckReady] = useState(false);
+  const [editorReady, setEditorReady] = useState(false);
   const [selfCheckInput, setSelfCheckInput] = useState<string>();
   const initialSelfCheck = initial?.answers.selfCheck ?? '';
   const [savedSelfCheck, setSavedSelfCheck] = useState(initialSelfCheck);
@@ -95,11 +95,7 @@ export function SectionEditor({
   const selfCheckKey = `workbook-self-check-draft:${accountId}:${section.id}`;
   const selfCheckRecoveryKey = `${selfCheckKey}:recovery`;
   useEffect(() => {
-    if (!bookkeeping || readOnly) return;
-    if (!accountId) {
-      setSelfCheckReady(true);
-      return;
-    }
+    if (!bookkeeping || readOnly || !accountId) return;
     try {
       const copies = readWorkbookSelfCheckRecovery(sessionStorage.getItem(selfCheckRecoveryKey));
       const stored = sessionStorage.getItem(selfCheckKey);
@@ -114,15 +110,11 @@ export function SectionEditor({
       }
     } catch {
       /* The editor still works when browser storage is unavailable. */
-    } finally {
-      // Keep the server-rendered input disabled until draft recovery and
-      // its client event handlers are ready.
-      setSelfCheckReady(true);
     }
   }, [bookkeeping, readOnly, accountId, selfCheckKey, selfCheckRecoveryKey, initialSelfCheck]);
   useEffect(() => {
-    if (readOnly) return;
     try {
+      if (readOnly) return;
       // A different section is a different lesson. Never infer its completion
       // from training hours or from a previous browser session.
       const stored = sessionStorage.getItem(positionKey);
@@ -132,6 +124,10 @@ export function SectionEditor({
       }
     } catch {
       /* Navigation still works when browser storage is disabled. */
+    } finally {
+      // Enable the server-rendered controls only after the answer, self-check
+      // and screen recovery effects have run. Pre-hydration edits are lost.
+      setEditorReady(true);
     }
   }, [positionKey, readOnly, slides.length]);
   useEffect(() => {
@@ -253,7 +249,7 @@ export function SectionEditor({
                     <p>The box below is for your study notes. Each practice activity has its own answer box.</p>
                     <button
                       type="button"
-                      disabled={moving}
+                      disabled={!editorReady || moving}
                       onClick={() => { void move(1, true); }}
                       className="min-h-12 rounded-lg bg-stone-900 px-5 py-3 font-semibold text-white disabled:opacity-40"
                     >
@@ -300,7 +296,7 @@ export function SectionEditor({
                       id={`${section.id}-${slide.field}`}
                       aria-describedby={`${section.id}-activity-instructions${hvac ? ` ${section.id}-next-step` : ''}`}
                       value={draft.answers[slide.field]}
-                      disabled={readOnly}
+                      disabled={!editorReady || readOnly}
                       onChange={(event) => {
                         edit({
                           ...draft,
@@ -356,7 +352,7 @@ export function SectionEditor({
                             setSubmittedSelfCheck(false);
                           }}
                           readOnly={readOnly}
-                          disabled={submittingSelfCheck || (!readOnly && !selfCheckReady)}
+                          disabled={submittingSelfCheck || (!readOnly && !editorReady)}
                           maxLength={WORKBOOK_SELF_CHECK_LIMIT}
                           rows={3}
                           className="block w-full rounded-lg border border-stone-400 p-3"
@@ -377,7 +373,7 @@ export function SectionEditor({
                         ))}
                         {!readOnly && (
                           <button type="button"
-                            disabled={!selfCheckReady || !selfCheckText.trim() || submittingSelfCheck || moving}
+                            disabled={!editorReady || !selfCheckText.trim() || submittingSelfCheck || moving}
                             onClick={() => { void submitCheckAnswer(); }}
                             className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
                             {submittingSelfCheck ? 'Submitting…' : 'Submit self-check'}
@@ -429,7 +425,7 @@ export function SectionEditor({
                           {(draft.answers[item.field!] || '').trim().length < 10 ? (
                             <p className="mt-2 text-sm font-semibold text-amber-900">Add a complete response of at least 10 characters before reviewing this chapter.</p>
                           ) : null}
-                          <button type="button" disabled={moving} onClick={() => { void move(slides.indexOf(item)); }} className="mt-2 min-h-12 rounded-lg border border-slate-400 px-4 py-3 font-semibold">Edit {item.title.toLowerCase()}</button>
+                          <button type="button" disabled={!editorReady || moving} onClick={() => { void move(slides.indexOf(item)); }} className="mt-2 min-h-12 rounded-lg border border-slate-400 px-4 py-3 font-semibold">Edit {item.title.toLowerCase()}</button>
                         </div>
                       ))}
                   </dl>
@@ -440,7 +436,7 @@ export function SectionEditor({
                 >
                   <button
                     type="button"
-                    disabled={step === 0 || moving}
+                    disabled={!editorReady || step === 0 || moving}
                     onClick={() => {
                       void move(step - 1);
                     }}
@@ -453,7 +449,7 @@ export function SectionEditor({
                   </span>
                   <button
                     type="button"
-                    disabled={step === slides.length - 1 || moving}
+                    disabled={!editorReady || step === slides.length - 1 || moving}
                     onClick={() => {
                       void move(step + 1);
                     }}
@@ -509,7 +505,7 @@ export function SectionEditor({
             )}
             <button
               type="button"
-              disabled={readOnly}
+              disabled={!editorReady || readOnly}
               onClick={() => {
                 void save();
               }}
@@ -586,6 +582,7 @@ export default function DigitalWorkbook({
   // Existing writing is preserved, but a saved browser slide position must never
   // teleport a learner to Week 7 or conceal earlier sections.
   const [active, setActive] = useState(sections[0]?.id ?? '');
+  const [chaptersReady, setChaptersReady] = useState(false);
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(
     () => new Set(responses.filter((row) => row.reviewed).map((row) => row.section_id)),
   );
@@ -607,6 +604,7 @@ export default function DigitalWorkbook({
       if (linked) setActive(linked.id);
     }
     selectLinkedSection();
+    setChaptersReady(true);
     window.addEventListener('hashchange', selectLinkedSection);
     return () => window.removeEventListener('hashchange', selectLinkedSection);
   }, [sections]);
@@ -723,7 +721,7 @@ export default function DigitalWorkbook({
           <>
             <div ref={chapterNavigation} tabIndex={-1} className="my-5 scroll-mt-4 rounded-xl border border-slate-300 bg-white p-4 focus:outline focus:outline-2 focus:outline-teal-700">
               <label htmlFor="workbook-section" className="mb-2 block text-lg font-bold">Choose a workbook section</label>
-              <select id="workbook-section" value={active} onChange={(event) => selectChapter(event.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border border-slate-400 bg-white p-3 text-base">
+              <select id="workbook-section" disabled={!chaptersReady} value={active} onChange={(event) => selectChapter(event.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border border-slate-400 bg-white p-3 text-base">
                 {sections.map((section) => <option key={section.id} value={section.id}>{section.section_number}. {section.title}</option>)}
               </select>
               <p className="mt-3 text-sm leading-relaxed" aria-live="polite">Available chapter {chapterIndex + 1} of {sections.length} · {sections.filter((section) => reviewedIds.has(section.id)).length} reviewed</p>
@@ -746,8 +744,8 @@ export default function DigitalWorkbook({
               />
             ))}
             <nav aria-label="Workbook chapters" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4">
-              <button type="button" disabled={chapterIndex <= 0} onClick={() => selectChapter(sections[chapterIndex - 1].id)} className="min-h-12 rounded-lg border px-4 py-3 font-bold disabled:opacity-40">Previous chapter</button>
-              <button type="button" disabled={chapterIndex >= sections.length - 1 || !reviewedIds.has(active)} onClick={() => selectChapter(sections[chapterIndex + 1].id)} className="min-h-12 rounded-lg bg-teal-900 px-4 py-3 font-bold text-white disabled:opacity-40">Next chapter</button>
+              <button type="button" disabled={!chaptersReady || chapterIndex <= 0} onClick={() => selectChapter(sections[chapterIndex - 1].id)} className="min-h-12 rounded-lg border px-4 py-3 font-bold disabled:opacity-40">Previous chapter</button>
+              <button type="button" disabled={!chaptersReady || chapterIndex >= sections.length - 1 || !reviewedIds.has(active)} onClick={() => selectChapter(sections[chapterIndex + 1].id)} className="min-h-12 rounded-lg bg-teal-900 px-4 py-3 font-bold text-white disabled:opacity-40">Next chapter</button>
               {!reviewedIds.has(active) ? <p className="w-full text-sm leading-relaxed">Complete the writing and save your chapter review to use Next chapter. You can use the chapter menu to revisit other available work.</p> : null}
               {chapterIndex === sections.length - 1 && reviewedIds.has(active) ? <p className="w-full leading-relaxed">This is the last currently available chapter. Return to your course for assessments and any remaining requirements.</p> : null}
             </nav>

@@ -123,7 +123,7 @@ Next debug step:
 - Rate limiting uses applyRateLimit() from @/lib/api/withRateLimit.
 - Hero banners must use components/marketing/HeroVideo.tsx with content defined in content/heroBanners.ts.
 
-## Available read-only tools
+## Read-only tools invoked before this answer
 ${toolInventory.length ? toolInventory.map((tool) => `- ${tool}`).join('\n') : '- No tool inventory supplied'}
 
 ${institutionalContext ? '## AI Studio Charter\n' + institutionalContext + '\n' : ''}

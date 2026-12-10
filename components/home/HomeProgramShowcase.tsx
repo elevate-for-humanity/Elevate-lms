@@ -155,7 +155,7 @@ export function HomeProgramShowcase({ asHero = false }: { asHero?: boolean }) {
                 aria-label={`Show ${item.title}`}
                 aria-current={index === active ? 'true' : undefined}
                 onClick={() => setActive(index)}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-700 disabled:cursor-wait disabled:opacity-50"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-700 disabled:cursor-wait disabled:opacity-50"
               >
                 <span
                   aria-hidden="true"

@@ -84,6 +84,7 @@ async function handlePOST(req: NextRequest) {
     }
 
     const response = await aiChat({
+      providerPolicy: 'owned-only', signal: req.signal,
       messages:[{role:'system',content:PARIS_SYSTEM_IDENTITY+'\n\nHVAC teaching requirements:\n'+systemPrompt},...conversationMessages],
       temperature:0.7,maxTokens:1024,
     });

@@ -6,6 +6,7 @@ export type StudioChatEvent = {
   provider?: string;
   model?: string;
   capabilitiesUsed?: string[];
+  teamReviewComplete?: boolean;
 };
 
 /** A completed HTTP response is not proof that a Studio operation succeeded. */

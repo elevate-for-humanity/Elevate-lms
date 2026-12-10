@@ -9,6 +9,10 @@ import { hydrateProcessEnv } from '@/lib/secrets';
 import { COUNCIL_BRIEF_MAX_LENGTH, CouncilSynthesisError, getElevateCouncilAvailability, runElevateCouncil } from '@/lib/ai/elevate-council';
 import { randomUUID } from 'node:crypto';
 import { recordCouncilFailure, type CouncilFailureStage } from '@/lib/ai/council-diagnostics';
+import { isOwnedStudioProviderRequest } from '@/lib/devstudio/owned-provider-policy';
+import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
+import { admitStudioTeamReview } from '@/lib/devstudio/studio-team-review-admission';
+import { requireAdminClient } from '@/lib/supabase/admin';
 import type { ChatMessage } from '@/lib/ai/types';
 
 export const maxDuration = 300;
@@ -41,6 +45,9 @@ async function _POST(req: NextRequest) {
   if (auth.error) return auth.error;
 
   const body = await req.json().catch(() => null);
+  if (!isOwnedStudioProviderRequest(body?.provider)) {
+    return NextResponse.json({ error: 'Studio Council uses Elevate-owned inference.' }, { status: 403 });
+  }
   const parsedId = z.string().uuid().safeParse(body?.requestId);
   const correlationId = parsedId.success ? parsedId.data : randomUUID();
   let stage: CouncilFailureStage = 'configuration';
@@ -64,6 +71,23 @@ async function _POST(req: NextRequest) {
       const lastUserMessage = [...messages].reverse().find(message => message.role === 'user');
       if ((body?.mode && body.mode !== 'owned-only') || !lastUserMessage) {
         return NextResponse.json({ error: 'Provide a conversation containing a user message.' }, { status: 400 });
+      }
+      if (isOwnedTeamReviewRequest(lastUserMessage.content)) {
+        const submissionId = body?.teamReviewSubmissionId === undefined ? randomUUID() : body.teamReviewSubmissionId;
+        const admitted = await admitStudioTeamReview(req, await requireAdminClient(), {
+          actorId: auth.userId,
+          conversationId: body?.conversationId,
+          submissionId,
+          brief: lastUserMessage.content,
+        });
+        if (admitted instanceof Response) return admitted;
+        const { runId, review } = admitted;
+        return NextResponse.json({
+          runId, teamReviewSubmissionId: submissionId, message: review.content, provider: review.roles.length ? 'elevate' : null,
+          model: review.synthesisModel ?? null, contributors: review.roles,
+          contributionCount: review.roles.length, degraded: !review.complete,
+          availability: getElevateCouncilAvailability(),
+        }, { headers: { 'Cache-Control': 'private, no-store' } });
       }
       const context = typeof body.context === 'string' ? body.context.slice(0, 20_000) : '';
       const { maxTokens, temperature } = body;

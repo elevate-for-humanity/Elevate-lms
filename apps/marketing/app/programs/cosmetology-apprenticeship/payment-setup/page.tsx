@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import PaymentPlanCalculator from '@/components/programs/PaymentPlanCalculator';
+import { BEAUTY_PROGRAMS } from '@/lib/programs/beauty-programs';
 
 export const metadata = {
   title: 'Cosmetology Apprenticeship Payment Options | Elevate for Humanity',
@@ -7,6 +8,7 @@ export const metadata = {
 };
 
 export default function CosmetologyPaymentSetupPage() {
+  const pricing = BEAUTY_PROGRAMS['cosmetology-apprenticeship'];
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-950">
       <div className="mx-auto max-w-3xl">
@@ -29,7 +31,7 @@ export default function CosmetologyPaymentSetupPage() {
           </p>
 
           <div className="mt-7">
-            <PaymentPlanCalculator programSlug="cosmetology-apprenticeship" />
+            <PaymentPlanCalculator programSlug="cosmetology-apprenticeship" initialPricing={{ tuitionCents: pricing.fullTuitionCents, programName: pricing.title }} />
           </div>
         </div>
 

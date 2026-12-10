@@ -161,6 +161,92 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
   }
 });
 
+
+test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handoff', () => {
+  const programs = [
+    { slug: 'barber-apprenticeship', tuition: 498000 },
+    { slug: 'cosmetology-apprenticeship', tuition: 600000 },
+    { slug: 'esthetician-apprenticeship', tuition: 600000 },
+    { slug: 'nail-technician-apprenticeship', tuition: 600000 },
+  ];
+
+  for (const { slug, tuition } of programs) {
+    test(`${slug}: the initial HTML and live calculator both agree with invoice pricing`, async ({ browser, page, request }) => {
+      const url = `${BASE}/programs/${slug}`;
+      const pricing = await request.get(`${BASE}/api/programs/pricing?slug=${slug}`);
+      expect(pricing.ok()).toBe(true);
+      const actualPricing = await pricing.json();
+      expect(actualPricing.program_slug).toBe(slug);
+      expect(actualPricing.tuition_cents).toBe(tuition);
+      expect(actualPricing.deposit_min_cents).toBe(60000);
+      expect(actualPricing.deposit_default_cents).toBe(60000);
+
+      const noScript = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const ssrPage = await noScript.newPage();
+        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        expect(response?.ok()).toBe(true);
+        await expect(ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+        await expect(ssrPage.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
+      } finally {
+        await noScript.close();
+      }
+
+      // Hold the actual pricing response until the hydrated input has been edited.
+      // The client must never replace the applicant's valid explicit selection.
+      let releasePricing: () => void = () => {};
+      const pendingPricing = new Promise<void>(resolve => { releasePricing = resolve; });
+      await page.route('**/api/programs/pricing?slug=*', async route => {
+        await pendingPricing;
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(actualPricing) });
+      });
+      try {
+        const pricingRequested = page.waitForRequest(r => new URL(r.url()).pathname === '/api/programs/pricing');
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await pricingRequested;
+        const input = page.getByRole('spinbutton', { name: 'Down payment calculator' });
+        const due = page.getByText('Due today:', { exact: false });
+        await expect(input).toHaveValue('600');
+        await input.fill('900.25');
+        await expect(due).toContainText('$900.25');
+        const pricingResponse = page.waitForResponse(r => new URL(r.url()).pathname === '/api/programs/pricing');
+        releasePricing();
+        await pricingResponse;
+        await expect(input).toHaveValue('900.25');
+        await expect(due).toContainText('$900.25');
+
+        // A lower amount remains invalid. Clicking cannot begin checkout.
+        await input.fill('599.99');
+        await expect(page.getByRole('alert').filter({ hasText: /Choose a down payment between/ })).toBeVisible();
+        await page.getByRole('button', { name: /Deposit \+ payment plan/ }).click();
+        await expect(page).toHaveURL(url);
+        await input.fill('900.25');
+        await expect(due).toContainText('$900.25');
+
+        // Observe the actual navigation request, but stop before any enrollment or payment action.
+        await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
+        const handoff = page.waitForRequest(r => new URL(r.url()).pathname === `/enroll/${slug}`);
+        await page.getByRole('button', { name: /Deposit \+ payment plan/ }).click();
+        const destination = new URL((await handoff).url());
+        expect(destination.searchParams.get('payment_plan')).toBe('installments');
+        expect(destination.searchParams.get('down_payment')).toBe('900.25');
+      } finally {
+        releasePricing();
+      }
+    });
+  }
+
+  test('Nail payment calculator preserves the canonical amount when the pricing API fails', async ({ page }) => {
+    await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
+      status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Pricing temporarily unavailable.' }),
+    }));
+    await page.goto(`${BASE}/programs/nail-technician-apprenticeship`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Pricing temporarily unavailable.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+    await expect(page.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
+  });
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 3. APPRENTICE DASHBOARD — post-enrollment learner portal
 // ═══════════════════════════════════════════════════════════════════════════

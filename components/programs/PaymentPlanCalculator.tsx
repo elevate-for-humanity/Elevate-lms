@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CreditCard, Loader2, Tag } from 'lucide-react';
 import ProgramDepositCalculator from './ProgramDepositCalculator';
-import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
+import { downPaymentCents, programInstallmentTerms, publicInstallmentInput } from '@/lib/programs/installment-terms';
+import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 
 interface ProgramPricing {
   program_slug: string;
   program_name: string;
   tuition_cents: number;
-  deposit_default_cents?: number;
   source?: string;
 }
 
@@ -20,7 +20,7 @@ interface Props {
    * provided, the options render immediately instead of sitting on
    * "Loading payment options…" until the client fetch returns; the fetch
    * still runs and refines the figures. */
-  initialPricing?: { tuitionCents: number; depositCents?: number; programName?: string };
+  initialPricing?: { tuitionCents: number; programName?: string };
 }
 
 function fmt(cents: number) {
@@ -37,13 +37,12 @@ export default function PaymentPlanCalculator({
   initialPaymentMode,
   initialPricing,
 }: Props) {
-  const [pricing, setPricing] = useState<ProgramPricing | null>(
+  const [fetchedPricing, setPricing] = useState<ProgramPricing | null>(
     initialPricing
       ? {
           program_slug: programSlug,
           program_name: initialPricing.programName ?? '',
           tuition_cents: initialPricing.tuitionCents,
-          deposit_default_cents: initialPricing.depositCents,
           source: 'program-record',
         }
       : null,
@@ -51,16 +50,19 @@ export default function PaymentPlanCalculator({
   const [loading, setLoading] = useState(!initialPricing);
   const [error, setError] = useState('');
   const [couponCode, setCouponCode] = useState('');
-  const [downPayment, setDownPayment] = useState(
-    initialPricing
-      ? String(
-          (initialPricing.depositCents ?? Math.ceil(initialPricing.tuitionCents / 4)) / 100,
-        )
-      : '600',
-  );
+  const [selectedDownPayment, setSelectedDownPayment] = useState<{ slug: string; value: string } | null>(null);
+  // A response from a previously rendered program is not pricing for this program.
+  const pricing = fetchedPricing?.program_slug === programSlug
+    ? fetchedPricing
+    : initialPricing
+      ? { program_slug: programSlug, program_name: initialPricing.programName ?? '', tuition_cents: initialPricing.tuitionCents }
+      : null;
+  const downPayment = publicInstallmentInput(programSlug, pricing?.tuition_cents ?? 0, selectedDownPayment);
+  const setDownPayment = (value: string) => setSelectedDownPayment({ slug: programSlug, value });
   const [checkoutLoading, setCheckoutLoading] = useState<'full' | 'installments' | null>(null);
 
   useEffect(() => {
+    let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 10000);
 
@@ -77,13 +79,16 @@ export default function PaymentPlanCalculator({
         if (!response.ok || data.error) {
           throw new Error(data.error || 'Pricing is unavailable for this program.');
         }
+        if (data.program_slug !== programSlug || !Number.isSafeInteger(data.tuition_cents) || data.tuition_cents <= 0) {
+          throw new Error('Pricing is unavailable for this program.');
+        }
         return data as ProgramPricing;
       })
       .then(data => {
-        setPricing(data);
-        setDownPayment(String((data.deposit_default_cents ?? Math.ceil(data.tuition_cents / 4)) / 100));
+        if (active) setPricing(data);
       })
       .catch((cause) => {
+        if (!active) return;
         setError(
           cause instanceof DOMException && cause.name === 'AbortError'
             ? 'Payment options took too long to load. Please try again.'
@@ -94,10 +99,11 @@ export default function PaymentPlanCalculator({
       })
       .finally(() => {
         window.clearTimeout(timeout);
-        setLoading(false);
+        if (active) setLoading(false);
       });
 
     return () => {
+      active = false;
       window.clearTimeout(timeout);
       controller.abort();
     };
@@ -135,8 +141,11 @@ export default function PaymentPlanCalculator({
     );
   }
 
-  const installmentCents = /apprentice/i.test(programSlug) && Number.isFinite(downPaymentCents(downPayment))
-    ? downPaymentCents(downPayment) : pricing.deposit_default_cents ?? Math.ceil(pricing.tuition_cents / 4);
+  const canonicalDeposit = getInitialProgramInvoiceCents(programSlug, pricing.tuition_cents);
+  const requestedDeposit = downPaymentCents(downPayment);
+  const installmentCents = /apprentice/i.test(programSlug) &&
+    Number.isSafeInteger(requestedDeposit) && requestedDeposit >= canonicalDeposit && requestedDeposit <= pricing.tuition_cents
+      ? requestedDeposit : canonicalDeposit;
   const selectedPlan = initialPaymentMode === 'full' ? 'full' : 'installments';
   const selectedPathLabel =
     initialPaymentMode === 'full'

@@ -79,6 +79,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
       AND (p_teacher IS NULL OR (p_teacher <> p_learner AND EXISTS (
         SELECT 1 FROM public.instructor_assignments a
         WHERE a.course_id=c.id AND a.instructor_id=p_teacher AND a.active
+          AND a.role='instructor' AND (a.program_id IS NULL OR a.program_id=c.program_id)
           AND (a.cohort_id IS NULL OR a.cohort_id=e.cohort_id))))
   )
 $$;
@@ -102,11 +103,11 @@ DECLARE
   response jsonb;
   moment timestamptz;
 BEGIN
-  IF p_actor IS NULL OR p_action IS NULL OR p_action NOT IN ('read','queue','submit','review','preview') THEN
+  IF p_actor IS NULL OR p_action IS NULL OR p_action NOT IN ('read','queue','submit','review','preview','can_review') THEN
     RAISE EXCEPTION 'HVAC_REQUEST_INVALID' USING ERRCODE='22023';
   END IF;
 
-  IF p_action IN ('queue','review','preview') THEN
+  IF p_action IN ('queue','review','preview','can_review') THEN
     IF NOT EXISTS (
       SELECT 1 FROM public.profiles p
       JOIN public.instructor_assignments a ON a.instructor_id=p.id AND a.course_id=course AND a.active
@@ -116,11 +117,32 @@ BEGIN
         AND v.document_hash=lic.agreement_hash
       JOIN public.license_agreement_acceptances acc ON acc.user_id=p.id AND acc.agreement_type::text=lic.agreement_type
         AND acc.document_version=lic.agreement_version AND acc.id::text=lic.signature_receipt->>'acceptanceId'
-      WHERE p.id=p_actor AND (p.role='instructor' OR (p_action='preview' AND p.role='program_holder')) AND p.is_active AND NOT coalesce(p.suspended,false)
+      JOIN public.courses assigned ON assigned.id=a.course_id AND assigned.is_active AND assigned.status='published'
+      WHERE p.id=p_actor AND p.is_active AND NOT coalesce(p.suspended,false)
+        AND (
+          (p_action='preview' AND p.role IN ('instructor','program_holder')) OR
+          (a.role='instructor' AND (a.program_id IS NULL OR a.program_id=assigned.program_id) AND (
+            p.role='instructor' OR (
+              -- A holder must independently have an unexpired instructor grant
+              -- for this tenant, this program and this teaching assignment.
+              p.role='program_holder' AND a.program_id=assigned.program_id AND EXISTS (
+                SELECT 1 FROM public.user_roles ur
+                JOIN public.roles r ON r.id=ur.role_id AND r.name='instructor'
+                JOIN public.programs pr ON pr.id=assigned.program_id AND pr.is_active AND pr.tenant_id=ur.tenant_id
+                JOIN public.program_instructors pi ON pi.instructor_id=ur.user_id AND pi.program_id=pr.id
+                JOIN public.program_holders h ON h.user_id=ur.user_id AND h.status='active'
+                  AND h.mou_signed IS TRUE AND NOT coalesce(h.mou_terminated,false)
+                  AND h.suspended_at IS NULL AND h.terminated_at IS NULL
+                WHERE ur.user_id=p.id AND ur.tenant_id=p.tenant_id AND ur.role='instructor'
+                  AND ur.assigned_at<=now() AND (ur.expires_at IS NULL OR ur.expires_at>now())
+              )
+            )
+          ))
+        )
         AND lic.status='active' AND lic.revoked_at IS NULL AND lic.agreement_type='instructor_curriculum_ip'
         AND lic.agreement_version='2.0' AND lic.agreement_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
     ) THEN RAISE EXCEPTION 'HVAC_REVIEW_FORBIDDEN' USING ERRCODE='42501'; END IF;
-  IF p_action='preview' THEN RETURN 'true'::jsonb; END IF;
+  IF p_action IN ('preview','can_review') THEN RETURN 'true'::jsonb; END IF;
   ELSIF NOT rpc_private.hvac_case_enrolled(p_actor,NULL)
      OR public.can_access_lesson(p_actor,lesson) IS NOT TRUE THEN
     RAISE EXCEPTION 'HVAC_LEARNER_FORBIDDEN' USING ERRCODE='42501';

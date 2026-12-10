@@ -24,11 +24,15 @@ export default async function HvacClassroomPage({searchParams}: {searchParams:Pr
     </main>
   );
   if (access.courseId === HVAC_COURSE_ID && (await searchParams).view==='reviews') {
-    const profile = await access.db.from('profiles').select('role').eq('id',access.userId).maybeSingle();
+    // Use the same authorization decision as the queue. A primary profile
+    // title alone cannot establish or rule out an assigned instructor role.
+    const permission = await access.db.rpc('hvac_workbook_attempts', {
+      p_actor: access.userId, p_action: 'can_review', p_data: {},
+    });
     return <main className="mx-auto max-w-5xl px-4 py-10">
       <Link href={HVAC_TEACHING_PATH} className="font-bold text-blue-800 underline">Return to classroom presentation</Link>
       <h1 className="my-5 text-3xl font-bold">Private instructor review</h1>
-      {profile.data?.role==='instructor' ? <HvacPracticalReviews/> :
+      {!permission.error && permission.data===true ? <HvacPracticalReviews/> :
         <p>Written approvals require a designated instructor. Your teaching view includes assigned simulation evidence.</p>}
       <HvacSimulationReview/>
     </main>;

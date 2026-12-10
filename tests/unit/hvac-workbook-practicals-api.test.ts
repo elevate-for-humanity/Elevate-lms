@@ -269,3 +269,14 @@ it.each([
     ).rejects.toThrow('PRACTICAL_USE_HVAC_WORKBOOK');
   },
 );
+
+it('falls back only to a licensed preview for a dual-role account with course access but no learner workbook entitlement', async () => {
+  m.id = teacher;
+  m.mode = 'learner';
+  m.edit = false;
+  expect((await get()).status).toBe(403);
+  m.signed = true;
+  expect(await (await get()).json()).toMatchObject({ preview: true, attempts: [] });
+  expect((await post(submission, teacher)).status).toBe(403);
+  expect(m.rpc.mock.calls.every((row) => row[1].p_action === 'preview')).toBe(true);
+});

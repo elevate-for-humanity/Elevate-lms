@@ -136,7 +136,15 @@ async function context(request: NextRequest) {
     const rubric = getHvacPracticalRubric(chapter);
     if (!rubric) throw new CaseError(400, 'Select an assigned practical chapter.');
     const mode = await getHvacAccessMode(admin, id, HVAC_COURSE_ID);
-    if (mode.mode === 'instructor') {
+    if (mode.mode === 'denied') throw new CaseError(403, 'Active enrollment required.');
+    // Course access and an entitlement to write to the student book are separate.
+    // A teacher can also hold a course enrollment for reading and demonstrations.
+    const edit =
+      mode.mode === 'learner'
+        ? await db.rpc('can_edit_digital_workbook', { p_workbook_id: book.data.id })
+        : null;
+    if (edit?.error) throw new CaseError(503, 'Workbook access could not be verified.');
+    if (mode.mode === 'instructor' || edit?.data !== true) {
       await educator();
       // Require the same current signed receipt and active assignment as the
       // workbook's authenticated RLS read, including for a teaching preview.
@@ -158,9 +166,6 @@ async function context(request: NextRequest) {
       const denied = accessErrorResponse(e);
       throw new CaseError(denied.status, denied.body.error);
     }
-    const edit = await db.rpc('can_edit_digital_workbook', { p_workbook_id: book.data.id });
-    if (edit.error || edit.data !== true)
-      throw new CaseError(edit.error ? 503 : 403, 'Your workbook is read-only.');
     return { rubric, preview: false };
   }
   return { id, rpc, reader, educator };

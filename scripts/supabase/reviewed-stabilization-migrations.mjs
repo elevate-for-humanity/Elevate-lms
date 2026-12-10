@@ -71,7 +71,7 @@ export const orientationScopeQuery = `select exists (
 // that branch's own reconciliation.
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
-const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: 'aeaf57e7125c52b41c009c0be3a6e7ab57c6b13f1d9038b0b90f568518b8d537' };
+const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: '2dbd1e36706b4ab3044798e7e299f41061767ffb15fa27e2bfc115079d663334' };
 const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 export const reviewedMigrations = Object.freeze([
@@ -104,8 +104,8 @@ const historyQuery = 'select version,name from supabase_migrations.schema_migrat
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
     ('rpc_private.guard_hvac_case_evidence()','b6752da2de2968ef4ce35b5cde1a4105'),
-    ('rpc_private.hvac_case_enrolled(uuid,uuid)','9ed8ecd3d1208c89dece9d3012a25b6e'),
-    ('public.hvac_workbook_attempts(uuid,text,jsonb)','1edd8093cfaf26825970fda64119c468')
+    ('rpc_private.hvac_case_enrolled(uuid,uuid)','94b3eb1267e21c680c1aa2de08a132cf'),
+    ('public.hvac_workbook_attempts(uuid,text,jsonb)','c963b352855a8981eb3925c47c11d8b5')
   ) as approved(signature,digest) join pg_proc p on p.oid=to_regprocedure(approved.signature)
   where md5(p.prosrc)=approved.digest and not p.prosecdef
     and not has_function_privilege('anon',p.oid,'execute')

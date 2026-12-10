@@ -43,6 +43,17 @@ beforeAll(async () => {
   INSERT INTO agreement_versions VALUES('instructor_curriculum_ip','2.0','2.0','${hash}',true);
   CREATE TABLE public.license_agreement_acceptances(id uuid,user_id uuid,agreement_type text,document_version text);
   INSERT INTO license_agreement_acceptances VALUES('${acceptance}','${instructor}','instructor_curriculum_ip','2.0');
+  CREATE TABLE programs(id uuid PRIMARY KEY,tenant_id uuid,is_active boolean);
+  INSERT INTO programs SELECT program_id,gen_random_uuid(),true FROM courses;
+  ALTER TABLE profiles ADD COLUMN tenant_id uuid;
+  UPDATE profiles SET tenant_id=(SELECT tenant_id FROM programs);
+  ALTER TABLE instructor_assignments ADD COLUMN role text DEFAULT 'instructor';
+  ALTER TABLE instructor_assignments ADD COLUMN program_id uuid;
+  UPDATE instructor_assignments SET program_id=(SELECT id FROM programs);
+  CREATE TABLE user_roles(user_id uuid,role_id uuid,tenant_id uuid,role text,assigned_at timestamptz,expires_at timestamptz);
+  CREATE TABLE roles(id uuid PRIMARY KEY,name text);
+  CREATE TABLE program_instructors(instructor_id uuid,program_id uuid);
+  CREATE TABLE program_holders(user_id uuid,status text,suspended_at timestamptz,terminated_at timestamptz,mou_terminated boolean,mou_signed boolean);
   CREATE FUNCTION public.can_access_lesson(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
   ${migration('20260911090000_universal_practical_verification')}
   ${migration('20261031074025_practical_submission_authorization')}
@@ -142,6 +153,7 @@ it('permits a properly licensed teaching preview while denying unlicensed holder
   await db.query("UPDATE profiles SET role='program_holder' where id=$1", [instructor]);
   try {
     expect(await rpc(instructor, 'preview', {})).toBe(true);
+    await expect(rpc(instructor, 'can_review', {})).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
     await expect(rpc(instructor, 'queue', {})).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
   } finally {
     await db.query("UPDATE profiles SET role='instructor' where id=$1", [instructor]);
@@ -246,5 +258,50 @@ it('checks the reviewed deployment query against the installed protections and d
     expect((await db.query(hvacWrittenQuery)).rows).toEqual([{ hvac_written_ready: false }]);
   } finally {
     await db.exec('ROLLBACK; SET ROLE service_role');
+  }
+});
+
+it('honors a separate current instructor grant only for the assigned program and organization', async () => {
+  await db.exec('BEGIN');
+  try {
+    await db.exec(`
+      UPDATE profiles SET role='program_holder' WHERE id='${instructor}';
+      INSERT INTO roles VALUES (gen_random_uuid(),'instructor');
+      INSERT INTO user_roles SELECT '${instructor}',r.id,p.tenant_id,'instructor',now(),null FROM programs p CROSS JOIN roles r;
+      INSERT INTO program_instructors SELECT '${instructor}',id FROM programs;
+      INSERT INTO program_holders VALUES ('${instructor}','active',null,null,false,true);
+    `);
+    expect(await rpc(instructor, 'can_review', {})).toBe(true);
+    expect(await rpc(instructor, 'queue', {})).toEqual([]);
+    // Start with a separate learner whose record has no previous attempts.
+    const fresh = randomUUID();
+    await db.exec(`
+      RESET ROLE;
+      INSERT INTO auth.users VALUES ('${fresh}');
+      SET ROLE service_role;
+      INSERT INTO profiles SELECT '${fresh}','student',true,false,tenant_id FROM programs;
+      INSERT INTO program_enrollments SELECT '${fresh}',null,id,program_id,'${cohort}','active','active',now(),null,null,null FROM courses;`);
+    const original = (await rpc(fresh, 'submit', caseInput(8))) as { id: string };
+    expect(await rpc(instructor, 'queue', {})).toMatchObject([{ id: original.id }]);
+    for (const change of [
+      "UPDATE user_roles SET expires_at=now()-interval '1 minute'",
+      "UPDATE user_roles SET assigned_at=now()+interval '1 day'",
+      'UPDATE programs SET tenant_id=gen_random_uuid()',
+      'UPDATE user_roles SET tenant_id=gen_random_uuid()',
+      "UPDATE roles SET name='student'",
+      "UPDATE instructor_assignments SET role='observer'",
+      'DELETE FROM program_instructors',
+      'UPDATE program_holders SET suspended_at=now()',
+      "UPDATE instructor_curriculum_licenses SET status='revoked'",
+    ]) {
+      await db.exec('SAVEPOINT denied; ' + change);
+      await expect(rpc(instructor, 'review', review(8, original.id))).rejects.toThrow(
+        /HVAC_REVIEW_FORBIDDEN|HVAC_REVIEW_CONFLICT/,
+      );
+      await db.exec('ROLLBACK TO SAVEPOINT denied');
+    }
+    expect(await rpc(instructor, 'review', review(8, original.id))).toHaveProperty('id');
+  } finally {
+    await db.exec('ROLLBACK');
   }
 });

@@ -9,7 +9,7 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { logger } from '@/lib/logger';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 import ProgramDepositCalculator from '@/components/programs/ProgramDepositCalculator';
-import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
+import { downPaymentCents, programInstallmentTerms, publicInstallmentInput } from '@/lib/programs/installment-terms';
 import { getEnchantedHeartsProgram, ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
 import { enrollmentFundingSource, workforceFundingOfferedFor } from '@/lib/programs/funding-options';
 import { ACCOUNT_EMAIL_REQUIRED_ERROR, isPayerEmail } from '@/lib/billing/payer-identity';
@@ -53,7 +53,15 @@ export default function EnrollPage() {
   const [message, setMessage] = useState('');
   const [paymentUrl, setPaymentUrl] = useState('');
   const [apprenticeshipDisclosureAccepted, setApprenticeshipDisclosureAccepted] = useState(false);
-  const [downPayment, setDownPayment] = useState(() => getClientSearchParam('down_payment') || '600');
+  const [downPaymentSelection, setDownPaymentSelection] = useState<{ routeId: string; value: string } | null>(() => {
+    const value = getClientSearchParam('down_payment');
+    return value === null ? null : { routeId: programId, value };
+  });
+  const programSlug = program?.slug || programId;
+  const tuitionCents = Math.round(Number(program?.price ?? program?.total_cost ?? 0) * 100);
+  const downPayment = publicInstallmentInput(programSlug, tuitionCents,
+    downPaymentSelection?.routeId === programId ? { slug: programSlug, value: downPaymentSelection.value } : null);
+  const setDownPayment = (value: string) => setDownPaymentSelection({ routeId: programId, value });
   const [couponCode, setCouponCode] = useState(
     () => getClientSearchParam('coupon')?.toUpperCase() || '',
   );
@@ -83,6 +91,12 @@ export default function EnrollPage() {
 
   useEffect(() => {
     setApprenticeshipDisclosureAccepted(false);
+    // Bind URL choices to this enrollment route. Untouched inputs follow the
+    // loaded program's canonical tuition, including a deposit capped at tuition.
+    const queryDownPayment = getClientSearchParam('down_payment');
+    setDownPaymentSelection(current => current?.routeId === programId
+      ? current
+      : queryDownPayment === null ? null : { routeId: programId, value: queryDownPayment });
     if (isEmtInquiryOnly(programId)) {
       window.location.replace(EMT_INQUIRY_HREF);
       return;

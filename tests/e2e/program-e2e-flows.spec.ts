@@ -181,15 +181,43 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       expect(actualPricing.deposit_min_cents).toBe(60000);
       expect(actualPricing.deposit_default_cents).toBe(60000);
 
-      const noScript = await browser.newContext({ javaScriptEnabled: false });
+      // Next can stream SSR HTML in a hidden segment and reveal it using
+      // an inline script before the client bundle hydrates. A no-JS role
+      // lookup excludes that segment even though the server sent its input.
+      const noScript = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
       try {
         const ssrPage = await noScript.newPage();
         const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
         expect(response?.ok()).toBe(true);
-        await expect(ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+        await expect(ssrPage.getByLabel('Down payment calculator', { exact: true })).toHaveValue('600');
         await expect(ssrPage.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
       } finally {
         await noScript.close();
+      }
+
+      // Separately require the streamed server UI to be visible and accessible
+      // before hydration. Allow inline stream-reveal scripts, but block every
+      // external script, including all Next client/hydration bundles.
+      const preHydration = await browser.newContext({ serviceWorkers: 'block' });
+      let blockedNextScripts = 0;
+      await preHydration.route('**/*', route => {
+        if (route.request().resourceType() !== 'script') return route.continue();
+        if (new URL(route.request().url()).pathname.startsWith('/_next/')) blockedNextScripts++;
+        return route.abort();
+      });
+      try {
+        const ssrPage = await preHydration.newPage();
+        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        expect(response?.ok()).toBe(true);
+        const input = ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' });
+        const due = ssrPage.getByText('Due today:', { exact: false });
+        await expect(input).toBeVisible();
+        await expect(input).toHaveValue('600');
+        await expect(due).toBeVisible();
+        await expect(due).toContainText(/\$600(?:\.00)?$/);
+        expect(blockedNextScripts, 'Next hydration bundles must be intercepted').toBeGreaterThan(0);
+      } finally {
+        await preHydration.close();
       }
 
       // Hold the actual pricing response until the hydrated input has been edited.

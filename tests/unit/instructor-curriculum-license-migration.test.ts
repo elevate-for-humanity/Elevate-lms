@@ -396,6 +396,42 @@ describe('instructor curriculum IP license migration', () => {
       INSERT INTO agreement_versions (agreement_type,version,current_version,document_url,document_hash)
         VALUES ('instructor_curriculum_ip','2.0','2.0','/legal/instructor-curriculum-ip-agreement','${finalHash}');
     `);
+    // Replay the real response RLS policies and invoker save RPC with disposable tables.
+    const sql = (name: string) =>
+      readFileSync(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
+    await db.exec(`
+      DROP FUNCTION rpc_private.workbook_program_access(uuid);
+      CREATE TABLE programs (id uuid PRIMARY KEY);
+      ALTER TABLE course_lessons ADD PRIMARY KEY (id);
+      CREATE SCHEMA security_private;
+      CREATE FUNCTION security_private.privileged_session_mfa_satisfied()
+        RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+      CREATE FUNCTION rpc_private.paced_lesson_access(uuid,uuid)
+        RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+      CREATE TABLE products (id uuid PRIMARY KEY, name text, slug text, description text,
+        price int, price_cents int, type text, category text, image_url text, is_active boolean,
+        requires_shipping boolean, track_inventory boolean, currency text);
+      CREATE TABLE user_entitlements (user_id uuid, product_id uuid, status text, revoked_at timestamptz);
+      CREATE TABLE store_orders (user_id uuid, status text, items jsonb);
+    `);
+    await db.exec(sql('20261028003222_digital_workbook_account_saves'));
+    await db.exec(sql('20261028022303_store_workbook_purchase_access'));
+    await db.exec(sql('20261203101851_active_workbook_sections_independent_of_lesson_release'));
+    const assignments = sql('20261118212718_assigned_educator_materials_read_and_holder_course_mapping');
+    await db.exec(assignments.slice(
+      assignments.indexOf('CREATE OR REPLACE FUNCTION rpc_private.workbook_program_access'),
+      assignments.indexOf('-- Some deployments'),
+    ));
+    const workbookId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const sectionId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const productId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    await db.exec(`
+      INSERT INTO programs VALUES ('${programId}');
+      INSERT INTO digital_workbooks (id,slug,title,program_id,cover_image,source_library_id)
+        VALUES ('${workbookId}','hvac-epa608-guided-practice','HVAC','${programId}','cover','fixture');
+      INSERT INTO digital_workbook_sections (id,workbook_id,section_number,title,unit,pdf_page,prompts)
+        VALUES ('${sectionId}','${workbookId}',1,'Practice','HVAC',1,'["a","b","c"]');
+    `);
     await db.exec(upgrade);
     await db.exec(upgrade);
     const check = async (expected: boolean) => {
@@ -424,6 +460,41 @@ describe('instructor curriculum IP license migration', () => {
       ipAddress: '127.0.0.1', userAgent: 'test',
     })]);
     await check(true);
+    const save = (version: number) => db.query(`SELECT version,reviewed FROM
+      public.save_digital_workbook_section('${sectionId}','{"notes":"saved text"}',true,${version})`);
+    const editor = () => db.query(`SELECT public.can_edit_digital_workbook('${workbookId}') AS edit`);
+    await db.exec('SET ROLE authenticated');
+    expect((await db.query('SELECT id FROM digital_workbook_sections')).rows).toEqual([{ id: sectionId }]);
+    expect((await editor()).rows).toEqual([{ edit: false }]);
+    await expect(save(0)).rejects.toMatchObject({ code: '42501' });
+    await db.exec('RESET ROLE');
+    // An independent learner enrollment grants writing even for the same account.
+    await db.exec(`
+      INSERT INTO program_enrollments (student_id,program_id,status)
+        VALUES ('${userId}','${programId}','active');
+      SET ROLE authenticated;
+    `);
+    expect((await save(0)).rows).toEqual([{ version: 1, reviewed: true }]);
+    await db.exec('RESET ROLE; UPDATE program_enrollments SET revoked_at=now(); SET ROLE authenticated');
+    await expect(save(1)).rejects.toMatchObject({ code: '42501' });
+    await expect(db.exec('UPDATE digital_workbook_responses SET reviewed=false'))
+      .rejects.toMatchObject({ code: '42501' });
+    await db.exec(`
+      RESET ROLE;
+      INSERT INTO products (id,slug) VALUES ('${productId}','hvac-epa608-guided-practice-workbook');
+      INSERT INTO user_entitlements VALUES ('${userId}','${productId}','active',NULL);
+      SET ROLE authenticated;
+    `);
+    expect((await editor()).rows).toEqual([{ edit: false }]);
+    await db.exec(`
+      RESET ROLE;
+      INSERT INTO store_orders VALUES ('${userId}','paid','[{"product_id":"${productId}"}]');
+      SET ROLE authenticated;
+    `);
+    expect((await save(1)).rows).toEqual([{ version: 2, reviewed: true }]);
+    await db.exec('RESET ROLE; UPDATE user_entitlements SET revoked_at=now(); SET ROLE authenticated');
+    expect((await editor()).rows).toEqual([{ edit: false }]);
+    await db.exec('RESET ROLE');
     for (const mutation of [
       "UPDATE agreement_versions SET is_current=false",
       "UPDATE agreement_versions SET document_hash='different'",

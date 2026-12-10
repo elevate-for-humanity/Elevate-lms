@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { verifyExactPrBrowserEvidence } from './require-exact-pr-browser-evidence.mjs';
+import { readBrowserGateEvidence, verifyExactPrBrowserEvidence } from './require-exact-pr-browser-evidence.mjs';
 
 const SHA = /^[a-f0-9]{40}$/;
 const REQUIRED = ['CI Preflight', 'TypeScript — marketing', 'TypeScript — admin', 'TypeScript — lms',
@@ -8,17 +8,12 @@ const REQUIRED = ['CI Preflight', 'TypeScript — marketing', 'TypeScript — ad
 const PATHS = ['.github/workflows/ci.yml', '.github/workflows/e2e-desktop-chrome.yml'];
 const successful = job => job.status === 'completed' && job.conclusion === 'success';
 
-export async function resumeBrowserGate({ repository, token, event, request = fetch }) {
+export async function resumeBrowserGate({ repository, token, event, request = fetch, sleep }) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token || !Number.isSafeInteger(event?.workflow_run?.id))
     throw Error('CI_RESUME_IDENTITY_REQUIRED');
-  const api = async (path, method = 'GET') => {
-    const response = await request(`https://api.github.com/repos/${repository}${path}`, {
-      method, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28' }, redirect: 'error', signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) throw Error(`CI_RESUME_HTTP_${response.status}`);
-    return method === 'GET' ? response.json() : null;
-  };
+  const api = path => readBrowserGateEvidence({
+    repository, token, path, request, sleep, errorPrefix: 'CI_RESUME_HTTP_',
+  });
   // Read the authenticated API record; never trust PR artifacts or execute PR code.
   const source = await api(`/actions/runs/${event.workflow_run.id}`);
   if (!PATHS.includes(source.path) || source.repository?.full_name !== repository ||
@@ -64,7 +59,7 @@ export async function resumeBrowserGate({ repository, token, event, request = fe
   // all required browser jobs, latest run, exact SHA/branch/repository and base.
   let evidence;
   try {
-    evidence = await verifyExactPrBrowserEvidence({ repository, token, event: { pull_request: pr }, request, timeoutMs: 0 });
+    evidence = await verifyExactPrBrowserEvidence({ repository, token, event: { pull_request: pr }, request, sleep, timeoutMs: 0 });
   } catch (error) {
     if (/^E2E_EXACT_HEAD_(PENDING|FAILED)/.test(error.message)) return { state: 'ignored', reason: 'BROWSERS_NOT_GREEN' };
     throw error;
@@ -80,7 +75,12 @@ export async function resumeBrowserGate({ repository, token, event, request = fe
       fresh.head_sha !== source.head_sha || fresh.head_branch !== source.head_branch ||
       fresh.head_repository?.full_name !== source.head_repository.full_name || fresh.path !== PATHS[0] || fresh.event !== 'pull_request')
     throw Error('CI_RESUME_RUN_CHANGED');
-  await api(`/actions/jobs/${gate.id}/rerun`, 'POST');
+  // A lost response may already have started the rerun. Never replay the mutation.
+  const response = await request(`https://api.github.com/repos/${repository}/actions/jobs/${gate.id}/rerun`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28' }, redirect: 'error', signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw Error(`CI_RESUME_HTTP_${response.status}`);
   return { state: 'resumed', runId: ci.id, jobId: gate.id, sha: source.head_sha };
 }
 

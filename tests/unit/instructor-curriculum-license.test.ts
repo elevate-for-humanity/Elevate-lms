@@ -25,7 +25,7 @@ import {
 
 const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
-const hash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['1.0'];
+const hash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['2.0'];
 
 function database() {
   return {
@@ -73,12 +73,12 @@ function database() {
 
 function seedAuthorized() {
   m.tables = {
-    profiles: [{ id: userId, role: 'instructor' }],
+    profiles: [{ id: userId, role: 'instructor', is_active: true, suspended: false }],
     agreement_versions: [
       {
         agreement_type: 'instructor_curriculum_ip',
-        version: '1.0',
-        current_version: '1.0',
+        version: '2.0',
+        current_version: '2.0',
         is_current: true,
         document_hash: hash,
         created_at: '2026-11-25T00:00:00Z',
@@ -89,7 +89,7 @@ function seedAuthorized() {
         id: 'acc-1',
         user_id: userId,
         agreement_type: 'instructor_curriculum_ip',
-        document_version: '1.0',
+        document_version: '2.0',
       },
     ],
     instructor_curriculum_licenses: [
@@ -97,8 +97,9 @@ function seedAuthorized() {
         id: 'lic-1',
         user_id: userId,
         agreement_type: 'instructor_curriculum_ip',
-        agreement_version: '1.0',
+        agreement_version: '2.0',
         status: 'active',
+        revoked_at: null, agreement_hash: hash, acceptance_id: 'acc-1',
         license_reference: 'ELV-INST-ABCDEF01',
         scope: { course_ids: [courseId], program_ids: [] },
         created_at: '2026-11-25T00:00:00Z',
@@ -154,7 +155,7 @@ describe('instructor curriculum license status', () => {
     expect(status).toMatchObject({
       authorized: true,
       reason: 'ok',
-      agreementVersion: '1.0',
+      agreementVersion: '2.0',
       licenseReference: 'ELV-INST-ABCDEF01',
       licenseId: 'lic-1',
     });
@@ -175,7 +176,7 @@ describe('instructor curriculum license status', () => {
         id: 'acc-old',
         user_id: userId,
         agreement_type: 'instructor_services',
-        document_version: '1.0',
+        document_version: '2.0',
       },
     ];
     const status = await getInstructorCurriculumLicenseStatus(database(), userId, { courseId });
@@ -240,16 +241,31 @@ describe('instructor curriculum license status', () => {
     });
   });
 
-  it('falls back to the code-pinned version when no version row is published yet', async () => {
+  it('denies teaching when there is no current publication or only the retired draft', async () => {
     seedAuthorized();
-    // The fallback selects the code-pinned CURRENT version (2.0 since the
-    // 2026-12-09 release), so the signer's evidence is seeded at 2.0 here;
-    // the published-row seed above stays at 1.0 for the row-driven cases.
-    (m.tables.license_agreement_acceptances[0] as Row).document_version = '2.0';
-    (m.tables.instructor_curriculum_licenses[0] as Row).agreement_version = '2.0';
+    const version = m.tables.agreement_versions[0];
+    version.version = version.current_version = '1.0';
+    version.document_hash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['1.0'];
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId }))
+      .toMatchObject({ authorized: false, reason: 'stale_version' });
     m.tables.agreement_versions = [];
-    const status = await getInstructorCurriculumLicenseStatus(database(), userId, { courseId });
-    expect(status).toMatchObject({ authorized: true, reason: 'ok', agreementVersion: '2.0' });
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId }))
+      .toMatchObject({ authorized: false, reason: 'unavailable' });
+  });
+
+  it.each([
+    ['profiles', 'is_active', false],
+    ['profiles', 'suspended', true],
+    ['agreement_versions', 'current_version', '1.0'],
+    ['agreement_versions', 'document_hash', null],
+    ['instructor_curriculum_licenses', 'agreement_hash', 'wrong'],
+    ['instructor_curriculum_licenses', 'acceptance_id', 'different-acceptance'],
+    ['instructor_curriculum_licenses', 'revoked_at', '2026-12-10T00:00:00Z'],
+  ] as const)('denies inconsistent evidence in %s.%s', async (table, column, value) => {
+    seedAuthorized();
+    m.tables[table][0][column] = value;
+    expect(await getInstructorCurriculumLicenseStatus(database(), userId, { courseId }))
+      .toMatchObject({ authorized: false });
   });
 });
 
@@ -258,7 +274,7 @@ describe('issueInstructorCurriculumLicense', () => {
     seedAuthorized();
     m.tables.instructor_curriculum_licenses = [];
     await expect(issueInstructorCurriculumLicense(database(), {
-      userId, agreementVersion: '1.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [],
+      userId, agreementVersion: '2.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [],
       signatureReceipt: {
         acceptanceId: 'acc-1', signedAt: '2026-11-25T12:00:00Z',
         renewalLicenseId: 'attacker-selected-license', signerName: 'QA',
@@ -273,7 +289,7 @@ describe('issueInstructorCurriculumLicense', () => {
     seedAuthorized();
     m.tables.instructor_curriculum_licenses[0].status = 'revoked';
     m.tables.instructor_curriculum_licenses[0].revoked_at = '2026-11-25T11:00:00Z';
-    const input = { userId, agreementVersion: '1.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [] };
+    const input = { userId, agreementVersion: '2.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [] };
     await expect(issueInstructorCurriculumLicense(database(), input)).rejects.toThrow('fresh signature');
     await expect(issueInstructorCurriculumLicense(database(), { ...input, signatureReceipt: {
       acceptanceId: 'old', signedAt: '2026-11-25T10:00:00Z', signerName: 'QA', signerEmail: 'qa@example.com',
@@ -286,7 +302,7 @@ describe('issueInstructorCurriculumLicense', () => {
     m.tables.instructor_curriculum_licenses[0].status = 'revoked';
     m.tables.instructor_curriculum_licenses[0].revoked_at = '2026-11-25T11:00:00Z';
     await expect(issueInstructorCurriculumLicense(database(), {
-      userId, agreementVersion: '1.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [],
+      userId, agreementVersion: '2.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [],
       signatureReceipt: { acceptanceId: 'acc-1', signedAt: '2026-11-25T12:00:00Z', renewalLicenseId,
         signerName: 'QA', signerEmail: 'qa@example.com', method: 'typed', signature: 'QA', ipAddress: '127.0.0.1', userAgent: 'test' },
     })).rejects.toThrow('current revocation');
@@ -297,7 +313,7 @@ describe('issueInstructorCurriculumLicense', () => {
     m.tables.instructor_curriculum_licenses[0].status = 'revoked';
     m.tables.instructor_curriculum_licenses[0].revoked_at = '2026-11-25T11:00:00Z';
     const result = await issueInstructorCurriculumLicense(database(), {
-      userId, agreementVersion: '1.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [],
+      userId, agreementVersion: '2.0', agreementHash: hash, scopeCourseIds: [courseId], programIds: [],
       signatureReceipt: { acceptanceId: 'acc-1', signedAt: '2026-11-25T12:00:00Z', renewalLicenseId: 'lic-1',
         signerName: 'QA', signerEmail: 'qa@example.com', method: 'typed', signature: 'QA', ipAddress: '127.0.0.1', userAgent: 'test' },
     });
@@ -308,7 +324,7 @@ describe('issueInstructorCurriculumLicense', () => {
     seedAuthorized();
     const result = await issueInstructorCurriculumLicense(database(), {
       userId,
-      agreementVersion: '1.0',
+      agreementVersion: '2.0',
       agreementHash: hash,
       scopeCourseIds: [courseId],
       programIds: [],
@@ -326,7 +342,7 @@ describe('issueInstructorCurriculumLicense', () => {
     m.tables.instructor_curriculum_licenses = [];
     const result = await issueInstructorCurriculumLicense(database(), {
       userId,
-      agreementVersion: '1.0',
+      agreementVersion: '2.0',
       agreementHash: hash,
       scopeCourseIds: [courseId],
       programIds: ['22222222-2222-4222-8222-222222222222'],
@@ -347,7 +363,7 @@ describe('issueInstructorCurriculumLicense', () => {
     expect(m.inserts[0]).toMatchObject({
       user_id: userId,
       agreement_type: 'instructor_curriculum_ip',
-      agreement_version: '1.0',
+      agreement_version: '2.0',
       agreement_hash: hash,
       status: 'active',
       scope: {

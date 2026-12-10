@@ -270,3 +270,53 @@ it.each([false, true])('allows navigation when storage is blocked, readOnly=%s',
     sessionStorage.removeItem('workbook-screen:blocked-storage:section-1');
   }
 });
+
+it.each([false, true])('guards the embedded project lab until ready, readOnly=%s', (readOnly) => {
+  const view = (
+    <DigitalWorkbook accountId="lab-reader" workbook={{ ...workbook, slug: 'business-esb-retail-projects' }}
+      sections={[{ ...sections[0], section_number: 13 }]} responses={[]} readOnly={readOnly} />
+  );
+  const initial = document.createElement('div');
+  initial.innerHTML = renderToStaticMarkup(view);
+  const calculation = 'Regular gross margin (%)';
+  const explanation = 'Explain your decision and show your working';
+  expect(within(initial).getByLabelText(calculation)).toBeDisabled();
+  expect(within(initial).getByLabelText(explanation)).toBeDisabled();
+  expect(within(initial).getByText('Business & retail project lab')).toBeTruthy();
+
+  render(view);
+  expect(screen.getByLabelText(calculation)).toBeEnabled();
+  expect(screen.getByLabelText(explanation)).toBeEnabled();
+  fireEvent.click(screen.getByLabelText('Selling price, excluding tax'));
+  fireEvent.change(screen.getByLabelText(calculation), { target: { value: '40' } });
+  fireEvent.change(screen.getByLabelText('Discounted price before tax ($)'), { target: { value: '27' } });
+  fireEvent.change(screen.getByLabelText('Receipt total including tax ($)'), { target: { value: '28.89' } });
+  fireEvent.change(screen.getByLabelText(explanation), { target: { value: 'I calculated gross margin before applying tax.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Check this case' }));
+  expect(screen.getByRole('button', { name: 'Add this attempt to Practice 3' })).toHaveProperty('disabled', readOnly);
+});
+
+it('lets a read-only preview browse authorized chapters without a saved learner review', () => {
+  const previousUrl = window.location.href;
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    window.history.replaceState(window.history.state, '', '/workbooks/preview#section-1');
+    render(
+      <DigitalWorkbook accountId="preview" workbook={{ ...workbook, slug: BOOKKEEPING_WORKBOOK_SLUG }}
+        sections={sections} responses={[]} readOnly />,
+    );
+    const next = screen.getByRole('button', { name: 'Next chapter' });
+    expect(screen.queryByText(/Complete the writing and save your chapter review/)).toBeNull();
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
+    expect(screen.getByLabelText('Choose a workbook section')).toHaveValue('section-2');
+    expect(next).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save answers' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous chapter' }));
+    expect(screen.getByLabelText('Choose a workbook section')).toHaveValue('section-1');
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    window.history.replaceState(window.history.state, '', previousUrl);
+  }
+});

@@ -214,3 +214,62 @@ test('ordering: a browser run that fails during the wait fails the gate immediat
   }), /E2E_EXACT_HEAD_FAILED:123/);
   assert.equal(runReads(), 2);
 });
+
+test('a transient GitHub outage on the job inventory still requires a fresh PR read', async () => {
+  const api = mockApi(pr(), run);
+  let reads = 0;
+  const delays = [];
+  const request = async (url, options) => {
+    assert.equal(options.method, 'GET');
+    assert.equal(options.redirect, 'error');
+    if (url.includes('/jobs?') && ++reads === 1) return new Response('', { status: 503 });
+    return api.request(url);
+  };
+  const result = await verifyExactPrBrowserEvidence({
+    repository, event: event(), token: 'test-token', request, sleep: async ms => delays.push(ms),
+  });
+  assert.equal(result.state, 'verified');
+  assert.equal(api.seen.filter(path => path.endsWith('/pulls/123')).length, 2);
+  assert.deepEqual(delays, [1000]);
+});
+
+test('retry only bounded read failures, not permission, rate-limit or malformed evidence', async () => {
+  for (const [status, attempts] of [[503, 3], [502, 3], [504, 3], [401, 1], [403, 1], [404, 1], [429, 1]]) {
+    const signals = [], waits = [];
+    const request = async (_url, options) => {
+      signals.push(options.signal);
+      return new Response('', { status });
+    };
+    await assert.rejects(verifyExactPrBrowserEvidence({
+      repository, event: event(), token: 'test-token', request, sleep: async ms => waits.push(ms),
+    }), new RegExp('E2E_GITHUB_HTTP_' + status));
+    assert.equal(signals.length, attempts);
+    assert.equal(new Set(signals).size, 1);
+    assert.deepEqual(waits, attempts === 3 ? [1000, 2000] : []);
+  }
+  for (const [reply, error] of [
+    [new Response('invalid'), SyntaxError],
+    [new Response('', { status: 503, headers: { 'Retry-After': '60' } }), /E2E_GITHUB_HTTP_503/],
+  ]) {
+    await assert.rejects(verifyExactPrBrowserEvidence({
+      repository, event: event(), token: 'test-token', request: async () => reply,
+      sleep: async () => assert.fail('must not retry'),
+    }), error);
+  }
+});
+
+test('a dropped final read cannot mask a changed PR after browser success', async () => {
+  let reads = 0;
+  const api = mockApi(pr(), run);
+  const request = async url => {
+    if (url.includes('/pulls/') && ++reads > 1) {
+      if (reads === 2) throw Object.assign(Error('network reset'), { cause: { code: 'ECONNRESET' } });
+      return Response.json({ ...pr(), state: 'closed' });
+    }
+    return api.request(url);
+  };
+  await assert.rejects(verifyExactPrBrowserEvidence({
+    repository, event: event(), token: 'test-token', request, sleep: async () => {},
+  }), /E2E_PR_HEAD_OR_BASE_CHANGED/);
+  assert.equal(reads, 3);
+});

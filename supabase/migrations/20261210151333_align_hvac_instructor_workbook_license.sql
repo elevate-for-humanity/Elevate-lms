@@ -19,7 +19,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
         JOIN public.agreement_versions v
           ON v.agreement_type::text = lic.agreement_type AND v.is_current
           AND v.version = lic.agreement_version
-          AND coalesce(v.current_version, v.version) = lic.agreement_version
+          AND v.current_version = lic.agreement_version
           AND v.document_hash = lic.agreement_hash
         JOIN public.license_agreement_acceptances acc
           ON acc.user_id = lic.user_id AND acc.agreement_type::text = lic.agreement_type
@@ -34,3 +34,23 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
 $$;
 REVOKE ALL ON FUNCTION rpc_private.assigned_educator_course_read(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION rpc_private.assigned_educator_course_read(uuid) TO authenticated, service_role;
+
+-- Teaching assignments grant a view of the book, never a learner response.
+-- The invoker save RPC and direct INSERT/UPDATE policies use this same check.
+CREATE OR REPLACE FUNCTION public.can_edit_digital_workbook(p_workbook_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
+  SELECT auth.uid() IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.digital_workbooks w
+    WHERE w.id = p_workbook_id AND w.is_active AND (
+      EXISTS (
+        SELECT 1 FROM public.program_enrollments e
+        WHERE coalesce(e.user_id, e.student_id) = (SELECT auth.uid())
+          AND e.program_id = w.program_id AND e.revoked_at IS NULL
+          AND e.status IN ('active', 'enrolled', 'in_progress', 'confirmed', 'completed')
+      )
+      OR rpc_private.workbook_purchase_access(w.id)
+    )
+  )
+$$;
+REVOKE ALL ON FUNCTION public.can_edit_digital_workbook(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_edit_digital_workbook(uuid) TO authenticated, service_role;

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import HvacClassroomPlayer from '@/components/lms/HvacClassroomPlayer';
 import { HVAC_TEACHING_PATH, loadHvacTeachingPlaylist, requireHvacTeachingAccess } from '@/lib/lms/hvac-teaching-presentation';
 
@@ -28,6 +29,12 @@ export default async function HvacClassroomPage() {
         <p className="text-sm font-semibold text-blue-900">Instructor classroom view</p>
         <h1 className="mt-1 text-3xl font-bold">HVAC Classroom Presentation</h1>
         <p className="mt-2 text-sm text-slate-700">Play published lesson videos in course order. This teaching view does not show quizzes or update learner progress.</p>
+        {access.courseId === HVAC_COURSE_ID && (
+          <nav className="flex flex-wrap gap-4 font-bold text-blue-800 underline" aria-label="HVAC teaching materials">
+            <Link href={`/lms/courses/${access.courseId}`}>View full course and lessons</Link>
+            <Link href={`/workbooks/${HVAC_WORKBOOK_SLUG}`}>Open the full HVAC workbook</Link>
+          </nav>
+        )}
       </header>
       <HvacClassroomPlayer lessons={lessons} mediaPath={HVAC_TEACHING_PATH + '/media'} />
     </main>

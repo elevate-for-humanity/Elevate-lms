@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
     status: string;
     revoked_at: string | null;
   } | null,
-  profile: null as { id: string; role: string } | null,
+  profile: null as { id: string; role: string; is_active: boolean } | null,
   versionRow: null as Record<string, unknown> | null,
   acceptance: null as Record<string, unknown> | null,
   license: null as Record<string, unknown> | null,
@@ -139,26 +139,27 @@ it.each(['revoked', 'different learner', 'different course'])(
 describe('instructor license gate on the HVAC course page', () => {
   function seedLicensedInstructor() {
     state.direct = null;
-    state.profile = { id: 'learner', role: 'instructor' };
+    state.profile = { id: 'learner', role: 'instructor', is_active: true };
     state.versionRow = {
       agreement_type: 'instructor_curriculum_ip',
-      version: '1.0',
-      current_version: '1.0',
+      version: '2.0',
+      current_version: '2.0',
       is_current: true,
-      document_hash: INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['1.0'],
+      document_hash: INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['2.0'],
       created_at: '2026-11-25T00:00:00Z',
     };
     state.acceptance = {
       id: 'acc-1',
       user_id: 'learner',
       agreement_type: 'instructor_curriculum_ip',
-      document_version: '1.0',
+      document_version: '2.0',
     };
     state.license = {
       id: 'lic-1',
       user_id: 'learner',
       agreement_type: 'instructor_curriculum_ip',
-      agreement_version: '1.0',
+      agreement_version: '2.0',
+      revoked_at: null, agreement_hash: INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES['2.0'], acceptance_id: 'acc-1',
       status: 'active',
       license_reference: 'ELV-INST-TEST1234',
       scope: { course_ids: ['published-course'], program_ids: [] },
@@ -209,7 +210,7 @@ describe('instructor license gate on the HVAC course page', () => {
     state.license = null;
     const panel = await HvacCoursePage();
     expect(panel.props.reason).toBe('unsigned');
-    expect(panel.props.version).toBe('1.0');
+    expect(panel.props.version).toBe('2.0');
     expect(state.from).not.toHaveBeenCalledWith('course_modules');
     expect(state.from).not.toHaveBeenCalledWith('course_lessons');
   });
@@ -228,7 +229,7 @@ describe('instructor license gate on the HVAC course page', () => {
       id: 'acc-old',
       user_id: 'learner',
       agreement_type: 'instructor_services',
-      document_version: '1.0',
+      document_version: '2.0',
     };
     const panel = await HvacCoursePage();
     expect(panel.props.reason).toBe('unsigned');

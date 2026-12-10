@@ -19,7 +19,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,council=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,council=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -53,6 +53,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:orientationPrerequisites}]);
   if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
+  if(query.includes('as hvac_instructor_publication_ready'))return Response.json([{hvac_instructor_publication_ready:hvacPublication}]);
   if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
@@ -137,6 +138,13 @@ test('official fetch retains history including legacy long versions and applies 
  assert.ok(s.commands.some(args=>args[0]==='db'&&!args.includes('--include-all')));
  assert.ok(s.commands.every(args=>!args.includes('repair')));
  assert.throws(()=>readFileSync(join(s.temporary(),'supabase','config.toml')),/ENOENT/);
+});
+test('missing or ambiguous current HVAC agreement blocks all writes and fails installed readback',async()=>{
+ for (const patch of [{}, {initial:canonical}]) {
+  const s=setup({...patch,hvacPublication:false});
+  await assert.rejects(s.run(),/HVAC_INSTRUCTOR_PUBLICATION_FAILED/);
+  assert.deepEqual(s.applyBatches,[]);
+ }
 });
 test('production readback rejects a stale HVAC license function or missing metadata privileges',async()=>{
  const s=setup({initial:canonical,hvacInstructor:false});

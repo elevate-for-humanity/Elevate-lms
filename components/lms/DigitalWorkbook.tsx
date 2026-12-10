@@ -272,7 +272,8 @@ export function SectionEditor({
                   </p>
                 )}
               </div>
-              <div className="p-5 sm:p-8">
+              {/* Keep embedded lab controls visible but inactive until handlers are ready. */}
+              <fieldset disabled={!editorReady} aria-label="Workbook activities" className="m-0 min-w-0 border-0 p-5 sm:p-8">
                 {!hidden && <WorkbookNarration text={slide.narration} guideName={guideName} />}
                 {workedExample && slide.field && slide.field !== 'nextGoal' ? (
                   <aside aria-label="Worked bookkeeping example" className="my-5 rounded-xl border border-slate-300 bg-slate-50 p-4">
@@ -458,7 +459,7 @@ export function SectionEditor({
                     {moving ? 'Saving…' : slide.review ? 'Review below' : 'Next'}
                   </button>
                 </nav>
-              </div>
+              </fieldset>
             </div>
             {slide.review && (
               <label className="flex items-start gap-3 py-4 text-base leading-relaxed">
@@ -745,8 +746,8 @@ export default function DigitalWorkbook({
             ))}
             <nav aria-label="Workbook chapters" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white p-4">
               <button type="button" disabled={!chaptersReady || chapterIndex <= 0} onClick={() => selectChapter(sections[chapterIndex - 1].id)} className="min-h-12 rounded-lg border px-4 py-3 font-bold disabled:opacity-40">Previous chapter</button>
-              <button type="button" disabled={!chaptersReady || chapterIndex >= sections.length - 1 || !reviewedIds.has(active)} onClick={() => selectChapter(sections[chapterIndex + 1].id)} className="min-h-12 rounded-lg bg-teal-900 px-4 py-3 font-bold text-white disabled:opacity-40">Next chapter</button>
-              {!reviewedIds.has(active) ? <p className="w-full text-sm leading-relaxed">Complete the writing and save your chapter review to use Next chapter. You can use the chapter menu to revisit other available work.</p> : null}
+              <button type="button" disabled={!chaptersReady || chapterIndex >= sections.length - 1 || (!readOnly && !reviewedIds.has(active))} onClick={() => selectChapter(sections[chapterIndex + 1].id)} className="min-h-12 rounded-lg bg-teal-900 px-4 py-3 font-bold text-white disabled:opacity-40">Next chapter</button>
+              {!readOnly && !reviewedIds.has(active) ? <p className="w-full text-sm leading-relaxed">Complete the writing and save your chapter review to use Next chapter. You can use the chapter menu to revisit other available work.</p> : null}
               {chapterIndex === sections.length - 1 && reviewedIds.has(active) ? <p className="w-full leading-relaxed">This is the last currently available chapter. Return to your course for assessments and any remaining requirements.</p> : null}
             </nav>
           </>

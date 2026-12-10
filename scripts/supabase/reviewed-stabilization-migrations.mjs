@@ -71,7 +71,7 @@ export const orientationScopeQuery = `select exists (
 // that branch's own reconciliation.
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
-const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: 'd9cdc1adae1bf383f9ea6485cee041e62b6acda41b064a7294ed72e537cece68' };
+const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -99,10 +99,21 @@ const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
+export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) filter (
+  where version='2.0' and current_version='2.0'
+    and document_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
+  )=1 as hvac_instructor_publication_ready
+  from public.agreement_versions where agreement_type::text='instructor_curriculum_ip' and is_current`;
 export const hvacInstructorReadQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('rpc_private.assigned_educator_course_read(uuid)')
-    and not p.prosecdef and md5(p.prosrc)='b852f10be0186cd9b24b6f0b21cfb174'
+    and not p.prosecdef and md5(p.prosrc)='cbb6ef6d1969b1bc6dd66498771c82f1'
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+) and exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.can_edit_digital_workbook(uuid)')
+    and not p.prosecdef and md5(p.prosrc)='bca972c7cce687d0dee4e0212e922ac9'
     and has_function_privilege('authenticated',p.oid,'execute')
     and not has_function_privilege('anon',p.oid,'execute')
 ) and not exists (
@@ -501,6 +512,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       throw Error('REVIEWED_MIGRATION_ORIENTATION_PREREQUISITES_FAILED');
     }
   };
+  const verifyHvacPublication = async () => {
+    const [row] = await query(hvacInstructorPrerequisitesQuery);
+    if (row?.hvac_instructor_publication_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_PUBLICATION_FAILED');
+  };
+  if (hvacInstructorReadPending.length) await verifyHvacPublication();
   if (orientationReconcilePending.length) await verifyOrientationPrerequisites();
   // Do not partially apply the earlier phases when the combined production
   // release already cannot proceed. The v10 checks also run at its write boundary.
@@ -595,7 +611,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
-      [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery}],
+      [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -631,6 +647,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
+      await verifyHvacPublication();
       const [instructor] = await query(hvacInstructorReadQuery);
       if (instructor?.hvac_instructor_read_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);

@@ -34,6 +34,43 @@ export function inspectExactPrBrowserEvidence({ runs, jobs, sourceRepository, he
   return { state: 'verified', runId: latest.id };
 }
 
+const TRANSIENT_HTTP = new Set([408, 500, 502, 503, 504]);
+const TRANSIENT_NETWORK = new Set(['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT']);
+
+// Only GETs may be retried. Keep the original 15-second budget for the whole
+// read and never treat an outage, an incomplete response or a failed job as evidence.
+export async function readBrowserGateEvidence({ repository, token, path, request,
+  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), errorPrefix }) {
+  const deadline = Date.now() + 15_000;
+  const signal = AbortSignal.timeout(15_000);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    signal.throwIfAborted();
+    let delay = 1000 * (attempt + 1);
+    let failure;
+    try {
+      const response = await request('https://api.github.com/repos/' + repository + path, {
+        method: 'GET', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28' }, redirect: 'error', signal,
+      });
+      if (response.ok) return await response.json();
+      failure = Error(errorPrefix + response.status);
+      await response.body?.cancel().catch(() => {});
+      if (!TRANSIENT_HTTP.has(response.status)) throw failure;
+      const retryAfter = response.headers?.get('retry-after');
+      if (retryAfter) {
+        const wait = /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now();
+        if (!Number.isFinite(wait)) throw failure;
+        delay = Math.max(delay, wait);
+      }
+    } catch (error) {
+      if (!TRANSIENT_NETWORK.has(error?.cause?.code ?? error?.code)) throw error;
+      failure = error;
+    }
+    if (attempt === 2 || Date.now() + delay >= deadline) throw failure;
+    await sleep(delay);
+  }
+}
+
 export async function verifyExactPrBrowserEvidence({
   repository, event, token, request = fetch, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
   timeoutMs = 0, pollMs = 20_000,
@@ -47,16 +84,9 @@ export async function verifyExactPrBrowserEvidence({
   const branch = event.pull_request.head.ref;
   const sourceRepository = event.pull_request.head.repo.full_name;
   const expectedBase = event.pull_request.base.ref;
-  const api = async path => {
-    const response = await request('https://api.github.com/repos/' + repository + path, {
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28' },
-      redirect: 'error',
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!response.ok) throw Error('E2E_GITHUB_HTTP_' + response.status);
-    return response.json();
-  };
+  const api = path => readBrowserGateEvidence({
+    repository, token, path, request, sleep, errorPrefix: 'E2E_GITHUB_HTTP_',
+  });
   const deadline = Date.now() + timeoutMs;
   do {
     const current = await api('/pulls/' + event.pull_request.number);

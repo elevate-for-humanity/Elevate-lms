@@ -37,7 +37,7 @@ function harness(changes = {}, eventId = 200) {
     if (value === undefined) throw Error('Unexpected API call ' + path);
     return { ok: true, status: 200, json: async () => structuredClone(typeof value === 'function' ? value(reads) : value) };
   };
-  return { posts, reads, run: (deliveryId = eventId) => resumeBrowserGate({ repository, token: 'test-only', event: { workflow_run: { id: deliveryId } }, request }) };
+  return { posts, reads, request, run: (deliveryId = eventId) => resumeBrowserGate({ repository, token: 'test-only', event: { workflow_run: { id: deliveryId } }, request }) };
 }
 test('only the failed receipt is retried after all exact-head browser and CI evidence passes', async () => {
   const h = harness(); const result = await h.run();
@@ -197,4 +197,41 @@ test('failed CI completion still reconciles when browsers finished first', async
   const h = harness({}, ci.id);
   assert.equal((await h.run()).state, 'resumed');
   assert.deepEqual(h.posts, [`/repos/${repository}/actions/jobs/999/rerun`]);
+});
+
+test('the finalizer retries a transient authenticated read but never the rerun POST', async () => {
+  for (const lostResponse of [false, true]) {
+    const h = harness();
+    let reads = 0, writes = 0;
+    const delays = [];
+    const request = async (url, options) => {
+      if (options.method === 'POST') {
+        writes++;
+        if (lostResponse) throw Object.assign(Error('lost response'), { code: 'ECONNRESET' });
+        return new Response('', { status: 503 });
+      }
+      if (url.endsWith('/actions/runs/100') && ++reads === 1)
+        return new Response('', { status: 503, headers: { 'Retry-After': '2' } });
+      return h.request(url, options);
+    };
+    await assert.rejects(resumeBrowserGate({
+      repository, token: 'test-only', event: { workflow_run: { id: 200 } }, request,
+      sleep: async ms => delays.push(ms),
+    }), lostResponse ? /lost response/ : /CI_RESUME_HTTP_503/);
+    assert.equal(writes, 1);
+    assert.deepEqual(delays, [2000]);
+  }
+});
+
+test('a transient outage followed by newer CI evidence prevents any rerun', async () => {
+  const h = harness({ '/actions/runs/100': { ...ci, run_attempt: 2 } });
+  let reads = 0;
+  await assert.rejects(resumeBrowserGate({
+    repository, token: 'test-only', event: { workflow_run: { id: 200 } },
+    request: async (url, options) => url.endsWith('/actions/runs/100') && ++reads === 1
+      ? new Response('', { status: 503 }) : h.request(url, options),
+    sleep: async () => {},
+  }), /CI_RESUME_RUN_CHANGED/);
+  assert.equal(reads, 2);
+  assert.deepEqual(h.posts, []);
 });

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { isUnregisteredLessonProgressExecution } from '../../lib/ai/command-intent.ts';
 import { plannerTaskPhase } from '../../lib/platform/orchestration/planner-task-state.ts';
 
 function read(path) { return readFileSync(new URL('../../' + path, import.meta.url), 'utf8'); }
@@ -44,7 +45,7 @@ test('write verification requires an explicit completed execution receipt', () =
   assert.equal(evaluate({ ...input, executionReceipt:{ executed:true, status:'completed' } }).status, 'PASS');
 });
 
-test('a missing checkpoint exits the actual route without creating a plan or task', async () => {
+async function resumePlan(snapshot) {
   const stripped = stripTypeScriptTypes(planRoute)
     .replace(/^import [^;]+;\n/gm, '').replace(/export /g, '');
   const calls = [];
@@ -53,7 +54,9 @@ test('a missing checkpoint exits the actual route without creating a plan or tas
     apiRequireDevStudio: async () => ({ id:'fixture-owner' }),
     hydrateProcessEnv: async () => {},
     prohibitsToolUse: () => false,
-    requireAdminClient: async () => ({ async rpc(name, args) { calls.push([name,args]); return { data:null, error:null }; } }),
+    isUnregisteredLessonProgressExecution,
+    parsePlan: value => value,
+    requireAdminClient: async () => ({ async rpc(name, args) { calls.push([name,args]); return { data:snapshot, error:null }; } }),
     readOwnedStudioCheckpoint: async (db, planId, ownerId, tenantId) => (await db.rpc('load_studio_plan_checkpoint_v2', {p_user_id:ownerId,p_tenant_id:tenantId,p_plan_id:planId})).data,
     getAdminUrl: () => 'https://admin.example.test',
     logger: { error(error){ throw Error(String(error)); } },
@@ -65,7 +68,22 @@ test('a missing checkpoint exits the actual route without creating a plan or tas
     json: async () => ({ planId:'fixture-stale', goal:'Publish the approved draft' }),
   });
   const responseBody = await response.text();
+  assert.deepEqual(calls, [['load_studio_plan_checkpoint_v2',{ p_user_id:'fixture-owner',p_tenant_id:null,p_plan_id:'fixture-stale' }]]);
+  return responseBody;
+}
+
+test('a missing checkpoint exits the actual route without creating a plan or task', async () => {
+  const responseBody = await resumePlan(null);
   assert.match(responseBody, /No new work was started/);
   assert.match(responseBody, /"status":"failed"/);
-  assert.deepEqual(calls, [['load_studio_plan_checkpoint_v2',{ p_user_id:'fixture-owner',p_tenant_id:null,p_plan_id:'fixture-stale' }]]);
+});
+
+test('a saved student-progress plan cannot resume with an unrelated completed course edit', async () => {
+  const responseBody = await resumePlan({ content: JSON.stringify({
+    id:'fixture-stale',
+    goal:'Update lesson progress in the Bookkeeping & QuickBooks course.',
+    steps:[{ command:'Edit the selected course draft', status:'done' }],
+  }) });
+  assert.match(responseBody, /no registered student-record action can write lesson progress/);
+  assert.match(responseBody, /"status":"failed"/);
 });

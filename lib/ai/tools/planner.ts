@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { getAITool } from './registry';
-import { isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, quickBooksCommandIntent } from '../command-intent';
+import { isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, isUnregisteredLessonProgressExecution, quickBooksCommandIntent } from '../command-intent';
 // OpenHands has been removed: engineering execution always routes to the
 // owned internal engine (studio.engineering.execute). Naming OpenHands in
 // a command cannot select it — there is no OpenHands execution path.
@@ -129,7 +129,7 @@ export function planAIToolFromCommand(
   context: Record<string, unknown> = {},
 ): PlannedAITool | null {
   // Even saved tasks may have the old QuickBooks status tool pinned.
-  if (isUnregisteredInvoiceExecution(command)) return null;
+  if (isUnregisteredInvoiceExecution(command) || isUnregisteredLessonProgressExecution(command)) return null;
   const tool = matchAITool(command, context);
   if (tool && isReadOnlyRequest(command) && getAITool(tool.name)?.classification === 'write') return null;
   return tool;

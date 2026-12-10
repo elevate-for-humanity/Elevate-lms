@@ -1,4 +1,4 @@
-import { isUnregisteredInvoiceExecution, prohibitsToolUse, requestsOperationalWrite } from '@/lib/ai/command-intent';
+import { isUnregisteredInvoiceExecution, isUnregisteredLessonProgressExecution, prohibitsToolUse, requestsOperationalWrite } from '@/lib/ai/command-intent';
 /**
  * POST /api/admin/dev-studio/plan
  *
@@ -274,6 +274,12 @@ export async function POST(req: NextRequest) {
         }
         if (plan && prohibitsToolUse(plan.goal)) {
           write('This saved plan cannot run because its request prohibits tool execution. Start a conversational reply or a new explicitly authorized task.');
+          write('', { checkpoint: { planId: plan.id, taskId: '', status: 'failed' } });
+          return;
+        }
+        if (plan && (isUnregisteredLessonProgressExecution(plan.goal) ||
+            plan.steps.some(step => isUnregisteredLessonProgressExecution(step.command)))) {
+          write('This saved plan cannot resume because no registered student-record action can write lesson progress. Its existing receipts do not verify a progress update.');
           write('', { checkpoint: { planId: plan.id, taskId: '', status: 'failed' } });
           return;
         }

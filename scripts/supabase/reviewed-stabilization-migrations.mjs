@@ -87,13 +87,13 @@ export const reviewedMigrations = Object.freeze([
   holderMouProjectionMigration,
   holderMouReceiptMigration,
   councilReservationMigration,
+  ...studioReviewMigrations,
   orientationReconcileMigration,
   enrollmentRequirementsMigration,
   enrollmentRequirementsSyncMigration,
   hvacLearningPathSeedMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
-  ...studioReviewMigrations,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');

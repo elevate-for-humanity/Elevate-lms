@@ -217,7 +217,7 @@ export const quickActions = {
   student: [
     { label: 'Apply for Program', href: '/apply', icon: 'file-text' },
     { label: 'Schedule Appointment', href: '/lms/appointments/new', icon: 'calendar' },
-    { label: 'Upload Document', href: '/lms/documents/upload', icon: 'upload' },
+    { label: 'Upload Document', href: '/lms/documents', icon: 'upload' },
     { label: 'Get Help', href: '/contact', icon: 'help-circle' },
   ],
   visitor: [

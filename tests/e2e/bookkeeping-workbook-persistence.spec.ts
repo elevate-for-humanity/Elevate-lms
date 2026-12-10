@@ -267,6 +267,13 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
       .toHaveValue(olderSelfCheck);
     expect((await responseRow()).data?.version).toBe(2);
+    const activeReplacement = 'New browser-only self-check ' + runId;
+    await selfCheck(olderTab).fill(activeReplacement);
+    await olderTab.reload();
+    await expect(selfCheck(olderTab)).toHaveValue(activeReplacement);
+    await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
+      .toHaveValue(olderSelfCheck);
+    expect((await responseRow()).data?.answers?.selfCheck).toBe(selfCheckMarker);
     await olderTab.close();
     await page.goto(origin + '/lms/settings');
     const signOutReceipt = page.waitForResponse(response =>

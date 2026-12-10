@@ -23,7 +23,7 @@ import {
 } from '@/lib/lms/hvac-workbook-contract';
 import type { Workbook, WorkbookSection, WorkbookResponse } from '@/lib/lms/digital-workbooks';
 import { useWorkbookSave } from './useWorkbookSave';
-import { recoverWorkbookSelfCheck, WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
+import { readWorkbookSelfCheckRecovery, recoverWorkbookSelfCheck, WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
@@ -76,7 +76,7 @@ export function SectionEditor({
   const [selfCheckInput, setSelfCheckInput] = useState<string>();
   const initialSelfCheck = initial?.answers.selfCheck ?? '';
   const [savedSelfCheck, setSavedSelfCheck] = useState(initialSelfCheck);
-  const [recoveredSelfCheck, setRecoveredSelfCheck] = useState<string>();
+  const [recoveredSelfChecks, setRecoveredSelfChecks] = useState<string[]>([]);
   const [submittingSelfCheck, setSubmittingSelfCheck] = useState(false);
   const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
   const selfCheckText = selfCheckInput ?? savedSelfCheck;
@@ -90,19 +90,25 @@ export function SectionEditor({
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
   const selfCheckKey = `workbook-self-check-draft:${accountId}:${section.id}`;
+  const selfCheckRecoveryKey = `${selfCheckKey}:recovery`;
   useEffect(() => {
     if (!bookkeeping || readOnly || !accountId) return;
     try {
+      const copies = readWorkbookSelfCheckRecovery(sessionStorage.getItem(selfCheckRecoveryKey));
       const stored = sessionStorage.getItem(selfCheckKey);
-      if (stored !== null) {
-        const recovered = recoverWorkbookSelfCheck(stored, initialSelfCheck);
-        if (recovered.isCurrent) setSelfCheckInput(recovered.text);
-        else setRecoveredSelfCheck(recovered.text);
+      const draft = stored === null ? null : recoverWorkbookSelfCheck(stored, initialSelfCheck);
+      if (draft?.isCurrent) setSelfCheckInput(draft.text);
+      if (draft && !draft.isCurrent && draft.text.trim() && !copies.includes(draft.text)) copies.push(draft.text);
+      setRecoveredSelfChecks(copies);
+      if (draft && !draft.isCurrent) {
+        // Move the stale draft only after its separate recovery copy is durable.
+        sessionStorage.setItem(selfCheckRecoveryKey, JSON.stringify(copies));
+        sessionStorage.removeItem(selfCheckKey);
       }
     } catch {
       /* The editor still works when browser storage is unavailable. */
     }
-  }, [bookkeeping, readOnly, accountId, selfCheckKey, initialSelfCheck]);
+  }, [bookkeeping, readOnly, accountId, selfCheckKey, selfCheckRecoveryKey, initialSelfCheck]);
   useEffect(() => {
     if (readOnly) return;
     try {
@@ -124,13 +130,27 @@ export function SectionEditor({
   }, [step]);
   function changeSelfCheck(value: string | undefined) {
     setSelfCheckInput(value);
-    if (!accountId) return;
+    if (!accountId) return false;
     try {
       if (value === undefined || value === '') sessionStorage.removeItem(selfCheckKey);
       else sessionStorage.setItem(selfCheckKey, JSON.stringify({ text: value, basedOn: savedSelfCheck }));
+      return true;
     } catch {
       /* The answer remains editable in this tab. */
+      return false;
     }
+  }
+  function useOlderSelfCheck(text: string) {
+    // Retain the recovery copy if we cannot persist its replacement draft.
+    if (!changeSelfCheck(text)) return;
+    const remaining = recoveredSelfChecks.filter(copy => copy !== text);
+    try {
+      sessionStorage.setItem(selfCheckRecoveryKey, JSON.stringify(remaining));
+      setRecoveredSelfChecks(remaining);
+    } catch {
+      /* Keep the older copy if storage cannot be updated. */
+    }
+    setSubmittedSelfCheck(false);
   }
   async function submitCheckAnswer() {
     const answer = selfCheckText.trim();
@@ -141,7 +161,6 @@ export function SectionEditor({
       if (await submitSelfCheck(answer)) {
         setSavedSelfCheck(answer);
         changeSelfCheck(undefined);
-        setRecoveredSelfCheck(undefined);
         setSubmittedSelfCheck(true);
       }
     } finally {
@@ -328,22 +347,20 @@ export function SectionEditor({
                           rows={3}
                           className="block w-full rounded-lg border border-stone-400 p-3"
                         />
-                        {!readOnly && recoveredSelfCheck !== undefined && (
-                          <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                        {!readOnly && recoveredSelfChecks.map((copy, index) => (
+                          <div key={copy} className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
                             <p>This draft could not be matched to your saved answer. It has not replaced it.</p>
-                            <label htmlFor={`${section.id}-older-self-check`}>Older self-check draft (not submitted)</label>
-                            <textarea id={`${section.id}-older-self-check`} readOnly value={recoveredSelfCheck}
+                            <label htmlFor={`${section.id}-older-self-check-${index}`}>Older self-check draft (not submitted)</label>
+                            <textarea id={`${section.id}-older-self-check-${index}`} readOnly value={copy}
                               rows={3} className="block w-full rounded-lg border border-stone-400 p-3" />
-                            <button type="button" disabled={submittingSelfCheck}
-                              onClick={() => {
-                                changeSelfCheck(recoveredSelfCheck);
-                                setRecoveredSelfCheck(undefined);
-                                setSubmittedSelfCheck(false);
-                              }} className="min-h-12 rounded-lg border border-stone-400 px-4 py-2">
+                            <button type="button"
+                              disabled={submittingSelfCheck || Boolean(selfCheckInput?.trim() && selfCheckInput !== savedSelfCheck)}
+                              onClick={() => useOlderSelfCheck(copy)}
+                              className="min-h-12 rounded-lg border border-stone-400 px-4 py-2">
                               Use older draft for editing
                             </button>
                           </div>
-                        )}
+                        ))}
                         {!readOnly && (
                           <button type="button"
                             disabled={!selfCheckText.trim() || submittingSelfCheck || moving}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { workbookSlides } from '../../lib/lms/workbook-slides';
-import { emptyWorkbookAnswers, recoverWorkbookSelfCheck, validWorkbookSave } from '../../lib/lms/workbook-validation';
+import { emptyWorkbookAnswers, readWorkbookSelfCheckRecovery, recoverWorkbookSelfCheck, validWorkbookSave } from '../../lib/lms/workbook-validation';
 import type { WorkbookSection } from '../../lib/lms/digital-workbooks';
 
 const editor = readFileSync('components/lms/DigitalWorkbook.tsx', 'utf8');
@@ -50,6 +50,10 @@ describe('bookkeeping workbook answer navigation', () => {
     expect(recoverWorkbookSelfCheck(raw, 'newer saved answer')).toEqual({ text: 'draft answer', isCurrent: false });
     expect(recoverWorkbookSelfCheck('older raw draft', '')).toEqual({ text: 'older raw draft', isCurrent: false });
     expect(editor).toContain('Use older draft for editing');
+    expect(readWorkbookSelfCheckRecovery(JSON.stringify(['older copy', 'older copy', ' ', false])))
+      .toEqual(['older copy']);
+    expect(readWorkbookSelfCheckRecovery('unusable browser data')).toEqual([]);
+    expect(editor).not.toMatch(/if \(await submitSelfCheck\(answer\)\) \{[^}]*setRecoveredSelfChecks/);
   });
 
   it('accepts older clients and a bounded self-check without losing or substituting practice answers', () => {

@@ -63,3 +63,17 @@ export function recoverWorkbookSelfCheck(raw: string, confirmed: string): {
   }
   return { text: raw.slice(0, WORKBOOK_SELF_CHECK_LIMIT), isCurrent: false };
 }
+
+export function readWorkbookSelfCheckRecovery(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (!Array.isArray(saved)) return [];
+    return [...new Set(saved.filter((value): value is string =>
+      typeof value === 'string' && value.trim().length > 0 &&
+      value.length <= WORKBOOK_SELF_CHECK_LIMIT,
+    ))];
+  } catch {
+    return [];
+  }
+}

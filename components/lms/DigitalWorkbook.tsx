@@ -73,6 +73,7 @@ export function SectionEditor({
   );
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
+  const [selfCheckReady, setSelfCheckReady] = useState(false);
   const [selfCheckInput, setSelfCheckInput] = useState<string>();
   const initialSelfCheck = initial?.answers.selfCheck ?? '';
   const [savedSelfCheck, setSavedSelfCheck] = useState(initialSelfCheck);
@@ -92,7 +93,11 @@ export function SectionEditor({
   const selfCheckKey = `workbook-self-check-draft:${accountId}:${section.id}`;
   const selfCheckRecoveryKey = `${selfCheckKey}:recovery`;
   useEffect(() => {
-    if (!bookkeeping || readOnly || !accountId) return;
+    if (!bookkeeping || readOnly) return;
+    if (!accountId) {
+      setSelfCheckReady(true);
+      return;
+    }
     try {
       const copies = readWorkbookSelfCheckRecovery(sessionStorage.getItem(selfCheckRecoveryKey));
       const stored = sessionStorage.getItem(selfCheckKey);
@@ -107,6 +112,10 @@ export function SectionEditor({
       }
     } catch {
       /* The editor still works when browser storage is unavailable. */
+    } finally {
+      // Keep the server-rendered input disabled until draft recovery and
+      // its client event handlers are ready.
+      setSelfCheckReady(true);
     }
   }, [bookkeeping, readOnly, accountId, selfCheckKey, selfCheckRecoveryKey, initialSelfCheck]);
   useEffect(() => {
@@ -140,7 +149,7 @@ export function SectionEditor({
       return false;
     }
   }
-  function useOlderSelfCheck(text: string) {
+  function restoreOlderSelfCheck(text: string) {
     // Retain the recovery copy if we cannot persist its replacement draft.
     if (!changeSelfCheck(text)) return;
     const remaining = recoveredSelfChecks.filter(copy => copy !== text);
@@ -342,7 +351,7 @@ export function SectionEditor({
                             setSubmittedSelfCheck(false);
                           }}
                           readOnly={readOnly}
-                          disabled={submittingSelfCheck}
+                          disabled={submittingSelfCheck || (!readOnly && !selfCheckReady)}
                           maxLength={WORKBOOK_SELF_CHECK_LIMIT}
                           rows={3}
                           className="block w-full rounded-lg border border-stone-400 p-3"
@@ -355,7 +364,7 @@ export function SectionEditor({
                               rows={3} className="block w-full rounded-lg border border-stone-400 p-3" />
                             <button type="button"
                               disabled={submittingSelfCheck || Boolean(selfCheckInput?.trim() && selfCheckInput !== savedSelfCheck)}
-                              onClick={() => useOlderSelfCheck(copy)}
+                              onClick={() => restoreOlderSelfCheck(copy)}
                               className="min-h-12 rounded-lg border border-stone-400 px-4 py-2">
                               Use older draft for editing
                             </button>
@@ -363,7 +372,7 @@ export function SectionEditor({
                         ))}
                         {!readOnly && (
                           <button type="button"
-                            disabled={!selfCheckText.trim() || submittingSelfCheck || moving}
+                            disabled={!selfCheckReady || !selfCheckText.trim() || submittingSelfCheck || moving}
                             onClick={() => { void submitCheckAnswer(); }}
                             className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
                             {submittingSelfCheck ? 'Submitting…' : 'Submit self-check'}

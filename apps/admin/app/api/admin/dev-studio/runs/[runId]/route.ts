@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveStudioActivityTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -34,6 +35,14 @@ export async function GET(
     if (runError) throw runError;
     if (!run) return NextResponse.json({ error: 'Studio run not found' }, { status: 404 });
 
+    // This endpoint uses the service role and must enforce the same private
+    // review boundary as the original submission, including workspace changes.
+    const isTeamReview = run.context?.mode === 'owned-team-review' ||
+      run.idempotency_key?.startsWith('owned-team-review:');
+    if (isTeamReview && (run.user_id !== auth.id ||
+        run.organization_id !== await resolveStudioActivityTenantIdForUser(auth.id))) {
+      return NextResponse.json({ error: 'Studio run not found' }, { status: 404 });
+    }
     const isAdmin = auth.effectiveRoles.some((role: string) =>
       ['admin', 'super_admin'].includes(role),
     );

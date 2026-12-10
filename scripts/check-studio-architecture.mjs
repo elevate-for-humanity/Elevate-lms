@@ -378,7 +378,7 @@ if (adminAiChat.includes('intake_submissions'))
   fail(
     'Admin AI references retired/nonexistent intake_submissions instead of canonical applications',
   );
-for (const invariant of ['ADMIN_AI', 'UNIFIED_CAPABILITY_RULES', 'recordUnifiedCapabilityUse']) {
+for (const invariant of ['ADMIN_AI', 'admitStudioTeamReview(req, masterDb', 'review.roles.map(', 'appendStudioRunEvent(masterDb']) {
   if (!adminAiChat.includes(invariant)) fail(`Admin AI is missing unified execution: ${invariant}`);
 }
 

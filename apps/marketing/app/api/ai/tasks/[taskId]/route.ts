@@ -14,7 +14,8 @@ export async function GET(
   { params }: { params: Promise<{ taskId: string }> }
 ) {
   try {
-    await apiRequireDevStudio(request);
+    const auth = await apiRequireDevStudio(request);
+    if (auth.error) return auth.error;
     const { taskId } = await params;
     const orchestrator = getTaskOrchestrator();
     const task = orchestrator.getTask(taskId);
@@ -51,7 +52,8 @@ export async function PATCH(
   { params }: { params: Promise<{ taskId: string }> }
 ) {
   try {
-    await apiRequireDevStudio(request);
+    const auth = await apiRequireDevStudio(request);
+    if (auth.error) return auth.error;
     const { taskId } = await params;
     const body = await request.json();
     const orchestrator = getTaskOrchestrator();

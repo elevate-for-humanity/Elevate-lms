@@ -71,7 +71,7 @@ export const orientationScopeQuery = `select exists (
 // that branch's own reconciliation.
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
-const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: 'acec73a8820f589ad54317343bd77349f70c8a22a3ab3e663dc938b8b07dd130' };
+const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: 'f7286162bcb57abd9bd5696bd7343d82cf642fc19b9a8e0d2da3905c3bbf4fd2' };
 const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 export const reviewedMigrations = Object.freeze([
@@ -105,7 +105,7 @@ export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
     ('rpc_private.guard_hvac_case_evidence()','b6752da2de2968ef4ce35b5cde1a4105'),
     ('rpc_private.hvac_case_enrolled(uuid,uuid)','94b3eb1267e21c680c1aa2de08a132cf'),
-    ('public.hvac_workbook_attempts(uuid,text,jsonb)','99ef7fce35e3153b1c7838a489a5f5a1')
+    ('public.hvac_workbook_attempts(uuid,text,jsonb)','6a92fdb70229e887e03e53794a23b2b5')
   ) as approved(signature,digest) join pg_proc p on p.oid=to_regprocedure(approved.signature)
   where md5(p.prosrc)=approved.digest and not p.prosecdef
     and not has_function_privilege('anon',p.oid,'execute')

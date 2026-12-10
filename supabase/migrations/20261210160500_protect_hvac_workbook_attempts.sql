@@ -163,6 +163,8 @@ BEGIN
   IF p_action IN ('read','queue') THEN
     SELECT coalesce(jsonb_agg(jsonb_build_object(
       'id',s.id,'learnerId',s.learner_id,'lessonId',s.lesson_id,'submittedAt',s.submitted_at,
+      'learnerName',CASE WHEN p_action='queue' THEN
+        (SELECT nullif(trim(p.full_name),'') FROM public.profiles p WHERE p.id=s.learner_id) END,
       'status',s.status,'answers',s.evidence->0->'answers','review',(
         SELECT jsonb_build_object('decision',r.decision,'comments',r.comments,
           'reviewedAt',r.reviewed_at,'competencyResults',r.competency_results,
@@ -172,12 +174,15 @@ BEGIN
     FROM public.course_practical_submissions s
     WHERE s.course_id=course AND s.interaction_id LIKE 'hvac-written:v1:%'
       AND ((p_action='read' AND s.learner_id=p_actor AND s.lesson_id=lesson) OR
-        (p_action='queue' AND rpc_private.hvac_case_enrolled(s.learner_id,p_actor) AND EXISTS (
+        (p_action='queue' AND rpc_private.hvac_case_enrolled(s.learner_id,p_actor) AND
+          CASE WHEN p_data->'reviewed'='true'::jsonb THEN
+            s.status IN ('approved','rejected','revision_required') AND NOT p_data ? 'submissionId'
+          ELSE EXISTS (
           SELECT 1 FROM public.course_practical_submissions pending
           WHERE pending.learner_id=s.learner_id AND pending.lesson_id=s.lesson_id
             AND pending.course_id=course AND pending.status='submitted'
             AND pending.interaction_id LIKE 'hvac-written:v1:%'
-            AND (p_data->>'submissionId' IS NULL OR pending.id=(p_data->>'submissionId')::uuid))));
+            AND (p_data->>'submissionId' IS NULL OR pending.id=(p_data->>'submissionId')::uuid)) END));
     RETURN response;
   END IF;
 

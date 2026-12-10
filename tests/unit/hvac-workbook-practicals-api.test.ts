@@ -358,3 +358,42 @@ it('does not attach physical credit to the separate Chapter 9 written case', asy
   expect((await post(request)).status).toBe(201);
   expect(m.rpc.mock.calls.at(-1)?.[1].p_data).not.toHaveProperty('observation');
 });
+
+it('keeps instructor history within the reviewed student and chapter and never includes pending responses', async () => {
+  m.id = teacher;
+  expect((await get('queue=1&reviewed=1')).status).toBe(403);
+  m.signed = true;
+  const approved = {
+    ...pending,
+    learnerName: 'Sample learner',
+    status: 'approved',
+    review: {
+      decision: 'approved',
+      comments: 'Approved after a supervised observation.',
+      reviewedAt: pending.submittedAt,
+      competencyResults: results,
+      observation,
+    },
+  };
+  const prior = {
+    ...approved,
+    id: randomUUID(),
+    status: 'revision_required',
+    review: { ...approved.review, decision: 'revision_required', observation: null },
+  };
+  m.rows = [
+    approved,
+    prior,
+    { ...pending, id: randomUUID() },
+    { ...prior, id: randomUUID(), learnerId: randomUUID() },
+  ];
+  const result = await (await get('queue=1&reviewed=1')).json();
+  expect(m.rpc.mock.calls.at(-1)?.[1]).toMatchObject({
+    p_actor: teacher,
+    p_action: 'queue',
+    p_data: { reviewed: true },
+  });
+  expect(result.submissions).toHaveLength(2);
+  expect(result.submissions[0].learnerName).toBe('Sample learner');
+  expect(result.submissions[0].history.map((row: { id: string }) => row.id)).toEqual([prior.id]);
+});

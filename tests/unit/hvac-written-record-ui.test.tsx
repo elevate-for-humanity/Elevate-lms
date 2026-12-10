@@ -472,3 +472,35 @@ it('retains the correction draft when the server does not confirm the save', asy
   expect(screen.queryByText(/Correction 1 · submitted/)).toBeNull();
   expect(posted(request, 'submit').previousAttemptId).toBe(first.id);
 });
+
+it('lets an assigned reviewer reopen reviewed work and compare it without changing it', async () => {
+  const record = {
+    ...submitted,
+    status: 'approved',
+    learnerName: 'Sample learner',
+    review: {
+      ...first.review,
+      decision: 'approved',
+      comments: 'Ready after inspection.',
+      competencyResults: marks(true),
+      observation,
+    },
+    history: [first],
+  };
+  const request = mockApi({ submissions: [] }, { submissions: [record] }, { submissions: [] });
+  render(<HvacPracticalReviews />);
+  expect(await screen.findByText(/No submissions are waiting/)).toBeVisible();
+  fireEvent.click(button('View reviewed work'));
+  const archive = await screen.findByRole('article');
+  expect(request.mock.calls[1][0]).toBe(endpoint + '?queue=1&reviewed=1');
+  expect(within(archive).getByText('Sample learner')).toBeVisible();
+  expect(within(archive).getByText(/Previously submitted — 7/)).toBeVisible();
+  expect(within(archive).getByText(/Ready after inspection/)).toBeVisible();
+  expect(within(archive).getByText('Checkoff reference LAB-1234')).toBeVisible();
+  expect(within(archive).queryByRole('checkbox')).toBeNull();
+  expect(within(archive).queryByRole('textbox')).toBeNull();
+  expect(within(archive).queryByRole('button')).toBeNull();
+  fireEvent.click(button('Return to waiting submissions'));
+  expect(await screen.findByText(/No submissions are waiting/)).toBeVisible();
+  expect(request.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(true);
+});

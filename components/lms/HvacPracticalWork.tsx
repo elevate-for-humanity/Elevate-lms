@@ -374,7 +374,9 @@ export default function HvacPracticalWork({
       <h3 className="text-lg font-bold text-teal-900">Chapter {chapter} · Written practical</h3>
       <p>
         Submit this record separately from your study notes. Physical skills require a separate
-        observed checkoff. {chapter === 8 && "Your instructor must verify the inspection, measurement and disconnection on the trainer before Chapter 8 can be approved."}
+        observed checkoff.{' '}
+        {chapter === 8 &&
+          'Your instructor must verify the inspection, measurement and disconnection on the trainer before Chapter 8 can be approved.'}
       </p>
       {error ? (
         <>
@@ -470,6 +472,7 @@ function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
   return (
     <article className="my-6 space-y-4 rounded-xl border bg-white p-4">
       <h3 className="text-lg font-bold">{item.rubric.title}</h3>
+      {item.learnerName && <p className="break-words font-bold">{item.learnerName}</p>}
       <p className="break-words">Learner reference {item.learnerId}</p>
       <p>{item.rubric.scenario}</p>
       <History attempts={[item, ...(item.history || [])]} />
@@ -557,7 +560,12 @@ function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
         <div className="flex flex-wrap gap-3">
           {[
             ['revision_required', 'Request correction'],
-            ['approved', needsObservation ? 'Approve written work and observed skills' : 'Approve written work'],
+            [
+              'approved',
+              needsObservation
+                ? 'Approve written work and observed skills'
+                : 'Approve written work',
+            ],
             ['rejected', 'Reject permanently'],
           ].map(([value, label]) => (
             <button
@@ -586,12 +594,13 @@ function Assessment({ item, reload }: { item: Attempt; reload: () => void }) {
 }
 
 export function HvacPracticalReviews() {
+  const [reviewed, setReviewed] = useState(false);
   const [items, setItems] = useState<Attempt[]>();
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let active = true;
-    request('?queue=1')
+    request(reviewed ? '?queue=1&reviewed=1' : '?queue=1')
       .then((data) => {
         if (!Array.isArray(data?.submissions)) throw Error('Review queue unavailable.');
         if (active) {
@@ -608,7 +617,7 @@ export function HvacPracticalReviews() {
     return () => {
       active = false;
     };
-  }, [version]);
+  }, [version, reviewed]);
   const reload = () => setVersion((v) => v + 1);
   return (
     <section aria-label="HVAC written reviews" className="my-8">
@@ -617,6 +626,23 @@ export function HvacPracticalReviews() {
         Use the original and corrected records to assess the written work. Record observed equipment
         skills separately.
       </p>
+      <button
+        className={button + ' mr-4'}
+        type="button"
+        onClick={() => {
+          setItems(undefined);
+          setError('');
+          setReviewed(!reviewed);
+        }}
+      >
+        {reviewed ? 'Return to waiting submissions' : 'View reviewed work'}
+      </button>
+      {reviewed && (
+        <p className="my-3">
+          Review history is read-only. Each record includes previous instructor decisions for that
+          student and chapter.
+        </p>
+      )}
       <button className="min-h-12 font-bold underline" type="button" onClick={reload}>
         Refresh assigned submissions
       </button>
@@ -625,7 +651,20 @@ export function HvacPracticalReviews() {
       ) : !items ? (
         <p>Loading submissions…</p>
       ) : items.length ? (
-        items.map((item) => <Assessment key={item.id} item={item} reload={reload} />)
+        items.map((item) =>
+          reviewed ? (
+            <article key={item.id} className="my-5 space-y-3 rounded-xl border p-4">
+              <h3 className="font-bold">{item.rubric.title}</h3>
+              {item.learnerName && <p className="break-words font-bold">{item.learnerName}</p>}
+              <p className="break-words">Learner reference {item.learnerId}</p>
+              <History attempts={[item, ...(item.history || [])]} />
+            </article>
+          ) : (
+            <Assessment key={item.id} item={item} reload={reload} />
+          ),
+        )
+      ) : reviewed ? (
+        <p>No reviewed work is available for your assigned group.</p>
       ) : (
         <p>No submissions are waiting in your assigned group.</p>
       )}

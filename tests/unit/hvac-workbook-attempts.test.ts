@@ -47,6 +47,8 @@ beforeAll(async () => {
   CREATE TABLE programs(id uuid PRIMARY KEY,tenant_id uuid,is_active boolean);
   INSERT INTO programs SELECT program_id,gen_random_uuid(),true FROM courses;
   ALTER TABLE profiles ADD COLUMN tenant_id uuid;
+  ALTER TABLE profiles ADD COLUMN full_name text;
+  UPDATE profiles SET full_name='Sample learner' WHERE id='${student}';
   UPDATE profiles SET tenant_id=(SELECT tenant_id FROM programs);
   ALTER TABLE instructor_assignments ADD COLUMN role text DEFAULT 'instructor';
   ALTER TABLE instructor_assignments ADD COLUMN program_id uuid;
@@ -262,6 +264,7 @@ it.each([8, 9, 10, 12])(
     );
     await db.exec('UPDATE instructor_assignments SET cohort_id=gen_random_uuid()');
     expect(await rpc(instructor, 'queue', {})).toEqual([]);
+    expect(await rpc(instructor, 'queue', { reviewed: true })).toEqual([]);
     await expect(
       rpc(instructor, 'review', review(chapter, original.id, 'revision_required')),
     ).rejects.toThrow('HVAC_REVIEW_CONFLICT');
@@ -301,6 +304,15 @@ it.each([8, 9, 10, 12])(
     await expect(rpc(instructor, 'review', review(chapter, corrected.id))).rejects.toThrow(
       'HVAC_REVIEW_CONFLICT',
     );
+    const archived = (await rpc(instructor, 'queue', { reviewed: true })) as {
+      id: string;
+      lessonId: string;
+    }[];
+    expect(archived.filter((x) => x.lessonId === invalid.lessonId)).toMatchObject([
+      { id: corrected.id, learnerName: 'Sample learner', status: 'approved' },
+      { id: original.id, learnerName: 'Sample learner', status: 'revision_required' },
+    ]);
+    await expect(rpc(other, 'queue', { reviewed: true })).rejects.toThrow('HVAC_REVIEW_FORBIDDEN');
     const history = await rpc(student, 'read', { lessonId: invalid.lessonId });
     expect(history).toMatchObject([
       {

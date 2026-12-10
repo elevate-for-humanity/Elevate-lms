@@ -46,6 +46,7 @@ const Input = z.discriminatedUnion('action', [
 const Stored = z.object({
   id: z.string().uuid(),
   learnerId: z.string().uuid(),
+  learnerName: z.string().nullish(),
   lessonId: z.string().uuid(),
   submittedAt: z.string(),
   status: z.enum(['approved', 'revision_required', 'rejected', 'submitted']),
@@ -204,6 +205,7 @@ function attempts(raw: unknown): HvacPracticalAttempt[] {
       return {
         id: row.id,
         learnerId: row.learnerId,
+        learnerName: row.learnerName,
         chapter,
         rubric,
         checks,
@@ -221,17 +223,22 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     if (params.get('queue') === '1') {
       await ctx.educator();
-      const all = attempts(await ctx.rpc('queue', {}));
+      const reviewed = params.get('reviewed') === '1';
+      const all = attempts(await ctx.rpc('queue', reviewed ? { reviewed: true } : {}));
+      // The RPC orders attempts newest first. Keep prior work beside the right
+      // student and assignment, including after an approval leaves the queue.
+      const records = new Map<string, HvacPracticalAttempt[]>();
+      for (const row of all) {
+        if (reviewed && (!row.review || row.status === 'submitted')) continue;
+        const key = row.learnerId + ':' + row.chapter;
+        const group = records.get(key);
+        if (group) group.push(row);
+        else records.set(key, [row]);
+      }
       return json({
-        submissions: all
-          .filter((row) => row.status === 'submitted')
-          .map((row) => ({
-            ...row,
-            history: all.filter(
-              (old) =>
-                old.learnerId === row.learnerId && old.chapter === row.chapter && old.id !== row.id,
-            ),
-          })),
+        submissions: Array.from(records.values())
+          .filter(([row]) => reviewed || row.status === 'submitted')
+          .map(([row, ...history]) => ({ ...row, history })),
       });
     }
     const { rubric, preview } = await ctx.reader(Number(params.get('chapter')));

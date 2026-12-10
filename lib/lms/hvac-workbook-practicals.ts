@@ -45,6 +45,7 @@ export type HvacPracticalAttempt = {
   id: string;
   chapter: number;
   learnerId: string;
+  learnerName?: string | null;
   submittedAt: string;
   answers: Record<string, string>;
   status: Decision | 'submitted';

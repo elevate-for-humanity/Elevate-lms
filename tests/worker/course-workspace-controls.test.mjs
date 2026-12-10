@@ -2,22 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import * as intent from '../../lib/ai/command-intent.ts';
 import {saveCourseEdit,validateCourseEdit,draftLessonHtml} from '../../lib/course-builder/workspace-edit.mjs';
 import {courseResultId,courseResultLessonId} from '../../lib/course-builder/workspace-receipt.mjs';
 import {loadCheckpointPage} from '../../lib/ultimate-course-builder/queries/checkpoint-page.mjs';
 import {simulationFixture} from '../fixtures/manufacturing-simulation.ts';
 import {publicManufacturingSimulation} from '../../lib/lms/manufacturing-simulation.ts';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
-function compile(path,names=[],values=[]){
+function compile(path,exportName,names,values){
  let source=readFileSync(new URL('../../'+path,import.meta.url),'utf8');
  source=stripTypeScriptTypes(source).replace(/^import .*;\n/gm,'').replace(/export /g,'');
- return new Function(...names,source+';return typeof planAIToolFromCommand!=="undefined"?planAIToolFromCommand:typeof decomposePlan!=="undefined"?decomposePlan:{isReadOnlyRequest,affirmativeActionText,prohibitsToolUse,isRepositoryRevisionInspection,isUnregisteredInvoiceExecution,quickBooksCommandIntent};')(...values);
+ return new Function(...names,source+';return '+exportName+';')(...values);
 }
-const intent=compile('lib/ai/command-intent.ts');
 const intentNames=Object.keys(intent);
 const intentValues=Object.values(intent);
-const plan=compile('lib/ai/tools/planner.ts',['getAITool',...intentNames],[()=>null,...intentValues]);
-const decompose=compile('lib/platform/planner.ts',['buildUnifiedEngineeringStages',...intentNames],[
+const plan=compile('lib/ai/tools/planner.ts','planAIToolFromCommand',['getAITool',...intentNames],[()=>null,...intentValues]);
+const decompose=compile('lib/platform/planner.ts','decomposePlan',['buildUnifiedEngineeringStages',...intentNames],[
  ()=>[{id:'engineering',title:'Engineering',command:'code work',runner:'OPENHANDS',dependsOn:[],maxAttempts:1}],...intentValues]);
 const context=JSON.stringify({workspace:'course',courseId:id(1),lessonId:id(2),buildId:id(3),title:'Complete Lesson Build'});
 test('lesson edits route to the scoped editor with exact selected identities',()=>{

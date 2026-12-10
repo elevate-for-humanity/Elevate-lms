@@ -8,7 +8,7 @@ export default function BookkeepingStudyGuide({ coursePage = false }: { coursePa
       className="rounded-2xl border border-teal-300 bg-teal-50 p-5 text-slate-950"
     >
       <h2 className="text-xl font-bold">Bookkeeping: start here</h2>
-      <p className="mt-2 leading-relaxed">Your lessons, instructor video, and matching workbook activities are together in the course. Open a lesson and switch between 1. Lesson video and 2. Reading &amp; workbook.</p>
+      <p className="mt-2 leading-relaxed">Your lessons, instructor teaching, and matching workbook activities are together in the course. Open a lesson and switch between the video or narrated instructor lesson and Reading &amp; workbook.</p>
       <ol className="my-4 list-decimal space-y-2 pl-5 leading-relaxed">
         <li>Open your course and read or watch the lesson.</li>
         <li>Complete that lesson’s workbook activities and save your answers.</li>

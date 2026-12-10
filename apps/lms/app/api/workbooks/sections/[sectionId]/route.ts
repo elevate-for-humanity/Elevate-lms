@@ -10,6 +10,11 @@ import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type WorkbookSaveSection = {
+  prompts: unknown;
+  workbook_id: string;
+  digital_workbooks: { slug: string } | null;
+};
 const reply = (body: unknown, status = 200) =>
   NextResponse.json(body, {
     status,
@@ -67,7 +72,8 @@ export async function POST(
       .from('digital_workbook_sections')
       .select('prompts,workbook_id,digital_workbooks(slug)')
       .eq('id', sectionId)
-      .maybeSingle();
+      .maybeSingle()
+      .overrideTypes<WorkbookSaveSection, { merge: false }>();
     if (targetError || !targetSection)
       return reply({ error: 'This workbook section is not available.' }, 403);
     // A signed staff preview (portal preview of a learner, or a signed

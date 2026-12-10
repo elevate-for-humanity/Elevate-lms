@@ -40,7 +40,7 @@ describe('bookkeeping workbook answer navigation', () => {
     expect(teaching).toMatch(/Self-check: \{chapter.review\}[\s\S]+\{selfCheck\}/);
     expect(editor).toContain('Submit self-check');
     expect(editor).toContain('Practice 1 has a separate answer box.');
-    expect(editor).toMatch(/edit\(\{ \.\.\.draft, answers: \{ \.\.\.draft.answers, selfCheck: answer \} \}\);[\s\S]+if \(await save\(\)\) setSubmittedSelfCheck\(true\);/);
+    expect(editor).toMatch(/if \(await submitSelfCheck\(answer\)\) \{[\s\S]+setSubmittedSelfCheck\(true\);/);
     expect(editor).toContain("{moving ? 'Saving…' : slide.review ? 'Review below' : 'Next'}");
   });
 

@@ -60,7 +60,7 @@ export function SectionEditor({
   sectionPicker: ReactNode;
   showTimeclock?: boolean;
 }) {
-  const { draft, edit, save, status, error, recoveryText } = useWorkbookSave(
+  const { draft, edit, save, submitSelfCheck, status, error, recoveryText } = useWorkbookSave(
     section.id,
     initial,
     readOnly,
@@ -74,9 +74,10 @@ export function SectionEditor({
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
   const [selfCheckInput, setSelfCheckInput] = useState<string>();
+  const [savedSelfCheck, setSavedSelfCheck] = useState(initial?.answers.selfCheck ?? '');
   const [submittingSelfCheck, setSubmittingSelfCheck] = useState(false);
   const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
-  const selfCheckText = selfCheckInput ?? draft.answers.selfCheck ?? '';
+  const selfCheckText = selfCheckInput ?? savedSelfCheck;
   const screenHeading = useRef<HTMLHeadingElement>(null);
   const focusAfterMove = useRef(false);
   const slide = slides[step];
@@ -86,6 +87,16 @@ export function SectionEditor({
   const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
+  const selfCheckKey = `workbook-self-check-draft:${accountId}:${section.id}`;
+  useEffect(() => {
+    if (!bookkeeping || readOnly || !accountId) return;
+    try {
+      const stored = sessionStorage.getItem(selfCheckKey);
+      if (stored !== null) setSelfCheckInput(stored);
+    } catch {
+      /* The editor still works when browser storage is unavailable. */
+    }
+  }, [bookkeeping, readOnly, accountId, selfCheckKey]);
   useEffect(() => {
     if (readOnly) return;
     try {
@@ -105,14 +116,27 @@ export function SectionEditor({
     focusAfterMove.current = false;
     screenHeading.current?.focus();
   }, [step]);
-  async function submitSelfCheck() {
+  function changeSelfCheck(value: string | undefined) {
+    setSelfCheckInput(value);
+    if (!accountId) return;
+    try {
+      if (value === undefined || value === '') sessionStorage.removeItem(selfCheckKey);
+      else sessionStorage.setItem(selfCheckKey, value);
+    } catch {
+      /* The answer remains editable in this tab. */
+    }
+  }
+  async function submitCheckAnswer() {
     const answer = selfCheckText.trim();
     if (readOnly || submittingSelfCheck || !answer) return;
     setSubmittingSelfCheck(true);
     setSubmittedSelfCheck(false);
     try {
-      edit({ ...draft, answers: { ...draft.answers, selfCheck: answer } });
-      if (await save()) setSubmittedSelfCheck(true);
+      if (await submitSelfCheck(answer)) {
+        setSavedSelfCheck(answer);
+        changeSelfCheck(undefined);
+        setSubmittedSelfCheck(true);
+      }
     } finally {
       setSubmittingSelfCheck(false);
     }
@@ -288,7 +312,7 @@ export function SectionEditor({
                           id={`${section.id}-self-check`}
                           value={selfCheckText}
                           onChange={({ target }) => {
-                            setSelfCheckInput(target.value);
+                            changeSelfCheck(target.value);
                             setSubmittedSelfCheck(false);
                           }}
                           readOnly={readOnly}
@@ -300,12 +324,14 @@ export function SectionEditor({
                         {!readOnly && (
                           <button type="button"
                             disabled={!selfCheckText.trim() || submittingSelfCheck || moving}
-                            onClick={() => { void submitSelfCheck(); }}
+                            onClick={() => { void submitCheckAnswer(); }}
                             className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
                             {submittingSelfCheck ? 'Submitting…' : 'Submit self-check'}
                           </button>
                         )}
                         {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
+                        {selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck &&
+                          <p className="text-sm">Submit this draft to save it to your account.</p>}
                         <p className="text-sm">Practice 1 has a separate answer box. Choose Next beside
                           { ` ${step + 1} / ${slides.length}` } or Open Practice 1 answer box.</p>
                       </div>

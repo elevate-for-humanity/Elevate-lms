@@ -21,7 +21,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,capstoneRecovery=true,icbpEmptyMedia=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -63,6 +63,8 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
   if(query.includes('as hvac_instructor_publication_ready'))return Response.json([{hvac_instructor_publication_ready:hvacPublication}]);
+  if(query.includes('as icbp_empty_media_ready'))return Response.json([{icbp_empty_media_ready:icbpEmptyMedia}]);
+  if(query.includes('as icbp_capstone_recovery_ready'))return Response.json([{icbp_capstone_recovery_ready:capstoneRecovery}]);
   if(query.includes('as hvac_written_ready'))return Response.json([{hvac_written_ready:hvacWritten}]);
   if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
@@ -130,8 +132,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,15);
- assert.deepEqual(s.applyBatches.slice(-12),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,17);
+ assert.deepEqual(s.applyBatches.slice(-14),[
   ['20261206010000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'],
   ['20261207070359'],
@@ -144,6 +146,8 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261210040600'],
   ['20261210151333'],
   ['20261210160500'],
+  ['20261210182500'],
+  ['20261210184933'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -282,7 +286,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,30);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,34);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,4);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
@@ -490,4 +494,27 @@ test('missing onboarding columns stop the combined push before earlier phases ca
   await assert.rejects(execution.run(), /ORIENTATION_PREREQUISITES_FAILED/);
   assert.deepEqual(execution.commands, []);
   assert.deepEqual(execution.applyBatches, []);
+});
+
+
+test('capstone recovery installs in its own phase and always verifies the service-only catalog without invoking it',async()=>{
+ const s=setup({initial:canonical.filter(item=>item.version!=='20261210182500')});
+ assert.equal((await s.run()).schemaVerified,true);
+ assert.deepEqual(s.applyBatches,[['20261210182500']]);
+ for(const initial of [canonical,canonical.filter(item=>item.version!=='20261210182500')]){
+  const drift=setup({initial,capstoneRecovery:false});
+  await assert.rejects(drift.run(),/ICBP_CAPSTONE_RECOVERY_READBACK_FAILED/);
+ }
+});
+
+
+test('published empty lesson guard verifies its own checksum and readback after bounded queue installation',async()=>{
+ const initial=canonical.filter(item=>!['20261210182500','20261210184933'].includes(item.version));
+ const s=setup({initial});
+ assert.equal((await s.run()).schemaVerified,true);
+ assert.deepEqual(s.applyBatches,[['20261210182500'],['20261210184933']]);
+ for(const history of [canonical,initial]){
+  const drift=setup({initial:history,icbpEmptyMedia:false});
+  await assert.rejects(drift.run(),/ICBP_EMPTY_MEDIA_READBACK_FAILED/);
+ }
 });

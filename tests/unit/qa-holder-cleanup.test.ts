@@ -500,8 +500,8 @@ describe('production bookkeeping disposable cleanup', () => {
       user_id: learner.id, section_id: f.state.bookkeepingSectionId, version: 1, reviewed: false,
       answers: { notes: 'Workbook persistence QA ' + run, practice1: '', practice2: '', practice3: '', nextGoal: '' },
     };
-    const otherLearner = { ...answer, user_id: id('other-learner') };
-    const otherSection = { ...answer, section_id: id('other-section') };
+    const otherLearner = { ...answer, user_id: id('other-learner'), answers: { ...answer.answers } };
+    const otherSection = { ...answer, section_id: id('other-section'), answers: { ...answer.answers } };
     f.tables.digital_workbook_responses = [answer, otherLearner, otherSection];
     return { f, answer, otherLearner, otherSection, run };
   }
@@ -527,13 +527,19 @@ describe('production bookkeeping disposable cleanup', () => {
 
   it('removes the submitted self-check only when it matches the exact run', async () => {
     const { f, answer, otherLearner, otherSection, run } = bookkeepingFixture();
+    const selfCheck = 'Workbook self-check QA ' + run;
+    for (const unrelated of [otherLearner, otherSection]) {
+      unrelated.version = 2;
+      Object.assign(unrelated.answers, { selfCheck });
+    }
+
     answer.version = 2;
     Object.assign(answer.answers, { selfCheck: 'Workbook self-check QA different-run' });
     await expect(f.run()).rejects.toThrow('bookkeeping answer changed before cleanup');
     expect(f.tables.digital_workbook_responses).toContain(answer);
     expect(f.users[0].deleted_at).toBeUndefined();
 
-    Object.assign(answer.answers, { selfCheck: 'Workbook self-check QA ' + run });
+    Object.assign(answer.answers, { selfCheck });
     await f.run();
     expect(f.tables.digital_workbook_responses).toEqual([otherLearner, otherSection]);
     expect(f.tables.program_enrollments).toEqual([]);

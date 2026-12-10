@@ -12,6 +12,14 @@ import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
 import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
 import { commandFromTask, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
+import {
+  evaluateCompletionEvidence,
+  evaluateRepairCompletion,
+  evaluateRunProducedEvidence,
+  isProductionChangeTask,
+  linkedRepairId,
+} from '@/lib/ai/runtime/completion-evidence.mjs';
+import { certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.mjs';
 
 export type TaskExecutionRuntimeContext = {
   actorRoles: readonly string[];
@@ -313,6 +321,47 @@ export async function runTaskExecution(
   if (isRetry
     ? task.status !== 'failed' || attempts !== runtime.expectedRetryAttempt || retryTool?.idempotent !== true
     : task.status !== 'planning') return;
+
+  // Bounded retries (2026-12-08): the durable attempt counter has a
+  // ceiling in the runner itself, not only in its callers. A retry that
+  // would exceed the task's budget parks the task for a human —
+  // status 'blocked', the attempt consumed so observers see the budget
+  // advance — instead of looping execution. The recovery sweeper's
+  // escalation ledger remains the cross-queue backstop.
+  if (isRetry) {
+    const ceiling =
+      Number.isFinite(Number(task.max_attempts)) && Number(task.max_attempts) > 0
+        ? Number(task.max_attempts)
+        : 3;
+    if (attempts >= ceiling) {
+      const { data: parked } = await db
+        .from('ai_tasks')
+        .update({
+          status: 'blocked',
+          attempts: attempts + 1,
+          error_message: `Task retry budget exhausted (${attempts}/${ceiling} attempts); parked for human review instead of retrying.`,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', taskId)
+        .eq('status', 'failed')
+        .eq('attempts', attempts)
+        .select('id')
+        .maybeSingle();
+      if (parked) {
+        await appendTaskLog(
+          db,
+          taskId,
+          `Retry budget exhausted (${attempts}/${ceiling}); task parked for human review.`,
+          'warn',
+          undefined,
+          runtime.tenantId ?? task.tenant_id,
+          actorId,
+        );
+        await reconcileTaskProjection(db, taskId);
+      }
+      return;
+    }
+  }
 
   // Resume can find a bound row whose original creation response or audit write
   // was interrupted. Ensure its durable audit before it can claim execution.
@@ -695,6 +744,114 @@ export async function runTaskExecution(
         });
     }
 
+    // COMPLETION EVIDENCE GATE (Elizabeth, 2026-12-08 — completion is
+    // enforced in code, not by instructions): a task linked to a Paris
+    // repair may only be written 'completed' when the repair's record
+    // carries the full production evidence — source commit, merging
+    // PR, green exact-commit CI, production serving that commit, and
+    // a passing live verification. Without it, the executor's success
+    // is recorded WITH the refusal and the task stays 'running': the
+    // repair monitor's terminal loop completes it once the repair
+    // certifies, and the refusal list is machine-readable on the
+    // record. Tasks with no repair linkage make no verifiable
+    // production claim and complete on executor evidence as before.
+    let completionEvidence: Record<string, unknown> | null = null;
+    const payloadRepairId =
+      result.payload && typeof result.payload === 'object' &&
+      typeof (result.payload as { repairId?: unknown }).repairId === 'string'
+        ? (result.payload as { repairId: string }).repairId
+        : null;
+    if (isProductionChangeTask(task) || payloadRepairId) {
+      const repairId = linkedRepairId(task) ?? payloadRepairId;
+      let gate = evaluateCompletionEvidence({});
+      if (repairId) {
+        const { data: repair } = await db
+          .from('paris_code_repairs')
+          .select('id,status,release_sha,candidate,verification,source_job_id')
+          .eq('id', repairId)
+          .maybeSingle();
+        const accepted = repair?.status === 'verified' ? certifiedRepairSha(repair) : null;
+        if (repair && accepted) {
+          gate = evaluateRepairCompletion(repair, repair.verification ?? {}, accepted);
+        }
+      }
+      if (!gate.complete) {
+        await writeTask({
+          result_json: {
+            ok: true,
+            executed: result.executed,
+            status: result.status,
+            message: result.message,
+            tool: result.tool ?? null,
+            provider: result.provider ?? null,
+            trace_id: result.traceId ?? null,
+            completionBlocked: gate.missing,
+            completionEvidence: gate.evidence,
+          },
+          tool_output: result.payload ?? null,
+          updated_at: new Date().toISOString(),
+        });
+        await appendTaskLog(
+          db,
+          taskId,
+          `Completion withheld by the evidence gate — production evidence missing: ${gate.missing.join(', ')}. The task stays running until the linked repair certifies.`,
+          'warn',
+          recordStep?.id,
+          runtime.tenantId ?? task.tenant_id,
+          actorId,
+        );
+        await reconcileTaskProjection(db, taskId);
+        return;
+      }
+      completionEvidence = gate.evidence as Record<string, unknown>;
+    }
+
+    // RUN-PRODUCED EVIDENCE GATE (2026-12-10): an engineering executor
+    // run that is NOT linked to a repair used to complete its task on
+    // its own synchronous success report — no repository change needed
+    // to exist. That hole is closed: a studio.engineering.execute run
+    // may only complete when the payload the run itself produced
+    // carries its working-branch head commit (different from its base),
+    // the files it changed, and commit receipts whose head is that
+    // branch commit. Without them the success is recorded WITH the
+    // refusal and the task stays 'running', exactly like the repair
+    // gate above. Runs that report 'running'/'accepted' never reach
+    // this point; they complete later through the repair monitor.
+    let runEvidence: Record<string, unknown> | null = null;
+    if (!completionEvidence &&
+        (plannedTool?.name === 'studio.engineering.execute' || result.tool === 'studio.engineering.execute')) {
+      const runGate = evaluateRunProducedEvidence(result.payload);
+      if (!runGate.complete) {
+        await writeTask({
+          result_json: {
+            ok: true,
+            executed: result.executed,
+            status: result.status,
+            message: result.message,
+            tool: result.tool ?? null,
+            provider: result.provider ?? null,
+            trace_id: result.traceId ?? null,
+            completionBlocked: runGate.missing,
+            runEvidence: runGate.evidence,
+          },
+          tool_output: result.payload ?? null,
+          updated_at: new Date().toISOString(),
+        });
+        await appendTaskLog(
+          db,
+          taskId,
+          `Completion withheld by the run-evidence gate — the executor run produced no verifiable repository change: ${runGate.missing.join(', ')}. The task stays running.`,
+          'warn',
+          recordStep?.id,
+          runtime.tenantId ?? task.tenant_id,
+          actorId,
+        );
+        await reconcileTaskProjection(db, taskId);
+        return;
+      }
+      runEvidence = runGate.evidence as Record<string, unknown>;
+    }
+
     const summary =
       `${result.executed ? 'Executed' : 'Completed advisory task'} "${task.title}" at ${new Date().toISOString()}. ${result.message}`.slice(
         0,
@@ -736,6 +893,8 @@ export async function runTaskExecution(
           provider: result.provider ?? null,
           trace_id: result.traceId ?? null,
           ...(zoraVerification ? { zoraVerification } : {}),
+          ...(completionEvidence ? { completionEvidence, completionBlocked: [] } : {}),
+          ...(runEvidence ? { runEvidence, completionBlocked: [] } : {}),
         },
         tool_output: result.payload ?? null,
         approval_status: runtime.approvalGranted ? 'approved' : task.approval_status,

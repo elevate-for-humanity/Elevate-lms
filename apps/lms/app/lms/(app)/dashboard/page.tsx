@@ -13,6 +13,7 @@ import { DashboardOrientationPanel } from '@/components/learner/DashboardOrienta
 import HvacHandsOnClock from '@/components/learner/HvacHandsOnClock';
 import HvacStartHere from '@/components/learner/HvacStartHere';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
+import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import LessonWorkSavingGuide from '@/components/learner/LessonWorkSavingGuide';
 import { loadQwikStudyCode } from '@/lib/learner/qwik-study-access';
 import type { Metadata } from 'next';
@@ -693,7 +694,7 @@ export default async function StudentDashboard() {
         )}
 
         {hasHvacEnrollment ? <HvacStartHere studyCode={qwikStudyCode} /> : null}
-        <AssignedLearningMaterials error={workbookLoadError} workbooks={workbooks.map(book => ({
+        <AssignedLearningMaterials error={workbookLoadError} workbooks={workbooks.filter(book => book.slug !== BOOKKEEPING_WORKBOOK_SLUG).map(book => ({
           id: book.id, title: book.title, href: `/workbooks/${book.slug}`,
         }))} />
         {bookkeeping ? <BookkeepingStudyGuide /> : null}

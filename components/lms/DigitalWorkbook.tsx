@@ -25,7 +25,7 @@ import {
 } from '@/lib/lms/hvac-workbook-contract';
 import type { Workbook, WorkbookSection, WorkbookResponse } from '@/lib/lms/digital-workbooks';
 import { useWorkbookSave } from './useWorkbookSave';
-import type { WorkbookAnswers } from '@/lib/lms/workbook-validation';
+import { readWorkbookSelfCheckRecovery, recoverWorkbookSelfCheck, WORKBOOK_SELF_CHECK_LIMIT, type WorkbookAnswers } from '@/lib/lms/workbook-validation';
 import { workbookWritingComplete } from '@/lib/lms/workbook-progression';
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
 
@@ -61,7 +61,7 @@ export function SectionEditor({
   sectionPicker: ReactNode;
   showTimeclock?: boolean;
 }) {
-  const { draft, edit, save, status, error, recoveryText } = useWorkbookSave(
+  const { draft, edit, save, submitSelfCheck, status, error, recoveryText } = useWorkbookSave(
     section.id,
     initial,
     readOnly,
@@ -75,12 +75,51 @@ export function SectionEditor({
   );
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
+  const [selfCheckReady, setSelfCheckReady] = useState(false);
+  const [selfCheckInput, setSelfCheckInput] = useState<string>();
+  const initialSelfCheck = initial?.answers.selfCheck ?? '';
+  const [savedSelfCheck, setSavedSelfCheck] = useState(initialSelfCheck);
+  const [recoveredSelfChecks, setRecoveredSelfChecks] = useState<string[]>([]);
+  const [submittingSelfCheck, setSubmittingSelfCheck] = useState(false);
+  const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
+  const selfCheckText = selfCheckInput ?? savedSelfCheck;
+  const screenHeading = useRef<HTMLHeadingElement>(null);
+  const focusAfterMove = useRef(false);
   const slide = slides[step];
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
+  const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
   const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
+  const selfCheckKey = `workbook-self-check-draft:${accountId}:${section.id}`;
+  const selfCheckRecoveryKey = `${selfCheckKey}:recovery`;
+  useEffect(() => {
+    if (!bookkeeping || readOnly) return;
+    if (!accountId) {
+      setSelfCheckReady(true);
+      return;
+    }
+    try {
+      const copies = readWorkbookSelfCheckRecovery(sessionStorage.getItem(selfCheckRecoveryKey));
+      const stored = sessionStorage.getItem(selfCheckKey);
+      const draft = stored === null ? null : recoverWorkbookSelfCheck(stored, initialSelfCheck);
+      if (draft?.isCurrent) setSelfCheckInput(draft.text);
+      if (draft && !draft.isCurrent && draft.text.trim() && !copies.includes(draft.text)) copies.push(draft.text);
+      setRecoveredSelfChecks(copies);
+      if (draft && !draft.isCurrent) {
+        // Move the stale draft only after its separate recovery copy is durable.
+        sessionStorage.setItem(selfCheckRecoveryKey, JSON.stringify(copies));
+        sessionStorage.removeItem(selfCheckKey);
+      }
+    } catch {
+      /* The editor still works when browser storage is unavailable. */
+    } finally {
+      // Keep the server-rendered input disabled until draft recovery and
+      // its client event handlers are ready.
+      setSelfCheckReady(true);
+    }
+  }, [bookkeeping, readOnly, accountId, selfCheckKey, selfCheckRecoveryKey, initialSelfCheck]);
   useEffect(() => {
     if (readOnly) return;
     try {
@@ -95,11 +134,56 @@ export function SectionEditor({
       /* Navigation still works when browser storage is disabled. */
     }
   }, [positionKey, readOnly, slides.length]);
-  async function move(next: number) {
+  useEffect(() => {
+    if (!focusAfterMove.current) return;
+    focusAfterMove.current = false;
+    screenHeading.current?.focus();
+  }, [step]);
+  function changeSelfCheck(value: string | undefined) {
+    setSelfCheckInput(value);
+    if (!accountId) return false;
+    try {
+      if (value === undefined || value === '') sessionStorage.removeItem(selfCheckKey);
+      else sessionStorage.setItem(selfCheckKey, JSON.stringify({ text: value, basedOn: savedSelfCheck }));
+      return true;
+    } catch {
+      /* The answer remains editable in this tab. */
+      return false;
+    }
+  }
+  function restoreOlderSelfCheck(text: string) {
+    // Retain the recovery copy if we cannot persist its replacement draft.
+    if (!changeSelfCheck(text)) return;
+    const remaining = recoveredSelfChecks.filter(copy => copy !== text);
+    try {
+      sessionStorage.setItem(selfCheckRecoveryKey, JSON.stringify(remaining));
+      setRecoveredSelfChecks(remaining);
+    } catch {
+      /* Keep the older copy if storage cannot be updated. */
+    }
+    setSubmittedSelfCheck(false);
+  }
+  async function submitCheckAnswer() {
+    const answer = selfCheckText.trim();
+    if (readOnly || submittingSelfCheck || !answer) return;
+    setSubmittingSelfCheck(true);
+    setSubmittedSelfCheck(false);
+    try {
+      if (await submitSelfCheck(answer)) {
+        setSavedSelfCheck(answer);
+        changeSelfCheck(undefined);
+        setSubmittedSelfCheck(true);
+      }
+    } finally {
+      setSubmittingSelfCheck(false);
+    }
+  }
+  async function move(next: number, focusHeading = false) {
     if (moving) return;
     setMoving(true);
     try {
       if (!(await save())) return;
+      focusAfterMove.current = focusHeading;
       setStep(next);
       if (!readOnly) {
         try {
@@ -162,8 +246,21 @@ export function SectionEditor({
                   max={slides.length}
                   className="my-3 h-2 w-full accent-amber-300"
                 />
-                <h3 className="text-xl font-bold leading-snug sm:text-2xl">{slide.title}</h3>
+                <h3 ref={screenHeading} tabIndex={-1} className="text-xl font-bold leading-snug sm:text-2xl">{slide.title}</h3>
                 <PromptText text={activityText} id={`${section.id}-activity-instructions`} />
+                {showNotesGuidance && (
+                  <div className="mt-4 space-y-3">
+                    <p>The box below is for your study notes. Each practice activity has its own answer box.</p>
+                    <button
+                      type="button"
+                      disabled={moving}
+                      onClick={() => { void move(1, true); }}
+                      className="min-h-12 rounded-lg bg-stone-900 px-5 py-3 font-semibold text-white disabled:opacity-40"
+                    >
+                      {moving ? 'Saving…' : 'Open Practice 1 answer box'}
+                    </button>
+                  </div>
+                )}
                 {hvac && (
                   <p className="mt-4 text-base leading-relaxed" id={`${section.id}-next-step`}>
                     <strong>Your next step: </strong>
@@ -243,7 +340,57 @@ export function SectionEditor({
                   <HvacWorkbookTeaching number={section.section_number} />
                 ) : null}
                 {!hidden && workbookSlug !== HVAC_WORKBOOK_SLUG ? (
-                  <WorkbookTeaching slug={workbookSlug} number={section.section_number} />
+                  <WorkbookTeaching
+                    slug={workbookSlug}
+                    number={section.section_number}
+                    selfCheck={showNotesGuidance ? (
+                      <div className="mt-3 space-y-3">
+                        <label htmlFor={`${section.id}-self-check`} className="block font-semibold">
+                          Your self-check answer
+                        </label>
+                        <textarea
+                          id={`${section.id}-self-check`}
+                          value={selfCheckText}
+                          onChange={({ target }) => {
+                            changeSelfCheck(target.value);
+                            setSubmittedSelfCheck(false);
+                          }}
+                          readOnly={readOnly}
+                          disabled={submittingSelfCheck || (!readOnly && !selfCheckReady)}
+                          maxLength={WORKBOOK_SELF_CHECK_LIMIT}
+                          rows={3}
+                          className="block w-full rounded-lg border border-stone-400 p-3"
+                        />
+                        {!readOnly && recoveredSelfChecks.map((copy, index) => (
+                          <div key={copy} className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                            <p>This draft could not be matched to your saved answer. It has not replaced it.</p>
+                            <label htmlFor={`${section.id}-older-self-check-${index}`}>Older self-check draft (not submitted)</label>
+                            <textarea id={`${section.id}-older-self-check-${index}`} readOnly value={copy}
+                              rows={3} className="block w-full rounded-lg border border-stone-400 p-3" />
+                            <button type="button"
+                              disabled={submittingSelfCheck || Boolean(selfCheckInput?.trim() && selfCheckInput !== savedSelfCheck)}
+                              onClick={() => restoreOlderSelfCheck(copy)}
+                              className="min-h-12 rounded-lg border border-stone-400 px-4 py-2">
+                              Use older draft for editing
+                            </button>
+                          </div>
+                        ))}
+                        {!readOnly && (
+                          <button type="button"
+                            disabled={!selfCheckReady || !selfCheckText.trim() || submittingSelfCheck || moving}
+                            onClick={() => { void submitCheckAnswer(); }}
+                            className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
+                            {submittingSelfCheck ? 'Submitting…' : 'Submit self-check'}
+                          </button>
+                        )}
+                        {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
+                        {selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck &&
+                          <p className="text-sm">Submit this draft to save it to your account.</p>}
+                        <p className="text-sm">Practice 1 has a separate answer box. Choose Next beside
+                          { ` ${step + 1} / ${slides.length}` } or Open Practice 1 answer box.</p>
+                      </div>
+                    ) : undefined}
+                  />
                 ) : null}
                 {!hidden &&
                 section.course_id === HVAC_COURSE_ID &&

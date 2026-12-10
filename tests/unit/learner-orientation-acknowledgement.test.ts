@@ -47,7 +47,7 @@ describe('learner orientation acknowledgement', () => {
     expect(privileged).not.toHaveBeenCalled();
   });
   it('records only orientation and ignores a forged target-user field', async () => {
-    await expect(acknowledgeLearnerOrientation({error:''},form())).rejects.toThrow('redirect:/lms/onboarding');
+    await expect(acknowledgeLearnerOrientation({error:''},form())).rejects.toThrow('redirect:/lms/dashboard');
     expect(writes).toHaveBeenCalledWith('onboarding_progress',expect.objectContaining({ user_id: 'signed-in-learner', status: 'in_progress' }));
     expect(JSON.stringify(writes.mock.calls)).not.toContain('another-student');
     expect(JSON.stringify(writes.mock.calls)).not.toContain('onboarding_completed');
@@ -55,7 +55,7 @@ describe('learner orientation acknowledgement', () => {
   });
   it('preserves an already completed onboarding status', async () => {
     state.progressComplete=true;
-    await expect(acknowledgeLearnerOrientation({error:''},form())).rejects.toThrow('redirect:/lms/onboarding');
+    await expect(acknowledgeLearnerOrientation({error:''},form())).rejects.toThrow('redirect:/lms/dashboard');
     expect(writes).toHaveBeenCalledWith('onboarding_progress',expect.objectContaining({status:'completed'}));
   });
   it('shows failure without marking the profile complete when the enrollment write fails', async () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { LearningPreview } from './LearningWorkspace';
 import WorkbookNarration from './WorkbookNarration';
 import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
@@ -19,9 +19,11 @@ import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
 export default function WorkbookTeaching({
   slug,
   number,
+  selfCheck,
 }: {
   slug: string;
   number: number;
+  selfCheck?: ReactNode;
 }) {
   const [active, setActive] = useState(0);
   const instructor = slug === BOOKKEEPING_WORKBOOK_SLUG ? BOOKKEEPING_INSTRUCTOR : null;
@@ -147,7 +149,10 @@ export default function WorkbookTeaching({
         </nav>
       </article>
 
-      <p className="rounded-lg bg-white p-4 font-semibold">Self-check: {chapter.review}</p>
+      <div className="rounded-lg bg-white p-4">
+        <p className="font-semibold">Self-check: {chapter.review}</p>
+        {selfCheck}
+      </div>
     </section>
   );
 }

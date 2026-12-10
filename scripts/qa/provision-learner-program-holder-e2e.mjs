@@ -401,6 +401,10 @@ async function cleanup() {
       const scope = query => query.eq('user_id', learner.fixture.id).eq('section_id', state.bookkeepingSectionId);
       await checked(scope(db.from('digital_workbook_responses').delete()).eq('version', 1)
         .eq('reviewed', false).eq('answers', JSON.stringify(answer)), 'delete exact bookkeeping fixture answer');
+      await checked(scope(db.from('digital_workbook_responses').delete()).eq('version', 2)
+        .eq('reviewed', false).eq('answers', JSON.stringify({
+          ...answer, selfCheck: 'Workbook self-check QA ' + runId,
+        })), 'delete exact bookkeeping fixture self-check');
       requireBinding(!(await checked(scope(db.from('digital_workbook_responses').select('section_id')),
         'verify bookkeeping cleanup')).length, 'bookkeeping answer changed before cleanup');
     }

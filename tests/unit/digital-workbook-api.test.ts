@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { emptyWorkbookAnswers } from '@/lib/lms/workbook-validation';
+import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -10,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   sections: {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn(),
+    maybeSingle: vi.fn().mockReturnThis(),
+    overrideTypes: vi.fn(),
     lt: vi.fn(),
   },
   reviews: {
@@ -52,7 +54,7 @@ beforeEach(() => {
     if (table === 'digital_workbook_responses') return mocks.reviews;
     throw new Error(`Unexpected workbook table: ${table}`);
   });
-  mocks.sections.maybeSingle.mockResolvedValue({
+  mocks.sections.overrideTypes.mockResolvedValue({
     data: { workbook_id: 'workbook', section_number: 1, prompts: [] },
     error: null,
   });
@@ -63,6 +65,45 @@ beforeEach(() => {
   mocks.staffPreview.mockResolvedValue(false);
 });
 describe('Workbook API', () => {
+  it('preserves a submitted bookkeeping self-check when a regular save omits it', async () => {
+    const selfCheck = 'A balance sheet shows a point in time.';
+    mocks.sections.overrideTypes.mockResolvedValueOnce({
+      data: { workbook_id: 'workbook', prompts: [], digital_workbooks: { slug: BOOKKEEPING_WORKBOOK_SLUG } },
+      error: null,
+    });
+    mocks.reviews.maybeSingle.mockResolvedValueOnce({
+      data: { answers: { ...save.answers, selfCheck }, version: 1 },
+      error: null,
+    });
+    const answers = { ...save.answers, notes: 'New notes' };
+    mocks.rpc.mockResolvedValueOnce({
+      data: [{ section_id: section, version: 2, answers: { ...answers, selfCheck }, reviewed: false }],
+      error: null,
+    });
+    const response = await POST(request({ ...save, answers, expectedVersion: 1 }), {
+      params: Promise.resolve({ sectionId: section }),
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith('save_digital_workbook_section', {
+      p_section_id: section,
+      p_answers: { ...answers, selfCheck },
+      p_reviewed: false,
+      p_expected_version: 1,
+    });
+  });
+
+  it('rejects a self-check on a different workbook before executing the save RPC', async () => {
+    mocks.sections.overrideTypes.mockResolvedValueOnce({
+      data: { workbook_id: 'different', prompts: [], digital_workbooks: { slug: 'another-workbook' } },
+      error: null,
+    });
+    const response = await POST(request({ ...save, answers: { ...save.answers, selfCheck: 'Answer' } }), {
+      params: Promise.resolve({ sectionId: section }),
+    });
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it('keeps the learner on the workbook when verification is throttled before saving', async () => {
     mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 429 } });
     const response = await POST(request(save), { params: Promise.resolve({ sectionId: section }) });
@@ -224,7 +265,7 @@ describe('Workbook API', () => {
   });
 
   it('reviews a chapter with completed writing without waiting on earlier chapters', async () => {
-    mocks.sections.maybeSingle.mockResolvedValue({
+    mocks.sections.overrideTypes.mockResolvedValue({
       data: { prompts: [] },
       error: null,
     });
@@ -250,7 +291,7 @@ describe('Workbook API', () => {
     });
   });
   it('preserves drafts in accessible later chapters without advancing their review', async () => {
-    mocks.sections.maybeSingle.mockResolvedValue({
+    mocks.sections.overrideTypes.mockResolvedValue({
       data: { workbook_id: 'workbook', section_number: 7, prompts: [] },
       error: null,
     });

@@ -39,6 +39,6 @@ describe('workbook PDF rendering', () => {
   });
 
   it('narration stays wired to the slide content', () => {
-    expect(viewer).toContain('<WorkbookNarration text={slide.narration} />');
+    expect(viewer).toContain('<WorkbookNarration text={slide.narration} guideName={guideName} />');
   });
 });

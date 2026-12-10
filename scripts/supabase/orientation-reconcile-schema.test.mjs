@@ -18,7 +18,7 @@ test('orientation migration keeps duplicate evidence and isolates role, program,
         id uuid primary key default gen_random_uuid(), user_id uuid,
         profile_completed boolean, agreements_completed boolean, handbook_acknowledged boolean,
         documents_uploaded boolean, orientation_completed boolean, current_step int,
-        completed boolean, is_complete boolean, status public.onboarding_status, step text,
+        completed boolean, is_complete boolean, status text, step text,
         profile_completed_at timestamptz, agreements_completed_at timestamptz,
         handbook_acknowledged_at timestamptz, documents_uploaded_at timestamptz,
         orientation_completed_at timestamptz, updated_at timestamptz, completed_at timestamptz

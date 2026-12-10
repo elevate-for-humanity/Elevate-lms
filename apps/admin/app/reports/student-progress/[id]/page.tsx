@@ -23,6 +23,8 @@ const errors = {
     'The student, program and preparer need names before this report can be saved.',
 } as const;
 
+const pageSize = 50;
+
 function displayDate(value: string | null) {
   if (!value) return 'Not provided';
   return new Intl.DateTimeFormat('en-US', {
@@ -36,10 +38,10 @@ export default async function StudentProgressReportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ report?: string; error?: string }>;
+  searchParams: Promise<{ report?: string; error?: string; page?: string }>;
 }) {
   const auth = await requireRole(['admin', 'super_admin']);
-  const [{ id }, { report: reportId, error: saveError }] = await Promise.all([
+  const [{ id }, { report: reportId, error: saveError, page }] = await Promise.all([
     params,
     searchParams,
   ]);
@@ -49,6 +51,8 @@ export default async function StudentProgressReportPage({
   )
     notFound();
 
+  const pageNumber = z.coerce.number().int().min(1).max(1_000_000).catch(1).parse(page);
+  const firstReport = (pageNumber - 1) * pageSize;
   const db = await getAuthorizedAdminDataClient(auth);
   const [student, enrollments] = await Promise.all([
     db
@@ -76,13 +80,14 @@ export default async function StudentProgressReportPage({
     programIds.length
       ? db.from('programs').select('id,title').in('id', programIds)
       : { data: [], error: null },
-    db
+    reportId ? { data: [], error: null } : db
       .from('admin_student_progress_reports')
       .select('id,program_name,report_date,progress_percent')
       .eq('student_id', id)
       .order('report_date', { ascending: false })
       .order('created_at', { ascending: false })
-      .limit(50),
+      .order('id', { ascending: false })
+      .range(firstReport, firstReport + pageSize),
   ]);
   if (programs.error)
     throw new Error('Student report programs could not be loaded.');
@@ -221,7 +226,7 @@ export default async function StudentProgressReportPage({
         <p role="alert">Report history is temporarily unavailable.</p>
       ) : history.data?.length ? (
         <ul className="space-y-2">
-          {history.data.map((row) => (
+          {history.data.slice(0, pageSize).map((row) => (
             <li key={row.id}>
               <Link
                 className="text-blue-800 underline"
@@ -234,7 +239,17 @@ export default async function StudentProgressReportPage({
           ))}
         </ul>
       ) : (
-        <p>No saved progress reports.</p>
+        <p>{pageNumber === 1 ? 'No saved progress reports.' : 'No reports on this page.'}</p>
+      )}
+      {!history.error && (pageNumber > 1 || (history.data?.length ?? 0) > pageSize) && (
+        <nav aria-label="Report history pages" className="flex flex-wrap gap-4 text-sm">
+          {pageNumber > 1 && (
+            <Link href={path + '?page=' + (pageNumber - 1)}>Newer reports</Link>
+          )}
+          {(history.data?.length ?? 0) > pageSize && (
+            <Link href={path + '?page=' + (pageNumber + 1)}>Older reports</Link>
+          )}
+        </nav>
       )}
       {available.length ? (
         <form

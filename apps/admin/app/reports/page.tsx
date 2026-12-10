@@ -152,7 +152,7 @@ export default async function ReportsPage() {
             <h2 className="font-semibold text-slate-900 text-sm">Available Reports</h2>
           </div>
           <div className="divide-y divide-slate-100">
-            {REPORTS.map((r) => {
+            {reportLinks.map((r) => {
               const Icon = r.icon;
               return (
                 <Link

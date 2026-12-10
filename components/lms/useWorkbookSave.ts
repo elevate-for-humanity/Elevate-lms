@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   emptyWorkbookAnswers,
   validWorkbookSave,
+  WORKBOOK_FIELDS,
   type WorkbookAnswers,
 } from '@/lib/lms/workbook-validation';
 import type { WorkbookResponse } from '@/lib/lms/digital-workbooks';
@@ -10,9 +11,9 @@ import type { WorkbookResponse } from '@/lib/lms/digital-workbooks';
 type Draft = { answers: WorkbookAnswers; reviewed: boolean };
 type SaveResult = { saved: boolean; selfCheckSubmitted: boolean };
 
-function writingAnswers(answers?: WorkbookAnswers): WorkbookAnswers {
-  const writing = { ...emptyWorkbookAnswers(), ...answers };
-  delete writing.selfCheck;
+function writingAnswers(answers?: Record<string, string | undefined>): WorkbookAnswers {
+  const writing = emptyWorkbookAnswers();
+  for (const field of WORKBOOK_FIELDS) writing[field] = answers?.[field] ?? '';
   return writing;
 }
 

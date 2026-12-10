@@ -1,4 +1,5 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
+import {githubApiFetch} from './github-api-transport.mjs';
 import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
@@ -127,7 +128,12 @@ async function githubHeaders(): Promise<HeadersInit> {
 }
 
 async function githubJson(path: string, init: RequestInit = {}) {
-  const response = await fetch(`${GH_API}/repos/${REPOSITORY}${path}`, {
+  // Every GitHub call goes through the retrying transport: a transient
+  // GitHub stall on a read no longer kills the request as an unattributed
+  // timeout (or discards a completed turn via the checkpoint finally), and
+  // transport exhaustion is attributed as PARIS_GITHUB_TRANSPORT_FAILURE.
+  // Writes are never replayed by the transport.
+  const response = await githubApiFetch(`${GH_API}/repos/${REPOSITORY}${path}`, {
     ...init,
     headers: {
       ...(await githubHeaders()),
@@ -136,7 +142,6 @@ async function githubJson(path: string, init: RequestInit = {}) {
       ...(init.headers ?? {}),
     },
     cache: 'no-store',
-    signal: init.signal ?? AbortSignal.timeout(30_000),
   });
   const text = await response.text();
   const payload = text ? JSON.parse(text) : {};

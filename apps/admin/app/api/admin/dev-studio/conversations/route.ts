@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import type { AgentMessage, ConversationSession, AgentConfig } from '@/lib/studio/agent';
@@ -92,21 +93,39 @@ export async function PUT(request: NextRequest) {
     const supabase = await requireAdminClient();
 
     const body = await request.json();
-    const { id, title, messages } = body;
+    const { id, title, messages, expectedUpdatedAt } = body;
+    if (typeof id !== 'string' || (messages !== undefined && !Array.isArray(messages)) ||
+        (expectedUpdatedAt !== undefined && (typeof expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(expectedUpdatedAt)))))
+      return NextResponse.json({ error: 'Invalid conversation update' }, { status: 400 });
 
-    const { data, error } = await supabase
-      .from('studio_conversations')
-      .update({
-        title,
-        messages,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-      .eq('user_id', auth.id)
-      .select()
-      .single();
+    const readOwned = async () => {
+      const result = await supabase.from('studio_conversations').select('id,messages,updated_at')
+        .eq('id', id).eq('user_id', auth.id).maybeSingle();
+      if (result.error) throw result.error;
+      return result.data;
+    };
+    const conflict = (latest: unknown) => NextResponse.json(
+      { error: 'The conversation changed. Its latest messages have been preserved.', conversation: latest },
+      { status: latest ? 409 : 404 },
+    );
 
+    let revision = expectedUpdatedAt;
+    if (messages && revision === undefined) {
+      // Older clients do not send revisions. Accept their append only when it
+      // retains the full existing transcript, then guard that revision too.
+      const current = await readOwned();
+      if (!current || !(current.messages ?? []).every((message: unknown, i: number) =>
+        isDeepStrictEqual(message, messages[i]))) return conflict(current);
+      revision = current.updated_at;
+    }
+    let update = supabase.from('studio_conversations')
+      .update({ title, messages, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', auth.id);
+    if (revision !== undefined) update = revision === null
+      ? update.is('updated_at', null) : update.eq('updated_at', revision);
+    const { data, error } = await update.select().maybeSingle();
     if (error) throw error;
+    if (!data) return conflict(await readOwned());
 
     return NextResponse.json({ conversation: data });
   } catch (error) {

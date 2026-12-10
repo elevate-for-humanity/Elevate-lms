@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
 import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
+import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -88,6 +89,7 @@ export const reviewedMigrations = Object.freeze([
   holderMouProjectionMigration,
   holderMouReceiptMigration,
   councilReservationMigration,
+  ...studioReviewMigrations,
   orientationReconcileMigration,
   enrollmentRequirementsMigration,
   enrollmentRequirementsSyncMigration,
@@ -491,6 +493,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
+  const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
+  const studioPending = pending.filter(item=>studioVersions.has(item.version));
   const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
   const enrollmentRequirementsVersions = new Set([enrollmentRequirementsMigration.version,enrollmentRequirementsSyncMigration.version]);
   const enrollmentRequirementsPending = pending.filter(item=>enrollmentRequirementsVersions.has(item.version));
@@ -502,7 +506,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const hvacInstructorReadPending = pending.filter(item=>item.version===hvacInstructorReadMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -515,9 +519,30 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   };
   const [policyBaseline] = await query(parisPolicyQuery);
   requireParisPolicyBaseline(policyBaseline?.paris_policy_state);
+  let expectedPolicies = policyBaseline.paris_policy_state;
+  const verifyStudioReview = async () => {
+    const [row] = await query(studioReviewSchemaQuery);
+    requireStudioReviewSchema(row?.studio_review_schema);
+  };
+  const acceptInstalledStudioPolicy = async () => {
+    await verifyStudioReview();
+    const [row] = await query(parisPolicyQuery);
+    const policies = row?.paris_policy_state;
+    requireParisPolicyBaseline(policies);
+    // The pinned migration adds exactly one restrictive policy. Preserve every
+    // existing policy and require the full verified result on later reads.
+    const previous = policies.map(entry=>entry.table==='studio_runs'
+      ? {...entry,policies:entry.policies.filter(policy=>policy.name!==studioReviewPolicy)}
+      : entry);
+    if (!policies.some(entry=>entry.table==='studio_runs' && entry.policies.some(policy=>policy.name===studioReviewPolicy))) {
+      throw Error('REVIEWED_MIGRATION_PARIS_POLICY_READBACK_FAILED');
+    }
+    requireParisPolicyBaseline(expectedPolicies,previous);
+    expectedPolicies = policies;
+  };
   const verifyPolicies = async () => {
     const [current] = await query(parisPolicyQuery);
-    requireParisPolicyBaseline(policyBaseline?.paris_policy_state,current?.paris_policy_state??null);
+    requireParisPolicyBaseline(expectedPolicies,current?.paris_policy_state??null);
   };
   const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisMergeFenceSchemaQuery;
   if (!missingBaseline.length) await assertInstalledPhase(installedProfile);
@@ -603,7 +628,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         throw Error('REVIEWED_MIGRATION_ORIENTATION_SCOPE_READBACK_FAILED');
       }
     };
-    const runPhase = async (batch, {before, after, quiescence, verifyApplied} = {}) => {
+    const runPhase = async (batch, {before, after, quiescence, afterWrite, verifyApplied} = {}) => {
       if (!batch.length) return;
       await verifyHistory();
       await verifyPolicies();
@@ -629,6 +654,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await cli(pushArgs);
       history = byVersion([...history,...batch.map(({version,name})=>({version,name}))]);
       await verifyHistory();
+      if (afterWrite) await afterWrite();
       if (after) await assertInstalledPhase(after);
       if (verifyApplied) await verifyApplied();
       await verifyPolicies();
@@ -645,6 +671,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
+      [studioPending,{before:parisMergeFenceSchemaQuery,afterWrite:
+        studioPending.some(item=>item.version===studioReviewMigrations[0].version) ? acceptInstalledStudioPolicy : verifyStudioReview}],
       [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
       [orientationReconcilePending,{quiescence:verifyOrientationPrerequisites,verifyApplied:verifyOrientationScope}],
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
@@ -699,8 +727,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
-      const [currentPolicies] = await query(parisPolicyQuery);
-      requireParisPolicyBaseline(policyBaseline?.paris_policy_state,currentPolicies?.paris_policy_state??null);
+      await verifyStudioReview();
+      await verifyPolicies();
       await verifyCI();
     }
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',

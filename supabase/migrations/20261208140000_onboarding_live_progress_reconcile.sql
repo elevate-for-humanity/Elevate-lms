@@ -79,7 +79,7 @@ UPDATE public.onboarding_progress op
 SET is_complete = COALESCE(op.is_complete, false) OR all_five.done,
     completed = COALESCE(op.completed, false) OR all_five.done,
     current_step = all_five.done_count,
-    status = CASE WHEN all_five.done THEN 'completed'::public.onboarding_status ELSE op.status END,
+    status = CASE WHEN all_five.done THEN 'completed' ELSE op.status END,
     completed_at = CASE
       WHEN all_five.done OR COALESCE(op.is_complete, false)
         THEN COALESCE(op.completed_at, all_five.latest_at, now())
@@ -117,6 +117,6 @@ WHERE op.id = all_five.id
     op.current_step IS DISTINCT FROM all_five.done_count
     OR (all_five.done AND op.step IS DISTINCT FROM 'complete')
     OR (NOT all_five.done AND op.step = 'complete')
-    OR (all_five.done AND op.status <> 'completed'::public.onboarding_status)
+    OR (all_five.done AND op.status <> 'completed')
     OR op.is_complete IS DISTINCT FROM (COALESCE(op.is_complete, false) OR all_five.done)
   );

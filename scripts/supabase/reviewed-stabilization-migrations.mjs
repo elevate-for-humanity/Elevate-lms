@@ -26,7 +26,7 @@ const storeReviewedMigrations = Object.freeze([
 const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
 const enrollmentRequirementsMigration = { version: '20261208191500', name: 'materialize_enrollment_requirements_on_create', sha256: '8e62cf3498b8fdd39a4d74ac63d8324a3d117f88f18b7c47b29ed44a67a0697f' };
 const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: 'sync_enrollment_requirements_from_documents', sha256: 'a9dabea5692c67e8bd87c3b0bb418f4ab777ff04b333b6c2509ac1dadd6e91d0' };
-const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '01b2149110991f93603b7ac935421c360d719549f22c71c2af954cdd409dda0d' };
+const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '83a1022fcaf9e6b707ccded1f7e42034aff8dc3eb460345da744b00b0bd7089d' };
 export const orientationPrerequisitesQuery = `select current_setting('server_version_num')::int >= 150000
   and to_regclass('public.orientation_completions_user_id_unique') is null
   and to_regtype('public.onboarding_status') is not null

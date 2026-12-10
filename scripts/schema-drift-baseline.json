@@ -1,6 +1,6 @@
 {
   "schemaSource": "migrations (1747 tables — live schema credentials unavailable)",
-  "entryCount": 335,
+  "entryCount": 336,
   "entries": [
     "apps/admin/app/accreditation/page.tsx|accreditation_evidence|submitted_at",
     "apps/admin/app/accreditation/report/page.tsx|lms_courses|course_name,is_active",
@@ -265,6 +265,7 @@
     "lib/dataExport.ts|program_enrollments|grade",
     "lib/db/enrollment-course-join.ts|lms_courses|course_name",
     "lib/devstudio/os/repo-indexer.ts|ai_repo_index|language,repo_path,symbols",
+    "lib/devstudio/studio-team-review-run.ts|studio_owned_team_review_runs|command,context,conversation_id,goal,idempotency_key,organization_id,user_id",
     "lib/ecr/sync.ts|program_enrollments|student_id",
     "lib/ecr/sync.ts|student_hours|activity_type,date",
     "lib/employer/apprenticeship-dashboard-data.ts|employer_partnerships|TABLE_NOT_IN_SCHEMA",

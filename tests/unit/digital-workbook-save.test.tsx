@@ -19,6 +19,58 @@ const ok = (version: number) =>
   new Response(JSON.stringify({ section_id: 'section-one', version }), { status: 200 });
 
 describe('Account workbook saving', () => {
+  it('does not retry a failed self-check through navigation or normal autosave', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new Error('Connection lost'))
+      .mockResolvedValueOnce(ok(4));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() =>
+      useWorkbookSave('section-one', initial, false, 'current-user'),
+    );
+    await act(async () => {
+      expect(await result.current.submitSelfCheck('Unconfirmed answer')).toBe(false);
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).answers.selfCheck).toBe('Unconfirmed answer');
+    act(() => result.current.edit({
+      answers: { ...emptyWorkbookAnswers(), notes: 'Independent notes' },
+      reviewed: false,
+    }));
+    await act(async () => {
+      expect(await result.current.save()).toBe(true);
+    });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      expectedVersion: 3,
+      answers: { notes: 'Independent notes' },
+    });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).answers).not.toHaveProperty('selfCheck');
+  });
+
+  it('submits against the version returned by an ongoing notes save', async () => {
+    let finishNotesSave!: (response: Response) => void;
+    const fetchMock = vi.fn()
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finishNotesSave = resolve; }))
+      .mockResolvedValueOnce(ok(5));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() =>
+      useWorkbookSave('section-one', initial, false, 'current-user'),
+    );
+    act(() => result.current.edit({
+      answers: { ...emptyWorkbookAnswers(), notes: 'Current notes' },
+      reviewed: false,
+    }));
+    act(() => { void result.current.save(); });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      const submitted = result.current.submitSelfCheck('Confirmed answer');
+      finishNotesSave(ok(4));
+      expect(await submitted).toBe(true);
+    });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      expectedVersion: 4,
+      answers: { notes: 'Current notes', selfCheck: 'Confirmed answer' },
+    });
+  });
+
   it('flushes the final edit when dashboard navigation unmounts the editor', async () => {
     const fetchMock = vi.fn().mockResolvedValue(ok(4));
     vi.stubGlobal('fetch', fetchMock);

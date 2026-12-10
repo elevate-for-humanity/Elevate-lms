@@ -193,7 +193,9 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     return lessonId;
   }
   const marker = 'Workbook persistence QA ' + runId;
+  const selfCheckMarker = 'Workbook self-check QA ' + runId;
   const notes = (page: Page) => page.getByRole('textbox', { name: noteLabel, exact: true });
+  const selfCheck = (page: Page) => page.getByRole('textbox', { name: 'Your self-check answer' });
   const first = await browser.newContext(deviceContext);
   const target = new URL(workbook);
   target.hash = 'section-' + section;
@@ -235,6 +237,44 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     const stored = await responseRow();
     expect(stored.error).toBeNull();
     expect(stored.data).toEqual({ answers: { ...emptyWorkbookAnswers(), notes: marker }, reviewed: false, version: 1 });
+    await selfCheck(page).fill(selfCheckMarker);
+    await expect(page.getByText('Submit this draft to save it to your account.')).toBeVisible();
+    await page.reload();
+    await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
+    expect((await responseRow()).data?.version).toBe(1);
+    const olderTab = await first.newPage();
+    const olderSelfCheck = 'Older browser-only self-check ' + runId;
+    await olderTab.goto(page.url());
+    await expect(selfCheck(olderTab)).toHaveValue('');
+    await selfCheck(olderTab).fill(olderSelfCheck);
+    await expect(olderTab.getByText('Submit this draft to save it to your account.')).toBeVisible();
+    const checkSaved = page.waitForResponse(r => r.url() === origin + '/api/workbooks/sections/' + section &&
+      r.request().method() === 'POST' && r.request().postDataJSON()?.answers?.selfCheck === selfCheckMarker);
+    await activate(page.getByRole('button', { name: 'Submit self-check' }));
+    const checkReceipt = await checkSaved;
+    expect(checkReceipt.status()).toBe(200);
+    expect(await checkReceipt.json()).toMatchObject({ section_id: section, version: 2 });
+    await expect(page.getByText('Self-check submitted and saved to your account.')).toBeVisible();
+    expect((await responseRow()).data).toEqual({
+      answers: { ...emptyWorkbookAnswers(), notes: marker, selfCheck: selfCheckMarker },
+      reviewed: false,
+      version: 2,
+    });
+    // The other tab reloads after a newer submission. Its stale draft must
+    // remain a recovery copy and must not become the active submit value.
+    await olderTab.reload();
+    await expect(selfCheck(olderTab)).toHaveValue(selfCheckMarker);
+    await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
+      .toHaveValue(olderSelfCheck);
+    expect((await responseRow()).data?.version).toBe(2);
+    const activeReplacement = 'New browser-only self-check ' + runId;
+    await selfCheck(olderTab).fill(activeReplacement);
+    await olderTab.reload();
+    await expect(selfCheck(olderTab)).toHaveValue(activeReplacement);
+    await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
+      .toHaveValue(olderSelfCheck);
+    expect((await responseRow()).data?.answers?.selfCheck).toBe(selfCheckMarker);
+    await olderTab.close();
     await page.goto(origin + '/lms/settings');
     const signOutReceipt = page.waitForResponse(response =>
       response.url() === origin + '/api/auth/signout' && response.request().method() === 'POST');
@@ -272,6 +312,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(page.locator('#workbook-section')).toHaveValue(section);
     await expect(notes(page)).toHaveAttribute('id', section + '-notes');
     await expect(notes(page)).toHaveValue(marker);
+    await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     const legacyHealth = await page.request.get(LEGACY_LMS_ORIGIN + '/api/health', { maxRedirects: 0 });
     expect(legacyHealth.status()).toBe(200);
     expect(await legacyHealth.json()).toMatchObject({ service: 'lms', ready: true, commit: expectedSha });
@@ -283,7 +324,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(page).toHaveURL(legacyLink.href);
     await activate(page.getByText('Copy unsaved answers from this browser', { exact: true }));
     await expect(page.getByRole('textbox', { name: 'Unsaved workbook recovery copy' })).toHaveValue(new RegExp(draftMarker));
-    expect((await responseRow()).data?.version).toBe(1);
+    expect((await responseRow()).data?.version).toBe(2);
     await expect(notes(page)).toHaveValue(marker);
     await page.goto(courses);
     expect(await checkAssignedCourse(page)).toBe(published);
@@ -292,7 +333,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await fresh.close();
   }
   const evidence = { openedLessonId, dashboardCourseLessonReturned: true, project, browserName, viewport, mobile, revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
-    freshSignIns: 2, staleCookieScopesCleared: true, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 1, completedLessons: baseline.filter(row => row.completed).length,
+    freshSignIns: 2, staleCookieScopesCleared: true, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 2, selfCheckDraftRecovered: true, selfCheckReopenedAfterSignIn: true, completedLessons: baseline.filter(row => row.completed).length,
     publishedLessons: Number(published) };
   const evidenceFile = info.outputPath('bookkeeping-persistence.json');
   await writeFile(evidenceFile, JSON.stringify(evidence));

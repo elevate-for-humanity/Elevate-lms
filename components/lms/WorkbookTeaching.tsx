@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { LearningPreview } from './LearningWorkspace';
 import WorkbookNarration from './WorkbookNarration';
 import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
@@ -18,11 +18,11 @@ import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
 export default function WorkbookTeaching({
   slug,
   number,
-  showNotesGuidance = false,
+  selfCheck,
 }: {
   slug: string;
   number: number;
-  showNotesGuidance?: boolean;
+  selfCheck?: ReactNode;
 }) {
   const [active, setActive] = useState(0);
   const chapter = getWorkbookTeachingChapter(slug, number);
@@ -148,13 +148,7 @@ export default function WorkbookTeaching({
 
       <div className="rounded-lg bg-white p-4">
         <p className="font-semibold">Self-check: {chapter.review}</p>
-        {showNotesGuidance && (
-          <p className="mt-2 text-sm">
-            Think this one through. This self-check is not submitted. To write and save your
-            practice answers, select <strong>Open Practice 1 answer box</strong> above or{' '}
-            <strong>Next</strong> below.
-          </p>
-        )}
+        {selfCheck}
       </div>
     </section>
   );

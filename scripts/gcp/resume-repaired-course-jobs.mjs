@@ -21,7 +21,7 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
  // truthful correction: an exhausted row is failed, not runnable.
  if(scope===null){
  const zombieUrl=new URL(ROOT);
- zombieUrl.searchParams.set('select','id,status,attempts,max_attempts,execution_generation,lease_owner,lease_expires_at');
+ zombieUrl.searchParams.set('select','id,status,attempts,max_attempts,execution_generation,lease_owner,lease_expires_at,last_error');
  zombieUrl.searchParams.set('status','eq.queued');
  const zombieResponse=await request(zombieUrl,{headers,signal:AbortSignal.timeout(15000)});
  if(!zombieResponse.ok)throw Error('REPAIR_ZOMBIE_READ_HTTP_'+zombieResponse.status);
@@ -36,7 +36,11 @@ export async function resumeRepairedCourseJobs({imageSha,imageDigest,env=process
   target.searchParams.set('attempts','eq.'+zombie.attempts);
   target.searchParams.set('execution_generation','eq.'+zombie.execution_generation);
   const changed=await request(target,{method:'PATCH',headers:{...headers,'Content-Type':'application/json',Prefer:'return=representation'},
-   body:JSON.stringify({status:'failed',updated_at:now.toISOString()}),signal:AbortSignal.timeout(15000)});
+   // Never manufacture an empty-error failure: preserve the recorded error,
+   // or name the exhaustion, so the monitor can route the remedy.
+   body:JSON.stringify({status:'failed',updated_at:now.toISOString(),
+    last_error:zombie.last_error||'ULTIMATE_QUEUED_BUDGET_EXHAUSTED: queued row exhausted its retry budget without a recorded failure; normalized to failed so recovery can resume from the saved cursor'}),
+   signal:AbortSignal.timeout(15000)});
   // A concurrent claim/repair may have changed the row first; never fail the
   // whole scan for a lost compare-and-swap.
   if(!changed.ok&&changed.status!==409)throw Error('REPAIR_ZOMBIE_WRITE_HTTP_'+changed.status);
@@ -272,3 +276,4 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const scope=keys.some(key=>Object.hasOwn(process.env,key))?{courseId:process.env[keys[0]],buildId:process.env[keys[1]],jobId:process.env[keys[2]]}:null;
  console.log(JSON.stringify(await resumeRepairedCourseJobs({imageSha:sha,imageDigest:digest,scope})));
 }
+

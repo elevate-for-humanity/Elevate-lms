@@ -137,3 +137,12 @@ test('an existing repair or CourseBuilder receipt cannot be dispatched again', a
     assert.equal(f.calls.length, 0);
   }
 });
+
+test('engineering owner mismatch blocks before any executor dispatch', async () => {
+  const row = task({ tool_name: 'studio.engineering.execute', requested_by: 'different-actor' });
+  const f = fixture([row]);
+  const outcome = await executeLizzyTask(f.store, row, f);
+  assert.equal(outcome.outcome, 'blocked');
+  assert.equal(f.calls.length, 0);
+  assert.match(row.error_message, /LIZZY_REPAIR_OWNER_MISMATCH/);
+});

@@ -34,24 +34,24 @@ on:
         type: string
   workflow_call:
     inputs:
-    paris_scope_unavailable:
-      type: boolean
-      default: false
-      paris_documents:
+        paris_scope_unavailable:
         type: boolean
         default: false
-      employer_only:
-        type: boolean
-        default: false
-      deployed_sha:
-        required: true
-        type: string
-      deployment_run_id:
-        required: true
-        type: string
-      component:
-        required: true
-        type: string
+        paris_documents:
+          type: boolean
+          default: false
+        employer_only:
+          type: boolean
+          default: false
+        deployed_sha:
+          required: true
+          type: string
+        deployment_run_id:
+          required: true
+          type: string
+          component:
+            required: true
+            type: string
   push:
     branches:
       - main

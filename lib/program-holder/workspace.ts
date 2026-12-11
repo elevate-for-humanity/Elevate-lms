@@ -541,7 +541,7 @@ async function buildProgramHolderWorkspace(
       want('training') && rosterUserIds.length && programIds.length
         ? loadTrainingRows((start, end) => db
             .from('student_credential_uploads')
-            .select('user_id,program_id,verification_status,credential_earned_date,verified_at')
+            .select('user_id,program_id,upload_type,verification_status,verified_by,credential_earned_date,verified_at')
             .in('user_id', rosterUserIds)
             .in('program_id', programIds)
             .order('id').range(start, end))

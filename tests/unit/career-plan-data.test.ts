@@ -20,6 +20,10 @@ function database(rows: Record<string, unknown[]>, broken?: string) {
           calls.push([table, key, value]);
           return query;
         },
+        not: (key: string, operator: string, value: unknown) => {
+          calls.push([table, key, [operator, value]]);
+          return query;
+        },
         or: () => query,
         order: () => query,
         limit: () => query,
@@ -52,11 +56,18 @@ it('loads only the selected learner and verified credentials; an empty résumé 
     ['approved', 'verified'],
   ]);
   expect(db.calls).toContainEqual(['certificates', 'revoked_at', null]);
+  expect(db.calls).toContainEqual(['learner_credentials', 'revoked_at', null]);
+  expect(db.calls).toContainEqual(['student_credential_uploads', 'verified_by', ['is', null]]);
 });
 it('recognizes a verified credential and distinguishes a read failure from no progress', async () => {
   const db = database(
     {
-      student_credential_uploads: [{ id: 'approved-credential' }],
+      student_credential_uploads: [{
+        upload_type: 'exam_result',
+        verification_status: 'approved',
+        verified_by: 'staff-member',
+        credential_earned_date: '2026-12-01',
+      }],
       resumes: [{ resume_data: { skills: ['HVAC'] } }],
     },
     'scorm_enrollments',
@@ -77,4 +88,16 @@ it('recognizes staff-verified legacy credential records after graduation', async
     'verification_status',
     ['approved', 'verified'],
   ]);
+});
+
+it('receives automatic upload approvals without treating them as credential attainment', async () => {
+  const db = database({
+    student_credential_uploads: [
+      { upload_type: 'exam_result', verification_status: 'approved', verified_at: '2026-12-09' },
+      { upload_type: 'prerequisite', verification_status: 'approved', verified_by: 'staff-member', credential_earned_date: '2026-12-01' },
+    ],
+  });
+  const result = await loadCareerPlan(db as any, 'course-only-learner');
+  expect(result.credentialEarned).toBe(false);
+  expect(result.credentialUnavailable).toBe(false);
 });

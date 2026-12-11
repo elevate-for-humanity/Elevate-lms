@@ -125,6 +125,7 @@ const wsDb = vi.hoisted(() => ({
     const query: Record<string, unknown> = {
       select: () => query,
       eq: () => query,
+      is: () => query,
       order: () => query,
       limit: () => query,
       maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),

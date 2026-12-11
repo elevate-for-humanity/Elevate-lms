@@ -79,6 +79,7 @@ export default async function OperationsPage() {
   const alertRows = rows(recentAlerts);
   const quickLinks: Array<readonly [label: string, href: string]> = [
     ['Applications', '/operations/applications'],
+    ['Application Snags', '/operations/snags'],
     ['Infrastructure Costs', '/operations/infrastructure-costs'],
     ['Mission Control', '/mission-control'],
     ['System Health', '/system-health'],
@@ -113,3 +114,4 @@ export default async function OperationsPage() {
     </div>
   );
 }
+

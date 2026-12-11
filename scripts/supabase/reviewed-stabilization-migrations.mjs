@@ -37,6 +37,7 @@ const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: '
 const interofficeAlertsMigration = { version: '20261209020000', name: 'interoffice_alerts_all_owner_mailboxes', sha256: 'fd03f51aef108c0c2ad614c6c119da6dd1faf139b4c7779e39c0b6c4cef7ddc5' };
 const enrollmentRequirementsConvergenceMigration = { version: '20261209021000', name: 'enrollment_requirements_convergence', sha256: '654cfe4fa7d073ffa05a31f681b16fdfabe019fe7e4b0a98736d1d57448ccd71' };
 const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '83a1022fcaf9e6b707ccded1f7e42034aff8dc3eb460345da744b00b0bd7089d' };
+const applicationSnagsMigration = { version: '20261210070000', name: 'application_snags', sha256: '22e24e3c7f73bbac172f2d0e5cbfd98b400743b6402a03e5add7a135161fe66a' };
 export const orientationPrerequisitesQuery = `select current_setting('server_version_num')::int >= 150000
   and to_regclass('public.orientation_completions_user_id_unique') is null
   and to_regtype('public.onboarding_status') is not null
@@ -166,6 +167,7 @@ export const reviewedMigrations = Object.freeze([
   hostShopOrientationMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
+  applicationSnagsMigration,
   hvacInstructorReadMigration,
   hvacWrittenMigration,
   adminStudentProgressMigration,
@@ -599,6 +601,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const enrollmentRequirementsVersions = new Set([enrollmentRequirementsMigration.version,enrollmentRequirementsSyncMigration.version]);
   const enrollmentRequirementsPending = pending.filter(item=>enrollmentRequirementsVersions.has(item.version));
   const orientationReconcilePending = pending.filter(item=>item.version===orientationReconcileMigration.version);
+  const applicationSnagsPending = pending.filter(item=>item.version===applicationSnagsMigration.version);
   const barberWorkbookPending = pending.filter(item=>item.version===barberWorkbookSectionMigration.version);
   const hvacPathSeedPending = pending.filter(item=>item.version===hvacLearningPathSeedMigration.version);
   const videoClaimInspectionPending = pending.filter(item=>item.version===videoClaimInspectionMigration.version);
@@ -617,7 +620,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -803,6 +806,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [recoveryPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyRecoveryPrerequisites,verifyApplied:verifyRecoveryDisposition}],
       [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
       [orientationReconcilePending,{quiescence:verifyOrientationPrerequisites,verifyApplied:verifyOrientationScope}],
+      [applicationSnagsPending,{before:parisMergeFenceSchemaQuery}],
       [barberWorkbookPending,{before:parisMergeFenceSchemaQuery}],
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
       [interofficeAlertsPending,{before:parisMergeFenceSchemaQuery}],
@@ -890,6 +894,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 
 

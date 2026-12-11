@@ -130,8 +130,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,26);
- assert.deepEqual(s.applyBatches.slice(-23),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,27);
+ assert.deepEqual(s.applyBatches.slice(-24),[
   ['20261206010000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'],
   ['20261207070359'],
@@ -141,6 +141,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261208130000'],
   ['20261208191500','20261208191600'],
   ['20261208140000'],
+  ['20261210070000'],
   ['20261209003000'],
   ['20261209010000'],
   ['20261209020000'],
@@ -293,7 +294,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,52);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,54);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,4);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
@@ -502,6 +503,7 @@ test('missing onboarding columns stop the combined push before earlier phases ca
   assert.deepEqual(execution.commands, []);
   assert.deepEqual(execution.applyBatches, []);
 });
+
 
 
 

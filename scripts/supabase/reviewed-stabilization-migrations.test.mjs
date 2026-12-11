@@ -63,6 +63,10 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   }
   if(query.includes('as recovery_prerequisites_ready'))return Response.json([{recovery_prerequisites_ready:recoveryPrerequisites}]);
   if(query.includes('as recovery_disposition_ready'))return Response.json([{recovery_disposition_ready:recovery}]);
+  if(query.includes('as host_shop_orientation_state'))return Response.json([{host_shop_orientation_state:{table:true,rls:true,function:true,invoker:true,body:true,private_function:true,private_table:true,signature_identity:true,cycle:true,retention:true,writer_locks:true}}]);
+  if(query.includes('as icbp_capstone_recovery_ready'))return Response.json([{icbp_capstone_recovery_ready:true}]);
+  if(query.includes('as icbp_empty_media_ready'))return Response.json([{icbp_empty_media_ready:true}]);
+  if(query.includes('as paris_document_policy_ready'))return Response.json([{paris_document_policy_ready:true}]);
   if(query.includes('as holder_mou_projection_retired'))return Response.json([{holder_mou_projection_retired:projection}]);
   if(query.includes('as holder_mou_receipts_protected'))return Response.json([{holder_mou_receipts_protected:holderMou}]);
   if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:orientationPrerequisites}]);

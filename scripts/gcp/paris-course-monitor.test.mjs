@@ -625,3 +625,72 @@ test('repair receipt recovery ignores fingerprint conflicts and reads existing r
  assert.deepEqual(await requestParisRepairReceipt({request,headers:{},job:{id:'job',build_id:'build'}}),existing);
  assert.deepEqual(calls.map(c=>c.method),[undefined,'POST',undefined]);
 });
+
+
+test('a terminal blocked repair is named repair_blocked, not observed forever',()=>{
+ const blocked=inspectCourseAutopilot(job({status:'failed',attempts:5,
+  monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'blocked',
+  repairErrorCode:'SOURCE_DEPENDENCY_EVIDENCE_REQUIRED',
+  last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:lesson-a:FINDINGS=[]'}),{},+now);
+ assert.equal(blocked.state,'repair_blocked');
+ assert.equal(blocked.action,'none');
+ assert.match(blocked.reason,/SOURCE_DEPENDENCY_EVIDENCE_REQUIRED/);
+ // A repair still in flight keeps the existing observe behavior.
+ const live=inspectCourseAutopilot(job({status:'failed',attempts:5,
+  monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'patching',
+  last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:lesson-a:FINDINGS=[]'}),{},+now);
+ assert.equal(live.state,'repair_requested');
+ assert.equal(live.action,'observe');
+});
+
+test('a failed stage with no error evidence requests a repair unless its prerequisite failed',()=>{
+ const orphan=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:null}),{},+now);
+ assert.equal(orphan.state,'repair_unrequested');
+ assert.equal(orphan.action,'request_repair');
+ assert.match(orphan.reason,/no recorded error evidence/);
+ const downstream=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:'',
+  prerequisiteStatus:'failed'}),{},+now);
+ assert.equal(downstream.state,'prerequisite_wait');
+ assert.equal(downstream.action,'observe');
+ assert.match(downstream.reason,/prerequisite stage failed first/);
+ // A recorded error keeps its existing classification; empty-error handling
+ // must not swallow durable external blockers.
+ const external=inspectCourseAutopilot(job({status:'failed',attempts:5,
+  last_error:'ULTIMATE_DEPENDENCIES_UNRESOLVED:lesson-a'}),{},+now);
+ assert.equal(external.state,'attention_required');
+ assert.equal(external.action,'none');
+});
+test('a historical closeout or wrong source cannot masquerade as a pending repair',async()=>{
+ const row=job({status:'failed',attempts:5,build_id:'build-1',monitor:{enabled:true,repairId:'prior'},
+  last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:quality',ultimate_course_builds:{status:'blocked',ownerPaused:false}});
+ for(const [receipt,expected] of [
+   [{status:'verified',source_job_id:'job',release_sha:null},'repair_uncertified'],
+   [{status:'verified',source_job_id:'job',release_sha:'a'.repeat(40),verified_repair:false},'repair_uncertified'],
+   [{status:'verified',source_job_id:'job',release_sha:'b'.repeat(40)},'repair_resume_review'],
+   [{status:'patching',source_job_id:'sibling'},'repair_source_mismatch'],
+   [{status:'patching',source_job_id:'job'},'repair_requested'],
+ ]){
+  const saved=[];
+  await monitorCourseQueue({env:monitorEnv,now,request:async(url,options={})=>{
+   const value=String(url);
+   assert.notEqual(options.method,'POST');
+   if(options.method==='PATCH'){saved.push(JSON.parse(options.body));return {ok:true,json:async()=>[{id:'job'}]};}
+   if(value.includes('paris_code_repairs'))return {ok:true,json:async()=>[{id:'prior',...receipt}]};
+   if(value.includes('ultimate_autopilot_pools'))return {ok:true,json:async()=>[]};
+   return {ok:true,json:async()=>[row]};
+  }});
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].monitor.state,expected);
+  assert.equal(saved[0].monitor.repairId,'prior');
+  assert.equal(saved[0].status,undefined);
+ }
+});
+
+test('a partial scan cannot open a second repair while a prerequisite remains unverified',()=>{
+ for(const prerequisiteStatus of [null,'running','queued','cancelled']){
+  const result=inspectCourseAutopilot(job({status:'failed',last_error:null,
+    payload:{autopilot:{prerequisiteJobId:'prior'}},prerequisiteStatus}),{},+now);
+  assert.equal(result.state,'prerequisite_wait');
+  assert.equal(result.action,'observe');
+ }
+});

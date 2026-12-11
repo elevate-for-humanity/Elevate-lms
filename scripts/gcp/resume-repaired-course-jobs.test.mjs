@@ -240,6 +240,11 @@ test('a queued job whose retry budget is exhausted is normalized to failed for r
  assert.match(normalized.url,/status=eq\.queued/);
  assert.match(normalized.url,/attempts=eq\.5/);
  assert.match(normalized.url,/execution_generation=eq\.9/);
+ // Normalization must never manufacture an empty-error failure.
+ assert.match(normalized.body.last_error,/ULTIMATE_QUEUED_BUDGET_EXHAUSTED/);
+ const recorded={...zombie,id:'recorded',last_error:'timeout'};
+ const {writes:third}=await run(base,false,true,env,[],[], [recorded]);
+ assert.equal(third.find(w=>w.body.status==='failed').body.last_error,'timeout');
  // A runnable queued row (budget remaining) must NOT be touched.
  const live={id:'live',status:'queued',attempts:1,max_attempts:5,execution_generation:3,lease_owner:null,lease_expires_at:null};
  const {writes:second}=await run(base,false,true,env,[],[], [live]);
@@ -284,4 +289,17 @@ test('explicit recovery scope bounds writes to one course, build and job and fai
  total=1;await assert.rejects(execute(),/REPAIR_ACTIVE_SCOPE_MISMATCH/);
  total=0;rows=[job,{...job,id:'44444444-4444-4444-8444-444444444444'}];await assert.rejects(execute(),/REPAIR_RESUME_SCOPE_MISMATCH/);
  rows=[{...job,lease_owner:'worker'}];assert.deepEqual((await execute()).jobIds,[]);assert.equal(writes.length,1);
+});
+
+test('normalization loses to a new lease, external execution, changed budget or updated failure',async()=>{
+ const stale={id:'stale',status:'queued',attempts:5,max_attempts:5,execution_generation:4,lease_owner:null,
+   lease_expires_at:null,last_error:'prior',external_execution_id:null,updated_at:'2026-12-11T01:00:00Z'};
+ const {writes}=await run(base,false,true,env,[],[],[stale,{...stale,id:'externally-owned',external_execution_id:'active'}]);
+ const candidates=writes.filter(w=>w.body.status==='failed');
+ assert.equal(candidates.length,1);
+ const params=new URL(candidates[0].url).searchParams;
+ for(const key of ['lease_owner','lease_expires_at','external_execution_id'])assert.equal(params.get(key),'is.null');
+ assert.equal(params.get('max_attempts'),'eq.5');
+ assert.equal(params.get('updated_at'),'eq.'+stale.updated_at);
+ assert.equal(candidates[0].body.last_error,'prior');
 });

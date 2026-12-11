@@ -14,7 +14,10 @@ test('PARIS reads historical deployment intents only for the exact target SHA an
  assert.match(code,/resolveParisReleaseOwner\(\{sha:targetSha,runs:runs\.workflow_runs,token:workflowToken,gh\}\)/);
  assert.match(code,/inspectNativeWebJobs\(\{\s*sha:targetSha,parentRunId:controller\.id/);
  assert.doesNotMatch(code,/\bdeploymentIntentBySha\s*:/,'the repair ledger no longer owns new deployment intents');
- const activeSection=code.slice(code.indexOf('const active=await db.from(\'paris_code_repairs\')'),code.indexOf('const base=await gh(\'/git/ref/heads/main\')'));
+ const start=code.indexOf('const active={data:await readActiveRepairInventory(db)};');
+ const end=code.indexOf('const base=await gh(\'/git/ref/heads/main\')',start);
+ assert.ok(start>=0&&end>start,'active controller section must be found');
+ const activeSection=code.slice(start,end);
  const destinations=[...activeSection.matchAll(/\/workflows\/([^\x60\n]+)\/dispatches/g)].map(match=>match[1]);
  assert.deepEqual(destinations,['paris-protected-merge.yml'],'the existing controller alone dispatches deployments');
 });

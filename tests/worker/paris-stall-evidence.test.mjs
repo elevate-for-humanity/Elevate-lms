@@ -98,9 +98,9 @@ test('an unreadable stalled repair cannot abort later rows or fall through to an
  const loopStart=source.indexOf(' const deferredStallEvidence:string[]=[];');
  const loopEnd=source.indexOf("  if(repair.status==='validating'&&repair.verification?.pullRequest){",loopStart);
  assert.ok(loopStart>=0&&loopEnd>loopStart);
- const loop=stripTypeScriptTypes(source.slice(loopStart,loopEnd));
+ const loop=stripTypeScriptTypes(source.slice(loopStart,loopEnd)+'calls.push(repair.id); }');
  const sweep=new Function('active','db','requeueTimedOutRepair','calls',
-   'return (async()=>{'+loop+'calls.push(repair.id); }return deferredStallEvidence;})()');
+   'return (async()=>{'+loop+'return deferredStallEvidence;})()');
  assert.deepEqual(await sweep({data:[first,second]},null,(_,row)=>h.run(row),calls),['qa-first']);
  assert.deepEqual(calls,[]);
  assert.equal(first.status,'patching');

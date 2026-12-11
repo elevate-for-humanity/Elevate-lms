@@ -80,6 +80,7 @@ const barberWorkbookSectionMigration = { version: '20261209003000', name: 'barbe
 const videoClaimInspectionMigration = { version: '20261209030000', name: 'claim_video_jobs_inspection_candidates', sha256: '711d213450b3f51dad715cfcde4caab6974a171ee0ad7e0be014643815c804a3' };
 const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: '1f437f0ed0b0654134e6fc0232aae8a6da05cf06af15c80d0433404626c6f3d9' };
 const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
+const adminStudentProgressMigration = { version: '20261210172000', name: 'create_admin_student_progress_reports', sha256: '41bc947e43cc9d573f46c3737ffc477d13e86d7c19be9dabbe5c22888146de3a' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -108,6 +109,7 @@ export const reviewedMigrations = Object.freeze([
   workbookSelfCheckValidation,
   hvacInstructorReadMigration,
   hvacWrittenMigration,
+  adminStudentProgressMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -533,11 +535,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const workbookSelfCheckValidationPending = pending.filter(item=>item.version===workbookSelfCheckValidation.version);
   const hvacWrittenPending = pending.filter(item=>item.version===hvacWrittenMigration.version);
   const hvacInstructorReadPending = pending.filter(item=>item.version===hvacInstructorReadMigration.version);
+  const adminStudentProgressPending = pending.filter(item=>item.version===adminStudentProgressMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -716,6 +719,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
       [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
       [hvacWrittenPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
+      [adminStudentProgressPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -779,6 +783,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 
 

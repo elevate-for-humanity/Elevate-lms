@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { requireRole } from '@/lib/auth/require-role';
+import { hasAnyRole } from '@/lib/rbac/role-matrix';
 import { excludeQaProfiles } from '@/lib/admin/operational-profile-query';
 import Link from 'next/link';
 import {
@@ -65,6 +66,15 @@ const REPORTS = [
 export default async function ReportsPage() {
   const auth = await requireRole(['admin', 'staff']);
   const db = await getAuthorizedAdminDataClient(auth);
+  const reportLinks = hasAnyRole(auth.effectiveRoles, ['admin', 'super_admin'], { adminOverride: false })
+    ? [{
+        title: 'Student Progress Reports',
+        desc: 'Open a student profile to create, review, or print a progress report',
+        href: '/students',
+        icon: FileText,
+        format: 'PDF',
+      }, ...REPORTS]
+    : REPORTS;
 
   const [
     { count: totalStudents, error: studentsError },
@@ -142,7 +152,7 @@ export default async function ReportsPage() {
             <h2 className="font-semibold text-slate-900 text-sm">Available Reports</h2>
           </div>
           <div className="divide-y divide-slate-100">
-            {REPORTS.map((r) => {
+            {reportLinks.map((r) => {
               const Icon = r.icon;
               return (
                 <Link

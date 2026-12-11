@@ -81,3 +81,33 @@ test('an actual GitHub branch-write refusal is distinct from an upstream GitHub 
   assert.deepEqual(classifyParisPhaseError(new Error('GitHub API 404 for /git/refs: not found')),
     {errorCode:'PARIS_REPAIR_PHASE_FAILED',status:502});
 });
+
+test('a GitHub transport failure is attributed to the GitHub dependency at 503, never unattributed',()=>{
+  const coded=new Error('PARIS_GITHUB_TRANSPORT_FAILURE: GET /repos/elevate-for-humanity/Elevate-lms/git/ref/heads/main');
+  coded.code='PARIS_GITHUB_TRANSPORT_FAILURE';
+  assert.deepEqual(classifyParisPhaseError(coded),
+    {errorCode:'PARIS_GITHUB_TRANSPORT_FAILURE',status:503});
+  // The message alone (code lost across a serialization boundary) classifies
+  // the same way.
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_GITHUB_TRANSPORT_FAILURE: POST /repos/elevate-for-humanity/Elevate-lms/git/refs')),
+    {errorCode:'PARIS_GITHUB_TRANSPORT_FAILURE',status:503});
+  const described=describeParisPhaseFailure(coded);
+  assert.equal(described.errorCode,'PARIS_GITHUB_TRANSPORT_FAILURE');
+  assert.equal(described.status,503);
+});
+
+test('a bare timeout outside the GitHub transport keeps its existing unattributed classification',()=>{
+  // Non-GitHub fetches (search, workflow-log reads) still surface their own
+  // timeouts; this fix attributes only the githubJson dependency and must
+  // not reclassify anything else.
+  const failure=describeParisPhaseFailure(new Error('The operation was aborted due to timeout'));
+  assert.equal(failure.errorCode,'PARIS_UPSTREAM_TRANSPORT_UNATTRIBUTED');
+  assert.equal(failure.status,503);
+});
+
+test('serialized planner transport exhaustion retains its attribution without matching unrelated text',()=>{
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_PATCH_FAILED: PARIS_GITHUB_TRANSPORT_FAILURE: GET /repos/example/project')),
+    {errorCode:'PARIS_GITHUB_TRANSPORT_FAILURE',status:503});
+  assert.deepEqual(classifyParisPhaseError(new Error('untrusted text PARIS_GITHUB_TRANSPORT_FAILURE')),
+    {errorCode:'PARIS_REPAIR_PHASE_FAILED',status:502});
+});

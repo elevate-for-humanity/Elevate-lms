@@ -28,18 +28,19 @@ it('detects a stalled dispatched repair whose workflow run already settled',()=>
 
 it('recovers a stalled repair from its checkpoint instead of parking it',()=>{
   const repair={status:'patching',workflow_run_id:7,updated_at:ago(120),attempt_count:1,attempt_history:[],candidate:checkpoint};
-  const disposition=stalledRepairDisposition(repair,[{status:'completed'}],now);
+  const disposition=stalledRepairDisposition(repair,[{status:'completed',conclusion:'success'}],now);
   expect(disposition.action).toBe('recover');
   expect(disposition.resumeFromCheckpoint).toBe(true);
-  // A settled (gone) run also releases the repair for recovery.
-  expect(stalledRepairDisposition(repair,[null],now).action).toBe('recover');
+  // An ambiguous absent run is not proof that its owner has settled.
+  expect(stalledRepairDisposition(repair,[null],now).action).toBe('wait');
+  expect(stalledRepairDisposition(repair,[],now)).toEqual({action:'wait',reason:'RUN_EVIDENCE_REQUIRED'});
   // Not yet timed out: no action.
-  expect(stalledRepairDisposition({...repair,updated_at:ago(10)},[{status:'completed'}],now)).toEqual({action:'wait',reason:'NOT_TIMED_OUT'});
+  expect(stalledRepairDisposition({...repair,updated_at:ago(10)},[{status:'completed',conclusion:'success'}],now)).toEqual({action:'wait',reason:'NOT_TIMED_OUT'});
 });
 
 it('escalates a stalled repair whose attempt budget is exhausted instead of requeueing it',()=>{
   const repair={status:'patching',workflow_run_id:7,updated_at:ago(120),attempt_count:3,attempt_history:[],candidate:checkpoint};
-  const disposition=stalledRepairDisposition(repair,[{status:'completed'}],now);
+  const disposition=stalledRepairDisposition(repair,[{status:'completed',conclusion:'success'}],now);
   expect(disposition.action).toBe('escalate');
   expect(disposition.errorCode).toBe('PARIS_REPAIR_STALL_ATTEMPT_BUDGET_EXHAUSTED');
 });

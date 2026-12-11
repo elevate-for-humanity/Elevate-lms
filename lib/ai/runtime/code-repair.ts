@@ -15,6 +15,7 @@ import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOri
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
+import {readActiveRepairInventory,hasActiveRepair} from './active-repair-inventory.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
@@ -34,7 +35,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -493,19 +494,27 @@ export async function tickParisCodeRepairs(options:{workflowOwnedDispatch?:boole
  * same timeout again), or false when the repair is not stalled or a live
  * run still owns it. A stalled repair is never silently parked. */
 async function requeueTimedOutRepair(db:any,repair:any){
+ // A published repair must remain with its exact-release reconciler. Even a
+ // terminal controller must not turn an already committed change back into a
+ // new patch attempt. Malformed release state is unknown, not replay authority.
+ if(repair?.release_sha!=null||['deploying','verifying'].includes(repair?.status)){
+  if(['deploying','verifying'].includes(repair?.status)&&/^[a-f0-9]{40}$/.test(repair.release_sha??''))return false;
+  return 'deferred';
+ }
+ if(repair?.verification?.reconciliation?.replay===false)return 'deferred';
  // Exact-main CI has its own bounded, persisted observation contract. Never
  // erase dispatch intent via generic timeout before it records success/failure.
  if(hasDurableMainCIObservation(repair))return false;
  if(!inFlightRepairTimedOut(repair))return false;
- const runOrNull=async(path:string)=>{
-  try{return await gh(path);}
-  catch(error){if(error instanceof Error&&error.message==='PARIS_GITHUB_HTTP_404')return null;throw error;}
- };
- const runs:any[]=repair.workflow_run_id?[await runOrNull(`/actions/runs/${repair.workflow_run_id}`)]:[];
- if(repair.release_sha&&['deploying','verifying'].includes(repair.status)){
-  const deployments=await runOrNull(`/actions/runs?head_sha=${repair.release_sha}&per_page=100`);
-  runs.push(...(deployments?.workflow_runs??[]));
- }
+ // The authoritative ledger revision must fence both stall transitions.
+ // A stale or malformed snapshot must not fall through to another action.
+ if(!Number.isSafeInteger(repair.ledger_revision)||repair.ledger_revision<0)return 'deferred';
+ // Evidence errors must defer this repair, not terminate the entire bounded
+ // sweep or let it fall through to another dispatch/reconciliation path.
+ // Do not catch database writes here: uncertain mutations must still fail.
+ let runs;
+ try{runs=await readStalledRepairRunEvidence(repair,gh);}
+ catch{return 'deferred';}
  const disposition=stalledRepairDisposition(repair,runs);
  if(disposition.action==='wait')return false;
  const at=new Date().toISOString();
@@ -515,18 +524,18 @@ async function requeueTimedOutRepair(db:any,repair:any){
    attempt_history:[...(repair.attempt_history??[]),{error:'REPAIR_STALL_ESCALATED:'+repair.status,at,runId:repair.workflow_run_id??null,stateSince:repair.updated_at}],
    updated_at:at,
   }).eq('id',repair.id).eq('status',repair.status).eq('attempt_count',repair.attempt_count)
-   .eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   .eq('updated_at',repair.updated_at).eq('ledger_revision',repair.ledger_revision).select('id').maybeSingle();
   if(escalated.error)throw escalated.error;
-  return escalated.data?'escalated':false;
+  return escalated.data?'escalated':'deferred';
  }
  const requeued=await db.from('paris_code_repairs').update({
   status:'queued',workflow_run_id:null,error_code:null,
   attempt_history:[...(repair.attempt_history??[]),{error:'REPAIR_STATE_TIMEOUT:'+repair.status,at,runId:repair.workflow_run_id??null,stateSince:repair.updated_at,resumeFromCheckpoint:disposition.resumeFromCheckpoint}],
   updated_at:at,
  }).eq('id',repair.id).eq('status',repair.status).eq('attempt_count',repair.attempt_count)
-  .eq('updated_at',repair.updated_at).select('id').maybeSingle();
+  .eq('updated_at',repair.updated_at).eq('ledger_revision',repair.ledger_revision).select('id').maybeSingle();
  if(requeued.error)throw requeued.error;
- return requeued.data?'recovered':false;
+ return requeued.data?'recovered':'deferred';
 }
 // The claim is authoritative even if GitHub's filtered listing is delayed or
 // capped. A missing/invalid claimed run cannot authorize a standalone receipt.
@@ -944,14 +953,13 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const {reconcileWorkflowRepairActions}=await import('@/lib/control-plane/workflow-repairs');
   await reconcileWorkflowRepairActions(db,repair);
  }
- // Stalest first (2026-12-10): the bounded page must work the repairs
- // that have waited longest. Without this ordering the same newest rows
- // filled every tick's page and older stalled repairs were never even
- // inspected — silently parked behind the limit.
- const active=await db.from('paris_code_repairs').select('id,status,goal,candidate,release_sha,workflow_run_id,source_job_id,verification,updated_at,attempt_count,attempt_history,ledger_revision').in('status',['dispatched','patching','validating','deploying','verifying']).order('updated_at',{ascending:true}).limit(10);
- if(active.error)throw active.error;
+ // Read every bounded keyset page before mutating any active repair.
+ // Stale rows that cannot yet advance must not conceal later active owners.
+ const active={data:await readActiveRepairInventory(db)};
+ const deferredStallEvidence:string[]=[];
  for(const repair of active.data??[]){
   const stallOutcome=await requeueTimedOutRepair(db,repair);
+  if(stallOutcome==='deferred'){deferredStallEvidence.push(repair.id);continue;}
   if(stallOutcome==='recovered'){repair.status='queued';continue;}
   if(stallOutcome==='escalated'){repair.status='blocked';continue;}
   if(repair.status==='validating'&&repair.verification?.pullRequest){
@@ -1301,7 +1309,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  for(const event of eligibleRepairEvents(events??[]).slice(0,1))await enqueueParisRepair({actorId:policy.actor_id,fingerprint:repairIncidentFingerprint(event),goal:`Diagnose and repair the observed ${event.failure_category} failure in ${event.operation}. Correlation: ${event.correlation_id??'unavailable'}. Inspect source and correlated logs; do not guess. Add a regression test proving the root cause. Preserve checkpoints, quality gates, access controls and unrelated work. Commit to a task branch for independent tests, then publish to main and deploy. If evidence or credentials are missing, report blocked.`});
  // Record new incidents even while another repair is validating. Keep release
  // execution serialized so independent checks cannot race another publication.
- if((active.data??[]).some(r=>!['verified','blocked'].includes(r.status)))return {enabled:true,dispatched:0,active:true};
+ if((active.data??[]).some(r=>!['verified','blocked'].includes(r.status)))return {enabled:true,dispatched:0,active:true,deferredStallEvidence};
  // Owner-authorized automatic repairs have no daily quota. The active-repair
  // guard above still serializes releases through independent validation.
  // Do not let an ineligible oldest repair starve a later eligible incident.
@@ -1313,7 +1321,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');
  if(queued.error)throw queued.error;
  let pending: {id:string;ledger_revision:number;attempt_count:number;source_job_id:string|null;attempt_history:unknown;workflow_run_id:number|null;candidate:unknown}|null=null;
- const queueScan={scanned:0,attemptBudgetExhausted:0,workflowEvidenceRejected:0,courseEvidenceRejected:0};
+ const queueScan={scanned:0,attemptBudgetExhausted:0,replayForbidden:0,workflowEvidenceRejected:0,courseEvidenceRejected:0};
  let awaitingCurrentWorkflowEvidence=0;
  for(const candidate of queued.data??[]){
   queueScan.scanned++;
@@ -1324,14 +1332,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   // source-free bounded recovery while the underlying DB is already ready.
   // Never reset or increment attempts outside the atomic claim below.
   if(!canDispatchParisRepairAttempt(candidate)){
+   const replayForbidden=candidate.release_sha!=null||candidate.verification?.reconciliation?.replay===false;
    // Preserve the original repair and report a bounded budget block. No claim,
    // attempt reset, worker restart, or data mutation beyond its repair receipt.
    const limited=await db.from('paris_code_repairs').update({
-    status:'blocked',error_code:'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',updated_at:new Date().toISOString()
+    status:'blocked',error_code:replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',updated_at:new Date().toISOString()
    }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
    if(limited.error)throw limited.error;
    if(!limited.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
-   queueScan.attemptBudgetExhausted++;
+   if(replayForbidden)queueScan.replayForbidden++;else queueScan.attemptBudgetExhausted++;
    continue;
   }
   if(!candidate.source_job_id){
@@ -1415,6 +1424,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   if(!health.verified)return {enabled:true,dispatched:0,awaitingProvider:true,
    reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};
  }
+ // A new active owner could have appeared during evidence reconciliation.
+ if(await hasActiveRepair(db))return {enabled:true,dispatched:0,active:true,reason:'ACTIVE_REPAIR_RECHECK'};
  const claim=await db.from('paris_code_repairs').update(repairDispatchValues(pending)).eq('id',pending.id).eq('ledger_revision',pending.ledger_revision).eq('status','queued').eq('attempt_count',pending.attempt_count).select('id,status,ledger_revision').maybeSingle();
  if(claim.error){
   if(isParisAttemptConstraintMismatch(claim.error)){

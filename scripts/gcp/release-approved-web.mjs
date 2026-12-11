@@ -125,6 +125,19 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
   }
   const current = await api('git/ref/heads/main');
   if (current.object?.sha !== run.head_sha) return { status: 'superseded', deploymentVerified: false };
+  // Environment lock (automatic path): never dispatch a second controller
+  // while ANY controller dispatch is active, whatever candidate it pins.
+  // The per-candidate checks above cannot see a competing release for a
+  // different SHA; this one can. The workflow concurrency queue and the
+  // durable environment lock (release-coordination.mjs) cover the manual
+  // dispatch path.
+  const controllerRuns = await api('actions/workflows/release-approved-google-web.yml/runs?per_page=30');
+  const activeController = (controllerRuns.workflow_runs ?? []).find(r =>
+    r.event === 'workflow_dispatch' && activeStates.includes(r.status));
+  if (activeController) {
+    return { status: 'already_active', commit: activeController.head_sha,
+      controllerRunId: activeController.id, deploymentVerified: false };
+  }
   await api('actions/workflows/release-approved-google-web.yml/dispatches', 'POST', { ref: 'main', inputs: { requested_sha: run.head_sha } });
   return { status: 'requested', commit: run.head_sha, deploymentVerified: false };
 }

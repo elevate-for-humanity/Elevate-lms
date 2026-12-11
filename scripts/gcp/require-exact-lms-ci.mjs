@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { supersededError } from './release-coordination.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const shaPattern = /^[a-f0-9]{40}$/;
@@ -31,7 +32,13 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
     return response.json();
   }
   const head = await api('git/ref/heads/main');
-  if (head.object?.sha !== sha) throw new Error('LMS_RELEASE_MAIN_CHANGED');
+  // Main moving before admission means this candidate is superseded, not
+  // failed: name the successor so the release reconciles as superseded.
+  if (head.object?.sha !== sha) {
+    const error = supersededError({ pinnedSha: sha, successorSha: head.object?.sha });
+    error.message = 'LMS_RELEASE_MAIN_CHANGED:' + error.message;
+    throw error;
+  }
 
   // A protected workflow-token merge does not emit push-triggered workflows.
   // The signed PARIS reconciler dispatches the same full CI on exact main.
@@ -54,7 +61,11 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
   if (gate.conclusion !== 'success') throw new Error('LMS_RELEASE_REQUIRED_GATE_FAILED:' + run.id);
 
   const finalHead = await api('git/ref/heads/main');
-  if (finalHead.object?.sha !== sha) throw new Error('LMS_RELEASE_MAIN_CHANGED');
+  if (finalHead.object?.sha !== sha) {
+    const error = supersededError({ pinnedSha: sha, successorSha: finalHead.object?.sha });
+    error.message = 'LMS_RELEASE_MAIN_CHANGED:' + error.message;
+    throw error;
+  }
   return { status: 'verified', sha, runId: run.id, gate: requiredGate };
 }
 

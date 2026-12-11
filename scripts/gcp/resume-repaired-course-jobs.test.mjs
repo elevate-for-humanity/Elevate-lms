@@ -240,6 +240,11 @@ test('a queued job whose retry budget is exhausted is normalized to failed for r
  assert.match(normalized.url,/status=eq\.queued/);
  assert.match(normalized.url,/attempts=eq\.5/);
  assert.match(normalized.url,/execution_generation=eq\.9/);
+ // Normalization must never manufacture an empty-error failure.
+ assert.match(normalized.body.last_error,/ULTIMATE_QUEUED_BUDGET_EXHAUSTED/);
+ const recorded={...zombie,id:'recorded',last_error:'timeout'};
+ const {writes:third}=await run(base,false,true,env,[],[], [recorded]);
+ assert.equal(third.find(w=>w.body.status==='failed').body.last_error,'timeout');
  // A runnable queued row (budget remaining) must NOT be touched.
  const live={id:'live',status:'queued',attempts:1,max_attempts:5,execution_generation:3,lease_owner:null,lease_expires_at:null};
  const {writes:second}=await run(base,false,true,env,[],[], [live]);
@@ -285,3 +290,4 @@ test('explicit recovery scope bounds writes to one course, build and job and fai
  total=0;rows=[job,{...job,id:'44444444-4444-4444-8444-444444444444'}];await assert.rejects(execute(),/REPAIR_RESUME_SCOPE_MISMATCH/);
  rows=[{...job,lease_owner:'worker'}];assert.deepEqual((await execute()).jobIds,[]);assert.equal(writes.length,1);
 });
+

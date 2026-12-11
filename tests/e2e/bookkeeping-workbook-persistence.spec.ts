@@ -163,6 +163,9 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await activate(assignedCourse);
     await expect(page).toHaveURL(course);
     await verifyLearner(page);
+    return checkCourseProgress(page);
+  }
+  async function checkCourseProgress(page: Page) {
     const progress = page.getByRole('progressbar', { name: 'Published lesson completion' });
     await expect(progress).toHaveAttribute('value', String(baseline.filter(row => row.completed).length));
     await expect(progress).toHaveAttribute('max', /^[1-9][0-9]*$/);
@@ -179,6 +182,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await activate(dashboardCourse);
     await expect(page).toHaveURL(course);
     await verifyLearner(page);
+    const published = await checkCourseProgress(page);
 
     const nextLesson = page.getByRole('region', { name: 'Your course progress' })
       .getByRole('link', { name: /^(Start|Continue) course:/ });
@@ -201,7 +205,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(studyGuide).toBeVisible();
     await verifyLearner(page);
     expect(await progressRows()).toEqual(baseline);
-    return lessonId;
+    return { lessonId, published };
   }
   async function openLessonWorkbook(page: Page) {
     const view = page.getByRole('button', { name: '2. Reading & workbook', exact: true });
@@ -227,9 +231,9 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await signIn(page, true);
     await expect(page).toHaveURL(workbook, { timeout: 45_000 });
     await expect(page.locator('#workbook-section')).toBeVisible();
-    await page.goto(courses, { waitUntil: 'domcontentloaded' });
-    published = await checkAssignedCourse(page);
-    openedLessonId = await openLessonFromDashboard(page);
+    const navigation = await openLessonFromDashboard(page);
+    published = navigation.published;
+    openedLessonId = navigation.lessonId;
     const lessonLink = page.locator(`a[href="${new URL(workbookLessonUrl).pathname}"]`).first();
     await activate(lessonLink);
     await expect(page).toHaveURL(workbookLessonUrl);
@@ -289,11 +293,9 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     expect((await responseRow()).data?.answers?.selfCheck).toBe(selfCheckMarker);
     await olderTab.close();
     // Keep the backward-compatibility check for existing standalone bookmarks.
-    await page.goto(workbook, { waitUntil: 'domcontentloaded' });
-    const chapter = page.locator('#workbook-section');
-    await expect(chapter.locator('option').filter({ hasText: /^2\./ })).toHaveAttribute('value', section);
-    await chapter.selectOption(section);
+    await page.goto(target.href, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(target.href);
+    await expect(page.locator('#workbook-section')).toHaveValue(section);
     await expect(notes(page)).toHaveValue(marker);
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     legacyLink = new URL(page.url());

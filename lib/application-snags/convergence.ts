@@ -48,7 +48,8 @@ export type SnagBlocker =
   | 'holder_approval_not_projected'
   | 'holder_mou_not_projected'
   | 'holder_mou_signature_outstanding'
-  | 'holder_review_pending';
+  | 'holder_review_pending'
+  | 'holder_enforcement_status';
 
 /**
  * A forward-only repair the reconciler may apply in the same run.

@@ -31,9 +31,7 @@ export interface ApplicationSnagInput {
   nextStep: string;
   severity?: string;
   metadata?: Record<string, unknown>;
-  // Extra classifier fields (ageHours, selfRepair, ...) are ignored, so the
-  // slice 1 classify() output can be passed through with a field mapping.
-  [extra: string]: unknown;
+  // Extra classifier fields (ageHours, selfRepair, ...) are ignored at runtime.
 }
 
 /** Row shape of public.application_snags. */

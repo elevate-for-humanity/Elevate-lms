@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 async function submit() {
   const view = render(<DocumentUploadPage />);
   fireEvent.submit(view.container.querySelector('form')!);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Submit for review' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Upload document' })).toBeEnabled());
 }
 describe('learner document upload recovery', () => {
   it('keeps the form usable after a lost connection', async () => {

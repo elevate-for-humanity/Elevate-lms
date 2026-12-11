@@ -128,10 +128,11 @@ it('recommends a computer for spreadsheet files while preserving phone study and
       /You can still read lessons, watch videos, and write and save workbook answers on your phone/,
     ),
   ).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Open my workbook' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Open my bookkeeping course and workbook' })).toHaveAttribute(
     'href',
-    `/workbooks/${BOOKKEEPING_WORKBOOK_SLUG}`,
+    `/lms/courses/${BOOKKEEPING_COURSE_ID}`,
   );
+  expect(screen.getAllByRole('link')).toHaveLength(1);
 });
 
 it('clears a saved chapter review when a learner records new lab evidence', async () => {

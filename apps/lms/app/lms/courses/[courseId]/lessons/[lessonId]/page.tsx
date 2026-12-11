@@ -387,6 +387,7 @@ export default async function LessonPage({
     typeof videoConfig.instructor_avatar === 'string'
       ? videoConfig.instructor_avatar
       : assignedInstructor.avatar;
+  const bookkeepingTeachingLabel = lesson.video_url ? '1. Lesson video' : '1. Instructor lesson';
   const lessonType = String(lesson.lesson_type ?? 'lesson');
   const passingScore = Number(lesson.passing_score ?? 80);
   const moduleOrder = Number(moduleRow?.order_index ?? 1);
@@ -498,7 +499,7 @@ export default async function LessonPage({
           ) : null}
           {course.id === BOOKKEEPING_COURSE_ID ? (
             <p className="rounded-xl border border-teal-300 bg-teal-50 p-4 leading-relaxed">
-              Start your theory timeclock when prompted. Use 1. Lesson video to watch, then 2.
+              Start your theory timeclock when prompted. Use {bookkeepingTeachingLabel} to study, then 2.
               Reading &amp; workbook to read, write, save, and complete the lesson assessment. You
               can switch views without losing your writing.
             </p>
@@ -522,7 +523,7 @@ export default async function LessonPage({
                 : 'Workbook & lesson activities'
             }
             previewLabel={
-              course.id === BOOKKEEPING_COURSE_ID ? '1. Lesson video' : 'Theory lesson & video'
+              course.id === BOOKKEEPING_COURSE_ID ? bookkeepingTeachingLabel : 'Theory lesson & video'
             }
             instructions={
               <>

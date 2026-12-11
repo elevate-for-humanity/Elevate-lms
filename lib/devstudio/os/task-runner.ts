@@ -12,6 +12,7 @@ import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
 import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
+import { evaluateCorrectiveRepairAutoApproval } from '@/lib/devstudio/paris-auto-approval.mjs';
 import { commandFromTask, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
 
 export type TaskExecutionRuntimeContext = {
@@ -863,12 +864,19 @@ export async function runTaskExecution(
   }
 }
 
+export type TaskApprovalOutcome =
+  | { mode: 'queued' | 'planning'; autoApproval: null }
+  | {
+      mode: 'auto_approved';
+      autoApproval: NonNullable<ReturnType<typeof evaluateCorrectiveRepairAutoApproval>>;
+    };
+
 export async function approveTask(
   db: SupabaseClient,
   taskId: string,
   reviewerId: string,
   runtime: TaskExecutionRuntimeContext = { actorRoles: [] },
-): Promise<void> {
+): Promise<TaskApprovalOutcome> {
   const { data: task } = await db.from('ai_tasks').select('*').eq('id', taskId).single();
   if (!task) throw new Error('Task not found');
 
@@ -886,7 +894,62 @@ export async function approveTask(
     ))) {
       throw new Error('OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH');
     }
-    throw new Error('OPENHANDS_PROVIDER_RETIRED');
+    // Owner policy (Elizabeth Greene, 2026-12-10): there is no human
+    // approval step for a PARIS corrective repair. A repair whose only
+    // pending approval is the provider-generated confirmation wait is
+    // approved automatically, by policy, and the approval is recorded on
+    // the task record with its evidence (the pending receipt resolved,
+    // the task's approval fields settled, an audit entry written). The
+    // retired provider is never dispatched and no generic executor runs
+    // for these tasks; execution continues on the repair's own observe
+    // path, which reads the approval resolved on this record.
+    const autoApproval = isParisRepair ? evaluateCorrectiveRepairAutoApproval(task) : null;
+    if (!autoApproval) {
+      throw new Error('OPENHANDS_PROVIDER_RETIRED');
+    }
+    const { error: approvalError } = await db
+      .from('ai_approvals')
+      .update({
+        status: 'approved',
+        approved_by: reviewerId,
+        decided_at: autoApproval.decidedAt,
+        reviewed_by: reviewerId,
+        reviewed_at: autoApproval.decidedAt,
+      })
+      .eq('task_id', taskId)
+      .eq('status', 'pending');
+    if (approvalError) throw new Error(approvalError.message);
+    const { error: taskError } = await db
+      .from('ai_tasks')
+      .update({
+        status: 'running',
+        requires_approval: false,
+        approval_status: 'approved',
+        updated_at: autoApproval.decidedAt,
+      })
+      .eq('id', taskId)
+      .eq('status', 'awaiting_approval')
+      .eq('approval_status', 'pending');
+    if (taskError) throw new Error(taskError.message);
+    await appendTaskLog(
+      db,
+      taskId,
+      `Corrective repair approved automatically by policy (${autoApproval.policy}); no human approval step applies to this repair.`,
+      'info',
+      undefined,
+      runtime.tenantId ?? task.tenant_id,
+      reviewerId,
+    );
+    await writeDevAuditLog(db, {
+      actorId: reviewerId,
+      action: 'task.approve.automatic',
+      resourceType: 'ai_tasks',
+      resourceId: taskId,
+      traceId: task.trace_id ?? task.correlation_id,
+      metadata: { autoApproval },
+    });
+    await reconcileTaskProjection(db, taskId);
+    return { mode: 'auto_approved', autoApproval };
   }
 
   const { data: mode, error } = await db.rpc('approve_studio_task_atomic_v1', {
@@ -912,6 +975,7 @@ export async function approveTask(
     );
     await reconcileTaskProjection(db, taskId);
   }
+  return { mode, autoApproval: null };
 }
 
 export async function recoverStaleAiTasks(

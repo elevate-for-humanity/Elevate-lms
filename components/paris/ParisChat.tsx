@@ -981,7 +981,7 @@ function ScopedParisChat({
             ))}
           </div>
         )}
-        {(learnerSurface || portalSurface) && (verifiedConversationId || historyUnavailable) && (
+        {(learnerSurface || portalSurface) && verifiedConversationId && !accessRevoked && (
           <>
           {verifiedConversationId && knownThreads.length > 1 && <label className="block text-sm font-semibold">
             Dashboard conversation

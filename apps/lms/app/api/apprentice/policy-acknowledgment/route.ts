@@ -8,6 +8,7 @@ import {
   APPRENTICE_POLICY_VERSION,
   type ApprenticePolicyKey,
 } from '@/lib/apprenticeship/apprentice-policy';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,9 +20,17 @@ async function _POST(request: NextRequest) {
   if (rateLimited) return rateLimited;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user?.id || !user.email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

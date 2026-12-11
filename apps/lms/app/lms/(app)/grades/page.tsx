@@ -20,6 +20,7 @@ import {
   ChevronRight,
   BarChart3,
 } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -33,9 +34,8 @@ export const metadata: Metadata = {
 export default async function GradesPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user: authenticatedUser },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const authenticatedUser = verifiedSession.user;
   const previewDb = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(previewDb, authenticatedUser?.id);
   if (!subject.userId) redirect('/login');

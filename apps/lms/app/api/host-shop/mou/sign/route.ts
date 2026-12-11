@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { recordMouSignature } from '@/lib/signatures/electronic-signature-service';
 import { hostShopMouSnapshot } from '@/lib/partners/host-shop-mou-snapshot';
 import { getHostShopMouMeta } from '@/lib/partners/host-shop-mou-sections';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +21,17 @@ function normalizeProgram(value: unknown): 'barber' | 'cosmetology' | 'esthetici
 
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
 
   if (!user) return NextResponse.json({ ok: false, error: 'Authentication required.' }, { status: 401 });
 

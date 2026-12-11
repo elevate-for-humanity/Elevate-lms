@@ -12,6 +12,7 @@
 import { NextResponse } from 'next/server';
 import { z, ZodSchema } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 // Standard response shape
 export interface ApiResponse<T = any> {
@@ -80,14 +81,28 @@ export async function requireAuth(
     return { error: serverError('Database unavailable') };
   }
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503.
+  const session = await getVerifiedUser(supabase);
 
-  if (authError || !user) {
+  if (session.status === 'verification_unavailable') {
+    return {
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     return { error: unauthorized() };
   }
+
+  const user = session.user;
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')

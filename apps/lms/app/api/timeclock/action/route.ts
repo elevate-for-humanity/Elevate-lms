@@ -12,6 +12,7 @@ import { emitEvent } from '@/lib/events/emit';
 import { APPRENTICE_TIMECLOCK_URL } from '@/lib/portal/apprenticeship-portal-paths';
 import { getTimeclockWeekEnding, getTimeclockWorkDate } from '@/lib/timeclock/work-date';
 import { APPRENTICE_TIME_POLICY } from '@/lib/timeclock/policy';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const MAX_ACCURACY_M = 50;
 const LUNCH_DURATION_MINUTES = 60;
@@ -256,7 +257,18 @@ async function _POST(request: NextRequest) {
     }
 
     const authClient = await createClient();
-    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    const verifiedSession = await getVerifiedUser(authClient);
+    if (verifiedSession.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+    const user = verifiedSession.user;
+    const authError = verifiedSession.error;
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const db = await requireAdminClient();

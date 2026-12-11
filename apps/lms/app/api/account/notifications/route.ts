@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   const limited = await applyRateLimit(request, 'api');
   if (limited) return limited;
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const form = await request.formData();
   const values: Record<string, unknown> = {

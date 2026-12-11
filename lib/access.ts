@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export type AccessTier = 'free' | 'student' | 'career' | 'partner';
 
@@ -14,8 +15,11 @@ export interface UserAccess {
  */
 export async function getAccessTier(): Promise<UserAccess> {
   const supabase = await createClient();
-  const { data: u } = await supabase.auth.getUser();
-  const user = u?.user;
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the user; any non-authenticated
+  // outcome keeps the historical free-tier result.
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
 
   if (!user) {
     return { tier: 'free', status: null, current_period_end: null };

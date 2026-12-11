@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { resolveBillingOrganizationId } from '@/lib/platform/organization-features';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -14,9 +15,11 @@ export const metadata = {
 
 export default async function SubscriptionSuccessPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user?.id) redirect('/login?redirect=/store/subscription-success');
 
   const tenantId = await resolveTenantIdForUser(user.id);

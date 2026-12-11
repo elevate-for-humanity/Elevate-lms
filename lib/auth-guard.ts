@@ -3,6 +3,7 @@
 // =====================================================
 
 import { createServerSupabaseClient } from '@/lib/auth';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { redirect } from 'next/navigation';
 import { logger } from '@/lib/logger';
 
@@ -17,15 +18,22 @@ export async function requireAuth() {
     redirect('/login');
   }
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of redirecting to /login, and a
+  // temporary verification failure throws so the page's retry boundary
+  // renders the unavailable state instead of logging the user out.
+  const verified = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (verified.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  if (verified.status !== 'authenticated' || !verified.user) {
     logger.warn('Unauthorized access attempt');
     redirect('/login');
   }
+
+  const user = verified.user;
 
   const { data: account, error: accountError } = await supabase
     .from('profiles')
@@ -59,9 +67,8 @@ export async function getAuthSession() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return null;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verified = await getVerifiedUser(supabase);
+  const user = verified.user;
   if (!user) return null;
   const { data: account, error: accountError } = await supabase
     .from('profiles')
@@ -113,11 +120,12 @@ export async function requirePartnerIdentity() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) redirect('/login');
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/partner/login');
+  const verified = await getVerifiedUser(supabase);
+  if (verified.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  if (verified.status !== 'authenticated' || !verified.user) redirect('/partner/login');
+  const user = verified.user;
 
   // Check profiles row
   const { data: profile } = await supabase
@@ -191,14 +199,23 @@ export async function requireAuthAPI() {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const verified = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (verified.status === 'verification_unavailable') {
+    return Response.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+
+  if (verified.status !== 'authenticated' || !verified.user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const user = verified.user;
 
   const {
     data: { session },

@@ -7,6 +7,7 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getProgramHolderOnboardingStatus } from './onboarding-status';
 
 /**
@@ -20,10 +21,18 @@ import { getProgramHolderOnboardingStatus } from './onboarding-status';
 export async function requireProgramHolderAccess(): Promise<void> {
   const supabase = await createClient();
 
-  // Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Check authentication. Session resolution goes through the shared
+  // resolver: an expired access token with a valid refresh token
+  // authenticates instead of redirecting to /login, and a temporary
+  // verification failure throws so the page's retry boundary renders
+  // the unavailable state instead of logging the user out.
+  const session = await getVerifiedUser(supabase);
+
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  const user = session.user;
 
   if (!user) {
     redirect('/login?redirect=/program-holder/dashboard');
@@ -46,9 +55,7 @@ export async function getProgramHolderUserId(): Promise<string> {
   await requireProgramHolderAccess();
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
 
-  return user!.id; // Safe because requireProgramHolderAccess ensures user exists
+  return session.user!.id; // Safe because requireProgramHolderAccess ensures user exists
 }

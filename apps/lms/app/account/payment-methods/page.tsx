@@ -3,14 +3,17 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { listApprenticeInvoices } from '@/lib/billing/apprentice-invoice-batch';
 import { PaymentMethodsClient } from './PaymentMethodsClient';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AccountPaymentMethodsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/account/payment-methods');
   const db = await requireAdminClient();
   const [invoices, schedulesResult] = await Promise.all([

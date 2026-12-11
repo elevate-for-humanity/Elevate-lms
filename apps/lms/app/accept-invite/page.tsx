@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import AcceptInviteClient from './_components/AcceptInviteClient';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 interface Props {
   searchParams: Promise<{ token?: string }>;
@@ -49,9 +50,8 @@ export default async function AcceptInvitePage({ searchParams }: Props) {
 
   // Check if user is already logged in
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-4">

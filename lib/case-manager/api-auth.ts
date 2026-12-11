@@ -3,6 +3,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { normalizeRoles, type UserRole } from '@/lib/rbac/role-matrix';
 import { hasCaseManagerOversight } from '@/lib/case-manager/participant-scope';
 
@@ -16,8 +17,27 @@ export type CaseManagerApiAuth = {
 
 export async function requireCaseManagerApiAccess(): Promise<CaseManagerApiAuth> {
   const supabase = await createClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) {
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503.
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return {
+      supabase,
+      user: null,
+      effectiveRoles: [],
+      oversight: false,
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+  const user = session.user;
+  if (session.status !== 'authenticated' || !user) {
     return {
       supabase,
       user: null,

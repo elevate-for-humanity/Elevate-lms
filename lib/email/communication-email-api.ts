@@ -3,6 +3,7 @@ import { processInterofficeOutbox } from './interoffice-outbox';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { sendEmail, type EmailAttachment } from '@/lib/email/sendgrid';
@@ -71,10 +72,22 @@ async function emailContext(
     // domain has no Supabase session cookie.
     const handoffPreview = await resolvePortalPreviewSubject(db, null);
     const auth = await createClient();
-    const {
-      data: { user: authenticatedUser },
-      error,
-    } = await auth.auth.getUser();
+    // Shared session resolution: an expired access token with a valid
+    // refresh token still identifies the caller. A temporary
+    // verification failure answers a retryable 503 (unless a signed
+    // preview handoff is already the authority for this request).
+    const verified = await getVerifiedUser(auth);
+    const authenticatedUser = verified.user;
+    const error = verified.error;
+    if (verified.status === 'verification_unavailable' && !handoffPreview.previewing) {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
     if ((error || !authenticatedUser) && !handoffPreview.previewing) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

@@ -3,6 +3,7 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { CreditCard, Shield, Smartphone, DollarSign, Circle } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Elevate Card',
@@ -17,9 +18,11 @@ export const dynamic = 'force-dynamic';
 export default async function CardPage() {
   const supabase = await createClient();
   if (!supabase) redirect('/login');
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/card');
 
   return (

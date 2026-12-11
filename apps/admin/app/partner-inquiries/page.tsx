@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -16,9 +17,11 @@ export const metadata: Metadata = {
 
 export default async function PartnerInquiriesAdminPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
 
 
   // Guard against null user
@@ -64,9 +67,11 @@ export default async function PartnerInquiriesAdminPage() {
     }
 
     const supabase2 = await createClient();
-    const {
-      data: { user: actor },
-    } = await supabase2.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase2);
+    if (verifiedSession.status === 'verification_unavailable') {
+      throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+    }
+    const actor = verifiedSession.user;
     if (actor)
 
   // Guard against null user

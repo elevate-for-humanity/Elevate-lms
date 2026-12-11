@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { logger } from '@/lib/logger';
 
 export interface TenantContext {
@@ -20,10 +21,23 @@ export async function withTenant(
   try {
     const supabase = await createClient();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    // Shared session resolution: an expired access token with a valid
+    // refresh token authenticates instead of answering 401, and a
+    // temporary verification failure answers a retryable 503.
+    const session = await getVerifiedUser(supabase);
+
+    if (session.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+
+    const user = session.user;
+    const authError = session.error;
 
     if (authError || !user) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
@@ -72,9 +86,8 @@ export async function validateTenantAccess(userId: string, tenantId: string): Pr
 export async function getTenantFromRequest(request: NextRequest): Promise<TenantContext | null> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
 
     if (!user) return null;
 

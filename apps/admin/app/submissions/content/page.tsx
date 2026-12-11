@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Plus, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false }, title: 'Content Library | Submissions OS | Admin' };
@@ -19,9 +20,11 @@ const STATUS_CLS: Record<string, string> = {
 
 export default async function ContentLibraryPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
 
   // Guard against null user

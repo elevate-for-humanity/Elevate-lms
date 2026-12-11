@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function POST(
   request: NextRequest,
@@ -8,6 +9,7 @@ export async function POST(
   try {
     const { id } = await params;
     const supabase = await createClient();
+    const verifiedSession = await getVerifiedUser(supabase);
 
     // Update application status to approved
     const { data, error } = await supabase
@@ -15,7 +17,7 @@ export async function POST(
       .update({
         status: 'approved',
         approved_at: new Date().toISOString(),
-        approved_by: (await supabase.auth.getUser()).data.user?.id,
+        approved_by: verifiedSession.user?.id,
       })
       .eq('id', id)
       .select()

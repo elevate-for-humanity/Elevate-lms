@@ -67,8 +67,7 @@ export function registerPublicNavigationAudit() {
       const presentedImages = page.locator(`${imageSelector}:not([aria-hidden="true"])`);
       for (const image of await presentedImages.all()) {
         if (!await image.isVisible()) continue;
-        // Trigger lazy loading even when a decorative image is animated.
-        await image.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+        await image.scrollIntoViewIfNeeded();
         await expect(image, `${href} image did not finish loading`).toHaveJSProperty('complete', true, { timeout: 10_000 });
         const description = await image.evaluate(element => {
           const img = element as HTMLImageElement;

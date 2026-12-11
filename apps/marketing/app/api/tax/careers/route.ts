@@ -16,6 +16,7 @@ import {
   TRAINING_CATEGORY,
   gradeAssessment,
 } from '@/lib/tax-software/training/assessment';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 const headers = { 'Cache-Control': 'private, no-store' };
@@ -30,9 +31,17 @@ function notes(value: string | null): CandidateNotes {
 }
 async function context() {
   const client = await createClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  const verifiedSession = await getVerifiedUser(client);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return null;
   const db = await requireAdminClient();
   return { client, user, db };
@@ -40,6 +49,7 @@ async function context() {
 export async function GET() {
   try {
     const c = await context();
+    if (c instanceof NextResponse) return c;
     if (!c) return NextResponse.json({ error: 'SIGN_IN_REQUIRED' }, { status: 401, headers });
     const row = await c.db
       .from('job_applications')
@@ -116,6 +126,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   try {
     const c = await context();
+    if (c instanceof NextResponse) return c;
     if (!c) return NextResponse.json({ error: 'SIGN_IN_REQUIRED' }, { status: 401, headers });
     const input = action.safeParse(await req.json().catch(() => null));
     if (!input.success)

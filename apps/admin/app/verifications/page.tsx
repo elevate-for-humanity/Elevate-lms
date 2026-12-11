@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Shield, CheckCircle, Clock, XCircle, Eye, ArrowRight } from 'lucide-react';
 import { AdminPageShell, AdminCard, AdminEmptyState } from '@/components/admin/AdminPageShell';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -21,9 +22,11 @@ const STATUS_STYLES: Record<string, string> = {
 
 export default async function VerificationsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
 
   // Guard against null user

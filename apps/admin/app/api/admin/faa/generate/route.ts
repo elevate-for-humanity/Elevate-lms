@@ -4,13 +4,25 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { FAA_PROGRAMS, faaEndDate, faaTotalCents } from '@/lib/workone/faa-programs.mjs';
 import { createFaaPdf } from '@/lib/workone/faa-pdf.mjs';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 
 export async function POST(req: NextRequest) {
   const session=await createClient();
-  const {data:{user},error:sessionError}=await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
+  const sessionError = verifiedSession.error;
   if(sessionError||!user)return NextResponse.json({error:'Authentication required'},{status:401});
   const db=await requireAdminClient();
   const {data:actor,error:actorError}=await db.from('profiles').select('role,full_name,is_active,suspended,status').eq('id',user.id).maybeSingle();

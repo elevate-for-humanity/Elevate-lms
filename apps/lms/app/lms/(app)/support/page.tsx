@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { SupportForm } from './SupportForm';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Support | Student Portal',
@@ -87,9 +88,11 @@ const SUPPORT_CATEGORIES = [
 export default async function SupportPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     redirect('/login');

@@ -16,6 +16,7 @@ import { listApprenticeInvoices } from '@/lib/billing/apprentice-invoice-batch';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { AffirmInvoiceButton } from '@/components/payments/AffirmInvoiceButton';
 import { isAffirmInvoiceAmount } from '@/lib/billing/invoice-checkout';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = { title: 'Payments & Billing' };
 export const dynamic = 'force-dynamic';
@@ -61,9 +62,11 @@ function StatusBadge({ status }: { status: string }) {
 
 export default async function PaymentsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/payments');
   const db = await requireAdminClient();
 

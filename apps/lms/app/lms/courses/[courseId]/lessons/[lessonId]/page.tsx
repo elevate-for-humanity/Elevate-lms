@@ -41,6 +41,7 @@ import {
   publicManufacturingSimulation,
 } from '@/lib/lms/manufacturing-simulation';
 import { loadManufacturingSimulationSpec } from '@/lib/lms/manufacturing-simulation-store';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -186,10 +187,12 @@ export default async function LessonPage({
 }) {
   const { courseId, lessonId } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
 
   // Resolve a signed administrator preview before enforcing learner login. Deployment checkpoint: preview handoff fix.
   // Course Builder preview handoffs are read-only and already validate the

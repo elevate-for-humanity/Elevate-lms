@@ -1,6 +1,7 @@
 import 'server-only';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { logger } from '@/lib/logger';
 import { setAuditContext } from '@/lib/audit-context';
 import { ensureDigitalBinder } from './ensure-digital-binder';
@@ -34,7 +35,14 @@ export interface EnrollmentResult {
 
 async function authorizeEnrollmentAccess(targetUserId: string) {
   const sessionDb = await createClient();
-  const { data: { user } } = await sessionDb.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of throwing, and a temporary
+  // verification failure throws its own distinguishable error.
+  const session = await getVerifiedUser(sessionDb);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
   if (!user) throw new Error('Authentication required');
   if (user.id === targetUserId) return;
   const { data: profile } = await sessionDb.from('profiles').select('role').eq('id', user.id).maybeSingle();

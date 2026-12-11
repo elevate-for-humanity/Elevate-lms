@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Search, User, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -15,7 +16,11 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const q = params.q?.trim() ?? '';
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/members');
 
   const { data: members, error } = await supabase.rpc('get_community_members', { p_search: q || null });

@@ -3,6 +3,7 @@
 
 import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { resolveDashboardUrl } from '@/lib/routing/dashboard-resolver';
 import {
   ADMIN_ROLES,
@@ -143,17 +144,22 @@ async function loadEffectiveRoles(userId: string): Promise<{ profile: any; effec
 export async function requireAuth() {
   const { createClient } = await import('@/lib/supabase/server');
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of redirecting to /login, and a
+  // temporary verification failure throws so the page's retry boundary
+  // renders the unavailable state instead of logging the user out.
+  const session = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     const pathname = await resolveCurrentPath();
     redirect(`/login?redirect=${encodeURIComponent(pathname)}`);
   }
 
-  return user;
+  return session.user;
 }
 
 export async function requireRoles(allowedRoles: readonly string[]) {
@@ -211,9 +217,8 @@ export async function requirePortalAccess() {
 export async function checkAuth() {
   const { createClient } = await import('@/lib/supabase/server');
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
   if (!user) return null;
 
   const { profile, effectiveRoles } = await loadEffectiveRoles(user.id);

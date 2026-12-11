@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { IMAGE_RELEASE_TEXT, IMAGE_RELEASE_VERSION } from '@/lib/profile/image-release-constants';
 
@@ -23,9 +24,11 @@ function revalidateProfilePaths() {
 
 export async function uploadProfileAvatar(file: File) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = session.user;
   if (!user) return { error: 'Sign in again before uploading your profile photo.' };
 
   if (!(file instanceof File) || file.size <= 0 || file.size > MAX_AVATAR_SOURCE_BYTES) {
@@ -90,9 +93,11 @@ export async function uploadProfileAvatar(file: File) {
 
 export async function getImageReleaseStatus() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = session.user;
   if (!user) return { error: 'Sign in again to review the image release.' };
 
   const { data, error } = await (supabase as any)
@@ -130,9 +135,11 @@ export async function signImageRelease(input: {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = session.user;
   if (!user) return { error: 'Sign in again before signing the image release.' };
 
   const { data: profile } = await supabase
@@ -206,9 +213,11 @@ export async function signImageRelease(input: {
 
 export async function revokeImageRelease(reason?: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return { error: 'Sign-in verification is temporarily unavailable. Please try again shortly.' };
+  }
+  const user = session.user;
   if (!user) return { error: 'Sign in again before changing the image release.' };
 
   const { error } = await (supabase as any)

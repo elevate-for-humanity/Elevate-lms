@@ -2,6 +2,7 @@ import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { tenantPublicSiteUrl } from '@/lib/tenant/public-site-url';
 import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
@@ -32,7 +33,22 @@ async function resolveWebsiteBuilderEntitlement(
 
 export async function resolveOwnedSite(websiteId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503.
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return {
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+  const user = session.user;
   if (!user?.id) {
     return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
   }

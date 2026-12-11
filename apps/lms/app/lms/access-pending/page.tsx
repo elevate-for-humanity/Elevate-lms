@@ -1,13 +1,18 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Enrollment Pending | Elevate for Humanity', robots: { index: false, follow: false } };
 
 export default async function LearnerAccessPendingPage() {
   const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login');
 
   return (

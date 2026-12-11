@@ -16,6 +16,7 @@ import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { startAppTrial } from '@/lib/trial/start-app-trial';
 import { WebsiteClaimsPanel } from '@/components/website-builder/WebsiteClaimsPanel';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -26,7 +27,11 @@ type Props = { params: Promise<{ websiteId: string }> };
 export default async function WebsiteEditorPage({ params }: Props) {
   const { websiteId } = await params;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=/apps/website-builder/edit/${websiteId}`);
 
   let access = await getWebsiteBuilderAccess(user.id, supabase);

@@ -5,6 +5,7 @@ import { IdleTimeoutGuard } from '@/components/auth/IdleTimeoutGuard';
 import { PlatformShell } from '@/components/platform/PlatformShell';
 import { generateBreadcrumbs } from '@/lib/navigation/navigation-config';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,11 @@ const ALLOWED_ROLES = ['workforce_board', 'case_manager', 'admin', 'super_admin'
 
 export default async function WorkforceLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) redirect('/login?redirect=/workforce/dashboard');
 

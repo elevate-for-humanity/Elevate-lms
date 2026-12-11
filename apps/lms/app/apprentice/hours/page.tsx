@@ -16,6 +16,7 @@ import {
   APPRENTICE_TIMECLOCK_HISTORY_URL,
   APPRENTICE_TIMECLOCK_URL,
 } from '@/lib/portal/apprenticeship-portal-paths';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Apprentice Hours',
@@ -31,9 +32,8 @@ export default async function ApprenticeHoursPage({
 }) {
   const showAll = (await searchParams).all === '1';
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);

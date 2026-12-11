@@ -1,12 +1,23 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 
 export async function credentialDocumentPreview(request: Request, id: string) {
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const session = await getVerifiedUser(auth);
+  if (session.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = session.user;
   if (!user) return NextResponse.json({ error: 'Sign in to view credential documents.' }, { status: 401 });
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
   const db = await requireAdminClient();

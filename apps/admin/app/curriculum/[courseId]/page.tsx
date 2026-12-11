@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { BookOpen, ArrowLeft, Layers } from 'lucide-react';
 import CurriculumLessonManager from '@/components/admin/CurriculumLessonManager';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -25,9 +26,11 @@ export default async function CurriculumCourseEditorPage({
   const lessonTable = tableParam === 'training_lessons' ? 'training_lessons' as const : 'curriculum_lessons' as const;
   const isHvac = lessonTable === 'training_lessons';
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
 
   // Guard against null user

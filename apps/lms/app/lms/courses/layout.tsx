@@ -4,6 +4,7 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,8 @@ export const dynamic = 'force-dynamic';
 export default async function LearnerCoursesLayout({ children }: { children: React.ReactNode }) {
   let isAdminCoursePreview = false;
   const userDb = await createClient();
-  const {
-    data: { user },
-  } = await userDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(userDb);
+  const user = verifiedSession.user;
 
   if (user) {
     const db = await requireAdminClient();

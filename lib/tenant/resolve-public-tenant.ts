@@ -4,6 +4,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { tenantSlugFromAppHost } from '@/lib/tenant/middleware-tenant-routing';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
 import { ensureComposableSiteConfig } from '@/lib/tenant/site-composition';
 import { loadPublishedOfferings } from '@/lib/tenant/published-offerings';
@@ -79,7 +80,9 @@ export async function resolvePublishedTenantFromRequest(
     const origin = request.headers.get('origin');
     if (origin && origin !== new URL(request.url).origin) return null;
     const session = await createClient();
-    const { data: { user }, error: authError } = await session.auth.getUser();
+    const verified = await getVerifiedUser(session);
+    const user = verified.user;
+    const authError = verified.error;
     if (authError || !user) return null;
     if (!(await canManageHostedWebsite(db, previewId, user.id))) return null;
     if (!(await getWebsiteBuilderAccess(user.id, session)).allowed) return null;

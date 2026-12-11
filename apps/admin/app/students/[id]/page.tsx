@@ -61,9 +61,11 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login');
 
   const db = await requireAdminClient();
@@ -610,3 +612,4 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   );
 }
 import { isIssuedStudentInvoice } from '@/lib/billing/invoice-display';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';

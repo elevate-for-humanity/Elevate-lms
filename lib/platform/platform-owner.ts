@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getAdminClient, requireAdminClient } from '@/lib/supabase/admin';
 import type { UserRole } from '@/lib/rbac/role-matrix';
 import {
@@ -182,9 +183,8 @@ export async function getPlatformUserContext(userId: string): Promise<PlatformUs
 /** Session-scoped helper for server components and API routes. */
 export async function getCurrentPlatformUserContext(): Promise<PlatformUserContext | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
   if (!user) return null;
   return getPlatformUserContext(user.id);
 }

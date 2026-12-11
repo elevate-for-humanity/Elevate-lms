@@ -8,6 +8,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { completeLearnerOrientation } from '@/lib/onboarding/complete-orientation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,11 @@ async function completeOrientation() {
   'use server';
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
   if (!user) redirect('/login?redirect=/onboarding/learner/orientation');
 
   // Fail-safe write set (evidence first, mirrors second — see
@@ -94,7 +99,11 @@ export default async function OrientationPage({
 }) {
   const { error: saveError } = await searchParams;
   const sessionClient = await createClient();
-  const { data: { user } } = await sessionClient.auth.getUser();
+  const verifiedSession = await getVerifiedUser(sessionClient);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/onboarding/learner/orientation');
 
   const db = await requireAdminClient();

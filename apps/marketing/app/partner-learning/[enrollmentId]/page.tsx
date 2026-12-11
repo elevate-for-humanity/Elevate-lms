@@ -13,6 +13,7 @@ import {
   Building2,
   BookOpen,
 } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Partner Learning',
@@ -30,9 +31,11 @@ export default async function PartnerLearningPage({ params }: Props) {
 
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     redirect('/login?redirect=/partner-learning/' + enrollmentId);

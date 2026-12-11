@@ -4,6 +4,7 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import BarberOrientationClient from './OrientationClient';
 import type { BarberPaymentSummary } from './OrientationClient';
 import { BARBER_PRICING } from '@/lib/programs/pricing';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,11 @@ export default async function BarberOrientationPage() {
   const supabase = await createClient();
   const db = await getAdminClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   // Must be logged in
   if (!user) {

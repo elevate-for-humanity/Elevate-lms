@@ -26,6 +26,7 @@ import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { canonicalBeautyApprenticeshipSlug, loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -56,10 +57,9 @@ export default async function CourseLandingPage({
 }) {
   const { courseId } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   const preview = await resolveCoursePreview(courseId);
   if (!preview.active) throwIfAuthVerificationUnavailable(authError);
   if (!user && !preview.active)

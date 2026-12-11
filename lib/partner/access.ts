@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export type PartnerRole =
   | 'owner'
@@ -16,9 +17,9 @@ const HOST_SHOP_ADMIN_COOKIE = '__efh_host_shop_partner';
 
 export async function getSessionUser() {
   const supabase = await createClient();
-  const { data, error }: any = await supabase.auth.getUser();
-  if (error) return null;
-  return data.user ?? null;
+  const verified = await getVerifiedUser(supabase);
+  if (verified.error) return null;
+  return verified.user ?? null;
 }
 
 export async function getMyPartnerContext() {

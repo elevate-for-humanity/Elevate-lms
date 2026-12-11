@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { logAdminAudit, AdminAction, BULK_ENTITY_ID } from '@/lib/admin/audit-log';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function createIncentive(formData: FormData) {
   const supabase = await createClient();
@@ -12,9 +13,11 @@ export async function createIncentive(formData: FormData) {
   if (!db) throw new Error('Admin client failed to initialize');
   if (!supabase) throw new Error('Database unavailable');
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) throw new Error('Not authenticated');
   const { data: _profile } = await db
     .from('profiles')

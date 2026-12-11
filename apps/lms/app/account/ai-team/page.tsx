@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import AITeamConsole from '@/components/platform/AITeamConsole';
 import ParisChat from '@/components/paris/ParisChat';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'AI Team | Account', robots: { index: false, follow: false } };
@@ -14,7 +15,11 @@ export default async function AITeamPage({
 }) {
   const workspace = (await searchParams).view === 'workspace';
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     const path = workspace ? '/account/ai-team?view=workspace' : '/account/ai-team';
     redirect('/login?redirect=' + encodeURIComponent(path));

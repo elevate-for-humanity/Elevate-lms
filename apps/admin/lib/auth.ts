@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export interface AuthUser {
   id: string;
@@ -14,9 +15,11 @@ export interface AuthUser {
  */
 export async function requireAuth(requiredRoles?: string[]): Promise<AuthUser> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     redirect('/login?redirect=/');
@@ -47,9 +50,8 @@ export async function requireAuth(requiredRoles?: string[]): Promise<AuthUser> {
  */
 export async function getAuthUser(): Promise<AuthUser | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   if (!user) {
     return null;

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { approveApplication as runApprovalPipeline } from '@/lib/enrollment/approve';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 /**
  * Server action: approve a single application.
@@ -15,9 +16,11 @@ import { approveApplication as runApprovalPipeline } from '@/lib/enrollment/appr
 export async function approveApplication(id: string): Promise<void> {
   // Verify the caller is an authenticated admin
   const userSupabase = await createClient();
-  const {
-    data: { user },
-  } = await userSupabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(userSupabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
   if (!user) throw new Error('Unauthorized');
 
   const { data: profile } = await userSupabase
@@ -50,9 +53,11 @@ export async function approveApplication(id: string): Promise<void> {
  */
 export async function rejectApplication(id: string): Promise<void> {
   const userSupabase = await createClient();
-  const {
-    data: { user },
-  } = await userSupabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(userSupabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) throw new Error('Unauthorized');
 
   const { data: profile } = await userSupabase

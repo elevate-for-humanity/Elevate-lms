@@ -7,6 +7,7 @@ import {
   scheduleCBusinessSchema,
   scheduleCToRow,
 } from '@/lib/tax-software/calculation/schedule-c-2026';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 const idSchema = z.string().uuid();
@@ -20,9 +21,11 @@ const payload = z
   .strict();
 export async function GET(req: NextRequest) {
   const s = await createClient();
-  const {
-    data: { user },
-  } = await s.auth.getUser();
+  const verifiedSession3 = await getVerifiedUser(s);
+  if (verifiedSession3.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession3.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const id = req.nextUrl.searchParams.get('returnId');
   if (!idSchema.safeParse(id).success)
@@ -48,9 +51,11 @@ export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
   const s = await createClient();
-  const {
-    data: { user },
-  } = await s.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(s);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession2.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const parsed = payload.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
@@ -113,9 +118,11 @@ export async function DELETE(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
   const s = await createClient();
-  const {
-    data: { user },
-  } = await s.auth.getUser();
+  const verifiedSession = await getVerifiedUser(s);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const parsed = z
     .object({

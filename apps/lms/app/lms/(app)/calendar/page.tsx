@@ -10,6 +10,7 @@ import { CalendarWidget } from '@/components/CalendarWidget';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'My Calendar | Student Portal',
@@ -28,9 +29,8 @@ function formatDate(dateString: string) {
 
 export default async function CalendarPage() {
   const supabase = await createClient();
-  const {
-    data: { user: authenticatedUser },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const authenticatedUser = verifiedSession.user;
   const previewDb = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(previewDb, authenticatedUser?.id);
   if (!subject.userId) redirect('/login');

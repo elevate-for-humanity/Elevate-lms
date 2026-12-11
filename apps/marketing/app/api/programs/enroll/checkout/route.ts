@@ -43,6 +43,7 @@ import {
   resolvePayerIdentity,
   type PayerIdentity,
 } from '@/lib/billing/payer-identity';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 type FundingSource = 'self_pay' | 'workone' | 'wioa' | 'grant' | 'employer';
 
@@ -97,10 +98,18 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    if (verifiedSession.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+    const user = verifiedSession.user;
+    const authError = verifiedSession.error;
 
     // No privileged reads or checkout side effects before session verification.
     if (authError || !user) {

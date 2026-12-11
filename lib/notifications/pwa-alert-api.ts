@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getSecrets } from '@/lib/secrets';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -8,9 +9,19 @@ async function identity(request: NextRequest) {
   const limited = await applyRateLimit(request, 'api');
   if (limited) return { error: limited };
   const client = await createClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  const session = await getVerifiedUser(client);
+  if (session.status === 'verification_unavailable') {
+    return {
+      error: NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      ),
+    };
+  }
+  const user = session.user;
   if (!user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   const db = await requireAdminClient();
   const { data: profile } = await db

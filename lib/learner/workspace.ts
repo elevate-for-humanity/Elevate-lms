@@ -1,6 +1,7 @@
 import { selectTrainingEnrollment } from '@/lib/learner/training-enrollment';
 import { selectOnboardingEnrollment } from '@/lib/learner/onboarding-enrollment';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { getUserEnrollments, type NormalizedEnrollment } from '@/lib/enrollments/getUserEnrollments';
@@ -53,7 +54,11 @@ export type LearnerWorkspace = {
 
 export async function loadLearnerWorkspace(userId: string, role = 'student'): Promise<LearnerWorkspace> {
   const actorDb = await createClient();
-  const { data: { user } } = await actorDb.auth.getUser();
+  const session = await getVerifiedUser(actorDb);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
   if (!user) throw new Error('Sign in required.');
   const previewDb = await requireAdminClient();
   const preview = await resolvePortalPreviewSubject(previewDb, user.id);

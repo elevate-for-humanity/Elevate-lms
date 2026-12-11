@@ -8,6 +8,7 @@ import { liveAvatarGuideUrl } from '@/lib/orientation/portal-guide.mjs';
 import { getNavigationForRole, type UserRole } from '@/lib/navigation/navigation-config';
 import { portalGuides } from '@/lib/orientation/portal-guide-topics';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Dashboard Orientation | Elevate', robots: { index: false, follow: false } };
@@ -15,7 +16,11 @@ export const metadata: Metadata = { title: 'Dashboard Orientation | Elevate', ro
 export default async function PortalGuidePage({ searchParams }: { searchParams: Promise<{ portal?: string }> }) {
   const { portal } = await searchParams;
   const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=${encodeURIComponent('/portal-guide' + (portal ? '?portal=' + encodeURIComponent(portal) : ''))}`);
 
   const key = typeof portal === 'string' && Object.hasOwn(portalGuides, portal) ? portal : null;

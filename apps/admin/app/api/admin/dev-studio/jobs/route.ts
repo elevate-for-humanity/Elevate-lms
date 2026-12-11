@@ -15,6 +15,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -36,9 +37,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const verifiedSession2 = await getVerifiedUser(supabase);
+    if (verifiedSession2.status === 'verification_unavailable') {
+      return safeError('Sign-in verification is temporarily unavailable', 503);
+    }
+    const user = verifiedSession2.user;
     if (!user) return safeError('Unauthorized', 401);
 
     const db = await requireAdminClient();
@@ -79,9 +82,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    if (verifiedSession.status === 'verification_unavailable') {
+      return safeError('Sign-in verification is temporarily unavailable', 503);
+    }
+    const user = verifiedSession.user;
     if (!user) return safeError('Unauthorized', 401);
 
     const body = await request.json().catch(() => ({}));

@@ -1,6 +1,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getApprovedHoursByType } from '@/lib/hours/get-approved-hours';
 import { APPRENTICE_PORTAL_CONFIGS, type ApprenticePortalConfig } from '@/components/portal/ApprenticePortalShell';
 import { remainingHoursDisplay } from '@/lib/barber/pricing';
@@ -49,9 +50,15 @@ export async function loadApprenticePortalData(programSlug: string) {
       : baseConfig;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of redirecting to /login, and
+  // a temporary verification failure throws so the page's retry
+  // boundary renders the unavailable state instead of logging out.
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
   if (!user) redirect(`/login?redirect=${config.portalPath}`);
 
   const [profileRes, enrollmentRes, apprenticeRes] = await Promise.all([

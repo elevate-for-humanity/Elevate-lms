@@ -8,6 +8,7 @@ import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { ResponsivePreviewClient } from './ResponsivePreviewClient';
 import { ensureComposableSiteConfig, normalizePageSlug } from '@/lib/tenant/site-composition';
 import { loadPublishedOfferings } from '@/lib/tenant/published-offerings';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -22,7 +23,11 @@ export default async function WebsiteResponsivePreviewPage({ params, searchParam
   const pageSlug = normalizePageSlug(query.page || '/');
   const initialDevice = query.device === 'mobile' || query.device === 'tablet' ? query.device : 'desktop';
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     const reviewQuery = new URLSearchParams({ page: pageSlug });
     if (query.revision) reviewQuery.set('revision', query.revision);

@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { resolvePublishedTenantFromRequest } from '@/lib/tenant/resolve-public-tenant';
 import { canManageHostedWebsite } from '@/lib/websites/can-manage-hosted-website';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -46,7 +47,8 @@ export async function cleaningContext(
         : 'Online cleaning booking is not enabled.',503);
   }
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const verified = await getVerifiedUser(session);
+  const user = verified.user;
   if (owner) {
     if (!user || !(await canManageHostedWebsite(db,CLEANING_SITE,user.id))) throw new CleaningError('Sign in as this website’s administrator.',403);
   }

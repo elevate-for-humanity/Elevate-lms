@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SecureIdentityVerificationForm, type IdentityPrefillFields } from '@/components/verification/SecureIdentityVerificationForm';
 import { hasSSNOnFile } from '@/lib/security/secure-identity';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -17,9 +18,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function VerifyIdentityPage() {
   const sessionClient = await createClient();
-  const {
-    data: { user },
-  } = await sessionClient.auth.getUser();
+  const verifiedSession = await getVerifiedUser(sessionClient);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/onboarding/learner/verify-identity');
 
   const supabase = await requireAdminClient();

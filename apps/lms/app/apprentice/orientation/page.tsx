@@ -8,6 +8,7 @@ import { resolveApprenticeProgramSlug } from '@/lib/portal/resolve-apprentice-pr
 import { apprenticeshipLmsCoursePath, apprenticeshipRtiLabel } from '@/lib/portal/program-portal-paths';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,11 @@ async function completeOrientation(formData: FormData) {
   'use server';
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
   if (!user) redirect('/login?redirect=/apprentice/orientation');
 
   const requestedProgram = String(formData.get('programSlug') || '').trim();
@@ -49,7 +54,8 @@ export default async function ApprenticeOrientationPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/orientation');

@@ -12,6 +12,7 @@ import { evaluateIdentityClockEligibility } from '@/lib/identity/clock-eligibili
 import { getTimeclockWorkDate, getTimeclockWeekEnding } from '@/lib/timeclock/work-date';
 import { APPRENTICE_TIME_POLICY } from '@/lib/timeclock/policy';
 import { provisionMissingTimeclockSite } from '@/lib/timeclock/provision-site';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,7 +22,8 @@ async function _GET(request: NextRequest) {
   if (rateLimited) return rateLimited;
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

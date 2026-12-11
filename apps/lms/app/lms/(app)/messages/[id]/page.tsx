@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { ArrowLeft, User } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import ConversationComposer from '@/components/lms/ConversationComposer';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Conversation | Elevate LMS', robots: { index: false, follow: false } };
@@ -19,7 +20,11 @@ async function sendMessage(formData: FormData) {
   if (!content || content.length > 5000) return { error: 'Enter a message between 1 and 5,000 characters.' };
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
   if (!user) redirect(`/login?redirect=/lms/messages/${recipientId}`);
   if (recipientId === user.id) return { error: 'Choose another member to message.' };
 
@@ -42,7 +47,11 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   if (!UUID_RE.test(id)) redirect('/lms/messages');
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=/lms/messages/${id}`);
   if (id === user.id) redirect('/lms/messages');
 

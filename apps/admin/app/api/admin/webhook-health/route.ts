@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { RUNTIME_INTEGRATIONS, runtimeConfiguration } from '@/lib/integrations/runtime-status';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,9 +48,11 @@ interface WebhookEvent {
 
 async function requireAdmin() {
   const userSupabase = await createClient();
-  const {
-    data: { user },
-  } = await userSupabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(userSupabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return { error: 'AUTH_PROVIDER_UNAVAILABLE', status: 503 as const };
+  }
+  const user = verifiedSession.user;
   if (!user) return { error: 'Unauthorized', status: 401 as const };
 
   const adminDb = await requireAdminClient();

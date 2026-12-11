@@ -62,6 +62,7 @@ import { learnerCanSeeBilling } from '@/lib/billing/learner-payment-plan-visibil
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { loadEarnedCredentials, loadRecentQuizAttempts } from '@/lib/learner/dashboard-evidence';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = generateInternalMetadata({
   title: 'Student Dashboard',
@@ -109,7 +110,8 @@ function isBlockedExternalTraining(course: {
 
 export default async function StudentDashboard() {
   const actorDb = await createClient();
-  const { data: { user } } = await actorDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(actorDb);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   const profile = subject.previewing ? null : (await requireRole([

@@ -7,11 +7,16 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { prepareSSNForStorage } from '@/lib/security/ssn';
 import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
 import { logger } from '@/lib/logger';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 async function requireWotcAdmin() {
   const supabase = await createClient();
   const db = await requireAdminClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) throw new Error('Not authenticated');
   const { data: profile } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (!profile || !['admin', 'super_admin'].includes(profile.role)) throw new Error('Forbidden');

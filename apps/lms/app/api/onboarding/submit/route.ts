@@ -16,6 +16,7 @@ import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { toErrorMessage } from '@/lib/safe';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -34,7 +35,17 @@ async function _POST(request: NextRequest) {
 
     const data: OnboardingData = await request.json();
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const verifiedSession2 = await getVerifiedUser(supabase);
+    if (verifiedSession2.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+    const user = verifiedSession2.user;
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const w4Form = generateW4Form(data);
@@ -162,7 +173,17 @@ async function _GET(request: NextRequest) {
     const rateLimited = await applyRateLimit(request, 'api');
     if (rateLimited) return rateLimited;
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    if (verifiedSession.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+    const user = verifiedSession.user;
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { data: onboarding, error } = await supabase

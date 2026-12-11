@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { TenantHiringReview } from '@/components/tenant/TenantHiringReview';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -16,7 +17,11 @@ type Props = { params: Promise<{ websiteId: string }> };
 export default async function WebsiteLeadsPage({ params }: Props) {
   const { websiteId } = await params;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=/apps/website-builder/edit/${websiteId}/leads`);
 
   const access = await getWebsiteBuilderAccess(user.id, supabase);

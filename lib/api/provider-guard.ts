@@ -4,6 +4,7 @@
 // Returns { profile, tenantId } on success, or { error: NextResponse } to return immediately.
 
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError } from '@/lib/api/safe-error';
 import type { NextResponse } from 'next/server';
@@ -23,9 +24,15 @@ type GuardFailure = {
 
 export async function providerApiGuard(): Promise<GuardSuccess | GuardFailure> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503 instead of
+  // collapsing into the same 401 as a sign-out.
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    return { error: safeError('Sign-in verification is temporarily unavailable', 503) };
+  }
+  const user = session.user;
   if (!user) return { error: safeError('Unauthorized', 401) };
 
   const { data: profile } = await supabase

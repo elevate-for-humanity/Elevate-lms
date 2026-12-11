@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { parseApplicationSessionCookie } from '@/lib/paris/admissions/application-session-cookie';
 import { isWorkforceAgencyFunding } from '@/lib/billing/learner-billing-requirement';
 import { selectInterviewDocumentRequirements } from '@/lib/paris/interview-document-requirements';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,9 @@ async function authorizedProject(request: NextRequest) {
   // browser. Resolve that same owned project only after verifying the user;
   // a caller-supplied project id is never sufficient to access its documents.
   const auth = await createClient();
-  const { data, error } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const data = { user: verifiedSession.user };
+  const error = verifiedSession.error;
   if (error || !data.user) return null;
   const project = await loadLatestAgenticProjectForUser({ userId: data.user.id, targetType: 'application' });
   return project?.target_type === 'application' ? project : null;

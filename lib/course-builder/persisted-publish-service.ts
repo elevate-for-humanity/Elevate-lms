@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { SupabaseClient } from '../supabase';
 import { createClient } from '../supabase/server';
+import { getVerifiedUser } from '../auth/resolve-session';
 import { requireAdminClient } from '../supabase/admin';
 import { publishCourse } from '../lms/atomic-publish-service';
 import { logAdminAudit, AdminAction } from '../admin/audit-log';
@@ -458,7 +459,9 @@ export async function publishPersistedCourse(input: {
   // Resolve the authenticated user before elevating a narrowly scoped,
   // automated-quality-gated publication to the trusted server client.
   const session = await createClient();
-  const { data: { user }, error } = await session.auth.getUser();
+  const verifiedPublishSession = await getVerifiedUser(session);
+  const user = verifiedPublishSession.user;
+  const error = verifiedPublishSession.error;
   if (error || !user || user.id !== input.actorId)
     throw new Error('COURSE_PUBLISH_AUTHENTICATION_REQUIRED');
   const db = await requireAdminClient();

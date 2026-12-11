@@ -1,4 +1,5 @@
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export type EnrollmentSource = 'program_enrollments';
 
@@ -33,7 +34,8 @@ function toMillis(value: string | null): number {
 }
 
 async function requireEnrollmentOwner(client: any, userId: string) {
-  const { data } = await client.auth.getUser();
+  const verified = await getVerifiedUser(client);
+  const data = { user: verified.user };
   if (!data?.user || data.user.id !== userId) throw new Error('Unauthorized');
 }
 

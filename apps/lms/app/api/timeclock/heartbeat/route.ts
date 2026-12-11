@@ -6,6 +6,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { checkBarberSuspension } from '@/lib/barber/suspension';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const MAX_ACCURACY_M = 50;
 
@@ -56,10 +57,18 @@ async function _POST(request: NextRequest) {
       return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
     }
 
-    const {
-      data: { user },
-      error: authError,
-    } = await authClient.auth.getUser();
+    const verifiedSession = await getVerifiedUser(authClient);
+    if (verifiedSession.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+    const user = verifiedSession.user;
+    const authError = verifiedSession.error;
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

@@ -1,4 +1,5 @@
 import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
@@ -71,12 +72,20 @@ async function resolveCurrentPath(): Promise<string> {
 
 async function loadEffectiveAuth() {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of reading as signed out. A
+  // temporary verification failure throws — the same unavailable signal
+  // this helper already uses for role lookups — instead of masquerading
+  // as an anonymous visitor.
+  const session = await getVerifiedUser(supabase);
 
-  if (error || !user) {
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  const user = session.user;
+
+  if (!user) {
     return { supabase, user: null, profile: null, role: null, effectiveRoles: [] as UserRole[] };
   }
 
@@ -99,6 +108,35 @@ async function loadEffectiveAuth() {
   const effectiveRoles = normalizeRoles([role, ...secondaryRoles]);
 
   return { supabase, user, profile, role, effectiveRoles };
+}
+
+function isVerificationUnavailable(error: unknown): boolean {
+  return error instanceof Error && error.message === 'AUTH_VERIFICATION_UNAVAILABLE';
+}
+
+/**
+ * Soft variant of loadEffectiveAuth for the optional helpers below
+ * (optionalAuth / getUserRole / hasPermission). A session-verification
+ * outage degrades to the anonymous shape — the historical contract from
+ * before the resolver sweep, when a failed getUser() resolved to no
+ * user — instead of throwing. The strict guards keep calling
+ * loadEffectiveAuth directly and keep surfacing the outage. Other
+ * loader failures (e.g. ROLE_LOOKUP_UNAVAILABLE) still throw, exactly
+ * as they did before the sweep.
+ */
+async function loadEffectiveAuthSoft(): Promise<{
+  user: any;
+  role: UserRole | null;
+  effectiveRoles: UserRole[];
+}> {
+  try {
+    return await loadEffectiveAuth();
+  } catch (error) {
+    if (isVerificationUnavailable(error)) {
+      return { user: null, role: null, effectiveRoles: [] as UserRole[] };
+    }
+    throw error;
+  }
 }
 
 function hasPrivilegedRole(effectiveRoles: readonly UserRole[]): boolean {
@@ -222,18 +260,18 @@ export async function requireAdminOrDelegate() {
 }
 
 export async function optionalAuth() {
-  const { user } = await loadEffectiveAuth();
+  const { user } = await loadEffectiveAuthSoft();
   return user;
 }
 
 export async function getUserRole(): Promise<UserRole | null> {
-  const { role } = await loadEffectiveAuth();
+  const { role } = await loadEffectiveAuthSoft();
   return role;
 }
 
 export async function hasPermission(permission: string): Promise<boolean> {
   if (!(permission in PERMISSIONS)) return false;
-  const { effectiveRoles } = await loadEffectiveAuth();
+  const { effectiveRoles } = await loadEffectiveAuthSoft();
   return effectiveRoles.some((role) => roleHasPermission(role, permission as Permission));
 }
 

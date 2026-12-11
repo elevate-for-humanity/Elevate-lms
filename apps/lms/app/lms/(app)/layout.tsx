@@ -6,6 +6,7 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { redirect } from 'next/navigation';
 import { hasApprovedPaidLearnerEnrollment } from '@/lib/learner/approved-paid-admission.mjs';
 import { isAdmissionRoute as isAdmissionRoutePath } from '@/lib/learner/admission-routes.mjs';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,9 +17,8 @@ export const dynamic = 'force-dynamic';
  */
 export default async function LearnerWorkspaceLayout({ children }: { children: React.ReactNode }) {
   const userDb = await createClient();
-  const {
-    data: { user },
-  } = await userDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(userDb);
+  const user = verifiedSession.user;
   const pathname = (await headers()).get('x-pathname') || '/lms/dashboard';
 
   {

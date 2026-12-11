@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,8 @@ function clean(value: unknown, max: number) {
 
 async function ownedSite(websiteId: string) {
   const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  const user = verifiedSession.user;
   if (!user?.id) return { db, user: null, site: null };
   const admin = await requireAdminClient();
   if (!(await canManageHostedWebsite(admin, websiteId, user.id))) return { db, user, site: null };

@@ -5,6 +5,7 @@ import { Metadata } from 'next';
 import { MessageSquare, Send, Briefcase, ChevronLeft } from 'lucide-react';
 import { logger } from '@/lib/logger';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Career Services Messages | LMS',
@@ -15,9 +16,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function CareerMessagesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) redirect('/login?redirect=/lms/messages/career');
 

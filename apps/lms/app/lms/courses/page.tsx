@@ -7,13 +7,16 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getUserEnrollments } from '@/lib/enrollments/getUserEnrollments';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = { title: `My Courses | ${PLATFORM_DEFAULTS.orgName} LMS`, description: 'Access your enrolled courses and track your learning progress.' };
 export const dynamic = 'force-dynamic';
 
 export default async function LMSCoursesPage() {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   throwIfAuthVerificationUnavailable(authError);
   const subject = await resolvePortalPreviewSubject(await requireAdminClient(), user?.id);
   if (!user) {

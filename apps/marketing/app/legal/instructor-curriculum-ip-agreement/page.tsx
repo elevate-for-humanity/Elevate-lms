@@ -9,6 +9,7 @@ import { siteUrls } from '@/lib/utils/site-urls';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { DocumentPage, DocumentSection, DocumentSignatureBlock } from '@/components/documents';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -26,7 +27,8 @@ export default async function InstructorCurriculumIpAgreementPage() {
     </main>
   );
   const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  const user = verifiedSession.user;
   const { data: profile } = user ? await adminDb.from('profiles').select('role').eq('id', user.id).maybeSingle() : { data: null };
   const eligible = user && profile && await canSignInstructorCurriculumLicense(adminDb, user.id, profile.role);
   const renewalLicenseId = user && eligible

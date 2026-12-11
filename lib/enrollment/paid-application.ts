@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { paidInvoiceMatchesProgram } from '@/lib/programs/paid-intake-policy.mjs';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
@@ -15,8 +16,9 @@ const PAID_APPLICATION_ENROLLMENT_STATUSES = ['checkout_pending', 'pending', 'pe
 
 /** A URL parameter is a locator, never evidence of payment or ownership. */
 export async function verifyPaidApplication(programSlug: string, invoiceId?: string) {
-  const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const client = await createClient();
+  const verified = await getVerifiedUser(client);
+  const user = verified.user;
   if (!user || !invoiceId) return null;
   const db = await requireAdminClient();
   const [invoice, program] = await Promise.all([

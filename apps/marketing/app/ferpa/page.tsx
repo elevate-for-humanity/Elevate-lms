@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { FileText, Shield, Users, ClipboardList, CheckCircle, Clock } from 'lucide-react';
 import { getAdminUrl } from '@/lib/config/admin-url';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'FERPA Portal | Elevate for Humanity',
@@ -22,7 +23,8 @@ export default async function FERPAPortal() {
 
   let user = null;
   try {
-    const { data } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    const data = { user: verifiedSession.user };
     user = data?.user;
   } catch {
     redirect('/login?redirect=/ferpa');

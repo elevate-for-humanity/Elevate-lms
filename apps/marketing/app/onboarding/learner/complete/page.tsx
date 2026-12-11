@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ExternalLink, ArrowRight, BookOpen } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { siteUrls } from '@/lib/utils/site-urls';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,9 +20,11 @@ const WIOA_SOURCES = new Set(['wioa', 'workone', 'workforce_ready_grant', 'wrg',
 
 export default async function OrientationCompletePage() {
   const sessionClient = await createClient();
-  const {
-    data: { user },
-  } = await sessionClient.auth.getUser();
+  const verifiedSession = await getVerifiedUser(sessionClient);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login');
 
   let supabase: Awaited<ReturnType<typeof requireAdminClient>>;

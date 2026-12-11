@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
 
 export const dynamic = 'force-dynamic';
@@ -10,9 +11,11 @@ async function requireAdmin() {
   const supabase = await createClient();
   const db = await requireAdminClient();
   if (!db) return { error: 'Admin client failed to initialize', status: 500 } as const;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return { error: 'AUTH_PROVIDER_UNAVAILABLE', status: 503 };
+  }
+  const user = verifiedSession.user;
   if (!user) return { error: 'Unauthorized', status: 401 } as const;
   const { data: profile } = await db
     .from('profiles')

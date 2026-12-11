@@ -10,7 +10,7 @@ vi.mock('@/lib/devstudio/paris-openhands-adapter',()=>({observeParisOpenHandsRep
  h.observations++;return h.mode==='ready'?{state:'ready',candidate:{provider:'openhands',branch:{name:'studio/assigned',sha:'b'.repeat(40)},base_sha:'a'.repeat(40)}}:{state:'pending',taskId:'same-task'};
 }}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
- let values:any;const eqs:any[]=[];let statuses:any;let countOnly=false;let ranged=false;
+ let values:any;const eqs:any[]=[];let statuses:any;let exact=false;let countOnly=false;let ranged=false;
  const result=()=>{
   if(values&&table==='paris_autopilot_policy'){h.heartbeats.push(values);return {data:null,error:null};}
   if(values){h.updates.push({table,values,eqs});return {data:h.lose?null:{id:table==='ai_tasks'?'linked-task':h.repair.id,...values},error:null};}
@@ -23,11 +23,15 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   }
   if(table==='ultimate_course_builds')return {data:h.build,error:null};
   if(table==='ai_tasks'){h.reads.push({table,eqs});return {data:[{id:'linked-task',status:'running',result_json:{retained:'receipt'},tool_output:{repairId:h.repair.id,historic:'keep'}}],error:null};}
+  if(table==='paris_code_repairs'&&exact){
+   const data=statuses?.includes(h.repair.status)?[h.repair]:[];
+   return {data,count:data.length,error:null};
+  }
   if(table==='paris_code_repairs'&&h.terminal&&statuses?.includes('verified')&&statuses?.includes('blocked'))return {data:[h.repair],error:null};
   if(table==='paris_code_repairs')return {data:statuses||eqs.some(([key,value])=>key==='status'&&value==='queued')?[]:[h.repair],error:null};
   throw Error('Unexpected table '+table);
  };
- const q:any={select:(_:unknown,options?:any)=>{countOnly=options?.head===true;return q;},eq:(key:string,value:any)=>{eqs.push([key,value]);return q;},
+ const q:any={select:(_:unknown,options?:any)=>{exact=options?.count==='exact';countOnly=options?.head===true;return q;},eq:(key:string,value:any)=>{eqs.push([key,value]);return q;},
   or:(value:string)=>{eqs.push(['or',value]);return q;},is:(key:string,value:any)=>{eqs.push([key,value]);return q;},
   in:(_:string,value:any)=>{statuses=value;return q;},order:()=>q,limit:()=>q,range:()=>{ranged=true;return q;},update:(v:any)=>{values=v;return q;},
   maybeSingle:async()=>result(),single:async()=>result(),then:(resolve:any,reject:any)=>Promise.resolve(result()).then(resolve,reject)};

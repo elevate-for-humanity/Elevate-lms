@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { applyParisFixtureOr } from './paris-fixture-query';
 import { markerWitnessFixture } from '../../scripts/gcp/release-marker-origin-fixture.mjs';
-const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null }));
+const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], concurrentOwner:false, writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/devstudio/paris-openhands-readiness', () => ({ probeOpenHandsReadiness: async () => ({ verified: true, status: 'read_authorization_verified' }) }));
 vi.mock('@/lib/ai/providers/owned-model-health.mjs', () => ({ probeOwnedModel: async () => ({ verified: true, status: 'reachable' }) }));
@@ -12,10 +12,13 @@ vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubHeaders: async () => (
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from(table: string) {
   const filters: Record<string, any> = {};
   let values: any;
+  let exact=false, projection='';
   let insertion: {value:any;options:any}|undefined;
   const disjunctions:string[]=[];
   const q: any = {
-    select: () => q, order: () => q, limit: () => q, range: (from: number,to: number) => { expect(to).toBeGreaterThanOrEqual(from); return q; }, gte: () => q,
+    select: (columns:string,options?:{count?:string}) => {
+      projection=columns; exact=options?.count==='exact'; return q;
+    }, order: () => q, limit: () => q, range: (from: number,to: number) => { expect(to).toBeGreaterThanOrEqual(from); return q; }, gte: () => q,
     eq: (key: string, value: any) => { filters[key] = value; return q; },
     in: (key: string, value: any) => { filters[key] = value; return q; },
     or(expression:string) { disjunctions.push(expression); return q; },
@@ -52,7 +55,10 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
           }else data=null;
         } else if (filters.fingerprint) data = rows().find(row=>row.fingerprint===filters.fingerprint)??null;
         else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status);
-        else if (Array.isArray(filters.status) && filters.status.includes('patching')) data = h.active;
+        else if (Array.isArray(filters.status) && filters.status.includes('patching')) {
+          data = h.active.filter(row=>filters.status.includes(row.status));
+          if(projection==='id' && h.concurrentOwner) data=[{id:'33333333-3333-4333-8333-333333333333'}];
+        }
       }
       if (table === 'ultimate_build_jobs' && filters.id) {
         if (h.sourceError) return Promise.resolve(resolve({ data: null, error: new Error('source lookup failed') }));
@@ -62,14 +68,15 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
         data = { id: filters.build_id, build_id: filters.build_id, status: 'failed' };
       }
       if (table === 'ultimate_course_builds') data = { id: filters.id, status: 'building', profile: { ownerPaused: filters.id === 'paused' }, findings: [] };
-      return Promise.resolve(resolve({ data:applyParisFixtureOr(data,disjunctions), error: null }));
+      const selected=applyParisFixtureOr(data,disjunctions);
+      return Promise.resolve(resolve({ data:selected, count:exact && Array.isArray(selected)?selected.length:null, error:null }));
     },
   };
   return q;
 } }) }));
 import { tickParisCodeRepairs } from '@/lib/ai/runtime/code-repair';
 beforeEach(() => {
-  h.queue = []; h.active = []; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false;
+  h.queue = []; h.active = []; h.concurrentOwner=false; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const evidence=h.marker?.request(url);if(evidence)return evidence;
     if (url.includes('/actions/runs?')) return Response.json({workflow_runs:h.releases});
@@ -87,7 +94,7 @@ beforeEach(() => {
   }));
 });
 it('durably hands a failed deployment to PARIS while preserving the active repair and duplicate incident identity', async () => {
- h.active=[{id:'active',status:'dispatched',updated_at:new Date().toISOString()}];
+ h.active=[{id:'33333333-3333-4333-8333-333333333333',status:'dispatched',updated_at:new Date().toISOString()}];
  h.releases=[{id:42,run_attempt:1,head_branch:'main',head_sha:'a'.repeat(40),path:'.github/workflows/deploy-google-lms-trigger.yml',event:'workflow_dispatch',status:'completed',conclusion:'failure'}];
  for(let tick=0;tick<2;tick++)expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({active:true,dispatched:0});
  expect(h.writes).toEqual([]);
@@ -135,12 +142,20 @@ it('rejects a lost compare-and-swap on paused-source disposition without dispatc
   });
 });
 
+it('does not spend an attempt when a new owner appears between inventory and claim', async () => {
+  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
+  h.concurrentOwner = true;
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({
+    dispatched: 0, active: true, reason: 'ACTIVE_REPAIR_RECHECK',
+  });
+  expect(h.writes).toEqual([]);
+});
 it('cannot dispatch after losing the compare-and-set claim', async () => {
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).not.toHaveProperty('dispatchRequired');
 });
 it('preserves an active repair and refuses a background call without workflow authority', async () => {
-  h.active = [{ id: 'active', status: 'dispatched', updated_at: new Date().toISOString() }];
+  h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', updated_at: new Date().toISOString() }];
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ active: true });
   expect(h.writes).toEqual([]);
   h.token = false;

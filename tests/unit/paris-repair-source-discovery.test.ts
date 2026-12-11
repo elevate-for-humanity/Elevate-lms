@@ -88,7 +88,9 @@ it('recovers a rejected read and discovers allowed source when GitHub code searc
 
 it('does not weaken protected writes or retry a GitHub permission failure as a missing file', async () => {
   h.actions = [{ type: 'create', path: '.github/workflows/paris-code-repair.yml', content: 'unsafe' }];
-  expect((await stageParisCodeRepair('Fix the known retry defect', 'repair', 'owner')).status).toBe(500);
+  const refused = await stageParisCodeRepair('Fix the known retry defect', 'repair', 'owner');
+  expect(refused.status).toBe(422);
+  expect(await refused.json()).toMatchObject({ changed_files: [], error: 'Internal engineering finished without a verifiable repository change.', observations: expect.arrayContaining([expect.stringContaining('EDIT REFUSED .github/workflows/paris-code-repair.yml')]) });
   expect(h.writes).toEqual([]);
   h.actions = [{ type: 'read', path: 'lib/example.ts' }, ...patch]; h.denyReads = true;
   expect((await stageParisCodeRepair('Fix the known retry defect', 'repair', 'owner')).status).toBe(500);
@@ -115,7 +117,9 @@ it.each(['corruptReadback', 'movedBranch'] as const)('does not count or hand off
 it.each(['.env', 'apps/admin/.env.production', 'deploy/service.pem'])(
   'keeps secret files protected: %s', async path => {
     h.actions = [{ type: 'create', path, content: 'export const bypass = true;' }];
-    expect((await stageParisCodeRepair('Repair an application workflow', 'repair', 'owner')).status).toBe(500);
+    const refused = await stageParisCodeRepair('Repair an application workflow', 'repair', 'owner');
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ changed_files: [], error: 'Internal engineering finished without a verifiable repository change.', observations: expect.arrayContaining([expect.stringContaining(`EDIT REFUSED ${path}`)]) });
     expect(h.writes).toEqual([]);
   },
 );

@@ -80,7 +80,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-      run: node scripts/qa/paris-production-acceptance.mjs scope
+        run: node scripts/qa/paris-production-acceptance.mjs scope
       - name: Publish exact release marker witness
         id: marker-witness
         if: steps.claim.outputs.witness_path != ''
@@ -379,7 +379,7 @@ jobs:
     uses: ./.github/workflows/registered-apprenticeship-e2e.yml
     permissions:
       contents: read
-        actions: read
+    actions: read
     with:
       paris_documents: true
       paris_scope_unavailable: ${{ needs.schema-admission.outputs.paris_proof_required == 'unknown' }}

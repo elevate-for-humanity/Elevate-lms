@@ -132,3 +132,30 @@ test('paris-code-engineer routes githubJson through the retrying transport', asy
   assert.ok(!source.includes('signal: init.signal ?? AbortSignal.timeout(30_000)'),
     'githubJson must not keep its single-attempt 30s signal now that the transport owns per-attempt timeouts');
 });
+
+
+test('body transport failure is retried only for reads', async () => {
+  for (const method of ['GET', 'POST']) {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls++;
+      if (calls === 1) return new Response(new ReadableStream({
+        start(controller) { controller.error(new TypeError('terminated')); }
+      }));
+      return jsonResponse(200, {ok:true});
+    };
+    const work = githubApiFetch(REF_URL, {method}, {fetchImpl, sleep:noSleep, bufferBody:true});
+    if (method === 'GET') assert.deepEqual(await (await work).json(), {ok:true});
+    else await assert.rejects(work, {code:GITHUB_TRANSPORT_ERROR_CODE});
+    assert.equal(calls, method === 'GET' ? 2 : 1);
+  }
+});
+
+test('retry cannot spend time past the shared request deadline', async () => {
+  let clock = 0, calls = 0;
+  const fetchImpl = async () => { calls++; clock = 950; throw timeoutError(); };
+  await assert.rejects(githubApiFetch(REF_URL, {}, {
+    fetchImpl, now:()=>clock, deadlineMs:1000, sleep:async()=>assert.fail('no time for backoff')
+  }), {code:GITHUB_TRANSPORT_ERROR_CODE});
+  assert.equal(calls,1);
+});

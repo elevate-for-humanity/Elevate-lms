@@ -1,11 +1,11 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {applyParisFixtureOr} from './paris-fixture-query';
-const h=vi.hoisted(()=>({courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
+const h=vi.hoisted(()=>({repairId:'22222222-2222-4222-8222-222222222222',courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=>h.workflowToken?'verified-workflow-fixture':undefined}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer test-only'})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
- let values:any,selection='',filters:any[]=[];
+ let values:any,exact=false,filters:any[]=[];
  const disjunctions:string[]=[];
  const read=()=>{
   if(values){
@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
    if(table==='paris_code_repairs'){
     if(!Number.isSafeInteger(expected))return {data:null,error:{message:'fixture expected revision missing'}};
     h.updates.push(values);
-    h.saved={id:'repair',release_sha:'a'.repeat(40),source_job_id:'source',ledger_revision:expected+1,...values};
+    h.saved={id:h.repairId,release_sha:'a'.repeat(40),source_job_id:'source',ledger_revision:expected+1,...values};
     return {data:h.saved,error:null};
    }
    h.updates.push(values);return {data:null,error:null};
@@ -21,13 +21,17 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([key])=>key==='ledger_revision'))return {data:h.saved,error:null};
-  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:'repair',status:'verifying',ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
+  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:h.repairId,status:'verifying',updated_at:new Date().toISOString(),ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
   if(table==='ultimate_course_builds')return {data:{id:'build',status:h.courseStatus,profile:{}},error:null};
-  if(table==='ultimate_build_jobs')return {data:filters.some(([key])=>key==='id')?(filters.some(([key,v])=>key==='id'&&v==='source')?{id:'source',build_id:'build',status:'failed',monitor:{enabled:true},payload:{}}:{id:'resumed',build_id:'build',status:h.workerStatus,payload:{codeRepairId:'repair',codeRepairSha:'a'.repeat(40)}}):[],error:null};
+  if(table==='ultimate_build_jobs')return {data:filters.some(([key])=>key==='id')?(filters.some(([key,v])=>key==='id'&&v==='source')?{id:'source',build_id:'build',status:'failed',monitor:{enabled:true},payload:{}}:{id:'resumed',build_id:'build',status:h.workerStatus,payload:{codeRepairId:h.repairId,codeRepairSha:'a'.repeat(40)}}):[],error:null};
   return {data:[],error:null};
  };
- const result=()=>{const outcome=read();return {...outcome,data:applyParisFixtureOr(outcome.data,disjunctions)};};
- const q:any={select:(value:string)=>{selection=value;return q;},eq:(...v:any[])=>{filters.push(v);return q;},in:(...v:any[])=>{filters.push(v);return q;},or:(expression:string)=>{disjunctions.push(expression);return q;},gte:()=>q,lte:()=>q,range:()=>q,order:()=>q,limit:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>result(),maybeSingle:async()=>result(),then:(resolve:any)=>Promise.resolve(resolve(result()))};return q;
+ const result=()=>{
+  const outcome=read();
+  const data=applyParisFixtureOr(outcome.data,disjunctions);
+  return {...outcome,data,count:exact && Array.isArray(data)?data.length:null};
+ };
+ const q:any={select:(_:string,options?:{count?:string})=>{exact=options?.count==='exact';return q;},eq:(...v:any[])=>{filters.push(v);return q;},in:(...v:any[])=>{filters.push(v);return q;},or:(expression:string)=>{disjunctions.push(expression);return q;},gte:()=>q,lte:()=>q,range:()=>q,order:()=>q,limit:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>result(),maybeSingle:async()=>result(),then:(resolve:any)=>Promise.resolve(resolve(result()))};return q;
 }})}));
 import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{

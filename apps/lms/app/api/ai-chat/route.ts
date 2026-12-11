@@ -422,7 +422,7 @@ async function _GET(req: NextRequest) {
     logger.warn('[PARIS] conversation history verification failed', {
       surface: surfaceParam,
       page: req.nextUrl.searchParams.get('page') || '',
-      error: error instanceof Error ? error.message : String(error),
+      error: error instanceof Error ? error.message : JSON.stringify(error),
     });
     if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});
     if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message, code: 'workspace_changed'}, {status: 409});

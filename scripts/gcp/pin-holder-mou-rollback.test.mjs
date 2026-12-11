@@ -108,3 +108,61 @@ test('a newly created tag must still pin the requested serving revision', async 
   assert.deepEqual(f.commands.map(args=>args[2]),['describe','update-traffic','describe']);
   assert.deepEqual(f.requests,[f.canonical+'/api/version']);
 });
+
+test('a cold rollback read recovers with fresh timeouts and only one tag creation', async () => {
+  const f = fixture('lms');
+  const signals = new Set();
+  const read = async (url, init) => {
+    assert.equal(init.method, 'GET');
+    if (url.startsWith(f.tagged)) {
+      signals.add(init.signal);
+      if (signals.size === 1) throw new DOMException('cold start', 'TimeoutError');
+      if (signals.size === 2) return new Response('', { status: 503 });
+    }
+    return f.request(url, init);
+  };
+  assert.equal(await pinHolderRollback('lms', sha, f.run, read), f.tagged);
+  assert.equal(signals.size, 3);
+  assert.deepEqual(f.commands.map(args => args[2]), ['describe', 'update-traffic', 'describe']);
+});
+
+test('bounded read retries still reject a mismatched rollback without changing it', async () => {
+  const f = fixture('marketing', { existing: true, tagVersion: { holderMouWriter: null } });
+  let count = 0;
+  const read = async (url, init) => {
+    if (url.startsWith(f.tagged) && ++count === 1) throw Object.assign(Error(), { cause: {code:'ECONNRESET'} });
+    return f.request(url, init);
+  };
+  await assert.rejects(pinHolderRollback('marketing', sha, f.run, read), /INCOMPATIBLE/);
+  assert.equal(count, 2);
+  assert.deepEqual(f.commands.map(args => args[2]), ['describe']);
+});
+
+test('persistent timeout fails closed and identifies the affected service and surface', async () => {
+  const f = fixture('lms', { existing: true });
+  let count = 0;
+  const read = async (url, init) => {
+    if (!url.startsWith(f.tagged)) return f.request(url, init);
+    count++;
+    throw new DOMException('unavailable', 'TimeoutError');
+  };
+  await assert.rejects(pinHolderRollback('lms', sha, f.run, read), /HOLDER_WRITER_UNAVAILABLE:lms:rollback:TimeoutError/);
+  assert.equal(count, 3);
+  assert.deepEqual(f.commands.map(args => args[2]), ['describe']);
+});
+
+test('authorization failures, redirects, long Retry-After and malformed data do not retry', async () => {
+  for (const response of [
+    new Response('', {status:403}), new Response('', {status:302}),
+    new Response('', {status:503,headers:{'Retry-After':'60'}}), new Response('not-json'),
+  ]) {
+    const f = fixture('marketing');
+    let count = 0;
+    await assert.rejects(pinHolderRollback('marketing', sha, f.run, async () => {
+      count++;
+      return response;
+    }));
+    assert.equal(count, 1);
+    assert.deepEqual(f.commands.map(args => args[2]), ['describe']);
+  }
+});

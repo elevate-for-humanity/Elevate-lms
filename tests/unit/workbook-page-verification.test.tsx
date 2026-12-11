@@ -114,3 +114,4 @@ it('keeps filters and the selected chapter when the workbook page rechecks an ex
   await expect(WorkbooksPage({ searchParams }))
     .rejects.toThrow('redirect /login?redirect=' + encodeURIComponent('/workbooks' + query));
 });
+

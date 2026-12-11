@@ -10,12 +10,12 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests} from './paris-action-loop.mjs';
+import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
-import {budgetRepairTurn} from './repair-inference-time-budget.mjs';
+import {budgetRepairTurn,parisTurnReserveMs} from './repair-inference-time-budget.mjs';
 import {retryRepairInference} from './repair-inference-retry.mjs';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { NextResponse } from 'next/server';
@@ -412,6 +412,7 @@ export type ParisRepairCheckpoint = {
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
+  inferenceStrikes?: number; forcedWriteTurns?: number;
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -552,6 +553,11 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   let summary = saved?.summary ?? '';
   let complete = saved?.complete ?? false;
   let nextTurn = saved?.nextTurn ?? 0;
+  // Inference strikes (deadline aborts / budget deferrals) persist in the
+  // checkpoint so a resumed or later attempt is budgeted with a strictly
+  // larger safety reserve than the attempt that failed (2026-12-11).
+  let inferenceStrikes = Number.isSafeInteger(saved?.inferenceStrikes) && saved.inferenceStrikes > 0 ? saved.inferenceStrikes : 0;
+  let forcedWriteTurns = Number.isSafeInteger(saved?.forcedWriteTurns) && saved.forcedWriteTurns > 0 ? saved.forcedWriteTurns : 0;
   let usedProvider=provider;
   const checkpoint = async () => {
     if (!continuation) return;
@@ -560,7 +566,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
-      newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts});
+      newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };
 
   try {
@@ -601,6 +607,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
               refusedEditsAlreadyAttempted: summarizeRefusedAttempts(attemptLedger),
+              ...(barredEdits.entries.length ? {barredEditPaths: [...new Set(barredEdits.entries.map(entry => entry.path))].slice(-20)} : {}),
               ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
               nextActionConstraint: (needsMoreSource
                 ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
@@ -614,23 +621,27 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         jsonMode: true,
       } as Parameters<typeof aiChat>[0];
       if (provider === 'elevate') {
+        const reserveMs = parisTurnReserveMs(inferenceStrikes);
         inferenceOptions.messages = budgetRepairMessages(inferenceOptions.messages,
-          Number(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? 8192), inferenceOptions.maxTokens, ownedTier);
+          Number(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? 8192), inferenceOptions.maxTokens, ownedTier, reserveMs);
         // PR2 (#2515): estimate this turn against the 210s CPU budget
         // BEFORE dispatching. A turn that cannot fit is deferred with its
         // checkpoint intact instead of burning the single CPU slot for a
         // 211s timeout that writes nothing. Never shrink below the minimum
         // useful allowance to force a fit — defer instead.
         const turnBudget = budgetRepairTurn({messages: inferenceOptions.messages,
-          maxTokens: inferenceOptions.maxTokens, deadlineMs: REPAIR_INFERENCE_TIMEOUT_MS, tier: ownedTier});
+          maxTokens: inferenceOptions.maxTokens, deadlineMs: REPAIR_INFERENCE_TIMEOUT_MS, tier: ownedTier, reserveMs});
         if (!turnBudget.fits) {
-          observations.push(`INFERENCE_DEFERRED: turn ${turn + 1} estimated ${turnBudget.estimatedMs}ms for ${turnBudget.promptTokens} prompt tokens; exceeds the 210s CPU budget. No inference call was made.`);
+          inferenceStrikes += 1;
+          observations.push(`INFERENCE_DEFERRED: turn ${turn + 1} estimated ${turnBudget.estimatedMs}ms for ${turnBudget.promptTokens} prompt tokens; exceeds the 210s CPU budget. No inference call was made. Inference strike ${inferenceStrikes}; safety reserve now ${parisTurnReserveMs(inferenceStrikes)}ms.`);
           await checkpoint();
           logger.warn('[PARIS] repair inference deferred', {repairId: taskId, turn: turn + 1,
-            reason: turnBudget.reason, estimatedMs: turnBudget.estimatedMs, promptTokens: turnBudget.promptTokens});
+            reason: turnBudget.reason, estimatedMs: turnBudget.estimatedMs, promptTokens: turnBudget.promptTokens,
+            inferenceStrikes});
           return NextResponse.json({error: turnBudget.reason, branch:{name:branch},
             changed_files:[...changedFiles], observations:observations.slice(-6),
-            estimated_ms: turnBudget.estimatedMs}, {status:503});
+            estimated_ms: turnBudget.estimatedMs, inference_strikes: inferenceStrikes,
+            reserve_ms: parisTurnReserveMs(inferenceStrikes)}, {status:503});
         }
         inferenceOptions.maxTokens = turnBudget.maxCompletionTokens;
       }
@@ -661,13 +672,24 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         });
       } catch (error) {
         if (!(error instanceof Error) || error.message !== 'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE') throw error;
+        // Persist the failure reason durably (checkpoint observation +
+        // response body), not only in the server log: the Dec 8 proof
+        // abort left no reason in the ledger, so the next attempt was
+        // budgeted identically to the one that died. The strike makes
+        // the next attempt's reserve strictly larger.
+        inferenceStrikes += 1;
+        const failureReason = 'reason' in error && typeof error.reason === 'string' ? error.reason : 'unknown';
+        observations.push(`INFERENCE_UNAVAILABLE: turn ${turn + 1} failed (${failureReason}). Inference strike ${inferenceStrikes}; safety reserve now ${parisTurnReserveMs(inferenceStrikes)}ms.`);
         await checkpoint();
         logger.warn('[PARIS] repair inference deferred', {
           repairId: taskId,
           turn: turn + 1,
-          reason: 'reason' in error ? error.reason : 'unknown',
+          reason: failureReason,
+          inferenceStrikes,
         });
         return NextResponse.json({error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE',
+          reason: failureReason, inference_strikes: inferenceStrikes,
+          reserve_ms: parisTurnReserveMs(inferenceStrikes),
           branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:503});
       }
       usedProvider=result.provider;
@@ -680,6 +702,22 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       action = await bindVerifiedFailedWorkflowInspection(task, action, inspectionHistory,
         async runId => githubJson('/actions/runs/'+runId),
         async runId => githubJson('/actions/runs/'+runId+'/jobs?per_page=100')) as AgentAction;
+      // Write-progress gate (2026-12-11): after enough verified source
+      // reads with zero writes, inspection actions stop executing. The
+      // planner must propose a write (or complete with a limitation);
+      // spending the forced turns still inspecting settles the repair
+      // blocked instead of burning MAX_TURNS reading files.
+      const progressGate = plannerProgressGate({writes, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
+      if (progressGate.decision === 'settle') {
+        observations.push(`NO_WRITE_PROGRESS: ${progressGate.verifiedReads} verified source files read, zero writes, forced write turns exhausted. Settling blocked instead of inspecting further.`);
+        await checkpoint();
+        return NextResponse.json({error:PARIS_PLANNER_NO_WRITE_PROGRESS,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+      }
+      if (progressGate.decision === 'force-write') {
+        forcedWriteTurns += 1;
+        observations.push(`INSPECTION CLOSED: you have verified ${progressGate.verifiedReads} source files and committed zero writes. Inspection actions will no longer execute. NEXT action must be replace or create using source text already inspected, or complete with an explicit limitation. Do not invent a fix.`);
+        continue;
+      }
       // Repeated empty searches can exhaust the durable planner budget without
       // inspecting any of the exact filenames already discovered on this branch.
       // Redirect once to a verified filename; normal read authorization and
@@ -956,6 +994,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           message: action.message?.trim() || `fix: update ${current.path} via internal Studio engineering`,
         });
         writes += 1;
+        forcedWriteTurns = 0;
         // The file changed: prior block verdicts for it no longer
         // describe its content, so its blocked-edit history resets.
         editHistory = clearReplaceHistoryForPath(editHistory, current.path);
@@ -1017,6 +1056,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           message: action.message?.trim() || `feat: create ${action.path} via internal Studio engineering`,
         });
         writes += 1;
+        forcedWriteTurns = 0;
         strategyStop = initialStrategyStopState();
         goalPartsAddressed = addressedGoalPartsAfterWrite(goalParts, goalPartsAddressed,
           {type:'create', path: action.path, text: action.content});

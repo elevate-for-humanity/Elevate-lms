@@ -352,7 +352,7 @@ export async function prepareParisRepair(id:string,runId:number){
      if(!saved.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST');
     },
    });candidate=await response.json();
-   if(response.status===202 && candidate.pending===true)return {pending:true,turn:candidate.turn};
+   if(response.status===202 && candidate.pending===true)return {pending:true,provider:'internal',turn:candidate.turn};
    if(!response.ok)throw Error('PARIS_PATCH_FAILED: '+String(candidate.error??'no patch').slice(0,300));
   }
   if(!/^[a-f0-9]{40}$/.test(candidate.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(candidate.base_sha??''))throw Error('REPAIR_CANDIDATE_EVIDENCE_REQUIRED');
@@ -1439,4 +1439,5 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  catch(error){await update(claim.data,{status:'blocked',error_code:'REPAIR_DISPATCH_FAILED'});throw error;}
  return {enabled:true,dispatched:1,repairId:claim.data.id};
 }
+
 

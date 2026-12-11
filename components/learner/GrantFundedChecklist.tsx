@@ -58,6 +58,7 @@ export async function GrantFundedChecklist({
   const completedModules = countCompletedGrantModules(moduleIds, modules.data ?? []);
 
   return (
+    <>
     <section aria-labelledby="grant-funded-checklist" className="space-y-4 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-7">
       <div>
         <p className="text-sm font-bold text-blue-900">Required for grant-funded training</p>
@@ -69,7 +70,7 @@ export async function GrantFundedChecklist({
         </p>
         <Link href={orientationHref} className={linkClass}>Review program orientation</Link>
       </div>
-      <ol className="grid gap-3 lg:grid-cols-3">
+      <ol className="grid gap-3 lg:grid-cols-2">
         <li className="rounded-2xl border border-blue-100 bg-white p-4">
           <h3 className="font-bold text-slate-950">1. Complete Job Ready Indy</h3>
           <p className="mt-1 text-sm text-slate-700">Start during orientation. Complete the introduction and all six skills modules.</p>
@@ -81,16 +82,7 @@ export async function GrantFundedChecklist({
           <Link href="/lms/career/job-ready" className={linkClass}>Open Job Ready Indy</Link>
         </li>
         <li className="rounded-2xl border border-blue-100 bg-white p-4">
-          <h3 className="font-bold text-slate-950">2. Save your résumé</h3>
-          <p className="mt-1 text-sm text-slate-700">Build and save your résumé during training, then update it before applying for jobs.</p>
-          <p className="mt-2 text-sm font-semibold text-slate-950">
-            {resume.error || resume.count == null ? 'Saved résumé status unavailable'
-              : resume.count > 0 ? 'Saved in Resume Builder' : 'Not saved in Resume Builder yet'}
-          </p>
-          <Link href="/lms/resume-builder" className={linkClass}>Open Resume Builder</Link>
-        </li>
-        <li className="rounded-2xl border border-blue-100 bg-white p-4">
-          <h3 className="font-bold text-slate-950">3. Upload your exam result or earned credential</h3>
+          <h3 className="font-bold text-slate-950">2. Upload your exam result or earned credential</h3>
           <p className="mt-1 text-sm text-slate-700">
             Submit your result or credential once you receive it. Choose the exam result or earned credential option, not a prerequisite.
           </p>
@@ -108,5 +100,15 @@ export async function GrantFundedChecklist({
         </li>
       </ol>
     </section>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <h3 className="font-bold text-slate-950">Optional career tool: Save your résumé</h3>
+      <p className="mt-1 text-sm text-slate-700">Resume Builder is optional. It is not required for your training or your funding. If you want help presenting your experience when you apply for jobs, build and save your résumé during training, then update it before applying.</p>
+      <p className="mt-2 text-sm font-semibold text-slate-950">
+        {resume.error || resume.count == null ? 'Saved résumé status unavailable'
+          : resume.count > 0 ? 'Saved in Resume Builder' : 'Not saved in Resume Builder yet'}
+      </p>
+      <Link href="/lms/resume-builder" className={linkClass}>Open Resume Builder</Link>
+    </div>
+    </>
   );
 }

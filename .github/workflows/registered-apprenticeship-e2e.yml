@@ -36,10 +36,10 @@ on:
     inputs:
     paris_scope_unavailable:
       type: boolean
-          default: false
+      default: false
       paris_documents:
         type: boolean
-    default: false
+        default: false
       employer_only:
         type: boolean
         default: false

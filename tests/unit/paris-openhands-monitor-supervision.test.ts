@@ -21,9 +21,9 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
    if(ranged)return {data:[],error:null};
    return {data:eqs.some(([key])=>key==='id')?h.source:h.latest,error:null};
   }
+  if(table==='platform_incidents')return {data:[],error:null};
   if(table==='ultimate_course_builds')return {data:h.build,error:null};
   if(table==='ai_tasks'){h.reads.push({table,eqs});return {data:[{id:'linked-task',status:'running',result_json:{retained:'receipt'},tool_output:{repairId:h.repair.id,historic:'keep'}}],error:null};}
-  if(table==='platform_incidents')return {data:[],error:null};
   if(table==='paris_code_repairs'&&h.terminal&&statuses?.includes('verified')&&statuses?.includes('blocked'))return {data:[h.repair],error:null};
   if(table==='paris_code_repairs')return {data:statuses||eqs.some(([key,value])=>key==='status'&&value==='queued')?[]:[h.repair],error:null};
   throw Error('Unexpected table '+table);

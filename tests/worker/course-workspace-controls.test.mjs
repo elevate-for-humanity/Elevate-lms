@@ -2,22 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import * as intent from '../../lib/ai/command-intent.ts';
 import {saveCourseEdit,validateCourseEdit,draftLessonHtml} from '../../lib/course-builder/workspace-edit.mjs';
 import {courseResultId,courseResultLessonId} from '../../lib/course-builder/workspace-receipt.mjs';
 import {loadCheckpointPage} from '../../lib/ultimate-course-builder/queries/checkpoint-page.mjs';
 import {simulationFixture} from '../fixtures/manufacturing-simulation.ts';
 import {publicManufacturingSimulation} from '../../lib/lms/manufacturing-simulation.ts';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
-function compile(path,names=[],values=[]){
+function compile(path,exportName,names,values){
  let source=readFileSync(new URL('../../'+path,import.meta.url),'utf8');
  source=stripTypeScriptTypes(source).replace(/^import .*;\n/gm,'').replace(/export /g,'');
- return new Function(...names,source+';return typeof planAIToolFromCommand!=="undefined"?planAIToolFromCommand:typeof decomposePlan!=="undefined"?decomposePlan:{isReadOnlyRequest,affirmativeActionText,prohibitsToolUse,isRepositoryRevisionInspection,isUnregisteredInvoiceExecution,quickBooksCommandIntent};')(...values);
+ return new Function(...names,source+';return '+exportName+';')(...values);
 }
-const intent=compile('lib/ai/command-intent.ts');
 const intentNames=Object.keys(intent);
 const intentValues=Object.values(intent);
-const plan=compile('lib/ai/tools/planner.ts',['getAITool',...intentNames],[()=>null,...intentValues]);
-const decompose=compile('lib/platform/planner.ts',['buildUnifiedEngineeringStages',...intentNames],[
+const plan=compile('lib/ai/tools/planner.ts','planAIToolFromCommand',['getAITool',...intentNames],[()=>null,...intentValues]);
+const decompose=compile('lib/platform/planner.ts','decomposePlan',['buildUnifiedEngineeringStages',...intentNames],[
  ()=>[{id:'engineering',title:'Engineering',command:'code work',runner:'OPENHANDS',dependsOn:[],maxAttempts:1}],...intentValues]);
 const context=JSON.stringify({workspace:'course',courseId:id(1),lessonId:id(2),buildId:id(3),title:'Complete Lesson Build'});
 test('lesson edits route to the scoped editor with exact selected identities',()=>{
@@ -32,6 +32,27 @@ test('workspace titles cannot turn lesson changes into repository engineering',(
 test('explicit code work still uses engineering planning',()=>{
  const steps=decompose('Change the TypeScript component code.\n\n'+context).steps;
  assert.equal(steps[0].runner,'OPENHANDS');
+});
+test('student progress never falls back to a course edit or an unrelated tool',()=>{
+ const requests=[
+  'Owner-directed admin override — record lesson completions in Bookkeeping & QuickBooks. Mark exactly these 16 lessons complete; do not change hours.',
+  'Update lesson progress in the Bookkeeping & QuickBooks course.',
+  'Record lesson completions and then inspect the saved rows.',
+ ];
+ for(const request of requests){
+  const goal=request+'\n\n'+context;
+  assert.equal(plan(goal),null);
+  const steps=decompose(goal).steps;
+  assert.equal(steps.length,1);
+  assert.equal(steps[0].command,goal);
+  assert.equal(steps[0].title,'Record requested lesson progress');
+ }
+});
+test('deployment about a lesson record preserves preflight dependencies',()=>{
+ const steps=decompose('Deploy the approved release containing the updated lesson record export.').steps;
+ const deployment=steps.find(step=>step.title==='Execute approved deployment');
+ assert.ok(deployment?.depends_on?.length);
+ assert.ok(steps.some(step=>deployment.depends_on.includes(step.id)));
 });
 test('read-only course audits do not edit or queue work',()=>{
  const result=plan('Audit the course status; do not change anything.\n\n'+context);

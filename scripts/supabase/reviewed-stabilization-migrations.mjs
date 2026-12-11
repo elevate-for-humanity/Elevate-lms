@@ -76,6 +76,7 @@ const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_e
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 const barberWorkbookSectionMigration = { version: '20261209003000', name: 'barber_workbook_client_records_section', sha256: '098f929cd85888d68fd1750b6ba47aba419837af3da5d31cb5dea8b599107787' };
+const videoClaimInspectionMigration = { version: '20261209030000', name: 'claim_video_jobs_inspection_candidates', sha256: '711d213450b3f51dad715cfcde4caab6974a171ee0ad7e0be014643815c804a3' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -98,6 +99,7 @@ export const reviewedMigrations = Object.freeze([
   hvacLearningPathSeedMigration,
   interofficeAlertsMigration,
   enrollmentRequirementsConvergenceMigration,
+  videoClaimInspectionMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
 ]);
@@ -446,13 +448,14 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const orientationReconcilePending = pending.filter(item=>item.version===orientationReconcileMigration.version);
   const barberWorkbookPending = pending.filter(item=>item.version===barberWorkbookSectionMigration.version);
   const hvacPathSeedPending = pending.filter(item=>item.version===hvacLearningPathSeedMigration.version);
+  const videoClaimInspectionPending = pending.filter(item=>item.version===videoClaimInspectionMigration.version);
   const workbookSelfCheckPending = pending.filter(item=>item.version===workbookSelfCheckMigration.version);
   const workbookSelfCheckValidationPending = pending.filter(item=>item.version===workbookSelfCheckValidation.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -620,6 +623,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
       [interofficeAlertsPending,{before:parisMergeFenceSchemaQuery}],
       [enrollmentRequirementsConvergencePending,{before:parisMergeFenceSchemaQuery}],
+      [videoClaimInspectionPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
     ];
@@ -678,5 +682,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 

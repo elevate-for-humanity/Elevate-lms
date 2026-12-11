@@ -981,9 +981,9 @@ function ScopedParisChat({
             ))}
           </div>
         )}
-        {(learnerSurface || portalSurface) && verifiedConversationId && (
+        {(learnerSurface || portalSurface) && (verifiedConversationId || historyUnavailable) && (
           <>
-          {knownThreads.length > 1 && <label className="block text-sm font-semibold">
+          {verifiedConversationId && knownThreads.length > 1 && <label className="block text-sm font-semibold">
             Dashboard conversation
             <select className="block w-full rounded-lg border p-2" value={verifiedConversationId}
               disabled={documentDirty || navigating || sendingBlocked || Boolean(input.trim())}
@@ -1001,18 +1001,18 @@ function ScopedParisChat({
               </option>)}
             </select>
           </label>}
-          {verifiedConversationId !== documentWorkspace && <label className="block text-sm font-semibold">
+          {verifiedConversationId && verifiedConversationId !== documentWorkspace && <label className="block text-sm font-semibold">
             <input type="checkbox" checked={earlierDocuments} disabled={documentDirty || navigating}
               onChange={event => setEarlierDocuments(event.target.checked)} /> View documents from this earlier conversation
           </label>}
           <ParisDocuments
-            key={earlierDocuments ? verifiedConversationId : documentWorkspace}
+            key={earlierDocuments && verifiedConversationId ? verifiedConversationId : documentWorkspace}
             onAccessDenied={clearPrivateWorkspace}
             onDirtyChange={reportDocumentDirty}
             navigationPending={navigating}
             readOnly={earlierDocuments}
             navigationGuard={documentNavigation}
-            conversationId={earlierDocuments ? verifiedConversationId : documentWorkspace}
+            conversationId={earlierDocuments && verifiedConversationId ? verifiedConversationId : documentWorkspace}
             surface={portalSurface ? 'portal' : 'learner'}
             subjectId={subjectId}
             page={pathname}

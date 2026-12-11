@@ -91,16 +91,31 @@ def verify_gateway_fixtures():
 
 def verify_roll_back_and_positive_receipts(page_bytes):
     # A similarly named page or captive response cannot stand in for the exact asset.
-    with patch.object(deploy, 'https', side_effect=[
-        (200, page_bytes), (200, b'Elevate Phone'), (200, b'ok'), (401, b''),
-    ]) as probes:
+    responses = [
+        (200, page_bytes), (200, b'Elevate Phone'),
+        (200, b'<h1>Install Elevate Phone</h1>'),
+        (200, b'// Elevate Phone (dedicated communications PWA)\nself.addEventListener'),
+        (200, b'ok'), (401, b''),
+    ]
+    with patch.object(deploy, 'https', side_effect=responses) as probes:
         deploy.post_checks()
         assert [call.args[:2] for call in probes.call_args_list] == [
-            ('GET', '/'), ('GET', '/manifest-phone.json'), ('GET', '/healthz'),
+            ('GET', '/'), ('GET', '/manifest-phone.json'),
+            ('GET', '/phone/install'), ('GET', '/sw-phone.js'), ('GET', '/healthz'),
             ('POST', '/internal/pbx/devices'),
         ]
     with patch.object(deploy, 'https', return_value=(200, b'<title>Install Elevate Phone</title>')):
         expect_failure(deploy.post_checks, 'phone_app_landing_not_verified')
+
+    for index, code in (
+        (2, 'phone_app_installer_not_verified'),
+        (3, 'phone_app_service_worker_not_verified'),
+    ):
+        for bad_response in ((404, b'Not Found'), (200, b'<h1>Sign in</h1>')):
+            rejected = responses.copy()
+            rejected[index] = bad_response
+            with patch.object(deploy, 'https', side_effect=rejected):
+                expect_failure(deploy.post_checks, code)
 
     for failure_phase in ('mount', 'https', None):
         candidate, original = Mock(), FIXTURE.encode()

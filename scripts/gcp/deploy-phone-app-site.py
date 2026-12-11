@@ -308,6 +308,15 @@ def post_checks():
     status, body = https('GET', '/manifest-phone.json')
     if status != 200 or b'Elevate Phone' not in body:
         raise ValueError('phone_app_manifest_not_verified')
+    # Check the public entry point and dedicated worker, not just the landing
+    # and manifest. An upstream login page or the Admin worker is not success.
+    status, body = https('GET', '/phone/install')
+    if status != 200 or b'Install Elevate Phone</h1>' not in body:
+        raise ValueError('phone_app_installer_not_verified')
+    status, body = https('GET', '/sw-phone.js')
+    if (status != 200 or b'Elevate Phone (dedicated communications PWA)' not in body
+            or b'self.addEventListener' not in body):
+        raise ValueError('phone_app_service_worker_not_verified')
     status, _ = https('GET', '/healthz')
     if status != 200:
         raise ValueError('existing_healthz_not_verified')

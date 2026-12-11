@@ -537,6 +537,14 @@ export function SectionEditor({
             </p>
             {pdfUrl && section.pdf_page > 0 ? (
               <WorkbookPdfPage url={pdfUrl} page={section.pdf_page} title={section.title} />
+            ) : pdfUrl ? (
+              <p className="my-4 rounded-xl border border-slate-300 bg-white p-5 text-sm leading-relaxed shadow-sm">
+                This section does not have a mapped workbook page yet.{' '}
+                <a href={pdfUrl} target="_blank" rel="noreferrer" className="font-bold underline">
+                  Open the workbook PDF
+                </a>{' '}
+                to read the whole book.
+              </p>
             ) : null}
             {visual ? (
               <WorkbookLessonPicture key={visual.src} visual={visual} />

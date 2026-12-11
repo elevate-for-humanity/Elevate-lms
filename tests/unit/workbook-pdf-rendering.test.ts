@@ -32,6 +32,19 @@ describe('workbook PDF rendering', () => {
     expect(pdfPage).toContain('Open the workbook PDF');
   });
 
+  it('unmapped sections with a stored book still reach the whole book', () => {
+    // Sections whose pdf_page is not > 0 have no proven per-page map
+    // (e.g. the competency-realigned esthetics / nail-technology books):
+    // while a signed PDF URL exists they must not strand the student on
+    // prompts alone — the preview offers the whole book instead, the
+    // same fallback WorkbookPdfPage shows when a page cannot be drawn.
+    expect(viewer).toContain('pdfUrl && section.pdf_page > 0');
+    expect(viewer).toContain(': pdfUrl ? (');
+    expect(viewer).toContain('href={pdfUrl}');
+    expect(viewer).toContain('Open the workbook PDF');
+    expect(viewer).toContain('target="_blank"');
+  });
+
   it('lesson-embedded workbook renders the same real book', () => {
     expect(lessonLoader).toContain('pdf_storage_path');
     expect(lessonLoader).toContain('createSignedUrl');

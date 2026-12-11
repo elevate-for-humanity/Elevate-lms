@@ -403,8 +403,22 @@ export function priceCents(plan: BasePlanDefinition, interval: BillingInterval):
   return Math.round(dollars * 100);
 }
 
-export function addonPriceCents(addon: AddOnDefinition): number {
-  return Math.round(addon.priceMonthly * 100);
+export function addonPriceCents(addon: AddOnDefinition, interval: BillingInterval = 'monthly'): number {
+  return Math.round(addon.priceMonthly * 100) * (interval === 'annual' ? 12 : 1);
+}
+
+export function isAddonIncludedInPlan(addon: AddOnDefinition, plan: BasePlanDefinition): boolean {
+  return addon.features.length > 0 && addon.features.every((feature) => plan.features.includes(feature));
+}
+
+export function overlappingAiTeamAddons(addons: readonly AddOnDefinition[]): AddOnDefinition[] {
+  const team = addons.find((addon) => addon.slug === 'ai-team');
+  if (!team) return [];
+  return addons.filter((addon) =>
+    addon.slug.endsWith('-assistant') &&
+    addon.features.length > 0 &&
+    addon.features.every((feature) => team.features.includes(feature)),
+  );
 }
 
 export function licenseTierForPlan(planId: BasePlanId, interval: BillingInterval): string {

@@ -5,7 +5,16 @@ import { useState } from 'react';
 import { storeSignInHref } from '@/lib/store/sign-in-return.mjs';
 import Link from 'next/link';
 import { Check, Loader2, Building2, CreditCard } from 'lucide-react';
-import { BASE_PLANS, getAddOn, type BasePlanId, type BillingInterval } from '@/lib/store/platform-pricing';
+import {
+  BASE_PLANS,
+  addonPriceCents,
+  getAddOn,
+  isAddonIncludedInPlan,
+  overlappingAiTeamAddons,
+  priceCents,
+  type BasePlanId,
+  type BillingInterval,
+} from '@/lib/store/platform-pricing';
 
 interface Props {
   selectedAddonSlugs?: string[];
@@ -26,8 +35,13 @@ export function PlatformBasePlansSection({
   const [signInUrl, setSignInUrl] = useState<string | null>(null);
 
   const plans = Object.values(BASE_PLANS);
+  const selectedAddons = [...new Set(selectedAddonSlugs)]
+    .map(getAddOn)
+    .filter((addon) => addon !== undefined)
+    .filter((addon) => !addon.hiddenFromMarketplace);
+  const overlapping = overlappingAiTeamAddons(selectedAddons);
 
-  const subscribe = async (planId: BasePlanId) => {
+  const subscribe = async (planId: BasePlanId, addonSlugs: string[]) => {
     setError(null);
     setSignInUrl(null);
     setLoadingPlan(planId);
@@ -35,7 +49,7 @@ export function PlatformBasePlansSection({
       const res = await fetch('/api/store/platform-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId, interval, addonSlugs: selectedAddonSlugs }),
+        body: JSON.stringify({ planId, interval, addonSlugs }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -47,7 +61,7 @@ export function PlatformBasePlansSection({
           setError('Sign in is required to subscribe. Use the sign-in link below to continue — your plan and add-on selections are preserved.');
           setSignInUrl(
             storeSignInHref(
-              `/store/plans?plan=${encodeURIComponent(planId)}&interval=${interval}&addons=${encodeURIComponent(selectedAddonSlugs.join(','))}`,
+              `/store/plans?plan=${encodeURIComponent(planId)}&interval=${interval}&addons=${encodeURIComponent(addonSlugs.join(','))}`,
             ),
           );
           return;
@@ -57,7 +71,7 @@ export function PlatformBasePlansSection({
           trial.searchParams.set('purchase', '1');
           trial.searchParams.set('plan', planId);
           trial.searchParams.set('interval', interval);
-          trial.searchParams.set('addons', selectedAddonSlugs.join(','));
+          trial.searchParams.set('addons', addonSlugs.join(','));
           window.location.href = trial.pathname + trial.search;
           return;
         }
@@ -114,12 +128,23 @@ export function PlatformBasePlansSection({
           </p>
         )}
 
+        {overlapping.length > 0 && (
+          <p role="alert" className="mx-auto mb-6 max-w-lg text-center text-brand-red-600">
+            AI Business Team includes {overlapping.map((addon) => addon.name).join(', ')}.
+            {' '}Remove the overlapping add-ons or the bundle to continue.
+          </p>
+        )}
+
         <div className="grid gap-8 md:grid-cols-3">
           {plans.map((plan) => {
             const popular = plan.popular;
             const price = interval === 'annual' ? plan.priceAnnual : plan.priceMonthly;
             const priceLabel = interval === 'annual' ? '/yr' : '/mo';
             const monthlyEquivalent = interval === 'annual' ? Math.round(price / 12) : price;
+            const paidAddons = selectedAddons.filter((addon) => !isAddonIncludedInPlan(addon, plan));
+            const includedAddons = selectedAddons.filter((addon) => isAddonIncludedInPlan(addon, plan));
+            const total = (priceCents(plan, interval) +
+              paidAddons.reduce((sum, addon) => sum + addonPriceCents(addon, interval), 0)) / 100;
             return (
               <div
                 key={plan.id}
@@ -157,10 +182,20 @@ export function PlatformBasePlansSection({
                     </li>
                   ))}
                 </ul>
+                {paidAddons.length > 0 && (
+                  <p className="mb-2 text-sm">
+                    Total with {paidAddons.map((addon) => addon.name).join(', ')}: {'$' + total + priceLabel}
+                  </p>
+                )}
+                {includedAddons.length > 0 && (
+                  <p className="mb-2 text-sm">
+                    Already included: {includedAddons.map((addon) => addon.name).join(', ')}
+                  </p>
+                )}
                 <button
                   type="button"
-                  disabled={loadingPlan !== null}
-                  onClick={() => subscribe(plan.id)}
+                  disabled={loadingPlan !== null || overlapping.length > 0}
+                  onClick={() => subscribe(plan.id, paidAddons.map((addon) => addon.slug))}
                   className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 font-bold disabled:opacity-60 ${popular ? 'bg-white text-brand-blue-700 hover:bg-brand-blue-50' : 'bg-brand-blue-600 text-white hover:bg-brand-blue-700'}`}
                 >
                   {loadingPlan === plan.id ? (
@@ -170,7 +205,7 @@ export function PlatformBasePlansSection({
                   )}
                   {loadingPlan === plan.id
                     ? 'Loading secure checkout…'
-                    : `Subscribe — $${price}${priceLabel}`}
+                    : `Subscribe — $${total}${priceLabel}`}
                 </button>
                 <Link
                   href="/store/trial"
@@ -209,7 +244,7 @@ export function PlatformBasePlansSection({
 
         {selectedAddonSlugs.length > 0 && (
           <p className="mt-6 text-center text-xs text-slate-500">
-            Secure checkout includes selected add-ons:{' '}
+            Selected add-ons:{' '}
             {selectedAddonSlugs.map((slug) => getAddOn(slug)?.name ?? slug).join(', ')}
           </p>
         )}

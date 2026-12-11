@@ -63,7 +63,7 @@ test('checks the authenticated subject on both enrollment identity columns',asyn
 // enrollment row at all — previously the workspace layout bounced them to
 // /lms/access-pending even though their course was listed.
 test('direct course enrollment admits a learner with no program enrollment',async()=>{
-  const direct = [{ id: 'ce-1', status: 'active', revoked_at: null }];
+  const direct = [{ id: 'ce-1', student_id: 'student-1', status: 'active', revoked_at: null }];
   assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([], direct), 'student-1'), true);
   assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([], [{ ...direct[0], status: 'pending' }]), 'student-1'), false);
   assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([], [{ ...direct[0], revoked_at: '2026-11-18T02:00:00Z' }]), 'student-1'), false);
@@ -72,7 +72,7 @@ test('direct course enrollment admits a learner with no program enrollment',asyn
 
 test('program gate still governs when a program enrollment exists',async()=>{
   const unapproved = { ...valid, approved_at: null, approved_by: null };
-  const direct = [{ id: 'ce-1', status: 'active', revoked_at: null }];
+  const direct = [{ id: 'ce-1', student_id: 'student-1', status: 'active', revoked_at: null }];
   // Mirrored direct rows must not bypass the approved-paid check.
   assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([unapproved], direct), 'student-1'), false);
 });

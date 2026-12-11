@@ -3,6 +3,8 @@ import { pathToFileURL } from 'node:url';
 const QA_ORIGIN = 'https://isdgjcdabhxxozarmxta.supabase.co';
 const QA_TENANT = 'elevate-lms-qa';
 const QA_PRICE = 6000;
+const BARBER_PRICE = 4980;
+const BARBER_SLUG = 'barber-apprenticeship';
 const LEGACY_PRICE = 100;
 const FIXTURE_DESCRIPTION = 'Synthetic enrollment catalog fixture for browser QA only.';
 const PROGRAMS = [
@@ -32,11 +34,28 @@ export async function ensureEnrollmentCatalog({ url, serviceRoleKey, createClien
     'Unable to resolve the isolated QA tenant',
   );
   const anchor = checked(
-    await db.from('programs').select('tenant_id,organization_id').eq('slug', 'barber-apprenticeship').maybeSingle(),
+    await db.from('programs').select('slug,title,category,tenant_id,organization_id,is_active,published,is_apprenticeship,price,total_cost,tuition').eq('slug', BARBER_SLUG).maybeSingle(),
     'Unable to resolve the isolated QA catalog anchor',
   );
-  if (!tenant?.id || anchor?.tenant_id !== tenant.id) {
+  if (!tenant?.id || anchor?.tenant_id !== tenant.id || anchor.slug !== BARBER_SLUG ||
+      anchor.title !== 'Barber Apprenticeship' || anchor.category !== 'beauty' ||
+      anchor.is_active !== true || anchor.published !== true || anchor.is_apprenticeship !== true) {
     throw new Error('Enrollment catalog fixtures require the isolated QA Barber anchor');
+  }
+
+  // programs.price is the canonical public quote. Existing QA anchors
+  // can legitimately have an unset legacy total_cost.
+  const absent = value => value === null || value === 0 || value === '0' || value === '0.00';
+  const barberCorrect = row => row && row.tenant_id === tenant.id &&
+    row.slug === BARBER_SLUG && row.title === anchor.title && row.category === anchor.category &&
+    row.organization_id === anchor.organization_id && row.is_active === true &&
+    row.published === true && row.is_apprenticeship === true &&
+    Number(row.price) === BARBER_PRICE &&
+    (absent(row.total_cost) || Number(row.total_cost) === BARBER_PRICE) &&
+    (absent(row.tuition) || Number(row.tuition) === BARBER_PRICE);
+  const barberUnpriced = absent(anchor.price) && absent(anchor.total_cost) && absent(anchor.tuition);
+  if (!barberCorrect(anchor) && !barberUnpriced) {
+    throw new Error('Isolated QA Barber anchor has unexpected tuition');
   }
 
   const fixtures = PROGRAMS.map(([slug, title]) => ({
@@ -72,6 +91,21 @@ export async function ensureEnrollmentCatalog({ url, serviceRoleKey, createClien
       throw new Error(`Isolated QA enrollment catalog fixture is missing or inconsistent: ${fixture.slug}`);
     }
   }
+  // Correct only the exact unpriced anchor under the dedicated QA guard.
+  // A concurrent update or identity drift must not overwrite another row.
+  if (barberUnpriced) {
+    let update = db.from('programs').update({ price: BARBER_PRICE, total_cost: BARBER_PRICE });
+    for (const [key, value] of Object.entries(anchor)) {
+      update = value === null ? update.is(key, null) : update.eq(key, value);
+    }
+    checked(await update, 'Unable to price isolated QA Barber anchor');
+  }
+  const verifiedBarber = checked(
+    await db.from('programs').select('slug,title,category,tenant_id,organization_id,is_active,published,is_apprenticeship,price,total_cost,tuition').eq('slug', BARBER_SLUG).maybeSingle(),
+    'Unable to verify isolated QA Barber anchor',
+  );
+  if (!barberCorrect(verifiedBarber)) throw new Error('Isolated QA Barber anchor has unexpected tuition or ownership');
+
   for (const fixture of fixtures) {
     const row = rows.find((item) => item.slug === fixture.slug);
     if (!legacy(row, fixture)) continue;

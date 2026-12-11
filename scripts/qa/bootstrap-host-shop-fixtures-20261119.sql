@@ -224,9 +224,9 @@ CREATE INDEX idx_audit_logs_user_id ON public.audit_logs USING btree (user_id);
 
 -- Fresh QA catalogs need the tenant anchor used by the fixture provisioners.
 INSERT INTO public.programs
-  (slug, title, category, tenant_id, is_active, published, is_apprenticeship)
+  (slug, title, category, tenant_id, is_active, published, is_apprenticeship, price, total_cost)
 SELECT 'barber-apprenticeship', 'Barber Apprenticeship', 'beauty',
-       tenant.id, true, true, true
+       tenant.id, true, true, true, 4980, 4980
 FROM public.tenants AS tenant
 WHERE tenant.slug = 'elevate-lms-qa'
 ON CONFLICT (slug) DO NOTHING;

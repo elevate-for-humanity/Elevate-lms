@@ -34,6 +34,7 @@ on:
           - expire-credentials
           - expire-licenses
           - check-stuck-approvals
+          - application-snags-reconcile
           - funding-escalation
           - compliance-expiration
           - check-expiring-documents
@@ -306,6 +307,7 @@ jobs:
          || github.event.inputs.job == 'expire-exam-authorizations'
          || github.event.inputs.job == 'expire-licenses'
          || github.event.inputs.job == 'check-stuck-approvals'
+         || github.event.inputs.job == 'application-snags-reconcile'
          || github.event.inputs.job == 'funding-escalation'
          || github.event.inputs.job == 'compliance-expiration'
          || github.event.inputs.job == 'check-expiring-documents'
@@ -390,9 +392,14 @@ jobs:
 
       - name: Check stuck approvals
         run: |
-          curl -sf -X GET "$ADMIN_URL/api/cron/check-stuck-approvals" \
+          curl -sf -X POST "$ADMIN_URL/api/cron/check-stuck-approvals" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::check-stuck-approvals failed"
+      - name: Application snags reconcile
+        run: |      
+          curl -sf -X GET "$ADMIN_URL/api/cron/application-snags-reconcile" \        
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 180 \          
+            || echo "::warning::application-snags-reconcile failed"            
 
       - name: Funding escalation
         run: |

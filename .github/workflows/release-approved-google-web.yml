@@ -72,25 +72,15 @@ jobs:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/claim-approved-release.mjs
-              - name: Compare previously serving PARIS code before rollout
-                id: paris-scope
-                if: steps.claim.outputs.owner == 'true'
-                # Unavailable scope cannot prevent the existing application recovery rollout.
-                # Its post-release proof reports the missing source evidence separately.
-                continue-on-error: true
-                env:
-                  GH_TOKEN: ${{ github.token }}
-              run: node scripts/qa/paris-production-acceptance.mjs scope
-      - name: Claim the single production release lock for this run
+      - name: Compare previously serving PARIS code before rollout
+        id: paris-scope
         if: steps.claim.outputs.owner == 'true'
+        # Unavailable scope cannot prevent the existing application recovery rollout.
+        # Its post-release proof reports the missing source evidence separately.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED_SHA: ${{ inputs.requested_sha }}
-        # Environment-scoped durable lock (scripts/gcp/release-coordination.mjs):
-        # one active production release across ALL candidates. A second owner
-        # is refused here with RELEASE_LOCK_HELD:<runId>:<sha> instead of
-        # racing the queued dispatch. Released by the release-lock-release job.
-        run: node scripts/gcp/release-coordination.mjs claim-lock
+      run: node scripts/qa/paris-production-acceptance.mjs scope
       - name: Publish exact release marker witness
         id: marker-witness
         if: steps.claim.outputs.witness_path != ''
@@ -111,6 +101,16 @@ jobs:
           [[ "$EXPECTED_WITNESS_DIGEST" =~ ^[a-f0-9]{64}$ ]]
           [[ "$UPLOADED_WITNESS_ID" =~ ^[1-9][0-9]{0,14}$ ]]
           test "$UPLOADED_WITNESS_DIGEST" = "$EXPECTED_WITNESS_DIGEST"
+      - name: Claim the single production release lock for this run
+        if: steps.claim.outputs.owner == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        # Environment-scoped durable lock (scripts/gcp/release-coordination.mjs):
+        # one active production release across ALL candidates. A second owner
+        # is refused here with RELEASE_LOCK_HELD:<runId>:<sha> instead of
+        # racing the queued dispatch. Released by the release-lock-release job.
+        run: node scripts/gcp/release-coordination.mjs claim-lock
   schema:
     needs: [schema-admission]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema-admission.result == 'success' && needs.schema-admission.outputs.owner == 'true'
@@ -379,14 +379,14 @@ jobs:
     uses: ./.github/workflows/registered-apprenticeship-e2e.yml
     permissions:
       contents: read
-      actions: read
-  with:
-    paris_documents: true
-    paris_scope_unavailable: ${{ needs.schema-admission.outputs.paris_proof_required == 'unknown' }}
-    component: lms
-    deployed_sha: ${{ github.sha }}
-    deployment_run_id: ${{ format('{0}', github.run_id) }}
-secrets: inherit
+        actions: read
+    with:
+      paris_documents: true
+      paris_scope_unavailable: ${{ needs.schema-admission.outputs.paris_proof_required == 'unknown' }}
+      component: lms
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
 
   independent-cutover:
     needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections]

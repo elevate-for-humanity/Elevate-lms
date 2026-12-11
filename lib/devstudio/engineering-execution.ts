@@ -5,6 +5,7 @@ import {
   approveTask,
   createAiTask,
   runTaskExecution,
+  type TaskApprovalOutcome,
   type TaskExecutionRuntimeContext,
 } from '@/lib/devstudio/os/task-runner';
 import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput } from '@/lib/devstudio/os/types';
@@ -78,13 +79,18 @@ export async function executeStudioTask(
   return runTaskExecution(db, taskId, actorId, runtime);
 }
 
-/** Approve a pending Dev Studio task; approval re-enters the in-house path. */
+/**
+ * Settle a pending Dev Studio task's approval; approval re-enters the
+ * in-house path. A PARIS corrective repair has no human approval step:
+ * its approval is granted automatically by policy and recorded with its
+ * evidence, reported back as mode 'auto_approved'.
+ */
 export async function approveStudioTask(
   db: SupabaseClient,
   taskId: string,
   reviewerId: string,
   runtime: TaskExecutionRuntimeContext = { actorRoles: [] },
-): Promise<void> {
+): Promise<TaskApprovalOutcome> {
   return approveTask(db, taskId, reviewerId, runtime);
 }
 

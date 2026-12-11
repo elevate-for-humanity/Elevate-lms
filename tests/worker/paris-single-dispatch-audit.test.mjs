@@ -72,6 +72,10 @@ function approveFixture(dispatch) {
   return compile(runner.slice(runner.indexOf('export async function approveTask('),
     runner.indexOf('export async function recoverStaleAiTasks(')), 'approveTask', {
     isProviderConfirmationSnapshot: () => false,
+    // The converted approveTask consults the corrective-repair automatic
+    // approval policy for provider tasks; these fixtures are generic studio
+    // tasks, which never reach that branch.
+    evaluateCorrectiveRepairAutoApproval: () => null,
     writeDevAuditLog: async () => {},
     appendTaskLog: async () => {},
     reconcileTaskProjection: async () => {},

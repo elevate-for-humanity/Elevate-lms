@@ -53,9 +53,9 @@ The Admin AI compatibility draft endpoint may generate a reviewable blueprint th
 - `/api/devstudio/*` does NOT exist at HEAD. An earlier version of this
   document claimed it held the operational runtime APIs; that is wrong.
   `scripts/dev-studio-integration-gate.sh` enforces the absence of legacy
-  `/api/devstudio` aliases, and docs that still list them (notably
-  `.agents/AGENTS.md`, corrected 2026-11-23) are stale. Do not reintroduce
-  the legacy namespace.
+  `/api/devstudio` aliases, and docs that still list them are stale (the
+  stale `.agents/AGENTS.md` agent-context file was retired and removed
+  2026-12-10). Do not reintroduce the legacy namespace.
 - `/api/admin/ai-assistant/*` contains live Admin operations conversation and staged-action approval APIs.
 - The architecture gate rejects duplicate relative implementations across runtime namespaces.
 - `lib/devstudio/*` owns shared Studio runtime behavior; domain-specific systems retain their canonical domain services.

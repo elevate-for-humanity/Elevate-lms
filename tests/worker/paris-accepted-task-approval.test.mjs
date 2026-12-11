@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {isProviderConfirmationSnapshot} from '../../lib/devstudio/openhands/provider-confirmation.mjs';
+import {evaluateCorrectiveRepairAutoApproval, PARIS_AUTO_APPROVAL_POLICY} from '../../lib/devstudio/paris-auto-approval.mjs';
 
 const taskId = '06a8492f-9792-479a-8274-70cd9728dc44';
 const owner = 'owner';
@@ -22,6 +23,16 @@ function harness(input = task()) {
       select() {return q;},
       eq(k,v) {state.filters[k] = v; return q;},
       update(value) {state.mutation = value; return q;},
+      // Awaiting an update chain applies it: record the write exactly once.
+      then(resolve, reject) {
+        if (state.mutation) {
+          const mutation = state.mutation;
+          state.mutation = null;
+          writes.push({table, mutation});
+          return Promise.resolve({data: null, error: null}).then(resolve, reject);
+        }
+        return Promise.resolve({data: null, error: null}).then(resolve, reject);
+      },
       async single() {assert.equal(table,'ai_tasks'); return {data: input};},
       async maybeSingle() {
         if (table === 'ai_approvals') {
@@ -45,8 +56,9 @@ function harness(input = task()) {
   const end = src.indexOf('export async function recoverStaleAiTasks(', start);
   assert.ok(start >= 0 && end > start);
   const code = stripTypeScriptTypes(src.slice(start,end)).replace('export async function','async function');
-  const approve = new Function('isProviderConfirmationSnapshot','writeDevAuditLog','appendTaskLog','reconcileTaskProjection','runTaskExecution', code+';return approveTask;')(
+  const approve = new Function('isProviderConfirmationSnapshot','evaluateCorrectiveRepairAutoApproval','writeDevAuditLog','appendTaskLog','reconcileTaskProjection','runTaskExecution', code+';return approveTask;')(
     isProviderConfirmationSnapshot,
+    evaluateCorrectiveRepairAutoApproval,
     async (_db,data) => writes.push({table:'audit',mutation:data}),
     async () => writes.push({table:'log'}),
     async () => writes.push({table:'projection'}),
@@ -55,11 +67,34 @@ function harness(input = task()) {
   return {approve: id => approve(db, taskId, id, {actorRoles:['admin']}), writes, dispatches:()=>dispatches};
 }
 
-test('retired PARIS task stays historical without directing an operator to the provider',async()=>{
+test('an in-policy PARIS corrective repair is approved automatically at the former human endpoint, with the evidence recorded',async()=>{
   const h = harness();
-  await assert.rejects(h.approve(owner),/OPENHANDS_PROVIDER_RETIRED/);
-  assert.equal(h.writes.length,0);
+  const outcome = await h.approve(owner);
+  // No human decision and no refusal: the approval is granted by policy and
+  // returned as recorded evidence. The generic executor never runs.
+  assert.equal(outcome.mode,'auto_approved');
+  assert.equal(outcome.autoApproval.decision,'auto_approved');
+  assert.equal(outcome.autoApproval.policy,PARIS_AUTO_APPROVAL_POLICY);
+  assert.equal(outcome.autoApproval.basis,'provider-confirmation-wait');
+  assert.equal(outcome.autoApproval.taskId,taskId);
+  assert.equal(outcome.autoApproval.correlationId,task().correlation_id);
   assert.equal(h.dispatches(),0);
+  // The approval is settled on the record: the pending receipt is resolved
+  // and the task's approval fields are settled, so the repair's own observe
+  // path reads an approval resolved on the record — not a human's click.
+  const approvalWrite = h.writes.find(w => w.table === 'ai_approvals');
+  assert.equal(approvalWrite?.mutation.status,'approved');
+  const taskWrite = h.writes.find(w => w.table === 'ai_tasks');
+  assert.equal(taskWrite?.mutation.approval_status,'approved');
+  assert.equal(taskWrite?.mutation.requires_approval,false);
+  assert.equal(taskWrite?.mutation.status,'running');
+  // The evidence trail: an automatic-approval audit entry carrying the
+  // policy evidence, a task log line, and the projection reconcile.
+  const auditWrite = h.writes.find(w => w.table === 'audit');
+  assert.equal(auditWrite?.mutation.action,'task.approve.automatic');
+  assert.equal(auditWrite?.mutation.metadata.autoApproval.policy,PARIS_AUTO_APPROVAL_POLICY);
+  assert.ok(h.writes.some(w => w.table === 'log'));
+  assert.ok(h.writes.some(w => w.table === 'projection'));
 });
 test('wrong owner, missing receipt and altered approval reason fail closed',async()=>{
   for(const invalid of [

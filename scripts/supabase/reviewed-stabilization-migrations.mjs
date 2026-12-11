@@ -73,6 +73,56 @@ export const orientationScopeQuery = `select exists (
 const hvacLearningPathSeedMigration = { version: '20261209010000', name: 'seed_epa_608_certification_prep_path', sha256: '6da5333f1e05bc6168fcf1c36a018d3af187fbffcb0509b68cb702ca29b241b5' };
 const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_bookkeeping_workbook_self_check', sha256: '4e2382b0854d2d026fc8c09dadff35df9b398a2d842ba0c48ff72fcd46d6aea4' };
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
+const recoveryDispositionMigration = {
+  version: '20261208130000',
+  name: 'autonomous_recovery_atomic_disposition',
+  sha256: '226728c42a1690fd8c7ffe3f732bbf4d18ed9cfe9cd0074ff70997f0f74aa974',
+};
+// Validate the live event ledger itself. Neither a history row nor an RPC
+// with the correct name proves that retries are isolated from worker claims.
+export const recoveryPrerequisitesQuery = `select exists (
+  select 1 from pg_class c
+  where c.oid=to_regclass('public.autonomous_recovery_events') and c.relrowsecurity
+    and not has_table_privilege('anon',c.oid,'INSERT')
+    and not has_table_privilege('authenticated',c.oid,'INSERT')
+    and has_table_privilege('service_role',c.oid,'INSERT')
+    and exists (
+      select 1 from pg_index i join pg_attribute a on a.attrelid=i.indrelid and a.attnum=i.indkey[0]
+      where i.indrelid=c.oid and i.indisunique and i.indisvalid and i.indimmediate
+        and i.indnkeyatts=1 and i.indpred is null and a.attname='signature')
+  ) and not exists (
+    select 1 from (values
+      ('ultimate_build_jobs','external_execution_id'),('ultimate_build_jobs','attempts'),
+      ('agentic_build_tasks','attempt_count'),('ultimate_course_builds','recovery_attempts'),
+      ('ai_tasks','attempts')
+    ) as required(tbl,col)
+    where not exists (select 1 from information_schema.columns c
+      where c.table_schema='public' and c.table_name=required.tbl and c.column_name=required.col)
+  ) as recovery_prerequisites_ready`;
+export const recoveryDispositionQuery = `select exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.apply_autonomous_recovery_disposition_v1(text,uuid,text,timestamptz,text,jsonb,jsonb)')
+    and not p.prosecdef and p.proconfig @> array['search_path=""']
+    and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='7871a9ca3dae20e588fb8a75b5384492ca02d935e2e34ff2c7022d7197fedbcf'
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
+    and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and has_function_privilege('service_role',p.oid,'EXECUTE')
+  ) as recovery_disposition_ready`;
+const terminalClaimMigration = {
+  version: '20261211123426', name: 'fence_terminal_ultimate_build_claims',
+  sha256: '6244a7d4097b002e731709795607d44aec23faca6801a2ef49a4b6caf486f369',
+};
+const claimOriginal = 'cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f';
+const claimGuarded = '624a3de607c2e9e60648af71fc07303be859de5d7de5b39372caccd8a302b8de';
+export const terminalClaimQuery = allowOriginal => `select exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.claim_ultimate_course_role_job(text,integer,text)')
+    and p.prosecdef and p.proconfig @> array['search_path=""']
+    and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') in ('${claimGuarded}'${allowOriginal ? ", '"+claimOriginal+"'" : ''})
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
+    and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and has_function_privilege('service_role',p.oid,'EXECUTE')
+  ) as terminal_claim_ready`;
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -88,12 +138,14 @@ export const reviewedMigrations = Object.freeze([
   holderMouReceiptMigration,
   councilReservationMigration,
   ...studioReviewMigrations,
+  recoveryDispositionMigration,
   orientationReconcileMigration,
   enrollmentRequirementsMigration,
   enrollmentRequirementsSyncMigration,
   hvacLearningPathSeedMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
+  terminalClaimMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -434,6 +486,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
   const studioPending = pending.filter(item=>studioVersions.has(item.version));
+  const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
+  const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
   const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
   const enrollmentRequirementsVersions = new Set([enrollmentRequirementsMigration.version,enrollmentRequirementsSyncMigration.version]);
   const enrollmentRequirementsPending = pending.filter(item=>enrollmentRequirementsVersions.has(item.version));
@@ -507,6 +561,21 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
   };
   const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+  const verifyRecoveryPrerequisites = async () => {
+    const [row] = await query(recoveryPrerequisitesQuery);
+    if (row?.recovery_prerequisites_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_PREREQUISITES_FAILED');
+  };
+  const verifyRecoveryDisposition = async () => {
+    const [row] = await query(recoveryDispositionQuery);
+    if (row?.recovery_disposition_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_DISPOSITION_READBACK_FAILED');
+  };
+  const verifyTerminalClaim = async (allowOriginal = false) => {
+    const [row] = await query(terminalClaimQuery(allowOriginal));
+    if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
+  };
+  await verifyTerminalClaim(terminalClaimPending.length > 0);
+  await verifyRecoveryPrerequisites();
+  if (!recoveryPending.length) await verifyRecoveryDisposition();
   const verifyOrientationPrerequisites = async () => {
     const [orientation] = await query(orientationPrerequisitesQuery);
     if (orientation?.orientation_prerequisites_ready !== true) {
@@ -598,18 +667,20 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [other,{before:installedProfile}],
       [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
-      [afterMergeFence,{before:parisMergeFenceSchemaQuery}],
+      [afterMergeFence.filter(item=>item.version!==recoveryDispositionMigration.version && item.version!==terminalClaimMigration.version),{before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
       [studioPending,{before:parisMergeFenceSchemaQuery,afterWrite:
         studioPending.some(item=>item.version===studioReviewMigrations[0].version) ? acceptInstalledStudioPolicy : verifyStudioReview}],
+      [recoveryPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyRecoveryPrerequisites,verifyApplied:verifyRecoveryDisposition}],
       [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
       [orientationReconcilePending,{quiescence:verifyOrientationPrerequisites,verifyApplied:verifyOrientationScope}],
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
+      [terminalClaimPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyTerminalClaim(true),verifyApplied:verifyTerminalClaim}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -641,6 +712,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         if (holderMou?.holder_mou_receipts_protected !== true) throw Error('REVIEWED_MIGRATION_HOLDER_MOU_READBACK_FAILED');
       }
       await verifyOrientationScope();
+      await verifyRecoveryDisposition();
+      await verifyTerminalClaim();
       const [council] = await query(councilReservationQuery);
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);

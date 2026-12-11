@@ -15,6 +15,8 @@ export function standardWorkerQueueFilter(now=new Date()) {
   status:'eq.queued',available_at:`lte.${now.toISOString()}`,
   'payload->autopilot':'is.null','ultimate_course_builds.profile->>ownerPaused':'eq.false',
   'ultimate_course_builds.courses.status':'neq.archived',
+  'ultimate_course_builds.status':'not.in.(archived,published,cancelled,canceled)',
+  external_execution_id:'is.null',
   'ultimate_course_builds.active_pool.state':'eq.active','ultimate_course_builds.active_pool':'is.null',
   order:'priority.asc,available_at.asc,created_at.asc,id.asc',limit:'20',
  };

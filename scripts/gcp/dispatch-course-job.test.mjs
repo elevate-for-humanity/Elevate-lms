@@ -204,6 +204,8 @@ test('paused builds are excluded by the database before the 50-row queue limit',
  s.options.request=async url=>{
   if(url.searchParams.has('id')) return base(url);
   assert.equal(url.searchParams.get('build.profile->>ownerPaused'),'eq.false');
+  assert.equal(url.searchParams.get('build.status'),'not.in.(archived,published,cancelled,canceled)');
+  assert.equal(url.searchParams.get('external_execution_id'),'is.null');
   // Model PostgREST applying the embedded filter before the top-level limit.
   return {ok:true,json:async()=>[...paused,{id:'queued',build:{owner_paused:'false'}}]
    .filter(job=>job.build.owner_paused==='false').slice(0,Number(url.searchParams.get('limit')))};
@@ -275,4 +277,13 @@ test('an empty scan names coordinators hidden by an active pool instead of looki
  assert.ok(blocked,'expected a course_dispatch_pool_blocked diagnostic');
  assert.match(blocked,/pool-1/);
  assert.match(blocked,/coord-1/);
+});
+
+test('terminal builds do not launch a worker while a reviewed repair continuation can',async()=>{
+  for (const status of ['published','archived','cancelled','canceled']) {
+    const s=setup([],[{id:'queued',build:{owner_paused:'false',status}}]);
+    assert.equal((await dispatchQueuedCourseJob(s.options)).status,'empty');
+  }
+  const s=setup([],[{id:'queued',build:{owner_paused:'false',status:'blocked'}}]);
+  assert.equal((await dispatchQueuedCourseJob(s.options)).status,'assigned');
 });

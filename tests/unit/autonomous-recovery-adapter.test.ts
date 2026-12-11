@@ -17,7 +17,7 @@ import { sweepAllQueues, sweepQueue } from '@/lib/recovery/autonomous-recovery-s
  */
 const SCHEMAS: Record<string, string[]> = {
   ai_tasks: ['id', 'status', 'attempts', 'max_attempts', 'error_message', 'error', 'created_at', 'updated_at', 'started_at', 'completed_at'],
-  ultimate_build_jobs: ['id', 'status', 'attempts', 'max_attempts', 'last_error', 'lease_owner', 'lease_expires_at', 'heartbeat_at', 'available_at', 'created_at', 'updated_at'],
+  ultimate_build_jobs: ['id', 'status', 'attempts', 'max_attempts', 'last_error', 'lease_owner', 'lease_expires_at', 'heartbeat_at', 'available_at', 'external_execution_id', 'created_at', 'updated_at'],
   ultimate_course_builds: ['id', 'status', 'recovery_attempts', 'current_step', 'findings', 'created_at', 'updated_at'],
   agentic_build_tasks: ['id', 'status', 'attempt_count', 'max_attempts', 'error', 'lease_owner', 'lease_expires_at', 'heartbeat_at', 'next_attempt_at', 'created_at', 'started_at'],
   paris_code_repairs: ['id', 'status', 'error_code', 'attempt_count', 'created_at', 'updated_at', 'dispatched_at'],
@@ -96,7 +96,7 @@ describe('supabase recovery adapter (schema-validating fake)', () => {
     expect(summary.reclaimed).toBe(1);
     const row = db.store.get('agentic_build_tasks')![0];
     expect(row.status).toBe('queued');
-    expect(row.attempt_count).toBe(2);
+    expect(row.attempt_count).toBe(1);
     expect(row.lease_owner).toBeNull();
     expect('updated_at' in row).toBe(false);
     expect(db.store.get('autonomous_recovery_events')).toHaveLength(1);
@@ -116,7 +116,7 @@ describe('supabase recovery adapter (schema-validating fake)', () => {
     ]);
     expect(s1.reclaimed + s2.reclaimed).toBe(1);
     expect(db.store.get('autonomous_recovery_events')).toHaveLength(1);
-    expect(db.store.get('ultimate_build_jobs')![0].attempts).toBe(3);
+    expect(db.store.get('ultimate_build_jobs')![0].attempts).toBe(2);
   });
 
   it('falls back to the 2024 ai_tasks shape and writes escalations to `error`', async () => {
@@ -149,10 +149,93 @@ describe('supabase recovery adapter (schema-validating fake)', () => {
     });
     const result = await sweepAllQueues(createSupabaseRecoveryAdapter(db as never), { now: NOW, sweeperId: 'full-1' });
     for (const q of result.queues) expect(q.errors).toEqual([]);
-    expect(result.totals.retried).toBe(3);
+    expect(result.totals.retried).toBe(0);
     expect(result.totals.reclaimed).toBe(1);
-    expect(result.totals.escalated).toBe(1);
+    expect(result.totals.escalated).toBe(4);
     expect(db.store.get('autonomous_recovery_events')).toHaveLength(5);
     expect(db.store.get('paris_code_repairs')![0].status).toBe('queued');
+  });
+});
+
+describe('worker-owned retry budgets', () => {
+  const pending = {
+    id: 'job1', build_id: 'build1', status: 'queued', attempts: 4, max_attempts: 5,
+    lease_owner: null, lease_expires_at: null, heartbeat_at: null,
+    available_at: iso(3 * D), created_at: iso(10 * D), updated_at: iso(3 * D),
+  };
+  it('two sweeps leave the last attempt for the eligible worker', async () => {
+    // Production claim model mirrors claim_ultimate_course_role_job.
+    const { claimNextJob } = await import('@/lib/course-builder/canonical-service.mjs');
+    const db = makeFakeDb({ ultimate_build_jobs: [pending], autonomous_recovery_events: [] });
+    const sweep = (sweeperId: string) => sweepQueue(createSupabaseRecoveryAdapter(db as never), 'ultimate_build_jobs', { now: NOW, sweeperId });
+    const results = await Promise.all([sweep('one'), sweep('two')]);
+    expect(results.flatMap((r) => r.errors)).toEqual([]);
+    expect(results[0].escalated + results[1].escalated).toBe(1);
+    expect((await sweep('later')).skippedDuplicate).toBe(1);
+    const jobs = db.store.get('ultimate_build_jobs')!;
+    expect(jobs).toEqual([pending]);
+    expect(db.store.get('autonomous_recovery_events')).toMatchObject([
+      { action: 'escalate', attempts_before: 4, reason: expect.stringMatching(/execution state unchanged/) },
+    ]);
+    const queue = {
+      jobs, buildsById: { build1: { course_id: 'course1', profile: { ownerPaused: true } } },
+      coursesById: { course1: { status: 'archived' } },
+    };
+    const claim = () => claimNextJob(queue, { workerId: 'worker', now: NOW });
+    expect(claim()).toBeNull();
+    queue.coursesById.course1.status = 'active';
+    expect(claim()).toBeNull();
+    queue.buildsById.build1.profile.ownerPaused = false;
+    expect(claim()).toMatchObject({ attempts: 5, status: 'running', lease_owner: 'worker' });
+    expect(claim()).toBeNull();
+  });
+
+  it('preserves scheduled backoff, refreshed jobs and external execution ownership', async () => {
+    const rows = [
+      { ...pending, available_at: iso(-D) },
+      { ...pending, id: 'updated', updated_at: iso(60_000) },
+      { ...pending, id: 'external', status: 'running', external_execution_id: 'owned' },
+    ];
+    const db = makeFakeDb({ ultimate_build_jobs: rows, autonomous_recovery_events: [] });
+    const result = await sweepQueue(createSupabaseRecoveryAdapter(db as never), 'ultimate_build_jobs', { now: NOW, sweeperId: 'safe' });
+    expect(result.stale).toBe(1);
+    expect(result.escalated).toBe(1);
+    expect(db.store.get('ultimate_build_jobs')).toEqual(rows);
+  });
+
+  it('sends no worker counter or queued patch through the transactional RPC', async () => {
+    type RpcInput = { p_patch: Record<string, unknown> | null; p_expected_lease_owner: string | null };
+    const args: RpcInput[] = [];
+    const db = Object.assign(makeFakeDb({
+      ultimate_build_jobs: [pending, { ...pending, id: 'dead', status: 'running', lease_owner: 'old', lease_expires_at: iso(D) }],
+    }), { rpc: async (_: string, input: RpcInput) => { args.push(input); return { data: 'applied', error: null }; } });
+    const result = await sweepQueue(createSupabaseRecoveryAdapter(db as never), 'ultimate_build_jobs', { now: NOW, sweeperId: 'safe' });
+    expect(result.errors).toEqual([]);
+    expect(args).toHaveLength(2);
+    expect(args[0].p_patch).toBeNull();
+    expect(args[1].p_expected_lease_owner).toBe('old');
+    expect(args[1].p_patch).toMatchObject({ status: 'queued', lease_owner: null });
+    expect(args[1].p_patch).not.toHaveProperty('attempts');
+  });
+
+  it('does not replay a rich AI task or turn a null counter into the legacy shape', async () => {
+    const rows = ['running', 'queued'].map((status, i) => ({
+      id: 'task-' + i, status, attempts: i ? 2 : null, max_attempts: 3, execution_token: 'protected',
+      created_at: iso(40 * D), updated_at: iso(4 * D),
+    }));
+    const db = makeFakeDb({ ai_tasks: rows, autonomous_recovery_events: [] });
+    const result = await sweepQueue(createSupabaseRecoveryAdapter(db as never), 'ai_tasks', { now: NOW, sweeperId: 'safe' });
+    expect(result.escalated).toBe(2);
+    expect(db.store.get('ai_tasks')).toEqual(rows);
+  });
+
+  it('does not replay unknown or failed RPC outcomes as separate writes', async () => {
+    for (const reply of [{ data: null, error: { code: '42883' } }, { data: null, error: null }]) {
+      const db = Object.assign(makeFakeDb({ ultimate_build_jobs: [pending], autonomous_recovery_events: [] }), { rpc: async () => reply });
+      const result = await sweepQueue(createSupabaseRecoveryAdapter(db as never), 'ultimate_build_jobs', { now: NOW, sweeperId: 'safe' });
+      expect(result.errors).toHaveLength(1);
+      expect(result.escalated).toBe(0);
+      expect(db.store.get('autonomous_recovery_events')).toHaveLength(0);
+    }
   });
 });

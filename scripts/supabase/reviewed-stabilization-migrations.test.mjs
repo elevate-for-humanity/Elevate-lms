@@ -21,7 +21,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,orientationPrerequisites=true,workbook=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -59,6 +59,12 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   }
   if(query.includes('as holder_mou_projection_retired'))return Response.json([{holder_mou_projection_retired:projection}]);
   if(query.includes('as holder_mou_receipts_protected'))return Response.json([{holder_mou_receipts_protected:holderMou}]);
+  if(query.includes('as terminal_claim_ready')) {
+   const allowsOld = query.includes('cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f');
+   return Response.json([{terminal_claim_ready:allowsOld ? terminalClaim : terminalAfter}]);
+  }
+  if(query.includes('as recovery_prerequisites_ready'))return Response.json([{recovery_prerequisites_ready:recoveryPrerequisites}]);
+  if(query.includes('as recovery_disposition_ready'))return Response.json([{recovery_disposition_ready:recovery}]);
   if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:orientationPrerequisites}]);
   if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
@@ -127,18 +133,20 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,13);
- assert.deepEqual(s.applyBatches.slice(-10),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,15);
+ assert.deepEqual(s.applyBatches.slice(-12),[
   ['20261206010000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'],
   ['20261207070359'],
   ['20261207112200'],
   studioReviewMigrations.map(item=>item.version),
+  ['20261208130000'],
   ['20261208191500','20261208191600'],
   ['20261208140000'],
   ['20261209010000'],
   ['20261210040500'],
   ['20261210040600'],
+  ['20261211123426'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -159,6 +167,34 @@ test('Studio review release validates privacy, both indexes, and every existing 
  }
  const unrelated=goodPolicies.map(row=>row.table==='studio_runs'?{...row,policies:[{name:'unexpected'}]}:row);
  await assert.rejects(setup({initial,studioPolicyAfter:unrelated}).run(),/PARIS_POLICY_READBACK_FAILED/);
+});
+test('autonomous recovery requires its private ledger and verified RPC, even on a recorded release', async () => {
+ const initial=canonical.filter(item=>item.version!=='20261208130000');
+ const missing=setup({initial,recoveryPrerequisites:false});
+ await assert.rejects(missing.run(),/RECOVERY_PREREQUISITES_FAILED/);
+ assert.deepEqual(missing.commands,[]);
+ const bad=setup({initial,recovery:false});
+ await assert.rejects(bad.run(),/RECOVERY_DISPOSITION_READBACK_FAILED/);
+ assert.deepEqual(bad.applyBatches,[['20261208130000']]);
+ const drifted=setup({initial:canonical,recovery:false});
+ await assert.rejects(drifted.run(),/RECOVERY_DISPOSITION_READBACK_FAILED/);
+ assert.deepEqual(drifted.commands,[]);
+ const accepted=setup({initial});
+ assert.equal((await accepted.run()).schemaVerified,true);
+ assert.deepEqual(accepted.dryBatches,[['20261208130000']]);
+ assert.deepEqual(accepted.applyBatches,accepted.dryBatches);
+});
+test('worker claim migration refuses source drift, public grants or a stale installed routine',async()=>{
+ const initial=canonical.filter(item=>item.version!=='20261211123426');
+ const drift=setup({initial,terminalClaim:false});
+ await assert.rejects(drift.run(),/TERMINAL_CLAIM_READBACK_FAILED/);
+ assert.deepEqual(drift.commands,[]);
+ const stale=setup({initial,terminalAfter:false});
+ await assert.rejects(stale.run(),/TERMINAL_CLAIM_READBACK_FAILED/);
+ assert.deepEqual(stale.applyBatches,[['20261211123426']]);
+ const already=setup({initial:canonical,terminalAfter:false});
+ await assert.rejects(already.run(),/TERMINAL_CLAIM_READBACK_FAILED/);
+ assert.deepEqual(already.commands,[]);
 });
 test('production readback requires the validated workbook constraint and enabled scope trigger',async()=>{
  const s=setup({initial:canonical,workbook:false});
@@ -255,7 +291,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,26);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,30);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,4);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

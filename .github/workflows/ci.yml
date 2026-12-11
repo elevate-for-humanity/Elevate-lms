@@ -410,7 +410,8 @@ jobs:
       - name: Run required Vitest suite
         run: pnpm exec vitest run
       - name: Install isolated composition browser
-        run: pnpm exec playwright install --with-deps chromium
+        # The hosted Ubuntu runner already provides Chromium system libraries.
+        run: pnpm exec playwright install chromium
       - name: Verify shared hero composition in Chromium
         run: node scripts/test-website-builder-composition-browser.mjs
       - name: Preserve composition browser captures

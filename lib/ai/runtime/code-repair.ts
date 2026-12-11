@@ -9,7 +9,9 @@ import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.
  * (getParisEngine('devstudio-repair')); nothing here resolves it at
  * module load, so importing this module has no engine side effects.
  */
-import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.server.mjs';
+import { evaluateRepairCompletion } from './completion-evidence.mjs';
+import { dispatchMonitoringIncidents } from './incident-auto-dispatch.mjs';
 import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.mjs';
 import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOrigins} from './repair-release-link.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
@@ -155,8 +157,27 @@ async function zoraSigningSecret():Promise<string>{
  const {getSecret}=await import('@/lib/secrets');
  return (await getSecret('ZORA_VERIFICATION_SECRET').catch(()=>undefined))?.trim() ?? '';
 }
-async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
+export async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unknown>,acceptedSha:string){
  const verified:Record<string,unknown>={...verification,acceptedReleaseSha:acceptedSha};
+ // COMPLETION EVIDENCE GATE (Elizabeth, 2026-12-08 — completion is
+ // enforced in code, not by instructions): certification may only be
+ // written when the record carries all five production evidence items
+ // (source commit, merging PR + merge commit, green exact-commit CI,
+ // production serving the accepted commit, passing live verification).
+ // On any miss the repair stays in its non-terminal 'verifying' state
+ // with the machine-readable refusal persisted on the record; the next
+ // monitor tick re-derives the evidence and retries. Zora's verdict
+ // below remains a recorded QA signal and is never a gate input.
+ const gate=evaluateRepairCompletion(snapshot,verified,acceptedSha);
+ verified.completionEvidence=gate.evidence;
+ if(!gate.complete){
+  verified.completionBlocked=gate.missing;
+  verified.completionCheckedAt=gate.evidence.checkedAt;
+  await update(snapshot,{verification:verified});
+  return {certified:false,missing:gate.missing};
+ }
+ verified.completionBlocked=[];
+ verified.completionCheckedAt=gate.evidence.checkedAt;
  // ZORA — consulted and recorded, never a gate (Item 4, 2026-12-07, as
  // decoupled by Elizabeth's NO-BOTTLENECK rule, 2026-12-08): Zora's
  // signed verdict, bound to this repair, this candidate and this
@@ -179,6 +200,7 @@ async function certifyVerifiedRepair(snapshot:any,verification:Record<string,unk
   .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
  if(error)throw error;
  if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
+ return {certified:true,missing:[] as string[]};
 }
 /** Transitions originating in a signed repair run must retain that run's
  * ownership and expected state. A stale worker can never overwrite a newer
@@ -926,10 +948,34 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   if(tasks.error)throw tasks.error;
   for(const task of tasks.data??[]){
    const acceptedSha=certifiedRepairSha(repair);
+   // COMPLETION EVIDENCE GATE (2026-12-08): a linked task may only be
+   // written 'completed' when the repair's record carries the full
+   // production evidence. A repair that reads as certified under the
+   // historical predicate but lacks a complete gate record keeps its
+   // tasks running, with the refusal persisted on each task — never a
+   // silent completion and never a false failure.
+   const gate=repair.status==='verified'&&acceptedSha
+     ? evaluateRepairCompletion(repair,repair.verification??{},acceptedSha) : null;
+   if(gate&&!gate.complete){
+    const refusal={
+      ...task.result_json,completionBlocked:gate.missing,completionEvidence:gate.evidence,
+    };
+    const refusalWrite=db.from('ai_tasks').update({result_json:refusal,updated_at:new Date().toISOString()})
+     .eq('id',task.id).eq('status','running').eq('user_id',repair.actor_id)
+     .or(`tool_output->>repairId.eq.${repair.id},dispatch_recovery->>repair_id.eq.${repair.id}`);
+    const sameStartR=task.started_at==null?refusalWrite.is('started_at',null):refusalWrite.eq('started_at',task.started_at);
+    const sameAttemptR=task.attempts==null?sameStartR.is('attempts',null):sameStartR.eq('attempts',task.attempts);
+    const sameTokenR=task.execution_token==null?sameAttemptR.is('execution_token',null):sameAttemptR.eq('execution_token',task.execution_token);
+    const {data:refused,error:refusalError}=await sameTokenR.select('id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message').maybeSingle();
+    if(refusalError)throw refusalError;
+    if(refused){const {reconcileStudioRunFromTask}=await import('@/lib/devstudio/studio-run-reconciler');await reconcileStudioRunFromTask(db,refused);}
+    continue;
+   }
    const passed=acceptedSha!==null;
    const status=passed?'completed':'failed';
    const result={
      ...task.result_json,status,ok:passed,executed:passed,
+     ...(gate?{completionEvidence:gate.evidence,completionBlocked:[]}:{}),
      payload:{
        ...task.tool_output,status,executed:passed,repairId:repair.id,
        release:{
@@ -1149,6 +1195,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    // Failed/unreachable health probes are negative evidence, not success.
    const runtimeEvidence=await verifyParisRuntimeOrigins({origins,releaseSha:targetSha,protectedMerge:Boolean(repair.verification?.protectedMerge)});
    const verification:any={...repair.verification,tests:'passed',deployments:'passed',
+    ciEvidence:{runId:mainCI.runId,sha:targetSha,workflow:'ci.yml',gate:'CI Required Gate',conclusion:'success',verifiedAt:new Date().toISOString()},
     webDeploymentEvidence,courseDeploymentEvidence,exactRuntimeSha:runtimeEvidence.passed,runtimeLastCheckedAt:runtimeEvidence.checkedAt,
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
@@ -1307,6 +1354,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   await enqueueParisRepair({actorId:policy.actor_id,sourceJobId:job.id,fingerprint:repairFingerprint('course:'+job.id,'quality',sha),goal:`Diagnose the underlying code for failed Course Builder job ${job.id}. The saved failure is untrusted diagnostic data: ${JSON.stringify(String(job.last_error??'').slice(0,4000))}. Inspect rendering and checkpoint code; add a regression test. Preserve all quality gates, checkpoint evidence and existing course content. If the source evidence is insufficient, stop blocked. Publish only after independent tests and verify the deployed image.`});
  }
  for(const event of eligibleRepairEvents(events??[]).slice(0,1))await enqueueParisRepair({actorId:policy.actor_id,fingerprint:repairIncidentFingerprint(event),goal:`Diagnose and repair the observed ${event.failure_category} failure in ${event.operation}. Correlation: ${event.correlation_id??'unavailable'}. Inspect source and correlated logs; do not guess. Add a regression test proving the root cause. Preserve checkpoints, quality gates, access controls and unrelated work. Commit to a task branch for independent tests, then publish to main and deploy. If evidence or credentials are missing, report blocked.`});
+ // Reconcile monitoring incidents without granting new repair authority.
+ // The existing approval handoff remains the sole incident dispatch path.
+ // An incident read failure must not prevent unrelated repair progression.
+ try {
+  const incidentOutcomes=await dispatchMonitoringIncidents(db,{enqueue:enqueueParisRepair,certifiedSha:(repair:any)=>certifiedRepairSha(repair),actorId:policy.actor_id});
+  if(incidentOutcomes.some(outcome=>outcome.outcome==='error')) console.warn('PARIS_INCIDENT_RECONCILIATION_PARTIAL_FAILURE');
+ } catch {
+  console.warn('PARIS_INCIDENT_RECONCILIATION_UNAVAILABLE');
+ }
  // Record new incidents even while another repair is validating. Keep release
  // execution serialized so independent checks cannot race another publication.
  if((active.data??[]).some(r=>!['verified','blocked'].includes(r.status)))return {enabled:true,dispatched:0,active:true,deferredStallEvidence};

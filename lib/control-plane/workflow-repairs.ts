@@ -1,5 +1,5 @@
 import 'server-only';
-import { hasCertifiedRepair, certifiedRepairSha } from '../ai/runtime/repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from '../ai/runtime/repair-certification.server.mjs';
 
 const REPAIRABLE_WORKFLOWS = new Set([
   'document_upload', 'agreement_signing', 'onboarding', 'attendance',

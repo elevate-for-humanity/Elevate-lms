@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { hasCertifiedRepair, certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.mjs';
+import { certifiedRepairSha as certifiedRepairShaServer } from '@/lib/ai/runtime/repair-certification.server.mjs';
+import { evidenceCheckpoint } from '@/lib/ai/runtime/completion-evidence-checkpoint.mjs';
 const hosts=['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'];
 const origins=(commit:string)=>hosts.map(origin=>({origin,commit,verified:true}));
 describe('PARIS shared certification receipt', () => {
@@ -182,4 +186,78 @@ it('never certifies a native release receipt from the wrong cutover SHA or incom
  expect(certifiedRepairSha(make({...web,sha:'b'.repeat(40)}))).toBe(null);
  expect(certifiedRepairSha(make({...web,productionJobIds:[1,2,3,4]}))).toBe(null);
  expect(certifiedRepairSha(make({...web,components:[...web.components.slice(0,2),web.components[0]]}))).toBe(null);
+});
+
+describe('certification reader split — the client bundle boundary', () => {
+  const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
+  const importSpecifiers = (source: string) =>
+    [...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+
+  it('the core reader imports neither node:crypto nor the checkpoint chain', () => {
+    const specifiers = importSpecifiers(read('lib/ai/runtime/repair-certification.mjs'));
+    expect(specifiers.some((s) => s.startsWith('node:'))).toBe(false);
+    expect(specifiers.some((s) => s.includes('completion-evidence'))).toBe(false);
+  });
+
+  it('node:crypto lives only in the server-only checkpoint module', () => {
+    expect(read('lib/ai/runtime/completion-evidence-checkpoint.mjs')).toContain("from 'node:crypto'");
+    const server = importSpecifiers(read('lib/ai/runtime/repair-certification.server.mjs'));
+    expect(server).toContain('./completion-evidence-checkpoint.mjs');
+    expect(server).toContain('./repair-certification.mjs');
+  });
+
+  it('the supervision panel reads through the client-safe core only', () => {
+    const specifiers = importSpecifiers(read('components/admin/ParisSupervisionPanel.tsx'));
+    expect(specifiers).toContain('@/lib/ai/runtime/repair-certification.mjs');
+    expect(specifiers.some((s) => s.includes('repair-certification.server'))).toBe(false);
+    expect(specifiers.some((s) => s.includes('completion-evidence'))).toBe(false);
+  });
+
+  it('every server call site reads through the server module', () => {
+    for (const rel of [
+      'apps/admin/app/api/paris/supervision/route.ts',
+      'lib/ai/runtime/code-repair.ts',
+      'lib/ai/runtime/repair-release-link.mjs',
+      'lib/control-plane/workflow-repairs.ts',
+      'lib/devstudio/os/task-runner.ts',
+      'lib/devstudio/paris-ledger-deletion-guard.mjs',
+      'lib/devstudio/repair-dashboard.ts',
+    ]) {
+      expect(importSpecifiers(read(rel)).some((s) => s.endsWith('repair-certification.server.mjs')), rel).toBe(true);
+    }
+  });
+
+  it('the server reader seals the guarantee: valid checkpoint certifies, tampered evidence does not', () => {
+    const accepted = 'a'.repeat(40);
+    const evidence = {
+      complete: true,
+      sourceCommitSha: 'b'.repeat(40),
+      pullRequest: { number: 3210, mergeCommitSha: accepted, via: 'pull-request' },
+      ciRun: { runId: 1, sha: accepted, conclusion: 'success' },
+      productionCommit: accepted,
+      liveVerification: { kind: 'runtime-verification', passed: true },
+    };
+    const row = {
+      status: 'verified', release_sha: accepted,
+      verification: {
+        tests: 'passed', deployments: 'passed', exactRuntimeSha: true,
+        runtimeVerifiedAt: '2026-12-01T22:00:00Z', acceptedReleaseSha: accepted,
+        runtimeOrigins: origins(accepted),
+        completionEvidence: { ...evidence, checkpoint: evidenceCheckpoint(evidence) },
+      },
+    };
+    // Untampered: core and server readers agree.
+    expect(certifiedRepairSha(row)).toBe(accepted);
+    expect(certifiedRepairShaServer(row)).toBe(accepted);
+    // Evidence edited after evaluation: the checkpoint no longer seals
+    // it, and the server reader — the read that counts — refuses.
+    const tampered = {
+      ...row,
+      verification: {
+        ...row.verification,
+        completionEvidence: { ...evidence, productionCommit: 'c'.repeat(40), checkpoint: evidenceCheckpoint(evidence) },
+      },
+    };
+    expect(certifiedRepairShaServer(tampered)).toBe(null);
+  });
 });

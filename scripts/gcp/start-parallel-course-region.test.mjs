@@ -16,6 +16,8 @@ test('admission reads only due, explicitly unpaused standard work outside active
   equal(filter['payload->autopilot'], 'is.null');
   equal(filter['ultimate_course_builds.profile->>ownerPaused'], 'eq.false');
   equal(filter['ultimate_course_builds.courses.status'], 'neq.archived');
+  equal(filter['ultimate_course_builds.status'], 'not.in.(archived,published,cancelled,canceled)');
+  equal(filter.external_execution_id, 'is.null');
   equal(filter['ultimate_course_builds.active_pool.state'], 'eq.active');
   equal(filter['ultimate_course_builds.active_pool'], 'is.null');
 });

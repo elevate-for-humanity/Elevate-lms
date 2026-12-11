@@ -80,10 +80,22 @@ function hasDurableToolEvidence(tool: string, result: unknown): string | null {
     const pullRequest = asRecord(record.pull_request ?? record.pullRequest);
     const rawChangedFiles = record.changed_files ?? record.changedFiles;
     const changedFiles = Array.isArray(rawChangedFiles) ? rawChangedFiles : [];
+    // Integrity checkpoint (2026-12-10): a shortened or self-asserted
+    // branch SHA is not evidence. The branch head must be the full
+    // 40-hex commit, must differ from the run's base commit, and the
+    // run's own commit receipts must include that exact head.
+    const commitShas = Array.isArray(record.commits)
+      ? record.commits.map((entry) => {
+          const commit = asRecord(entry);
+          return typeof entry === 'string' ? entry : typeof commit?.sha === 'string' ? commit.sha : null;
+        })
+      : [];
     const repositoryEvidence = Boolean(
       changedFiles.length > 0 &&
       typeof branch?.sha === 'string' &&
-      branch.sha.length >= 7 &&
+      /^[a-f0-9]{40}$/.test(branch.sha) &&
+      branch.sha !== record.base_sha &&
+      commitShas.includes(branch.sha) &&
       (typeof pullRequest?.number === 'number' || typeof pullRequest?.url === 'string'),
     );
     return repositoryEvidence

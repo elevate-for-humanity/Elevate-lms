@@ -5,6 +5,7 @@ import {hasCertifiedRepair} from '@/lib/ai/runtime/repair-certification.mjs';
 type RepairReceipt = {
   id:string;
   status:string;
+  serverCertified?:boolean;
   source_job_id?:string|null;
   workflow_run_id:number|null;
   release_sha:string|null;
@@ -24,7 +25,7 @@ type RepairReceipt = {
 function repairReceiptLabel(repair:RepairReceipt):string {
   if(repair.status!=='verified')return repair.status;
   if(repair.verification?.auditCloseout?.verifiedRepair===false)return 'Historical closeout · not certified';
-  return hasCertifiedRepair(repair) ? 'Certified repair receipt' : 'Recorded verified · acceptance unverified';
+  return repair.serverCertified === true && hasCertifiedRepair(repair) ? 'Certified repair receipt' : 'Recorded verified · acceptance unverified';
 }
 
 type Snapshot = {

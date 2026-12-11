@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { PARIS_IDENTITY } from '@/lib/ai/paris-identity';
-import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.mjs';
+import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.server.mjs';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const MONITOR_STALL_MS = 30 * 60 * 1000;
+
+function isCertifiedReceipt(row: {verification?: unknown}) {
+  const evidence = row.verification as {auditCloseout?: {verifiedRepair?: boolean}} | null;
+  return evidence?.auditCloseout?.verifiedRepair !== false && hasCertifiedRepair(row);
+}
 
 /** Real durable observations, never synthetic registry heartbeats. */
 export async function GET(req: NextRequest) {
@@ -49,7 +54,7 @@ export async function GET(req: NextRequest) {
     REPAIR_STATUSES.map((status, index) => [status, repairCounts[index].count!]),
   );
   const recordedVerified = summary.verified;
-  let certified = 0;
+  const certifiedIds = new Set<string>();
   const seen = new Set<string>();
   // The recent receipt list is bounded to 20 and cannot certify the aggregate.
   // Scan the recorded verified population in deterministic, bounded pages.
@@ -68,13 +73,19 @@ export async function GET(req: NextRequest) {
     for (const row of page.data) {
       if (!row.id || seen.has(row.id) || row.status !== 'verified') return unavailable();
       seen.add(row.id);
-      if (hasCertifiedRepair(row)) certified++;
+      if (isCertifiedReceipt(row)) certifiedIds.add(row.id);
     }
   }
   // Detect count drift during the scan rather than silently report a partial total.
   const confirmation = await db.from('paris_code_repairs').select('id',{head:true,count:'exact'}).eq('status','verified');
   if (confirmation.error || confirmation.count !== recordedVerified) return unavailable();
+  const certified = certifiedIds.size;
   summary.verified = certified;
+  // The browser cannot recompute the server-only checkpoint. Require
+  // agreement between the counted inventory and each recent row.
+  const receipts = (repairs.data ?? []).map(row => ({
+    ...row, serverCertified: certifiedIds.has(row.id) && isCertifiedReceipt(row),
+  }));
   const inFlight = ['dispatched','patching','validating','deploying','verifying'].reduce(
     (total, status) => total + (summary[status] ?? 0),
     0,
@@ -100,7 +111,7 @@ export async function GET(req: NextRequest) {
       workflows:'API handlers using withApiAudit',courses:'canonical course queue monitor'},
     events:events.data,courses:jobs.data,
     monitor_stalled:monitorStalled,
-    codeRepair:{available:!repairs.error&&!repairPolicy.error,policy,monitor_stalled:monitorStalled,summary:repairSummary,repairs:repairs.data??[]},
+    codeRepair:{available:!repairs.error&&!repairPolicy.error,policy,monitor_stalled:monitorStalled,summary:repairSummary,repairs:receipts},
     limits:['Recent failures are historical observations, not proof a service is still failing.',
       'Uninstrumented endpoints and external services are not covered.',
       'Code repair uses independent tests, bounded dispatch and exact deployment verification; protected failures remain blocked.']},

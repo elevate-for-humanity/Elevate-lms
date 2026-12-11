@@ -17,7 +17,7 @@ export async function dispatchQueuedCourseJob({run = (_command, args) => google(
   const url = new URL(queueUrl);
   // Role jobs use separate resource profiles and role-filtered claims.
   url.searchParams.set('job_type','not.like.lesson_autopilot:*');
-  url.searchParams.set('select','id,status,available_at,heartbeat_at,execution_generation,attempts,max_attempts,last_error,build:ultimate_course_builds!inner(owner_paused:profile->>ownerPaused,active_pools:ultimate_autopilot_pools(id))');
+  url.searchParams.set('select','id,status,available_at,heartbeat_at,execution_generation,attempts,max_attempts,last_error,build:ultimate_course_builds!inner(status,owner_paused:profile->>ownerPaused,active_pools:ultimate_autopilot_pools(id))');
   // Match claim_ultimate_course_role_job: a parked coordinator cannot claim
   // while its build has an active lesson pool. Apply the anti-join before
   // pagination so blocked coordinators cannot hide independent work.
@@ -34,6 +34,10 @@ export async function dispatchQueuedCourseJob({run = (_command, args) => google(
   // Filter the joined build before the queue limit so paused rows cannot
   // hide eligible work. Missing pause flags must not imply consent.
   url.searchParams.set('build.profile->>ownerPaused','eq.false');
+  // A published course may retain archived revisions. Filter these before
+  // pagination. A blocked revision can have a verified repair continuation.
+  url.searchParams.set('build.status','not.in.(archived,published,cancelled,canceled)');
+  url.searchParams.set('external_execution_id','is.null');
   url.searchParams.set('limit','50');
   const candidates = [];
   // Exhausted and storage-blocked rows may fill an entire page. Continue the
@@ -53,7 +57,9 @@ export async function dispatchQueuedCourseJob({run = (_command, args) => google(
   const blockedByStorage = job => /storage cap exceeded|COURSE_OBJECT_STORAGE_UPLOAD_FAILED|COURSE_OBJECT_STORAGE_DELIVERY_NOT_CONFIGURED/i.test(job.last_error ?? '');
   // Respect explicit owner pauses before launching paid Cloud Run work.
   // The worker independently enforces this pause if it changes after dispatch.
-  const ownerAuthorized = job => job.build?.owner_paused === false || job.build?.owner_paused === 'false';
+  const ownerAuthorized = job =>
+    !['archived','published','cancelled','canceled'].includes(job.build?.status) &&
+    (job.build?.owner_paused === false || job.build?.owner_paused === 'false');
   const eligible = candidates.filter(job => (job.max_attempts === undefined || job.attempts < job.max_attempts) && !blockedByStorage(job) && ownerAuthorized(job));
   const availableTime = job => {
     if (job.available_at == null) return 0;

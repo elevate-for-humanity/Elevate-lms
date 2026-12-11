@@ -1,3 +1,6 @@
+// This suite is an explicit entry point in required CI.
+import './studio-stale-dispatch-receipts.test.mjs';
+import './lizzy-task-ownership.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

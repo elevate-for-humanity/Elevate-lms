@@ -64,7 +64,9 @@ function assertMinimal(record:any,expectedId:string,studentEmail:string) {
   for (const field of fields) expect(serialized).not.toContain('"'+field+'"');
   expect(serialized).not.toContain('Sensitive fixture');
 }
-test('separate approved Host Shop identities cannot read or mutate the other shop',async({browser})=>{
+test('separate approved Host Shop identities cannot read or mutate the other shop',async({
+  browser, viewport, userAgent, deviceScaleFactor, hasTouch, isMobile,
+})=>{
   expect(BASE).toBe('https://lms.elevateforhumanity.org');
   const shops=configured();
   // Keep two independent cookie jars for both directions. No third or
@@ -74,7 +76,9 @@ test('separate approved Host Shop identities cannot read or mutate the other sho
   try {
     const pages:Page[]=[];
     for (const shop of shops) {
-      const context=await browser.newContext({serviceWorkers:'block'});
+      const context=await browser.newContext({
+        viewport, userAgent, deviceScaleFactor, hasTouch, isMobile, serviceWorkers:'block',
+      });
       contexts.push(context);
       pages.push(await signIn(context,shop));
     }

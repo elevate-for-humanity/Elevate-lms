@@ -1,3 +1,4 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -51,9 +52,9 @@ function engineer(statuses) {
   // The source module imports these timeout contracts. The isolated fixture
   // strips imports, so inject the same published numeric contract explicitly
   // instead of failing during module evaluation before testing GitHub search.
-  const factory=new Function('fetch','getGitHubHeaders','REPAIR_INFERENCE_TIMEOUT_MS',
+  const factory=new Function('AsyncLocalStorage','fetch','getGitHubHeaders','REPAIR_INFERENCE_TIMEOUT_MS',
     'REPAIR_MODEL_PROBE_TIMEOUT_MS','classifySearchFailure',compile(engineerSource)+'\nreturn {blockedPath,searchCode};');
-  const api=factory(async(url,init)=>{
+  const api=factory(AsyncLocalStorage,async(url,init)=>{
     requests.push({url,init});
     return Response.json({}, {status:statuses.shift()??200});
   },async()=>({Authorization:'Bearer workflow-fixture'}),210000,55000,classifySearchFailure);

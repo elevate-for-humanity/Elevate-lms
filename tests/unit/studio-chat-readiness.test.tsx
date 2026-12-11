@@ -138,6 +138,148 @@ it('exposes the real attachment input to the workspace upload control', () => {
   expect(screen.getByRole('button', { name: 'Attach a file', exact: true })).not.toHaveClass('hidden');
 });
 
+it('resumes saved team-review submissions after reload and gives new reviews a fresh identity', async () => {
+  const brief = '/team Review the lesson plan';
+  let savedMessages: { role: string; content: string; teamReviewSubmissionId?: string; teamReviewComplete?: boolean }[] = [];
+  const ids: string[] = [];
+  let completed = false;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path.includes('tasks?')) return Response.json({ tasks: [] });
+    if (init?.method === 'PUT' || init?.method === 'POST') {
+      savedMessages = JSON.parse(String(init.body)).messages;
+      return Response.json({ conversation: { id: 'owned' } });
+    }
+    return Response.json({ conversations: [{ id: 'owned', messages: savedMessages }] });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  vi.mocked(streamPlatformChat).mockImplementation(async (_, options) => {
+    const id = options.teamReviewSubmissionId!;
+    expect(savedMessages.at(-1)).toMatchObject({ role: 'user', content: brief, teamReviewSubmissionId: id });
+    ids.push(id);
+    options.onToken('Review answer');
+    options.onDone({ teamReviewComplete: completed });
+  });
+  const enterBrief = () => fireEvent.change(screen.getByRole('textbox', { name: 'Tell Paris what you need done...' }), { target: { value: brief } });
+  const submit = async (name: string, expectedCount: number) => {
+    await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name }));
+    await waitFor(() => {
+      expect(ids).toHaveLength(expectedCount);
+      expect(savedMessages.at(-1)).toMatchObject({ role: 'assistant', teamReviewComplete: completed });
+    });
+  };
+  const first = render(<UnifiedEllieChat embedded restoreLatest={false} />);
+  enterBrief();
+  await submit('Send request', 1);
+  first.unmount();
+  render(<UnifiedEllieChat embedded selectedConversationId="owned" />);
+  await screen.findByText('Review answer');
+  enterBrief();
+  await submit('Send request', 2);
+  expect(ids[1]).toBe(ids[0]);
+  enterBrief();
+  completed = true;
+  await submit('Start a new review', 3);
+  expect(ids[2]).not.toBe(ids[0]);
+  enterBrief();
+  expect(screen.queryByRole('button', { name: 'Start a new review' })).toBeNull();
+  await submit('Send request', 4);
+  expect(ids[3]).not.toBe(ids[2]);
+});
+
+it.each(['reservation', 'completion'] as const)('preserves newer turns on a stale %s save', async phase => {
+  const first = '2026-12-07T01:00:00.000001Z';
+  const accepted = '2026-12-07T01:00:00.000002Z';
+  const latest = '2026-12-07T01:00:00.000003Z';
+  const brief = '/team Review this plan';
+  const newer = { role: 'assistant', content: 'Answer saved by the other tab' };
+  let puts = 0;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path.includes('tasks?')) return Response.json({ tasks: [] });
+    if (init?.method === 'PUT') {
+      const change = JSON.parse(String(init.body));
+      expect(change.expectedUpdatedAt).toBe(puts++ ? accepted : first);
+      if (phase === 'completion' && puts === 1)
+        return Response.json({ conversation: { id: 'owned', updated_at: accepted } });
+      return Response.json({ conversation: { id: 'owned', updated_at: latest, messages: [newer] } }, { status: 409 });
+    }
+    return Response.json({ conversations: [{ id: 'owned', updated_at: first, messages: [] }] });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  vi.mocked(streamPlatformChat).mockImplementation(async (_, options) => {
+    options.onToken('Completed review');
+    options.onDone({ teamReviewComplete: true });
+  });
+  render(<UnifiedEllieChat embedded selectedConversationId="owned" />);
+  const composer = screen.getByRole('textbox', { name: 'Tell Paris what you need done...' });
+  fireEvent.change(composer, {target: {value: brief}});
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Send request'})).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', {name: 'Send request'}));
+  expect(await screen.findByText(newer.content)).toBeInTheDocument();
+  if (phase === 'reservation') {
+    expect(composer).toHaveValue(brief);
+    expect(screen.getByText(/updated in another tab/)).toBeInTheDocument();
+  } else {
+    expect(composer).toHaveValue('');
+    expect(screen.getByText('Completed review')).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Save completed reply'})).toBeEnabled();
+  }
+  expect(streamPlatformChat).toHaveBeenCalledTimes(phase === 'reservation' ? 0 : 1);
+});
+
+
+it.each(['before dispatch', 'during dispatch', 'save retry'] as const)(
+  'protects planner requests when another tab advances %s', async phase => {
+    const command = 'Build a plan for this course';
+    const newer = { role: 'user', content: 'Another tab recorded this' };
+    const first = '2026-12-07T10:00:00.000001Z';
+    const second = '2026-12-07T10:00:00.000002Z';
+    const third = '2026-12-07T10:00:00.000003Z';
+    let changes = 0;
+    let reserved: {role:string;content:string;turnId:string} | undefined;
+    vi.mocked(shouldOrchestrateMessage).mockReturnValue(true);
+    vi.mocked(streamOrchestratedPlan).mockImplementation(async (_command, append) => { append('Planner completed once'); });
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method !== 'PUT') return Response.json({conversations:[{id:'owned',updated_at:first,messages:[]}]});
+      const {messages,expectedUpdatedAt} = JSON.parse(String(init.body));
+      changes++;
+      if (changes === 1) {
+        expect(expectedUpdatedAt).toBe(first);
+        expect(streamOrchestratedPlan).not.toHaveBeenCalled();
+        reserved = messages[0];
+        expect(reserved).toMatchObject({role:'user',content:command,turnId:expect.any(String)});
+        if (phase === 'before dispatch') return Response.json({conversation:{id:'owned',updated_at:second,messages:[newer]}},{status:409});
+        return Response.json({conversation:{id:'owned',updated_at:second}});
+      }
+      if (changes === 2) {
+        expect(expectedUpdatedAt).toBe(second);
+        if (phase === 'save retry') return new Response(null,{status:503});
+        return Response.json({conversation:{id:'owned',updated_at:third,messages:[reserved,newer]}},{status:409});
+      }
+      expect(expectedUpdatedAt).toBe(phase==='save retry'?second:third);
+      expect(messages.slice(0,2)).toEqual([reserved,expect.objectContaining({role:'assistant',content:'Planner completed once',turnId:reserved?.turnId})]);
+      if (phase==='during dispatch') expect(messages[2]).toEqual(newer);
+      return Response.json({conversation:{id:'owned',updated_at:'2026-12-07T10:00:00.000004Z'}});
+    }));
+    render(<UnifiedEllieChat embedded selectedConversationId="owned" />);
+    const composer=screen.getByRole('textbox',{name:'Tell Paris what you need done...'});
+    fireEvent.change(composer,{target:{value:command}});
+    await waitFor(()=>expect(screen.getByRole('button',{name:'Send request'})).toBeEnabled());
+    fireEvent.click(screen.getByRole('button',{name:'Send request'}));
+    if (phase==='before dispatch') {
+      expect(await screen.findByText(newer.content)).toBeInTheDocument();
+      expect(composer).toHaveValue(command);
+      expect(streamOrchestratedPlan).not.toHaveBeenCalled();
+    } else {
+      if (phase==='save retry') fireEvent.click(await screen.findByRole('button',{name:'Save completed reply'}));
+      await waitFor(()=>expect(changes).toBe(3));
+      expect(await screen.findByText('Planner completed once')).toBeInTheDocument();
+      expect(screen.queryByRole('button',{name:'Save completed reply'})).toBeNull();
+      expect(streamOrchestratedPlan).toHaveBeenCalledTimes(1);
+      expect(composer).toHaveValue('');
+    }
+  },
+);
 
 it.each([
   ['Which option is better?', false],

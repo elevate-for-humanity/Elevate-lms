@@ -134,20 +134,23 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
   // Pool state only advances when a lesson job completes. An 'active' pool
   // whose workers died strands its failed stages and blocks the coordinator
   // claim; detect that orphan here so the coordinator reports the root cause.
-  const orphanByBuild=new Map();
+  const orphanByCoordinator=new Map();
   const buildIds=[...new Set(rows.map(job=>job.build_id).filter(id=>typeof id==='string'&&id))];
   if(buildIds.length){
     const pools=await read(
-      'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/ultimate_autopilot_pools?select=id,build_id,state,created_at,updated_at&state=eq.active&build_id=in.('+buildIds.join(',')+')',
+      'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/ultimate_autopilot_pools?select=id,build_id,coordinator_job_id,state,created_at,updated_at&state=eq.active&build_id=in.('+buildIds.join(',')+')',
       ()=>({headers,signal:AbortSignal.timeout(AUTOPILOT_RPC_TIMEOUT_MS)}),
       'PARIS_POOL_READ_HTTP_');
     if(!Array.isArray(pools))throw Error('PARIS_POOL_READ_INVALID');
     const jobsByBuild=new Map();
     for(const job of rows){const list=jobsByBuild.get(job.build_id)??[];list.push(job);jobsByBuild.set(job.build_id,list);}
     for(const pool of pools){
-      if(typeof pool?.build_id!=='string'||pool.state!=='active')continue;
+      // Scoped retries cannot establish inactivity of the whole build.
+      if(jobIds || typeof pool?.build_id!=='string'||pool.state!=='active'||!pool.coordinator_job_id)continue;
+      const coordinator=jobsById.get(pool.coordinator_job_id);
+      if(coordinator?.build_id!==pool.build_id || coordinator.job_type!=='course_build')continue;
       const orphan=inspectOrphanedPool(pool,jobsByBuild.get(pool.build_id)??[],now.getTime());
-      if(orphan)orphanByBuild.set(pool.build_id,{...orphan,poolId:pool.id});
+      if(orphan)orphanByCoordinator.set(pool.coordinator_job_id,{...orphan,poolId:pool.id});
     }
   }
   // Availability is now finite for every queued job. A timestamp being due
@@ -210,8 +213,10 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
     // An orphaned pool is the root cause behind a coordinator that reports
     // awaiting assignment forever: name it on the coordinator job itself so
     // the Admin panel shows why Start worker cannot produce a heartbeat.
-    const orphan=job.job_type==='course_build'?orphanByBuild.get(job.build_id):undefined;
-    if(orphan && ['awaiting_assignment','prerequisite_wait','storage_blocked'].includes(observation.state))
+    const orphan=job.job_type==='course_build'?orphanByCoordinator.get(job.id):undefined;
+    const undiagnosed=job.status==='failed' && observation.state==='attention_required' &&
+      !String(job.last_error??'').trim() && (!job.monitor?.repairId || job.repairReceiptMissing);
+    if(orphan && (undiagnosed || ['awaiting_assignment','prerequisite_wait','storage_blocked'].includes(observation.state)))
       observation={state:'pool_orphaned',action:'needs_pool_reconciliation',reason:orphan.reason,poolId:orphan.poolId,failedJobIds:orphan.failedJobIds};
     // Surface disabled jobs to PARIS rather than silently hiding failures.
     // Do not enable or requeue historical/paused work without explicit authority.
@@ -237,7 +242,7 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
     const recoveryRequested = ['dispatch','requeue'].includes(observation.action);
     const priorRequest = job.monitor?.recoveryRequest;
     const requestAge = now.getTime() - Date.parse(priorRequest?.requestedAt ?? '');
-    const recoveryClosed = ['published','archived','cancelled','paused','checkpoint_complete','checkpoint_complete_with_prior_error','attention_required','repair_uncertified','repair_source_mismatch','repair_resume_review','repair_blocked'].includes(observation.state);
+    const recoveryClosed = ['pool_orphaned','published','archived','cancelled','paused','checkpoint_complete','checkpoint_complete_with_prior_error','attention_required','repair_uncertified','repair_source_mismatch','repair_resume_review','repair_blocked'].includes(observation.state);
     const activeRequest = !recoveryClosed && Number.isFinite(requestAge) && requestAge >= 0 && requestAge <= 15 * 60_000 ? priorRequest : null;
     const confirmedRecovery = confirmedAssignment &&
       activeRequest?.executionGeneration != null &&
@@ -271,6 +276,11 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
         lastConfirmedExecutionGeneration:job.execution_generation}:{}),
       reason:observation.reason ?? null,coordinator:'PARIS',agents:COURSE_AI_ROLES,checkedAt:now.toISOString(),
       recoveries:(job.monitor.recoveries??0)+(confirmedRecovery?1:0)};
+    // Never reuse another pool's incident details when evidence changes.
+    if(job.job_type==='course_build' && observation.state!=='pool_orphaned'){
+      delete monitor.poolId;
+      delete monitor.failedJobIds;
+    }
     const target=new URL(root);target.searchParams.set('id','eq.'+job.id);
     target.searchParams.set('status','eq.'+job.status);
     target.searchParams.set('execution_generation','eq.'+job.execution_generation);

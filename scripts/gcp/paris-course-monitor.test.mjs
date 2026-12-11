@@ -587,7 +587,7 @@ test('monitor names an orphaned pool on the coordinator job instead of awaiting 
   execution_generation:40,monitor:{enabled:true,repairId:'live-repair'},heartbeat_at:'2026-10-02T00:00:00Z',updated_at:'2026-10-02T00:00:00Z',
   payload:{autopilot:{role:'media'}},last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:lesson-a:FINDINGS=[]',
   ultimate_course_builds:{status:'running',ownerPaused:false}};
- const pool={id:'pool-1',build_id:'build-1',state:'active',created_at:'2026-10-01T00:00:00Z',updated_at:'2026-10-01T00:00:00Z'};
+ const pool={id:'pool-1',build_id:'build-1',coordinator_job_id:'coord',state:'active',created_at:'2026-10-01T00:00:00Z',updated_at:'2026-10-01T00:00:00Z'};
  const patches=new Map();
  const result=await monitorCourseQueue({env:monitorEnv,now,request:async(url,options={})=>{
   const value=String(url);
@@ -643,10 +643,14 @@ test('a terminal blocked repair is named repair_blocked, not observed forever',(
  assert.equal(live.action,'observe');
 });
 
-test('a failed stage with no error evidence requests a repair unless its prerequisite failed',()=>{
+test('a blank failure preserves its budget and follows its prerequisite without creating a repair',()=>{
  const orphan=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:null}),{},+now);
- assert.equal(orphan.state,'repair_unrequested');
- assert.equal(orphan.action,'request_repair');
+ assert.equal(orphan.state,'attention_required');
+ assert.equal(orphan.action,'none');
+ const stale=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:' ',
+  monitor:{enabled:true,repairId:'deleted'},repairReceiptMissing:true}),{},+now);
+ assert.equal(stale.state,'attention_required');
+ assert.equal(stale.action,'none');
  assert.match(orphan.reason,/no recorded error evidence/);
  const downstream=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:'',
   prerequisiteStatus:'failed'}),{},+now);
@@ -692,5 +696,38 @@ test('a partial scan cannot open a second repair while a prerequisite remains un
     payload:{autopilot:{prerequisiteJobId:'prior'}},prerequisiteStatus}),{},+now);
   assert.equal(result.state,'prerequisite_wait');
   assert.equal(result.action,'observe');
+ }
+});
+
+test('an exhausted coordinator without a diagnosis reconciles only its own pool on a full scan',async()=>{
+ const old='2026-10-01T00:00:00Z';
+ const parent={status:'blocked',ownerPaused:false};
+ const coord=job({id:'coord',build_id:'build',job_type:'course_build',status:'failed',attempts:5,
+  last_error:null,ultimate_course_builds:parent,monitor:{enabled:true,poolId:'old',failedJobIds:['old']}});
+ const lesson=job({id:'media',build_id:'build',status:'failed',attempts:5,job_type:'lesson_autopilot:x:media',
+  last_error:'ULTIMATE_SOURCE_PUBLICATION_APPROVAL_REQUIRED',payload:{autopilot:{role:'media'}},ultimate_course_builds:parent});
+ for(const [owner,scope,expected] of [['coord',undefined,'pool_orphaned'],['other',undefined,'attention_required'],
+  [null,undefined,'attention_required'],['coord',['coord','media'],'attention_required'],['coord',['coord'],'attention_required']]){
+  const pool={id:'pool',build_id:'build',coordinator_job_id:owner,state:'active',created_at:old,updated_at:old};
+  const writes=new Map();
+  await monitorCourseQueue({env:monitorEnv,now,jobIds:scope,request:async(url,options={})=>{
+   const u=new URL(url);
+   assert.notEqual(options.method,'POST','no repair request or worker claim');
+   if(options.method==='PATCH'){
+    const id=u.searchParams.get('id').slice(3);
+    writes.set(id,JSON.parse(options.body));return {ok:true,json:async()=>[{id}]};
+   }
+   if(u.pathname.endsWith('ultimate_autopilot_pools')){
+    assert.ok(u.searchParams.get('select').split(',').includes('coordinator_job_id'));
+    return {ok:true,json:async()=>[pool]};
+   }
+   return {ok:true,json:async()=>[coord,lesson].filter(j=>!scope||scope.includes(j.id))};
+  }});
+  const patch=writes.get('coord');
+  assert.deepEqual(Object.keys(patch),['monitor']);
+  assert.equal(patch.monitor.state,expected);
+  assert.equal(patch.monitor.action,expected==='pool_orphaned'?'needs_pool_reconciliation':'none');
+  assert.equal(patch.monitor.poolId,expected==='pool_orphaned'?'pool':undefined);
+  assert.deepEqual(patch.monitor.failedJobIds,expected==='pool_orphaned'?['media']:undefined);
  }
 });

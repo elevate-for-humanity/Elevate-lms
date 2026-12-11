@@ -104,3 +104,10 @@ test('a bare timeout outside the GitHub transport keeps its existing unattribute
   assert.equal(failure.errorCode,'PARIS_UPSTREAM_TRANSPORT_UNATTRIBUTED');
   assert.equal(failure.status,503);
 });
+
+test('serialized planner transport exhaustion retains its attribution without matching unrelated text',()=>{
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_PATCH_FAILED: PARIS_GITHUB_TRANSPORT_FAILURE: GET /repos/example/project')),
+    {errorCode:'PARIS_GITHUB_TRANSPORT_FAILURE',status:503});
+  assert.deepEqual(classifyParisPhaseError(new Error('untrusted text PARIS_GITHUB_TRANSPORT_FAILURE')),
+    {errorCode:'PARIS_REPAIR_PHASE_FAILED',status:502});
+});

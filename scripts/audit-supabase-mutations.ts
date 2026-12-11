@@ -14,6 +14,11 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { glob } from 'glob';
 import { topLevelObjectKeys } from './lib/supabase-mutation-payload';
+import {
+  pendingStudioReviewColumns,
+  studioReviewMigrations,
+  studioReviewView,
+} from './supabase/studio-team-review-schema.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -102,6 +107,16 @@ try {
 if (!schema || !schema.size) {
   console.error('❌ No live or generated Supabase schema is available for mutation audit.');
   process.exit(1);
+}
+
+if (!usingGeneratedFallback && !schema.has(studioReviewView)) {
+  const { version, name } = studioReviewMigrations[0];
+  const migration = fs.readFileSync(path.join(root, 'supabase', 'migrations', `${version}_${name}.sql`));
+  const columns = pendingStudioReviewColumns(schema, migration);
+  if (columns) {
+    schema.set(studioReviewView, columns);
+    console.log(`Checking ${studioReviewView} against reviewed migration ${version}. The production schema job must verify the installed view before deployment.`);
+  }
 }
 
 const sourceRoots = ['app', 'apps', 'lib', 'components', 'packages']

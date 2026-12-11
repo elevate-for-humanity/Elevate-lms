@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it as test } from 'vitest';
-import { studioReviewSchemaQuery, requireStudioReviewSchema } from '../../scripts/supabase/studio-team-review-schema.mjs';
+import {
+  pendingStudioReviewColumns,
+  requireStudioReviewSchema,
+  studioReviewSchemaQuery,
+  studioReviewView,
+} from '../../scripts/supabase/studio-team-review-schema.mjs';
 import { PGlite } from '@electric-sql/pglite';
 
 const actor = '55555555-0000-4000-8000-000000000001';
@@ -24,9 +29,29 @@ test('keeps ordinary runs visible and restricts private records to the scoped se
       create table public.studio_conversations(id uuid primary key);
       insert into profiles values ('${actor}');
     `);
-    for (const migration of ['20260916104500_create_canonical_studio_runs', '20261207112600_restrict_owned_team_review_runs', '20261207115742_align_studio_retry_and_chat_session_indexes']) {
+    await db.exec(readFileSync('supabase/migrations/20260916104500_create_canonical_studio_runs.sql', 'utf8'));
+    const base = await db.query<{ column_name: string }>(`
+      select column_name from information_schema.columns
+      where table_schema = 'public' and table_name = 'studio_runs'
+    `);
+    const baseColumns = new Set(base.rows.map(row => row.column_name));
+    const liveSchema = new Map([['studio_runs', baseColumns]]);
+    const migrationSql = readFileSync('supabase/migrations/20261207112600_restrict_owned_team_review_runs.sql');
+    const projected = pendingStudioReviewColumns(liveSchema, migrationSql);
+    assert.ok(projected);
+    assert.equal(pendingStudioReviewColumns(new Map([[studioReviewView, new Set(['id'])]]), migrationSql), null);
+    assert.equal(pendingStudioReviewColumns(new Map([['studio_runs', new Set(['id'])]]), migrationSql), null);
+    assert.throws(() => pendingStudioReviewColumns(liveSchema, 'select 1;'), /STUDIO_REVIEW_MIGRATION_CHECKSUM_MISMATCH/);
+
+    for (const migration of ['20261207112600_restrict_owned_team_review_runs', '20261207115742_align_studio_retry_and_chat_session_indexes']) {
       await db.exec(readFileSync('supabase/migrations/' + migration + '.sql', 'utf8'));
     }
+    const installed = await db.query<{ column_name: string }>(`
+      select column_name from information_schema.columns
+      where table_schema = 'public' and table_name = '${studioReviewView}'
+      order by ordinal_position
+    `);
+    assert.deepEqual([...projected], installed.rows.map(row => row.column_name));
     const catalog = await db.query<{ studio_review_schema: Record<string, boolean> }>(studioReviewSchemaQuery);
     requireStudioReviewSchema(catalog.rows[0]?.studio_review_schema);
     await db.exec(`

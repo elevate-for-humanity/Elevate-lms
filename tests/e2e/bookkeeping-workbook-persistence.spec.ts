@@ -163,7 +163,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(page).toHaveURL(dashboard, { timeout: 45_000 });
     await verifyLearner(page);
     const studyGuide = page.getByRole('region', { name: 'Bookkeeping study steps' });
-    const dashboardCourse = studyGuide.getByRole('link', { name: 'Open my bookkeeping course', exact: true });
+    const dashboardCourse = studyGuide.getByRole('link', { name: 'Open my bookkeeping course and workbook', exact: true });
     await expect(dashboardCourse).toHaveAttribute('href', new URL(course).pathname);
     await activate(dashboardCourse);
     await expect(page).toHaveURL(course);
@@ -339,3 +339,4 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   await writeFile(evidenceFile, JSON.stringify(evidence));
   await info.attach('bookkeeping-persistence', { contentType: 'application/json', path: evidenceFile });
 });
+

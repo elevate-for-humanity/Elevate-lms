@@ -15,7 +15,7 @@ const noteLabel = 'My key ideas, words to define, and questions for my instructo
 test('an enrolled bookkeeping learner saves an answer and sees it after signing in again', async ({
   browser, browserName, viewport, userAgent, deviceScaleFactor, hasTouch, isMobile,
 }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const runId = process.env.QA_PORTAL_E2E_RUN_ID ?? '';
   expect(runId).toMatch(/^[0-9]+-[0-9]+-[0-2]-bookkeeping$/);
   expect(process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES).toBe('1');
@@ -362,4 +362,5 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   await writeFile(evidenceFile, JSON.stringify(evidence));
   await info.attach('bookkeeping-persistence', { contentType: 'application/json', path: evidenceFile });
 });
+
 

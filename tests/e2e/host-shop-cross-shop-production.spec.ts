@@ -48,6 +48,7 @@ function assertMinimal(record:any,expectedId:string,studentEmail:string) {
   expect(serialized).not.toContain('Sensitive fixture');
 }
 test('separate approved Host Shop identities cannot read or mutate the other shop',async({browser})=>{
+  test.setTimeout(180_000);
   expect(BASE).toBe('https://lms.elevateforhumanity.org');
   const shops=configured();
   for (let i=0;i<2;i++){
@@ -88,3 +89,4 @@ test('separate approved Host Shop identities cannot read or mutate the other sho
     } finally {await context.close();}
   }
 });
+

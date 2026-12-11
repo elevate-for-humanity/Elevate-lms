@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
+import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import WorkbooksPage from '@/apps/lms/app/workbooks/page';
 import WorkbookPage from '@/apps/lms/app/workbooks/[slug]/page';
 import ApprenticeWorkbookPage from '@/apps/lms/app/apprentice/workbook/page';
@@ -52,10 +52,12 @@ beforeEach(() => {
 });
 
 it.each([
-  ['My Workbooks', WorkbooksPage, apiError],
-  ['bookkeeping detail', detail, fetchError],
-  ['apprentice workbook', ApprenticeWorkbookPage, fetchError],
-] as const)('%s preserves a recoverable page error and can render on retry', async (_name, load, error) => {
+  // My Workbooks sends bookkeeping learners through the single course entry
+  // (#3256), so the card links to the course, not the workbook slug.
+  ['My Workbooks', WorkbooksPage, apiError, '/lms/courses/' + BOOKKEEPING_COURSE_ID],
+  ['bookkeeping detail', detail, fetchError, book.slug],
+  ['apprentice workbook', ApprenticeWorkbookPage, fetchError, book.slug],
+] as const)('%s preserves a recoverable page error and can render on retry', async (_name, load, error, marker) => {
   mocks.getUser.mockResolvedValue({ data: { user: null }, error });
   await expect(load()).rejects.toThrow('AUTH_VERIFICATION_UNAVAILABLE');
   expect(mocks.read).not.toHaveBeenCalled();
@@ -63,7 +65,7 @@ it.each([
   expect(mocks.rpc).not.toHaveBeenCalled();
   mocks.getUser.mockResolvedValue(session);
   const html = renderToStaticMarkup(await load());
-  expect(html).toContain(book.slug);
+  expect(html).toContain(marker);
 });
 
 it('returns 404 for a currently authenticated learner without the assigned or purchased book using one identity read', async () => {
@@ -91,3 +93,4 @@ it('keeps filters and the selected chapter when the workbook page rechecks an ex
   await expect(WorkbooksPage({ searchParams }))
     .rejects.toThrow('redirect /login?redirect=' + encodeURIComponent('/workbooks' + query));
 });
+

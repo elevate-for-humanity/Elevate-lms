@@ -43,6 +43,7 @@ jobs:
       actions: read
     outputs:
       owner: ${{ steps.claim.outputs.owner }}
+      paris_proof_required: ${{ steps.paris-scope.outputs.required || (steps.paris-scope.outcome == 'failure' && 'unknown') }}
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -71,6 +72,15 @@ jobs:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/claim-approved-release.mjs
+              - name: Compare previously serving PARIS code before rollout
+                id: paris-scope
+                if: steps.claim.outputs.owner == 'true'
+                # Unavailable scope cannot prevent the existing application recovery rollout.
+                # Its post-release proof reports the missing source evidence separately.
+                continue-on-error: true
+                env:
+                  GH_TOKEN: ${{ github.token }}
+              run: node scripts/qa/paris-production-acceptance.mjs scope
       - name: Claim the single production release lock for this run
         if: steps.claim.outputs.owner == 'true'
         env:
@@ -362,6 +372,21 @@ jobs:
             // 47719536120-class runs after every deploy had succeeded).
             await waitForMarketingReader({sha:process.env.GITHUB_SHA});
           '
+
+  paris-documents-acceptance:
+    needs: [schema-admission, schema, marketing, lms]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (needs.schema-admission.outputs.paris_proof_required == 'true' || needs.schema-admission.outputs.paris_proof_required == 'unknown')
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+  with:
+    paris_documents: true
+    paris_scope_unavailable: ${{ needs.schema-admission.outputs.paris_proof_required == 'unknown' }}
+    component: lms
+    deployed_sha: ${{ github.sha }}
+    deployment_run_id: ${{ format('{0}', github.run_id) }}
+secrets: inherit
 
   independent-cutover:
     needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections]

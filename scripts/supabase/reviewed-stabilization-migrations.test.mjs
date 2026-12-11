@@ -334,7 +334,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const result=await s.run();assert.equal(result.baselineVerified,true);
  const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,54);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,4);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,20);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

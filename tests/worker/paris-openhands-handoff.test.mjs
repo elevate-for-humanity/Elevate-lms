@@ -77,6 +77,27 @@ test('starts exactly one tracked task, persists before start, then polls that sa
   assert.match(h.task.command, /Push only that branch/);
   assert.match(h.task.command, /Do not merge, deploy/);
 });
+test('legacy pending receipts retain the retired provider on dispatch and resume', async () => {
+  const h = harness();
+  // Legacy tasks must stay distinguishable from the owned planner so
+  // workflow policy can refuse the retired provider on every poll.
+  for (let i = 0; i < 3; i++) {
+    const receipt = await h.run();
+    assert.equal(receipt.pending, true);
+    assert.equal(receipt.provider, 'openhands');
+    assert.equal(receipt.taskId, 'tracked-task');
+  }
+  assert.equal(h.dispatches, 1);
+});
+test('legacy checkpoint keeps its historical namespace and provider', async () => {
+  const h = harness();
+  const receipt = await h.run();
+  assert.equal(receipt.provider, 'openhands');
+  // Stored checkpoints and Git refs already carry this exact branch name;
+  // it is a frozen identifier, not an engine claim, and must not drift.
+  assert.equal(h.cp.branch, `studio/paris-openhands-${input.repairId}-${input.attempt}`);
+  assert.equal(h.task.tool_input.branch, h.cp.branch);
+});
 test('a failed checkpoint save prevents provider dispatch', async () => {
   const h = harness(); h.deps.save = async () => {throw Error('checkpoint unavailable');};
   await assert.rejects(h.run(), /checkpoint unavailable/); assert.equal(h.dispatches, 0);
@@ -177,4 +198,5 @@ test('a transient resume failure keeps polling the same task; a named provider r
   h.deps.resumeSandbox = async () => {throw Error('PARIS_OPENHANDS_SANDBOX_NOT_RESUMABLE');};
   await assert.rejects(h.run(), /PARIS_OPENHANDS_SANDBOX_NOT_RESUMABLE/); assert.equal(h.dispatches, 1);
 });
+
 

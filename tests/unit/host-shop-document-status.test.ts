@@ -3,6 +3,13 @@ import { hostShopStateAliases, resolveHostShopDocuments } from '@/lib/partners/h
 
 const requirement = { document_type: 'extra_document', document_name: 'Extra', program_id: 'cosmetology', state: 'Indiana', is_required: true };
 describe('shared Host Shop document readiness', () => {
+  it('uses created time and id as deterministic latest-upload tie breakers', () => {
+    const rows = resolveHostShopDocuments('cosmetology','IN',[requirement],[
+      {id:'a',document_type:'extra_document',uploaded_at:'2026-12-09T10:00:00Z',created_at:'2026-12-09T10:00:00Z',status:'accepted'},
+      {id:'b',document_type:'extra_document',uploaded_at:'2026-12-09T10:00:00Z',created_at:'2026-12-09T10:00:01Z',status:'pending'},
+    ]);
+    expect(rows.find(row => row.document_type === 'extra_document')?.document?.id).toBe('b');
+  });
   it.each(['barber', 'cosmetology', 'nail_technician', 'esthetician'] as const)('does not require a legacy OSHA credential for %s shops', (program) => {
     const rows = resolveHostShopDocuments(program, 'Indiana', [
       { ...requirement, program_id: program, document_type: 'osha_10', document_name: 'OSHA 10 Card' },

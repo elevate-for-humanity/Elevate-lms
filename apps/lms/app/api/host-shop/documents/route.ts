@@ -43,22 +43,6 @@ export async function POST(request: NextRequest) {
 
     const fileName = safeFileName(fileEntry.name || `${documentType}.bin`);
     const storagePath = `${partner.id}/${documentType}/${Date.now()}-${fileName}`;
-    const fileBytes = Buffer.from(await fileEntry.arrayBuffer());
-    const { error: uploadError } = await db.storage
-      .from('partner-documents')
-      .upload(storagePath, fileBytes, {
-        contentType: fileEntry.type,
-        upsert: false,
-      });
-
-    if (uploadError) {
-      logger.error('[host-shop-documents] Storage upload failed', uploadError, {
-        partnerId: partner.id,
-        documentType,
-      });
-      return NextResponse.json({ ok: false, error: 'File upload failed. Please try again.' }, { status: 500 });
-    }
-
     const { data: savedDocument, error: insertError } = await db.from('partner_documents').insert({
       partner_id: partner.id,
       document_type: documentType,
@@ -75,12 +59,31 @@ export async function POST(request: NextRequest) {
     }).select('id, partner_id, document_type, status').single();
 
     if (insertError || !savedDocument || savedDocument.partner_id !== partner.id || savedDocument.document_type !== documentType || savedDocument.status !== 'pending') {
-      await db.storage.from('partner-documents').remove([storagePath]);
       logger.error('[host-shop-documents] Document record failed', insertError, {
         partnerId: partner.id,
         documentType,
       });
       return NextResponse.json({ ok: false, error: 'The document record could not be saved.' }, { status: 500 });
+    }
+
+    // Persist the pending replacement before uploading bytes. The database insert
+    // takes the same partner lock as orientation signing, so a new replacement
+    // cannot be hidden behind a just-issued completion receipt.
+    const fileBytes = Buffer.from(await fileEntry.arrayBuffer());
+    const { error: uploadError } = await db.storage
+      .from('partner-documents')
+      .upload(storagePath, fileBytes, {
+        contentType: fileEntry.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      await db.from('partner_documents').delete().eq('id', savedDocument.id);
+      logger.error('[host-shop-documents] Storage upload failed', uploadError, {
+        partnerId: partner.id,
+        documentType,
+      });
+      return NextResponse.json({ ok: false, error: 'File upload failed. Please try again.' }, { status: 500 });
     }
 
     const { error: onboardingError } = await db

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
 import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
+import { hostShopOrientationMigration, hostShopOrientationSchemaQuery, requireHostShopOrientationSchema } from './host-shop-orientation-schema.mjs';
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
@@ -100,6 +101,7 @@ export const reviewedMigrations = Object.freeze([
   interofficeAlertsMigration,
   enrollmentRequirementsConvergenceMigration,
   videoClaimInspectionMigration,
+  hostShopOrientationMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
 ]);
@@ -449,13 +451,14 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const barberWorkbookPending = pending.filter(item=>item.version===barberWorkbookSectionMigration.version);
   const hvacPathSeedPending = pending.filter(item=>item.version===hvacLearningPathSeedMigration.version);
   const videoClaimInspectionPending = pending.filter(item=>item.version===videoClaimInspectionMigration.version);
+  const orientationPending = pending.filter(item=>item.version===hostShopOrientationMigration.version);
   const workbookSelfCheckPending = pending.filter(item=>item.version===workbookSelfCheckMigration.version);
   const workbookSelfCheckValidationPending = pending.filter(item=>item.version===workbookSelfCheckValidation.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -624,6 +627,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [interofficeAlertsPending,{before:parisMergeFenceSchemaQuery}],
       [enrollmentRequirementsConvergencePending,{before:parisMergeFenceSchemaQuery}],
       [videoClaimInspectionPending,{before:parisMergeFenceSchemaQuery}],
+      [orientationPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
     ];
@@ -634,6 +638,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
     if (apply || !pending.length) {
       if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
+      const [orientation] = await query(hostShopOrientationSchemaQuery);
+      requireHostShopOrientationSchema(orientation?.host_shop_orientation_state);
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
@@ -682,6 +688,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 
 

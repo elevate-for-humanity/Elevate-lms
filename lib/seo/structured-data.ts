@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { organization } from '@/lib/config/organization';
 import { url } from '@/lib/utils/url-factory';
@@ -18,7 +19,7 @@ export const organizationSchema = {
   },
   contactPoint: {
     '@type': 'ContactPoint',
-    telephone: '+1-463-240-1404',
+    telephone: PUBLIC_CONTACT_PHONE.e164,
     contactType: 'Admissions',
     email: organization.email,
   },

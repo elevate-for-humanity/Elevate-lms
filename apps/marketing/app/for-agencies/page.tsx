@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import StoreDemoPreview from '@/components/store/StoreDemoPreview';
 import HeroPicture from '@/components/marketing/HeroPicture';
 import type { Metadata } from 'next';
@@ -411,8 +412,8 @@ export default async function ForAgenciesPage() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-2 text-slate-300">
                 <Phone className="w-4 h-4 text-brand-red-400 shrink-0" />
-                <a href="tel:+14632401404" className="hover:text-white">
-                  (463) 240-1404
+                <a href={PUBLIC_CONTACT_PHONE.href} className="hover:text-white">
+                  {PUBLIC_CONTACT_PHONE.display}
                 </a>
               </li>
               <li className="flex items-center gap-2 text-slate-300">

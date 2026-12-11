@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 import { Metadata } from 'next';
@@ -39,9 +40,9 @@ export default function SupportChatPage() {
           <div className="mt-8 pt-6 border-t border-slate-100">
             <p className="text-sm text-slate-500 mb-4">Need immediate help?</p>
             <div className="flex flex-col gap-2">
-              <a href="tel:4632401404" className="inline-flex items-center justify-center gap-2 text-brand-blue-600 hover:text-brand-blue-700 font-medium">
+              <a href={PUBLIC_CONTACT_PHONE.href} className="inline-flex items-center justify-center gap-2 text-brand-blue-600 hover:text-brand-blue-700 font-medium">
                 <Phone className="w-4 h-4" />
-                Technical Support: (463) 240-1404
+                Technical Support: {PUBLIC_CONTACT_PHONE.display}
               </a>
               <a href="mailto:support@elevateforhumanity.org" className="inline-flex items-center justify-center gap-2 text-brand-blue-600 hover:text-brand-blue-700 font-medium">
                 <Mail className="w-4 h-4" />

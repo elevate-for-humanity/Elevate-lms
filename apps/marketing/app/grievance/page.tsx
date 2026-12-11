@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { IMAGE_LOADING_BLUR } from '@/lib/ui/blur-placeholder';
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -152,8 +153,8 @@ export default function GrievancePage() {
               <p className="text-slate-600 text-sm mb-2">
                 Call to discuss your concern or request a grievance form:
               </p>
-              <a href="tel:+14632401404" className="text-brand-blue-600 font-medium">
-                (463) 240-1404
+              <a href={PUBLIC_CONTACT_PHONE.href} className="text-brand-blue-600 font-medium">
+                {PUBLIC_CONTACT_PHONE.display}
               </a>
             </div>
           </div>

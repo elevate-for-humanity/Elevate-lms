@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { PortalRouter, PORTAL_KEYS, PORTAL_META } from '@/lib/routing/portal-router';
@@ -54,7 +55,7 @@ export default function PortalsPage() {
             </Link>;
           })}
         </div>
-        <div className="mt-16 rounded-2xl border border-slate-200 bg-white p-8 text-center"><h3 className="mb-2 text-xl font-bold text-slate-900">Need access to a portal?</h3><p className="mb-6 text-slate-600">Portal access is granted by role and organization authorization. Contact support if your account is assigned to the wrong workspace.</p><div className="flex flex-col justify-center gap-4 sm:flex-row"><Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-red-700">Contact Support</Link><a href="tel:+14632401404" className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-6 py-3 font-semibold text-slate-700 transition-colors hover:bg-slate-200">Technical Support: (463) 240-1404</a></div></div>
+        <div className="mt-16 rounded-2xl border border-slate-200 bg-white p-8 text-center"><h3 className="mb-2 text-xl font-bold text-slate-900">Need access to a portal?</h3><p className="mb-6 text-slate-600">Portal access is granted by role and organization authorization. Contact support if your account is assigned to the wrong workspace.</p><div className="flex flex-col justify-center gap-4 sm:flex-row"><Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-red-700">Contact Support</Link><a href={PUBLIC_CONTACT_PHONE.href} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-6 py-3 font-semibold text-slate-700 transition-colors hover:bg-slate-200">Technical Support: {PUBLIC_CONTACT_PHONE.display}</a></div></div>
       </div></section>
     </div>
   );

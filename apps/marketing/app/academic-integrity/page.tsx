@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const revalidate = 3600;
 
 import { IMAGE_LOADING_BLUR } from '@/lib/ui/blur-placeholder';
@@ -349,7 +350,7 @@ export default function AcademicIntegrityPage() {
               <li>• Contact the Dean of Students</li>
               <li>• Submit an anonymous report through the student portal</li>
               <li>• Email: our contact form</li>
-              <li>• Phone: 463-240-1404</li>
+              <li>• Phone: {PUBLIC_CONTACT_PHONE.display}</li>
             </ul>
             <p className="text-brand-blue-900 text-sm mt-4">
               <strong>Protection:</strong> Students who report violations in good faith will not

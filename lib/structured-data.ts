@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { assets } from '@/lib/utils/url-factory';
 // Generate JSON-LD structured data for SEO
@@ -21,7 +22,7 @@ export function generateOrganizationSchema() {
     },
     contactPoint: {
       '@type': 'ContactPoint',
-      telephone: '+1-463-240-1404',
+      telephone: PUBLIC_CONTACT_PHONE.e164,
       contactType: 'Customer Service',
       email: 'info@elevateforhumanity.org',
     },

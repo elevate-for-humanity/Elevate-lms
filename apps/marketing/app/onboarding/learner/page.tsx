@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -560,7 +561,7 @@ export default async function LearnerOnboardingPage({
             </Link>
             <p className="text-sm text-slate-400 mt-6">
               Questions? Call{' '}
-              <a href={`tel:+1${PLATFORM_DEFAULTS.mainPhone}`} className="underline">
+              <a href={PUBLIC_CONTACT_PHONE.href} className="underline">
                 {PLATFORM_DEFAULTS.mainPhone}
               </a>
             </p>

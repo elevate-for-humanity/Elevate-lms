@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ProgramSchema } from '@/lib/programs/program-schema';
@@ -27,10 +28,10 @@ interface FAQ {
 }
 
 const DEFAULT_CAMPUSES: Campus[] = [
-  { name: 'West Campus', address: '120 East Market Street, Suite 930', city: 'Indianapolis', state: 'IN', zip: '46204', phone: '(463) 240-1404' },
-  { name: 'North Campus', address: '8900 North Meridian', city: 'Carmel', state: 'IN', zip: '46260', phone: '(463) 240-1404' },
-  { name: 'East Campus', address: '7500 East Washington', city: 'Indianapolis', state: 'IN', zip: '46219', phone: '(463) 240-1404' },
-  { name: 'South Campus', address: '6200 South Meridian', city: 'Greenwood', state: 'IN', zip: '46143', phone: '(463) 240-1404' },
+  { name: 'West Campus', address: '120 East Market Street, Suite 930', city: 'Indianapolis', state: 'IN', zip: '46204', phone: PUBLIC_CONTACT_PHONE.display },
+  { name: 'North Campus', address: '8900 North Meridian', city: 'Carmel', state: 'IN', zip: '46260', phone: PUBLIC_CONTACT_PHONE.display },
+  { name: 'East Campus', address: '7500 East Washington', city: 'Indianapolis', state: 'IN', zip: '46219', phone: PUBLIC_CONTACT_PHONE.display },
+  { name: 'South Campus', address: '6200 South Meridian', city: 'Greenwood', state: 'IN', zip: '46143', phone: PUBLIC_CONTACT_PHONE.display },
 ];
 
 export default function BeautyProgramPage({ program, campuses = DEFAULT_CAMPUSES }: BeautyProgramPageProps) {
@@ -354,7 +355,7 @@ export default function BeautyProgramPage({ program, campuses = DEFAULT_CAMPUSES
               <p>Elevate for Humanity Career & Technical Institute</p>
             </div>
             <div className="footer-contact">
-              <p>120 East Market Street, Suite 930, Indianapolis, IN 46204<br />(463) 240-1404</p>
+              <p>120 East Market Street, Suite 930, Indianapolis, IN 46204<br />{PUBLIC_CONTACT_PHONE.display}</p>
             </div>
             <div className="footer-links">
               <Link href="/about">About</Link>

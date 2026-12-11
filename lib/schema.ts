@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 /**
  * Schema.org Structured Data
  * Generates JSON-LD for rich results
@@ -32,7 +33,7 @@ export const organizationSchema: WithContext<Organization> = {
   },
   contactPoint: {
     '@type': 'ContactPoint',
-    telephone: '+14632401404',
+    telephone: PUBLIC_CONTACT_PHONE.e164,
     contactType: 'Admissions',
     email: organization.email,
   },
@@ -51,7 +52,7 @@ export const educationalOrganizationSchema: WithContext<EducationalOrganization>
   url: baseUrl,
   logo: `${baseUrl}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`,
   description: 'Workforce development and career training programs',
-  telephone: '+14632401404',
+  telephone: PUBLIC_CONTACT_PHONE.e164,
   address: {
     '@type': 'PostalAddress',
     ...organization.postalAddress,

@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Play, Building2, Briefcase, GraduationCap, CheckCircle, ChevronRight, Video, Monitor, Globe, DollarSign, Handshake, Wrench, Stethoscope, Scissors, Lightbulb, ArrowRight, Calendar, Download, Share2, FileText } from 'lucide-react';
@@ -141,7 +142,7 @@ ${new Date().toLocaleDateString()}
 
 LIVE DEMO: https://admin.elevateforhumanity.org
 CONTACT: support@elevateforhumanity.org
-PHONE: (463) 240-1404
+PHONE: ${PUBLIC_CONTACT_PHONE.display}
 
 ==================================================
 SECTIONS
@@ -554,7 +555,7 @@ BUSINESS
       <footer className="bg-slate-800 border-t border-slate-700 py-8 px-4">
         <div className="max-w-7xl mx-auto text-center text-slate-400">
           <p>Elevate for Humanity • Workforce Development Platform</p>
-          <p className="text-sm mt-2">Contact: support@elevateforhumanity.org • (463) 240-1404</p>
+          <p className="text-sm mt-2">Contact: support@elevateforhumanity.org • {PUBLIC_CONTACT_PHONE.display}</p>
         </div>
       </footer>
     </div>

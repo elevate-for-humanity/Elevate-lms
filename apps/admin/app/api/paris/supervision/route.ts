@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { PARIS_IDENTITY } from '@/lib/ai/paris-identity';
-import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.mjs';
+import { hasCertifiedRepair } from '@/lib/ai/runtime/repair-certification.server.mjs';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

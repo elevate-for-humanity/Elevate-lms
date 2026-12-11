@@ -177,7 +177,20 @@ describe('Dev Studio task execution on the in-house path', () => {
       status: 'completed',
       message: 'done',
       tool: context.commandContext?.toolName ?? null,
-      payload: null,
+      // An engineering run completes only on evidence the run itself
+      // produced (2026-12-10 run-evidence gate): the working-branch
+      // head it created, the files it changed, and its commit receipts.
+      // Mirror that real payload here; every other tool completes on
+      // its plain result.
+      payload:
+        context.commandContext?.toolName === 'studio.engineering.execute'
+          ? {
+              branch: { name: 'studio/task-1', sha: 'b'.repeat(40) },
+              base_sha: 'a'.repeat(40),
+              changed_files: ['lib/example.ts'],
+              commits: [{ sha: 'b'.repeat(40) }],
+            }
+          : null,
       traceId: 'trace-1',
     }) as never);
   });

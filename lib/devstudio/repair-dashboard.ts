@@ -1,4 +1,4 @@
-import { certifiedRepairSha } from '../ai/runtime/repair-certification.mjs';
+import { certifiedRepairSha } from '../ai/runtime/repair-certification.server.mjs';
 import { isProviderConfirmationSnapshot } from './openhands/provider-confirmation.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';

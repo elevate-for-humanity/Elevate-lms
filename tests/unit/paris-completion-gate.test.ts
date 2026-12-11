@@ -116,7 +116,7 @@ describe('certifyVerifiedRepair — the certification choke point', () => {
   });
 
   it('a certified record whose evidence was edited after evaluation no longer reads certified', async () => {
-    const { certifiedRepairSha } = await import('@/lib/ai/runtime/repair-certification.mjs');
+    const { certifiedRepairSha } = await import('@/lib/ai/runtime/repair-certification.server.mjs');
     const result = await certifyVerifiedRepair(h.row, fullVerification(), SHA);
     expect(result.certified).toBe(true);
     expect(certifiedRepairSha(h.row)).toBe(SHA);

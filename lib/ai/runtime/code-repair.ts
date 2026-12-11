@@ -9,7 +9,7 @@ import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.
  * (getParisEngine('devstudio-repair')); nothing here resolves it at
  * module load, so importing this module has no engine side effects.
  */
-import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.mjs';
+import { hasCertifiedRepair, certifiedRepairSha } from './repair-certification.server.mjs';
 import { evaluateRepairCompletion } from './completion-evidence.mjs';
 import { dispatchMonitoringIncidents } from './incident-auto-dispatch.mjs';
 import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.mjs';

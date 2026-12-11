@@ -20,7 +20,7 @@ import {
   isProductionChangeTask,
   linkedRepairId,
 } from '@/lib/ai/runtime/completion-evidence.mjs';
-import { certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.mjs';
+import { certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.server.mjs';
 
 export type TaskExecutionRuntimeContext = {
   actorRoles: readonly string[];

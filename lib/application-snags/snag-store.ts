@@ -167,9 +167,15 @@ export async function syncApplicationSnags(
   db: SnagStoreClient,
   snags: ApplicationSnagInput[],
   now: Date = new Date(),
+  options: { resolveMissing?: boolean } = {},
 ): Promise<{ upserted: number }> {
   const result = await upsertApplicationSnags(db, snags, now);
-  await resolveMissingApplicationSnags(db, snags.map((snag) => snag.dedupeKey), now);
+  // Resolving absent rows is only sound when the caller scanned the whole
+  // population; a bounded or partially failed scan passes false so
+  // unchecked stalls stay visible instead of being stamped resolved.
+  if (options.resolveMissing !== false) {
+    await resolveMissingApplicationSnags(db, snags.map((snag) => snag.dedupeKey), now);
+  }
   return result;
 }
 

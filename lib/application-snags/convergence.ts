@@ -129,6 +129,17 @@ const APPROVED_HOLDER_STATUSES: ReadonlySet<string> = new Set([
   'active',
   'approved_pending_mou',
 ]);
+// Enforcement decisions are never overwritten by projection repair: a
+// suspended/terminated/revoked holder with an approved application is a
+// staff decision to revisit, not a missing projection.
+const ENFORCEMENT_HOLDER_STATUSES: ReadonlySet<string> = new Set([
+  'suspended',
+  'terminated',
+  'revoked',
+  'inactive',
+  'rejected',
+  'denied',
+]);
 const SIGNED_MOU_STATUSES: ReadonlySet<string> = new Set([
   'signed',
   'fully_executed',
@@ -594,7 +605,18 @@ function classifyProgramHolder(facts: ProgramHolderFacts, now: Date): Applicatio
   // and/or missing approved_at.
   const approvalProjected =
     APPROVED_HOLDER_STATUSES.has(holderStatus) && Boolean(facts.holderApprovedAt);
-  if (!approvalProjected) {
+  if (!approvalProjected && ENFORCEMENT_HOLDER_STATUSES.has(holderStatus)) {
+    snags.push(
+      snag(
+        facts,
+        'holder_enforcement_status',
+        'staff',
+        'Staff reviews the enforcement status on this holder record; the approved application does not override it and the system does not project over it.',
+        approvedAge,
+        'attention',
+      ),
+    );
+  } else if (!approvalProjected) {
     if (facts.applicationApprovedAt) {
       snags.push(
         snag(

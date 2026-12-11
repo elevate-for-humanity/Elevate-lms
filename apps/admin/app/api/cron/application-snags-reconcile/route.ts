@@ -332,14 +332,17 @@ async function gatherProgramHolders(
       .select(select)
       .eq('status', 'approved')
       .order('updated_at', { ascending: true })
-      .limit(20),
+      // Wide window: repairs update holder rows, not application
+      // updated_at, so a narrow oldest-first batch would re-read the same
+      // healthy applications forever and never reach newer ones.
+      .limit(200),
     db
       .from('program_holder_applications')
       .select(select)
       .eq('status', 'pending')
       .lt('created_at', staffCutoff)
       .order('created_at', { ascending: true })
-      .limit(HOLDER_BATCH - 20),
+      .limit(HOLDER_BATCH),
   ]);
   if (approvedResult.error) {
     throw new Error(`program-holder applications query failed: ${approvedResult.error.message}`);
@@ -819,7 +822,18 @@ async function handler(request: NextRequest) {
   // (e.g. table not yet migrated) must not fail the reconcile itself.
   let snagStoreSynced = false;
   try {
-    await syncApplicationSnags(db, snags);
+    // Persist only still-open stalls (repaired ones resolve immediately),
+    // and only stamp absent rows resolved when this run actually saw
+    // everything: no source errors and no saturated batch. Otherwise an
+    // unchecked stall would be hidden from the staff list.
+    const completeScan =
+      gathered.errors.length === 0 &&
+      gathered.scanned.enrollments < ENROLLMENT_BATCH &&
+      gathered.scanned.hostShops < HOST_SHOP_BATCH &&
+      gathered.scanned.programHolders < 200 + HOLDER_BATCH;
+    await syncApplicationSnags(db, remaining, new Date(), {
+      resolveMissing: completeScan,
+    });
     snagStoreSynced = true;
   } catch (error) {
     logger.error('[application-snags] snag store sync failed', {

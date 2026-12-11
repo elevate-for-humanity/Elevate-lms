@@ -35,7 +35,7 @@ const councilReservationMigration = { version: '20261207112200', name: 'reserve_
 const enrollmentRequirementsMigration = { version: '20261208191500', name: 'materialize_enrollment_requirements_on_create', sha256: '8e62cf3498b8fdd39a4d74ac63d8324a3d117f88f18b7c47b29ed44a67a0697f' };
 const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: 'sync_enrollment_requirements_from_documents', sha256: 'a9dabea5692c67e8bd87c3b0bb418f4ab777ff04b333b6c2509ac1dadd6e91d0' };
 const interofficeAlertsMigration = { version: '20261209020000', name: 'interoffice_alerts_all_owner_mailboxes', sha256: 'fd03f51aef108c0c2ad614c6c119da6dd1faf139b4c7779e39c0b6c4cef7ddc5' };
-const enrollmentRequirementsConvergenceMigration = { version: '20261209021000', name: 'enrollment_requirements_convergence', sha256: '654cfe4fa7d073ffa05a31f681b16fdfabe019fe7e4b0a98736d1d57448ccd71' };
+const enrollmentRequirementsConvergenceMigration = { version: '20261209021000', name: 'enrollment_requirements_convergence', sha256: 'e501e133b69f4bb035e7b52796d70a8673e31f364732493752cc14b64cd0f09f' };
 const orientationReconcileMigration = { version: '20261208140000', name: 'onboarding_live_progress_reconcile', sha256: '83a1022fcaf9e6b707ccded1f7e42034aff8dc3eb460345da744b00b0bd7089d' };
 const applicationSnagsMigration = { version: '20261210070000', name: 'application_snags', sha256: '22e24e3c7f73bbac172f2d0e5cbfd98b400743b6402a03e5add7a135161fe66a' };
 export const orientationPrerequisitesQuery = `select current_setting('server_version_num')::int >= 150000

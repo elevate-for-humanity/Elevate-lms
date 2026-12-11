@@ -176,9 +176,10 @@ export function withRuntime(optionsOrHandler: RuntimeOptions | AnyHandler, handl
     try {
       const response = await handler!(req, ctx);
       if (cronStartedAt && jobName) {
+        const cronStatus = response.status >= 400 ? 'failed' : 'success';
         response.clone().json().then(
-          (body) => recordCronRun(jobName, 'success', cronStartedAt, body),
-          () => recordCronRun(jobName, 'success', cronStartedAt),
+          (body) => recordCronRun(jobName, cronStatus, cronStartedAt, body),
+          () => recordCronRun(jobName, cronStatus, cronStartedAt),
         );
       }
       return response;
@@ -196,3 +197,4 @@ export function withRuntime(optionsOrHandler: RuntimeOptions | AnyHandler, handl
     }
   };
 }
+

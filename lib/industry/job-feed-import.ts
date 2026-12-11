@@ -16,7 +16,7 @@ export async function fetchCareerOneStopJobs(keyword: string, location: string, 
   const secrets = await getSecrets(['CAREERONESTOP_USER_ID','CAREERONESTOP_API_KEY','CAREERONESTOP_TOKEN']);
   const userId = (secrets.CAREERONESTOP_USER_ID || process.env.CAREERONESTOP_USER_ID)?.trim();
   const token = (secrets.CAREERONESTOP_API_KEY || secrets.CAREERONESTOP_TOKEN || process.env.CAREERONESTOP_API_KEY || process.env.CAREERONESTOP_TOKEN)?.trim();
-  if (!userId || !token) return [];
+  if (!userId || !token) throw new Error('CareerOneStop credentials are not configured');
 
   const path = [
     'https://api.careeronestop.org/v2/jobsearch',
@@ -111,3 +111,4 @@ export async function importGovernmentJobs(input: {
     },
   };
 }
+

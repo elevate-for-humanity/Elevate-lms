@@ -38,7 +38,7 @@ export async function fetchUsaJobs(keyword: string, location: string, limit: num
   const secrets = await getSecrets(['USAJOBS_API_KEY', 'USAJOBS_USER_AGENT_EMAIL']);
   const apiKey = (secrets.USAJOBS_API_KEY || process.env.USAJOBS_API_KEY)?.trim();
   const userAgent = (secrets.USAJOBS_USER_AGENT_EMAIL || process.env.USAJOBS_USER_AGENT_EMAIL)?.trim();
-  if (!apiKey || !userAgent) return [];
+  if (!apiKey || !userAgent) throw new Error('USAJobs credentials are not configured');
 
   const url = new URL('https://data.usajobs.gov/api/search');
   url.searchParams.set('Keyword', keyword);
@@ -111,4 +111,5 @@ export async function fetchUsaJobs(keyword: string, location: string, limit: num
     }];
   });
 }
+
 

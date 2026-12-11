@@ -78,7 +78,25 @@ export async function POST(request: NextRequest) {
       });
 
     if (uploadError) {
-      await db.from('partner_documents').delete().eq('id', savedDocument.id);
+      // Compensating delete, retried once: a fileless pending row left
+      // behind would replace accepted evidence and block orientation.
+      let { error: deleteError } = await db
+        .from('partner_documents')
+        .delete()
+        .eq('id', savedDocument.id);
+      if (deleteError) {
+        ({ error: deleteError } = await db
+          .from('partner_documents')
+          .delete()
+          .eq('id', savedDocument.id));
+      }
+      if (deleteError) {
+        logger.error('[host-shop-documents] Compensating delete failed; fileless pending row remains', deleteError, {
+          partnerId: partner.id,
+          documentId: savedDocument.id,
+          documentType,
+        });
+      }
       logger.error('[host-shop-documents] Storage upload failed', uploadError, {
         partnerId: partner.id,
         documentType,
@@ -108,3 +126,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+

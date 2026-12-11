@@ -31,6 +31,11 @@ export function inspectOriginalPredeployCancellation({owner,claim,inventory}) {
     Array.isArray(job.steps)&&job.steps.every(step=>step.conclusion==='skipped');
   for(const job of jobs) {
     if(job===admission||job===predeploy)continue;
+    if(job.name==='release-lock-release'){
+      // Lock cleanup only deletes the lock tag; it never deploys.
+      if(['success','cancelled','skipped','failure'].includes(job.conclusion))continue;
+      return 'ORIGINAL_CONTROLLER_PRODUCTION_JOB_MAY_HAVE_STARTED';
+    }
     if(job.name.startsWith('schema / ')){
       if(job.conclusion==='success'||neverRan(job))continue;
       return 'ORIGINAL_CONTROLLER_SCHEMA_OUTCOME_UNCERTAIN';
@@ -134,7 +139,11 @@ export async function dispatchCompletedMainCI({ env, event, request = fetch }) {
   const controllerRuns = await api('actions/workflows/release-approved-google-web.yml/runs?per_page=30');
   const activeController = (controllerRuns.workflow_runs ?? []).find(r =>
     r.event === 'workflow_dispatch' && activeStates.includes(r.status));
-  if (activeController) {
+  // An active controller pinned to THIS candidate already covers it. One
+  // pinned to an older SHA will fail its exact-main check and must not
+  // swallow this green candidate: dispatch anyway and let the workflow
+  // concurrency queue serialize the two controllers.
+  if (activeController && activeController.head_sha === run.head_sha) {
     return { status: 'already_active', commit: activeController.head_sha,
       controllerRunId: activeController.id, deploymentVerified: false };
   }
@@ -180,3 +189,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   catch (error) { console.error(JSON.stringify({ error: /^RELEASE_[A-Z0-9_]+$/.test(error?.message || '') ? error.message : 'RELEASE_CONTROLLER_FAILED' })); process.exitCode = 1; }
 }
+

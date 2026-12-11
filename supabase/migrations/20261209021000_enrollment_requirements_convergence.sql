@@ -105,6 +105,9 @@ where er.status not in ('verified', 'not_applicable')
     join public.program_enrollments pe
       on pe.id = er.enrollment_id
      and (pe.user_id = d.user_id or pe.student_id = d.user_id)
+     and pe.revoked_at is null
+     and pe.cancelled_at is null
+     and coalesce(pe.enrollment_state, pe.status) in ('active', 'enrolled', 'in_progress', 'pending', 'applied', 'payment_required', 'suspended')
     where d.document_type = er.requirement_type
       and (lower(coalesce(d.verification_status, d.status, '')) in ('approved', 'verified', 'accepted')
            or d.verified is true)
@@ -130,6 +133,9 @@ where er.status = 'pending'
     join public.program_enrollments pe
       on pe.id = er.enrollment_id
      and (pe.user_id = d.user_id or pe.student_id = d.user_id)
+     and pe.revoked_at is null
+     and pe.cancelled_at is null
+     and coalesce(pe.enrollment_state, pe.status) in ('active', 'enrolled', 'in_progress', 'pending', 'applied', 'payment_required', 'suspended')
     where d.document_type = er.requirement_type
       and lower(coalesce(d.verification_status, d.status, '')) in ('pending', 'submitted', 'uploaded', 'in_review')
       and not (lower(coalesce(d.verification_status, d.status, '')) in ('approved', 'verified', 'accepted')
@@ -154,7 +160,8 @@ update public.program_enrollments pe
 set documents_submitted_at = coalesce(
       (select max(d.verified_at)
        from public.documents d
-       where (lower(coalesce(d.verification_status, d.status, '')) in ('approved', 'verified', 'accepted')
+       where (d.user_id = pe.user_id or d.user_id = pe.student_id)
+         and (lower(coalesce(d.verification_status, d.status, '')) in ('approved', 'verified', 'accepted')
               or d.verified is true)
          and coalesce(
                d.enrollment_id,
@@ -166,6 +173,9 @@ set documents_submitted_at = coalesce(
              ) = pe.id),
       now())
 where pe.documents_submitted_at is null
+  and pe.revoked_at is null
+  and pe.cancelled_at is null
+  and coalesce(pe.enrollment_state, pe.status) in ('active', 'enrolled', 'in_progress', 'pending', 'applied', 'payment_required', 'suspended')
   and exists (
     select 1 from public.enrollment_requirements er
     where er.enrollment_id = pe.id
@@ -176,3 +186,4 @@ where pe.documents_submitted_at is null
       and er.status not in ('verified', 'not_applicable')
       and er.requirement_type not in ('government_id', 'identity', 'photo_id', 'selfie')
   );
+

@@ -383,6 +383,15 @@ describe('application snags convergence classifier', () => {
     });
   });
 
+  it('never projects approval over an enforcement holder status', () => {
+    for (const holderStatus of ['suspended', 'terminated', 'revoked']) {
+      const snags = classifySnags(holder({ holderStatus, holderApprovedAt: null }), NOW);
+      const enforcement = snags.find((s) => s.blocker === 'holder_enforcement_status');
+      expect(enforcement).toMatchObject({ owner: 'staff' });
+      expect(snags.every((s) => s.selfRepair === undefined)).toBe(true);
+    }
+  });
+
   it('surfaces pending host-shop and holder reviews to staff past 48h only', () => {
     const hostPending = classifySnags(
       {

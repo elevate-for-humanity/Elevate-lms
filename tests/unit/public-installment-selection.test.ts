@@ -42,6 +42,9 @@ describe('canonical public installment selection', () => {
     expect(calculator).not.toMatch(/deposit_default_cents|Math\.ceil\(.*tuition.*\/ 4/);
     expect(calculator).toContain('if (active) setPricing(data)');
     expect(calculator).toContain('if (!active) return;');
+    expect(calculator).toContain('if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;');
+    expect(calculator.match(/disabled=\{!pricingConfirmed \|\| checkoutLoading !== null\}/g)).toHaveLength(2);
+    expect(calculator).toContain("data.source !== 'programs'");
     expect(detail).toContain('getInitialProgramInvoiceCents(p.slug, Math.round(selfPayNumeric * 100))');
     expect(detail).not.toContain('bnplDepositStart');
   });

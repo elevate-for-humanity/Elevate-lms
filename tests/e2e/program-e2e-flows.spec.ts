@@ -177,6 +177,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       expect(pricing.ok()).toBe(true);
       const actualPricing = await pricing.json();
       expect(actualPricing.program_slug).toBe(slug);
+      expect(actualPricing.source).toBe('programs');
       expect(actualPricing.tuition_cents).toBe(tuition);
       expect(actualPricing.deposit_min_cents).toBe(60000);
       expect(actualPricing.deposit_default_cents).toBe(60000);
@@ -226,7 +227,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       const pendingPricing = new Promise<void>(resolve => { releasePricing = resolve; });
       await page.route('**/api/programs/pricing?slug=*', async route => {
         await pendingPricing;
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(actualPricing) });
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...actualPricing, tuition_cents: tuition + 10000 }) });
       });
       try {
         const pricingRequested = page.waitForRequest(r => new URL(r.url()).pathname === '/api/programs/pricing');
@@ -237,9 +238,14 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
         await expect(input).toHaveValue('600');
         await input.fill('900.25');
         await expect(due).toContainText('$900.25');
+        await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
+        await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
         const pricingResponse = page.waitForResponse(r => new URL(r.url()).pathname === '/api/programs/pricing');
         releasePricing();
         await pricingResponse;
+        const refreshedBalance = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((tuition + 10000 - 90025) / 100);
+        await expect(page.getByText('Remaining tuition:', { exact: false })).toContainText(refreshedBalance);
+        await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
         await expect(input).toHaveValue('900.25');
         await expect(due).toContainText('$900.25');
 
@@ -272,6 +278,15 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
     await expect(page.getByText('Pricing temporarily unavailable.', { exact: true })).toBeVisible();
     await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
     await expect(page.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
+    await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
+    await page.unroute('**/api/programs/pricing?slug=*');
+    await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ program_slug: 'nail-technician-apprenticeship', program_name: 'Nail Technician', tuition_cents: 600000, source: 'programs' }),
+    }));
+    await page.getByRole('button', { name: 'Retry pricing' }).click();
+    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
+    await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
   });
 });
 

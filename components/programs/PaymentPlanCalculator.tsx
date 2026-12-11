@@ -49,6 +49,10 @@ export default function PaymentPlanCalculator({
   );
   const [loading, setLoading] = useState(!initialPricing);
   const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const [confirmed, setConfirmed] = useState<{ slug: string; refresh: number } | null>(null);
+  const pricingConfirmed = confirmed?.slug === programSlug && confirmed.refresh === refresh;
+  const retryPricing = () => { setConfirmed(null); setError(''); setRefresh(value => value + 1); };
   const [couponCode, setCouponCode] = useState('');
   const [selectedDownPayment, setSelectedDownPayment] = useState<{ slug: string; value: string } | null>(null);
   // A response from a previously rendered program is not pricing for this program.
@@ -69,6 +73,7 @@ export default function PaymentPlanCalculator({
     // With server-known initial pricing the options are already on screen;
     // the fetch refines them in place instead of flashing the spinner.
     if (!initialPricing) setLoading(true);
+    setConfirmed(null);
     setError('');
     fetch(`/api/programs/pricing?slug=${encodeURIComponent(programSlug)}`, {
       cache: 'no-store',
@@ -82,10 +87,16 @@ export default function PaymentPlanCalculator({
         if (data.program_slug !== programSlug || !Number.isSafeInteger(data.tuition_cents) || data.tuition_cents <= 0) {
           throw new Error('Pricing is unavailable for this program.');
         }
+        // A static fallback may still be a useful estimate, but it is not
+        // a verified current apprenticeship invoice quote.
+        if (/apprentice/i.test(programSlug) && data.source !== 'programs') {
+          throw new Error('Current tuition could not be confirmed. Please retry pricing.');
+        }
         return data as ProgramPricing;
       })
       .then(data => {
         if (active) setPricing(data);
+        if (active) setConfirmed({ slug: programSlug, refresh });
       })
       .catch((cause) => {
         if (!active) return;
@@ -107,10 +118,11 @@ export default function PaymentPlanCalculator({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [programSlug]);
+  }, [programSlug, refresh]);
 
   function continueToEnrollment(paymentPlan: 'full' | 'installments') {
-    if (pricing && paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
+    if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;
+    if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
       try { programInstallmentTerms(programSlug, pricing.tuition_cents, downPaymentCents(downPayment)); }
       catch (cause) { setError(cause instanceof Error ? cause.message : 'Invalid down payment.'); return; }
     }
@@ -136,6 +148,7 @@ export default function PaymentPlanCalculator({
         <div>
           <p className="font-bold">Payment options are temporarily unavailable.</p>
           <p className="mt-1 text-sm">{error || 'Contact admissions for current self-pay terms.'}</p>
+          <button type="button" className="mt-2 font-semibold underline" onClick={retryPricing}>Retry pricing</button>
         </div>
       </div>
     );
@@ -171,11 +184,19 @@ export default function PaymentPlanCalculator({
             Your selected path: {selectedPathLabel}
           </p>
         ) : null}
+        {!pricingConfirmed ? (
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+            {error ? (
+              <>Displayed amounts are estimates. Confirm current tuition before continuing.{' '}
+                <button type="button" className="font-semibold underline" onClick={retryPricing}>Retry pricing</button></>
+            ) : 'Confirming current tuition. You can edit your down payment while we check.'}
+          </div>
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => continueToEnrollment('full')}
-            disabled={checkoutLoading !== null}
+            disabled={!pricingConfirmed || checkoutLoading !== null}
             className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
               selectedPlan === 'full'
                 ? 'border-brand-red-600 bg-red-50'
@@ -190,7 +211,7 @@ export default function PaymentPlanCalculator({
           <button
             type="button"
             onClick={() => continueToEnrollment('installments')}
-            disabled={checkoutLoading !== null}
+            disabled={!pricingConfirmed || checkoutLoading !== null}
             className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
               selectedPlan === 'installments'
                 ? 'border-brand-red-600 bg-red-50'

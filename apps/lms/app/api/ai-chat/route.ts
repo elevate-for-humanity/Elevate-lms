@@ -419,6 +419,11 @@ async function _GET(req: NextRequest) {
     const messages = await loadParisConversationHistory(storage, user.id, readKeys);
     return NextResponse.json({ messages }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    logger.warn('[PARIS] conversation history verification failed', {
+      surface: surfaceParam,
+      page: req.nextUrl.searchParams.get('page') || '',
+      error: error instanceof Error ? error.message : String(error),
+    });
     if (error instanceof ParisAccessDenied) return NextResponse.json({error: error.message || 'Portal access is unavailable.'}, {status: 403});
     if (error instanceof ParisWorkspaceChanged) return NextResponse.json({error: error.message, code: 'workspace_changed'}, {status: 409});
     return NextResponse.json({error: 'Conversation history is temporarily unavailable.'}, {status: 503});

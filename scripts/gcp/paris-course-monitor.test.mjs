@@ -625,3 +625,38 @@ test('repair receipt recovery ignores fingerprint conflicts and reads existing r
  assert.deepEqual(await requestParisRepairReceipt({request,headers:{},job:{id:'job',build_id:'build'}}),existing);
  assert.deepEqual(calls.map(c=>c.method),[undefined,'POST',undefined]);
 });
+
+
+test('a terminal blocked repair is named repair_blocked, not observed forever',()=>{
+ const blocked=inspectCourseAutopilot(job({status:'failed',attempts:5,
+  monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'blocked',
+  repairErrorCode:'SOURCE_DEPENDENCY_EVIDENCE_REQUIRED',
+  last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:lesson-a:FINDINGS=[]'}),{},+now);
+ assert.equal(blocked.state,'repair_blocked');
+ assert.equal(blocked.action,'none');
+ assert.match(blocked.reason,/SOURCE_DEPENDENCY_EVIDENCE_REQUIRED/);
+ // A repair still in flight keeps the existing observe behavior.
+ const live=inspectCourseAutopilot(job({status:'failed',attempts:5,
+  monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'patching',
+  last_error:'ULTIMATE_INTERNAL_REPAIR_REQUIRED:lesson-a:FINDINGS=[]'}),{},+now);
+ assert.equal(live.state,'repair_requested');
+ assert.equal(live.action,'observe');
+});
+
+test('a failed stage with no error evidence requests a repair unless its prerequisite failed',()=>{
+ const orphan=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:null}),{},+now);
+ assert.equal(orphan.state,'repair_unrequested');
+ assert.equal(orphan.action,'request_repair');
+ assert.match(orphan.reason,/no recorded error evidence/);
+ const downstream=inspectCourseAutopilot(job({status:'failed',attempts:5,last_error:'',
+  prerequisiteStatus:'failed'}),{},+now);
+ assert.equal(downstream.state,'prerequisite_wait');
+ assert.equal(downstream.action,'observe');
+ assert.match(downstream.reason,/prerequisite stage failed first/);
+ // A recorded error keeps its existing classification; empty-error handling
+ // must not swallow durable external blockers.
+ const external=inspectCourseAutopilot(job({status:'failed',attempts:5,
+  last_error:'ULTIMATE_DEPENDENCIES_UNRESOLVED:lesson-a'}),{},+now);
+ assert.equal(external.state,'attention_required');
+ assert.equal(external.action,'none');
+});

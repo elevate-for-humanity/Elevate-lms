@@ -86,6 +86,14 @@ const AUTHENTICATED_API_PREFIXES = [
 ] as const;
 
 function isAuthenticatedApiPath(pathname: string) {
+  // These handlers establish a NEW session from a password or one-time token.
+  // Refreshing the old cookie first can throttle/block the replacement, or
+  // attach old-session deletion cookies to the successful sign-in response.
+  // Their handlers still validate credentials, apply rate limits, and write
+  // the new session; authenticated endpoints such as /api/auth/me stay below.
+  if (pathname === '/api/auth/signin' || pathname === '/api/auth/recovery-callback') {
+    return false;
+  }
   return AUTHENTICATED_API_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );

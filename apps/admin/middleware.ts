@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError } from '@/lib/supabase/auth-errors';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { NextResponse, type NextRequest } from 'next/server';
 import { sessionCookieOptions } from '@/lib/auth/session-cookie-options';
 import { studioHostRedirect } from '@/lib/pwa/studio-host';
@@ -326,12 +326,10 @@ export async function middleware(req: NextRequest) {
     return response;
   };
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
 
-  if (error && isAuthRetryableFetchError(error)) {
+  if (session.status === 'verification_unavailable') {
     const response = pathname.startsWith('/api/')
       ? NextResponse.json(
           { error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' },
@@ -344,7 +342,7 @@ export async function middleware(req: NextRequest) {
     return withCookies(response);
   }
 
-  if (error || !user) {
+  if (session.status !== 'authenticated' || !user) {
     return withCookies(unauthenticatedRedirect(req, pathname, search));
   }
 

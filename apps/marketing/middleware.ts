@@ -1,4 +1,5 @@
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
@@ -324,8 +325,22 @@ export async function middleware(req: NextRequest) {
     });
   });
 
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) {
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    const unavailable = new NextResponse(
+      'Sign-in verification is temporarily unavailable. Refresh this page shortly to try again.',
+      { status: 503, headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'private, no-store, max-age=0',
+        'Retry-After': '30',
+        Vary: 'Cookie',
+        'X-Robots-Tag': 'noindex, nofollow, noarchive',
+      } },
+    );
+    for (const cookie of response.cookies.getAll()) unavailable.cookies.set(cookie);
+    return unavailable;
+  }
+  if (session.status !== 'authenticated' || !session.user) {
     const redirect = loginRedirect();
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;

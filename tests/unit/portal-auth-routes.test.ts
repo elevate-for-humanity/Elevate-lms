@@ -81,8 +81,8 @@ describe('deployed portal middleware auth coverage', () => {
   });
 
   it('validates the Supabase user before protected Marketing portal rendering', () => {
-    expect(marketing).toContain('supabase.auth.getUser()');
-    expect(marketing).toMatch(/if \(error \|\| !user\)/);
+    expect(marketing).toContain('getVerifiedUser(supabase)');
+    expect(marketing).toContain("session.status !== 'authenticated' || !session.user");
     expect(marketing).toContain(
       "response.headers.set('Cache-Control', 'private, no-store, max-age=0')",
     );

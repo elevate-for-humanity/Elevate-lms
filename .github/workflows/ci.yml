@@ -133,6 +133,18 @@ jobs:
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node
+      - name: All portal session recovery and learner sign-in regressions
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: >-
+          pnpm exec vitest run
+          tests/unit/portal-session-recovery.test.ts
+          tests/unit/lms-signin-stale-cookie-middleware.test.ts
+          tests/unit/lms-workbook-auth-recovery.test.ts
+          tests/unit/dashboard-session-forwarding.test.ts
+          tests/unit/auth/resolve-session.test.ts
+          tests/unit/portal-anonymous-boundary.test.ts
+          tests/unit/portal-auth-routes.test.ts
+          --environment node
       - name: Apprentice workspace, submissions and server scoring regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-

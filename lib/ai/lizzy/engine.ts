@@ -304,6 +304,7 @@ export async function executeLizzyTask(
         reason,
         ...extra,
       },
+      ...(typeof extra.repairId === 'string' ? {tool_output: {repairId: extra.repairId, receiptUnverified: true}} : {}),
       completed_at: status === 'failed' ? now().toISOString() : null,
       updated_at: now().toISOString(),
     })) return lost;
@@ -363,6 +364,10 @@ export async function executeLizzyTask(
 
   // --- Execute through the canonical runtime ---
   const actorId = task.requested_by ?? task.user_id ?? 'lizzy-engine';
+  if ([task.tool_name, plannedTool?.name].includes('studio.engineering.execute') &&
+      (!task.user_id || actorId !== task.user_id || plannedTool?.name !== 'studio.engineering.execute')) {
+    return fail('blocked', 'LIZZY_REPAIR_OWNER_MISMATCH: engineering dispatch requires the task owner.');
+  }
   let result: LizzyExecutionResult;
   try {
     result = await execute(command, {
@@ -421,7 +426,7 @@ export async function executeLizzyTask(
       plannedTool?.name !== 'studio.engineering.execute' || result.tool !== plannedTool.name ||
       typeof repairId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(repairId))) {
     return fail('blocked', 'LIZZY_REPAIR_RECEIPT_UNVERIFIED: inspect the original dispatch before retrying.',
-      { trace_id: result.traceId ?? null });
+      { trace_id: result.traceId ?? null, ...(typeof repairId === 'string' ? {repairId} : {}) });
   }
   if ((!engineering && repairId != null) ||
       (plannedTool && (result.tool !== plannedTool.name || !result.executed || result.status === 'advisory'))) {

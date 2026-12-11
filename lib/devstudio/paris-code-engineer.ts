@@ -1,4 +1,7 @@
 import {applyExactRepairEdit} from './paris-exact-edit.mjs';
+import {githubApiFetch} from './github-api-transport.mjs';
+import {AsyncLocalStorage} from 'node:async_hooks';
+const repairRequestDeadline = new AsyncLocalStorage<number>();
 import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
@@ -128,7 +131,12 @@ async function githubHeaders(): Promise<HeadersInit> {
 }
 
 async function githubJson(path: string, init: RequestInit = {}) {
-  const response = await fetch(`${GH_API}/repos/${REPOSITORY}${path}`, {
+  // Every GitHub call goes through the retrying transport: a transient
+  // GitHub stall on a read no longer kills the request as an unattributed
+  // timeout (or discards a completed turn via the checkpoint finally), and
+  // transport exhaustion is attributed as PARIS_GITHUB_TRANSPORT_FAILURE.
+  // Writes are never replayed by the transport.
+  const response = await githubApiFetch(`${GH_API}/repos/${REPOSITORY}${path}`, {
     ...init,
     headers: {
       ...(await githubHeaders()),
@@ -137,11 +145,11 @@ async function githubJson(path: string, init: RequestInit = {}) {
       ...(init.headers ?? {}),
     },
     cache: 'no-store',
-    signal: init.signal ?? AbortSignal.timeout(30_000),
-  });
+  }, {bufferBody: true, deadlineMs: repairRequestDeadline.getStore()});
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : {};
   if (!response.ok) {
+    let payload: any = {};
+    try { payload = text ? JSON.parse(text) : {}; } catch { /* HTTP status is authoritative; never log raw gateway HTML. */ }
     // A 403 on branch creation is a distinct receipt, not a generic failure.
     if (response.status === 403 && path.startsWith('/git/refs') && init.method === 'POST') {
       throw new Error(
@@ -152,7 +160,7 @@ async function githubJson(path: string, init: RequestInit = {}) {
       `GitHub API ${response.status} for ${path}: ${githubApiErrorMessage(response.status, path)}; provider message: ${String(payload?.message ?? '').slice(0, 140)}`,
     );
   }
-  return payload;
+  return text ? JSON.parse(text) : {};
 }
 
 async function createTaskBranch(taskId: string) {
@@ -415,6 +423,12 @@ type RepairContinuation = {
 };
 
 export async function stageParisCodeRepair(task: string, repairId?: string, actorId?: string, continuation?: RepairContinuation) {
+  // Reserve 15 seconds for the durable checkpoint write and route response.
+  return repairRequestDeadline.run(Date.now() + 285_000,
+    () => stageParisCodeRepairWithinRequest(task, repairId, actorId, continuation));
+}
+
+async function stageParisCodeRepairWithinRequest(task: string, repairId?: string, actorId?: string, continuation?: RepairContinuation) {
   await hydrateProcessEnv().catch(() => undefined);
 
   if(!actorId)return NextResponse.json({error:'PARIS repair actor is required.'},{status:403});
@@ -620,6 +634,12 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
         }
         inferenceOptions.maxTokens = turnBudget.maxCompletionTokens;
       }
+      const inferenceTimeoutMs = Math.min(REPAIR_INFERENCE_TIMEOUT_MS,
+        (repairRequestDeadline.getStore() ?? Infinity) - Date.now() - 30_000);
+      if (inferenceTimeoutMs <= 0) {
+        await checkpoint();
+        return NextResponse.json({error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'}, {status:503});
+      }
       const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal});
       // A single transient gateway fault (e.g. HTTP 502) must not discard a
       // repair that has already inspected the source. Retry the same turn a few
@@ -634,7 +654,7 @@ export async function stageParisCodeRepair(task: string, repairId?: string, acto
           if(paid&&!paid.value)throw Error('PARIS_INFERENCE_RESULT_REQUIRED');
           return paid?paid.value!:await dispatch();
         }, {
-          timeoutMs: REPAIR_INFERENCE_TIMEOUT_MS,
+          timeoutMs: inferenceTimeoutMs,
           onRetry: (attempt: number, delay: number) => {
             observations.push(`INFERENCE_TRANSIENT: retrying turn ${turn + 1} after ${delay}ms (attempt ${attempt}).`);
           },

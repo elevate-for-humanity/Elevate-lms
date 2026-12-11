@@ -6,24 +6,32 @@ export const studioReviewMigrations = Object.freeze([
 ]);
 
 export const studioReviewPolicy = 'studio_team_review_private_read';
+
 export const studioReviewView = 'studio_owned_team_review_runs';
-const studioReviewColumns = Object.freeze([
+const reviewColumns = Object.freeze([
   'id', 'status', 'started_at', 'completed_at', 'context', 'result', 'failure',
   'user_id', 'organization_id', 'conversation_id', 'command', 'goal', 'idempotency_key',
 ]);
 
-/** CI runs before the reviewed schema phase. Only project a wholly absent
- * view from the byte-pinned migration and already verified live base columns.
- * A view that is already visible must pass against its actual live columns. */
-export function pendingStudioReviewColumns(liveSchema, migrationSql) {
-  if (liveSchema.has(studioReviewView)) return null;
-  const baseColumns = liveSchema.get('studio_runs');
-  if (!studioReviewColumns.every(column => baseColumns?.has(column))) return null;
-  const checksum = createHash('sha256').update(migrationSql).digest('hex');
-  if (checksum !== studioReviewMigrations[0].sha256) {
-    throw Error('STUDIO_REVIEW_MIGRATION_CHECKSUM_MISMATCH');
+// Main CI runs before the release controller is allowed to apply this view.
+// Resolve only its exact, reviewed projection. Never fill gaps in a live view.
+export function preflightStudioView(schema, manifest, readMigration) {
+  const live = schema.get(studioReviewView);
+  if (schema.has(studioReviewView)) {
+    if (!reviewColumns.every(key => live?.has(key))) throw Error('STUDIO_LIVE_VIEW_INCOMPLETE');
+    return null;
   }
-  return new Set(studioReviewColumns);
+  const pin = studioReviewMigrations[0];
+  const entries = manifest.filter(item => item.version === pin.version);
+  if (entries.length !== 1 || entries[0].name !== pin.name || entries[0].sha256 !== pin.sha256) {
+    throw Error('STUDIO_REVIEWED_MIGRATION_REQUIRED');
+  }
+  const sql = readMigration(pin.version + '_' + pin.name + '.sql');
+  if (createHash('sha256').update(sql).digest('hex') !== pin.sha256) throw Error('STUDIO_MIGRATION_DRIFT');
+  const projection = sql.toString().match(/create view public\.studio_owned_team_review_runs with \(security_invoker = true\) as\s+select ([\w,\s]+?)\s+from public\.studio_runs\s+where/i);
+  if (projection?.[1].split(/\s*,\s*/).join(',') !== reviewColumns.join(',')) throw Error('STUDIO_PROJECTION_DRIFT');
+  if (!reviewColumns.every(key => schema.get('studio_runs')?.has(key))) throw Error('STUDIO_SOURCE_COLUMN_MISSING');
+  return new Set(reviewColumns);
 }
 
 export const studioReviewSchemaQuery = `select jsonb_build_object(
@@ -35,16 +43,19 @@ export const studioReviewSchemaQuery = `select jsonb_build_object(
       and p.qual=$policy$(((context ->> 'mode'::text) IS DISTINCT FROM 'owned-team-review'::text) AND (COALESCE(idempotency_key, ''::text) !~~ 'owned-team-review:%'::text))$policy$
   ),
   'private_view', exists (
-    select 1 from pg_class v where v.oid=to_regclass('public.${studioReviewView}') and v.relkind='v'
-      and array(select a.attname::text from pg_attribute a where a.attrelid=v.oid
-        and a.attnum>0 and not a.attisdropped order by a.attnum)
-        = array[${studioReviewColumns.map(column => "'" + column + "'").join(',')}]::text[]
+    select 1 from pg_class v where v.oid=to_regclass('public.studio_owned_team_review_runs') and v.relkind='v'
+      and (pg_relation_is_updatable(v.oid, false) & 12) = 12
+      and (select array_agg(a.attname::text order by a.attnum) from pg_attribute a
+           where a.attrelid=v.oid and a.attnum>0 and not a.attisdropped)
+          = array['${reviewColumns.join("','")}']::text[]
       and exists(select 1 from pg_rewrite r join pg_depend d on d.classid='pg_rewrite'::regclass and d.objid=r.oid
         where r.ev_class=v.oid and r.rulename='_RETURN' and d.refclassid='pg_class'::regclass and d.refobjid=to_regclass('public.studio_runs'))
       and pg_get_viewdef(v.oid) like $view$%WHERE (((context ->> 'mode'::text) = 'owned-team-review'::text) AND (idempotency_key ~~ 'owned-team-review:%'::text));$view$
       and v.reloptions @> array['security_invoker=true','check_option=local']
       and not has_table_privilege('anon',v.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
       and not has_table_privilege('authenticated',v.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      and not has_any_column_privilege('anon',v.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+      and not has_any_column_privilege('authenticated',v.oid,'SELECT,INSERT,UPDATE,REFERENCES')
       and has_table_privilege('service_role',v.oid,'SELECT')
       and has_table_privilege('service_role',v.oid,'INSERT')
       and has_table_privilege('service_role',v.oid,'UPDATE')

@@ -14,11 +14,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { glob } from 'glob';
 import { topLevelObjectKeys } from './lib/supabase-mutation-payload';
-import {
-  pendingStudioReviewColumns,
-  studioReviewMigrations,
-  studioReviewView,
-} from './supabase/studio-team-review-schema.mjs';
+import { reviewedMigrations } from './supabase/reviewed-stabilization-migrations.mjs';
+import { preflightStudioView, studioReviewView } from './supabase/studio-team-review-schema.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,7 +53,7 @@ function loadGeneratedSchema(generatedTypesPath: string): TableSchema {
     if (line === '    Views: {') break;
     if (!inTables) continue;
 
-    const tableMatch = line.match(/^      "?([A-Za-z_][A-Za-z0-9_]*)"?: \{$/);
+    const tableMatch = line.match(/^ {6}"?([A-Za-z_][A-Za-z0-9_]*)"?: \{$/);
     if (tableMatch) {
       currentTable = tableMatch[1].toLowerCase();
       schema.set(currentTable, new Set());
@@ -73,7 +70,7 @@ function loadGeneratedSchema(generatedTypesPath: string): TableSchema {
     }
     if (!inRow || !currentTable) continue;
 
-    const columnMatch = line.match(/^          "?([A-Za-z_][A-Za-z0-9_]*)"?\??:/);
+    const columnMatch = line.match(/^ {10}"?([A-Za-z_][A-Za-z0-9_]*)"?\??:/);
     if (columnMatch) schema.get(currentTable)!.add(columnMatch[1].toLowerCase());
   }
   return schema;
@@ -109,13 +106,17 @@ if (!schema || !schema.size) {
   process.exit(1);
 }
 
-if (!usingGeneratedFallback && !schema.has(studioReviewView)) {
-  const { version, name } = studioReviewMigrations[0];
-  const migration = fs.readFileSync(path.join(root, 'supabase', 'migrations', `${version}_${name}.sql`));
-  const columns = pendingStudioReviewColumns(schema, migration);
-  if (columns) {
-    schema.set(studioReviewView, columns);
-    console.log(`Checking ${studioReviewView} against reviewed migration ${version}. The production schema job must verify the installed view before deployment.`);
+// Only the trusted, pre-migration push/dispatch may resolve the incoming view.
+// Standalone audits still require a deployed view. The release rechecks the
+// installed catalog, grants and row restrictions before admitting web builds.
+if (!usingGeneratedFallback &&
+    process.env.GITHUB_WORKFLOW_REF === 'elevate-for-humanity/Elevate-lms/.github/workflows/ci.yml@refs/heads/main' &&
+    ['push', 'workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME ?? '')) {
+  const incoming = preflightStudioView(schema, reviewedMigrations, (filename: string) =>
+    fs.readFileSync(path.join(root, 'supabase', 'migrations', filename)));
+  if (incoming) {
+    schema.set(studioReviewView, incoming);
+    schemaSource += ' plus the reviewed Studio view projection (pending live release verification)';
   }
 }
 
@@ -173,7 +174,7 @@ for (const file of files) {
   }
 }
 
-console.log(`Checked ${literalMutations} literal Supabase mutation payload(s) against ${schema.size} tables from ${schemaSource}.`);
+console.info(`Checked ${literalMutations} literal Supabase mutation payload(s) against ${schema.size} tables from ${schemaSource}.`);
 if (failures.length) {
   const displayedFailures = usingGeneratedFallback ? failures.slice(0, 50) : failures;
   for (const failure of displayedFailures) {
@@ -192,4 +193,4 @@ if (failures.length) {
   console.error(`\n❌ Supabase mutation schema audit failed in ${failures.length} location(s).`);
   process.exit(1);
 }
-console.log('✅ Supabase mutation schema audit passed.');
+console.info('✅ Supabase mutation schema audit passed.');

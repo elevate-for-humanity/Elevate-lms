@@ -45,12 +45,48 @@ const holderWriterOrigins = {
   marketing: 'https://www.elevateforhumanity.org',
 };
 
+const transientWriterStatus = new Set([408, 500, 502, 503, 504]);
+const transientWriterCode = new Set([
+  'EAI_AGAIN', 'ECONNRESET', 'ETIMEDOUT', 'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT',
+]);
+
+// Only repeat the version GET. A timeout on a cold tagged revision must not
+// repeat traffic or tag changes. Identity checks are outside this loop.
+async function readWriterVersion(endpoint, service, request) {
+  const surface = holderWriterOrigins[service] === endpoint ? 'serving' : 'rollback';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const signal = AbortSignal.timeout(15000);
+    let reason;
+    let delay = attempt * 500;
+    try {
+      const response = await request(endpoint + '/api/version', {
+        method: 'GET', cache: 'no-store', redirect: 'error', signal,
+      });
+      if (response.ok) return await response.json();
+      await response.body?.cancel().catch(() => {});
+      reason = 'HTTP_' + response.status;
+      const retryAfter = response.headers?.get('retry-after');
+      if (retryAfter) {
+        const wait = /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now();
+        delay = Math.max(delay, wait);
+      }
+      if (!transientWriterStatus.has(response.status) || !Number.isFinite(delay) || delay > 3000)
+        throw Error('REVIEWED_MIGRATION_HOLDER_WRITER_UNAVAILABLE:' + service + ':' + surface + ':' + reason);
+    } catch (error) {
+      const code = error?.cause?.code ?? error?.code;
+      if (error?.name === 'TimeoutError' || (error?.name === 'AbortError' && signal.aborted)) reason = 'TimeoutError';
+      else if (transientWriterCode.has(code)) reason = code;
+      else throw error;
+    }
+    if (attempt === 3)
+      throw Error('REVIEWED_MIGRATION_HOLDER_WRITER_UNAVAILABLE:' + service + ':' + surface + ':' + reason);
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
+}
+
 export async function verifyHolderWriter(endpoint, service, request, expectedSha) {
-  const response = await request(endpoint + '/api/version', {
-    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) throw Error('REVIEWED_MIGRATION_HOLDER_WRITER_UNAVAILABLE');
-  const version = await response.json();
+  const version = await readWriterVersion(endpoint, service, request);
   if (version.service !== service || version.holderMouWriter !== holderWriterMarker ||
       !/^[a-f0-9]{40}$/.test(version.commitSha ?? '') ||
       !new RegExp('^elevate-' + service + '-migration-[a-z0-9-]+$').test(version.revision ?? '') ||

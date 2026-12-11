@@ -49,7 +49,10 @@ async function authorizePortal(db: SupabaseClient, actorId: string, subjectId: s
             visible === 'host-shop-overview') return { id: 'host-shop-overview' };
         throw error;
       });
-      checkVisible(visible, shop.id, true);
+      // The dashboard client does not know the shop id; the namespace is
+      // server-verified from the actor regardless. Visible is only a
+      // stale-tab guard when the client actually supplies one.
+      checkVisible(visible, shop.id, false);
       return channel + ':' + shop.id;
     }
     checkVisible(visible, subjectId, actorId !== subjectId);

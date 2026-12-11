@@ -36,9 +36,9 @@ on:
     inputs:
     paris_scope_unavailable:
       type: boolean
-      default: false
-  paris_documents:
-    type: boolean
+          default: false
+      paris_documents:
+        type: boolean
     default: false
       employer_only:
         type: boolean

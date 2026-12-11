@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const learner = readFileSync('apps/lms/app/api/learner/documents/route.ts', 'utf8');
 const generic = readFileSync('apps/admin/app/api/documents/upload/route.ts', 'utf8');
 const page = readFileSync('apps/lms/app/lms/(app)/documents/upload/page.tsx', 'utf8');
+const adminMiddleware = readFileSync('apps/admin/middleware.ts', 'utf8');
 
 describe('upload dead-end closure (2026-12-10)', () => {
   it('learner uploads auto-approve and register a documents row', () => {
@@ -32,8 +33,16 @@ describe('upload dead-end closure (2026-12-10)', () => {
     expect(learner).toContain("storage.from('documents').remove([path])");
     expect(generic).toContain("storage.from('documents').remove([fileName])");
   });
+  it('learner upload succeeds when the sync trigger verifies first', () => {
+    expect(learner).toContain("current?.status !== 'verified'");
+  });
+  it('member roles can reach the generic document upload through Admin middleware', () => {
+    expect(adminMiddleware).toContain("pathname === '/api/documents/upload'");
+    expect(adminMiddleware).toContain("'student', 'learner', 'apprentice'");
+  });
   it('upload page promises saved-and-approved, not pending review', () => {
     expect(page).toContain('saved and approved');
     expect(page).not.toContain('remain pending until staff');
   });
 });
+

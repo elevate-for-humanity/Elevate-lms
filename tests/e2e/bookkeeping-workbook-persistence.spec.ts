@@ -15,7 +15,9 @@ const noteLabel = 'My key ideas, words to define, and questions for my instructo
 test('an enrolled bookkeeping learner saves an answer and sees it after signing in again', async ({
   browser, browserName, viewport, userAgent, deviceScaleFactor, hasTouch, isMobile,
 }, info) => {
-  test.setTimeout(150_000);
+  // Two clean sign-ins, a competing tab, sign-out and a legacy redirect all
+  // share the test clock. Keep the action and navigation limits unchanged.
+  test.setTimeout(browserName === 'webkit' ? 240_000 : 150_000);
   const runId = process.env.QA_PORTAL_E2E_RUN_ID ?? '';
   expect(runId).toMatch(/^[0-9]+-[0-9]+-[0-2]-bookkeeping$/);
   expect(process.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES).toBe('1');
@@ -76,10 +78,13 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
       const agent = await page.evaluate(() => navigator.userAgent);
       expect(agent).toMatch(project === 'iphone-webkit' ? /iPhone/ : /Android/);
     }
-    const health = await page.request.get(origin + '/api/health');
+    await verifyRevision(page);
+    expect((await page.request.get(origin + '/api/auth/me')).status()).toBe(401);
+  }
+  async function verifyRevision(page: Page) {
+    const health = await page.request.get(origin + '/api/health', { maxRedirects: 0, timeout: 15_000 });
     expect(health.status()).toBe(200);
     expect(await health.json()).toMatchObject({ service: 'lms', ready: true, commit: expectedSha });
-    expect((await page.request.get(origin + '/api/auth/me')).status()).toBe(401);
   }
   async function activate(locator: Locator) {
     if (mobile) await locator.tap();
@@ -243,13 +248,13 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     expect(stored.data).toEqual({ answers: { ...emptyWorkbookAnswers(), notes: marker }, reviewed: false, version: 1 });
     await selfCheck(page).fill(selfCheckMarker);
     await expect(page.getByText('Submit this draft to save it to your account.')).toBeVisible();
-    await page.reload();
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await openLessonWorkbook(page);
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     expect((await responseRow()).data?.version).toBe(1);
     const olderTab = await first.newPage();
     const olderSelfCheck = 'Older browser-only self-check ' + runId;
-    await olderTab.goto(page.url());
+    await olderTab.goto(page.url(), { waitUntil: 'domcontentloaded' });
     await openLessonWorkbook(olderTab);
     await expect(selfCheck(olderTab)).toHaveValue('');
     await selfCheck(olderTab).fill(olderSelfCheck);
@@ -268,7 +273,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     });
     // The other tab reloads after a newer submission. Its stale draft must
     // remain a recovery copy and must not become the active submit value.
-    await olderTab.reload();
+    await olderTab.reload({ waitUntil: 'domcontentloaded' });
     await openLessonWorkbook(olderTab);
     await expect(selfCheck(olderTab)).toHaveValue(selfCheckMarker);
     await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
@@ -276,7 +281,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     expect((await responseRow()).data?.version).toBe(2);
     const activeReplacement = 'New browser-only self-check ' + runId;
     await selfCheck(olderTab).fill(activeReplacement);
-    await olderTab.reload();
+    await olderTab.reload({ waitUntil: 'domcontentloaded' });
     await openLessonWorkbook(olderTab);
     await expect(selfCheck(olderTab)).toHaveValue(activeReplacement);
     await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
@@ -293,7 +298,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     legacyLink = new URL(page.url());
     legacyLink.host = new URL(LEGACY_LMS_ORIGIN).host;
-    await page.goto(origin + '/lms/settings');
+    await page.goto(origin + '/lms/settings', { waitUntil: 'domcontentloaded' });
     const signOutReceipt = page.waitForResponse(response =>
       response.url() === origin + '/api/auth/signout' && response.request().method() === 'POST');
     await activate(page.getByRole('button', { name: /sign out of your account on this device/i }));
@@ -338,13 +343,13 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     expect(legacyIdentity.status()).toBe(200);
     expect(await legacyIdentity.json()).toMatchObject({ user: { id: learner.id }, profile: { role: 'student' } });
     await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), draftKey)).toContain(draftMarker);
-    await page.reload();
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(legacyLink.href);
     await activate(page.getByText('Copy unsaved answers from this browser', { exact: true }));
     await expect(page.getByRole('textbox', { name: 'Unsaved workbook recovery copy' })).toHaveValue(new RegExp(draftMarker));
     expect((await responseRow()).data?.version).toBe(2);
     await expect(notes(page)).toHaveValue(marker);
-    await page.goto(courses);
+    await page.goto(courses, { waitUntil: 'domcontentloaded' });
     expect(await checkAssignedCourse(page)).toBe(published);
     await page.goto(workbookLessonUrl, { waitUntil: 'domcontentloaded' });
     await verifyLearner(page);
@@ -352,6 +357,8 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(notes(page)).toHaveValue(marker);
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     expect(await progressRows()).toEqual(baseline);
+    // Do not issue a receipt if a rollout crossed the two sessions.
+    await verifyRevision(page);
   } finally {
     await fresh.close();
   }

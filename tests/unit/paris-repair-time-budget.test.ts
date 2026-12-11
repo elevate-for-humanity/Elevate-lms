@@ -4,6 +4,8 @@ import {
   estimateCpuTurnMs,
   estimatePromptTokens,
   maxPromptTokensForDeadline,
+  parisTurnReserveMs,
+  PARIS_TURN_SAFETY_RESERVE_MS,
   MIN_USEFUL_COMPLETION_TOKENS,
   PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET,
 } from '@/lib/devstudio/repair-inference-time-budget.mjs';
@@ -89,24 +91,51 @@ it('rejects invalid budgets instead of guessing', () => {
 it('derives the admitted prompt ceiling from the same budget the guard enforces', () => {
   // Planning rates: prefill 27.53802784239552 tok/s, decode
   // 6.809623359731973 tok/s. Turns are budgeted against the effective
-  // deadline — the 210s hard deadline minus the 30s safety reserve
-  // = 180s — so reserving the 384-token minimum useful completion
-  // (~56s of decode) leaves ~124s of prefill -> 3403 prompt tokens.
+  // deadline — the 210s hard deadline minus the 45s safety reserve
+  // (raised from 30s 2026-12-11 after proof a7e8d23d turn 8 aborted at
+  // 210001ms; live throughput ran >=17% below planning rates)
+  // = 165s — so reserving the 384-token minimum useful completion
+  // (~56s of decode) leaves ~109s of prefill -> 2990 prompt tokens.
   delete process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC;
   delete process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC;
-  expect(maxPromptTokensForDeadline({})).toBe(3403);
+  expect(PARIS_TURN_SAFETY_RESERVE_MS).toBe(45_000);
+  expect(maxPromptTokensForDeadline({})).toBe(2990);
   // The ceiling is exactly the guard's admission boundary.
-  const atCeiling = [{ role: 'system', content: 'x'.repeat((3403 - 12) * 3) }];
-  expect(estimatePromptTokens(atCeiling)).toBe(3403);
+  const atCeiling = [{ role: 'system', content: 'x'.repeat((2990 - 12) * 3) }];
+  expect(estimatePromptTokens(atCeiling)).toBe(2990);
   expect(budgetRepairTurn({ messages: atCeiling, maxTokens: 1536 }).fits).toBe(true);
-  const overCeiling = [{ role: 'system', content: 'x'.repeat((3404 - 12) * 3) }];
+  const overCeiling = [{ role: 'system', content: 'x'.repeat((2991 - 12) * 3) }];
   expect(budgetRepairTurn({ messages: overCeiling, maxTokens: 1536 }).fits).toBe(false);
   // Recalibration moves the ceiling: measured rates are the env overrides.
   process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC = '40';
   process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC = '12';
-  expect(maxPromptTokensForDeadline({})).toBe(5920);
+  expect(maxPromptTokensForDeadline({})).toBe(5320);
   delete process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC;
   delete process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC;
   expect(() => maxPromptTokensForDeadline({ deadlineMs: 0 })).toThrow('PARIS_TURN_DEADLINE_REQUIRED');
   expect(() => maxPromptTokensForDeadline({ completionTokens: 0 })).toThrow('PARIS_TURN_COMPLETION_TOKENS_REQUIRED');
+});
+
+it('escalates the safety reserve per inference strike, capped, never below base', () => {
+  // A later attempt is budgeted strictly safer than the one that
+  // failed: +15s per strike from the 45s base, capped at 90s.
+  expect(parisTurnReserveMs(0)).toBe(45_000);
+  expect(parisTurnReserveMs(1)).toBe(60_000);
+  expect(parisTurnReserveMs(2)).toBe(75_000);
+  expect(parisTurnReserveMs(3)).toBe(90_000);
+  expect(parisTurnReserveMs(9)).toBe(90_000);
+  // Malformed strike counts fail safe to the base reserve.
+  expect(parisTurnReserveMs(-1)).toBe(45_000);
+  expect(parisTurnReserveMs(Number.NaN)).toBe(45_000);
+  // The escalated reserve shrinks both the prompt ceiling and the
+  // admitted completion allowance for the same turn.
+  delete process.env.PARIS_CPU_PREFILL_TOKENS_PER_SEC;
+  delete process.env.PARIS_CPU_DECODE_TOKENS_PER_SEC;
+  expect(maxPromptTokensForDeadline({ reserveMs: parisTurnReserveMs(3) })).toBe(1751);
+  const messages = [{ role: 'system', content: 'Rules. '.repeat(100) }];
+  const base = budgetRepairTurn({ messages, maxTokens: 1536 });
+  const struck = budgetRepairTurn({ messages, maxTokens: 1536, reserveMs: parisTurnReserveMs(3) });
+  expect(base.fits).toBe(true);
+  expect(struck.fits).toBe(true);
+  expect(struck.maxCompletionTokens).toBeLessThan(base.maxCompletionTokens);
 });

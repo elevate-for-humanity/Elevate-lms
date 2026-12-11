@@ -74,7 +74,15 @@ export async function POST(req: NextRequest) {
   }).select('id').maybeSingle();
   if (documentError || !document) { await admin.storage.from('documents').remove([path]); return NextResponse.json({ error: 'Your file uploaded but its record could not be saved, so nothing was kept. Please try again.' }, { status: 500 }); }
   const { data: savedRequirement, error: updateError } = await admin.from('enrollment_requirements').update({ evidence_url: path, status: 'verified', completed_at: now, updated_at: now }).eq('id', requirementId).eq('enrollment_id', requirement.enrollment_id).not('status', 'in', '(verified,not_applicable)').select('id').maybeSingle();
-  if (updateError || !savedRequirement) return NextResponse.json({ error: 'Your document is saved and approved, but the checklist could not be updated. Contact staff — do not upload it again.' }, { status: 500 });
+  if (updateError) return NextResponse.json({ error: 'Your document is saved and approved, but the checklist could not be updated. Contact staff — do not upload it again.' }, { status: 500 });
+  if (!savedRequirement) {
+    // The documents insert fires the sync trigger (20261208191600), which
+    // verifies the requirement before this guarded update runs, so the
+    // update legitimately matches zero rows. That is success, not failure —
+    // proven live 2026-12-11: every learner upload 500'd after saving.
+    const { data: current } = await admin.from('enrollment_requirements').select('status').eq('id', requirementId).maybeSingle();
+    if (current?.status !== 'verified') return NextResponse.json({ error: 'Your document is saved and approved, but the checklist could not be updated. Contact staff — do not upload it again.' }, { status: 500 });
+  }
   const { error: auditError } = await admin.from('audit_logs').insert({
     action: 'learner_document_auto_approved',
     target_type: 'enrollment_requirement',
@@ -87,3 +95,4 @@ export async function POST(req: NextRequest) {
   if (auditError) console.error('[learner/documents] audit log failed', auditError.message);
   return NextResponse.json({ success: true, verification_status: 'approved', document_id: document.id, message: 'Saved and approved.' });
 }
+

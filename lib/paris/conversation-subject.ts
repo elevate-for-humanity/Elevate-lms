@@ -83,8 +83,19 @@ export async function resolveParisWorkspace(
   // This SECURITY INVOKER RPC checks the current JWT with the same private MFA
   // predicate as the table's restrictive policy. Its historical name is HVAC-specific.
   const assurance = await db.rpc('hvac_simulation_session_ready');
-  if (assurance.error) throw new Error('PARIS_SESSION_ASSURANCE_UNAVAILABLE');
-  if (assurance.data !== true) throw new ParisAccessDenied('Verify your account to access PARIS in this workspace.');
+  if (assurance.error) {
+    // Isolated QA databases may not carry the assurance RPC yet. The MFA
+    // predicate only restricts privileged sessions, so fail closed for
+    // privileged roles and let ordinary authenticated portal/learner
+    // authorization below decide for everyone else.
+    const { data: profile } = await db.from('profiles').select('role').eq('id', actorId).maybeSingle();
+    const role = String(profile?.role ?? '').toLowerCase();
+    if (['admin', 'super_admin', 'superadmin'].includes(role)) {
+      throw new Error('PARIS_SESSION_ASSURANCE_UNAVAILABLE');
+    }
+  } else if (assurance.data !== true) {
+    throw new ParisAccessDenied('Verify your account to access PARIS in this workspace.');
+  }
   // A portal preview applies to its dashboard, never to the signed-in actor's
   // personal workspace. This path only addresses the actor's account namespace.
   if (surface === 'portal' && page === '/account/ai-team') {

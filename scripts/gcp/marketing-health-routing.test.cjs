@@ -15,6 +15,9 @@ function compile(path, imports = {}) {
 const routing = compile('lib/tenant/middleware-tenant-routing.ts');
 const identity = compile('lib/health/public-runtime-service.ts');
 const { middleware } = compile('apps/marketing/middleware.ts', {
+  '@/lib/auth/resolve-session': compile('lib/auth/resolve-session.ts', {
+    '@/lib/supabase/auth-errors': compile('lib/supabase/auth-errors.ts'),
+  }),
   '@/lib/routing/learner-onboarding-bridge': compile('lib/routing/learner-onboarding-bridge.ts'),
   '@/lib/routing/public-entry-aliases.mjs': compile('lib/routing/public-entry-aliases.mjs'),
   '@/lib/programs/withdrawn-programs.mjs': compile('lib/programs/withdrawn-programs.mjs'),
@@ -24,7 +27,10 @@ const { middleware } = compile('apps/marketing/middleware.ts', {
     './lms-host': compile('lib/routing/lms-host.ts'),
     '@/lib/rbac/role-matrix': compile('lib/rbac/role-matrix.ts'),
   }),
-  '@/lib/supabase/middleware': { createMiddlewareSupabaseClient: () => { throw new Error('Probe must not use authentication'); } },
+  '@/lib/supabase/middleware': {
+    hasSupabaseAuthCookie: () => { throw new Error('Public routing must not inspect authentication cookies'); },
+    createMiddlewareSupabaseClient: () => { throw new Error('Probe must not use authentication'); },
+  },
 });
 test('legacy Marketing login keeps the learner checklist on its owning origin', async () => {
   const response = await middleware(new NextRequest('https://www.elevateforhumanity.org/login?redirect=%2Fonboarding%2Flearner&reason=profile_missing'));

@@ -1110,34 +1110,94 @@ export async function recoverStaleAiTasks(
   const { data: stale, error } = await db
     .from('ai_tasks')
     .select(
-      'id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message,tenant_id,user_id,started_at,created_at,attempts,execution_token',
+      'id,status,studio_run_id,studio_run_step_id,tool_name,result_json,tool_output,error_message,tenant_id,user_id,started_at,created_at,updated_at,attempts,execution_token,dispatch_recovery',
     )
     .eq('status', 'running')
     .or(notBound)
     .or('tool_name.is.null,tool_name.neq.openhands.execute')
     .or(`started_at.lt.${cutoff},and(started_at.is.null,created_at.lt.${cutoff})`)
+    .or(`updated_at.is.null,updated_at.lt.${cutoff}`)
+    .order('dispatch_recovery_checked_at', { ascending: true, nullsFirst: true })
+    .order('started_at', { ascending: true })
     .limit(50);
   if (error) throw new Error(`Unable to load stale Studio tasks: ${error.message}`);
 
+  // A dispatch acknowledgement is neither completion nor a failed execution.
+  // Resolve it against its owning ledger, never against a status in tool_output.
+  const isId = (value: unknown): value is string => typeof value === 'string' &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+  const unverified = 'STUDIO_RECEIPT_UNVERIFIED: check the original dispatch and owner before any retry.';
+  // null defers to the owner, a reason blocks an ambiguous dispatch,
+  // undefined leaves an ordinary stale task to the existing timeout.
+  async function reviewReceipt(task: NonNullable<typeof stale>[number]): Promise<string | null | undefined> {
+    const receipt = task.tool_output;
+    const repairId = receipt?.repairId ?? task.dispatch_recovery?.repair_id;
+    if (task.tool_name === 'studio.engineering.execute' && repairId != null) {
+      if (!task.user_id || !isId(repairId) ||
+          (task.dispatch_recovery?.repair_id != null && task.dispatch_recovery.repair_id !== repairId)) {
+        return unverified;
+      }
+      const repair = await db.from('paris_code_repairs').select('id,status,release_sha')
+        .eq('id', repairId).eq('actor_id', task.user_id).maybeSingle();
+      if (repair.error) throw repair.error;
+      if (!repair.data || (repair.data.status === 'verified' && !repair.data.release_sha)) return unverified;
+      // Only the PARIS monitor can settle a linked repair. Its production
+      // certification gate remains mandatory even when a release SHA exists.
+      return null;
+    }
+    if (task.tool_name === 'courses.generate' && receipt?.jobId != null) {
+      const { jobId, buildId, courseId } = receipt;
+      if (!task.user_id || !isId(jobId) || !isId(buildId) || !isId(courseId)) return unverified;
+      const [job, build] = await Promise.all([
+        db.from('ultimate_build_jobs').select('status').eq('id', jobId)
+          .eq('build_id', buildId).eq('job_type', 'course_build')
+          .eq('payload->>requestedBy', task.user_id).maybeSingle(),
+        db.from('ultimate_course_builds').select('status,profile->ownerPaused')
+          .eq('id', buildId).eq('course_id', courseId).maybeSingle(),
+      ]);
+      if (job.error || build.error) throw job.error ?? build.error;
+      if (!job.data || !build.data) return unverified;
+      if (build.data.ownerPaused === true ||
+          ['blocked', 'archived', 'failed', 'cancelled', 'canceled'].includes(build.data.status)) {
+        return 'STUDIO_COURSE_HELD: the linked build requires review before resuming.';
+      }
+      if (['queued', 'running'].includes(job.data.status)) return null;
+      return job.data.status === 'completed'
+        ? 'STUDIO_COURSE_ACCEPTANCE_REQUIRED: verify the course separately from its worker job.'
+        : 'STUDIO_COURSE_JOB_STOPPED: inspect the original worker failure before retrying.';
+    }
+    return undefined;
+  }
+
   for (const task of stale ?? []) {
-    // OpenHands has its own provider-aware reconciler. Age alone is not a
-    // terminal signal when paid execution or human confirmation is pending.
-    // Do not let generic Studio recovery destroy the original provider receipt.
     if (isOpenHandsManagedTask(task)) continue;
-    const timeoutMessage = `Studio task exceeded the ${boundedTimeout}-minute runtime limit and was closed instead of remaining stuck.`;
+    if (task.updated_at && Date.parse(task.updated_at) >= Date.parse(cutoff)) continue;
+    let review: string | null | undefined;
+    try {
+      review = await reviewReceipt(task);
+    } catch {
+      expiryFailures.push(new Error(`Could not verify dispatch receipt for task ${task.id}`));
+      continue;
+    }
+    const checkedAt = new Date().toISOString();
+    const held = typeof review === 'string';
+    const reason = review ?? `Studio task exceeded the ${boundedTimeout}-minute runtime limit and was closed instead of remaining stuck.`;
+    // Rotate live receipts behind unchecked tasks without reclaiming them.
     const close = db
       .from('ai_tasks')
-      .update({
-        status: 'failed',
-        error_message: timeoutMessage,
-        completed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+      .update(review === null ? { dispatch_recovery_checked_at: checkedAt } : {
+        status: held ? 'blocked' : 'failed',
+        error_message: reason,
+        completed_at: held ? null : checkedAt,
+        updated_at: checkedAt,
       })
       .eq('id', task.id)
       .eq('status', 'running')
       .or(notBound)
       .or('tool_name.is.null,tool_name.neq.openhands.execute');
-    const atSameStart = task.started_at == null ? close.is('started_at', null) : close.eq('started_at', task.started_at);
+    const sameRevision = task.updated_at == null
+      ? close.or('updated_at.is.null') : close.eq('updated_at', task.updated_at);
+    const atSameStart = task.started_at == null ? sameRevision.is('started_at', null) : sameRevision.eq('started_at', task.started_at);
     const atSameAttempt = task.attempts == null ? atSameStart.is('attempts', null) : atSameStart.eq('attempts', task.attempts);
     const sameToken = task.execution_token == null ? atSameAttempt.is('execution_token', null) : atSameAttempt.eq('execution_token', task.execution_token);
     const { data: closed, error: closeError } = await sameToken.select(
@@ -1145,13 +1205,14 @@ export async function recoverStaleAiTasks(
       )
       .maybeSingle();
     if (closeError) throw closeError;
+    if (review === null) continue;
     if (!closed) continue;
     await reconcileStudioRunFromTask(db, closed);
     await appendTaskLog(
       db,
       task.id,
-      timeoutMessage,
-      'error',
+      reason,
+      held ? 'warn' : 'error',
       undefined,
       task.tenant_id,
       task.user_id,

@@ -12,7 +12,7 @@ const D = 24 * H;
 /**
  * In-memory adapter with the same semantics as the Supabase adapter:
  * claim is a CAS on (status, updated_at); recordEvent dedupes on the
- * disposition signature; retry/reclaim consumes one attempt and
+ * disposition signature; retry/reclaim preserves worker counters and
  * requeues with backoff; escalate fails the row with a reason where
  * the queue has a failure state, and is visibility-only for
  * awaiting-approval rows and for Paris repairs.
@@ -47,9 +47,6 @@ function makeStore(rowsByQueue: Record<string, any[]>) {
       if (disposition.action === 'escalate' && (disposition.kind === 'awaiting' || queue === 'paris_code_repairs')) return;
       if (disposition.action === 'retry' || disposition.action === 'reclaim') {
         current.status = policy.queuedStatus;
-        if (queue === 'ai_tasks' && Number.isFinite(current.attempts)) current.attempts += 1;
-        if (queue === 'ultimate_build_jobs') current.attempts += 1;
-        if (queue === 'agentic_build_tasks') current.attempt_count += 1;
         if (queue === 'ultimate_course_builds') current.recovery_attempts += 1;
         current.lease_owner = null;
         current.lease_expires_at = null;
@@ -71,7 +68,7 @@ const strandFixtures = () => ({
     // gateway spelling of the same strand
     { id: 'ai-q2', status: 'QUEUED', attempts: 1, max_attempts: 3, created_at: iso(30 * D), updated_at: iso(30 * D) },
     // 2024 spelling, no attempts column at all
-    { id: 'ai-q3', status: 'pending', created_at: iso(20 * D), updated_at: iso(20 * D) },
+    { id: 'ai-q3', status: 'pending', _attemptsVirtual: true, created_at: iso(20 * D), updated_at: iso(20 * D) },
     // 4 running stuck since Nov 23-24
     { id: 'ai-r1', status: 'running', attempts: 1, max_attempts: 3, created_at: iso(13 * D), updated_at: iso(13 * D), started_at: iso(13 * D) },
     { id: 'ai-r2', status: 'IN_PROGRESS', attempts: 0, max_attempts: 3, created_at: iso(12 * D), updated_at: iso(12 * D) },
@@ -121,15 +118,17 @@ describe('fixture strands of every class are dispositioned per policy', () => {
     const result = await sweepAllQueues(adapter, { now: NOW, sweeperId: 'test-1' });
     const byQueue = Object.fromEntries(result.queues.map((q) => [q.queue, q]));
 
-    // ai_tasks: 3 queued retried, 2 stuck running reclaimed
-    expect(byQueue.ai_tasks.retried).toBe(3);
-    expect(byQueue.ai_tasks.reclaimed).toBe(2);
+    // Only legacy tasks have a separate, event-derived retry budget.
+    expect(byQueue.ai_tasks.retried).toBe(1);
+    expect(byQueue.ai_tasks.reclaimed).toBe(0);
+    expect(byQueue.ai_tasks.escalated).toBe(4);
     expect(adapter.store.get('ai_tasks')!.get('ai-q1').status).toBe('queued');
-    expect(adapter.store.get('ai_tasks')!.get('ai-q1').attempts).toBe(1);
-    expect(adapter.store.get('ai_tasks')!.get('ai-r1').status).toBe('queued');
+    expect(adapter.store.get('ai_tasks')!.get('ai-q1').attempts).toBe(0);
+    expect(adapter.store.get('ai_tasks')!.get('ai-r1').status).toBe('running');
 
-    // ultimate jobs: queued retried, expired lease reclaimed
-    expect(byQueue.ultimate_build_jobs.retried).toBe(1);
+    // ultimate jobs: queued unchanged, expired lease reclaimed
+    expect(byQueue.ultimate_build_jobs.retried).toBe(0);
+    expect(byQueue.ultimate_build_jobs.escalated).toBe(1);
     expect(byQueue.ultimate_build_jobs.reclaimed).toBe(1);
     expect(adapter.store.get('ultimate_build_jobs')!.get('uj-r1').lease_owner).toBeNull();
 
@@ -138,7 +137,8 @@ describe('fixture strands of every class are dispositioned per policy', () => {
     expect(adapter.store.get('ultimate_course_builds')!.get('ub-r1').recovery_attempts).toBe(1);
 
     // agentic: queued since Sep retried, expired lease reclaimed
-    expect(byQueue.agentic_build_tasks.retried).toBe(1);
+    expect(byQueue.agentic_build_tasks.retried).toBe(0);
+    expect(byQueue.agentic_build_tasks.escalated).toBe(1);
     expect(byQueue.agentic_build_tasks.reclaimed).toBe(1);
 
     // paris: escalate-only — events written, statuses untouched
@@ -186,7 +186,7 @@ describe('healthy in-flight work is never touched', () => {
 });
 
 describe('attempt ceilings hold', () => {
-  it('exhausted rows are failed with a reason, never retried again', async () => {
+  it('exhausted rows are escalated, never retried or recharged', async () => {
     const adapter = makeStore({
       ai_tasks: [
         { id: 'x1', status: 'queued', attempts: 3, max_attempts: 3, created_at: iso(40 * D), updated_at: iso(40 * D) },
@@ -206,14 +206,16 @@ describe('attempt ceilings hold', () => {
     const result = await sweepAllQueues(adapter, { now: NOW, sweeperId: 'test-ceiling' });
     expect(result.totals.escalated).toBe(5);
     expect(result.totals.retried + result.totals.reclaimed).toBe(0);
-    expect(adapter.store.get('ai_tasks')!.get('x1').status).toBe('failed');
-    expect(adapter.store.get('ai_tasks')!.get('x1').error_message).toMatch(/attempts exhausted/);
+    expect(adapter.store.get('ai_tasks')!.get('x1').status).toBe('queued');
+    expect(adapter.events.find((e) => e.record_id === 'x1').reason).toMatch(/attempts exhausted/);
     expect(adapter.store.get('ultimate_build_jobs')!.get('x3').status).toBe('failed');
     expect(adapter.store.get('ultimate_course_builds')!.get('x4').status).toBe('blocked');
-    expect(adapter.store.get('agentic_build_tasks')!.get('x5').status).toBe('failed');
+    expect(adapter.store.get('agentic_build_tasks')!.get('x5').status).toBe('queued');
     // and a second sweep finds nothing left to do
     const again = await sweepAllQueues(adapter, { now: NOW, sweeperId: 'test-ceiling-2' });
-    expect(again.totals.stale).toBe(0);
+    expect(again.totals.stale).toBe(3);
+    expect(again.queues.reduce((n, q) => n + q.skippedDuplicate, 0)).toBe(3);
+    expect(adapter.events).toHaveLength(5);
   });
 });
 

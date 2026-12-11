@@ -67,18 +67,26 @@ const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true
   acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
 
 it('recognizes a certified receipt only with the shared test, deployment and runtime evidence',async()=>{
-  showRepair({release_sha:'a'.repeat(40),verification:acceptedEvidence});
+  showRepair({serverCertified:true,release_sha:'a'.repeat(40),verification:acceptedEvidence});
   expect(await screen.findByText('Certified repair receipt')).toBeInTheDocument();
   expect(screen.queryByText('Historical closeout · not certified')).not.toBeInTheDocument();
 });
 
+it.each([false, undefined])('refuses a plausible receipt when server confirmation is %s',async(serverCertified)=>{
+  showRepair({serverCertified,release_sha:'a'.repeat(40),verification:{
+    ...acceptedEvidence,completionEvidence:{complete:true,checkpoint:'altered'},
+  }});
+  expect(await screen.findByText('Recorded verified · acceptance unverified')).toBeInTheDocument();
+  expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
+});
+
 it('keeps a source-linked course repair uncertified until its correlated course passes',async()=>{
-  showRepair({source_job_id:'course-job',release_sha:'a'.repeat(40),verification:{...acceptedEvidence,courseExecution:{state:'pending'}}});
+  showRepair({serverCertified:true,source_job_id:'course-job',release_sha:'a'.repeat(40),verification:{...acceptedEvidence,courseExecution:{state:'pending'}}});
   expect(await screen.findByText('Recorded verified · acceptance unverified')).toBeInTheDocument();
 });
 
 it('does not override an explicit historical non-certification with contradictory receipt fields',async()=>{
-  showRepair({release_sha:'a'.repeat(40),verification:{...acceptedEvidence,auditCloseout:{verifiedRepair:false}}});
+  showRepair({serverCertified:true,release_sha:'a'.repeat(40),verification:{...acceptedEvidence,auditCloseout:{verifiedRepair:false}}});
   expect(await screen.findByText('Historical closeout · not certified')).toBeInTheDocument();
   expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
 });

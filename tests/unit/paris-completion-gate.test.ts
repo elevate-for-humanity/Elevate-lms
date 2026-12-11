@@ -353,6 +353,7 @@ describe('autonomous recovery — atomic disposition', () => {
     };
     const summary = await sweepQueue(adapter, 'ai_tasks', { sweeperId: 'test' });
     expect(calls).toEqual(['atomic']);
-    expect(summary.retried).toBe(1);
+    expect(summary.retried).toBe(0);
+    expect(summary.escalated).toBe(1);
   });
 });

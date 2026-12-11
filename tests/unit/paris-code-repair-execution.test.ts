@@ -56,7 +56,7 @@ it.each([false,true])('recovers archived zero-write edits under the authenticate
   return Response.json({pending:true,turn:1},{status:202}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>;
  });
  try {
-  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,turn:1});
+  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,provider:'internal',turn:1});
   expect(stage).toHaveBeenCalledTimes(1);
   expect(h.row.attempt_history).toHaveLength(1);
  } finally {stage.mockRestore();}

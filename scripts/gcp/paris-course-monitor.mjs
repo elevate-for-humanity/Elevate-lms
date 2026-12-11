@@ -106,12 +106,25 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
   const repairIds=[...new Set(rows.map(job=>job.monitor?.repairId).filter(id=>typeof id==='string'&&id))];
   if(repairIds.length){
     const receipts=await read(
-      'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/paris_code_repairs?select=id&id=in.('+repairIds.join(',')+')',
+      'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/paris_code_repairs?select=id,status,error_code&id=in.('+repairIds.join(',')+')',
       ()=>({headers,signal:AbortSignal.timeout(AUTOPILOT_RPC_TIMEOUT_MS)}),
       'PARIS_REPAIR_RECEIPT_READ_HTTP_');
     if(!Array.isArray(receipts)||receipts.some(row=>typeof row?.id!=='string'))throw Error('PARIS_REPAIR_RECEIPT_READ_INVALID');
-    const existing=new Set(receipts.map(row=>row.id));
-    for(const job of rows) if(job.monitor?.repairId) job.repairReceiptMissing=!existing.has(job.monitor.repairId);
+    const byId=new Map(receipts.map(row=>[row.id,row]));
+    for(const job of rows) if(job.monitor?.repairId){
+      job.repairReceiptMissing=!byId.has(job.monitor.repairId);
+      // A terminal blocked repair must not read as work in flight.
+      job.repairStatus=byId.get(job.monitor.repairId)?.status ?? null;
+      job.repairErrorCode=byId.get(job.monitor.repairId)?.error_code ?? null;
+    }
+  }
+  // Downstream role stages seeded failed behind a failed prerequisite carry
+  // no error of their own; annotate the prerequisite outcome from this same
+  // inventory so the inspection can name the stage that owns the remedy.
+  const statusById=new Map(rows.map(job=>[job.id,job.status]));
+  for(const job of rows){
+    const prerequisiteId=job.payload?.autopilot?.prerequisiteJobId;
+    if(typeof prerequisiteId==='string') job.prerequisiteStatus=statusById.get(prerequisiteId) ?? null;
   }
   // Pool state only advances when a lesson job completes. An 'active' pool
   // whose workers died strands its failed stages and blocks the coordinator
@@ -289,3 +302,4 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
   }
   return observations;
 }
+

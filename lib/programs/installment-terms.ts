@@ -5,6 +5,18 @@ export function downPaymentCents(value: string): number {
   return /^\d+(?:\.\d{0,2})?$/.test(value) ? Math.round(Number(value) * 100) : NaN;
 }
 
+/** Untouched public inputs follow canonical tuition; explicit edits survive pricing refresh.
+ * Keep invalid edits visible for validation rather than silently replacing them. */
+export function publicInstallmentInput(
+  slug: string,
+  tuitionCents: number,
+  selection: { slug: string; value: string } | null,
+): string {
+  return selection?.slug === slug
+    ? selection.value
+    : String(getInitialProgramInvoiceCents(slug, tuitionCents) / 100);
+}
+
 /** Shared by the calculator, checkout and manual-invoice schedule. All money is cents. */
 export function programInstallmentTerms(
   slug: string,

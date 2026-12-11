@@ -62,7 +62,7 @@ export default function BarberEligibilityPage() {
           <p className="text-slate-600 mb-6">
             Choose your down payment to see the remaining balance and weekly payments. Transfer hours do not reduce tuition.
           </p>
-          <PaymentPlanCalculator programSlug="barber-apprenticeship" />
+          <PaymentPlanCalculator programSlug="barber-apprenticeship" initialPricing={{ tuitionCents: BARBER_PRICING.fullPrice * 100, programName: 'Barber Apprenticeship' }} />
           <h2 className="mt-10 mb-6 text-xl font-bold text-slate-900">Transfer Hours Credit</h2>
           <TransferHoursCalculator />
         </div>

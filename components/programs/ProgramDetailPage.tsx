@@ -26,6 +26,7 @@ import NarratedProgramIntro, {
 import ProgramApplyForm from '@/components/programs/ProgramApplyForm';
 import { PayNowButton } from '@/components/programs/PayNowButton';
 import PaymentPlanCalculator from '@/components/programs/PaymentPlanCalculator';
+import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 import { type HeroBannerConfig } from '@/content/heroBanners';
 import {
   BookOpen,
@@ -128,15 +129,9 @@ export default function ProgramDetailPage({
     p.hoursPerWeekMin === p.hoursPerWeekMax
       ? `${p.hoursPerWeekMin} hrs/week`
       : `${p.hoursPerWeekMin}–${p.hoursPerWeekMax} hrs/week`;
-  const bnplDepositStart = isApprenticeship
-    ? null
-    : p.depositAmount
-      ? Number(p.depositAmount.replace(/[^0-9.]/g, ''))
-      : null;
-  const estimatedWeeklyAfterDeposit =
-    bnplDepositStart && selfPayNumeric > bnplDepositStart && p.durationWeeks > 0
-      ? Math.ceil((selfPayNumeric - bnplDepositStart) / p.durationWeeks)
-      : null;
+  const installmentDepositStart = selfPayNumeric > 0
+    ? getInitialProgramInvoiceCents(p.slug, Math.round(selfPayNumeric * 100)) / 100
+    : null;
   const durationLabel =
     p.durationWeeks > 0
       ? `${p.durationWeeks} ${p.durationWeeks === 1 ? 'week' : 'weeks'}`
@@ -586,16 +581,9 @@ export default function ProgramDetailPage({
             <p className="mt-3 text-sm font-bold leading-6 text-slate-950">
               Choose the payment path that fits your budget after your application is reviewed.
             </p>
-            {bnplDepositStart && (
+            {installmentDepositStart && (
               <p className="mt-2 text-sm font-semibold text-slate-600">
-                {`Payment plans start with an estimated ${bnplDepositStart.toLocaleString()} deposit.`}
-              </p>
-            )}
-            {estimatedWeeklyAfterDeposit && (
-              <p className="mt-1 text-sm text-slate-600">
-                Estimated from ${estimatedWeeklyAfterDeposit.toLocaleString()} per week across the
-                published program length. Final terms depend on checkout selections and provider
-                approval.
+                {`Payment plans start with a ${installmentDepositStart.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })} deposit. Review the remaining invoice schedule before payment.`}
               </p>
             )}
             {consolidatedEnrollment && isWorkforceFunded && (
@@ -626,8 +614,8 @@ export default function ProgramDetailPage({
                   Payment plan
                 </span>
                 <span className="mt-1 block text-xl font-black text-slate-950">
-                  {bnplDepositStart
-                    ? `From $${bnplDepositStart.toLocaleString()} down`
+                  {installmentDepositStart
+                    ? `From ${installmentDepositStart.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })} down`
                     : 'See available terms'}
                 </span>
                 <span className="mt-1 block text-xs leading-5 text-slate-600">
@@ -653,7 +641,6 @@ export default function ProgramDetailPage({
                   programSlug={p.slug}
                   initialPricing={{
                     tuitionCents: Math.round(selfPayNumeric * 100),
-                    depositCents: bnplDepositStart ? Math.round(bnplDepositStart * 100) : undefined,
                     programName: p.title,
                   }}
                 />

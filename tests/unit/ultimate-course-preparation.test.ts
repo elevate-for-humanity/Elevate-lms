@@ -30,7 +30,7 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: 
 
 // Deliberately retain the real buildUltimateProfile and source hydration. In
 // particular, these draft bodies must not become implicitly authorized sources.
-import { POST } from '../../apps/admin/app/api/admin/ultimate-course-builder/route';
+import { GET, POST } from '../../apps/admin/app/api/admin/ultimate-course-builder/route';
 
 const COURSE_ID = '832cf9d8-e676-4bfb-a623-ab13a7ddf847';
 const ACTOR_ID = 'course-preparation-admin';
@@ -405,4 +405,25 @@ describe('canonical course preparation through the authenticated Ultimate API', 
     expect(mocks.registeredSupports).not.toHaveBeenCalled();
     expectNoGeneration();
   });
+});
+
+it.each([
+  ['envato-workspace-batch', 200],
+  ['owned-team-review', 404],
+])('limits media acquisition reads to supported runs (%s)', async (mode, status) => {
+  mocks.authorize.mockResolvedValue({ id: ACTOR_ID });
+  const filters = new Map<string, unknown>();
+  const query = {
+    select: () => query,
+    eq: (key: string, value: unknown) => { filters.set(key, value); return query; },
+    single: async () => ({
+      data: filters.get('context->>acquisition_mode') === mode && filters.get('user_id') === ACTOR_ID
+        ? { id: 'fixture', context: { acquisition_mode: mode } } : null,
+      error: null,
+    }),
+  };
+  mocks.adminClient.mockResolvedValue({ from: () => query });
+  const response = await GET(new NextRequest('https://admin.example/api/admin/ultimate-course-builder?acquisitionRunId=fixture'));
+  expect(response.status).toBe(status);
+  expect(filters.get('id')).toBe('fixture');
 });

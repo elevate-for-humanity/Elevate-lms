@@ -107,6 +107,16 @@ function requiredRoles(pathname: string): readonly UserRole[] {
     pathname.startsWith('/api/proctor');
   if (isTesting) return TESTING_CENTER_ROLES;
 
+  // The generic document upload is the member-facing upload surface (the LMS
+  // proxies student uploads here; the route handler enforces profile and
+  // employer-document gates). Without this branch every student upload died
+  // 403 'Administrator access is required' — proven live 2026-12-11.
+  if (pathname === '/api/documents/upload') {
+    return [...ADMIN_ROLES, 'student', 'learner', 'apprentice', 'barber_apprentice',
+      'cosmetology_apprentice', 'employer', 'partner', 'host_shop', 'host_shop_admin',
+      'program_holder', 'instructor'];
+  }
+
   if (pathname.startsWith('/instructor')) return INSTRUCTOR_ROLES;
   if (pathname.startsWith('/staff-portal') || pathname.startsWith('/api/staff')) return STAFF_ROLES;
 
@@ -401,3 +411,4 @@ export const config = {
   runtime: 'nodejs',
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
+

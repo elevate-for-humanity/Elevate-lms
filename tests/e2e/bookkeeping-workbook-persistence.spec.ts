@@ -50,6 +50,12 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
   expect(enrollment.error).toBeNull();
 
   const section = fixture.bookkeepingSectionId;
+  const workbookSection = await db.from('digital_workbook_sections')
+    .select('lesson_id, section_number').eq('id', section).single();
+  expect(workbookSection.error).toBeNull();
+  expect(workbookSection.data).toMatchObject({ lesson_id: expect.stringMatching(/^[a-f0-9-]{36}$/), section_number: 2 });
+  const workbookLessonId = workbookSection.data!.lesson_id!;
+  const workbookLessonUrl = course + '/lessons/' + workbookLessonId;
   const responseRow = () => db.from('digital_workbook_responses').select('answers,reviewed,version')
     .eq('user_id', learner.id).eq('section_id', section).maybeSingle();
   const progressRows = async () => {
@@ -163,7 +169,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(page).toHaveURL(dashboard, { timeout: 45_000 });
     await verifyLearner(page);
     const studyGuide = page.getByRole('region', { name: 'Bookkeeping study steps' });
-    const dashboardCourse = studyGuide.getByRole('link', { name: 'Open my bookkeeping course', exact: true });
+    const dashboardCourse = studyGuide.getByRole('link', { name: 'Open my bookkeeping course and workbook', exact: true });
     await expect(dashboardCourse).toHaveAttribute('href', new URL(course).pathname);
     await activate(dashboardCourse);
     await expect(page).toHaveURL(course);
@@ -192,6 +198,11 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     expect(await progressRows()).toEqual(baseline);
     return lessonId;
   }
+  async function openLessonWorkbook(page: Page) {
+    const view = page.getByRole('button', { name: '2. Reading & workbook', exact: true });
+    await activate(view);
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+  }
   const marker = 'Workbook persistence QA ' + runId;
   const selfCheckMarker = 'Workbook self-check QA ' + runId;
   const notes = (page: Page) => page.getByRole('textbox', { name: noteLabel, exact: true });
@@ -214,18 +225,11 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await page.goto(courses, { waitUntil: 'domcontentloaded' });
     published = await checkAssignedCourse(page);
     openedLessonId = await openLessonFromDashboard(page);
-    await activate(page.getByRole('region', { name: 'Bookkeeping study steps' }).getByRole('link', { name: 'Open my workbook' }));
-    await expect(page).toHaveURL(workbook);
+    const lessonLink = page.locator(`a[href="${new URL(workbookLessonUrl).pathname}"]`).first();
+    await activate(lessonLink);
+    await expect(page).toHaveURL(workbookLessonUrl);
     await verifyLearner(page);
-    const chapter = page.locator('#workbook-section');
-    await expect(chapter.locator('option:checked')).toHaveText(/^1\./);
-    await expect(chapter.locator('option').filter({ hasText: /^2\./ })).toHaveAttribute('value', section);
-    await chapter.selectOption(section);
-    await expect(page).toHaveURL(target.href);
-    // A legacy bookmark differs only by its former host. Keep the exact path,
-    // query and chapter fragment the learner can copy from the address bar.
-    legacyLink = new URL(page.url());
-    legacyLink.host = new URL(LEGACY_LMS_ORIGIN).host;
+    await openLessonWorkbook(page);
     await expect(notes(page)).toHaveAttribute('id', section + '-notes');
     await expect(notes(page)).toHaveValue('');
     const saved = page.waitForResponse(r => r.url() === origin + '/api/workbooks/sections/' + section &&
@@ -240,11 +244,13 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await selfCheck(page).fill(selfCheckMarker);
     await expect(page.getByText('Submit this draft to save it to your account.')).toBeVisible();
     await page.reload();
+    await openLessonWorkbook(page);
     await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     expect((await responseRow()).data?.version).toBe(1);
     const olderTab = await first.newPage();
     const olderSelfCheck = 'Older browser-only self-check ' + runId;
     await olderTab.goto(page.url());
+    await openLessonWorkbook(olderTab);
     await expect(selfCheck(olderTab)).toHaveValue('');
     await selfCheck(olderTab).fill(olderSelfCheck);
     await expect(olderTab.getByText('Submit this draft to save it to your account.')).toBeVisible();
@@ -263,6 +269,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     // The other tab reloads after a newer submission. Its stale draft must
     // remain a recovery copy and must not become the active submit value.
     await olderTab.reload();
+    await openLessonWorkbook(olderTab);
     await expect(selfCheck(olderTab)).toHaveValue(selfCheckMarker);
     await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
       .toHaveValue(olderSelfCheck);
@@ -270,11 +277,22 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     const activeReplacement = 'New browser-only self-check ' + runId;
     await selfCheck(olderTab).fill(activeReplacement);
     await olderTab.reload();
+    await openLessonWorkbook(olderTab);
     await expect(selfCheck(olderTab)).toHaveValue(activeReplacement);
     await expect(olderTab.getByRole('textbox', { name: 'Older self-check draft (not submitted)' }))
       .toHaveValue(olderSelfCheck);
     expect((await responseRow()).data?.answers?.selfCheck).toBe(selfCheckMarker);
     await olderTab.close();
+    // Keep the backward-compatibility check for existing standalone bookmarks.
+    await page.goto(workbook, { waitUntil: 'domcontentloaded' });
+    const chapter = page.locator('#workbook-section');
+    await expect(chapter.locator('option').filter({ hasText: /^2\./ })).toHaveAttribute('value', section);
+    await chapter.selectOption(section);
+    await expect(page).toHaveURL(target.href);
+    await expect(notes(page)).toHaveValue(marker);
+    await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
+    legacyLink = new URL(page.url());
+    legacyLink.host = new URL(LEGACY_LMS_ORIGIN).host;
     await page.goto(origin + '/lms/settings');
     const signOutReceipt = page.waitForResponse(response =>
       response.url() === origin + '/api/auth/signout' && response.request().method() === 'POST');
@@ -328,14 +346,20 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(notes(page)).toHaveValue(marker);
     await page.goto(courses);
     expect(await checkAssignedCourse(page)).toBe(published);
+    await page.goto(workbookLessonUrl, { waitUntil: 'domcontentloaded' });
+    await verifyLearner(page);
+    await openLessonWorkbook(page);
+    await expect(notes(page)).toHaveValue(marker);
+    await expect(selfCheck(page)).toHaveValue(selfCheckMarker);
     expect(await progressRows()).toEqual(baseline);
   } finally {
     await fresh.close();
   }
-  const evidence = { openedLessonId, dashboardCourseLessonReturned: true, project, browserName, viewport, mobile, revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
+  const evidence = { openedLessonId, workbookLessonId, integratedWorkbookRecoveredAfterSignIn: true, dashboardCourseLessonReturned: true, project, browserName, viewport, mobile, revision: expectedSha, courseId: BOOKKEEPING_COURSE_ID, workbook: BOOKKEEPING_WORKBOOK_SLUG,
     freshSignIns: 2, staleCookieScopesCleared: true, signedOut: true, resumedChapter: 2, legacyChapterReturned: true, legacyDraftRecoveredAfterSignIn: true, legacyServingRevision: expectedSha, savedVersion: 2, selfCheckDraftRecovered: true, selfCheckReopenedAfterSignIn: true, completedLessons: baseline.filter(row => row.completed).length,
     publishedLessons: Number(published) };
   const evidenceFile = info.outputPath('bookkeeping-persistence.json');
   await writeFile(evidenceFile, JSON.stringify(evidence));
   await info.attach('bookkeeping-persistence', { contentType: 'application/json', path: evidenceFile });
 });
+

@@ -108,6 +108,21 @@ export const recoveryDispositionQuery = `select exists (
     and not has_function_privilege('authenticated',p.oid,'EXECUTE')
     and has_function_privilege('service_role',p.oid,'EXECUTE')
   ) as recovery_disposition_ready`;
+const terminalClaimMigration = {
+  version: '20261211123426', name: 'fence_terminal_ultimate_build_claims',
+  sha256: '6244a7d4097b002e731709795607d44aec23faca6801a2ef49a4b6caf486f369',
+};
+const claimOriginal = 'cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f';
+const claimGuarded = '624a3de607c2e9e60648af71fc07303be859de5d7de5b39372caccd8a302b8de';
+export const terminalClaimQuery = allowOriginal => `select exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.claim_ultimate_course_role_job(text,integer,text)')
+    and p.prosecdef and p.proconfig @> array['search_path=""']
+    and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') in ('${claimGuarded}'${allowOriginal ? ", '"+claimOriginal+"'" : ''})
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
+    and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and has_function_privilege('service_role',p.oid,'EXECUTE')
+  ) as terminal_claim_ready`;
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -130,6 +145,7 @@ export const reviewedMigrations = Object.freeze([
   hvacLearningPathSeedMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
+  terminalClaimMigration,
 ]);
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -471,6 +487,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
   const studioPending = pending.filter(item=>studioVersions.has(item.version));
   const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
+  const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
   const councilPending = pending.filter(item=>item.version===councilReservationMigration.version);
   const enrollmentRequirementsVersions = new Set([enrollmentRequirementsMigration.version,enrollmentRequirementsSyncMigration.version]);
   const enrollmentRequirementsPending = pending.filter(item=>enrollmentRequirementsVersions.has(item.version));
@@ -552,6 +569,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(recoveryDispositionQuery);
     if (row?.recovery_disposition_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_DISPOSITION_READBACK_FAILED');
   };
+  const verifyTerminalClaim = async (allowOriginal = false) => {
+    const [row] = await query(terminalClaimQuery(allowOriginal));
+    if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
+  };
+  await verifyTerminalClaim(terminalClaimPending.length > 0);
   await verifyRecoveryPrerequisites();
   if (!recoveryPending.length) await verifyRecoveryDisposition();
   const verifyOrientationPrerequisites = async () => {
@@ -645,7 +667,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [other,{before:installedProfile}],
       [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
-      [afterMergeFence.filter(item=>item.version!==recoveryDispositionMigration.version),{before:parisMergeFenceSchemaQuery}],
+      [afterMergeFence.filter(item=>item.version!==recoveryDispositionMigration.version && item.version!==terminalClaimMigration.version),{before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
@@ -658,6 +680,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
+      [terminalClaimPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyTerminalClaim(true),verifyApplied:verifyTerminalClaim}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -690,6 +713,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       }
       await verifyOrientationScope();
       await verifyRecoveryDisposition();
+      await verifyTerminalClaim();
       const [council] = await query(councilReservationQuery);
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);

@@ -1,6 +1,7 @@
 // @vitest-environment node
 // The ephemeral database contains no production credentials or customer data.
 import { test } from 'vitest';
+import {terminalClaimQuery} from '../../scripts/supabase/reviewed-stabilization-migrations.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -70,6 +71,18 @@ create table public.ai_tasks(id uuid primary key,status text,attempts integer,ma
 create table public.agentic_build_tasks(id uuid primary key,status text,attempt_count int,max_attempts int,error text,lease_owner text,lease_expires_at timestamptz,heartbeat_at timestamptz,next_attempt_at timestamptz);
 `);
     await db.exec(workerClaimSchema());
+    const terminalFence = migration('20261211123426_fence_terminal_ultimate_build_claims');
+    const claimPrivileges = 'public.claim_ultimate_course_role_job(text,integer,text)';
+    const claimReady = async (allowOriginal: boolean) =>
+      (await db.query<{terminal_claim_ready:boolean}>(terminalClaimQuery(allowOriginal))).rows[0].terminal_claim_ready;
+    assert.equal(await claimReady(true),false);
+    await db.exec(`revoke all on function ${claimPrivileges} from public,anon,authenticated;
+      grant execute on function ${claimPrivileges} to service_role`);
+    assert.equal(await claimReady(true),true);
+    assert.equal(await claimReady(false),false);
+    await db.exec(terminalFence);
+    await db.exec(terminalFence);
+    assert.equal(await claimReady(false),true);
     await db.exec(sql);
     await db.exec(sql);
     const course = crypto.randomUUID(),
@@ -158,6 +171,13 @@ create table public.agentic_build_tasks(id uuid primary key,status text,attempt_
     await q("update courses set status='active'");
     assert.equal((await claim()).length, 0);
     await q(`update ultimate_course_builds set profile='{"ownerPaused":false}'`);
+    for (const status of ['archived','published','cancelled','canceled']) {
+      await q('update ultimate_course_builds set status=$1', [status]);
+      assert.equal((await claim()).length,0);
+      assert.deepEqual(await jobRow(),old);
+    }
+    // A verified repair image may have requeued work on a blocked parent.
+    await q("update ultimate_course_builds set status='blocked'");
     const claimed = await claim();
     assert.equal(claimed[0].attempts, 5);
     assert.equal(claimed[0].status, 'running');
@@ -169,6 +189,10 @@ create table public.agentic_build_tasks(id uuid primary key,status text,attempt_
       "update ultimate_build_jobs set lease_expires_at=now()-interval '2 days', heartbeat_at=now()-interval '2 days',updated_at=now()-interval '2 days',attempts=4",
     );
     const dead = await jobRow();
+    await q("update ultimate_course_builds set status='archived'");
+    assert.equal((await claim()).length, 0);
+    assert.deepEqual(await jobRow(),dead);
+    await q("update ultimate_course_builds set status='running'");
     await q("update ultimate_build_jobs set lease_expires_at=now()+interval '1 hour'");
     await assert.rejects(apply(queue, dead), { code: 'AR001' });
     assert.equal((await events()).length, 1);

@@ -1,10 +1,10 @@
-import { PARIS_SYSTEM_IDENTITY } from '../paris-identity';
+import { PARIS_SYSTEM_IDENTITY, type ParisCapabilityRole } from '../paris-identity';
 import { recordParisObservation } from './supervision';
 import 'server-only';
 
 import { executeAiTask, type AITask } from '@/lib/ai/execute-ai-task';
 import { logger } from '@/lib/logger';
-import { executeRegisteredAITool, type AIToolExecutionContext } from '@/lib/ai/tools/executor';
+import { executeRegisteredAITool, type AIToolExecutionContext, type AIToolExecutionResult } from '@/lib/ai/tools/executor';
 import { getAITool, getAIToolCatalogForPrompt, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution, requestsOperationalWrite } from '@/lib/ai/command-intent';
@@ -31,6 +31,7 @@ export type AICommandExecutionResult = {
   payload?: unknown;
   traceId?: string | null;
   requiredConfirmation?: string;
+  toolRun?: AIToolExecutionResult['toolRun'];
   dispatchDisposition?: 'rejected_before_dispatch';
 };
 
@@ -89,10 +90,11 @@ async function synthesizeReadResult(
 export async function executeAICommand(
   command: string,
   context: AICommandExecutionContext,
+  studioCapability?: ParisCapabilityRole,
 ): Promise<AICommandExecutionResult> {
   const started = Date.now();
   try {
-    const result = await executeCombinedCommand(command, {...context, agent:'PARIS', agentLabel:'PARIS'});
+    const result = await executeCombinedCommand(command, {...context, agent: studioCapability ?? 'PARIS', agentLabel:'PARIS'});
     await recordParisObservation({kind:'command',operation:result.tool ?? 'ai.advisory',status:result.status,
       actorId:context.actorId,correlationId:context.correlationId,durationMs:Date.now()-started,
       provider:result.provider,error:result.status === 'approval_required' ? 'approval required' : result.message});
@@ -227,6 +229,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
       status: 'completed',
       message,
       tool: toolResult.tool,
+      ...(toolResult.toolRun ? { toolRun: toolResult.toolRun } : {}),
       risk: toolResult.risk,
       provider,
       payload: toolResult.payload,

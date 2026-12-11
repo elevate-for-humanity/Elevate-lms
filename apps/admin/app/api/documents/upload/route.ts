@@ -68,30 +68,19 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     throw APIErrors.forbidden('Employer portal access is required');
   }
 
-  const docTypeMap: Record<string, string> = {
-    government_id: 'photo_id',
-    photo_id: 'photo_id',
-    income_proof: 'other',
-    residency_proof: 'other',
-    selective_service: 'other',
-    resume: 'other',
-    school_transcript: 'school_transcript',
-    certificate: 'certificate',
-    out_of_state_license: 'out_of_state_license',
-    shop_license: 'shop_license',
-    barber_license: 'barber_license',
-    ce_certificate: 'ce_certificate',
-    employment_verification: 'employment_verification',
-    ipla_packet: 'ipla_packet',
-    coi_general_liability: 'other',
-    coi_workers_comp: 'other',
-    employer_mou: 'other',
-    business_license: 'other',
-    ein_verification: 'other',
-    supervisor_designation: 'other',
-    worksite_verification: 'other',
+  // Preserve the document's real type. Mapping known types (resume,
+  // income/residency proof, employer documents) to 'other' stranded uploads
+  // in silent pending with no requirement they could ever satisfy — the
+  // 2026-12-10 upload dead end. Only genuinely unknown types become 'other',
+  // and those surface to staff for typing below.
+  const TYPE_ALIASES: Record<string, string> = {
+    income_proof: 'income_verification',
+    residency_proof: 'proof_of_residency',
   };
-  const documentType = docTypeMap[rawDocumentType] || 'other';
+  const normalizedType = TYPE_ALIASES[rawDocumentType] || rawDocumentType;
+  const documentType = /^[a-z][a-z0-9_-]{0,127}$/.test(normalizedType) ? normalizedType : 'other';
+  const needsStaffTyping = documentType === 'other';
+  const isEmployerDocument = EMPLOYER_DOCUMENT_TYPES.has(rawDocumentType);
 
   const fileExt = file.name.split('.').pop()?.toLowerCase() ?? '';
   const normalizedExt = fileExt || 'bin';
@@ -102,7 +91,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     upsert: false,
   });
 
-  if (uploadError) throw APIErrors.internal('Failed to upload file');
+  if (uploadError) throw APIErrors.internal('Your file did not upload. Nothing was saved — check your connection and try again.');
 
   let parsedMetadata: Record<string, unknown> = {};
   if (metadata) {
@@ -121,30 +110,47 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     }
   }
 
-  const { data: document, error: dbError } = await supabase
+  // Link the enrollment when the caller names one the uploader owns, so the
+  // requirement sync can project this document onto their checklist.
+  let enrollmentId: string | null = null;
+  const claimedEnrollment = String(parsedMetadata.enrollment_id || '');
+  if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(claimedEnrollment)) {
+    const { data: owned } = await db.from('program_enrollments').select('id').eq('id', claimedEnrollment)
+      .or(`user_id.eq.${user.id},student_id.eq.${user.id}`).maybeSingle();
+    if (owned) enrollmentId = owned.id;
+  }
+  // Standing rule (Elizabeth, 2026-11-26): a learner document that is
+  // present and uploaded is approved on arrival — never silent pending.
+  // Employer onboarding documents keep their review path and real type.
+  const autoApproved = !isEmployerDocument;
+  const nowIso = new Date().toISOString();
+  const { data: document, error: dbError } = await db
     .from('documents')
     .insert({
       user_id: user.id,
+      enrollment_id: enrollmentId,
       document_type: documentType,
       file_name: file.name,
       file_size: file.size,
       file_url: null,
       file_path: fileName,
       mime_type: file.type,
-      status: 'pending_review',
-      verification_status: 'pending',
-      verified: false,
+      status: autoApproved ? 'approved' : 'pending_review',
+      verification_status: autoApproved ? 'approved' : 'pending',
+      verified: autoApproved,
+      verified_at: autoApproved ? nowIso : null,
+      verification_notes: autoApproved ? 'Auto-approved on arrival (present + uploaded = approved).' : null,
       file_size_bytes: file.size,
       storage_path: fileName,
       uploaded_by: user.id,
-      metadata: { ...parsedMetadata, original_type: rawDocumentType },
+      metadata: { ...parsedMetadata, original_type: rawDocumentType, ...(needsStaffTyping ? { needs_staff_typing: true } : {}) },
     })
     .select()
     .maybeSingle();
 
   if (dbError || !document) {
     await db.storage.from('documents').remove([fileName]);
-    throw APIErrors.internal('Failed to save document record');
+    throw APIErrors.internal('Your file uploaded but its record could not be saved, so nothing was kept. Please try again.');
   }
 
   await auditLog({
@@ -160,6 +166,20 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       mime_type: file.type,
     },
   });
+
+  if (needsStaffTyping) {
+    // 'other' must never sit silent: staff get a typing work item while the
+    // student's document already counts as saved and approved.
+    const { error: typingError } = await db.from('review_queue').insert({
+      queue_type: 'document_review', subject_type: 'document', subject_id: document.id,
+      reasons: ['document_type_needs_staff_typing'], entity_type: 'document', entity_id: document.id,
+      review_type: 'document_typing', priority: 5, status: 'open',
+      failed_rules: 'document_type_needs_staff_typing', system_recommendation: 'staff_typing_required',
+      context: { document_id: document.id, original_type: rawDocumentType, storage_path: fileName },
+      created_at: nowIso,
+    });
+    if (typingError) console.error('[documents/upload] staff typing item failed', typingError.message);
+  }
 
   if (file.type.startsWith('image/')) {
     try {
@@ -205,7 +225,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     // Activation check is non-fatal for document upload.
   }
 
-  return NextResponse.json({ success: true, document });
+  return NextResponse.json({ success: true, document, verification_status: autoApproved ? 'approved' : 'pending_review', message: autoApproved ? 'Saved and approved.' : 'Saved. Staff review is next.' });
 });
 
 export const GET = withErrorHandling(async (request: NextRequest) => {

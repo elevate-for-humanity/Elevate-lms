@@ -6,7 +6,8 @@ import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
 import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mjs';
 import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput, type TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
-import { getAITool, type AIAgentId } from '@/lib/ai/tools/registry';
+import { canAgentUseTool, getAITool, type AIAgentId, type AIToolDefinition } from '@/lib/ai/tools/registry';
+import { parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
@@ -59,7 +60,33 @@ function normalizePriority(value?: number): string {
   return 'low';
 }
 
+// Platform operator profiles run through the four owned capabilities. Their
+// individual database identity still owns the task and its execution receipt.
+const operatorCapabilities = new Map<string, ParisCapabilityRole>([
+  ['ai-architect', 'LIZZY'],
+  ['ai-business-operations-manager', 'LIZZY'],
+  ['ai-compliance-assistant', 'ZORA'],
+  ['ai-debugger', 'LIZZY'],
+  ['ai-developer', 'LIZZY'],
+  ['ai-devops-engineer', 'LIZZY'],
+  ['ai-lms-builder', 'ELLIE'],
+  ['ai-qa-tester', 'ZORA'],
+  ['ai-website-manager', 'LIZZY'],
+  ['ai-workflow-builder', 'LIZZY'],
+]);
+
+function compatibleStudioCapability(preferred: ParisCapabilityRole | undefined, tool: AIToolDefinition | null) {
+  if (preferred && tool && !canAgentUseTool(tool, preferred) && canAgentUseTool(tool, 'PARIS')) return 'PARIS';
+  return preferred;
+}
+
+function registeredCapability(slug?: string | null) {
+  return parisCapabilityRole(slug) ?? operatorCapabilities.get(slug ?? '');
+}
+
 function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AIAgentId {
+  const canonicalRole = registeredCapability(slug);
+  if (canonicalRole) return canonicalRole;
   const haystack = `${slug ?? ''} ${role ?? ''}`.toLowerCase();
   if (haystack.includes('paris') || haystack.includes('public_guide')) return 'PARIS';
   if (haystack.includes('ellie') || haystack.includes('curriculum')) return 'ELLIE';
@@ -150,12 +177,19 @@ export async function createAiTask(
     name?: string | null;
     role?: string | null;
   } | null = null;
-  if (input.agentSlug) {
-    const { data } = await db
+  const preferred = parisCapabilityRole(input.agentSlug);
+  const boundRole = input.studioRunId && input.studioRunStepId
+    ? compatibleStudioCapability(preferred, tool) : undefined;
+  const agentSlug = boundRole?.toLowerCase() ?? input.agentSlug;
+  if (agentSlug) {
+    const { data, error } = await db
       .from('ai_agents')
       .select('id, slug, name, role')
-      .eq('slug', input.agentSlug)
+      .eq('slug', agentSlug)
       .maybeSingle();
+    if (registeredCapability(agentSlug) && (error || !data)) {
+      throw new Error(`Assigned PARIS role could not be loaded: ${agentSlug}`);
+    }
     agent = data ?? null;
   }
   if (!agent) {
@@ -415,6 +449,10 @@ export async function runTaskExecution(
   const runtimeAgent =
     (task.agent_type as AIAgentId | null) ??
     runtimeAgentForDevAgent(agentRecord?.slug, agentRecord?.role);
+  // Historical operator profiles and unassigned infrastructure jobs retain the
+  // combined runtime. A registered core operator can dispatch as its own role.
+  const storedCapability = parisCapabilityRole(agentRecord?.slug);
+  const assignedCapability = storedCapability === runtimeAgent ? storedCapability : undefined;
   const command = commandFromTask(task as Record<string, any>);
   const adminOrigin =
     runtime.adminOrigin ??
@@ -446,6 +484,11 @@ export async function runTaskExecution(
     toolName: task.tool_name ?? undefined,
     toolInput: task.tool_input ?? undefined,
   });
+
+  // Existing durable steps may predate compatible binding at creation. The
+  // registered executor still enforces actor role, tenant and confirmation.
+  const studioCapability = task.studio_run_id && task.studio_run_step_id && plannedTool
+    ? compatibleStudioCapability(assignedCapability, getAITool(plannedTool.name)) : assignedCapability;
 
   const hasOwnedDispatch = plannedTool?.name === 'studio.engineering.execute' &&
     task.tool_input?.__studioBoundBeforeDispatch === true;
@@ -520,7 +563,7 @@ export async function runTaskExecution(
           studioRunStepId: task.studio_run_step_id ?? undefined,
         },
       },
-    });
+    }, studioCapability);
 
     if (result.status === 'approval_required') {
       const riskTags = Array.from(
@@ -891,6 +934,9 @@ export async function runTaskExecution(
           message: result.message,
           tool: result.tool ?? null,
           provider: result.provider ?? null,
+          assigned_role: studioCapability ?? null,
+          operator_slug: agentRecord?.slug ?? null,
+          ...(result.toolRun ? { tool_run: result.toolRun } : {}),
           trace_id: result.traceId ?? null,
           ...(zoraVerification ? { zoraVerification } : {}),
           ...(completionEvidence ? { completionEvidence, completionBlocked: [] } : {}),

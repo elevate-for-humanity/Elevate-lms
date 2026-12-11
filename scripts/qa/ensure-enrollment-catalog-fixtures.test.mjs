@@ -12,18 +12,24 @@ const legacyRow = (index, overrides = {}) => ({
   is_apprenticeship: true, is_free: false, funding_eligible: false,
   price: 100, total_cost: 100, tuition: null, ...overrides,
 });
-function fakeClient({ anchorTenant = 'qa', existing = [], beforeUpdate } = {}) {
+const barberRow = (overrides = {}) => ({
+  slug: 'barber-apprenticeship', title: 'Barber Apprenticeship', category: 'beauty',
+  tenant_id: 'qa', organization_id: 'qa-org', published: true, is_active: true,
+  is_apprenticeship: true, price: 4980, total_cost: 4980, tuition: null, ...overrides,
+});
+function fakeClient({ anchorTenant = 'qa', anchorOverrides = {}, existing = [], beforeUpdate, beforeAnchorUpdate } = {}) {
   const rows = new Map(existing.map((row) => [row.slug, row]));
-  let writes = 0, updates = 0;
+  const anchor = barberRow({ tenant_id: anchorTenant, ...anchorOverrides });
+  let writes = 0, updates = 0, anchorUpdates = 0;
   return {
-    rows, writes: () => writes, updates: () => updates,
+    rows, anchor, writes: () => writes, updates: () => updates, anchorUpdates: () => anchorUpdates,
     createClient: () => ({
       from: (table) => ({
         select: () => ({
           eq: (field, value) => ({
             maybeSingle: async () => ({ data: table === 'tenants'
               ? (field === 'slug' && value === 'elevate-lms-qa' ? { id: 'qa' } : null)
-              : { tenant_id: anchorTenant, organization_id: 'qa-org' } }),
+              : { ...anchor } }),
           }),
           in: async (field, values) => {
             assert.equal(field, 'slug');
@@ -39,16 +45,23 @@ function fakeClient({ anchorTenant = 'qa', existing = [], beforeUpdate } = {}) {
         },
         update: (patch) => {
           assert.equal(table, 'programs');
-          assert.deepEqual(patch, { price: 6000, total_cost: 6000 });
+          assert.ok(patch.price === 6000 || patch.price === 4980);
+          assert.equal(patch.total_cost, patch.price);
           const filters = [];
           const query = {
             eq(key, value) { filters.push([key, value]); return query; },
             is(key, value) { return query.eq(key, value); },
             then(resolve) {
-              beforeUpdate?.(rows, filters);
-              updates++;
-              for (const row of rows.values()) {
-                if (filters.every(([key, value]) => row[key] === value)) Object.assign(row, patch);
+              if (patch.price === 4980) {
+                beforeAnchorUpdate?.(anchor, filters);
+                anchorUpdates++;
+                if (filters.every(([key, value]) => anchor[key] === value)) Object.assign(anchor, patch);
+              } else {
+                beforeUpdate?.(rows, filters);
+                updates++;
+                for (const row of rows.values()) {
+                  if (filters.every(([key, value]) => row[key] === value)) Object.assign(row, patch);
+                }
               }
               resolve({ data: null });
             },
@@ -105,4 +118,32 @@ test('concurrent exact transition succeeds but ownership drift fails closed', as
   } });
   await assert.rejects(run(drift), /missing or inconsistent/);
   assert.ok([...drift.rows.values()].every(row => row.price === 100));
+});
+
+test('unpriced isolated Barber anchor converges to $4980 once', async () => {
+  for (const amount of [null, 0]) {
+    const fake = fakeClient({ anchorOverrides: { price: amount, total_cost: amount, tuition: amount } });
+    await run(fake); await run(fake);
+    assert.equal(fake.anchorUpdates(), 1);
+    assert.equal(fake.anchor.price, 4980);
+    assert.equal(fake.anchor.total_cost, 4980);
+  }
+});
+test('preserves the existing canonical QA Barber price when legacy total_cost is zero', async () => {
+  const fake = fakeClient({ anchorOverrides: { price: '4980.00', tuition: '4980.00', total_cost: '0.00' } });
+  await run(fake);
+  assert.equal(fake.anchorUpdates(), 0);
+});
+test('unexpected Barber prices and non-fixture identity fail before any write', async () => {
+  for (const anchorOverrides of [{ price: 4000 }, { total_cost: 100 }, { tuition: 100 }, { title: 'Other' }, { published: false }]) {
+    const fake = fakeClient({ anchorOverrides });
+    await assert.rejects(run(fake), /isolated QA Barber anchor/i);
+    assert.equal(fake.writes(), 0);
+    assert.equal(fake.anchorUpdates(), 0);
+  }
+});
+test('Barber anchor ownership drift fails without replacing the observed price', async () => {
+  const fake = fakeClient({ anchorOverrides: { price: null, total_cost: null }, beforeAnchorUpdate(anchor) { anchor.organization_id = 'other'; } });
+  await assert.rejects(run(fake), /unexpected tuition or ownership/);
+  assert.equal(fake.anchor.price, null);
 });

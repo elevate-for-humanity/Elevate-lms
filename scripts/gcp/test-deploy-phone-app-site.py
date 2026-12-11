@@ -35,7 +35,10 @@ def expect_refusal(text, code):
     try:
         deploy.apply_block(text)
     except ValueError as error:
-        assert str(error) == code, f'expected {code}, got {error}'
+        # A refusal may carry a bounded '[diag ...]' structural fingerprint
+        # after the machine-readable code; the code stays the exact prefix.
+        assert str(error) == code or str(error).startswith(code + ' [diag '), \
+            f'expected {code}, got {error}'
         return
     raise AssertionError(f'expected refusal {code}')
 
@@ -88,18 +91,33 @@ def verify_gateway_fixtures():
 
 def verify_roll_back_and_positive_receipts(page_bytes):
     # A similarly named page or captive response cannot stand in for the exact asset.
-    with patch.object(deploy, 'https', side_effect=[
-        (200, page_bytes), (200, b'Elevate Phone'), (200, b'ok'), (401, b''),
-    ]) as probes:
+    responses = [
+        (200, page_bytes), (200, b'Elevate Phone'),
+        (200, b'<h1>Install Elevate Phone</h1>'),
+        (200, b'// Elevate Phone (dedicated communications PWA)\nself.addEventListener'),
+        (200, b'ok'), (401, b''),
+    ]
+    with patch.object(deploy, 'https', side_effect=responses) as probes:
         deploy.post_checks()
         assert [call.args[:2] for call in probes.call_args_list] == [
-            ('GET', '/'), ('GET', '/manifest-phone.json'), ('GET', '/healthz'),
+            ('GET', '/'), ('GET', '/manifest-phone.json'),
+            ('GET', '/phone/install'), ('GET', '/sw-phone.js'), ('GET', '/healthz'),
             ('POST', '/internal/pbx/devices'),
         ]
     with patch.object(deploy, 'https', return_value=(200, b'<title>Install Elevate Phone</title>')):
         expect_failure(deploy.post_checks, 'phone_app_landing_not_verified')
 
-    for failure_phase in ('mount', 'https'):
+    for index, code in (
+        (2, 'phone_app_installer_not_verified'),
+        (3, 'phone_app_service_worker_not_verified'),
+    ):
+        for bad_response in ((404, b'Not Found'), (200, b'<h1>Sign in</h1>')):
+            rejected = responses.copy()
+            rejected[index] = bad_response
+            with patch.object(deploy, 'https', side_effect=rejected):
+                expect_failure(deploy.post_checks, code)
+
+    for failure_phase in ('mount', 'https', None):
         candidate, original = Mock(), FIXTURE.encode()
         candidate.read_bytes.return_value = page_bytes
         config = Mock()
@@ -115,16 +133,28 @@ def verify_roll_back_and_positive_receipts(page_bytes):
             post_checks=Mock(
                 side_effect=ValueError('https') if failure_phase == 'https' else None),
         ):
-            expect_failure(lambda: deploy.deploy('staged fixture'), failure_phase)
+            if failure_phase:
+                expect_failure(lambda: deploy.deploy('staged fixture'), failure_phase)
+            else:
+                assert deploy.deploy('staged fixture')['changed'] is True
+            deploy.require_landing_in_container.assert_called_once_with('a' * 64)
+            assert [c.args for c in deploy.require_gateway_mounts.call_args_list] == [(), ('a' * 64,)]
+            assert all(c.args[0][2] == 'a' * 64 for c in deploy.run.call_args_list)
             if failure_phase == 'mount':
                 config.write_bytes.assert_not_called()
                 deploy.run.assert_not_called()
-            else:
+            elif failure_phase == 'https':
                 assert config.write_bytes.call_count == 2
                 assert config.write_bytes.call_args_list[-1].args == (original,)
                 caddy = [call.args[0][3:5] for call in deploy.run.call_args_list]
                 assert caddy == [['caddy', 'validate'], ['caddy', 'reload'], ['caddy', 'reload']]
-            asset.unlink.assert_called_once_with()
+            else:
+                config.write_bytes.assert_called_once_with(deploy.apply_block(FIXTURE)[0].encode())
+                assert [c.args[0][4] for c in deploy.run.call_args_list] == ['validate', 'reload']
+            if failure_phase:
+                asset.unlink.assert_called_once_with()
+            else:
+                asset.unlink.assert_not_called()
 
 
 def main():
@@ -165,6 +195,51 @@ def main():
     expect_refusal(FIXTURE.replace('  respond /healthz',
                                    '  handle / {\n    respond "hi" 200\n  }\n  respond /healthz'),
                    'existing_root_route_requires_review')
+
+    # Regression (2026-12-09 live refusal): the gateway file's shape may
+    # drift from the fixture in line endings or brace placement. CRLF files
+    # deploy with their endings preserved, and a nested block whose closing
+    # brace sits at column 0 no longer truncates the site block.
+    crlf = FIXTURE.replace('\n', '\r\n')
+    crlf_updated, crlf_changed = deploy.apply_block(crlf)
+    assert crlf_changed is True
+    assert crlf_updated == updated.replace('\n', '\r\n')
+    flat_inner = ('phone.elevateforhumanity.org {\n'
+                  '  handle /ws {\n'
+                  '    reverse_proxy 127.0.0.1:8088\n'
+                  '}\n'
+                  '  respond /healthz \"ok\" 200\n'
+                  '  respond \"Not Found\" 404\n'
+                  '}\n')
+    flat_updated, flat_changed = deploy.apply_block(flat_inner)
+    assert flat_changed is True and deploy.BLOCK in flat_updated
+    assert flat_updated.index(deploy.BLOCK) < flat_updated.index(deploy.ANCHOR)
+
+    assert deploy.apply_block(crlf_updated) == (crlf_updated, False)
+    assert deploy.apply_block(legacy.replace('\n', '\r\n')) == (crlf_updated, True)
+    nested = FIXTURE.replace(deploy.ANCHOR, '  handle /healthz {\n'
+                             + deploy.ANCHOR + '\n  }')
+    expect_refusal(nested, 'existing_tls_routes_require_review')
+    tick = chr(96)
+    for literal in (f'  respond {tick}line\n{{\nphone.elevateforhumanity.org {{\ntext{tick} 200',
+                    '  respond <<BODY\n{\nphone.elevateforhumanity.org {\nBODY'):
+        sample = FIXTURE.replace(deploy.ANCHOR, literal + '\n' + deploy.ANCHOR)
+        assert deploy.apply_block(sample)[0] == updated.replace(
+            deploy.BLOCK, literal + '\n' + deploy.BLOCK)
+    try:
+        deploy.apply_block(FIXTURE.replace(deploy.ANCHOR, '  # healthz\n' * 100))
+    except ValueError as error:
+        assert 'healthz_matches=100' in str(error) and len(str(error)) < 700
+    else:
+        raise AssertionError('expected a bounded refusal')
+
+    # The anchor refusal carries the structural fingerprint for the next
+    # diagnosis instead of a bare code.
+    try:
+        deploy.apply_block(FIXTURE.replace(deploy.ANCHOR, '  respond /healthz \"ok\" 201'))
+        raise AssertionError('expected the drifted-anchor refusal')
+    except ValueError as error:
+        assert '[diag ' in str(error) and 'healthz' in str(error)
 
     # The pinned landing hash matches the repository page byte for byte.
     page = HERE.parent.parent / 'infra' / 'pbx' / 'phone-app' / 'index.html'

@@ -26,6 +26,11 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
 ]);
+const documentPolicyMigration = Object.freeze({
+  version: '20261207100023',
+  name: 'paris_chat_document_namespace_server_only',
+  sha256: '24796ccab41ccc273ef9be0a784c239eba79c5ffae65ef031388c503c93ecd7b',
+});
 const councilReservationMigration = { version: '20261207112200', name: 'reserve_studio_inference_commitments', sha256: 'c52737af16defc2656c959a2b1ce6a18da83df65418af37d4006ab89e208badb' };
 const enrollmentRequirementsMigration = { version: '20261208191500', name: 'materialize_enrollment_requirements_on_create', sha256: '8e62cf3498b8fdd39a4d74ac63d8324a3d117f88f18b7c47b29ed44a67a0697f' };
 const enrollmentRequirementsSyncMigration = { version: '20261208191600', name: 'sync_enrollment_requirements_from_documents', sha256: 'a9dabea5692c67e8bd87c3b0bb418f4ab777ff04b333b6c2509ac1dadd6e91d0' };
@@ -146,6 +151,7 @@ export const reviewedMigrations = Object.freeze([
   ...storeReviewedMigrations,
   holderMouProjectionMigration,
   holderMouReceiptMigration,
+  documentPolicyMigration,
   councilReservationMigration,
   ...studioReviewMigrations,
   recoveryDispositionMigration,
@@ -240,6 +246,16 @@ export const hvacInstructorReadQuery = `select exists (
   select 1 from unnest(array['agreement_type','version','current_version','is_current','document_hash']) as fields(col)
   where not has_column_privilege('authenticated','public.agreement_versions',fields.col,'select')
 ) as hvac_instructor_read_ready`;
+// Compare both PostgreSQL-deparsed predicates: a matching policy name alone
+// does not establish that reads and writes exclude the reserved object prefix.
+export const documentPolicyQuery = `select exists (
+  select 1 from pg_catalog.pg_policies p
+  join pg_catalog.pg_class c on c.oid=to_regclass('storage.objects') and c.relrowsecurity
+  where p.schemaname='storage' and p.tablename='objects' and p.policyname='paris_chat_documents_server_only'
+    and p.cmd='ALL' and p.permissive='RESTRICTIVE' and p.roles=array['anon','authenticated']::name[]
+    and p.qual=$policy$((bucket_id <> 'documents'::text) OR (split_part(name, '/'::text, 1) <> 'paris-chat-documents'::text))$policy$
+    and p.with_check=p.qual
+) as paris_document_policy_ready`;
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
@@ -596,11 +612,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const icbpEmptyMediaPending = pending.filter(item=>item.version===icbpEmptyMediaMigration.version);
   const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
   const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
+  const documentPolicyPending = pending.filter(item=>item.version===documentPolicyMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -779,6 +796,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [storePending,{before:parisMergeFenceSchemaQuery}],
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
+      [documentPolicyPending,{before:parisMergeFenceSchemaQuery}],
       [councilPending,{before:parisMergeFenceSchemaQuery}],
       [studioPending,{before:parisMergeFenceSchemaQuery,afterWrite:
         studioPending.some(item=>item.version===studioReviewMigrations[0].version) ? acceptInstalledStudioPolicy : verifyStudioReview}],
@@ -820,6 +838,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (emptyMedia?.icbp_empty_media_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_EMPTY_MEDIA_READBACK_FAILED');
       await verifyRecoveryDisposition();
       await verifyTerminalClaim();
+      const [documentPolicy] = await query(documentPolicyQuery);
+      if (documentPolicy?.paris_document_policy_ready !== true) {
+        throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');
+      }
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
@@ -868,6 +890,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 
 

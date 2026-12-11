@@ -18,14 +18,31 @@ test('web acceptance workflows preserve dispatch and require typed native releas
 });
 
 test('inherited dispatch gates retain exact receipt and distinguish public and authenticated testing', () => {
-  const [publicJob, authenticatedJob] = registered.split(/^  production-authenticated-e2e:$/m);
+  const [publicJob, remaining] = registered.split(/^  production-authenticated-e2e:$/m);
+  const [authenticatedJob, focusedJob] = remaining.split(/^  paris-document-proof:$/m);
+  const gate = (job) => job.match(/^    if: (.*)$/m)?.[1] || '';
+  assert.match(gate(publicJob), /inputs\.paris_documents != true/);
+  assert.match(gate(authenticatedJob), /inputs\.paris_documents != true/);
+  assert.match(gate(focusedJob), /inputs\.paris_documents == true/);
+  for (const job of [authenticatedJob, focusedJob]) {
+    assert.match(gate(job), /github\.ref == 'refs\/heads\/main'/);
+    assert.match(gate(job), /github\.event_name == 'workflow_dispatch'/);
+    assert.match(job, /environment: production/);
+  }
+  for (const input of ['deployment_run_id','deployed_sha','component']) {
+    assert.ok(gate(authenticatedJob).includes("inputs." + input + " != ''"));
+  }
+  assert.match(focusedJob, /"\$COMPONENT" == "lms" && "\$SOURCE_SHA" == "\$GITHUB_SHA" && "\$SOURCE_RUN" =~ \^\[1-9\]\[0-9\]\*\$/);
+  const focusedBrowser=focusedJob.indexOf('run: node tests/browser/paris-production-workspace.mjs');
+  assert.ok(focusedJob.indexOf('run: node scripts/gcp/production-acceptance.mjs verify') < focusedBrowser);
+  assert.ok(focusedJob.indexOf('Record this production verification attempt') < focusedBrowser);
+  assert.ok(focusedJob.indexOf('Retain the credential-free exact-commit PARIS receipt') > focusedBrowser);
   assert.match(publicJob, /name: Public HVAC playback \(\$\{\{ matrix\.device \}\}\)/);
   assert.equal([...publicJob.matchAll(/^          - device: ([-\w]+)/gm)].length, 5);
   assert.match(publicJob, /github\.event_name == 'workflow_dispatch' && inputs\.component == 'marketing'/);
   const publicBrowser = publicJob.indexOf('run: pnpm exec playwright test');
   assert.ok(publicJob.indexOf('node scripts/gcp/production-acceptance.mjs verify') < publicBrowser);
   assert.ok(publicJob.lastIndexOf('node scripts/gcp/production-acceptance.mjs verify') > publicBrowser);
-  assert.match(authenticatedJob, /if: github\.ref == 'refs\/heads\/main' && github\.event_name == 'workflow_dispatch' && inputs\.deployment_run_id != '' && inputs\.deployed_sha != '' && inputs\.component != ''/);
   assert.match(authenticatedJob, /name: Full portal authenticated persistence and responsive design/);
   assert.match(authenticatedJob, /name: employer-onboarding-e2e-results-.*inputs\.component.*inputs\.employer_only.*github\.run_attempt/);
 });

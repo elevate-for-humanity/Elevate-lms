@@ -50,6 +50,7 @@ export const siteUrls = {
   enroll: `${SITE_URL}/enroll`,
   contact: `${SITE_URL}/contact`,
   login: `${APP_URL}/login`,
+  parisWorkspace: `${APP_URL}/account/ai-team?view=workspace`,
   dashboard: `${APP_URL}/lms/dashboard`,
   employerPortal: `${APP_URL}/employer/dashboard`,
   adminLogin: `${ADMIN_URL}/login`,

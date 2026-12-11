@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {portalRoles} from './require-portal-e2e-identities.mjs';
 
 const workflow = readFileSync(new URL('../../.github/workflows/registered-apprenticeship-e2e.yml', import.meta.url), 'utf8');
-const job = workflow.slice(workflow.indexOf('\n  production-authenticated-e2e:'));
+const job = workflow.split(/^  production-authenticated-e2e:$/m)[1].split(/^  [\w-]+:$/m)[0];
 const condition = job.match(/^    if: (.+)$/m)?.[1];
 const concurrency = workflow.match(/^concurrency:\n([\s\S]*?)(?=^\S)/m)?.[1]
   || job.match(/^    concurrency:\n([\s\S]*?)(?=^    \S)/m)?.[1];

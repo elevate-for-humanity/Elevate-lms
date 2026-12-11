@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
   ArrowRight,
@@ -20,7 +20,10 @@ import {
 } from 'lucide-react';
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
 import ParisAvatar from './ParisAvatar';
+import { type DocumentNavigationGuard, ParisDocuments } from './ParisDocuments';
+import { useParisReplyRecovery, type RecoveryScope } from './useParisReplyRecovery';
 import { usePathname, useRouter } from 'next/navigation';
+import { storedOverlapCount } from '@/lib/paris/conversation-overlap';
 import { resolvePortalNavigation } from '@/lib/paris/portal-navigation';
 import type { PortalSupportIssue } from '@/lib/paris/portal-support';
 import {
@@ -33,6 +36,7 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   historyUnavailable?: boolean;
+  documentReply?: boolean;
 }
 
 const STORAGE_PREFIX = 'elevate:paris:conversation:';
@@ -57,6 +61,7 @@ interface StreamedReply {
   text: string;
   mode: 'ai' | 'guided';
   liveAiAvailable: boolean;
+  completed: boolean;
 }
 
 /**
@@ -123,7 +128,7 @@ async function readStreamedReply(
     reader.releaseLock();
   }
   if (!assembled) throw new Error('PARIS stream ended before completion');
-  return { text: assembled, mode, liveAiAvailable };
+  return { text: assembled, mode, liveAiAvailable, completed: sawDone };
 }
 
 interface ParisChatProps {
@@ -137,6 +142,8 @@ interface ParisChatProps {
   voiceEnabled?: boolean;
   portalRole?: string | null;
   subjectId?: string | null;
+  workspaceConversationId?: string;
+  onDocumentDirtyChange?: (dirty: boolean) => void;
   personName?: string | null;
   portalIssue?: PortalSupportIssue | null;
 }
@@ -190,7 +197,12 @@ I can guide you through onboarding, the red to-do items on your dashboard, billi
   };
 }
 
-export default function ParisChat({
+export default function ParisChat(props: ParisChatProps) {
+  const identity = [props.surface, props.portalRole, props.subjectId, props.workspaceConversationId];
+  return <ScopedParisChat key={JSON.stringify(identity)} {...props} />;
+}
+
+function ScopedParisChat({
   onComplete,
   showHeader = true,
   className = '',
@@ -202,6 +214,8 @@ export default function ParisChat({
   portalRole,
   subjectId,
   personName,
+  workspaceConversationId,
+  onDocumentDirtyChange,
   portalIssue,
 }: ParisChatProps) {
   const learnerSurface = surface === 'learner';
@@ -210,6 +224,24 @@ export default function ParisChat({
   const voice = useNaturalVoice();
   const router = useRouter();
   const pathname = usePathname();
+  const documentNavigation = useRef<DocumentNavigationGuard | null>(null);
+  const [navigating, startNavigation] = useTransition();
+  useEffect(() => {
+    if (!navigating) documentNavigation.current?.clearCommand();
+  }, [navigating]);
+  const dashboardId = subjectId
+    ? 'dashboard-v1-' + subjectId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 110)
+    : 'dashboard-workspace-v1';
+  const documentWorkspace = workspaceConversationId || dashboardId;
+  const [requestedThread, setRequestedThread] = useState('');
+  const threadSnapshots = useRef(new Map<string, Message[]>());
+  const [knownThreads, setKnownThreads] = useState<string[]>([]);
+  const [earlierDocuments, setEarlierDocuments] = useState(false);
+  const [documentDirty, setDocumentDirty] = useState(false);
+  const reportDocumentDirty = useCallback((dirty: boolean) => {
+    setDocumentDirty(dirty);
+    onDocumentDirtyChange?.(dirty);
+  }, [onDocumentDirtyChange]);
   const [messages, setMessages] = useState<Message[]>([
     learnerSurface
       ? learnerGreeting(courseTitle, nextLessonTitle)
@@ -220,6 +252,9 @@ export default function ParisChat({
           : PUBLIC_GREETING,
   ]);
   const [input, setInput] = useState('');
+  const [historyUnavailable, setHistoryUnavailable] = useState(false);
+  const retryHistory = useRef<(() => void) | null>(null);
+  const [isVerifyingHistory, setIsVerifyingHistory] = useState(learnerSurface || portalSurface);
   const [isLoading, setIsLoading] = useState(false);
   const [awaitingFirstToken, setAwaitingFirstToken] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(voiceEnabled);
@@ -229,6 +264,33 @@ export default function ParisChat({
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const requestAbortRef = useRef<AbortController | null>(null);
   const conversationIdRef = useRef<string | null>(null);
+  const [recoveryScope, setRecoveryScope] = useState<RecoveryScope | null>(null);
+  const verifiedConversationId = recoveryScope?.conversationId ?? null;
+  const verified = useRef(false);
+  const verificationAttempt = useRef(0);
+  const resetGreetingOnVerify = useRef(false);
+  const [accessRevoked, setAccessRevoked] = useState(false);
+  const initialGreeting = useRef(messages[0]);
+  const stopVoice = useRef(voice.stop);
+  stopVoice.current = voice.stop;
+  const clearPrivateWorkspace = useCallback(() => {
+    verified.current = false;
+    threadSnapshots.current.clear();
+    resetGreetingOnVerify.current = true;
+    verificationAttempt.current++;
+    requestAbortRef.current?.abort();
+    recognitionRef.current?.stop();
+    stopVoice.current?.();
+    setAccessRevoked(true);
+    setRecoveryScope(null);
+    setInput('');
+    setMessages([{ role: 'assistant', content: 'Your session or workspace changed. Reopen PARIS in your current account.' }]);
+  }, []);
+  const restoreSavedTurns = useCallback((turns: Message[]) => {
+    if (verified.current) setMessages((previous) => [previous[0], ...turns.map(turn => ({...turn, documentReply: turn.role === 'assistant'}))]);
+  }, []);
+  const { remember, acknowledge, recover, stopChecking, hasPending, status: recoveryStatus } =
+    useParisReplyRecovery(recoveryScope, restoreSavedTurns, clearPrivateWorkspace);
   const initialGreetingSpokenRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -305,60 +367,126 @@ export default function ParisChat({
     }
   }, [isListening]);
 
-  // Authenticated surfaces keep their conversation on the server: a stable
-  // conversation id (per browser session and portal identity) lets the chat
-  // route load and persist turns in ai_conversation_memory, and lets this
-  // component restore the visible history after a reload or remount. The id
-  // alone grants nothing — the server keys every row to the signed-in user.
+  // The server authorizes the actor and workspace independently of this ID.
+  // New dashboard threads use a deterministic ID across tabs and devices.
   useEffect(() => {
     if (!learnerSurface && !portalSurface) return;
     const previousKey = `${STORAGE_PREFIX}id:${surface}:${portalRole ?? ''}`;
     const storageKey = `${previousKey}:${subjectId ?? ''}`;
-    let conversationId: string | null = null;
-    try {
-      conversationId = window.sessionStorage.getItem(storageKey);
-      if (!conversationId) {
-        // The server restores legacy learner history only for its verified owner.
-        const previousId = learnerSurface ? window.sessionStorage.getItem(previousKey) : null;
-        conversationId = previousId || createConversationId();
-        window.sessionStorage.setItem(storageKey, conversationId);
+    const durableKey = storageKey + ':verified';
+    const selectedKey = storageKey + ':selected';
+    let conversationId = workspaceConversationId || requestedThread || dashboardId;
+    if (!workspaceConversationId && !requestedThread) {
+      // A pre-existing tab can still open its historical thread. Once authorization
+      // succeeds, a subject-scoped bookmark also makes that thread visible in fresh tabs.
+      try {
+        const previous = (subjectId ? sessionStorage.getItem(selectedKey) : null) ||
+          sessionStorage.getItem(storageKey) ||
+          (learnerSurface ? sessionStorage.getItem(previousKey) : null);
+        const bookmark = !previous && subjectId ? localStorage.getItem(durableKey) : null;
+        const legacy = previous || bookmark;
+        if (legacy && /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(legacy)) conversationId = legacy;
+      } catch {
+        // The deterministic default also works with all browser storage disabled.
       }
-    } catch {
-      conversationId = createConversationId();
     }
+    const scope: RecoveryScope = {
+      conversationId, surface: learnerSurface ? 'learner' : 'portal', page: window.location.pathname,
+      ...(subjectId ? { subjectId } : {}),
+    };
+    setRecoveryScope(null);
     conversationIdRef.current = conversationId;
     const controller = new AbortController();
     const params = new URLSearchParams({ conversationId, surface, page: window.location.pathname });
     if (subjectId) params.set('subjectId', subjectId);
-    void fetch(
-      '/api/ai-chat?' + params.toString(),
-      { credentials: 'same-origin', cache: 'no-store', signal: controller.signal },
-    )
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body) => {
-        const stored = body?.messages;
-        if (controller.signal.aborted || !Array.isArray(stored) || stored.length === 0) {
+    let retryTimer: number | undefined;
+    const retryDelays = [1000, 4000];
+    const verify = async (retry = 0) => {
+      window.clearTimeout(retryTimer);
+      const attempt = ++verificationAttempt.current;
+      const current = () => !controller.signal.aborted && attempt === verificationAttempt.current;
+      try {
+        const response = await fetch('/api/ai-chat?' + params.toString(), {
+          credentials: 'same-origin', cache: 'no-store',
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6500)]),
+        });
+        if (!current()) return;
+        if ([401, 403, 409].includes(response.status)) {
+          setHistoryUnavailable(false);
+          const signedHolderCanPreview = response.status === 401 && scope.surface === 'portal' &&
+            /^\/program-holder(?:\/|$)/.test(scope.page);
+          if (verified.current || !signedHolderCanPreview) clearPrivateWorkspace();
           return;
         }
-        const restored = stored.filter(
-          (item): item is Message =>
-            Boolean(item) &&
-            (item.role === 'user' || item.role === 'assistant') &&
-            typeof item.content === 'string',
-        );
-        if (restored.length > 0) {
-          setMessages((previous) =>
-            previous.some((item) => item.role === 'user')
-              ? previous
-              : [previous[0], ...restored, ...previous.slice(1)],
-          );
+        if (!response.ok) throw new Error('Transcript temporarily unavailable');
+        const stored = (await response.json())?.messages;
+        if (!current()) return;
+        if (!Array.isArray(stored)) throw new Error('Invalid transcript');
+        setHistoryUnavailable(false);
+        if (!workspaceConversationId && subjectId) {
+          if (requestedThread) {
+            try { sessionStorage.setItem(selectedKey, conversationId); } catch { /* In-memory selection still works. */ }
+          }
+          try {
+            const first = localStorage.getItem(durableKey);
+            if (!first) localStorage.setItem(durableKey, conversationId);
+            // One key per verified thread prevents two tabs overwriting each other's bookmark.
+            const prefix = durableKey + ':';
+            if (conversationId !== dashboardId) localStorage.setItem(prefix + conversationId, '1');
+            const threads = new Set([dashboardId, conversationId]);
+            if (first && /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(first)) threads.add(first);
+            for (let index = 0; index < localStorage.length; index++) {
+              const item = localStorage.key(index);
+              if (!item?.startsWith(prefix)) continue;
+              const id = item.slice(prefix.length);
+              if (/^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(id)) threads.add(id);
+            }
+            setKnownThreads([...threads]);
+          } catch { /* Private browsing keeps the server-scoped default. */ }
         }
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-    // Restore once per mounted chat identity (the wrapper keys remounts).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+        if (resetGreetingOnVerify.current) {
+          setMessages([initialGreeting.current]);
+          resetGreetingOnVerify.current = false;
+        }
+        verified.current = true;
+        setAccessRevoked(false);
+        setRecoveryScope(scope);
+        const restored = stored.filter(
+          (item): item is Message => item && (item.role === 'user' || item.role === 'assistant') &&
+            typeof item.content === 'string',
+        ).map((turn: Message) => ({...turn, documentReply: turn.role === 'assistant'}));
+        const snapshot = threadSnapshots.current.get(conversationId);
+        if (snapshot) {
+          // The server re-authorized this thread. Preserve turns the user had
+          // already seen outside its newest history window, including local metadata.
+          threadSnapshots.current.delete(conversationId);
+          const overlap = storedOverlapCount(snapshot, restored);
+          setMessages([initialGreeting.current, ...snapshot, ...restored.slice(overlap)]);
+        } else if (restored.length) {
+          setMessages((previous) => previous.some((item) => item.role === 'user')
+            ? previous : [previous[0], ...restored, ...previous.slice(1)]);
+        }
+      } catch {
+        if (!current()) return;
+        setHistoryUnavailable(true);
+        if (retry < retryDelays.length) {
+          retryTimer = window.setTimeout(() => { void verify(retry + 1); }, retryDelays[retry]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsVerifyingHistory(false);
+      }
+    };
+    const retryNow = () => { void verify(); };
+    retryHistory.current = retryNow;
+    retryNow();
+    window.addEventListener('online', retryNow);
+    return () => {
+      retryHistory.current = null;
+      window.clearTimeout(retryTimer);
+      controller.abort();
+      window.removeEventListener('online', retryNow);
+    };
+  }, [clearPrivateWorkspace, learnerSurface, portalSurface, portalRole, subjectId, surface, workspaceConversationId, dashboardId, requestedThread]);
 
   useEffect(() => {
     if (surface !== 'public' && surface !== 'store') return;
@@ -393,9 +521,8 @@ export default function ParisChat({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Closing the bubble unmounts this component. Cancel any in-flight PARIS
-  // request at that moment so closing always takes effect immediately and
-  // the orphaned stream cannot keep the shared model busy.
+  // Detach the browser on close. Signed-in generation can finish under its
+  // independent server deadline and the next mount can retrieve its receipt.
   useEffect(() => {
     return () => {
       requestAbortRef.current?.abort();
@@ -416,53 +543,48 @@ export default function ParisChat({
     });
   }, [autoSpeak, messages, storeSurface, voice, voiceEnabled]);
 
+  const sendingBlocked = isLoading || isVerifyingHistory || accessRevoked || Boolean(recoveryStatus) ||
+    (historyUnavailable && !verifiedConversationId);
   const sendToApi = useCallback(
     async (content: string) => {
       const trimmed = content.trim();
-      if (!trimmed || isLoading) return;
+      if (!trimmed || sendingBlocked || requestAbortRef.current || hasPending()) return;
+
+      const destination = portalSurface
+        ? resolvePortalNavigation(trimmed, pathname)
+        : surface === 'public' ? resolvePublicNavigation(trimmed) : null;
+      // Next may unmount the editor before it publishes its history update.
+      if (destination && documentNavigation.current?.confirmCommand(destination.href) === false) {
+        return;
+      }
 
       const userMessage: Message = { role: 'user', content: trimmed };
-      const requestMessages = [...messages, userMessage].slice(-20);
+      const requestMessages = [...messages, userMessage].slice(-20).map(({ role, content }) => ({ role, content }));
       setMessages((previous) => [...previous, userMessage]);
       setInput('');
       setIsLoading(true);
       setAwaitingFirstToken(true);
       const controller = new AbortController();
       requestAbortRef.current = controller;
+      const exchangeId = createConversationId();
+      let recoverable = false;
 
       try {
-        if (surface === 'public') {
-          const destination = resolvePublicNavigation(trimmed);
-          if (destination) {
-            const reply = `Opening ${destination.label}.`;
-            setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
-            if (autoSpeak)
-              void voice.play(plainTextForSpeech(reply), {
-                voice: 'coral',
-                style: 'assistant',
-                rate: 1,
-                allowBrowserFallback: false,
-              });
-            router.push(destination.href);
-            return;
-          }
+        if (destination) {
+          const reply = `Opening ${destination.label}.`;
+          setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
+          if (autoSpeak)
+            void voice.play(plainTextForSpeech(reply), {
+              voice: 'coral',
+              style: 'assistant',
+              rate: 1,
+              allowBrowserFallback: false,
+            });
+          startNavigation(() => router.push(destination.href));
+          return;
         }
-        if (portalSurface) {
-          const command = resolvePortalNavigation(trimmed, pathname);
-          if (command) {
-            const reply = `Opening ${command.label}.`;
-            setMessages((previous) => [...previous, { role: 'assistant', content: reply }]);
-            if (autoSpeak)
-              void voice.play(plainTextForSpeech(reply), {
-                voice: 'coral',
-                style: 'assistant',
-                rate: 1,
-                allowBrowserFallback: false,
-              });
-            router.push(command.href);
-            return;
-          }
-        }
+        recoverable = Boolean(verifiedConversationId && verifiedConversationId === conversationIdRef.current);
+        if (recoverable) remember(exchangeId);
         const response = await fetch('/api/ai-chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
@@ -475,7 +597,7 @@ export default function ParisChat({
               surface,
               conversationId: conversationIdRef.current,
               subjectId,
-              exchangeId: createConversationId(),
+              exchangeId,
               courseTitle: courseTitle || null,
               nextLessonTitle: nextLessonTitle || null,
               courseProgress: typeof courseProgress === 'number' ? courseProgress : null,
@@ -514,17 +636,19 @@ export default function ParisChat({
             }
           };
           const streamed = await readStreamedReply(response.body, appendDelta);
+          if (recoverable) acknowledge(exchangeId);
           const reply =
             streamed.mode === 'guided' || streamed.liveAiAvailable === false
               ? `Live AI is temporarily unavailable. This is basic program guidance, not a live AI answer.\n\n${streamed.text}`
               : streamed.text;
+          const documentReply = streamed.completed && streamed.mode === 'ai' && streamed.liveAiAvailable;
           setMessages((previous) => {
             const next = [...previous];
             const last = next[next.length - 1];
             if (last && last.role === 'assistant') {
-              next[next.length - 1] = { ...last, content: reply };
+              next[next.length - 1] = { ...last, content: reply, documentReply };
             } else {
-              next.push({ role: 'assistant', content: reply });
+              next.push({ role: 'assistant', content: reply, documentReply });
             }
             return next;
           });
@@ -541,13 +665,23 @@ export default function ParisChat({
         }
 
         const data = await response.json().catch(() => ({}));
+        if (controller.signal.aborted) return;
+        if (recoverable && (response.status === 401 || response.status === 403 ||
+            (response.status === 409 && data.code === 'workspace_changed'))) {
+          acknowledge(exchangeId);
+          clearPrivateWorkspace();
+          return;
+        }
         if (!response.ok && [403, 409, 503].includes(response.status) && typeof data.error === 'string') {
+          if (recoverable) acknowledge(exchangeId);
           setMessages((previous) => [...previous, { role: 'assistant', content: data.error }]);
           return;
         }
         if (!response.ok || typeof data.reply !== 'string') {
           throw new Error('PARIS unavailable');
         }
+
+        if (recoverable) acknowledge(exchangeId);
 
         // Guided navigation is useful during an outage, but it is not an AI reply.
         // Do not present canned guidance as successful live PARIS inference.
@@ -556,6 +690,7 @@ export default function ParisChat({
           : data.reply;
         setMessages((previous) => [...previous, {
           role: 'assistant', content: reply, historyUnavailable: data.historyStatus === 'unavailable',
+          documentReply: data.mode !== 'guided' && data.liveAiAvailable !== false && data.provider !== 'demo',
         }]);
         if (autoSpeak) {
           void voice.play(plainTextForSpeech(reply), {
@@ -568,6 +703,10 @@ export default function ParisChat({
         onComplete?.([]);
       } catch {
         if (controller.signal.aborted) return;
+        if (recoverable) {
+          void recover(exchangeId);
+          return;
+        }
         setMessages((previous) => [
           ...previous,
           {
@@ -590,9 +729,15 @@ export default function ParisChat({
     },
     [
       autoSpeak,
+      acknowledge,
+      hasPending,
+      sendingBlocked,
+      clearPrivateWorkspace,
+      remember,
+      recover,
+      verifiedConversationId,
       courseProgress,
       courseTitle,
-      isLoading,
       learnerSurface,
       messages,
       nextLessonTitle,
@@ -603,6 +748,7 @@ export default function ParisChat({
       portalRole,
       subjectId,
       router,
+      startNavigation,
       storeSurface,
       surface,
       voice,
@@ -710,6 +856,29 @@ export default function ParisChat({
           </div>
         ))}
 
+        {historyUnavailable && (
+          <div role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
+            Conversation history is temporarily unavailable.{' '}
+            <button type="button" className="font-semibold underline" onClick={() => retryHistory.current?.()}>
+              Retry loading conversation
+            </button>
+          </div>
+        )}
+        {recoveryStatus && (
+          <div role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
+            {recoveryStatus === 'checking' ? 'Checking for your saved reply…' : (
+              <>
+                Your reply has not been recovered.{' '}
+                <button type="button" className="font-semibold underline" onClick={() => void recover()}>
+                  Check for a saved reply
+                </button>
+              </>
+            )}{' '}
+            <button type="button" className="font-semibold underline" onClick={stopChecking}>
+              Stop checking and ask another question
+            </button>
+          </div>
+        )}
         {awaitingFirstToken && (
           <div className="flex gap-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-950 text-white">
@@ -724,7 +893,7 @@ export default function ParisChat({
           </div>
         )}
 
-        {!isLoading && messages.length === 1 && learnerSurface && (
+        {!sendingBlocked && messages.length === 1 && learnerSurface && (
           <div className="grid gap-2">
             {[
               nextLessonTitle
@@ -768,7 +937,7 @@ export default function ParisChat({
           </div>
         )}
 
-        {!isLoading && messages.length === 1 && portalSurface && (
+        {!sendingBlocked && messages.length === 1 && portalSurface && (
           <div className="grid gap-2 sm:grid-cols-2">
             {[
               pathname.startsWith('/host-shop')
@@ -811,6 +980,46 @@ export default function ParisChat({
               </button>
             ))}
           </div>
+        )}
+        {(learnerSurface || portalSurface) && verifiedConversationId && (
+          <>
+          {knownThreads.length > 1 && <label className="block text-sm font-semibold">
+            Dashboard conversation
+            <select className="block w-full rounded-lg border p-2" value={verifiedConversationId}
+              disabled={documentDirty || navigating || sendingBlocked || Boolean(input.trim())}
+              onChange={event => {
+                threadSnapshots.current.set(verifiedConversationId, messages.slice(1));
+                verified.current = false;
+                setRecoveryScope(null);
+                setIsVerifyingHistory(true);
+                setMessages([initialGreeting.current]);
+                setEarlierDocuments(false);
+                setRequestedThread(event.target.value);
+              }}>
+              {knownThreads.map(id => <option key={id} value={id}>
+                {id === dashboardId ? 'Current dashboard conversation' : 'Earlier conversation · ' + id}
+              </option>)}
+            </select>
+          </label>}
+          {verifiedConversationId !== documentWorkspace && <label className="block text-sm font-semibold">
+            <input type="checkbox" checked={earlierDocuments} disabled={documentDirty || navigating}
+              onChange={event => setEarlierDocuments(event.target.checked)} /> View documents from this earlier conversation
+          </label>}
+          <ParisDocuments
+            key={earlierDocuments ? verifiedConversationId : documentWorkspace}
+            onAccessDenied={clearPrivateWorkspace}
+            onDirtyChange={reportDocumentDirty}
+            navigationPending={navigating}
+            readOnly={earlierDocuments}
+            navigationGuard={documentNavigation}
+            conversationId={earlierDocuments ? verifiedConversationId : documentWorkspace}
+            surface={portalSurface ? 'portal' : 'learner'}
+            subjectId={subjectId}
+            page={pathname}
+            reply={!isLoading && messages.at(-1)?.documentReply
+              ? messages.at(-1)?.content : undefined}
+          />
+          </>
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -911,7 +1120,7 @@ export default function ParisChat({
           <button
             type="submit"
             aria-label="Send message"
-            disabled={!input.trim() || isLoading}
+            disabled={!input.trim() || sendingBlocked}
             className="inline-flex !h-11 !w-11 !min-w-11 !max-w-11 flex-none items-center justify-center gap-2 rounded-full bg-brand-blue-700 !p-0 font-semibold text-white transition hover:bg-brand-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:!h-auto sm:!min-h-12 sm:!w-auto sm:!min-w-fit sm:!max-w-none sm:rounded-2xl sm:!px-5 sm:!py-3"
           >
             <Send className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -1,16 +1,17 @@
 import 'server-only';
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { parisExchangeKey as exchangeKey, parisExchangeRowId as exchangeRowId } from './conversation-storage-keys.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { buildParisMemoryScope, createParisMemory, type ParisMemoryScope } from '@/lib/ai/paris-engine.mjs';
+import { storedOverlapCount } from './conversation-overlap';
+
+export { storedOverlapCount } from './conversation-overlap';
 
 /**
- * Unified-engine session id (Item 1, PARIS unification): every Paris
- * surface scopes its rows in this ONE store through the single engine's
- * scope builder (lib/ai/paris-engine.mjs) — tenant + user + conversation.
- * The legacy per-surface session ids above remain readable for history
- * written before unification.
+ * The unified engine scopes shared conversation memory to the tenant,
+ * user and conversation. Legacy per-surface session IDs remain readable.
  */
 export function buildUnifiedParisSessionId(input: {
   tenantId: string;
@@ -84,33 +85,6 @@ function normalizeTurns(turns: readonly ParisConversationTurn[]): ParisConversat
       content: turn.content,
       ...(turn.surface ? { surface: turn.surface } : {}),
     }));
-}
-
-function turnsEqual(a: ParisConversationTurn, b: ParisConversationTurn): boolean {
-  return a.role === b.role && a.content === b.content;
-}
-
-/**
- * The largest overlap where the tail of `stored` equals the head of
- * `incoming` — i.e. the part of the client-carried history the server
- * already has. Returns how many leading incoming turns are already stored.
- */
-export function storedOverlapCount(
-  stored: readonly ParisConversationTurn[],
-  incoming: readonly ParisConversationTurn[],
-): number {
-  const max = Math.min(stored.length, incoming.length);
-  for (let k = max; k > 0; k--) {
-    let matches = true;
-    for (let i = 0; i < k; i++) {
-      if (!turnsEqual(stored[stored.length - k + i], incoming[i])) {
-        matches = false;
-        break;
-      }
-    }
-    if (matches) return k;
-  }
-  return 0;
 }
 
 /**
@@ -188,15 +162,6 @@ async function loadConversationRows(
 
 // The database assigns one transaction timestamp to the entire batch. Adjacent
 // UUIDs keep its two turns in order even when transactions share a timestamp.
-function exchangeKey(userId: string, sessionId: string, exchangeId: string) {
-  return createHash('sha256').update(JSON.stringify([userId, sessionId, exchangeId])).digest('hex');
-}
-
-function exchangeRowId(key: string, index: number) {
-  return key.slice(0, 8) + '-' + key.slice(8, 12) + '-8' + key.slice(13, 16) +
-    '-a' + key.slice(17, 20) + '-' + key.slice(20, 28) + index.toString(16).padStart(4, '0');
-}
-
 export async function appendParisConversationTurns(
   db: SupabaseClient,
   userId: string,
@@ -224,24 +189,68 @@ export async function appendParisConversationTurns(
 
 /** A retry returns the committed reply, even if a second model result differs. */
 export async function persistParisExchange(
-  db: SupabaseClient, userId: string, sessionId: string, exchangeId: string,
-  question: ParisConversationTurn, reply: string,
+  db: SupabaseClient,
+  userId: string,
+  sessionId: string,
+  exchangeId: string,
+  question: ParisConversationTurn,
+  reply: string,
 ): Promise<{ status: 'saved'; reply: string } | { status: 'conflict' | 'unavailable' }> {
-  if (question.role !== 'user' || !question.content.trim() || !reply.trim()) return { status: 'conflict' };
-  const saved = await appendParisConversationTurns(db, userId, sessionId,
-    [question, { role: 'assistant', content: reply }], new Date(), exchangeId);
+  if (question.role !== 'user' || !question.content.trim() || !reply.trim())
+    return { status: 'conflict' };
+  const saved = await appendParisConversationTurns(
+    db,
+    userId,
+    sessionId,
+    [question, { role: 'assistant', content: reply }],
+    new Date(),
+    exchangeId,
+  );
   if (saved) return { status: 'saved', reply };
 
+  const existing = await loadParisExchange(db, userId, sessionId, exchangeId);
+  if (existing.status !== 'saved')
+    return { status: existing.status === 'missing' ? 'unavailable' : existing.status };
+  return existing.question === question.content
+    ? { status: 'saved', reply: existing.reply }
+    : { status: 'conflict' };
+}
+
+/** Read one committed pair. A missing pair says nothing about whether inference is still running. */
+export async function loadParisExchange(
+  db: SupabaseClient,
+  userId: string,
+  sessionId: string,
+  exchangeId: string,
+): Promise<
+  | { status: 'saved'; question: string; reply: string }
+  | { status: 'missing' }
+  | { status: 'unavailable' }
+  | { status: 'conflict' }
+> {
   const key = exchangeKey(userId, sessionId, exchangeId);
   try {
-    const { data, error } = await db.from('ai_conversation_memory').select('id,role,content')
-      .eq('user_id', userId).eq('session_id', sessionId).gt('expires_at', new Date().toISOString())
-      .in('id', [exchangeRowId(key, 0), exchangeRowId(key, 1)]).order('id');
+    const { data, error } = await db
+      .from('ai_conversation_memory')
+      .select('id,role,content')
+      .eq('user_id', userId)
+      .eq('session_id', sessionId)
+      .gt('expires_at', new Date().toISOString())
+      .in('id', [exchangeRowId(key, 0), exchangeRowId(key, 1)])
+      .order('id');
     if (error) throw error;
-    if (!data?.length) return { status: 'unavailable' };
-    if (data.length !== 2 || data[0].role !== 'user' || data[0].content !== question.content ||
-        data[1].role !== 'assistant') return { status: 'conflict' };
-    return { status: 'saved', reply: data[1].content };
+    if (!data?.length) return { status: 'missing' };
+    if (
+      data.length !== 2 ||
+      data[0].role !== 'user' ||
+      data[1].role !== 'assistant' ||
+      typeof data[0].content !== 'string' ||
+      !data[0].content.trim() ||
+      typeof data[1].content !== 'string' ||
+      !data[1].content.trim()
+    )
+      return { status: 'conflict' };
+    return { status: 'saved', question: data[0].content, reply: data[1].content };
   } catch (error) {
     logger.warn('[paris-memory] Failed to verify saved exchange', error);
     return { status: 'unavailable' };

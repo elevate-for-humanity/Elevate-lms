@@ -50,7 +50,7 @@ export function resolvePortalNavigation(command: string, pathname: string) {
     '/host-shop/dashboard': {
       settings: '/settings',
       profile: '/profile',
-      students: '/students',
+      students: '/apprentices',
       programs: '/programs',
       documents: '/documents',
       reports: '/reports',

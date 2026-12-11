@@ -31,6 +31,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
       (url.origin === new URL(siteUrls.lms).origin &&
         url.pathname === '/programs/hvac-technician/course') ||
       (url.origin === new URL(siteUrls.app).origin && url.pathname === '/portal-guide') ||
+      url.href === siteUrls.parisWorkspace ||
       (url.origin === STORE_ORIGIN &&
         (url.pathname === '/store' || url.pathname.startsWith('/store/'))) ||
       (url.origin === new URL(siteUrls.site).origin &&

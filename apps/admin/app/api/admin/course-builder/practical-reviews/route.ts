@@ -27,6 +27,8 @@ export async function GET() {
   let query = actor.db
     .from('course_practical_submissions')
     .select('*,course_practical_reviews(*)')
+    // HVAC written evidence belongs only in the licensed, cohort-scoped queue.
+    .not('lesson_id', 'in', '(5aeceec0-92a6-49d6-9218-cce0ab5c99e6,71f4a5cb-677e-49b2-bec1-a690ab9f20c6,42564382-7bf8-424e-8560-68b5b0a7897a,8be12981-5829-487b-8769-90a8a479d1b0)')
     .in('status', ['submitted', 'in_review'])
     .order('submitted_at');
   if (actor.courseIds) {

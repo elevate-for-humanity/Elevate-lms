@@ -1,6 +1,5 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
-import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
 import {
   hasAnyActiveCourseAssignment,
   isAssignedCourseInstructor,
@@ -14,7 +13,7 @@ import {
  * workbook programs, and the instructor course workspace) only when ALL of
  * these hold:
  *
- *   1. Their profile role is 'instructor'.
+ *   1. Their active, unsuspended profile is an instructor or assigned program holder.
  *   2. They signed the CURRENT version of the proprietary-curriculum IP
  *      agreement (agreement_type 'instructor_curriculum_ip'), recorded in
  *      license_agreement_acceptances. The older general
@@ -78,28 +77,16 @@ export interface CurrentInstructorCurriculumAgreement {
   hash: string | null;
 }
 
-async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculumAgreement> {
+async function getCurrentAgreement(db: any): Promise<CurrentInstructorCurriculumAgreement | null> {
   const { data, error } = await db
     .from('agreement_versions')
     .select('version,current_version,document_hash')
     .eq('agreement_type', INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE)
     .eq('is_current', true)
-    .order('created_at', { ascending: false })
-    .limit(1)
     .maybeSingle();
-  if (error || !data) {
-    // Legacy lookup for existing license evidence only. Never a signing or publication decision.
-    return {
-      version: INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION,
-      hash: INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION],
-    };
-  }
-  return {
-    version: String(
-      data.current_version || data.version || INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION,
-    ),
-    hash: data.document_hash ? String(data.document_hash) : null,
-  };
+  // Missing or ambiguous publication is not authorization, even with an old receipt.
+  if (error || !data || data.version !== data.current_version) return null;
+  return { version: data.version, hash: data.document_hash };
 }
 
 /**
@@ -139,10 +126,11 @@ export async function getInstructorCurriculumLicenseStatus(
   try {
     const { data: profile, error: profileError } = await db
       .from('profiles')
-      .select('role')
+      .select('role,is_active,suspended')
       .eq('id', userId)
       .maybeSingle();
-    if (profileError || !profile || !(await canSignInstructorCurriculumLicense(db, userId, profile.role))) {
+    if (profileError || !profile || profile.is_active !== true || profile.suspended ||
+        !(await canSignInstructorCurriculumLicense(db, userId, profile.role))) {
       return denied(
         profileError ? 'unavailable' : 'not_instructor',
         INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION,
@@ -150,18 +138,12 @@ export async function getInstructorCurriculumLicenseStatus(
     }
 
     const current = await getCurrentAgreement(db);
-    const legacyHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[current.version];
-    const approved = legacyHash ? null : await getApprovedInstructorCurriculumAgreement(db);
-    const expectedHash = legacyHash ?? (approved?.version === current.version ? approved.hash : null);
-    if (!expectedHash) {
-      // The published version is newer than this code: do not authorize
-      // until the new agreement text ships with the code.
+    if (!current) return denied('unavailable', INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION);
+    if (current.version !== INSTRUCTOR_CURRICULUM_IP_CURRENT_VERSION)
       return denied('stale_version', current.version);
-    }
-    if (current.hash && current.hash !== expectedHash) {
-      // The published text changed under the same version number.
+    const expectedHash = INSTRUCTOR_CURRICULUM_IP_VERSION_HASHES[current.version];
+    if (!expectedHash || current.hash !== expectedHash)
       return denied('hash_mismatch', current.version);
-    }
 
     const { data: acceptance, error: acceptanceError } = await db
       .from('license_agreement_acceptances')
@@ -175,7 +157,8 @@ export async function getInstructorCurriculumLicenseStatus(
 
     const { data: license, error: licenseError } = await db
       .from('instructor_curriculum_licenses')
-      .select('id,license_reference,status,agreement_version,scope')
+      // Bind the active license to this exact acceptance without fetching signature data.
+      .select('id,license_reference,status,agreement_version,scope,revoked_at,agreement_hash,acceptance_id:signature_receipt->>acceptanceId')
       .eq('user_id', userId)
       .eq('agreement_type', INSTRUCTOR_CURRICULUM_IP_AGREEMENT_TYPE)
       .eq('agreement_version', current.version)
@@ -184,8 +167,10 @@ export async function getInstructorCurriculumLicenseStatus(
       .maybeSingle();
     if (licenseError) return denied('unavailable', current.version);
     if (!license) return denied('no_license', current.version);
-    if (license.status === 'revoked') return denied('revoked', current.version);
+    if (license.status === 'revoked' || license.revoked_at != null) return denied('revoked', current.version);
     if (license.status !== 'active') return denied('no_license', current.version);
+    if (license.agreement_hash !== expectedHash || !acceptance.id || license.acceptance_id !== acceptance.id)
+      return denied('hash_mismatch', current.version);
 
     const scopeCourseIds = Array.isArray((license.scope as any)?.course_ids)
       ? ((license.scope as any).course_ids as unknown[]).map(String)

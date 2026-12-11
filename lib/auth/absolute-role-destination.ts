@@ -42,7 +42,8 @@ export function absoluteRoleDestination(path: string): string {
 
   const normalized = path.startsWith('/') ? path : `/${path}`;
 
-  if (normalized.split(/[?#]/, 1)[0] === '/programs/hvac-technician/course') {
+  const pathname = normalized.split(/[?#]/, 1)[0];
+  if (pathname === '/programs/hvac-technician/course' || pathname === '/programs/hvac-technician/teach') {
     return `${siteUrls.lms}${normalized}`;
   }
 

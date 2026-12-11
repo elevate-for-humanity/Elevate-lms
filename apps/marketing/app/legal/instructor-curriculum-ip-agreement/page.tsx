@@ -53,7 +53,7 @@ export default async function InstructorCurriculumIpAgreementPage() {
           agreementType="instructor_curriculum_ip"
           agreementVersion={agreement.version}
           buttonLabel="Sign Instructor License Agreement"
-          nextUrl={assignedHvac ? `${siteUrls.lms}/workbooks/hvac-epa608-guided-practice` : `${siteUrls.site}/onboarding/instructor`}
+          nextUrl={assignedHvac ? `${siteUrls.lms}/programs/hvac-technician/teach` : `${siteUrls.site}/onboarding/instructor`}
         />
         ) : <p role="status">Sign in to your assigned instructor account to sign this agreement.</p>}
       </DocumentPage>

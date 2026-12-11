@@ -10,6 +10,7 @@ import 'server-only';
  */
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getCourseRequirements } from '@/lib/courses/completion-requirements';
+import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 import { checkHvacWorkbookCompletion } from '@/lib/lms/hvac-workbook-completion';
 import { requiredPracticalBlockers } from '@/lib/lms/competency-gate';
 
@@ -71,11 +72,11 @@ export async function checkCourseCompletion(
     checkRequiredAssessments(userId, courseId),
     checkSeatTime(userId, courseId, requirements.minimumSeatTimeHours),
     checkRequiredExam(userId, course.slug || '', requirements.examRequirement),
-    checkHvacWorkbookCompletion(db, userId, courseId),
+    checkHvacWorkbookCompletion(db, userId, courseId.toLowerCase()),
   ]);
 
-  const practicalBlockers = internal.complete
-    ? await requiredPracticalBlockers(db, userId, internal.practicalLessonIds)
+  const practicalBlockers = internal.complete || courseId.toLowerCase() === HVAC_COURSE_ID
+    ? await requiredPracticalBlockers(db, userId, internal.complete ? internal.practicalLessonIds : [], courseId)
     : [];
   const missingRequirements: string[] = [...practicalBlockers];
   if (!workbook.complete) missingRequirements.push(`Required HVAC workbook: ${workbook.completed} of 17 chapters complete. Save all five responses (at least 10 meaningful characters each) and the reviewed checklist in every chapter, and pass all four 25-question practice tests at 80% or higher.`);

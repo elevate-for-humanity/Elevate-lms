@@ -26,7 +26,7 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
     symptoms: [
       'Outdoor unit is running — compressor is humming',
       'Condenser fan is NOT spinning',
-      'Condenser coil is extremely hot to the touch',
+      'The condenser coil temperature alarm is active',
       'High-pressure safety switch has not tripped yet',
     ],
     readings: [
@@ -60,9 +60,9 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       },
       { label: 'Outdoor Ambient', value: '92', unit: '°F', normal: '85-95 °F', icon: 'temp' },
     ],
-    correctFault: 'Failed condenser fan motor — voltage present but zero amperage draw',
+    correctFault: 'Condenser fan motor circuit fault',
     explanation:
-      'The motor has voltage supplied (242 VAC) but draws zero amps, indicating an open winding. The compressor is running (suction at 85 psig) but discharge pressure is extremely high (475 psig) because there is no airflow across the condenser coil to reject heat.',
+      'The fan is stationary despite 242 VAC at the motor and zero current. A fan circuit fault fits those observations. Confirming its exact location would require qualified testing.',
     distractors: [
       'Low refrigerant charge causing poor cooling',
       'Dirty condenser coil restricting airflow',
@@ -77,8 +77,8 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
     complaint: "AC is blowing air but it's barely cool. Electric bill has been high.",
     symptoms: [
       'Outdoor unit running normally — fan and compressor both operating',
-      'Supply air temperature is 68°F (should be 55-60°F)',
-      'Liquid line is cold/frosted near the metering device',
+      'Supply air temperature is 68°F',
+      'The service log shows a sharp temperature drop across the filter-drier and frost downstream',
       'Suction line has light frost near the evaporator',
     ],
     readings: [
@@ -100,12 +100,11 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Subcooling', value: '3', unit: '°F', normal: '8-14 °F', icon: 'temp' },
       { label: 'Liquid Line Temp', value: '52', unit: '°F', normal: '90-110 °F', icon: 'temp' },
     ],
-    correctFault:
-      'Liquid line restriction — pressure drop causing flash gas before the metering device',
+    correctFault: 'Liquid line restriction',
     explanation:
-      'Both pressures are low. Superheat is high (28°F vs 8-14°F normal) because insufficient liquid refrigerant reaches the evaporator. Subcooling is very low (3°F) and the liquid line is abnormally cold/frosted, indicating a restriction.',
+      'The case includes a localized temperature drop across the restriction and frost downstream. High superheat alone cannot distinguish a restriction from low charge.',
     distractors: [
-      'Low refrigerant charge — system needs more R-410A',
+      'Low refrigerant charge',
       'Failed compressor valve — not building pressure',
       'Dirty evaporator coil reducing heat absorption',
       'Oversized system short-cycling',
@@ -119,7 +118,7 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
     symptoms: [
       'Compressor cycles on, runs 5-8 minutes, then shuts off',
       'Condenser fan runs continuously',
-      'Liquid line feels very warm',
+      'Liquid line temperature is elevated',
       'System restarts after a few minutes, then trips again',
     ],
     readings: [
@@ -141,13 +140,13 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Subcooling', value: '22', unit: '°F', normal: '8-14 °F', icon: 'temp' },
       { label: 'Compressor Amps', value: '18.5', unit: 'A', normal: '12-15 A', icon: 'amperage' },
     ],
-    correctFault: 'System overcharged with refrigerant — excess charge causing high head pressure',
+    correctFault: 'Excess refrigerant charge',
     explanation:
-      'Both pressures are elevated. Subcooling is very high (22°F vs 8-14°F normal), meaning excess liquid refrigerant is stacking up in the condenser. Superheat is low (4°F), indicating liquid flooding back toward the compressor.',
+      'The case pairs high subcooling with low superheat and high discharge pressure. That combination supports the modeled overcharge. Check equipment-specific targets before drawing a real conclusion.',
     distractors: [
       'Condenser fan motor running too slowly',
       'Non-condensables (air) in the system',
-      'Failed high-pressure switch — needs replacement',
+      'Failed high-pressure switch',
       'Dirty condenser coil blocking airflow',
     ],
     difficulty: 'challenge',
@@ -159,7 +158,7 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
     symptoms: [
       'System runs continuously — never satisfies the thermostat',
       'Suction line is sweating heavily near the air handler',
-      'Supply air is 62°F (should be 55-58°F)',
+      'Supply air is 62°F',
       'No visible ice on the evaporator coil',
     ],
     readings: [
@@ -181,9 +180,9 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Subcooling', value: '4', unit: '°F', normal: '8-14 °F', icon: 'temp' },
       { label: 'Compressor Amps', value: '10.2', unit: 'A', normal: '12-15 A', icon: 'amperage' },
     ],
-    correctFault: 'Low refrigerant charge — system is undercharged, likely a slow leak',
+    correctFault: 'Low refrigerant charge',
     explanation:
-      'Both suction and discharge pressures are below normal. High superheat (22°F) means the evaporator is starved of refrigerant. Low subcooling (4°F) confirms insufficient charge. Compressor amps are low because it is not working hard enough. Find and fix the leak before adding refrigerant.',
+      'High superheat and low subcooling together support low charge in this model. They do not identify a leak location or establish a cause.',
     distractors: [
       'Dirty air filter restricting airflow across evaporator',
       'Oversized system short-cycling and not dehumidifying',
@@ -200,7 +199,7 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       'System runs fine in the morning, trips breaker in afternoon heat',
       'Condenser coil is visibly clogged with cottonwood and debris',
       'Condenser fan is spinning at normal speed',
-      'Compressor is very hot to the touch',
+      'The compressor temperature alarm is active',
     ],
     readings: [
       {
@@ -221,12 +220,11 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Subcooling', value: '18', unit: '°F', normal: '8-14 °F', icon: 'temp' },
       { label: 'Compressor Amps', value: '17.8', unit: 'A', normal: '12-15 A', icon: 'amperage' },
     ],
-    correctFault:
-      'Dirty condenser coil — restricted airflow causing high head pressure and compressor overload',
+    correctFault: 'Outdoor coil airflow restriction',
     explanation:
-      'Discharge pressure is very high (395 psig) because the clogged coil cannot reject heat. Subcooling is elevated (18°F) — liquid is backing up in the condenser. Compressor amps are high (17.8 A) because it is working against excessive head pressure. Clean the coil with coil cleaner and a garden hose.',
+      'Debris visibly obstructs airflow while the fan turns. The elevated discharge pressure and compressor current fit poor heat rejection.',
     distractors: [
-      'Overcharged system — recover some refrigerant',
+      'Overcharged system',
       'Non-condensables in the system from improper charging',
       'Failed condenser fan capacitor causing slow fan speed',
       'Refrigerant migration during off cycle',
@@ -237,10 +235,10 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
     id: 'cond-006',
     title: 'Failed Run Capacitor',
     complaint:
-      'Outdoor unit is humming loudly but not starting. Sometimes it starts if I give it a spin.',
+      'Outdoor unit hums loudly but does not start.',
     symptoms: [
       'Compressor hums but does not start — draws locked rotor amps',
-      'Condenser fan does not spin on its own but spins freely by hand',
+      'The condenser fan remains stationary',
       'System trips the breaker after 30-60 seconds',
       'Capacitor is bulged on top',
     ],
@@ -269,13 +267,13 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
         icon: 'pressure',
       },
     ],
-    correctFault: 'Failed dual run capacitor — both compressor and fan motor affected',
+    correctFault: 'Failed run capacitor',
     explanation:
-      'The capacitor reads 3.2 µF against a 45 µF rating — an 93% drop, well outside the ±6% tolerance. A failed capacitor cannot provide the phase-shifted current needed to start and run the motor. The compressor draws locked rotor amps (28.5 A) trying to start, which trips the breaker. Replace the dual run capacitor.',
+      'The reported 3.2 µF is far below the stated 45 µF rating. The bulging and start failure support the capacitor hypothesis. A reading marked unavailable is missing evidence.',
     distractors: [
       'Failed contactor — not sending power to the unit',
-      'Compressor winding failure — needs replacement',
-      'Low voltage from the utility — call the power company',
+      'Compressor winding failure',
+      'Low incoming supply voltage',
       'Refrigerant migration locking the compressor',
     ],
     difficulty: 'guided',
@@ -285,7 +283,7 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
     title: 'Non-Condensables in System',
     complaint: 'System was just recharged by another tech. Now it trips the high-pressure switch.',
     symptoms: [
-      'System was recently serviced and refrigerant was added',
+      'Service report confirms the specified charge by weight and identifies air in the refrigerant sample',
       'High-pressure switch trips within 10 minutes of startup',
       'Condenser fan and coil are clean — no airflow restriction',
       'Discharge pressure is high even at mild outdoor temperatures',
@@ -309,14 +307,13 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Subcooling', value: '14', unit: '°F', normal: '8-14 °F', icon: 'temp' },
       { label: 'Outdoor Ambient', value: '78', unit: '°F', normal: '—', icon: 'temp' },
     ],
-    correctFault:
-      'Non-condensables (air/nitrogen) in the system — introduced during improper service',
+    correctFault: 'Non-condensable gas in the system',
     explanation:
-      'Suction pressure and superheat are normal, but discharge pressure is extremely high (440 psig) at only 78°F outdoor temp. At 78°F, R-410A should condense around 250-280 psig. The excess pressure is from non-condensable gas (air or nitrogen) that does not condense. The system must be recovered, the non-condensables purged, and the system properly evacuated and recharged.',
+      'The simulated service record shows that the correct refrigerant mass was documented but residual air was detected. High discharge pressure alone would not distinguish air from several other causes.',
     distractors: [
-      'Overcharged system — recover some refrigerant',
+      'Overcharged system',
       'Dirty condenser coil blocking airflow',
-      'Failed high-pressure switch — replace it',
+      'Failed high-pressure switch',
       'Compressor valve failure causing high discharge',
     ],
     difficulty: 'practice',
@@ -350,11 +347,11 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Subcooling', value: '2', unit: '°F', normal: '8-14 °F', icon: 'temp' },
       { label: 'Compressor Amps', value: '8.1', unit: 'A', normal: '12-15 A', icon: 'amperage' },
     ],
-    correctFault: 'Failed compressor discharge valve — refrigerant bypassing back to suction side',
+    correctFault: 'Poor compressor pumping performance',
     explanation:
-      'Suction pressure is very high (115 psig) and discharge pressure is very low (165 psig) — the pressures are nearly equalized while running. This means the compressor is not pumping effectively. Extremely high superheat (38°F) and low subcooling (2°F) confirm the evaporator is starved. Low compressor amps (8.1 A) because it is not doing work. The compressor needs replacement.',
+      'The reduced pressure difference and low compressor current support weak pumping. The specific internal fault needs further verification.',
     distractors: [
-      'Low refrigerant charge — add more R-410A',
+      'Low refrigerant charge',
       'Liquid line restriction causing flash gas',
       'Failed TXV stuck open — flooding the compressor',
       'Dirty evaporator coil reducing heat absorption',
@@ -391,9 +388,9 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
       { label: 'Return Air Temp', value: '58', unit: '°F', normal: '70-80 °F', icon: 'temp' },
       { label: 'Supply Air Temp', value: '55', unit: '°F', normal: '55-60 °F', icon: 'temp' },
     ],
-    correctFault: 'Frozen evaporator coil caused by severely restricted airflow (dirty filter)',
+    correctFault: 'Frozen indoor coil associated with restricted airflow',
     explanation:
-      'The clogged filter starved the evaporator of warm return air. Without enough heat load, the refrigerant boils at a very low temperature, freezing the coil. Suction pressure dropped to 28 psig (below freezing point for R-410A). Superheat is near zero — liquid refrigerant is not fully evaporating. Shut the system off, let it thaw completely (2-4 hours), replace the filter, then restart.',
+      'The ice, clogged filter and weak airflow point to an airside problem. The small return-to-supply temperature difference fits poor cooling. Other causes could also contribute.',
     distractors: [
       'Low refrigerant charge causing the coil to freeze',
       'Failed blower motor — no airflow',
@@ -449,14 +446,14 @@ export const CONDENSER_SCENARIOS: FaultScenario[] = [
         icon: 'amperage',
       },
     ],
-    correctFault: 'Failed contactor — pitted contacts not closing despite coil being energized',
+    correctFault: 'Contactor failing to transfer power',
     explanation:
-      'The contactor coil is energized (24 VAC present, coil drawing 0.4 A) but the load side reads 0 VAC — the contacts are not passing power to the compressor and fan. Pitted or welded contacts are the most common contactor failure. Replace the contactor. This is one of the most common service calls in the field.',
+      'The case shows a coil signal and line voltage but no load-side voltage. This supports a contactor fault. The observations do not establish the exact condition of the contacts.',
     distractors: [
       'Failed thermostat — not sending the Y signal',
       'Tripped breaker — no power to the outdoor unit',
       'Failed compressor — contactor is fine',
-      'Low voltage from the transformer — replace the transformer',
+      'Low transformer voltage',
     ],
     difficulty: 'guided',
   },

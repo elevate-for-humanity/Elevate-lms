@@ -16,6 +16,7 @@ import {
   Sparkles,
   Video,
 } from 'lucide-react';
+import workbook from '@/lib/lms/hvac-workbook-content.json';
 import TextToSpeech from '@/components/TextToSpeech';
 import CommercialLessonExperience from '@/components/lms/CommercialLessonExperience';
 import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
@@ -788,7 +789,32 @@ function MatchingActivity({ interaction }: { interaction: Interaction }) {
   );
 }
 
-function PracticalActivity({
+function PracticalActivity(props:{interaction:Interaction; courseId:string; lessonId:string}) {
+  if (props.interaction.type === 'practical' && props.courseId === workbook.courseId) {
+    const chapter = workbook.chapters.find(item => item.lesson_id === props.lessonId)?.number;
+    // The lesson already mounts SectionEditor. Keep one editor and one
+    // account-scoped draft, even when the interaction list also has a task.
+    if (chapter && [8, 9, 10, 12].includes(chapter)) {
+      return (
+        <a className="block rounded-xl border p-4 font-bold text-blue-800 underline"
+          href={`/workbooks/${workbook.workbookSlug}#section-${chapter}`}
+          onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const record = document.getElementById('hvac-written-' + chapter);
+            if (!record?.getClientRects().length) return;
+            event.preventDefault();
+            record.focus();
+            record.scrollIntoView({ block: 'start' });
+          }}>
+          Open Chapter {chapter} written practical, corrections and instructor comments
+        </a>
+      );
+    }
+  }
+  return <StandardPracticalActivity {...props}/>;
+}
+
+function StandardPracticalActivity({
   interaction,
   courseId,
   lessonId,

@@ -30,6 +30,8 @@ import { evaluateCriticalCompetencyStatus } from '@/lib/course-completion';
 import { computeCertificateHours } from '@/lib/course-builder/hours-engine';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
+import { checkHvacWorkbookCompletion } from '@/lib/lms/hvac-workbook-completion';
 import { requiredPracticalBlockers } from '@/lib/lms/competency-gate';
 
 export type { CertificateEvidence };
@@ -148,7 +150,14 @@ export async function checkCertificateGate(
     db,
     userId,
     (practicalLessons ?? []).map((lesson) => lesson.id),
+    courseId,
   ));
+  if (courseId.toLowerCase() === HVAC_COURSE_ID) {
+    const workbook = await checkHvacWorkbookCompletion(db, userId, HVAC_COURSE_ID);
+    if (!workbook.complete) {
+      blockers.push('Finish all 17 HVAC workbook chapters and pass all four practice tests.');
+    }
+  }
 
   // ── Gate 4: Final exam passed ─────────────────────────────────────────────
   let finalExamScore: number | undefined;

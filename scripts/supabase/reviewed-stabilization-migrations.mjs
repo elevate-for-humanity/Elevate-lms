@@ -78,6 +78,8 @@ const workbookSelfCheckMigration = { version: '20261210040500', name: 'allow_boo
 const workbookSelfCheckValidation = { version: '20261210040600', name: 'validate_bookkeeping_workbook_self_check', sha256: 'af1277dc8468b830492a61c533d325cb785688e6761c991636fb4f8982a93d00' };
 const barberWorkbookSectionMigration = { version: '20261209003000', name: 'barber_workbook_client_records_section', sha256: '098f929cd85888d68fd1750b6ba47aba419837af3da5d31cb5dea8b599107787' };
 const videoClaimInspectionMigration = { version: '20261209030000', name: 'claim_video_jobs_inspection_candidates', sha256: '711d213450b3f51dad715cfcde4caab6974a171ee0ad7e0be014643815c804a3' };
+const hvacWrittenMigration = { version: '20261210160500', name: 'protect_hvac_workbook_attempts', sha256: '1f437f0ed0b0654134e6fc0232aae8a6da05cf06af15c80d0433404626c6f3d9' };
+const hvacInstructorReadMigration = { version: '20261210151333', name: 'align_hvac_instructor_workbook_license', sha256: '61e66cc3dc97929405991391c26402eb268e4a19638872297650373d85e248ad' };
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -104,7 +106,82 @@ export const reviewedMigrations = Object.freeze([
   hostShopOrientationMigration,
   workbookSelfCheckMigration,
   workbookSelfCheckValidation,
+  hvacInstructorReadMigration,
+  hvacWrittenMigration,
 ]);
+export const hvacWrittenQuery = `select (
+  select count(*)=3 from (values
+    ('rpc_private.guard_hvac_case_evidence()','b6752da2de2968ef4ce35b5cde1a4105'),
+    ('rpc_private.hvac_case_enrolled(uuid,uuid)','94b3eb1267e21c680c1aa2de08a132cf'),
+    ('public.hvac_workbook_attempts(uuid,text,jsonb)','6a92fdb70229e887e03e53794a23b2b5')
+  ) as approved(signature,digest) join pg_proc p on p.oid=to_regprocedure(approved.signature)
+  where md5(p.prosrc)=approved.digest and not p.prosecdef
+    and not has_function_privilege('anon',p.oid,'execute')
+    and not has_function_privilege('authenticated',p.oid,'execute')
+    and (p.prorettype='trigger'::regtype or has_function_privilege('service_role',p.oid,'execute'))
+) and (
+  select count(*)=2 from pg_trigger t
+  where not t.tgisinternal and t.tgenabled in ('O','A')
+    and t.tgfoid=to_regprocedure('rpc_private.guard_hvac_case_evidence()')
+    and ((t.tgrelid='public.course_practical_submissions'::regclass and t.tgname='guard_hvac_case')
+       or (t.tgrelid='public.course_practical_reviews'::regclass and t.tgname='guard_hvac_review'))
+) and (
+  select count(*)=5 from pg_policy pol join pg_class c on pol.polrelid=c.oid
+  where c.relrowsecurity and not pol.polpermissive
+    and ((pol.polrelid='public.course_practical_submissions'::regclass
+         and pol.polname in ('hvac_case_insert','hvac_case_update','hvac_case_read'))
+       or (pol.polrelid='public.course_practical_reviews'::regclass
+         and pol.polname in ('hvac_case_review_insert','hvac_case_review_read')))
+) and not exists (
+  select 1 from unnest(array['anon','authenticated']) as r(role_name)
+  where has_table_privilege(r.role_name,'public.course_practical_reviews','INSERT,UPDATE,DELETE')
+    or has_table_privilege(r.role_name,'public.course_practical_submissions','DELETE')
+) and exists (
+  select 1 from pg_attribute a
+  where a.attrelid='public.course_practical_reviews'::regclass and a.attname='hvac_observation'
+    and a.atttypid='jsonb'::regtype and not a.attnotnull and not a.atthasdef and not a.attisdropped
+    and has_column_privilege('service_role',a.attrelid,a.attnum,'INSERT')
+    and has_column_privilege('service_role',a.attrelid,a.attnum,'SELECT')
+    and not has_column_privilege('anon',a.attrelid,a.attnum,'INSERT,UPDATE')
+    and not has_column_privilege('authenticated',a.attrelid,a.attnum,'INSERT,UPDATE')
+) and exists (
+  select 1 from pg_policy p join pg_class c on c.oid=p.polrelid
+  where c.oid='public.interaction_progress'::regclass and c.relrowsecurity
+    and p.polname='hvac_service_call_private' and not p.polpermissive and p.polcmd='r'
+    and p.polroles=array[0]::oid[] and md5(pg_get_expr(p.polqual,p.polrelid))='e7292d1bc5aa906ec1f631f2ca1be183'
+) and exists (
+  select 1 from pg_proc p where p.oid=to_regprocedure('public.hvac_service_call_owner()')
+    and not p.prosecdef and md5(p.prosrc)='bce4099269d4a7d530ac127de92bab9f'
+    and has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
+) and exists (
+  select 1 from pg_proc p where p.oid=to_regprocedure('rpc_private.assigned_educator_lesson_for_user_read(uuid,uuid)')
+    and p.prosecdef and md5(p.prosrc)='7807b8af38fdf4e222ee616372aa219e'
+    and has_function_privilege('authenticated',p.oid,'EXECUTE')
+    and has_function_privilege('service_role',p.oid,'EXECUTE')
+    and not has_function_privilege('anon',p.oid,'EXECUTE')
+) as hvac_written_ready`;
+export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) filter (
+  where version='2.0' and current_version='2.0'
+    and document_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
+  )=1 as hvac_instructor_publication_ready
+  from public.agreement_versions where agreement_type::text='instructor_curriculum_ip' and is_current`;
+export const hvacInstructorReadQuery = `select exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('rpc_private.assigned_educator_course_read(uuid)')
+    and not p.prosecdef and md5(p.prosrc)='cbb6ef6d1969b1bc6dd66498771c82f1'
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+) and exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.can_edit_digital_workbook(uuid)')
+    and not p.prosecdef and md5(p.prosrc)='bca972c7cce687d0dee4e0212e922ac9'
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+) and not exists (
+  select 1 from unnest(array['agreement_type','version','current_version','is_current','document_hash']) as fields(col)
+  where not has_column_privilege('authenticated','public.agreement_versions',fields.col,'select')
+) as hvac_instructor_read_ready`;
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
@@ -454,11 +531,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const orientationPending = pending.filter(item=>item.version===hostShopOrientationMigration.version);
   const workbookSelfCheckPending = pending.filter(item=>item.version===workbookSelfCheckMigration.version);
   const workbookSelfCheckValidationPending = pending.filter(item=>item.version===workbookSelfCheckValidation.version);
+  const hvacWrittenPending = pending.filter(item=>item.version===hvacWrittenMigration.version);
+  const hvacInstructorReadPending = pending.filter(item=>item.version===hvacInstructorReadMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -528,6 +607,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       throw Error('REVIEWED_MIGRATION_ORIENTATION_PREREQUISITES_FAILED');
     }
   };
+  const verifyHvacPublication = async () => {
+    const [row] = await query(hvacInstructorPrerequisitesQuery);
+    if (row?.hvac_instructor_publication_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_PUBLICATION_FAILED');
+  };
+  if (hvacInstructorReadPending.length || hvacWrittenPending.length) await verifyHvacPublication();
   if (orientationReconcilePending.length) await verifyOrientationPrerequisites();
   // Do not partially apply the earlier phases when the combined production
   // release already cannot proceed. The v10 checks also run at its write boundary.
@@ -630,6 +714,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [orientationPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
       [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
+      [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
+      [hvacWrittenPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -640,6 +726,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
       const [orientation] = await query(hostShopOrientationSchemaQuery);
       requireHostShopOrientationSchema(orientation?.host_shop_orientation_state);
+      if (hvacInstructorReadPending.length || hvacWrittenPending.length) await verifyHvacPublication();
+      const [written] = await query(hvacWrittenQuery);
+      if (written?.hvac_written_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_WRITTEN_READBACK_FAILED');
+      const [instructor] = await query(hvacInstructorReadQuery);
+      if (instructor?.hvac_instructor_read_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_READBACK_FAILED');
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
@@ -688,6 +779,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 
 

@@ -17,7 +17,7 @@ import HvacSystemLab from '@/components/lms/HvacSystemLab';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Instructor Course Workspace', robots: { index: false, follow: false } };
 
-export default async function InstructorCourseWorkspace({ params }: { params: Promise<{ courseId: string }> }) {
+export default async function InstructorCourseWorkspace({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams?: Promise<{simulationPage?:string}> }) {
   const { courseId: requestedCourseId } = await params;
   const courseId = requestedCourseId.toLowerCase();
   const { user, effectiveRoles } = await requireRole(['instructor', 'admin', 'super_admin']);
@@ -86,7 +86,7 @@ export default async function InstructorCourseWorkspace({ params }: { params: Pr
         )}
       </nav>
       {course.id === HVAC_COURSE_ID && <HvacSystemLab />}
-      {course.id === HVAC_COURSE_ID && <HvacSimulationReview />}
+      {course.id === HVAC_COURSE_ID && <HvacSimulationReview page={(await searchParams)?.simulationPage} />}
     </main>
   );
 }

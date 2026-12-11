@@ -4,6 +4,7 @@ import {
   validatePracticalReview,
 } from './course-practical-policy';
 import { checkCompetencyGate } from './competency-gate';
+import { isHvacWrittenLesson } from './hvac-workbook-practicals';
 
 export async function practicalReviewerCourseIds(
   db: any,
@@ -30,6 +31,8 @@ export async function practicalReviewerCourseIds(
 }
 
 export async function submitCoursePractical(db: any, learnerId: string, input: any) {
+  if (isHvacWrittenLesson(input.lessonId) || input.interactionId?.startsWith('hvac-written:'))
+    throw new Error('PRACTICAL_USE_HVAC_WORKBOOK');
   const { data: lesson, error } = await db
     .from('course_lessons')
     .select('id,course_id,practical_required,competency_checks,content_json')
@@ -117,6 +120,7 @@ export async function reviewCoursePractical(db: any, reviewerId: string, input: 
   if (error) throw error;
   if (
     !submission ||
+    isHvacWrittenLesson(submission.lesson_id) ||
     submission.learner_id === reviewerId ||
     (courseIds && !courseIds.includes(submission.course_id))
   )

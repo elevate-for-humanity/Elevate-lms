@@ -21,7 +21,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,orientationPrerequisites=true,workbook=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -62,6 +62,9 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('as orientation_prerequisites_ready'))return Response.json([{orientation_prerequisites_ready:orientationPrerequisites}]);
   if(query.includes('as orientation_scope_ready'))return Response.json([{orientation_scope_ready:true}]);
   if(query.includes('as council_reservation_ready'))return Response.json([{council_reservation_ready:council}]);
+  if(query.includes('as hvac_instructor_publication_ready'))return Response.json([{hvac_instructor_publication_ready:hvacPublication}]);
+  if(query.includes('as hvac_written_ready'))return Response.json([{hvac_written_ready:hvacWritten}]);
+  if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
@@ -141,6 +144,8 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261209021000'],
   ['20261210040500'],
   ['20261210040600'],
+  ['20261210151333'],
+  ['20261210160500'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -161,6 +166,28 @@ test('Studio review release validates privacy, both indexes, and every existing 
  }
  const unrelated=goodPolicies.map(row=>row.table==='studio_runs'?{...row,policies:[{name:'unexpected'}]}:row);
  await assert.rejects(setup({initial,studioPolicyAfter:unrelated}).run(),/PARIS_POLICY_READBACK_FAILED/);
+});
+test('current agreement is required at installation and unrelated later releases can tolerate a rotation',async()=>{
+ for (const patch of [{}, {initial:canonical.filter(item=>item.version!=='20261210160500')}]) {
+  const s=setup({...patch,hvacPublication:false});
+  await assert.rejects(s.run(),/HVAC_INSTRUCTOR_PUBLICATION_FAILED/);
+  assert.deepEqual(s.applyBatches,[]);
+ }
+});
+test('later license rotation leaves shared schema checks active and Store releases independent',async()=>{
+ const s=setup({initial:canonical,hvacPublication:false});
+ assert.equal((await s.run()).schemaVerified,true);
+ assert.deepEqual(s.applyBatches,[]);
+});
+test('missing HVAC written-attempt protections fail release readback even on an installed ledger',async()=>{
+ const s=setup({initial:canonical,hvacWritten:false});
+ await assert.rejects(s.run(),/HVAC_WRITTEN_READBACK_FAILED/);
+ assert.deepEqual(s.applyBatches,[]);
+});
+test('production readback rejects a stale HVAC license function or missing metadata privileges',async()=>{
+ const s=setup({initial:canonical,hvacInstructor:false});
+ await assert.rejects(s.run(),/HVAC_INSTRUCTOR_READBACK_FAILED/);
+ assert.deepEqual(s.applyBatches,[]);
 });
 test('production readback requires the validated workbook constraint and enabled scope trigger',async()=>{
  const s=setup({initial:canonical,workbook:false});

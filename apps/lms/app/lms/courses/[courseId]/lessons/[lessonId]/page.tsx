@@ -392,6 +392,7 @@ export default async function LessonPage({
   const passingScore = Number(lesson.passing_score ?? 80);
   const moduleOrder = Number(moduleRow?.order_index ?? 1);
 
+  const bookkeepingMedia = lesson.video_url ? 'Lesson video' : 'Narrated slides';
   const lessonHeader = (
     <header className="border-b border-slate-200 bg-white">
       <div className={`${lessonWidth} px-4 py-6 sm:px-6`}>

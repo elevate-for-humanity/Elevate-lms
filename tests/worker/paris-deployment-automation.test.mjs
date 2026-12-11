@@ -1,3 +1,4 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {assertCommittedWriteReadback} from '../../lib/devstudio/paris-action-loop.mjs';
 import {githubApiFetch as realGithubApiFetch} from '../../lib/devstudio/github-api-transport.mjs';
 import test from 'node:test';
@@ -13,7 +14,7 @@ import {REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from '../../l
 
 const engineer = readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts', import.meta.url), 'utf8');
 const compiled = `const REPAIR_INFERENCE_TIMEOUT_MS=${REPAIR_INFERENCE_TIMEOUT_MS}; const REPAIR_MODEL_PROBE_TIMEOUT_MS=${REPAIR_MODEL_PROBE_TIMEOUT_MS};\n` + stripTypeScriptTypes(engineer).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
-const blockedPath = new Function(compiled + '\nreturn blockedPath;')();
+const blockedPath = new Function('AsyncLocalStorage', compiled + '\nreturn blockedPath;')(AsyncLocalStorage);
 const workflow = readFileSync(new URL('../../.github/workflows/paris-code-repair.yml', import.meta.url), 'utf8');
 const validator = workflow.split('      - name: Require an application patch and a new regression test')[1].split("          python - <<'PY'\n")[1].split('\n          PY')[0].split('\n').map(line => line.slice(10)).join('\n');
 
@@ -57,10 +58,10 @@ test('authorization, release controls, secret files and traversal stay forbidden
 test('protected workflow writes fail before credentials or GitHub mutations', async () => {
   let calls=0;
   const forbidden=()=>{calls++;throw Error('must not reach GitHub or credentials');};
-  const factory=new Function('fetch','getGitHubHeaders','getGitHubAppToken','assertCommittedWriteReadback','githubApiFetch',
+  const factory=new Function('AsyncLocalStorage','fetch','getGitHubHeaders','getGitHubAppToken','assertCommittedWriteReadback','githubApiFetch',
     compiled+'\nreturn writeFile;');
-  const write=factory(forbidden,forbidden,forbidden,assertCommittedWriteReadback,
-    (url,init)=>realGithubApiFetch(url,init,{fetchImpl:forbidden,sleep:async()=>{}}));
+  const write=factory(AsyncLocalStorage,forbidden,forbidden,forbidden,assertCommittedWriteReadback,
+    (url,init,options)=>realGithubApiFetch(url,init,{...options,fetchImpl:forbidden,sleep:async()=>{}}));
   for(const path of ['.github/workflows/deploy-google-store-runtime.yml',
     'lib/devstudio/github-app-token.ts','tests/unit/course-builder-live-preview.test.tsx']){
     await assert.rejects(write({path,content:'candidate',branch:'studio/repair',message:'fixture'}),
@@ -71,7 +72,7 @@ test('protected workflow writes fail before credentials or GitHub mutations', as
 
 test('application writes retain authenticated committed-content and branch readback', async () => {
   const calls = [];
-  const factory = new Function('fetch', 'getGitHubHeaders', 'getGitHubAppToken', 'assertCommittedWriteReadback', 'githubApiFetch', compiled + '\nreturn writeFile;');
+  const factory = new Function('AsyncLocalStorage', 'fetch', 'getGitHubHeaders', 'getGitHubAppToken', 'assertCommittedWriteReadback', 'githubApiFetch', compiled + '\nreturn writeFile;');
   const fetcher = async (url, init) => {
     calls.push({ url, init });
     if (init?.method === 'PUT') return Response.json({ content: { sha: 'c'.repeat(40) }, commit: { sha: 'b'.repeat(40) } });
@@ -81,13 +82,13 @@ test('application writes retain authenticated committed-content and branch readb
   // The real transport, driven by this harness's fetcher: githubJson now
   // reaches GitHub through githubApiFetch, so the harness injects it the
   // same way it injects fetch.
-  const transport = (url, init) => realGithubApiFetch(url, init, {fetchImpl: fetcher, sleep: async () => {}});
+  const transport = (url, init, options) => realGithubApiFetch(url, init, {...options, fetchImpl: fetcher, sleep: async () => {}});
   const input = { path: 'components/learner/Example.tsx', content: 'owner-authorized fixture', branch: 'studio/repair', message: 'Correct application behavior' };
-  const write = factory(fetcher, async () => ({ Authorization: 'Bearer app-fixture' }), async () => {assert.fail('protected workflow path must never be admitted');}, assertCommittedWriteReadback, transport);
+  const write = factory(AsyncLocalStorage,fetcher, async () => ({ Authorization: 'Bearer app-fixture' }), async () => {assert.fail('protected workflow path must never be admitted');}, assertCommittedWriteReadback, transport);
   assert.equal((await write(input)).commitSha, 'b'.repeat(40));
   assert.equal(calls[0].init.headers.Authorization, 'Bearer app-fixture');
   assert.equal(JSON.parse(calls[0].init.body).branch, 'studio/repair');
-  const denied = factory(fetcher, async () => {throw Error('GITHUB_APP_AUTHORITY_REQUIRED');}, async () => null, assertCommittedWriteReadback, transport);
+  const denied = factory(AsyncLocalStorage,fetcher, async () => {throw Error('GITHUB_APP_AUTHORITY_REQUIRED');}, async () => null, assertCommittedWriteReadback, transport);
   await assert.rejects(denied(input), /GITHUB_APP_AUTHORITY_REQUIRED/);
   assert.equal(calls.length, 3);
   assert.match(calls[1].url, /ref=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/);

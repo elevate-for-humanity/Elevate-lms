@@ -1,3 +1,4 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -10,7 +11,7 @@ const input = {repairId: '11111111-1111-4111-8111-111111111111', actorId: 'owner
 const base = 'a'.repeat(40), head = 'b'.repeat(40);
 const engineer = readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts', import.meta.url), 'utf8');
 const compiledEngineer = stripTypeScriptTypes(engineer).replace(/^import[\s\S]*?;\n/gm, '').replaceAll('export ', '');
-const blockedPath = new Function('REPAIR_INFERENCE_TIMEOUT_MS', 'REPAIR_MODEL_PROBE_TIMEOUT_MS', compiledEngineer + '\nreturn blockedPath;')(210000, 55000);
+const blockedPath = new Function('AsyncLocalStorage', 'REPAIR_INFERENCE_TIMEOUT_MS', 'REPAIR_MODEL_PROBE_TIMEOUT_MS', compiledEngineer + '\nreturn blockedPath;')(AsyncLocalStorage, 210000, 55000);
 function file(filename, status, content = 'real committed source bytes') {
   const bytes = Buffer.from(content);
   const sha = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');

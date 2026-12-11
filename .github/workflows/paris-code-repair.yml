@@ -396,6 +396,10 @@ jobs:
               except (ValueError,TypeError): code='PARIS_ADMIN_GATEWAY_NON_JSON'
               if not isinstance(code,str) or not re.fullmatch(r'[A-Z0-9_]{5,64}',code):
                 code='PARIS_REPAIR_PHASE_FAILED'
+            if error.code == 503 and code in ('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE','PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET'):
+              print('PARIS_PREPARE_DEFERRED HTTP 503 '+code+'; checkpoint preserved, waiting before retry',flush=True)
+              time.sleep(60)
+              continue
               print('PARIS_PREPARE_REJECTED HTTP '+str(error.code)+' '+code,flush=True)
               raise
             if result.get('pending') is True:

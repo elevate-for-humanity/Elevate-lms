@@ -88,6 +88,7 @@ describe('deployed portal middleware auth coverage', () => {
     expect(marketing).toContain('getVerifiedUser(supabase)');
     expect(marketing).not.toContain('supabase.auth.getUser()');
     expect(marketing).toContain("session.status === 'verification_unavailable'");
+    expect(marketing).toContain("session.status !== 'authenticated' || !session.user");
     expect(marketing).toContain(
       "response.headers.set('Cache-Control', 'private, no-store, max-age=0')",
     );

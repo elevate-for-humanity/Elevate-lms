@@ -26,7 +26,7 @@ test('verified source evidence survives 13 discovery turns and stays within stri
 test('only actual source reads are persisted; checkpoint and inference both carry evidence',()=>{
   const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
   assert.match(source,/verifiedSourceExcerpts = rememberVerifiedRepairSource\(verifiedSourceExcerpts,file\)/);
-  assert.match(source,/verifiedSourceExcerpts\}\);/);
+  assert.match(source,/verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns\}\);/);
   assert.match(source,/observations: repairPlannerObservations\(observations,verifiedSourceExcerpts\)/);
   assert.match(source,/verifiedSourceExcerpts = discardChangedRepairSource\(verifiedSourceExcerpts,file\.path\)/);
 });

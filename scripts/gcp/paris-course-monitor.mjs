@@ -106,25 +106,30 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
   const repairIds=[...new Set(rows.map(job=>job.monitor?.repairId).filter(id=>typeof id==='string'&&id))];
   if(repairIds.length){
     const receipts=await read(
-      'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/paris_code_repairs?select=id,status,error_code&id=in.('+repairIds.join(',')+')',
+      'https://cuxzzpsyufcewtmicszk.supabase.co/rest/v1/paris_code_repairs?select=id,status,error_code,source_job_id,release_sha,verified_repair:verification->auditCloseout->verifiedRepair&id=in.('+repairIds.join(',')+')',
       ()=>({headers,signal:AbortSignal.timeout(AUTOPILOT_RPC_TIMEOUT_MS)}),
       'PARIS_REPAIR_RECEIPT_READ_HTTP_');
     if(!Array.isArray(receipts)||receipts.some(row=>typeof row?.id!=='string'))throw Error('PARIS_REPAIR_RECEIPT_READ_INVALID');
     const byId=new Map(receipts.map(row=>[row.id,row]));
     for(const job of rows) if(job.monitor?.repairId){
-      job.repairReceiptMissing=!byId.has(job.monitor.repairId);
-      // A terminal blocked repair must not read as work in flight.
-      job.repairStatus=byId.get(job.monitor.repairId)?.status ?? null;
-      job.repairErrorCode=byId.get(job.monitor.repairId)?.error_code ?? null;
+      const receipt=byId.get(job.monitor.repairId);
+      job.repairReceiptMissing=!receipt;
+      job.repairSourceMismatch=Boolean(receipt && receipt.source_job_id!==job.id);
+      job.repairStatus=receipt?.status ?? null;
+      job.repairErrorCode=receipt?.error_code ?? null;
+      job.repairHasRelease=receipt?.verified_repair!==false && /^[a-f0-9]{40}$/.test(receipt?.release_sha??'');
     }
   }
   // Downstream role stages seeded failed behind a failed prerequisite carry
   // no error of their own; annotate the prerequisite outcome from this same
   // inventory so the inspection can name the stage that owns the remedy.
-  const statusById=new Map(rows.map(job=>[job.id,job.status]));
+  const jobsById=new Map(rows.map(job=>[job.id,job]));
   for(const job of rows){
     const prerequisiteId=job.payload?.autopilot?.prerequisiteJobId;
-    if(typeof prerequisiteId==='string') job.prerequisiteStatus=statusById.get(prerequisiteId) ?? null;
+    if(typeof prerequisiteId==='string') {
+      const prior=jobsById.get(prerequisiteId);
+      job.prerequisiteStatus=prior && prior.build_id===job.build_id ? prior.status : null;
+    }
   }
   // Pool state only advances when a lesson job completes. An 'active' pool
   // whose workers died strands its failed stages and blocks the coordinator
@@ -232,7 +237,7 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
     const recoveryRequested = ['dispatch','requeue'].includes(observation.action);
     const priorRequest = job.monitor?.recoveryRequest;
     const requestAge = now.getTime() - Date.parse(priorRequest?.requestedAt ?? '');
-    const recoveryClosed = ['published','archived','cancelled','paused','checkpoint_complete','checkpoint_complete_with_prior_error','attention_required'].includes(observation.state);
+    const recoveryClosed = ['published','archived','cancelled','paused','checkpoint_complete','checkpoint_complete_with_prior_error','attention_required','repair_uncertified','repair_source_mismatch','repair_resume_review','repair_blocked'].includes(observation.state);
     const activeRequest = !recoveryClosed && Number.isFinite(requestAge) && requestAge >= 0 && requestAge <= 15 * 60_000 ? priorRequest : null;
     const confirmedRecovery = confirmedAssignment &&
       activeRequest?.executionGeneration != null &&

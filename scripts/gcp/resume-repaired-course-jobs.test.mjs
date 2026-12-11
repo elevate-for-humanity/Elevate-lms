@@ -291,3 +291,15 @@ test('explicit recovery scope bounds writes to one course, build and job and fai
  rows=[{...job,lease_owner:'worker'}];assert.deepEqual((await execute()).jobIds,[]);assert.equal(writes.length,1);
 });
 
+test('normalization loses to a new lease, external execution, changed budget or updated failure',async()=>{
+ const stale={id:'stale',status:'queued',attempts:5,max_attempts:5,execution_generation:4,lease_owner:null,
+   lease_expires_at:null,last_error:'prior',external_execution_id:null,updated_at:'2026-12-11T01:00:00Z'};
+ const {writes}=await run(base,false,true,env,[],[],[stale,{...stale,id:'externally-owned',external_execution_id:'active'}]);
+ const candidates=writes.filter(w=>w.body.status==='failed');
+ assert.equal(candidates.length,1);
+ const params=new URL(candidates[0].url).searchParams;
+ for(const key of ['lease_owner','lease_expires_at','external_execution_id'])assert.equal(params.get(key),'is.null');
+ assert.equal(params.get('max_attempts'),'eq.5');
+ assert.equal(params.get('updated_at'),'eq.'+stale.updated_at);
+ assert.equal(candidates[0].body.last_error,'prior');
+});

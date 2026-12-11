@@ -8,6 +8,8 @@ import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
 import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
 import { hostShopOrientationMigration, hostShopOrientationSchemaQuery, requireHostShopOrientationSchema } from './host-shop-orientation-schema.mjs';
+import { capstoneRecoveryMigration, capstoneRecoverySchemaQuery } from './icbp-capstone-recovery-schema.mjs';
+import { icbpEmptyMediaMigration, icbpEmptyMediaSchemaQuery } from './icbp-empty-media-schema.mjs';
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
@@ -110,6 +112,8 @@ export const reviewedMigrations = Object.freeze([
   hvacInstructorReadMigration,
   hvacWrittenMigration,
   adminStudentProgressMigration,
+  capstoneRecoveryMigration,
+  icbpEmptyMediaMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -536,11 +540,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const hvacWrittenPending = pending.filter(item=>item.version===hvacWrittenMigration.version);
   const hvacInstructorReadPending = pending.filter(item=>item.version===hvacInstructorReadMigration.version);
   const adminStudentProgressPending = pending.filter(item=>item.version===adminStudentProgressMigration.version);
+  const capstoneRecoveryPending = pending.filter(item=>item.version===capstoneRecoveryMigration.version);
+  const icbpEmptyMediaPending = pending.filter(item=>item.version===icbpEmptyMediaMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -720,6 +726,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
       [hvacWrittenPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
       [adminStudentProgressPending,{before:parisMergeFenceSchemaQuery}],
+      [capstoneRecoveryPending,{before:parisMergeFenceSchemaQuery}],
+      [icbpEmptyMediaPending,{before:parisMergeFenceSchemaQuery}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -735,6 +743,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (written?.hvac_written_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_WRITTEN_READBACK_FAILED');
       const [instructor] = await query(hvacInstructorReadQuery);
       if (instructor?.hvac_instructor_read_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_READBACK_FAILED');
+      const [capstoneRecovery] = await query(capstoneRecoverySchemaQuery);
+      if (capstoneRecovery?.icbp_capstone_recovery_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_CAPSTONE_RECOVERY_READBACK_FAILED');
+      const [emptyMedia] = await query(icbpEmptyMediaSchemaQuery);
+      if (emptyMedia?.icbp_empty_media_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_EMPTY_MEDIA_READBACK_FAILED');
       const rows = await query(stateQuery);
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
@@ -783,6 +795,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
   });
 }
+
 
 
 

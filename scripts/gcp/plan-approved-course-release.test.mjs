@@ -1,3 +1,6 @@
+import '../courses/inspect-icbp-equation-scene.test.mjs';
+import '../courses/icbp-empty-media-release.test.mjs';
+import '../courses/resume-icbp-capstone-pair.test.mjs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';

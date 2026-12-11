@@ -10,7 +10,23 @@ console.log(`BEGIN;
 CREATE TEMP TABLE barber_alignment_plan ON COMMIT DROP AS
 SELECT value AS item FROM jsonb_array_elements(${literal(JSON.stringify(plan.sections))}::jsonb);
 DO $$ BEGIN
- IF (SELECT count(*) FROM public.digital_workbook_sections WHERE workbook_id=${literal(plan.workbook_id)}::uuid)<>50 THEN RAISE EXCEPTION 'Workbook structure changed'; END IF;
+ IF EXISTS(
+   SELECT 1 FROM public.digital_workbook_sections s
+   WHERE s.workbook_id=${literal(plan.workbook_id)}::uuid
+   AND NOT EXISTS (SELECT 1 FROM barber_alignment_plan p WHERE (p.item->>'section_id')::uuid=s.id)
+   AND NOT (
+     s.id='1dc23c79-56b6-4529-a174-e4e6d1a41d65'::uuid
+     AND s.section_number=51 AND s.pdf_page=88
+     AND s.title='Maintaining Client Information & Service Records'
+     AND s.lesson_id IS NOT DISTINCT FROM 'eebff1e7-005a-4542-862b-4c02dad120be'::uuid
+     AND (SELECT count(*) FROM public.course_lessons l
+       CROSS JOIN LATERAL jsonb_array_elements(COALESCE(l.resources,'[]'::jsonb)) resource
+       WHERE l.id=s.lesson_id AND l.course_id=${literal(plan.course_id)}::uuid
+       AND resource->>'type'='workbook_instruction'
+       AND resource->>'workbook_slug'=${literal(plan.workbook_slug)}
+       AND resource->>'section_id'=s.id::text AND resource->>'title'=s.title)=1
+   )
+ ) THEN RAISE EXCEPTION 'Workbook structure changed'; END IF;
  IF EXISTS(SELECT 1 FROM barber_alignment_plan p LEFT JOIN public.digital_workbook_sections s ON s.id=(p.item->>'section_id')::uuid
  WHERE s.id IS NULL OR s.workbook_id<>${literal(plan.workbook_id)}::uuid OR s.section_number<>(p.item->>'section_number')::integer
  OR s.title<>p.item->>'title' OR (s.lesson_id IS DISTINCT FROM (p.item->>'previous_lesson_id')::uuid AND s.lesson_id IS DISTINCT FROM (p.item->>'lesson_id')::uuid))
@@ -25,7 +41,12 @@ CREATE TEMP TABLE barber_answers_before ON COMMIT DROP AS SELECT md5(coalesce(st
 FROM public.digital_workbook_responses r JOIN public.digital_workbook_sections s ON s.id=r.section_id WHERE s.workbook_id=${literal(plan.workbook_id)}::uuid;
 UPDATE public.course_lessons l SET resources=
  coalesce((SELECT jsonb_agg(value) FROM jsonb_array_elements(coalesce(l.resources,'[]'::jsonb))
- WHERE (value->>'type'='workbook_instruction' AND value->>'workbook_slug'=${literal(plan.workbook_slug)}) IS NOT TRUE), '[]'::jsonb)
+ WHERE NOT EXISTS (
+   SELECT 1 FROM barber_alignment_plan p
+   WHERE value->>'type'='workbook_instruction'
+   AND value->>'workbook_slug'=${literal(plan.workbook_slug)}
+   AND p.item->>'section_id'=value->>'section_id'
+ )), '[]'::jsonb)
  ||(SELECT jsonb_agg(item ORDER BY (item->>'section_number')::integer) FROM barber_alignment_plan WHERE (item->>'lesson_id')::uuid=l.id), updated_at=now()
 WHERE l.id IN (SELECT (item->>'lesson_id')::uuid FROM barber_alignment_plan);
 UPDATE public.digital_workbook_sections s SET lesson_id=(p.item->>'lesson_id')::uuid,
@@ -39,10 +60,12 @@ DO $$ DECLARE changed integer; BEGIN
  (SELECT md5(coalesce(string_agg(to_jsonb(r)::text,'' ORDER BY r.user_id,r.section_id),'')) FROM public.digital_workbook_responses r
  JOIN public.digital_workbook_sections s ON s.id=r.section_id WHERE s.workbook_id=${literal(plan.workbook_id)}::uuid)
  THEN RAISE EXCEPTION 'Saved answers changed'; END IF;
- IF (SELECT count(*) FROM public.digital_workbook_sections s JOIN public.course_lessons l ON l.id=s.lesson_id
+ IF (SELECT count(*) FROM barber_alignment_plan p
+ JOIN public.digital_workbook_sections s ON s.id=(p.item->>'section_id')::uuid
+ JOIN public.course_lessons l ON l.id=s.lesson_id
  WHERE s.workbook_id=${literal(plan.workbook_id)}::uuid AND EXISTS(SELECT 1 FROM jsonb_array_elements(l.resources) x
  WHERE x->>'type'='workbook_instruction' AND x->>'section_id'=s.id::text AND x->>'title'=s.title))<>50
  THEN RAISE EXCEPTION 'Instructional alignment incomplete'; END IF;
 END $$;
 COMMIT;
-SELECT 'PASS: 50 sections linked to 50 distinct instructional anchors; core lessons, media, assessments and saved answers preserved' result;`);
+SELECT 'PASS: 50 printed sections aligned; companion content, core lessons, media, assessments and saved answers preserved' result;`);

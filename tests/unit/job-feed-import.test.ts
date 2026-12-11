@@ -91,9 +91,11 @@ describe('fetchCareerOneStopJobs', () => {
     expect(init.headers.Authorization).toBe('Bearer cos-token');
   });
 
-  it('returns no rows when CareerOneStop is not configured', async () => {
+  it('throws when CareerOneStop is not configured instead of empty success', async () => {
     state.getSecrets.mockResolvedValue({});
-    await expect(fetchCareerOneStopJobs('barber', 'Indiana', 25)).resolves.toEqual([]);
+    await expect(fetchCareerOneStopJobs('barber', 'Indiana', 25)).rejects.toThrow(
+      'CareerOneStop credentials are not configured',
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 

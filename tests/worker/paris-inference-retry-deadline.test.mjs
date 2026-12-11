@@ -77,6 +77,6 @@ test('controller checkpoints exhausted inference and still requires paid authori
   assert.match(source,/timeoutMs: inferenceTimeoutMs/);
   assert.match(source,/repairRequestDeadline\.run\(Date\.now\(\) \+ 285_000/);
   assert.match(source,/executePaidInference\(\{db,authorize:\(\)=>reservePaidInference/);
-  assert.match(source,/if \(!\(error instanceof Error\).*error\.message !== 'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'\) throw error;\s*await checkpoint\(\);/);
+  assert.match(source,/if \(!\(error instanceof Error\) \|\| error\.message !== 'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'\) throw error;[\s\S]*?inferenceStrikes \+= 1;[\s\S]*?INFERENCE_UNAVAILABLE: turn[\s\S]*?await checkpoint\(\);/);
   assert.match(source,/Internal engineering finished without a verifiable repository change/);
 });

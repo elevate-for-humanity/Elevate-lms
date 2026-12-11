@@ -16,9 +16,11 @@ it('applies per-state in-flight timeouts and leaves dispatched to REPAIR_DISPATC
  expect(inFlightRepairTimedOut({status:'validating',updated_at:ago(600),verification:{pullRequest:{number:1}}},now)).toBe(false);
 });
 
-it('requeues only when every owning workflow run is gone or completed',()=>{
- expect(repairRunsSettled([])).toBe(true);
- expect(repairRunsSettled([null,{status:'completed'}])).toBe(true);
- expect(repairRunsSettled([{status:'completed'},{status:'in_progress'}])).toBe(false);
+it('requeues only with a nonempty inventory of verified terminal workflow runs',()=>{
+ expect(repairRunsSettled([])).toBe(false);
+ expect(repairRunsSettled([null,{status:'completed',conclusion:'success'}])).toBe(false);
+ expect(repairRunsSettled([{status:'completed'}])).toBe(false);
+ expect(repairRunsSettled([{status:'completed',conclusion:'success'},{status:'in_progress'}])).toBe(false);
  expect(repairRunsSettled([{status:'queued'}])).toBe(false);
+ expect(repairRunsSettled([{status:'completed',conclusion:'success'},{status:'completed',conclusion:'failure'}])).toBe(true);
 });

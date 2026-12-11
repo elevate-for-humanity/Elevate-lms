@@ -155,6 +155,11 @@ async function loadConversationRows(
         ...(includeSurface && 'paris_surface' in row && typeof row.paris_surface === 'string' ? { surface: row.paris_surface } : {}),
       }));
   } catch (error) {
+    // A database that has not received the memory-table migration yet
+    // (isolated QA) has no history to restore; that must not block the
+    // portal workspace or its documents panel.
+    const code = (error as { code?: string } | null)?.code;
+    if (code === 'PGRST205' || code === '42P01') return [];
     logger.warn('[paris-memory] Failed to load conversation history', error);
     throw error;
   }

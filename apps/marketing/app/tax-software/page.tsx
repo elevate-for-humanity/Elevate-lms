@@ -106,7 +106,19 @@ export default function TaxSoftwarePage() {
               </Link>
               <p className="mt-4 text-xs leading-6 text-slate-600">
                 The workspace currently supports preparation. Electronic IRS submission is not
-                available through it yet.
+                available through it yet. After you prepare your return, you can ask our team
+                about professional review and filing options (any fee and authorization are
+                confirmed with you first), or print, sign and mail the return yourself following
+                the IRS and state instructions. Track a filed refund with the IRS{' '}
+                <a
+                  href="https://www.irs.gov/refunds"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold underline"
+                >
+                  Where&apos;s My Refund
+                </a>{' '}
+                tool.
               </p>
             </article>
           </div>

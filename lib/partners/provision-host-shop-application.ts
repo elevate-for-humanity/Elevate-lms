@@ -63,7 +63,7 @@ async function resolveOrCreateUser(
   db: SupabaseClient,
   email: string,
   contactName: string,
-): Promise<{ userId: string | null; isNewUser: boolean }> {
+): Promise<{ userId: string | null; isNewUser: boolean; error?: string }> {
   const normalizedEmail = email.toLowerCase().trim();
   const { data: profile, error: profileError } = await db
     .from('profiles')
@@ -72,16 +72,11 @@ async function resolveOrCreateUser(
     .maybeSingle();
   if (profileError) throw profileError;
   if (profile?.id) return { userId: profile.id as string, isNewUser: false };
-  // Existing users can have no profile yet. Search every Auth page before
-  // creating an account; a first-page-only lookup strands later users.
-  for (let page = 1; ; page += 1) {
-    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw error;
-    const users = (data?.users ?? []) as AuthUserSummary[];
-    const existing = users.find((user) => user.email?.toLowerCase() === normalizedEmail);
-    if (existing?.id) return { userId: existing.id, isNewUser: false };
-    if (users.length < 1000) break;
-  }
+  // Create first. Scanning every Auth page before creating (27k+ users,
+  // dozens of sequential listUsers calls) made draft provisioning slow and
+  // fragile: any page error killed the whole draft after the partner row
+  // was already saved. The scan is only needed when the email already has
+  // an Auth identity without a profile, which createUser reports.
   const tempPassword = `${crypto.randomUUID().replace(/-/g, '')}Aa1!`;
   const { data, error } = await db.auth.admin.createUser({
     email: normalizedEmail,
@@ -90,14 +85,24 @@ async function resolveOrCreateUser(
     app_metadata: { role: 'partner' },
     user_metadata: { full_name: contactName, role: 'partner', portal: 'host_shop' },
   });
-  if (error || !data.user?.id) {
-    logger.error('[host-shop/provision] auth user creation failed', undefined, {
-      email: normalizedEmail,
-      error: error?.message,
-    });
-    return { userId: null, isNewUser: false };
+  if (!error && data.user?.id) return { userId: data.user.id, isNewUser: true };
+  const createError = error?.message || 'auth user creation returned no id';
+  const alreadyRegistered = /already|exists|registered|duplicate/i.test(createError);
+  if (alreadyRegistered) {
+    for (let page = 1; ; page += 1) {
+      const { data: pageData, error: listError } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+      if (listError) return { userId: null, isNewUser: false, error: listError.message };
+      const users = (pageData?.users ?? []) as AuthUserSummary[];
+      const existing = users.find((user) => user.email?.toLowerCase() === normalizedEmail);
+      if (existing?.id) return { userId: existing.id, isNewUser: false };
+      if (users.length < 1000) break;
+    }
   }
-  return { userId: data.user.id, isNewUser: true };
+  logger.error('[host-shop/provision] auth user creation failed', undefined, {
+    email: normalizedEmail,
+    error: createError,
+  });
+  return { userId: null, isNewUser: false, error: createError };
 }
 
 /**
@@ -114,7 +119,11 @@ export async function ensureHostShopOwnerAccess(input: {
 }) {
   const email = input.email.toLowerCase().trim();
   const identity = await resolveOrCreateUser(input.db, email, input.contactName);
-  if (!identity.userId) throw new Error('HOST_SHOP_OWNER_IDENTITY_NOT_CREATED');
+  if (!identity.userId) {
+    throw new Error(
+      `HOST_SHOP_OWNER_IDENTITY_NOT_CREATED${identity.error ? `: ${identity.error}` : ''}`,
+    );
+  }
 
   const parts = input.contactName.trim().split(/\s+/);
   const firstName = parts.shift() || input.contactName;

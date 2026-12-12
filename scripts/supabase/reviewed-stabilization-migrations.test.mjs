@@ -145,7 +145,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,29);
  assert.deepEqual(s.applyBatches.slice(-26),[
   ['20261206010000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -255,7 +255,7 @@ test('holder MOU migration requires installed receipt policies even when history
  assert.equal(drift.applyBatches.length,0);
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);
@@ -338,7 +338,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const result=await s.run();assert.equal(result.baselineVerified,true);
  const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,58);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,20);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,50);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

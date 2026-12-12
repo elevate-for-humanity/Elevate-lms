@@ -25,6 +25,8 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206054849', name: 'save_admin_store_product_tiers', sha256: 'db10d45035c5e1143027167336614f8a2b184e996eb218b796507fd4793b5c05' },
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
+  { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
+  { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
 const documentPolicyMigration = Object.freeze({
   version: '20261207100023',
@@ -440,7 +442,7 @@ export const storeSchemaQuery = `select jsonb_build_object(
       and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_hash)
     from (values
       ('public.settle_paid_implementation_order(uuid)','772a0b3458b720d307f8fb9af8ef24ff6094c09b9be576b7340084e6bf32939e'),
-      ('public.complete_paid_store_order(uuid,uuid)','c978c14c92e657e126b83658793eefb0f95c7443f4e24a97926895e1dda2625d'),
+      ('public.complete_paid_store_order(uuid,uuid)','8921da533a0781b4e0a0618be0c527d2ad0121ee6530b4700592bc2363aea128'),
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
       ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac'),
       ('public.apply_platform_subscription(uuid,uuid,text,text,text,text,text,timestamptz,timestamptz,text[],text,text,text,boolean,text)','477a020d06eac0b3abc9176dbb154f2bf5d4da1b122d964612a4bc7abd5a4c14')

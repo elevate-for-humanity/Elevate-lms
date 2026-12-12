@@ -66,10 +66,18 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   await expect(emailInput).toBeEnabled({ timeout: 20000 });
   await emailInput.fill(email);
   await page.locator('input[type=password]').first().fill(password);
-  await Promise.all([
-    page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30000 }),
-    clickReady(page.locator('button[type=submit]').first()),
-  ]);
+  await clickReady(page.locator('button[type=submit]').first());
+  // Poll the committed location instead of waitForURL: waitForURL also
+  // waits for the load event, which lags under load even after the
+  // browser has left /login (the trap documented in
+  // portal-responsive-design.spec.ts login() and proven in
+  // student-career-resume.spec.ts, run 48935580049).
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Employer login did not leave the login route',
+      timeout: 30000,
+    })
+    .not.toContain('/login');
   await expect(page).toHaveURL(/\/employer\/dashboard/);
   await expect(page.getByRole('link', { name: 'Continue employer setup' })).toBeVisible();
   await clickReady(page.getByRole('link', { name: 'Continue employer setup' }));

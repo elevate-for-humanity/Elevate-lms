@@ -19,10 +19,18 @@ test('student can access Career Services, save, reopen, preview and download res
   await email.fill(EMAIL);
   await password.fill(PASSWORD);
   await expect(submit).toBeEnabled();
-  await Promise.all([
-    page.waitForURL(url => !url.pathname.includes('/login'), {timeout:30000}),
-    submit.click(),
-  ]);
+  await submit.click();
+  // Poll the committed location instead of waitForURL: waitForURL also
+  // waits for the load event, which lagged past 30s under load on Dec 12
+  // (run 48935580049) even though the browser had already navigated to
+  // /lms/dashboard — the same trap login() in
+  // portal-responsive-design.spec.ts documents for PWA-worker navigation.
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Learner login did not leave the login route',
+      timeout: 30_000,
+    })
+    .not.toContain('/login');
   await page.goto(BASE + '/lms/career', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Career Services' })).toBeVisible();
   const resumeLink = page.getByRole('link', { name: 'Open Resume Builder' });
@@ -83,10 +91,15 @@ test('learner can launch Job Ready and reopen saved SCORM state', async ({ page 
   await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
   await page.locator('input[type="email"], input[name="email"]').first().fill(EMAIL);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await Promise.all([
-    page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 30000 }),
-    page.locator('button[type="submit"]').first().click(),
-  ]);
+  await page.locator('button[type="submit"]').first().click();
+  // Same waitForURL load-event trap as the resume test above: poll the
+  // committed location instead of waiting on the load event.
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Learner login did not leave the login route',
+      timeout: 30_000,
+    })
+    .not.toContain('/login');
   await page.goto(BASE + '/lms/dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Your Career Plan', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Open Job Ready', exact: true }).click();

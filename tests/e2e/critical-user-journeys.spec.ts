@@ -21,6 +21,16 @@ async function signInLearner(page: Page) {
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/lms\/dashboard(?:[?#].*)?$/, { timeout: 60_000 });
+  // The URL commits before the dashboard's data renders. On Dec 12 (run
+  // 48935580049) the 'My Dashboard' heading was still absent when the
+  // default 5s visibility window expired, in both Student Learning
+  // Journey tests, while the LMS dev server was saturated. Wait for the
+  // dashboard shell's own content marker — the same settle condition
+  // login() in portal-responsive-design.spec.ts uses after sign-in —
+  // before asserting on rendered dashboard content.
+  await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByText('My Dashboard', { exact: true }).first()).toBeVisible();
 }
 

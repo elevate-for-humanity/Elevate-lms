@@ -79,6 +79,7 @@ function checkAdminGuards() {
         content.includes('apiAuthGuard') ||
         content.includes('apiRequireInstructor') ||
         content.includes('apiRequireDevStudio') ||
+        content.includes('getVerifiedUser') ||
         content.includes('capabilityHealthResponse');
       const hasLegacyGuard =
         content.includes('withAuth') ||

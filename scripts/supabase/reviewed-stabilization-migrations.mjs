@@ -25,6 +25,14 @@ const storeReviewedMigrations = Object.freeze([
   { version: '20261206054849', name: 'save_admin_store_product_tiers', sha256: 'db10d45035c5e1143027167336614f8a2b184e996eb218b796507fd4793b5c05' },
   { version: '20261206055151', name: 'schedule_paid_store_subscription', sha256: '36a50665856297fab9fa7faa7de7d5c4bf0b26ffbf3544a621d0f112604417bb' },
   { version: '20261206212100', name: 'preserve_paid_store_renewal_coverage', sha256: '3f3ed26ab1917b1f0eb4623bdcbea16d9e26fb76bbb4b6201c7d494fc52d5e40' },
+]);
+// Registered by PR #3297 for the guest-checkout/PayPal store work. These two
+// carry the highest versions in the reviewed set, so the flat
+// reviewedMigrations list appends them last: the CLI ordering contract
+// (reviewed-cli-ordering.integration) requires that list to match applied
+// history in version order. They still apply in the store phase, because
+// storeVersions below unions both store arrays.
+const storeGuestRefundMigrations = Object.freeze([
   { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
   { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
@@ -223,6 +231,7 @@ export const reviewedMigrations = Object.freeze([
   terminalClaimMigration,
   holderProgramCourseReadMigration,
   cnaCdlWiringMigration,
+  ...storeGuestRefundMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -641,7 +650,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set(storeReviewedMigrations.map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));

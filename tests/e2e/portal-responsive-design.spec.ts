@@ -1,6 +1,6 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
 import { waitForHydratedForm } from './helpers/form-hydration';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 const BASE = appOrigin('lms');
 const ADMIN_BASE = peerOrigin('admin');
@@ -76,6 +76,34 @@ async function login(page: Page, loginBase: string, email: string, password: str
   await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({ timeout: 30_000 });
 }
 
+// A navigation failure that a dev-server restart or a cold-route compile
+// under load can produce: the connection drops, or the server does not
+// commit/respond before the navigation timeout. Mirrors the transient
+// classification in tests/e2e/public-site.spec.ts.
+const NAVIGATION_TRANSIENT_MESSAGE =
+  /ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
+
+// Poll an app origin until it answers again (bounded). This is the
+// condition the navigation retry below actually needs — the server
+// accepting requests — replacing the blind 1s sleep the retry used to
+// take before re-navigating into the same unresponsive window (run
+// 48935580049, Dec 12: /program-holder/students never committed within
+// 30s on either attempt while the LMS dev server was saturated, and the
+// Program Holder / Staff / Case Manager certifications all flaked).
+async function waitForAppReady(request: APIRequestContext, origin: string): Promise<boolean> {
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await request.get(`${origin}/`, { maxRedirects: 5, timeout: 5_000 });
+      if (response.status() < 400) return true;
+    } catch {
+      // Server is down or still restarting; keep polling until the deadline.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return false;
+}
+
 async function assertResponsivePage(page: Page, pathOrUrl: string) {
   const target = /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : `${BASE}${pathOrUrl}`;
   let response: Awaited<ReturnType<Page['goto']>> = null;
@@ -91,7 +119,14 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
       break;
     } catch (error) {
       lastNavigationError = error;
-      if (attempt < 2) await page.waitForTimeout(1_000);
+      if (attempt >= 2) break;
+      const message = error instanceof Error ? error.message : String(error);
+      // Only a transient navigation failure earns a second attempt, and
+      // only once the target server demonstrably answers again; anything
+      // else (or a server that never answers) fails exactly as before.
+      if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForAppReady(page.request, new URL(target).origin);
+      if (!ready) throw error;
     }
   }
   if (lastNavigationError) throw lastNavigationError;
@@ -520,6 +555,12 @@ test.describe('Studio single-session access and composer', () => {
         break;
       } catch (error) {
         if (attempt === 1) throw error;
+        const message = error instanceof Error ? error.message : String(error);
+        if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+        // Do not re-navigate blindly into a server that is still down:
+        // wait until the Admin origin answers again first.
+        const ready = await waitForAppReady(page.request, ADMIN_BASE);
+        if (!ready) throw error;
       }
     }
     const composer = page.getByRole('textbox', { name: 'Tell Paris what you need done...', exact: true });
@@ -546,6 +587,14 @@ test.describe('Studio single-session access and composer', () => {
     try {
     const envato = access.getByRole('link', { name: 'Open Envato', exact: true });
     await expect(envato).toHaveAttribute('href', '/studio/browser?provider=envato');
+    // The click navigates the whole page to the Admin origin. When that
+    // dev server is mid-restart the navigation lands on a chrome error
+    // page and the URL assertion below polls an error page for its full
+    // 30s (run 48935580049, Dec 12: received chrome-error://chromewebdata/
+    // for the entire window). Prove the destination answers before
+    // clicking, so the click only fires into a live server.
+    const adminReady = await waitForAppReady(page.request, ADMIN_BASE);
+    expect(adminReady, 'Admin origin did not answer before opening the Envato tool').toBe(true);
     await envato.click();
     await expect(page).toHaveURL(`${ADMIN_BASE}/studio/browser?provider=envato`, { timeout: 30_000 });
     // Envato may require its own provider login, but Studio must reuse the Admin session.

@@ -57,7 +57,7 @@ const DemoScheduleSchema = z.object({
 // (https://0.0.0.0:3000), so a redirect built from it strands the visitor.
 // Prefer the forwarded public host (allowlisted), then the request origin,
 // and never redirect to an internal bind address.
-export function publicRedirectOrigin(req: Request): string {
+function publicRedirectOrigin(req: Request): string {
   const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase();
   if (
     forwardedHost &&

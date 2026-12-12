@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -9,7 +10,11 @@ export const metadata={title:'Host Shop Subscription | Elevate',robots:{index:fa
 const DASH='https://app.elevateforhumanity.org/host-shop/dashboard';
 
 export default async function HostShopSubscriptionSuccess(){
- const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
+ const supabase=await createClient(); const verifiedSession = await getVerifiedUser(supabase);
+ if (verifiedSession.status === 'verification_unavailable') {
+   throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+ }
+ const user = verifiedSession.user;
  if(!user?.id) redirect('/login?redirect=/host-shop/subscription/success');
  const db=await requireAdminClient();
  const {data:partnership}=await db.from('host_shop_partnerships').select('status,billing_provider,provider_subscription_id').eq('user_id',user.id).maybeSingle();

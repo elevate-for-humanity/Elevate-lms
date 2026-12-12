@@ -3,6 +3,7 @@ import speakeasy from 'speakeasy';
 import QRCode from 'qrcode';
 import { randomBytes } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export interface TwoFactorSecret {
   secret: string;
@@ -104,9 +105,13 @@ export async function enable2FA(userId: string, token: string): Promise<boolean>
 export async function disable2FA(userId: string, password: string): Promise<boolean> {
   const supabase = await createClient();
 
-  // Re-authenticate with password before disabling 2FA
-  const { data: { user }, error: userErr } = await supabase.auth.getUser();
-  if (userErr || !user?.email) return false;
+  // Re-authenticate with password before disabling 2FA. Session
+  // resolution goes through the shared resolver so an expired access
+  // token with a valid refresh token still identifies the account;
+  // any non-authenticated outcome keeps the historical false.
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
+  if (!user?.email) return false;
 
   const { error: authErr } = await supabase.auth.signInWithPassword({
     email: user.email,

@@ -6,6 +6,7 @@ import { CalendarDays, CheckCircle2, MapPin, Video } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getPastEvents, getUpcomingEvents, eventTypeLabel, formatEventDate } from '@/lib/data/events';
 import { recordPointsEvent } from '@/lib/gamification/points';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -20,7 +21,11 @@ async function toggleRegistration(formData: FormData) {
   if (!eventId) return;
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
   if (!user) redirect('/login?redirect=/lms/events');
 
   const { data: existing } = await supabase
@@ -47,7 +52,11 @@ async function toggleRegistration(formData: FormData) {
 
 export default async function EventsPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/events');
 
   const [upcoming, past, registrationResult] = await Promise.all([

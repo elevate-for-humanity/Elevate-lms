@@ -24,6 +24,7 @@ import {
   type AgreementType,
   type SignatureMethod,
 } from '@/lib/legal/recordAgreementAcceptance';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,14 +58,23 @@ const SIGNATURE_METHODS: ReadonlySet<string> = new Set<SignatureMethod>([
 
 async function authenticate() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   return user;
 }
 
 export async function GET(req: NextRequest) {
   const user = await authenticate();
+  if (user instanceof NextResponse) return user;
   if (!user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
@@ -106,6 +116,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = await authenticate();
+  if (user instanceof NextResponse) return user;
   if (!user?.email) {
     return NextResponse.json(
       { success: false, error: 'Not authenticated' },

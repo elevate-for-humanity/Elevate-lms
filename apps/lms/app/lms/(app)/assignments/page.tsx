@@ -20,6 +20,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import AssignmentSubmission from '@/components/AssignmentSubmission';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'My Assignments | Student Portal',
@@ -32,9 +33,8 @@ export const dynamic = 'force-dynamic';
 export default async function AssignmentsPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user: authenticatedUser },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const authenticatedUser = verifiedSession.user;
   const previewDb = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(previewDb, authenticatedUser?.id);
   if (!subject.userId) redirect('/login');

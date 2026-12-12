@@ -9,13 +9,16 @@ import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { requirementGatesProgression } from '@/lib/apprenticeship/document-checklist';
 import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 // ── Auth guard ────────────────────────────────────────────────────────────────
 async function requireAdminAction() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) throw new Error('Unauthorized');
   const { data: profile } = await supabase
     .from('profiles')

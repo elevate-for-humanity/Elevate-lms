@@ -8,6 +8,7 @@ import { Clock, CheckCircle, AlertTriangle, Phone, Mail, ExternalLink, Link2, Ar
 import WorkOneApproveButton from './WorkOneApproveButton';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { WORKONE_ACCESS_START_ISO } from '@/lib/workone/access-scope';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -19,9 +20,11 @@ export const revalidate = 60;
 
 export default async function WorkOneQueuePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
 
   // Guard against null user

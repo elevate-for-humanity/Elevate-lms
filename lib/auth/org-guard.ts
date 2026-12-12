@@ -21,6 +21,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 
@@ -73,14 +74,26 @@ export async function requireOrgAccess(
   minRole: OrgRole = 'report_viewer',
 ): Promise<OrgActor> {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authErr,
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of throwing 401, and a temporary
+  // verification failure throws a retryable 503 instead of a hard denial.
+  const session = await getVerifiedUser(supabase);
 
-  if (authErr || !user) {
+  if (session.status === 'verification_unavailable') {
+    throw NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     throw NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const user = session.user;
 
   const db = await requireAdminClient();
   if (!db) {
@@ -128,9 +141,8 @@ export async function getSessionOrg(
   request: NextRequest,
 ): Promise<{ orgId: string; role: OrgRole } | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
   if (!user) return null;
 
   const db = await requireAdminClient();

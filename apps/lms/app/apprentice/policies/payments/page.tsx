@@ -12,14 +12,14 @@ import {
 } from '@/lib/apprenticeship/apprentice-policy';
 import { PolicyAcknowledgment } from '../PolicyAcknowledgment';
 import { NonRefundableDepositNotice } from '@/components/payments/NonRefundableDepositNotice';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PaymentPolicyPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/policies/payments');

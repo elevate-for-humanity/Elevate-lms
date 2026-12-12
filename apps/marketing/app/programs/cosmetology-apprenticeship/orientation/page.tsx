@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { COSMETOLOGY_PROGRAM_ID, COSMETOLOGY_COURSE_ID, TOTAL_HOURS_REQUIRED } from '@/lib/cosmetology/pricing';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: `Welcome to Your Cosmetology Apprenticeship | ${PLATFORM_DEFAULTS.orgName}`,
@@ -100,9 +101,11 @@ const CHECKLIST = [
 
 export default async function CosmetologyOrientationPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     redirect('/login?redirect=/programs/cosmetology-apprenticeship/orientation');

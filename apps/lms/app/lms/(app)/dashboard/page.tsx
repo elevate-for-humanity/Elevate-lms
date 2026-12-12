@@ -62,6 +62,7 @@ import { learnerCanSeeBilling } from '@/lib/billing/learner-payment-plan-visibil
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { loadEarnedCredentials, loadRecentQuizAttempts } from '@/lib/learner/dashboard-evidence';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = generateInternalMetadata({
   title: 'Student Dashboard',
@@ -109,7 +110,8 @@ function isBlockedExternalTraining(course: {
 
 export default async function StudentDashboard() {
   const actorDb = await createClient();
-  const { data: { user } } = await actorDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(actorDb);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   const profile = subject.previewing ? null : (await requireRole([
@@ -805,6 +807,15 @@ export default async function StudentDashboard() {
                 View checklist
               </Link>
             </div>
+          </section>
+        ) : null}
+        {workspace.credentialAlert ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-4">
+            <h2 className="text-lg font-bold text-slate-950">{workspace.credentialAlert.title}</h2>
+            <p className="mt-2 text-slate-700">{workspace.credentialAlert.description}</p>
+            <Link href={workspace.credentialAlert.href} className="mt-3 inline-block font-bold text-blue-700 underline">
+              {workspace.credentialAlert.title}
+            </Link>
           </section>
         ) : null}
         {billingRequirement ? (

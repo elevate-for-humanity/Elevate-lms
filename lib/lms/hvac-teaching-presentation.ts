@@ -2,22 +2,47 @@ import 'server-only';
 import { getCurrentUser } from '@/lib/auth';
 import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
 import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
-import { HVAC_PRACTICE_LESSONS } from '@/lib/lms/hvac-workbook-contract';
+import { getApprovedInstructorCurriculumAgreement } from '@/lib/legal/instructorCurriculumAgreementPublication';
+import { isAssignedCourseInstructor } from '@/lib/lms/instructor-course-access';
+import { HVAC_COURSE_ID, HVAC_PRACTICE_LESSONS } from '@/lib/lms/hvac-workbook-contract';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { renderMediaUrl } from '@/lib/ultimate-course-builder/media/playback-source.mjs';
 import { orderHvacTeachingLessons, isHvacTeachingLesson } from './hvac-teaching-order.mjs';
 
 export const HVAC_TEACHING_PATH = '/programs/hvac-technician/teach';
+export const HVAC_TEACHING_AGREEMENT = HVAC_TEACHING_PATH + '?view=agreement';
+
+// The license check can stop at a missing receipt before reading the assignment.
+// A signing invitation must independently confirm this exact course and the text.
+export async function canOfferHvacAgreement(
+  db: Parameters<typeof isAssignedCourseInstructor>[0],
+  userId: string,
+  courseId: string,
+  license: Awaited<ReturnType<typeof getInstructorCurriculumLicenseStatus>>,
+) {
+  if (courseId !== HVAC_COURSE_ID || license.authorized ||
+      !['unsigned', 'no_license', 'revoked'].includes(license.reason)) return false;
+  try {
+    if (!(await isAssignedCourseInstructor(db, userId, courseId))) return false;
+    const approved = await getApprovedInstructorCurriculumAgreement(db);
+    return Boolean(approved && approved.version === license.agreementVersion);
+  } catch {
+    return false;
+  }
+}
+
 const assessmentIds = new Set<string>(HVAC_PRACTICE_LESSONS.map(assessment => assessment.id));
 const baseMediaFields = 'video_url,film_media_url:content_json->film->>mediaUrl,film_video_url:content_json->film->>videoUrl,film_playback_url:content_json->film->>playbackUrl,film_cues:content_json->film->captionCues,film_duration:content_json->film->durationSeconds,interactive_caption_url:content_json->experience->interactiveVideo->>captionsUrl,film_caption_url:content_json->film->>captionsUrl,scene_caption_url:content_json->film->sceneData->>captionUrl,experience_caption_url:content_json->experience->film->>captionsUrl,experience_scene_caption_url:content_json->experience->film->sceneData->>captionUrl,media_caption_url:content_json->experience->media->>caption_url';
 
-export async function requireHvacTeachingAccess() {
+export async function requireHvacTeachingAccess({ offerSigning = false } = {}) {
   const user = await getCurrentUser();
   if (!user) return { status: 'signed_out' } as const;
   const courseId = await findPublishedHvacCourseId();
   if (!courseId) return { status: 'unavailable' } as const;
   const db = await requireAdminClient();
   const license = await getInstructorCurriculumLicenseStatus(db, user.id, { courseId });
+  if (offerSigning && !license.authorized && await canOfferHvacAgreement(db, user.id, courseId, license))
+    return { status: 'agreement_required' } as const;
   if (!license.authorized) return { status: license.reason === 'unavailable' ? 'unavailable' : 'denied' } as const;
   return { status: 'authorized', db, courseId, userId: user.id } as const;
 }
@@ -73,8 +98,8 @@ export async function loadHvacTeachingMedia({ db, courseId }: Access, lessonId: 
   if (error) throw error;
   const row = lesson as unknown as (MediaRow & { module_id?: string }) | null;
   if (!row?.module_id || !isHvacTeachingLesson(row, assessmentIds)) return null;
-  const module = await db.from('course_modules').select('id')
+  const lessonModule = await db.from('course_modules').select('id')
     .eq('course_id', courseId).eq('id', row.module_id).eq('is_published', true).maybeSingle();
-  if (module.error) throw module.error;
-  return module.data ? row : null;
+  if (lessonModule.error) throw lessonModule.error;
+  return lessonModule.data ? row : null;
 }

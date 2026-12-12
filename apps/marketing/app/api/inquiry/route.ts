@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 // PUBLIC ROUTE: public inquiry form
 import { logger } from '@/lib/logger';
 
@@ -67,7 +68,7 @@ async function _POST(req: Request) {
     if (insertError) {
       logger.error('Failed to save inquiry to database:', insertError);
       return NextResponse.json(
-        { error: 'Failed to submit inquiry. Please call 463-240-1404.' },
+        { error: `Failed to submit inquiry. Please call ${PUBLIC_CONTACT_PHONE.display}.` },
         { status: 500 },
       );
     }
@@ -229,7 +230,7 @@ async function _POST(req: Request) {
   } catch (error) {
     logger.error('Inquiry error:', error);
     return NextResponse.json(
-      { error: 'Failed to submit inquiry. Please call 463-240-1404.' },
+      { error: `Failed to submit inquiry. Please call ${PUBLIC_CONTACT_PHONE.display}.` },
       { status: 500 },
     );
   }

@@ -13,13 +13,14 @@ const adminDb = { from(table) { return {
 globalThis.__claimDependencies = {
   NextResponse: { json(body, options) { return { body, status: options?.status || 200 }; } },
   async createClient() { return authDb; },
+  async getVerifiedUser(client) { const { data, error } = await client.auth.getUser(); const user = data?.user ?? null; return user ? { status: 'authenticated', user, error: null, refreshed: false } : { status: 'anonymous', user: null, error: error ?? null, refreshed: false }; },
   async requireAdminClient() { fixture.adminLookups++; return adminDb; },
   async canManageHostedWebsite(_db, siteId, userId) { fixture.authorization = { siteId, userId }; return fixture.allowed; },
   async getWebsiteBuilderAccess() { return { allowed: true }; },
   async applyRateLimit() { return null; }, withApiAudit(_path, handler) { return handler; },
 };
 const source = await fs.readFile(new URL('../apps/marketing/app/api/apps/website-builder/sites/[websiteId]/claims/route.ts', import.meta.url), 'utf8');
-const rewritten = source.replace(/^import .* from .*;$/gm, '').replace("export const runtime", "const { NextResponse, createClient, requireAdminClient, canManageHostedWebsite, getWebsiteBuilderAccess, applyRateLimit, withApiAudit } = globalThis.__claimDependencies;\nexport const runtime");
+const rewritten = source.replace(/^import .* from .*;$/gm, '').replace("export const runtime", "const { NextResponse, createClient, getVerifiedUser, requireAdminClient, canManageHostedWebsite, getWebsiteBuilderAccess, applyRateLimit, withApiAudit } = globalThis.__claimDependencies;\nexport const runtime");
 const module = await import('data:text/javascript;base64,' + Buffer.from(stripTypeScriptTypes(rewritten)).toString('base64'));
 function setup(overrides = {}) { fixture = { user: { id: 'hosting-admin' }, allowed: true, adminLookups: 0, ...overrides }; }
 const request = { async json() { return { claimKey: 'business_fact', claimText: 'Business name', category: 'business_fact', evidenceReference: 'Owner provided record', status: 'verified', public_claim_allowed: true }; } };

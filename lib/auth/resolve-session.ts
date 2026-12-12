@@ -101,7 +101,7 @@ export async function getVerifiedUser(
   supabase: SupabaseClient<any>,
 ): Promise<VerifiedSession> {
   const first = await tryGetUser(supabase);
-  if (first.kind === 'result' && first.user) {
+  if (first.kind === 'result' && first.user && !first.error) {
     return { status: 'authenticated', user: first.user, error: null, refreshed: false };
   }
   if (first.kind === 'thrown' && !isAuthError(first.thrown)) {
@@ -138,7 +138,7 @@ export async function getVerifiedUser(
         : expired(refresh.error);
     }
     const retry = await tryGetUser(supabase);
-    if (retry.kind === 'result' && retry.user) {
+    if (retry.kind === 'result' && retry.user && !retry.error) {
       return { status: 'authenticated', user: retry.user, error: null, refreshed: true };
     }
     if (retry.kind === 'thrown' && !isAuthError(retry.thrown)) return expired(null);

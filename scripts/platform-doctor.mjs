@@ -131,7 +131,7 @@ function checkAdminGuards() {
       if (!/route\.(t|j)sx?$/.test(file)) continue;
       scanned += 1;
       const content = fs.readFileSync(file, 'utf8');
-      const hasCanonicalGuard = content.includes('apiRequireAdmin') || content.includes('apiAuthGuard') || content.includes('apiRequireInstructor') || content.includes('requireApiRole') || content.includes('requireApiAuth');
+      const hasCanonicalGuard = content.includes('apiRequireAdmin') || content.includes('apiAuthGuard') || content.includes('apiRequireInstructor') || content.includes('requireApiRole') || content.includes('requireApiAuth') || content.includes('getVerifiedUser');
       const hasLegacyGuard = content.includes('withAuth') || content.includes('getCurrentUser') || content.includes('auth.getUser') || content.includes('requireAdmin') || content.includes('requireInstructor') || content.includes('withApiAudit') || content.includes('guard(') || /\bguard\b.*=.*await/.test(content);
       const publicRoute = content.includes('// PUBLIC ROUTE:') || content.includes('AUTH_EXEMPT');
       if (!hasCanonicalGuard && !hasLegacyGuard && !publicRoute) {

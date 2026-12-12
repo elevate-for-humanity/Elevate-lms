@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getBeautyProgram, colorClasses } from '@/lib/programs/beauty-programs';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { isRegisteredProgramSlug } from '@/lib/apprenticeship/registered-program-contract';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,11 @@ export default async function BeautyEnrollmentSuccessPage({ params }: Props) {
   if (!cfg) return notFound();
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect(`/login?redirect=/programs/${cfg.slug}/enrollment-success`);
 
   // Find enrollment — try by user_id first, then by email for pre-auth enrollments

@@ -9,6 +9,7 @@ import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-si
 import { applySiteOperations, ensureComposableSiteConfig, type ParisSiteOperation } from '@/lib/tenant/site-composition';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { consumeWebsiteBuilderCredits } from '@/lib/apps/website-builder-trial';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   await hydrateProcessEnv();
   const { websiteId } = await params;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user?.id) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
   // Server-owned roles and exact organization membership remain mandatory.

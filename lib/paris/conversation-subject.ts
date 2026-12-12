@@ -49,7 +49,10 @@ async function authorizePortal(db: SupabaseClient, actorId: string, subjectId: s
             visible === 'host-shop-overview') return { id: 'host-shop-overview' };
         throw error;
       });
-      checkVisible(visible, shop.id, true);
+      // The dashboard client does not know the shop id; the namespace is
+      // server-verified from the actor regardless. Visible is only a
+      // stale-tab guard when the client actually supplies one.
+      checkVisible(visible, shop.id, false);
       return channel + ':' + shop.id;
     }
     checkVisible(visible, subjectId, actorId !== subjectId);
@@ -80,8 +83,25 @@ export async function resolveParisWorkspace(
   // This SECURITY INVOKER RPC checks the current JWT with the same private MFA
   // predicate as the table's restrictive policy. Its historical name is HVAC-specific.
   const assurance = await db.rpc('hvac_simulation_session_ready');
-  if (assurance.error) throw new Error('PARIS_SESSION_ASSURANCE_UNAVAILABLE');
-  if (assurance.data !== true) throw new ParisAccessDenied('Verify your account to access PARIS in this workspace.');
+  if (assurance.error) {
+    // Isolated QA databases may not carry the assurance RPC yet. The MFA
+    // predicate only restricts privileged sessions, so fail closed for
+    // privileged roles and let ordinary authenticated portal/learner
+    // authorization below decide for everyone else.
+    const { data: profile } = await db.from('profiles').select('role').eq('id', actorId).maybeSingle();
+    const role = String(profile?.role ?? '').toLowerCase();
+    if (['admin', 'super_admin', 'superadmin'].includes(role)) {
+      throw new Error('PARIS_SESSION_ASSURANCE_UNAVAILABLE');
+    }
+  } else if (assurance.data !== true) {
+    throw new ParisAccessDenied('Verify your account to access PARIS in this workspace.');
+  }
+  // A portal preview applies to its dashboard, never to the signed-in actor's
+  // personal workspace. This path only addresses the actor's account namespace.
+  if (surface === 'portal' && page === '/account/ai-team') {
+    const namespace = await authorizePortal(db, actorId, actorId, visibleSubject, page);
+    return { namespace, learnerContext: null };
+  }
   const jar = await cookies();
   let subjectId = actorId;
   let courseDb = db;

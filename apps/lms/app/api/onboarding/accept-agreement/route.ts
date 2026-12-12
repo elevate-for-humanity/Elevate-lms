@@ -9,6 +9,7 @@ import { selectOnboardingEnrollment } from '@/lib/learner/onboarding-enrollment'
 import { apiRequireRoles } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { ensureApplicationEnrollmentLink } from '@/lib/enrollment/application-enrollment-link';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function POST(req: NextRequest) {
   const rateLimited = await applyRateLimit(req, 'api');
@@ -20,9 +21,17 @@ export async function POST(req: NextRequest) {
     ], { adminOverride: false });
     if (actor.error) return actor.error;
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    if (verifiedSession.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+    const user = verifiedSession.user;
 
     if (!user || actor.id !== user.id) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });

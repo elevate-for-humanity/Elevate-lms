@@ -3,15 +3,18 @@ import { notFound, redirect } from 'next/navigation';
 import { ProgramHolderMeetingRoom } from '@/components/program-holder/ProgramHolderMeetingRoom';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Video Meeting | Elevate LMS', robots: { index: false } };
 
 export default async function Page({ params }: { params: Promise<{ roomId: string }> }) {
   const auth = await createClient();
-  const {
-    data: { user },
-  } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   const { roomId } = await params;
   if (!user)
     redirect('/login?redirect=' + encodeURIComponent('/communications/meetings/' + roomId));

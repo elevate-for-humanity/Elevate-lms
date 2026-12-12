@@ -11,6 +11,7 @@ import { getQuickBooksInvoiceCollectionState } from '@/lib/billing/providers/qui
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,9 +22,17 @@ export async function POST(request: NextRequest) {
   const limited = await applyRateLimit(request, 'payment');
   if (limited) return limited;
   const session = await createClient();
-  const {
-    data: { user },
-  } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Sign in to pay this invoice.' }, { status: 401 });
 
   const parsed = Input.safeParse(await request.json().catch(() => null));

@@ -3,14 +3,20 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 
 export async function handleDashboard(request: NextRequest, discipline: string) {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // Shared session resolution: an expired access token with a valid
+    // refresh token authenticates instead of answering 401, and a
+    // temporary verification failure answers a retryable 503.
+    const session = await getVerifiedUser(supabase);
+    if (session.status === 'verification_unavailable') {
+      return safeError('Sign-in verification is temporarily unavailable', 503);
+    }
+    const user = session.user;
     if (!user) return safeError('Unauthorized', 401);
 
     const { data: profile } = await supabase

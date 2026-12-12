@@ -25,6 +25,7 @@
  */
 
 import type { SupabaseClient } from '@/lib/supabase';
+import { isHvacWrittenLesson } from './hvac-workbook-practicals';
 import { checkCompetencyGate } from './competency-gate';
 import { markCompetencyAchieved } from '@/lib/course-builder/competency-mapper';
 import { logger } from '@/lib/logger';
@@ -92,6 +93,9 @@ export async function submitPractical(
 ): Promise<SubmitPracticalResult> {
   const { userId, courseLessonId, courseId, stepType, submissionText, fileUrls, competencyKey } =
     params;
+
+  if (isHvacWrittenLesson(courseLessonId))
+    return { success: false, error: 'Submit this practical in your HVAC workbook.' };
 
   // Verify enrollment
   const ACCESS_STATES = [
@@ -191,6 +195,10 @@ export async function reviewPractical(
   const newStatus = ACTION_TO_STATUS[action];
   const now = new Date().toISOString();
   const lessonId = submission.course_lesson_id ?? submission.lesson_id;
+
+  if (isHvacWrittenLesson(lessonId))
+    return { success: false, lessonUnlocked: false, competencyAchieved: false,
+      error: 'Use the private HVAC workbook review for this assignment.' };
 
   // Update submission
   const { error: updateErr } = await db

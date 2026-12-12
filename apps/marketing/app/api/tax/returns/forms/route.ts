@@ -3,14 +3,17 @@ import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { federalInputSchema } from '@/lib/tax-software/calculation/input-schema';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
-  const s = await createClient(),
-    {
-      data: { user },
-    } = await s.auth.getUser();
+  const s = await createClient();
+  const verifiedSession = await getVerifiedUser(s);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const body = await req.json().catch(() => null),
     parsed = federalInputSchema.safeParse(body?.inputs);

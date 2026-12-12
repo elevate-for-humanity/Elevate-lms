@@ -9,7 +9,7 @@ export default async function Page() {
   const db = await requireAdminClient();
   const uploads: any[] = [];
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await db.from('student_credential_uploads').select('id,user_id,program_id,upload_type,original_filename,verification_status,verified_at,rejection_reason,credential_earned_date,created_at').order('id').range(offset, offset + 499);
+    const { data, error } = await db.from('student_credential_uploads').select('id,user_id,program_id,upload_type,original_filename,verification_status,verified_by,verified_at,rejection_reason,credential_earned_date,created_at').order('id').range(offset, offset + 499);
     if (error) throw new Error('Credential review queue could not load.');
     uploads.push(...(data ?? []));
     if (!data || data.length < 500) break;

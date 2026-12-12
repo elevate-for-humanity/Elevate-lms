@@ -833,4 +833,56 @@ BEGIN
 END; $qa$;
 
 
+-- PARIS workspace: reproduce the server-only transcript and document contract.
+CREATE TABLE IF NOT EXISTS public.ai_conversation_memory (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  session_id text NOT NULL DEFAULT gen_random_uuid()::text,
+  role text NOT NULL CHECK (role IN ('user','assistant')),
+  content text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days'),
+  paris_surface text CHECK (paris_surface IN ('portal','admissions','devstudio-repair'))
+);
+CREATE INDEX IF NOT EXISTS ai_conversation_memory_expires_idx ON public.ai_conversation_memory(expires_at);
+CREATE INDEX IF NOT EXISTS ai_conversation_memory_session_idx ON public.ai_conversation_memory(session_id);
+CREATE INDEX IF NOT EXISTS ai_conversation_memory_user_idx ON public.ai_conversation_memory(user_id);
+CREATE INDEX IF NOT EXISTS ai_conversation_memory_user_session_idx ON public.ai_conversation_memory(user_id,session_id,created_at);
+ALTER TABLE public.ai_conversation_memory ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ai_conversation_memory FROM PUBLIC,anon,authenticated;
+DROP POLICY IF EXISTS qa_paris_memory_service ON public.ai_conversation_memory;
+CREATE POLICY qa_paris_memory_service ON public.ai_conversation_memory
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.ai_conversation_memory TO service_role;
+
+DO $qa_paris$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='documents' AND public=false) THEN
+    RAISE EXCEPTION 'PRIVATE_QA_DOCUMENT_BUCKET_REQUIRED';
+  END IF;
+END; $qa_paris$;
+UPDATE storage.buckets SET allowed_mime_types = CASE WHEN allowed_mime_types IS NULL THEN NULL ELSE
+  ARRAY(SELECT DISTINCT v FROM unnest(allowed_mime_types || ARRAY['application/json']) v ORDER BY v) END
+WHERE id='documents' AND public=false;
+DROP POLICY IF EXISTS paris_chat_documents_server_only ON storage.objects;
+CREATE POLICY paris_chat_documents_server_only
+ON storage.objects AS RESTRICTIVE FOR ALL TO anon, authenticated
+USING (bucket_id <> 'documents' OR split_part(name, '/', 1) <> 'paris-chat-documents')
+WITH CHECK (bucket_id <> 'documents' OR split_part(name, '/', 1) <> 'paris-chat-documents');
+
+DO $qa_paris_verify$
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.ai_conversation_memory'::regclass)
+     OR has_table_privilege('anon','public.ai_conversation_memory','SELECT,INSERT,UPDATE,DELETE')
+     OR has_table_privilege('authenticated','public.ai_conversation_memory','SELECT,INSERT,UPDATE,DELETE')
+     OR NOT has_table_privilege('service_role','public.ai_conversation_memory','SELECT')
+     OR NOT has_table_privilege('service_role','public.ai_conversation_memory','INSERT')
+     OR NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='documents' AND public=false
+                    AND (allowed_mime_types IS NULL OR 'application/json'=ANY(allowed_mime_types)))
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+                    AND policyname='paris_chat_documents_server_only' AND permissive='RESTRICTIVE') THEN
+    RAISE EXCEPTION 'QA_PARIS_WORKSPACE_SECURITY_CONTRACT_MISMATCH';
+  END IF;
+END; $qa_paris_verify$;
+
 COMMIT;

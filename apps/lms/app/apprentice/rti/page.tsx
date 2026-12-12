@@ -10,6 +10,7 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtime-context';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { loadRegisteredApprenticeshipProgress } from '@/lib/apprenticeship/progress-service';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Verified RTI | Apprentice', description: 'Track documented Related Technical Instruction against the active registered-program standard.', robots: { index: false, follow: false } };
@@ -59,7 +60,8 @@ async function submitRtiEvidence(formData: FormData) {
 
 export default async function ApprenticeRtiPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/rti');

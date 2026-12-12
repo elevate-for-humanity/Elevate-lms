@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { normalizeRoles } from '@/lib/rbac/role-matrix';
@@ -19,10 +20,13 @@ async function resolveCommunicationActor(options: { assignedPhone?: boolean } = 
   // fall back to the authenticated actor for ordinary holder sessions.
   const handoffPreview = await resolvePortalPreviewSubject(db, null);
   const auth = await createClient();
-  const {
-    data: { user: authenticatedUser },
-    error,
-  } = await auth.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the actor. Both channels are
+  // preserved — the handoff-preview check below reads the error
+  // channel exactly as it did for the bare getUser call.
+  const verified = await getVerifiedUser(auth);
+  const authenticatedUser = verified.user;
+  const error = verified.error;
   if ((error || !authenticatedUser) && !handoffPreview.previewing) {
     throw new Error('COMMUNICATIONS_UNAUTHENTICATED');
   }

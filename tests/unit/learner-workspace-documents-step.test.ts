@@ -71,6 +71,7 @@ const db = vi.hoisted(() => ({
     const query: Record<string, unknown> = {
       select: () => query,
       eq: () => query,
+      is: () => query,
       order: () => query,
       limit: () => query,
       maybeSingle: async () => ({ data: dataFor(), error: null }),

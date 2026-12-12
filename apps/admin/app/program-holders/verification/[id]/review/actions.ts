@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { writeAdminAuditEvent, AuditActions } from '@/lib/audit';
 import { sendEmail } from '@/lib/email/sendgrid';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const ADMIN_ROLES = ['admin'];
 
@@ -18,10 +19,9 @@ export async function submitVerificationDecision(
 ) {
   // ── 1. AUTH ────────────────────────────────────────────────────────
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   if (authError) throw new Error(`Auth failed: ${authError.message}`);
   if (!user) return { error: 'Not authenticated' };
 

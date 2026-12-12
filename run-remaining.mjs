@@ -3,7 +3,13 @@
  */
 import { readFileSync } from 'fs';
 
-const API_TOKEN = 'sbp_b043edfebcd486bf4967e21198d359e8b609788e';
+// No hard-coded credentials: the Supabase Management API token is read from
+// the environment only, and the script fails closed when it is unset.
+const API_TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
+if (!API_TOKEN) {
+  console.error('SUPABASE_ACCESS_TOKEN is not set. Export a Supabase Management API token before running this script.');
+  process.exit(1);
+}
 const PROJECT_REF = 'cuxzzpsyufcewtmicszk';
 
 async function runSQL(sql, attempt = 1) {

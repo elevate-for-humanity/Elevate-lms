@@ -1,13 +1,18 @@
 export const dynamic = 'force-dynamic';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 // Auth guard — enrolled barber students only.
 // Unauthenticated users are sent to login with a return redirect.
 // Authenticated users without a barber enrollment are sent back to the program page.
 export default async function PaymentSetupLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     redirect('/login?redirect=/programs/barber-apprenticeship/payment-setup');

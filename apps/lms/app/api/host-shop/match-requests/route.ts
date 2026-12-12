@@ -7,6 +7,7 @@ import {
   canonicalHostShopProgram, canonicalHostShopPrograms, permittedHostShopProgramScopes,
   hostShopMatchScopeFilter,
 } from '@/lib/partners/host-shop-match-access';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,9 +24,8 @@ const APPRENTICE_ROLES = new Set([
 
 async function getSessionContext() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   if (!user) return null;
 
   const db = await requireAdminClient();

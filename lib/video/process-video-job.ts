@@ -12,6 +12,7 @@ import {
   type VideoJob,
 } from './job-queue';
 import { enforceMediaQuality } from './media-quality-gate';
+import { needsExistingMediaInspection } from './existing-media-inspection';
 import { enforceInstructionalQuality } from './instructional-quality-gate';
 import { repairInstructionalScript } from './instructional-script-repair';
 import {
@@ -708,6 +709,83 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
 
     const primaryScene = storyboard.scenes[0];
     if (!primaryScene) throw new Error('MEDIA_STORYBOARD_EMPTY');
+
+    if (needsExistingMediaInspection(job)) {
+      // Inspection branch: the claimed job already carries a durable video
+      // candidate (markCandidate persisted the URL) that only lacks current
+      // quality evidence. Run the same canonical gate against the EXISTING
+      // file and complete through the same markComplete path as a fresh
+      // render, so evidence is only ever minted by a real gate run over the
+      // delivered media — never re-render a candidate to manufacture it.
+      const existingVideoUrl = job.video_url as string;
+      const inspectionEvidence = await enforceMediaQuality({
+        videoUrl: existingVideoUrl,
+        expectedDurationSeconds:
+          job.duration_seconds ??
+          storyboard.scenes.reduce((total, scene) => total + (scene.durationSeconds ?? 0), 0),
+        expectedSceneCount: storyboard.scenes.length,
+        sceneData: storyboard,
+        provider: job.last_provider ?? REMOTION_PROVIDER,
+        providerModel: job.last_provider_model ?? REMOTION_MODEL,
+        // Match the render path: ASR is compared with the exact words the
+        // storyboard speaks, not the aggregate lesson script.
+        expectedScript: storyboard.scenes
+          .map((scene) => scene.dialogue?.trim() || scene.action.trim())
+          .filter(Boolean)
+          .join(' '),
+        instructionalQuality,
+        narrationProviderClass: ['cloudflare', 'elevenlabs', 'gemini', 'openai', 'kokoro'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
+          ? 'professional'
+          : ['edge', 'local'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
+            ? 'diagnostic'
+            : 'unknown',
+      });
+      // The inspected file must belong to the lesson's current locked source,
+      // exactly as the render path requires before completing.
+      const inspectionSourceContract =
+        persistedSceneData.source_contract && typeof persistedSceneData.source_contract === 'object'
+          ? (persistedSceneData.source_contract as Record<string, unknown>)
+          : {};
+      const inspectionFingerprint =
+        typeof inspectionSourceContract.fingerprint === 'string'
+          ? inspectionSourceContract.fingerprint
+          : '';
+      const { data: inspectionLessonSource, error: inspectionLessonSourceError } = await db
+        .from('course_lessons')
+        .select('video_config')
+        .eq('id', job.lesson_id)
+        .maybeSingle();
+      const inspectionVideoConfig =
+        inspectionLessonSource?.video_config && typeof inspectionLessonSource.video_config === 'object'
+          ? (inspectionLessonSource.video_config as Record<string, unknown>)
+          : {};
+      if (
+        inspectionLessonSourceError ||
+        !inspectionFingerprint ||
+        inspectionVideoConfig.source_fingerprint !== inspectionFingerprint ||
+        inspectionVideoConfig.narration_locked !== true
+      ) {
+        throw new Error('MEDIA_SOURCE_VERSION_MISMATCH');
+      }
+      await markComplete(
+        job.id,
+        {
+          video_url: existingVideoUrl,
+          ...(job.audio_url ? { audio_url: job.audio_url } : {}),
+          ...(job.duration_seconds != null ? { duration_seconds: job.duration_seconds } : {}),
+          provider: job.last_provider ?? REMOTION_PROVIDER,
+          provider_model: job.last_provider_model ?? REMOTION_MODEL,
+          scene_count: storyboard.scenes.length,
+          scene_data: storyboard,
+          quality_evidence: inspectionEvidence,
+        },
+        job.lease_token,
+      );
+      logger.info('[video-worker] Existing media candidate inspected and completed', {
+        jobId: job.id,
+      });
+      return;
+    }
 
     // Paid GPU generation is archived from the active Course Builder route.
     // Licensed/downloaded Envato assets and deterministic repository rendering

@@ -8,14 +8,24 @@ const source = (path: string) => readFileSync(resolve(path), 'utf8');
 describe('course content authorization', () => {
   it('keeps public lesson detail behind a user-scoped client', () => {
     const route = source('apps/lms/app/api/courses/[courseId]/lessons/public/route.ts');
-    expect(route).toContain('getUser');
+    expect(route).toContain("import { getVerifiedUser } from '@/lib/auth/resolve-session'");
+    expect(route).toContain('await getVerifiedUser(supabase)');
+    expect(route).toContain('const user = verifiedSession.user');
+    expect(route.indexOf('await getVerifiedUser(supabase)')).toBeLessThan(route.indexOf(".from('course_enrollments')"));
+    expect(route).toContain('stripSensitiveFields(payload)');
     expect(route).not.toContain('getAdminClient');
+    expect(route).not.toContain('requireAdminClient');
   });
 
   it('requires authentication before returning course modules', () => {
     const route = source('apps/lms/app/api/courses/[courseId]/modules/route.ts');
-    expect(route).toContain('getUser');
+    expect(route).toContain("import { getVerifiedUser } from '@/lib/auth/resolve-session'");
+    expect(route).toContain('await getVerifiedUser(supabase)');
+    expect(route).toContain("status === 'verification_unavailable'");
+    expect(route).toContain('status: 503');
+    expect(route).toContain('if (!user)');
     expect(route).toContain('401');
+    expect(route.indexOf('if (!user)')).toBeLessThan(route.indexOf(".from('course_modules')"));
   });
 });
 

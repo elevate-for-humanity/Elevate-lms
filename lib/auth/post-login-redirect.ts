@@ -1,3 +1,4 @@
+import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import { enrollmentCheckoutReturn } from '@/lib/enrollment/payment-setup-target';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { siteUrls } from '@/lib/utils/site-urls';
@@ -30,6 +31,7 @@ export function isSharedPostLoginDestination(destination: string): boolean {
       (url.origin === new URL(siteUrls.lms).origin &&
         url.pathname === '/programs/hvac-technician/course') ||
       (url.origin === new URL(siteUrls.app).origin && url.pathname === '/portal-guide') ||
+      url.href === siteUrls.parisWorkspace ||
       (url.origin === STORE_ORIGIN &&
         (url.pathname === '/store' || url.pathname.startsWith('/store/'))) ||
       (url.origin === new URL(siteUrls.site).origin &&
@@ -82,6 +84,20 @@ export function resolveRoleCompatiblePostLoginUrl(
     // access to another role's dashboard.
     if (isSharedPostLoginDestination(requestedUrl.toString())) {
       return requestedUrl.toString();
+    }
+
+    // A holder may receive a link to an assigned course before signing in.
+    // Route only the exact HVAC entry points. The destination still verifies
+    // assignment, the current license and workbook access for this identity.
+    if ((role === 'program_holder' || role === 'instructor') &&
+        requestedUrl.origin === new URL(siteUrls.lms).origin &&
+        !requestedUrl.username && !requestedUrl.password) {
+      if (requestedUrl.pathname === `/lms/courses/${HVAC_COURSE_ID}` &&
+          !effectiveRoles?.some(value => ROLE_ROUTE_CONFIG[value]?.portalKey === 'lms'))
+        return new URL('/programs/hvac-technician/course', siteUrls.lms).toString();
+      if (requestedUrl.pathname === '/programs/hvac-technician/teach' ||
+          requestedUrl.pathname === `/workbooks/${HVAC_WORKBOOK_SLUG}`)
+        return requestedUrl.toString();
     }
 
     const requestedPrefix = firstPathSegment(requestedUrl.pathname);

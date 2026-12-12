@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { EMT_INQUIRY_HREF, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
@@ -608,7 +609,7 @@ export default function StudentApplicationForm({
         error:
           error instanceof Error
             ? error.message
-            : 'The application service could not be reached. Your progress is saved on this device. Please try again. If the issue continues, call (463) 240-1404.',
+            : `The application service could not be reached. Your progress is saved on this device. Please try again. If the issue continues, call ${PUBLIC_CONTACT_PHONE.display}.`,
       });
     } finally {
       setSubmitting(false);

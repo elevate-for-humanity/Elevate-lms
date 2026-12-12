@@ -61,9 +61,11 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login');
 
   const db = await requireAdminClient();
@@ -296,6 +298,15 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-2">
+          {['admin', 'super_admin'].includes(adminProfile?.role ?? '') && (
+            <Link
+              href={'/reports/student-progress/' + student.id}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700"
+            >
+              <FileText className="h-4 w-4" />
+              Progress reports
+            </Link>
+          )}
           <OpenLearnerPortalButton
             studentId={student.id}
             label={apprentice ? 'Preview apprentice dashboard' : 'Preview learner dashboard'}
@@ -601,3 +612,4 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   );
 }
 import { isIssuedStudentInvoice } from '@/lib/billing/invoice-display';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';

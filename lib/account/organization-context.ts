@@ -1,11 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { redirect } from 'next/navigation';
 
 export async function getAccountOrganizationId(): Promise<string | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
   if (!user) return null;
 
   const { data: profile } = await supabase

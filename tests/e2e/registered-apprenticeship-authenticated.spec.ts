@@ -273,6 +273,43 @@ test.describe('Host Shop production workspace', () => {
 
   test.skip(!HOST_EMAIL || !HOST_PASSWORD, 'Authenticated Host Shop credentials are required');
 
+  test('Host Shop PARIS keeps a canceled draft and confirms its canonical apprentices navigation once', async ({ page }) => {
+    await login(page, HOST_EMAIL, HOST_PASSWORD);
+    await expectPortalRoute(page, '/host-shop/dashboard', /host shop/i);
+    await page.getByRole('button', { name: 'Open PARIS Portal Assistant' }).click();
+    const panel = page.getByRole('region', { name: 'Conversation documents' });
+    await panel.getByRole('button', { name: 'Documents', exact: true }).click();
+    await panel.getByRole('button', { name: 'New document' }).click();
+    const doc = panel.getByLabel('Document text');
+    const composer = page.getByLabel('Ask PARIS a question');
+    await doc.fill('Unsaved browser regression draft');
+    await composer.fill('Open my students');
+    const prompts: string[] = [];
+    let approve = false;
+    page.on('dialog', async dialog => {
+      prompts.push(dialog.message());
+      if (approve) await dialog.accept();
+      else await dialog.dismiss();
+    });
+    const send = page.getByRole('button', { name: 'Send message' });
+    await send.click();
+    await expect(composer).toHaveValue('Open my students');
+    await expect(doc).toHaveValue('Unsaved browser regression draft');
+    await expect(page).toHaveURL(/\/host-shop\/dashboard\/?(?:[?#].*)?$/);
+    expect(prompts).toEqual(['Leave this page and discard your unsaved PARIS document changes?']);
+    approve = true;
+    await send.click();
+    await expect(page).toHaveURL(/\/host-shop\/dashboard\/apprentices\/?(?:[?#].*)?$/);
+    expect(prompts).toEqual(Array(2).fill('Leave this page and discard your unsaved PARIS document changes?'));
+    // Host Shop keeps its portal chat mounted across routes in the shared dashboard layout.
+    await expect(doc).toBeEnabled();
+    await expect(doc).toHaveValue('Unsaved browser regression draft');
+    approve = false;
+    await page.getByRole('button', { name: 'Close PARIS', exact: true }).click();
+    await expect(doc).toHaveValue('Unsaved browser regression draft');
+    expect(prompts.at(-1)).toBe('Close PARIS and discard your unsaved document changes?');
+  });
+
   test('assigned Host Shop can reach scoped operational surfaces', async ({ page }) => {
     await login(page, HOST_EMAIL, HOST_PASSWORD);
 

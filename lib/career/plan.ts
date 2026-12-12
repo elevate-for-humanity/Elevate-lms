@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isStaffVerifiedExamEvidence } from '@/lib/credentials/upload-verification';
 import { JOB_READY_MODULES } from './job-ready';
 
 export async function loadCareerPlan(db: SupabaseClient, userId: string) {
@@ -15,12 +16,16 @@ export async function loadCareerPlan(db: SupabaseClient, userId: string) {
       .select('id')
       .eq('learner_id', userId)
       .eq('status', 'active')
+      .is('revoked_at', null)
       .limit(1),
     db
       .from('student_credential_uploads')
-      .select('id')
+      .select('upload_type,verification_status,verified_by,credential_earned_date')
       .eq('user_id', userId)
+      .eq('upload_type', 'exam_result')
       .in('verification_status', ['approved', 'verified'])
+      .not('verified_by', 'is', null)
+      .not('credential_earned_date', 'is', null)
       .limit(1),
     db
       .from('credential_verification')
@@ -44,9 +49,9 @@ export async function loadCareerPlan(db: SupabaseClient, userId: string) {
       ),
   ]);
   return {
-    credentialEarned: [issued, earned, uploads, verified].some(
+    credentialEarned: [issued, earned, verified].some(
       (result) => !result.error && Boolean(result.data?.length),
-    ),
+    ) || (!uploads.error && Boolean(uploads.data?.some(isStaffVerifiedExamEvidence))),
     credentialUnavailable: [issued, earned, uploads, verified].some((result) =>
       Boolean(result.error),
     ),

@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Mic, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { COMMERCIAL_AI_AGENTS, type CommercialAgentId } from '@/lib/platform/commercial-ai-agents';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -115,6 +116,11 @@ export default function AITeamConsole({ initialAgent = 'paris', title = 'Your AI
             <p className="text-xs font-black uppercase tracking-[0.2em] text-brand-red-700">{unified ? 'PARIS' : 'AI Team'}</p>
             <h1 className="mt-2 text-3xl font-black text-slate-950">{title}</h1>
             <p className="mt-2 max-w-2xl font-medium text-slate-700">{unified ? 'Talk to PARIS in one conversation. Learning, operations, admissions, and compliance capabilities work together within your authorized access.' : 'Choose a specialist. Each assistant has a different business role and is unlocked through your subscription or add-ons.'}</p>
+            {unified && (
+              <a href={siteUrls.parisWorkspace} className="mt-3 inline-block text-sm font-semibold text-brand-blue-700 underline">
+                Open my saved PARIS chat and documents
+              </a>
+            )}
           </div>
           <button type="button" onClick={() => { setSpokenReplies((value) => !value); naturalVoice.stop(); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-400 px-4 py-2 text-sm font-bold text-slate-800">
             {spokenReplies ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}

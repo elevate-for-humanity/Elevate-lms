@@ -10,6 +10,7 @@ import { AffirmInvoiceButton } from '@/components/payments/AffirmInvoiceButton';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
 import { CreditCard, FileText, Clock, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,9 +22,11 @@ export const metadata: Metadata = {
 
 export default async function BillingPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/billing');
 
   const db = await requireAdminClient();

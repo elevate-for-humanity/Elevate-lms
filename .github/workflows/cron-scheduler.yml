@@ -34,6 +34,7 @@ on:
           - expire-credentials
           - expire-licenses
           - check-stuck-approvals
+          - application-snags-reconcile
           - funding-escalation
           - compliance-expiration
           - check-expiring-documents
@@ -55,6 +56,7 @@ on:
           - trial-lifecycle
           - autopilot-tick
           - career-course-emails
+          - job-feed-import
           - barber-billing
           - guardrail-evaluation
           - memory-cleanup
@@ -305,6 +307,7 @@ jobs:
          || github.event.inputs.job == 'expire-exam-authorizations'
          || github.event.inputs.job == 'expire-licenses'
          || github.event.inputs.job == 'check-stuck-approvals'
+         || github.event.inputs.job == 'application-snags-reconcile'
          || github.event.inputs.job == 'funding-escalation'
          || github.event.inputs.job == 'compliance-expiration'
          || github.event.inputs.job == 'check-expiring-documents'
@@ -319,6 +322,7 @@ jobs:
          || github.event.inputs.job == 'trial-lifecycle'
          || github.event.inputs.job == 'autopilot-tick'
          || github.event.inputs.job == 'career-course-emails'
+         || github.event.inputs.job == 'job-feed-import'
          || github.event.inputs.job == 'barber-billing'
          || github.event.inputs.job == 'escalate-funding-sla'
          || github.event.inputs.job == 'barber-reinstate'
@@ -331,6 +335,11 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/interoffice-mail" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 55 \
             || echo "::warning::interoffice-mail queue failed"
+      - name: Government job feed import
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/job-feed-import" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 900 \
+            || echo "::warning::job-feed-import failed"
 
       - name: Funding follow-up
         run: |
@@ -383,9 +392,14 @@ jobs:
 
       - name: Check stuck approvals
         run: |
-          curl -sf -X GET "$ADMIN_URL/api/cron/check-stuck-approvals" \
+          curl -sf -X POST "$ADMIN_URL/api/cron/check-stuck-approvals" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::check-stuck-approvals failed"
+      - name: Application snags reconcile
+        run: |      
+          curl -sf -X GET "$ADMIN_URL/api/cron/application-snags-reconcile" \        
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 180 \          
+            || echo "::warning::application-snags-reconcile failed"            
 
       - name: Funding escalation
         run: |

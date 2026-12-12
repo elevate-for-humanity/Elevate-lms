@@ -3,6 +3,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,7 +85,8 @@ export async function GET(request: NextRequest) {
     const supabaseStart = Date.now();
     const supabaseHealth: SupabaseHealth = { status: 'connected', latency_ms: 0 };
     try {
-      const result = await supabase.auth.getUser();
+      const verifiedSession = await getVerifiedUser(supabase);
+      const result = { data: { user: verifiedSession.user }, error: verifiedSession.error };
       if (result.error || !result.data.user) throw result.error || new Error('Session validation failed');
       supabaseHealth.latency_ms = Date.now() - supabaseStart;
     } catch {

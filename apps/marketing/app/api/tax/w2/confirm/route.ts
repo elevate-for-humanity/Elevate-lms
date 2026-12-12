@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { taxJson } from '@/lib/tax-software/server/response';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
@@ -15,9 +16,11 @@ export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'api');
   if (limited) return limited;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return taxJson({ error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' }, { status: 503, headers: { 'Retry-After': '30' } });
+  }
+  const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const body = await req.json().catch(() => null);
   if (!body) return taxJson({ error: 'Invalid request' }, { status: 400 });

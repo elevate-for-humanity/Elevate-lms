@@ -388,7 +388,7 @@ export default async function BarberApprenticeshipPage() {
               </Link>
             </div>
           </div>
-          <PaymentPlanCalculator programSlug="barber-apprenticeship" />
+          <PaymentPlanCalculator programSlug="barber-apprenticeship" initialPricing={{ tuitionCents: TUITION_CENTS, programName: program.title }} />
         </div>
       </section>
 

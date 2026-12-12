@@ -80,6 +80,13 @@ if (process.env.QA_CROSS_SHOP_ACCEPTANCE === '1') {
   SPECS.lms.push('host-shop-cross-shop-production.spec.ts');
 }
 
+// Nightly per-role synthetic acceptance (application-snags slice 3). It
+// creates and deletes disposable @qa.invalid subjects across all three
+// apps, so it runs only from its own workflow, never in PR shards.
+if (process.env.QA_APPLICATION_SNAGS_ACCEPTANCE === '1') {
+  SPECS.marketing.push('application-snags-synthetic.spec.ts');
+}
+
 // The isolated QA database currently contains only the HVAC orientation
 // fixture. Full-course acceptance requires the actual 17 lessons, four quizzes
 // and authenticated progress schema, plus the disposable learner lifecycle.
@@ -139,6 +146,7 @@ const PEER_APPS: Record<string, E2EApp[]> = {
   'registered-apprenticeship-authenticated.spec.ts': ['admin'],
   'student-login-flow.spec.ts': ['marketing'],
   'jordan-magic-link.spec.ts': ['marketing'],
+  'application-snags-synthetic.spec.ts': ['admin', 'lms'],
 };
 
 // CLI file filters (e.g. `playwright test tests/e2e/admin-portal.spec.ts`) only
@@ -241,3 +249,4 @@ export default defineConfig({
   projects,
   ...(webServer.length ? { webServer } : {}),
 });
+

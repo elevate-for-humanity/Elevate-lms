@@ -21,9 +21,6 @@ function shapeRows(rows: Array<Record<string, unknown>>): CatalogMicrocourse[] {
     };
     return {
       ...course,
-      provider_cost_cents:
-        typeof course.provider_cost_cents === 'number' ? course.provider_cost_cents : null,
-      markup_cents: typeof course.markup_cents === 'number' ? course.markup_cents : null,
       microcourse_providers: {
         display_name:
           provider_display_name ?? microcourse_providers?.display_name ?? 'Verified provider',
@@ -53,22 +50,13 @@ export default async function MicrocoursesPage() {
     const fallback = await supabase
       .from('microcourses')
       .select(
-        'id,slug,title,description,category,duration_hours,is_free,provider_enrollment_url,provider_cost_cents,retail_price_cents,currency,microcourse_providers(display_name)',
+        'id,slug,title,description,category,duration_hours,is_free,provider_enrollment_url,retail_price_cents,currency,microcourse_providers(display_name)',
       )
       .eq('status', 'active')
       .order('category')
       .order('title');
     if (!fallback.error && fallback.data) {
-      courses = shapeRows(
-        (fallback.data as Array<Record<string, unknown>>).map((row) => ({
-          ...row,
-          markup_cents:
-            typeof row.retail_price_cents === 'number' &&
-            typeof row.provider_cost_cents === 'number'
-              ? row.retail_price_cents - row.provider_cost_cents
-              : null,
-        })),
-      );
+      courses = shapeRows(fallback.data as Array<Record<string, unknown>>);
       loadError = null;
     }
   }
@@ -80,8 +68,8 @@ export default async function MicrocoursesPage() {
         <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-6xl">Microcourses</h1>
         <p className="mt-5 max-w-3xl text-lg text-slate-600">
           Start free workforce-readiness courses or buy short courses from verified third-party
-          providers. Every price is shown in full — the provider&apos;s price and Elevate&apos;s
-          markup are listed on each course, and the total is what you pay at checkout.
+          providers. The price shown on each course is the full price — it is what you pay at
+          checkout, with no added fees.
         </p>
         {loadError ? (
           <div className="mt-10 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">The catalog could not be loaded. No placeholder courses are being shown.</div>

@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { staffCoursePreviewProgramIds } from '@/lib/lms/workbook-staff-preview';
@@ -41,10 +42,13 @@ export type WorkbookResponse = {
 /** Session-scoped client: RLS is the authority for enrollment and lesson pacing. */
 export const loadMyDigitalWorkbooks = cache(async function loadMyDigitalWorkbooks() {
   const db = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await db.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the viewer. Both channels are
+  // preserved — throwIfAuthVerificationUnavailable below reads the
+  // error channel exactly as it did for the bare getUser call.
+  const verified = await getVerifiedUser(db);
+  const user = verified.user;
+  const authError = verified.error;
   const admin = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(admin, user?.id);
   if (!subject.previewing) throwIfAuthVerificationUnavailable(authError);

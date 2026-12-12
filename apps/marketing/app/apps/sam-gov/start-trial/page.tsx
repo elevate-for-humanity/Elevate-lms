@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Building2, Check, Clock, Shield, Zap } from 'lucide-react';
 import { startAppTrial } from '@/lib/trial/start-app-trial';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,11 @@ async function startTrial() {
   'use server';
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(supabase);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession2.user;
   if (!user) redirect('/login?redirect=/apps/sam-gov/start-trial');
 
   const result = await startAppTrial(user.id, 'sam-gov', supabase);
@@ -27,7 +32,11 @@ async function startTrial() {
 
 export default async function StartTrialPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/apps/sam-gov/start-trial');
 
   const { data: existing } = await supabase

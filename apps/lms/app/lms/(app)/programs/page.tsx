@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Clock, Award, BookOpen, ChevronRight, DollarSign } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Programs',
@@ -26,9 +27,8 @@ const DEFAULT_PROGRAM_IMAGE = '/images/pages/programs-catalog-hero.webp';
 export default async function LmsProgramsPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   const programs = await getPrograms();
 

@@ -24,7 +24,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const db = await requireAdminClient();
     const tenantId = await resolveTenantIdForUser(auth.id).catch(() => null);
-    await approveStudioTask(db, id, auth.id, {
+    const outcome = await approveStudioTask(db, id, auth.id, {
       actorRoles: auth.effectiveRoles,
       tenantId,
       requestHeaders: request.headers,
@@ -33,6 +33,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
       approvalGranted: true,
     });
     const { data: task } = await db.from('ai_tasks').select('*').eq('id', id).single();
+    // A PARIS corrective repair carries no human approval step: when the
+    // settlement was the policy-granted automatic approval, say so on the
+    // response, with the recorded evidence, instead of reporting a human
+    // decision that never happened.
+    if (outcome?.mode === 'auto_approved') {
+      return jsonOk({ task, approved: true, approval: 'automatic', autoApproval: outcome.autoApproval });
+    }
     return jsonOk({ task, approved: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : '';

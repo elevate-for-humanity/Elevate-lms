@@ -7,6 +7,7 @@ import { X, MessageCircle, Mic } from 'lucide-react';
 import ParisAvatar from './ParisAvatar';
 import type { ParisLearnerContext } from './ParisFloatingWrapper';
 import { PARIS_PORTAL_ISSUE_EVENT, reportPortalWorkflowIssue, type PortalIssueReceipt, type PortalSupportIssue } from '@/lib/paris/portal-support';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { useHvacVideoDock } from '@/hooks/useHvacVideoDock';
 
 const LazyParisChat = lazy(() => import('./ParisChat'));
@@ -27,11 +28,17 @@ export function ParisFloatingButton({
   const [portalIssue, setPortalIssue] = useState<PortalSupportIssue | null>(null);
   const [issueReceipt, setIssueReceipt] = useState<PortalIssueReceipt | null>(null);
   const reportingSequence = useRef(0);
+  const dirtyDocument = useRef(false);
   const pathname = usePathname();
   const videoDock = useHvacVideoDock(surface === 'public');
 
   const open = useCallback(() => setIsOpen(true), []);
-  const close = useCallback(() => setIsOpen(false), []);
+  const setDocumentDirty = useCallback((dirty: boolean) => { dirtyDocument.current = dirty; }, []);
+  const close = useCallback(() => {
+    if (dirtyDocument.current && !window.confirm('Close PARIS and discard your unsaved document changes?')) return;
+    dirtyDocument.current = false;
+    setIsOpen(false);
+  }, []);
   const reportIssue = useCallback(async (issue: PortalSupportIssue) => {
     const sequence = ++reportingSequence.current;
     setIssueReceipt({status: 'reporting'});
@@ -151,6 +158,12 @@ export function ParisFloatingButton({
               </button>
             </div>
 
+            {surface === 'public' && (
+              <a href={siteUrls.parisWorkspace} className="shrink-0 border-b border-slate-200 px-4 py-2 text-sm font-semibold text-brand-blue-700 underline sm:px-6">
+                Open my saved PARIS chat and documents
+              </a>
+            )}
+
             {portalIssue && issueReceipt && (
               <div role="status" aria-live="polite" className="shrink-0 border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800">
                 {issueReceipt.status === 'reporting' && <p>Reporting the workflow issue…</p>}
@@ -186,6 +199,7 @@ export function ParisFloatingButton({
                   subjectId={subjectId}
                   personName={personName}
                   portalIssue={portalIssue}
+                  onDocumentDirtyChange={setDocumentDirty}
                   // The public site bubble is text-only by product decision
                   // (2026-11-25): visitors read PARIS replies, nothing is
                   // spoken aloud. Learner and portal bubbles keep voice.

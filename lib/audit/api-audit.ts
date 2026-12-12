@@ -30,6 +30,7 @@
 import { logAuditEvent, getRequestMetadata } from '@/lib/audit';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import * as Sentry from '@sentry/nextjs';
 
 // Unique request ID for correlation across audit entries and logs.
@@ -172,9 +173,8 @@ export async function writeApiAuditEvent(event: ApiAuditEvent): Promise<void> {
 async function resolveActor(): Promise<{ id: string; type: ActorType } | null> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const verified = await getVerifiedUser(supabase);
+    const user = verified.user;
     if (user) {
       return { id: user.id, type: 'user' };
     }

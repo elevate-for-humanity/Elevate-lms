@@ -2,6 +2,7 @@ import { getInitiatedRemittances } from './remittance-evidence';
 import 'server-only';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/auth/require-role';
+import { isStaffVerifiedExamEvidence } from '@/lib/credentials/upload-verification';
 import { completionAlert } from '@/lib/program-holder/student-training';
 
 // Financial evidence is only queried after the server role guard succeeds.
@@ -38,7 +39,7 @@ export async function getVoucherRoster() {
   const enrollments = [...new Map([...byLink, ...byUser].map(r => [r.id, r])).values()];
   const users = [...new Set(enrollments.map(r => r.user_id || r.student_id).filter(Boolean))] as string[];
   const [uploads, resumes, documents, careers, holders, providers] = await Promise.all([
-    linked('student_credential_uploads', 'id,user_id,program_id,verification_status', 'user_id', users),
+    linked('student_credential_uploads', 'id,user_id,program_id,upload_type,verification_status,verified_by,credential_earned_date', 'user_id', users),
     linked('resumes', 'id,user_id', 'user_id', users),
     linked('documents', 'id,user_id,metadata', 'user_id', users),
     linked('resume_profiles', 'id,user_id', 'user_id', users),
@@ -54,11 +55,16 @@ export async function getVoucherRoster() {
     const e = candidates.length === 1 ? candidates[0] : null;
     const uid = e?.user_id || e?.student_id || record.user_id;
     const credentials = uploads.filter(c => c.user_id === uid && c.program_id === e?.program_id);
-    const credentialStatus = credentials.some(c => c.verification_status === 'approved') ? 'Approved upload' : credentials.some(c => c.verification_status === 'pending') ? 'Submitted for review' : credentials.some(c => c.verification_status === 'rejected') ? 'Rejected — review needed' : 'No uploaded evidence';
+    const verifiedEvidence = credentials.some(isStaffVerifiedExamEvidence);
+    const credentialStatus = verifiedEvidence ? 'Staff-verified exam evidence'
+      : credentials.some(c => c.verification_status === 'pending') ? 'Submitted for review'
+      : credentials.some(c => ['approved', 'verified'].includes(c.verification_status)) ? 'Upload received'
+      : credentials.some(c => c.verification_status === 'rejected') ? 'Rejected — review needed'
+      : 'No uploaded evidence';
     const resume = resumes.some(r => r.user_id === uid) || documents.some(d => d.user_id === uid && d.metadata?.original_type === 'resume');
     const career = careers.some(c => c.user_id === uid);
     const holder = holders.find(h => h.id === e?.program_holder_id);
-    const alerts = [!e ? 'Enrollment link needs review' : completionAlert(e), !uid ? 'Student login not linked' : null, !holder ? 'Program Holder missing' : null, credentialStatus !== 'Approved upload' ? 'Certification evidence needs reconciliation' : null, !resume ? 'Resume missing' : null, !career ? 'Career Services not started' : null].filter(Boolean) as string[];
+    const alerts = [!e ? 'Enrollment link needs review' : completionAlert(e), !uid ? 'Student login not linked' : null, !holder ? 'Program Holder missing' : null, !verifiedEvidence ? 'Certification evidence needs reconciliation' : null, !resume ? 'Resume missing' : null, !career ? 'Career Services not started' : null].filter(Boolean) as string[];
     return { id: record.id, name: record.participant_name || e?.full_name || 'Identity needs review', userId: uid,
       voucher: record.voucher_id, source: record.source, fundingStatus: record.status, recordedPaid: record.recordedPaid,
       authorization: record.authorization, program: e?.program_slug || 'Program needs review', enrollmentStatus: e?.status || 'Unlinked',

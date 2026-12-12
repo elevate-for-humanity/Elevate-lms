@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Award, BookOpen, Flame, Medal, Star, Trophy } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getGlobalLeaderboard, levelForPoints } from '@/lib/gamification/points';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -40,7 +41,8 @@ function PublicAchievementsPreview() {
 
 export default async function AchievementsPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   if (!user) return <PublicAchievementsPreview />;
 
   const [profileResult, scoreResult, badgesResult, definitionsResult, certificatesResult, enrollmentsResult, quizAttemptsResult, forumPostsResult, leaderboard] = await Promise.all([

@@ -7,6 +7,7 @@ import type { HostShopMouProgram } from '@/lib/partners/host-shop-mou-sections';
 import HostShopMouSignForm from './HostShopMouSignForm';
 import { requireRole } from '@/lib/auth/require-role';
 import { HOST_SHOP_ROLES } from '@/lib/rbac/role-matrix';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,11 @@ function normalizeProgram(value: unknown): HostShopMouProgram | null {
 export default async function HostShopMouPage({ searchParams }: { searchParams: Promise<{ program?: string }> }) {
   await requireRole(HOST_SHOP_ROLES);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/host-shop/login?redirect=/host-shop/mou');
 
   const db = await requireAdminClient();

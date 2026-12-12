@@ -5,11 +5,13 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { resolveApprenticeProgramSlug } from '@/lib/portal/resolve-apprentice-program';
 import TransferHoursRequestForm from './TransferHoursRequestForm';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Transfer Hours Request | Apprentice' };
 export default async function TransferHoursRequestPage() {
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/transfer-hours/request');

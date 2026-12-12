@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { revalidatePath } from 'next/cache';
 
 export async function trackScormProgress(data: {
@@ -14,9 +15,11 @@ export async function trackScormProgress(data: {
   cmiData: any;
 }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
 
   if (!user || user.id !== data.userId) {
     throw new Error('Unauthorized');
@@ -83,9 +86,11 @@ export async function trackScormProgress(data: {
 
 export async function getScormEnrollment(scormPackageId: string, userId: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
 
   if (!user) {
     throw new Error('Unauthorized');
@@ -108,9 +113,11 @@ export async function getScormEnrollment(scormPackageId: string, userId: string)
 
 export async function enrollInPartnerCourse(data: { partnerCourseId: string; programId?: string }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
 
   if (!user) {
     throw new Error('Unauthorized');
@@ -222,9 +229,11 @@ export async function enrollInPartnerCourse(data: { partnerCourseId: string; pro
 
 export async function getPartnerEnrollments(userId?: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
 
   if (!user) {
     throw new Error('Unauthorized');
@@ -263,9 +272,11 @@ export async function syncPartnerProgress(
   },
 ) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
 
   if (!user) {
     throw new Error('Unauthorized');

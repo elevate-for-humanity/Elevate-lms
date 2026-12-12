@@ -1,13 +1,14 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { calendarOAuth, calendarConfigured, GOOGLE_CALENDAR_SCOPE, googleBusyEvents, storeCalendarTokens, verifyGoogleCalendarToken } from './google-calendar';
 
 const cookieName = 'elevate_google_calendar_state';
 const cookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/api/calendar/google', maxAge: 600 };
 const noStore = { 'Cache-Control': 'private, no-store' };
-async function user() { const db = await createClient(); return (await db.auth.getUser()).data.user; }
+async function user() { const db = await createClient(); const verified = await getVerifiedUser(db); return verified.user; }
 function returnPath(value: string | null) { return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/'; }
 
 export async function googleCalendarConnect(request: NextRequest) {

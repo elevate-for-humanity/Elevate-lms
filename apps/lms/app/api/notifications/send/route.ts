@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -38,9 +39,8 @@ async function _POST(request: NextRequest) {
     // Log notification to database
     try {
       const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const verifiedSession = await getVerifiedUser(supabase);
+      const user = verifiedSession.user;
       await supabase
         .from('push_notification_send_log')
         .insert({

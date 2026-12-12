@@ -3,6 +3,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function createShop(formData: FormData) {
   const supabase = await createClient();
@@ -10,9 +11,11 @@ export async function createShop(formData: FormData) {
   if (!db) throw new Error('Admin client failed to initialize');
 
   // Get authenticated user
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) {
     redirect('/login');

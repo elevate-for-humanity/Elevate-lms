@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import ApprovePayButton from './ApprovePayButton';
 import VoidPayoutButton from './VoidPayoutButton';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -62,9 +63,11 @@ export default async function PayoutQueuePage({
 }) {
   // Auth guard
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   // Guard against null user
   if (!user) redirect('/login');

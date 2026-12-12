@@ -14,6 +14,7 @@ import { logger } from '@/lib/logger';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { withRuntime } from '@/lib/api/withRuntime';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -65,7 +66,8 @@ Keep responses concise (2-4 paragraphs max), practical, and encouraging. Focus o
 
       try {
         const supabase = await createClient();
-        const { data: { user } } = await supabase.auth.getUser();
+        const verifiedSession = await getVerifiedUser(supabase);
+        const user = verifiedSession.user;
         await supabase.from('ai_instructor_interactions').insert({
           user_id: user?.id || null, program_id: programId,
           instructor_id: instructorId, user_message: latest, assistant_response: reply,

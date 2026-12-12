@@ -1,6 +1,7 @@
 import { selectTrainingEnrollment } from '@/lib/learner/training-enrollment';
 import { selectOnboardingEnrollment } from '@/lib/learner/onboarding-enrollment';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { getUserEnrollments, type NormalizedEnrollment } from '@/lib/enrollments/getUserEnrollments';
@@ -15,6 +16,8 @@ import {
   resolveOrientationStep,
   resolveProfileStep,
 } from '@/lib/onboarding/step-state';
+import { getCredentialUploadPrograms } from '@/lib/credentials/eligible-programs';
+import { resolveCredentialUploadStep } from '@/lib/credentials/credential-upload-step';
 
 export type LearnerRequirement = {
   id: string;
@@ -44,13 +47,18 @@ export type LearnerWorkspace = {
   onboardingSteps: LearnerOnboardingStep[];
   binder: { id: string; status: string; enrollment_id: string | null } | null;
   nextRequiredAction: LearnerOnboardingStep | null;
+  credentialAlert: Pick<LearnerOnboardingStep, 'title' | 'description' | 'href'> | null;
   onboardingPercent: number;
   warnings: string[];
 };
 
 export async function loadLearnerWorkspace(userId: string, role = 'student'): Promise<LearnerWorkspace> {
   const actorDb = await createClient();
-  const { data: { user } } = await actorDb.auth.getUser();
+  const session = await getVerifiedUser(actorDb);
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
   if (!user) throw new Error('Sign in required.');
   const previewDb = await requireAdminClient();
   const preview = await resolvePortalPreviewSubject(previewDb, user.id);
@@ -64,7 +72,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   const primaryEnrollment = selectOnboardingEnrollment(enrollmentResult.enrollments);
   const trainingEnrollment = selectTrainingEnrollment(enrollmentResult.enrollments);
 
-  const [profileResult, progressResult, requirementResult, agreementResult, binderResult, orientationResult, handbookAckResult] = await Promise.all([
+  const [profileResult, progressResult, requirementResult, agreementResult, binderResult, orientationResult, handbookAckResult, credentialAttemptResult, issuedCredentialResult, credentialUploadResult] = await Promise.all([
     supabase.from('profiles').select('full_name,phone,onboarding_completed,orientation_completed,orientation_completed_at,handbook_acknowledged_at').eq('id', userId).maybeSingle(),
     // Only the step flags are selected — never the derived rollup fields
     // (status / step / current_step / completed_at). The dashboard derives
@@ -109,6 +117,26 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
       .order('acknowledged_at', { ascending: true })
       .limit(1)
       .maybeSingle(),
+    // Credential evidence alert evidence (Elizabeth, 2026-12-09): a passed
+    // credential on record with no uploaded exam-result file must surface as
+    // a dashboard action. Attempts and issued credentials are the two stores
+    // the platform itself treats as a pass on record; uploads are read with
+    // the same learner-read policies the credential pages use.
+    supabase
+      .from('credential_attempts')
+      .select('program_id,credential_id')
+      .eq('learner_id', userId)
+      .eq('passed', true),
+    supabase
+      .from('learner_credentials')
+      .select('program_id,credential_id')
+      .eq('learner_id', userId)
+      .eq('status', 'active')
+      .is('revoked_at', null),
+    supabase
+      .from('student_credential_uploads')
+      .select('program_id,credential_id,upload_type,verification_status,created_at')
+      .eq('user_id', userId),
   ]);
 
   if (profileResult.error) warnings.push('Profile status could not be loaded.');
@@ -116,6 +144,8 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
   if (requirementResult.error) warnings.push('Enrollment requirements could not be loaded.');
   if (agreementResult.error) warnings.push('Agreement status could not be loaded.');
   if (binderResult.error) warnings.push('Digital binder status could not be loaded.');
+  if (credentialAttemptResult.error || issuedCredentialResult.error || credentialUploadResult.error)
+    warnings.push('Credential status could not be loaded.');
 
   const progress = progressResult.data;
   const signed = new Map(
@@ -236,6 +266,79 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
     },
   ];
 
+  // Credential evidence alert (Elizabeth, 2026-12-09): appended after every
+  // onboarding step so it becomes the learner's next required action only
+  // once onboarding itself is complete — a student who passed a credential
+  // sees "Upload your earned credential" on the dashboard until the
+  // exam-result file lands, and the step completes when it does. The step
+  // exists only for learners with a pass on record, and only when the
+  // credential stores could actually be read: never alert from unreadable
+  // data. Like every workspace step it gates nothing functionally — it
+  // drives the dashboard/onboarding next-action surfaces only.
+  const credentialReadsFailed = Boolean(
+    credentialAttemptResult.error || issuedCredentialResult.error || credentialUploadResult.error,
+  );
+  // Passes whose own program_id is null (both stores allow it) are attributed
+  // through the platform's credential→program mapping so they still alert.
+  // The mapping is a catalog read (pc_read policy); if it cannot be read, the
+  // step is skipped like any other unreadable credential store.
+  const credentialProgramMap: Record<string, string[]> = {};
+  let credentialMapFailed = false;
+  if (!credentialReadsFailed) {
+    const unmappedCredentialIds = [
+      ...new Set(
+        [...(credentialAttemptResult.data ?? []), ...(issuedCredentialResult.data ?? [])]
+          .filter((record) => !record.program_id && record.credential_id)
+          .map((record) => record.credential_id as string),
+      ),
+    ];
+    if (unmappedCredentialIds.length) {
+      const { data: mappings, error: mappingError } = await supabase
+        .from('program_credentials')
+        .select('credential_id,program_id,is_primary')
+        .in('credential_id', unmappedCredentialIds);
+      if (mappingError) {
+        credentialMapFailed = true;
+        warnings.push('Credential status could not be loaded.');
+      } else {
+        for (const mapping of mappings ?? []) {
+          const candidates = credentialProgramMap[mapping.credential_id] ??= [];
+          if (candidates.includes(mapping.program_id)) continue;
+          if (mapping.is_primary) candidates.unshift(mapping.program_id);
+          else candidates.push(mapping.program_id);
+        }
+      }
+    }
+  }
+  let credentialAlert: LearnerWorkspace['credentialAlert'] = null;
+  if (!credentialReadsFailed && !credentialMapFailed &&
+      (credentialAttemptResult.data?.length || issuedCredentialResult.data?.length)) {
+    const { programs, error } = await getCredentialUploadPrograms(previewDb, userId);
+    if (error) warnings.push('Credential upload eligibility could not be fully verified.');
+    const eligibleProgramIds = new Set(programs.map(program => program.id));
+    const credentialStep = resolveCredentialUploadStep({
+      passedAttempts: credentialAttemptResult.data ?? [],
+      issuedCredentials: issuedCredentialResult.data ?? [],
+      uploads: credentialUploadResult.data ?? [],
+      credentialPrograms: credentialProgramMap,
+      eligibleProgramIds,
+    });
+    if (credentialStep.outstandingProgramIds.length) {
+      const uploadProgram = programs.find(program => credentialStep.outstandingProgramIds.includes(program.id));
+      credentialAlert = uploadProgram
+        ? {
+          title: 'Upload your earned credential',
+          description: `Your passed credential for ${uploadProgram.label} is on record. Upload your exam-result evidence.`,
+          href: '/lms/certification/upload',
+        }
+        : {
+          title: 'Get help submitting credential evidence',
+          description: 'Your passed credential is on record. Contact learner support for help submitting the evidence.',
+          href: '/lms/support',
+        };
+    }
+  }
+
   const completed = onboardingSteps.filter((step) => step.status === 'complete').length;
   const nextRequiredAction = onboardingSteps.find((step) => step.blocking && step.status !== 'complete') ?? null;
 
@@ -246,6 +349,7 @@ export async function loadLearnerWorkspace(userId: string, role = 'student'): Pr
     onboardingSteps,
     binder: binderResult.data ?? null,
     nextRequiredAction,
+    credentialAlert,
     onboardingPercent: onboardingSteps.length ? Math.round((completed / onboardingSteps.length) * 100) : 0,
     warnings,
   };

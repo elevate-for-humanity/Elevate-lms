@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { loadStoreBilling } from '@/lib/store/customer-billing';
 import StoreScheduleAction from '@/components/store/StoreScheduleAction';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Store subscriptions & QuickBooks invoices | Elevate',
@@ -19,10 +20,12 @@ const date = (value: string | null) =>
     : '—';
 export default async function StoreBillingPage() {
   const session = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
+  const error = verifiedSession.error;
   if (error || !user) redirect('/login?redirect=%2Fstore%2Faccount%2Fbilling');
   let billing;
   try {

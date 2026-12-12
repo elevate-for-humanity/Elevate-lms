@@ -26,9 +26,13 @@ export function resolveHostShopDocuments(
     program,
   );
   const latest = new Map<string, Record<string, any>>();
-  for (const doc of [...documents].sort((a, b) =>
-    String(b.uploaded_at || '').localeCompare(String(a.uploaded_at || '')),
-  )) {
+  for (const doc of [...documents].sort((a, b) => {
+    const uploaded = String(b.uploaded_at || '').localeCompare(String(a.uploaded_at || ''));
+    if (uploaded) return uploaded;
+    const created = String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    if (created) return created;
+    return String(b.id || '').localeCompare(String(a.id || ''));
+  })) {
     if (!latest.has(doc.document_type)) latest.set(doc.document_type, doc);
   }
   return requirements.map((requirement) => {

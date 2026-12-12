@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveApprenticeshipRuntimeContext } from '@/lib/apprenticeship/runtime-context';
 import { loadRegisteredApprenticeshipProgress } from '@/lib/apprenticeship/progress-service';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,9 +28,8 @@ const HOST_SHOP_MEMBERSHIP_ROLES = new Set([
 
 async function getAuthContext() {
   const supabase = await createClient();
-  const {
-    data: { user: sessionUser },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const sessionUser = verifiedSession.user;
   const handoff = await resolveHostShopAdminPreview();
   const preview = handoff && (!sessionUser || sessionUser.id === handoff.actorId) ? handoff : null;
   const user = sessionUser || (preview ? { id: preview.actorId } : null);

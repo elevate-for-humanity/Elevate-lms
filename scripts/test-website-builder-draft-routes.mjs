@@ -26,7 +26,7 @@ function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allo
  let modelCalls=0;
  const db={from(table){assert.equal(table,'user_websites');return {select(){return this},eq(){return this},order(){return Promise.resolve({data:sites,error:readError})}}},auth:{getUser:async()=>({data:{user}})}};
  const admin={...db,rpc:async(name,args)=>{calls.push({name,args});return {error:rpcError,data:rpcError?null:{website:{id:'saved'},creditsCharged:60,creditsRemaining:100}}}};
- const deps={generationResponse,createClient:async()=>db,requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
+ const deps={generationResponse,createClient:async()=>db,getVerifiedUser:async client=>{const{data,error}=await client.auth.getUser();const user=data?.user??null;return user?{status:'authenticated',user,error:null,refreshed:false}:{status:'anonymous',user:null,error:error??null,refreshed:false};},requireAdminClient:async()=>admin,commitWebsiteDraft,...authorship,
   getWebsiteBuilderAccess:async()=>access,buildDefaultSiteConfig:()=>config,ensureComposableSiteConfig:realNormalization?composition.ensureComposableSiteConfig:x=>x,sanitizePages:realNormalization?composition.sanitizePages:x=>x,
   buildLicensedAssetProjectPolicy:()=>({}),NextResponse:{json:(body,options={})=>({body,status:options.status||200})},
   applyRateLimit:async()=>null,hydrateProcessEnv:async()=>{},runAITask:async()=>{modelCalls+=1;return {content:JSON.stringify(generated)}},

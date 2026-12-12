@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CreditCard, Loader2, Tag } from 'lucide-react';
 import ProgramDepositCalculator from './ProgramDepositCalculator';
-import { downPaymentCents, programInstallmentTerms } from '@/lib/programs/installment-terms';
+import { downPaymentCents, programInstallmentTerms, publicInstallmentInput } from '@/lib/programs/installment-terms';
+import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 
 interface ProgramPricing {
   program_slug: string;
   program_name: string;
   tuition_cents: number;
-  deposit_default_cents?: number;
   source?: string;
 }
 
@@ -20,7 +20,7 @@ interface Props {
    * provided, the options render immediately instead of sitting on
    * "Loading payment options…" until the client fetch returns; the fetch
    * still runs and refines the figures. */
-  initialPricing?: { tuitionCents: number; depositCents?: number; programName?: string };
+  initialPricing?: { tuitionCents: number; programName?: string };
 }
 
 function fmt(cents: number) {
@@ -37,36 +37,43 @@ export default function PaymentPlanCalculator({
   initialPaymentMode,
   initialPricing,
 }: Props) {
-  const [pricing, setPricing] = useState<ProgramPricing | null>(
+  const [fetchedPricing, setPricing] = useState<ProgramPricing | null>(
     initialPricing
       ? {
           program_slug: programSlug,
           program_name: initialPricing.programName ?? '',
           tuition_cents: initialPricing.tuitionCents,
-          deposit_default_cents: initialPricing.depositCents,
           source: 'program-record',
         }
       : null,
   );
   const [loading, setLoading] = useState(!initialPricing);
   const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const [confirmed, setConfirmed] = useState<{ slug: string; refresh: number } | null>(null);
+  const pricingConfirmed = confirmed?.slug === programSlug && confirmed.refresh === refresh;
+  const retryPricing = () => { setConfirmed(null); setError(''); setRefresh(value => value + 1); };
   const [couponCode, setCouponCode] = useState('');
-  const [downPayment, setDownPayment] = useState(
-    initialPricing
-      ? String(
-          (initialPricing.depositCents ?? Math.ceil(initialPricing.tuitionCents / 4)) / 100,
-        )
-      : '600',
-  );
+  const [selectedDownPayment, setSelectedDownPayment] = useState<{ slug: string; value: string } | null>(null);
+  // A response from a previously rendered program is not pricing for this program.
+  const pricing = fetchedPricing?.program_slug === programSlug
+    ? fetchedPricing
+    : initialPricing
+      ? { program_slug: programSlug, program_name: initialPricing.programName ?? '', tuition_cents: initialPricing.tuitionCents }
+      : null;
+  const downPayment = publicInstallmentInput(programSlug, pricing?.tuition_cents ?? 0, selectedDownPayment);
+  const setDownPayment = (value: string) => setSelectedDownPayment({ slug: programSlug, value });
   const [checkoutLoading, setCheckoutLoading] = useState<'full' | 'installments' | null>(null);
 
   useEffect(() => {
+    let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 10000);
 
     // With server-known initial pricing the options are already on screen;
     // the fetch refines them in place instead of flashing the spinner.
     if (!initialPricing) setLoading(true);
+    setConfirmed(null);
     setError('');
     fetch(`/api/programs/pricing?slug=${encodeURIComponent(programSlug)}`, {
       cache: 'no-store',
@@ -77,13 +84,22 @@ export default function PaymentPlanCalculator({
         if (!response.ok || data.error) {
           throw new Error(data.error || 'Pricing is unavailable for this program.');
         }
+        if (data.program_slug !== programSlug || !Number.isSafeInteger(data.tuition_cents) || data.tuition_cents <= 0) {
+          throw new Error('Pricing is unavailable for this program.');
+        }
+        // A static fallback may still be a useful estimate, but it is not
+        // a verified current apprenticeship invoice quote.
+        if (/apprentice/i.test(programSlug) && data.source !== 'programs') {
+          throw new Error('Current tuition could not be confirmed. Please retry pricing.');
+        }
         return data as ProgramPricing;
       })
       .then(data => {
-        setPricing(data);
-        setDownPayment(String((data.deposit_default_cents ?? Math.ceil(data.tuition_cents / 4)) / 100));
+        if (active) setPricing(data);
+        if (active) setConfirmed({ slug: programSlug, refresh });
       })
       .catch((cause) => {
+        if (!active) return;
         setError(
           cause instanceof DOMException && cause.name === 'AbortError'
             ? 'Payment options took too long to load. Please try again.'
@@ -94,17 +110,19 @@ export default function PaymentPlanCalculator({
       })
       .finally(() => {
         window.clearTimeout(timeout);
-        setLoading(false);
+        if (active) setLoading(false);
       });
 
     return () => {
+      active = false;
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [programSlug]);
+  }, [programSlug, refresh]);
 
   function continueToEnrollment(paymentPlan: 'full' | 'installments') {
-    if (pricing && paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
+    if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;
+    if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
       try { programInstallmentTerms(programSlug, pricing.tuition_cents, downPaymentCents(downPayment)); }
       catch (cause) { setError(cause instanceof Error ? cause.message : 'Invalid down payment.'); return; }
     }
@@ -130,13 +148,17 @@ export default function PaymentPlanCalculator({
         <div>
           <p className="font-bold">Payment options are temporarily unavailable.</p>
           <p className="mt-1 text-sm">{error || 'Contact admissions for current self-pay terms.'}</p>
+          <button type="button" className="mt-2 font-semibold underline" onClick={retryPricing}>Retry pricing</button>
         </div>
       </div>
     );
   }
 
-  const installmentCents = /apprentice/i.test(programSlug) && Number.isFinite(downPaymentCents(downPayment))
-    ? downPaymentCents(downPayment) : pricing.deposit_default_cents ?? Math.ceil(pricing.tuition_cents / 4);
+  const canonicalDeposit = getInitialProgramInvoiceCents(programSlug, pricing.tuition_cents);
+  const requestedDeposit = downPaymentCents(downPayment);
+  const installmentCents = /apprentice/i.test(programSlug) &&
+    Number.isSafeInteger(requestedDeposit) && requestedDeposit >= canonicalDeposit && requestedDeposit <= pricing.tuition_cents
+      ? requestedDeposit : canonicalDeposit;
   const selectedPlan = initialPaymentMode === 'full' ? 'full' : 'installments';
   const selectedPathLabel =
     initialPaymentMode === 'full'
@@ -162,11 +184,19 @@ export default function PaymentPlanCalculator({
             Your selected path: {selectedPathLabel}
           </p>
         ) : null}
+        {!pricingConfirmed ? (
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+            {error ? (
+              <>Displayed amounts are estimates. Confirm current tuition before continuing.{' '}
+                <button type="button" className="font-semibold underline" onClick={retryPricing}>Retry pricing</button></>
+            ) : 'Confirming current tuition. You can edit your down payment while we check.'}
+          </div>
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => continueToEnrollment('full')}
-            disabled={checkoutLoading !== null}
+            disabled={!pricingConfirmed || checkoutLoading !== null}
             className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
               selectedPlan === 'full'
                 ? 'border-brand-red-600 bg-red-50'
@@ -181,7 +211,7 @@ export default function PaymentPlanCalculator({
           <button
             type="button"
             onClick={() => continueToEnrollment('installments')}
-            disabled={checkoutLoading !== null}
+            disabled={!pricingConfirmed || checkoutLoading !== null}
             className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
               selectedPlan === 'installments'
                 ? 'border-brand-red-600 bg-red-50'

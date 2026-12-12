@@ -221,6 +221,7 @@ test('communications reject suspended, inactive and missing profiles before load
    'server-only':{},
    '@/lib/supabase/admin':{requireAdminClient:async()=>db},
    '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'user'}}})}})},
+   '@/lib/auth/resolve-session':{getVerifiedUser:async()=>({status:'authenticated',user:{id:'user'},error:null,refreshed:false})},
    '@/lib/admin/portal-preview':{resolvePortalPreviewSubject:async()=>({previewing:false})},
    '@/lib/rbac/role-matrix':{normalizeRoles:values=>values.filter(Boolean)},
   });

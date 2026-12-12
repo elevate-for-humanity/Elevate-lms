@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,10 +20,9 @@ export async function POST(request: NextRequest) {
     NextResponse.redirect(new URL(`/jri/participants/new?${qs}`, request.url), 303);
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
+  const authError = verifiedSession.error;
   if (authError || !user) return back('error=unauthorized');
 
   const db = await requireAdminClient();

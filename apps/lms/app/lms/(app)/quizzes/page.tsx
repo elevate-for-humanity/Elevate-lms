@@ -8,6 +8,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { LmsHeroBanner } from '@/components/lms/LmsHeroBanner';
 import { LessonAssessmentResults } from '@/components/lms/LessonAssessmentResults';
 import { loadLessonAssessmentResults } from '@/lib/lms/lesson-assessment-results';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'My Quizzes | Student Portal',
@@ -15,9 +16,8 @@ export const metadata = {
 };
 export default async function QuizzesPage() {
   const auth = await createClient();
-  const {
-    data: { user: authenticatedUser },
-  } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  const authenticatedUser = verifiedSession.user;
   const previewDb = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(previewDb, authenticatedUser?.id);
   if (!subject.userId) redirect('/login');

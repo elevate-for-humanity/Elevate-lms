@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 export class OfficeAccessError extends Error {
   constructor(
@@ -11,10 +12,15 @@ export class OfficeAccessError extends Error {
 }
 export async function officeAccess() {
   const client = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of throwing 401, and a
+  // temporary verification failure throws the retryable 503 class.
+  const session = await getVerifiedUser(client);
+  if (session.status === 'verification_unavailable') {
+    throw new OfficeAccessError(503, 'AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = session.user;
+  const error = session.error;
   if (error || !user) throw new OfficeAccessError(401, 'SIGN_IN_REQUIRED');
   const { data: assurance, error: assuranceError } =
     await client.auth.mfa.getAuthenticatorAssuranceLevel();

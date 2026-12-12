@@ -10,7 +10,7 @@
  */
 
 import { buildUnifiedEngineeringStages } from '@/lib/devstudio/engineering-runner/plan';
-import { affirmativeActionText, isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, prohibitsToolUse, quickBooksCommandIntent } from '@/lib/ai/command-intent';
+import { affirmativeActionText, isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, isUnregisteredLessonProgressExecution, prohibitsToolUse, quickBooksCommandIntent } from '@/lib/ai/command-intent';
 
 export type StepStatus =
   | 'pending'
@@ -442,6 +442,11 @@ export function decomposePlan(goal: string, params: Record<string, string> = {})
     steps = [{
       id: 's1', order: 1, title: 'Execute requested invoice operation', command: goal,
       status: 'pending', expected_output: 'Invoice execution receipt or explicit block', max_attempts: 1,
+    }];
+  } else if (isUnregisteredLessonProgressExecution(instruction)) {
+    steps = [{
+      id: 's1', order: 1, title: 'Record requested lesson progress', command: goal,
+      status: 'pending', expected_output: 'Registered student-record write receipt or explicit block', max_attempts: 1,
     }];
   } else if (!explicitReadOnly && requestedPrograms.length > 1 &&
       /\b(build|create|generate|start|resume|complete|finish)\b/.test(g)) {

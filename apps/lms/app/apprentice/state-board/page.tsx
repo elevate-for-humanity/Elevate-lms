@@ -24,6 +24,7 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { recordedHours, isOjlEntry } from '@/lib/apprenticeship/recorded-hours';
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { APPRENTICE_TIMECLOCK_URL } from '@/lib/portal/apprenticeship-portal-paths';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,9 +35,8 @@ export const metadata: Metadata = {
 
 export default async function StateBoardExamPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
   const subject = await resolvePortalPreviewSubject(db, user?.id);
   if (!subject.userId) redirect('/login?redirect=/apprentice/state-board');

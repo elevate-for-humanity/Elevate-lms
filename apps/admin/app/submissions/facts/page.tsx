@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   Plus,
 } from 'lucide-react';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false }, title: 'Facts Vault | Submissions OS | Admin' };
@@ -28,9 +29,11 @@ const STATUS_STYLES: Record<string, string> = {
 
 export default async function FactsVaultPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   const db = await requireAdminClient();
 
   // Guard against null user

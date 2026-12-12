@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { logger } from '@/lib/logger';
 
 export interface TenantContext {
@@ -21,9 +22,8 @@ export interface TenantContext {
 export async function getTenantContext(request: NextRequest): Promise<TenantContext | null> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
 
     if (!user) {
       return null;

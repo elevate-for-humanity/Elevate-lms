@@ -7,6 +7,8 @@ import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbo
 import {
   getBasePlan,
   getAddOn,
+  isAddonIncludedInPlan,
+  overlappingAiTeamAddons,
   priceCents,
   addonPriceCents,
   type BillingInterval,
@@ -15,13 +17,25 @@ import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { resolveBillingOrganizationId } from '@/lib/platform/organization-features';
 import { storeBillingKeys } from '@/lib/store/customer-billing';
 import { normalizeAddonCode } from '@/lib/platform/feature-catalog';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const authData = { user: verifiedSession.user };
+  const authError = verifiedSession.error;
   const user = authData?.user;
   if (authError || !user?.id || !user.email)
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
@@ -38,22 +52,26 @@ export async function POST(request: NextRequest) {
   ];
   const plan = getBasePlan(planId);
   if (!plan) return NextResponse.json({ error: 'Invalid subscription plan' }, { status: 400 });
-  const addons = addonSlugs.map(getAddOn);
-  if (addons.some((addon) => !addon || addon.hiddenFromMarketplace))
+  const addons = addonSlugs.map(getAddOn)
+    .filter((addon) => addon !== undefined)
+    .filter((addon) => !addon.hiddenFromMarketplace);
+  if (addons.length !== addonSlugs.length)
     return NextResponse.json({ error: 'One or more add-ons are unavailable' }, { status: 400 });
-  const redundant = addons.filter(
-    (addon) =>
-      addon &&
-      addon.features.length &&
-      addon.features.every((feature) => plan.features.includes(feature)),
-  );
+  const redundant = addons.filter((addon) => isAddonIncludedInPlan(addon, plan));
   if (redundant.length)
     return NextResponse.json(
       {
-        error: `The selected ${redundant.map((addon) => addon?.name).join(', ')} add-on is already included in ${plan.name}.`,
+        error: `The selected ${redundant.map((addon) => addon.name).join(', ')} add-on is already included in ${plan.name}.`,
       },
       { status: 400 },
     );
+
+  const overlapping = overlappingAiTeamAddons(addons);
+  if (overlapping.length) {
+    return NextResponse.json({
+      error: 'AI Business Team already includes ' + overlapping.map((addon) => addon.name).join(', ') + '.',
+    }, { status: 400 });
+  }
 
   const admin = await requireAdminClient();
   // Verify delivery can resolve the selected catalog before taking payment.
@@ -133,12 +151,12 @@ export async function POST(request: NextRequest) {
   }
 
   const baseAmount = priceCents(plan, interval);
-  const addonLines = addons.filter(Boolean).map((addon) => ({
-    canonicalKey: `platform-addon-${normalizeAddonCode(addon!.slug)}-${interval}`,
-    name: `${addon!.name} — ${interval}`,
-    description: addon!.description,
+  const addonLines = addons.map((addon) => ({
+    canonicalKey: `platform-addon-${normalizeAddonCode(addon.slug)}-${interval}`,
+    name: `${addon.name} — ${interval}`,
+    description: addon.description,
     quantity: 1,
-    unitAmountCents: interval === 'annual' ? addonPriceCents(addon!) * 12 : addonPriceCents(addon!),
+    unitAmountCents: addonPriceCents(addon, interval),
   }));
   const totalCents = baseAmount + addonLines.reduce((sum, line) => sum + line.unitAmountCents, 0);
   const configurationKey = createHash('sha256')

@@ -6,6 +6,7 @@ import { normalizeRoles } from '@/lib/rbac/role-matrix';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -27,9 +28,17 @@ async function _POST(request: NextRequest) {
   const limited = await applyRateLimit(request, 'strict');
   if (limited) return limited;
   const authDb = await createClient();
-  const {
-    data: { user },
-  } = await authDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(authDb);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const [{ data: profile }, { data: roleRows }] = await Promise.all([

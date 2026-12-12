@@ -56,6 +56,26 @@ it.each([
   expect(requests).toHaveLength(0);
 });
 
+it('reports the policy-granted automatic approval for a PARIS corrective repair instead of a human decision', async () => {
+  const autoApproval = {
+    decision: 'auto_approved',
+    policy: 'paris-corrective-repair-auto-approval-v1',
+    basis: 'provider-confirmation-wait',
+    approvalReason: 'OpenHands is waiting for confirmation. Elevate retains approval authority.',
+    taskId: 'task',
+    correlationId: 'paris-repair:11111111-1111-4111-8111-111111111111:attempt:1',
+    decidedAt: '2026-12-10T00:00:00.000Z',
+  };
+  vi.mocked(approveTask).mockResolvedValueOnce({ mode: 'auto_approved', autoApproval });
+  const request = new NextRequest('https://studio.invalid/api/admin/dev-studio/tasks/task/approve', { method: 'POST' });
+  const response = await approveTaskRequest(request, { params: Promise.resolve({ id: 'task' }) });
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.approved).toBe(true);
+  expect(body.approval).toBe('automatic');
+  expect(body.autoApproval).toEqual(autoApproval);
+});
+
 it('filters before limiting current tasks, keeping current course builds and untyped tasks', async () => {
   expect((await taskList('view=current&conversationId=conversation&limit=20')).ok).toBe(true);
   expect(taskQuery().get('tool_name')).toBe('isdistinct.openhands.execute');

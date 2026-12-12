@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { hydrateProcessEnv } from '@/lib/secrets';
@@ -41,12 +42,22 @@ export async function POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'strict');
   if (rateLimited) return rateLimited;
 
-  const session = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await session.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+  const client = await createClient();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of answering 401, and a
+  // temporary verification failure answers a retryable 503.
+  const verified = await getVerifiedUser(client);
+  if (verified.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verified.user;
+  if (verified.status !== 'authenticated' || !user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
 
   try {
     await hydrateProcessEnv();
@@ -230,10 +241,18 @@ export async function GET(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
 
-  const session = await createClient();
-  const {
-    data: { user },
-  } = await session.auth.getUser();
+  const client = await createClient();
+  const verified = await getVerifiedUser(client);
+  if (verified.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verified.user;
   if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
 
   const db = await requireAdminClient();

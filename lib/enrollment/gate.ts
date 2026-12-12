@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import { portalPathForProgramSlug, isApprenticeshipSlug } from '@/lib/portal/apprenticeship-portal-paths';
 import { redirect } from 'next/navigation';
@@ -99,9 +100,17 @@ export async function gateApprenticeDashboard(targetProgramSlug?: string): Promi
     redirect('/login?redirect=/apprentice');
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of redirecting to /login, and
+  // a temporary verification failure throws so the page's retry
+  // boundary renders the unavailable state instead of logging out.
+  const session = await getVerifiedUser(supabase);
+
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  const user = session.user;
 
   if (!user) {
     redirect('/login?redirect=/apprentice');

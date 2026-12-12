@@ -4,10 +4,16 @@
 import { createClient } from '@/lib/supabase/server';
 import { writeAdminAuditEvent } from '@/lib/audit';
 import { revalidatePath } from 'next/cache';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 async function requireAdminActor() {
   const supabase = await createClient();
-  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const authData = { user: verifiedSession.user };
+  const authError = verifiedSession.error;
   if (authError || !authData?.user) throw new Error('Unauthorized');
 
   const { data: profile, error: profileError } = await supabase

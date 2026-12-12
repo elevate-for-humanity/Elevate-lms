@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { verifyPortalPreviewHandoff } from './portal-preview-handoff';
 import { resolvePortalPreviewSubject } from './portal-preview';
@@ -13,7 +14,13 @@ export async function resolveCoursePreview(courseId?: string) {
   const token = (await cookies()).get(COURSE_PREVIEW_COOKIE)?.value || '';
   const handoff = token ? verifyPortalPreviewHandoff(token) : null;
   const client = await createClient();
-  const { data: { user }, error: authError } = await client.auth.getUser();
+  // Shared session resolution: an expired access token with a valid
+  // refresh token still identifies the viewer. Both channels are
+  // preserved — the AuthSessionMissingError name check below reads
+  // the error channel exactly as it did for the bare getUser call.
+  const verified = await getVerifiedUser(client);
+  const user = verified.user;
+  const authError = verified.error;
   // A retained administrator cookie must never turn a later learner sign-in
   // into read-only review or expose saved assessment answers. A signed handoff
   // still supports cross-service review when no local auth session exists.

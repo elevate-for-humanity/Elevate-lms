@@ -161,6 +161,135 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
   }
 });
 
+
+test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handoff', () => {
+  const programs = [
+    { slug: 'barber-apprenticeship', tuition: 498000 },
+    { slug: 'cosmetology-apprenticeship', tuition: 600000 },
+    { slug: 'esthetician-apprenticeship', tuition: 600000 },
+    { slug: 'nail-technician-apprenticeship', tuition: 600000 },
+  ];
+
+  for (const { slug, tuition } of programs) {
+    test(`${slug}: the initial HTML and live calculator both agree with invoice pricing`, async ({ browser, page, request }) => {
+      const url = `${BASE}/programs/${slug}`;
+      const pricing = await request.get(`${BASE}/api/programs/pricing?slug=${slug}`);
+      expect(pricing.ok()).toBe(true);
+      const actualPricing = await pricing.json();
+      expect(actualPricing.program_slug).toBe(slug);
+      expect(actualPricing.source).toBe('programs');
+      expect(actualPricing.tuition_cents).toBe(tuition);
+      expect(actualPricing.deposit_min_cents).toBe(60000);
+      expect(actualPricing.deposit_default_cents).toBe(60000);
+
+      // Next can stream SSR HTML in a hidden segment and reveal it using
+      // an inline script before the client bundle hydrates. A no-JS role
+      // lookup excludes that segment even though the server sent its input.
+      const noScript = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
+      try {
+        const ssrPage = await noScript.newPage();
+        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        expect(response?.ok()).toBe(true);
+        await expect(ssrPage.getByLabel('Down payment calculator', { exact: true })).toHaveValue('600');
+        await expect(ssrPage.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
+      } finally {
+        await noScript.close();
+      }
+
+      // Separately require the streamed server UI to be visible and accessible
+      // before hydration. Allow inline stream-reveal scripts, but block every
+      // external script, including all Next client/hydration bundles.
+      const preHydration = await browser.newContext({ serviceWorkers: 'block' });
+      let blockedNextScripts = 0;
+      await preHydration.route('**/*', route => {
+        if (route.request().resourceType() !== 'script') return route.continue();
+        if (new URL(route.request().url()).pathname.startsWith('/_next/')) blockedNextScripts++;
+        return route.abort();
+      });
+      try {
+        const ssrPage = await preHydration.newPage();
+        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        expect(response?.ok()).toBe(true);
+        const input = ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' });
+        const due = ssrPage.getByText('Due today:', { exact: false });
+        await expect(input).toBeVisible();
+        await expect(input).toHaveValue('600');
+        await expect(due).toBeVisible();
+        await expect(due).toContainText(/\$600(?:\.00)?$/);
+        expect(blockedNextScripts, 'Next hydration bundles must be intercepted').toBeGreaterThan(0);
+      } finally {
+        await preHydration.close();
+      }
+
+      // Hold the actual pricing response until the hydrated input has been edited.
+      // The client must never replace the applicant's valid explicit selection.
+      let releasePricing: () => void = () => {};
+      const pendingPricing = new Promise<void>(resolve => { releasePricing = resolve; });
+      await page.route('**/api/programs/pricing?slug=*', async route => {
+        await pendingPricing;
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...actualPricing, tuition_cents: tuition + 10000 }) });
+      });
+      try {
+        const pricingRequested = page.waitForRequest(r => new URL(r.url()).pathname === '/api/programs/pricing');
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await pricingRequested;
+        const input = page.getByRole('spinbutton', { name: 'Down payment calculator' });
+        const due = page.getByText('Due today:', { exact: false });
+        await expect(input).toHaveValue('600');
+        await input.fill('900.25');
+        await expect(due).toContainText('$900.25');
+        await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
+        await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
+        const pricingResponse = page.waitForResponse(r => new URL(r.url()).pathname === '/api/programs/pricing');
+        releasePricing();
+        await pricingResponse;
+        const refreshedBalance = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((tuition + 10000 - 90025) / 100);
+        await expect(page.getByText('Remaining tuition:', { exact: false })).toContainText(refreshedBalance);
+        await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
+        await expect(input).toHaveValue('900.25');
+        await expect(due).toContainText('$900.25');
+
+        // A lower amount remains invalid. Clicking cannot begin checkout.
+        await input.fill('599.99');
+        await expect(page.getByRole('alert').filter({ hasText: /Choose a down payment between/ })).toBeVisible();
+        await page.getByRole('button', { name: /Deposit \+ payment plan/ }).click();
+        await expect(page).toHaveURL(url);
+        await input.fill('900.25');
+        await expect(due).toContainText('$900.25');
+
+        // Observe the actual navigation request, but stop before any enrollment or payment action.
+        await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
+        const handoff = page.waitForRequest(r => new URL(r.url()).pathname === `/enroll/${slug}`);
+        await page.getByRole('button', { name: /Deposit \+ payment plan/ }).click();
+        const destination = new URL((await handoff).url());
+        expect(destination.searchParams.get('payment_plan')).toBe('installments');
+        expect(destination.searchParams.get('down_payment')).toBe('900.25');
+      } finally {
+        releasePricing();
+      }
+    });
+  }
+
+  test('Nail payment calculator preserves the canonical amount when the pricing API fails', async ({ page }) => {
+    await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
+      status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Pricing temporarily unavailable.' }),
+    }));
+    await page.goto(`${BASE}/programs/nail-technician-apprenticeship`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Pricing temporarily unavailable.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+    await expect(page.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
+    await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
+    await page.unroute('**/api/programs/pricing?slug=*');
+    await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify({ program_slug: 'nail-technician-apprenticeship', program_name: 'Nail Technician', tuition_cents: 600000, source: 'programs' }),
+    }));
+    await page.getByRole('button', { name: 'Retry pricing' }).click();
+    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
+    await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
+  });
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 3. APPRENTICE DASHBOARD — post-enrollment learner portal
 // ═══════════════════════════════════════════════════════════════════════════

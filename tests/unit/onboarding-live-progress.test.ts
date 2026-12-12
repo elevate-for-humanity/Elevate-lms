@@ -34,6 +34,7 @@ function makeDb(config: {
       const query: Record<string, unknown> = {
         select: () => query,
         eq: () => query,
+        is: () => query,
         in: () => query,
         or: () => query,
         order: () => query,
@@ -459,6 +460,7 @@ const workspaceDb = vi.hoisted(() => ({
     const query: Record<string, unknown> = {
       select: () => query,
       eq: () => query,
+      is: () => query,
       order: () => query,
       limit: () => query,
       maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),

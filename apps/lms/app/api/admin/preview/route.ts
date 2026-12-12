@@ -18,6 +18,7 @@ import {
   clearHostShopPreviewCookies,
   clearUserPreviewCookies,
 } from '@/lib/admin/preview-cookie-cleanup';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const ADMIN_ROLES = new Set(['admin', 'super_admin']);
 
@@ -106,9 +107,11 @@ export async function GET(request: NextRequest) {
   if (handoff) return startHandoffPreview(handoffToken!);
 
   const userDb = await createClient();
-  const {
-    data: { user },
-  } = await userDb.auth.getUser();
+  const verifiedSession = await getVerifiedUser(userDb);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     const previewPath = targetUserId
       ? `/api/admin/preview?user_id=${encodeURIComponent(targetUserId)}`

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, Clock, Plus, ArrowRight } from 'lucide-react';
 import { AdminPageShell, AdminCard, AdminEmptyState } from '@/components/admin/AdminPageShell';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -15,9 +16,11 @@ export const metadata: Metadata = {
 
 export default async function CareerCoursesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   // Guard against null user
   if (!user) redirect('/login');

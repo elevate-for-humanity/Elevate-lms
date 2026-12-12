@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { redirect } from 'next/navigation';
 
 export interface CourseAccessResult {
@@ -14,15 +15,22 @@ export interface CourseAccessResult {
 export async function verifyCourseAccess(courseId: string): Promise<CourseAccessResult> {
   const supabase = await createClient();
 
-  // Check authentication
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  // Check authentication. Session resolution goes through the shared
+  // resolver: an expired access token with a valid refresh token
+  // authenticates instead of redirecting to /login, and a temporary
+  // verification failure throws so the page's retry boundary renders
+  // the unavailable state instead of logging the learner out.
+  const session = await getVerifiedUser(supabase);
 
-  if (authError || !user) {
+  if (session.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+
+  if (session.status !== 'authenticated' || !session.user) {
     redirect(`/login?redirect=/courses/${courseId}`);
   }
+
+  const user = session.user;
 
   // Check enrollment
   const { data: enrollmentRow, error: enrollError } = await supabase

@@ -8,6 +8,7 @@ import { getCommercialAgent } from '@/lib/platform/commercial-ai-agents';
 import type { ChatMessage } from '@/lib/ai/types';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { consumeWebsiteBuilderCredits } from '@/lib/apps/website-builder-trial';
 
 export async function handleCommercialAgentChat(request: NextRequest) {
@@ -38,7 +39,8 @@ export async function handleCommercialAgentChat(request: NextRequest) {
 
   if (access instanceof NextResponse) {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
+    const user = session.user;
 
     if (!user?.id) {
       return NextResponse.json(

@@ -4,10 +4,21 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { validateDocument } from '@/lib/uploads/document-validation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function GET() {
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession2 = await getVerifiedUser(auth);
+  if (verifiedSession2.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession2.user;
   if (!user) return NextResponse.json({ error: 'Sign in to view resumes.' }, { status: 401 });
   const db = await requireAdminClient();
   const { data, error } = await db.from('documents').select('id,file_name,created_at')
@@ -20,7 +31,17 @@ export async function POST(req: NextRequest) {
   const limited = await applyRateLimit(req, 'strict');
   if (limited) return limited;
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Sign in to upload a resume.' }, { status: 401 });
   const form = await req.formData();
   const file = form.get('file');

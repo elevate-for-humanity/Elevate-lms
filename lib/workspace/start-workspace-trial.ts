@@ -2,6 +2,7 @@ import 'server-only';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { logger } from '@/lib/logger';
 import { provisionWorkspace } from '@/lib/workspace/provision-workspace';
 import { provisionTrialWebsite } from '@/lib/tenant/provision-trial-website';
@@ -176,7 +177,9 @@ export async function startWorkspaceTrial(
     let owner;
     try {
       const session = await createClient();
-      const { data, error: authError } = await session.auth.getUser();
+      const verified = await getVerifiedUser(session);
+      const data = { user: verified.user };
+      const authError = verified.error;
       owner = !authError ? data?.user : null;
     } catch {
       owner = null;
@@ -328,7 +331,9 @@ export async function startWorkspaceTrial(
   let newOwnerUserId: string | undefined;
   try {
     const session = await createClient();
-    const { data,error: authError } = await session.auth.getUser();
+    const verified = await getVerifiedUser(session);
+    const data = { user: verified.user };
+    const authError = verified.error;
     const actor = data?.user;
     if (!authError && actor?.id && !actor.is_anonymous && actor.email_confirmed_at &&
       String(actor.email || '').trim().toLowerCase() === email) newOwnerUserId=actor.id;

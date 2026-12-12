@@ -17,6 +17,10 @@ describe('Admin AI operational planner safety', () => {
     const goal = 'Owner-directed admin override — record lesson completions for one student in the Bookkeeping & QuickBooks course. Mark exactly these 16 lessons complete; do not change hours.';
     expect(requestsOperationalWrite(goal)).toBe(true);
     expect(planAIToolFromCommand(goal)).toBeNull();
+    const [step] = decomposePlan(goal).steps;
+    expect(step.title).toBe('Record requested lesson progress');
+    expect(step.expected_output).toBe('Registered student-record write receipt or explicit block');
+    expect(requestsOperationalWrite(step.command)).toBe(true);
     expect(requestsOperationalWrite('Status check: have the 16 lessons been marked complete?')).toBe(false);
   });
 

@@ -81,8 +81,14 @@ describe('deployed portal middleware auth coverage', () => {
   });
 
   it('validates the Supabase user before protected Marketing portal rendering', () => {
-    expect(marketing).toContain('supabase.auth.getUser()');
-    expect(marketing).toMatch(/if \(error \|\| !user\)/);
+    // Session resolution goes through the shared resolver (the
+    // resolver sweep): a bare getUser() must not reappear here, and a
+    // verification outage must surface as its own status, never as a
+    // login bounce.
+    expect(marketing).toContain('getVerifiedUser(supabase)');
+    expect(marketing).not.toContain('supabase.auth.getUser()');
+    expect(marketing).toContain("session.status === 'verification_unavailable'");
+    expect(marketing).toContain("session.status !== 'authenticated' || !session.user");
     expect(marketing).toContain(
       "response.headers.set('Cache-Control', 'private, no-store, max-age=0')",
     );

@@ -14,6 +14,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { DownloadReportButton } from './DownloadReportButton';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -54,9 +55,11 @@ async function getAccreditationData(supabase: any) {
 export default async function AccreditationReportPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
 
   // Guard against null user

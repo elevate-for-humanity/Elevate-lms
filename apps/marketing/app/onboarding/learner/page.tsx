@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -25,6 +26,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getRoleDestination } from '@/lib/auth/role-destinations';
 import { hasAuthorizedLearnerOnboarding } from '@/lib/enrollment/onboarding-access';
 import { resolveFundingStep } from '@/lib/onboarding/step-state';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -144,9 +146,11 @@ export default async function LearnerOnboardingPage({
   const { checkout } = await searchParams;
   const sessionClient = await createClient();
 
-  const {
-    data: { user },
-  } = await sessionClient.auth.getUser();
+  const verifiedSession = await getVerifiedUser(sessionClient);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) {
     redirect('/login?redirect=/onboarding/learner');
   }
@@ -560,7 +564,7 @@ export default async function LearnerOnboardingPage({
             </Link>
             <p className="text-sm text-slate-400 mt-6">
               Questions? Call{' '}
-              <a href={`tel:+1${PLATFORM_DEFAULTS.mainPhone}`} className="underline">
+              <a href={PUBLIC_CONTACT_PHONE.href} className="underline">
                 {PLATFORM_DEFAULTS.mainPhone}
               </a>
             </p>

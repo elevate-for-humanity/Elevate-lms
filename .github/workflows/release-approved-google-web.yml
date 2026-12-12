@@ -43,6 +43,7 @@ jobs:
       actions: read
     outputs:
       owner: ${{ steps.claim.outputs.owner }}
+      paris_proof_required: ${{ steps.paris-scope.outputs.required || (steps.paris-scope.outcome == 'failure' && 'unknown') }}
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -71,6 +72,25 @@ jobs:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/claim-approved-release.mjs
+      - name: Compare previously serving PARIS code before rollout
+        id: paris-scope
+        if: steps.claim.outputs.owner == 'true'
+        # Unavailable scope cannot prevent the existing application recovery rollout.
+        # Its post-release proof reports the missing source evidence separately.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qa/paris-production-acceptance.mjs scope
+      - name: Claim the single production release lock for this run
+        if: steps.claim.outputs.owner == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        # Environment-scoped durable lock (scripts/gcp/release-coordination.mjs):
+        # one active production release across ALL candidates. A second owner
+        # is refused here with RELEASE_LOCK_HELD:<runId>:<sha> instead of
+        # racing the queued dispatch. Released by the release-lock-release job.
+        run: node scripts/gcp/release-coordination.mjs claim-lock
       - name: Publish exact release marker witness
         id: marker-witness
         if: steps.claim.outputs.witness_path != ''
@@ -342,11 +362,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module -e '
-            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
-            import { waitForMarketingReader } from "./scripts/gcp/require-marketing-reader.mjs";
-            const assertCurrentMain = () => requireExactLmsCI(process.env, {attempts: 1});
-            await waitForMarketingReader({sha:process.env.GITHUB_SHA,assertCurrentMain});
+                        import { waitForMarketingReader } from "./scripts/gcp/require-marketing-reader.mjs";
+            // Immutable candidate: this release is pinned to GITHUB_SHA (==
+            // requested_sha, enforced at schema-admission). The reader check
+            // verifies the LIVE revision serves exactly that pinned SHA.
+            // It must NOT re-check current main: a merge landing during this
+            // release supersedes the NEXT release, it does not invalidate
+            // this already-deployed one (that recheck failed release
+            // 47719536120-class runs after every deploy had succeeded).
+            await waitForMarketingReader({sha:process.env.GITHUB_SHA});
           '
+
+  paris-documents-acceptance:
+    needs: [schema-admission, schema, marketing, lms]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (needs.schema-admission.outputs.paris_proof_required == 'true' || needs.schema-admission.outputs.paris_proof_required == 'unknown')
+    uses: ./.github/workflows/registered-apprenticeship-e2e.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      paris_documents: true
+      paris_scope_unavailable: ${{ needs.schema-admission.outputs.paris_proof_required == 'unknown' }}
+      component: lms
+      deployed_sha: ${{ github.sha }}
+      deployment_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit
 
   independent-cutover:
     needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections]
@@ -366,3 +406,24 @@ jobs:
       expected_component: all
       expected_commit: ${{ github.sha }}
     secrets: inherit
+
+  release-lock-release:
+    # Always release the environment lock this run claimed, whatever the
+    # outcome, so a failed or superseded release cannot deadlock the next one.
+    # The script no-ops when this run does not hold the lock.
+    needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Release the production release lock if this run holds it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+        run: node scripts/gcp/release-coordination.mjs release-lock

@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
@@ -55,7 +56,7 @@ export default function SEO({
           },
           contactPoint: {
             '@type': 'ContactPoint',
-            telephone: '+1-463-240-1404',
+            telephone: PUBLIC_CONTACT_PHONE.e164,
             contactType: 'customer service',
             email: 'info@elevateforhumanity.org',
             availableLanguage: ['English'],
@@ -93,7 +94,7 @@ export default function SEO({
             postalCode: '46204',
             addressCountry: 'US',
           },
-          telephone: '+1-463-240-1404',
+          telephone: PUBLIC_CONTACT_PHONE.e164,
           url: 'https://www.elevateforhumanity.org',
           email: 'info@elevateforhumanity.org',
           openingHoursSpecification: {

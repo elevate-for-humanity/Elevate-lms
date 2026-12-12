@@ -1,6 +1,7 @@
 import 'server-only';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import type { JobPosting } from '@/lib/data/jobs';
+import { isStaffVerifiedExamEvidence } from '@/lib/credentials/upload-verification';
 import { fetchUsaJobs } from '@/lib/industry/usajobs';
 
 const norm = (s: unknown) =>
@@ -33,7 +34,7 @@ export async function getLearnerCareerMatches(userId: string, limit = 8): Promis
   const [uploads, enrollments, resumes] = await Promise.all([
     db
       .from('student_credential_uploads')
-      .select('credential_id,upload_type,verification_status,credential_registry(name)')
+      .select('credential_id,upload_type,verification_status,verified_by,credential_earned_date,credential_registry(name)')
       .eq('user_id', userId)
       .in('verification_status', ['pending', 'approved', 'verified'])
       .order('created_at', { ascending: false }),
@@ -59,7 +60,7 @@ export async function getLearnerCareerMatches(userId: string, limit = 8): Promis
       ? [
           {
             name: norm(credential.name),
-            verified: ['approved', 'verified'].includes(row.verification_status),
+            verified: isStaffVerifiedExamEvidence(row),
           },
         ]
       : [];

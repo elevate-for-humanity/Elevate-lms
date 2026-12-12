@@ -55,6 +55,14 @@ export function isUnregisteredInvoiceExecution(command: string): boolean {
     /^\s*(?:please\s+)?(?:create|issue|send|void|delete|update|pay)\s+(?:(?:a|an|the|this|these|those|\d+|two|manual|new|draft|quickbooks)\s+)*invoices?\b/i.test(action);
 }
 
+/** A progress command needs a student-record writer, which is not registered. */
+export function isUnregisteredLessonProgressExecution(command: string): boolean {
+  if (isReadOnlyRequest(command) || prohibitsToolUse(command)) return false;
+  const action = affirmativeActionText(command);
+  return /\b(?:record|mark|set|update)\s+(?:(?:exactly|only|these|those|the|selected|student|\d+)\s+)*lessons?[-_\s]+(?:progress|completions?)\b/i.test(action) ||
+    /\b(?:mark|set)\s+(?:(?:exactly|only|these|those|the|selected|\d+)\s+)*lessons?\s+(?:as\s+)?complete(?:d)?\b/i.test(action);
+}
+
 
 /** Recognize explicit action requests for the completion gate only. This is
  * never an authorization or a reason to select a mutation tool. */
@@ -62,7 +70,7 @@ export function requestsOperationalWrite(command: string): boolean {
   if (isReadOnlyRequest(command) || prohibitsToolUse(command)) return false;
   if (quickBooksCommandIntent(command) === 'authorize') return false;
   const action = affirmativeActionText(command).trim();
-  if (isUnregisteredInvoiceExecution(action)) return true;
+  if (isUnregisteredInvoiceExecution(action) || isUnregisteredLessonProgressExecution(command)) return true;
   // Lesson progress is a student-record write even when the request starts
   // with an owner-directed preamble or names a product such as QuickBooks.
   if (/\b(?:record|mark|set)\s+(?:(?:exactly|only|these|the|\d+)\s+)*(?:lesson(?:s)?\s+)?(?:completion(?:s)?|progress)\b/i.test(action) ||

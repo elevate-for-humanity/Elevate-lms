@@ -12,10 +12,6 @@ export type CatalogMicrocourse = {
   duration_hours: number | null;
   is_free: boolean;
   provider_enrollment_url: string | null;
-  /** Third-party provider's own price; null when the catalog source predates the split. */
-  provider_cost_cents: number | null;
-  /** Elevate's markup included in the selling price (retail − provider cost). */
-  markup_cents: number | null;
   retail_price_cents: number;
   currency: string;
   microcourse_providers: { display_name: string } | null;
@@ -84,14 +80,6 @@ export default function MicrocourseCart({ courses }: { courses: CatalogMicrocour
                   <p className="text-2xl font-black">
                     {isFree ? 'Free' : money(course.retail_price_cents, course.currency)}
                   </p>
-                  {!isFree &&
-                  course.provider_cost_cents != null &&
-                  course.markup_cents != null ? (
-                    <p className="text-xs text-slate-500">
-                      Provider price {money(course.provider_cost_cents, course.currency)} +
-                      Elevate markup {money(course.markup_cents, course.currency)}
-                    </p>
-                  ) : null}
                   <p className="text-xs text-slate-500">
                     {isFree
                       ? 'No payment or credit card required.'

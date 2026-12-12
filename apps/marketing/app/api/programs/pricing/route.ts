@@ -5,7 +5,7 @@ import { createPublicClient } from '@/lib/supabase/public';
 import { safeError } from '@/lib/api/safe-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getStaticProgram } from '@/data/programs/index';
-import { getMinimumDepositCents, getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
+import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 
 export const runtime = 'nodejs';
 export const revalidate = 300;
@@ -41,24 +41,15 @@ function buildStaticPricing(slug: string) {
   if (!tuitionCents) return null;
   if (slug === 'hvac-technician') return hvacPricing(program.title, tuitionCents, 'static-program');
 
-  const configuredDeposit = parseMoneyToCents(program.depositAmount);
-  const depositMinCents = getMinimumDepositCents({
-    slug: program.slug,
-    tuitionCents,
-    configuredDepositCents: configuredDeposit,
-  });
-  const depositDefaultCents = Math.min(
-    tuitionCents,
-    Math.max(depositMinCents, Math.round(tuitionCents * 0.35)),
-  );
+  const invoiceDeposit = getInitialProgramInvoiceCents(program.slug, tuitionCents);
   const paymentWeeks = Math.max(4, Math.min(52, program.durationWeeks || 12));
 
   return {
     program_slug: program.slug,
     program_name: program.title,
     tuition_cents: tuitionCents,
-    deposit_min_cents: slug.includes('apprenticeship') ? getInitialProgramInvoiceCents(slug, tuitionCents) : depositMinCents,
-    deposit_default_cents: slug.includes('apprenticeship') ? getInitialProgramInvoiceCents(slug, tuitionCents) : depositDefaultCents,
+    deposit_min_cents: invoiceDeposit,
+    deposit_default_cents: invoiceDeposit,
     payment_frequency: slug.includes('apprenticeship') ? installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents)).cadence : 'weekly' as const,
     payment_weeks: slug === 'barber-apprenticeship' ? installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents)).installmentCount : slug.includes('apprenticeship') ? 16 : paymentWeeks,
     stripe_deposit_url: null,
@@ -104,6 +95,10 @@ export async function GET(request: NextRequest) {
       return fallback ? NextResponse.json(fallback) : safeError('Pricing not found',404);
     }
 
+    // Prefer published catalog tuition, including programs absent from legacy pricing.
+    const catalogQuery = supabase.from('programs')
+      .select('title,price,tuition,total_cost,enrollment_state')
+      .eq('slug', slug).eq('published', true).eq('is_active', true).maybeSingle();
     const pricingQuery = supabase
       .from('program_pricing')
       .select(
@@ -115,33 +110,55 @@ export async function GET(request: NextRequest) {
 
     // Public pricing must not wait indefinitely on an unhealthy database
     // connection. Static registry pricing is the documented recovery source.
-    const { data, error } = await Promise.race([
-      Promise.resolve(pricingQuery),
-      new Promise<{ data: null; error: { message: string } }>((resolve) => {
-        setTimeout(
-          () => resolve({ data: null, error: { message: 'Program pricing lookup timed out' } }),
-          2500,
-        );
-      }),
+    const timeoutResult = () => new Promise<{ data: null; error: { message: string } }>((resolve) => {
+      setTimeout(() => resolve({ data: null, error: { message: 'Program pricing lookup timed out' } }), 2500);
+    });
+    const [catalog, legacy] = await Promise.all([
+      Promise.race([Promise.resolve(catalogQuery), timeoutResult()]),
+      Promise.race([Promise.resolve(pricingQuery), timeoutResult()]),
     ]);
-
-    if (!error && data) {
-      const tuitionCents = Number(data.tuition_cents || 0);
-      const depositMinCents = getMinimumDepositCents({
-        slug,
-        tuitionCents,
-        configuredDepositCents: Number(data.deposit_min_cents || 0),
-      });
-      const depositDefaultCents = Math.min(
-        tuitionCents,
-        Math.max(depositMinCents, Number(data.deposit_default_cents || depositMinCents)),
-      );
+    const program = catalog.error ? null : catalog.data;
+    const data = legacy.error ? null : legacy.data;
+    if (program?.enrollment_state === 'closed') return safeError('Pricing not found', 404);
+    const catalogTuition = Math.round(Number(program?.price ?? program?.tuition ?? program?.total_cost ?? 0) * 100);
+    if (program && Number.isSafeInteger(catalogTuition) && catalogTuition > 0) {
+      const deposit = getInitialProgramInvoiceCents(slug, catalogTuition);
+      const matchingLegacy = data && Number(data.tuition_cents) === catalogTuition ? data : null;
+      const terms = programInstallmentTerms(slug, catalogTuition);
       return NextResponse.json({
-        ...data,
-        deposit_min_cents: depositMinCents,
-        deposit_default_cents: depositDefaultCents,
-        source: 'program_pricing',
+        ...matchingLegacy,
+        program_slug: slug,
+        program_name: program.title,
+        tuition_cents: catalogTuition,
+        deposit_min_cents: deposit,
+        deposit_default_cents: deposit,
+        legacy_deposit_min_cents: matchingLegacy?.deposit_min_cents ?? null,
+        legacy_deposit_default_cents: matchingLegacy?.deposit_default_cents ?? null,
+        payment_frequency: matchingLegacy?.payment_frequency ?? terms.cadence,
+        payment_weeks: matchingLegacy?.payment_weeks ?? terms.installmentCount,
+        stripe_deposit_url: Number(matchingLegacy?.deposit_default_cents) === deposit ? matchingLegacy?.stripe_deposit_url ?? null : null,
+        stripe_full_url: matchingLegacy?.stripe_full_url ?? null,
+        notes: matchingLegacy?.notes ?? 'Review the remaining balance and invoice schedule before payment.',
+        source: 'programs',
       });
+    }
+
+    // Do not substitute legacy tuition for an explicitly unpriced catalog row.
+    if (program) return safeError('Pricing not found', 404);
+    if (data) {
+      const tuitionCents = Number(data.tuition_cents || 0);
+      if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
+        const deposit = getInitialProgramInvoiceCents(slug, tuitionCents);
+        return NextResponse.json({
+          ...data,
+          deposit_min_cents: deposit,
+          deposit_default_cents: deposit,
+          legacy_deposit_min_cents: data.deposit_min_cents,
+          legacy_deposit_default_cents: data.deposit_default_cents,
+          stripe_deposit_url: Number(data.deposit_default_cents) === deposit ? data.stripe_deposit_url : null,
+          source: 'program_pricing',
+        });
+      }
     }
   } catch {
     // Static fallback below keeps the public calculator available if Supabase is unavailable.

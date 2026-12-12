@@ -109,6 +109,10 @@ function database() {
           const found = rows.find((row) =>
             filters.every(([column, value]) => row[column] === value),
           );
+          if (table === 'instructor_curriculum_licenses' && found) {
+            const receipt = found.signature_receipt as Row | undefined;
+            return { data: { ...structuredClone(found), acceptance_id: receipt?.acceptanceId }, error: null };
+          }
           return { data: found ? structuredClone(found) : null, error: null };
         },
         then(resolve: (value: unknown) => void) {
@@ -148,7 +152,7 @@ function database() {
 function seed() {
   m.tables = {
     profiles: [
-      { id: userId, role: 'instructor' },
+      { id: userId, role: 'instructor', is_active: true, suspended: false },
       { id: adminId, role: 'admin' },
     ],
     agreement_versions: [

@@ -5,6 +5,7 @@ import { Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import SocialLearningCommunity from '@/components/SocialLearningCommunity';
 import { BarberBeautyNetworkGuide } from '@/components/partners/BarberBeautyNetworkGuide';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -16,9 +17,11 @@ export const metadata: Metadata = {
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ network?: string }> }) {
   const beautyNetwork = (await searchParams).network === 'barber-beauty';
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=' + encodeURIComponent(beautyNetwork ? '/lms/community?network=barber-beauty' : '/lms/community'));
 
   const { data: profile } = await supabase

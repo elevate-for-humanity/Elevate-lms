@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  const verifiedSession = await getVerifiedUser(auth);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user) return NextResponse.json({ error: 'Sign in to download your resume.' }, { status: 401 });
   const { id } = await params;
   const db = await requireAdminClient();

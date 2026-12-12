@@ -5,6 +5,7 @@ import { getOrganizationFeatures } from '@/lib/platform/organization-features';
 import { AccountBillingShell, UpgradeCta } from '@/components/billing/AccountBillingShell';
 import { CapabilityUpgradeGrid } from '@/components/billing/CapabilityUpgradeGrid';
 import { getAccountOrganizationId } from '@/lib/account/organization-context';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,11 @@ export const metadata = {
 
 export default async function AccountPlanPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/account/plan');
 
   const orgId = await getAccountOrganizationId();

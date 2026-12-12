@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export default async function DocumentsLayout({
   children,
@@ -12,7 +13,11 @@ export default async function DocumentsLayout({
 }) {
   const { program } = await params;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (!user) redirect(`/login?redirect=/programs/${program}/documents`);
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requiredSections, reportingPeriod, csvCell } from './native-exam-policy';
@@ -7,11 +8,14 @@ import { requiredSections, reportingPeriod, csvCell } from './native-exam-policy
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function identity() {
   const client = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
-  if (error || !user) return null;
+  // Shared session resolution: an expired access token with a valid
+  // refresh token authenticates instead of reading as signed out. A
+  // temporary verification failure is reported distinctly so callers
+  // answer 503 rather than a sign-out-shaped 401.
+  const session = await getVerifiedUser(client);
+  if (session.status === 'verification_unavailable') return { unavailable: true as const };
+  const user = session.user;
+  if (session.status !== 'authenticated' || !user) return null;
   const db = await requireAdminClient();
   const { data: profile, error: profileError } = await db
     .from('profiles')
@@ -27,6 +31,15 @@ export async function nativeExamPost(request: Request) {
   if (limited) return limited;
   try {
     const auth = await identity();
+    if (auth && 'unavailable' in auth) {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
     if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await request.json();
     let response;
@@ -143,6 +156,15 @@ export async function nativeExamGet(request: Request) {
   const limited = await applyRateLimit(request, 'api');
   if (limited) return limited;
   const auth = await identity();
+  if (auth && 'unavailable' in auth) {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const params = new URL(request.url).searchParams;
   const id = params.get('attemptId');

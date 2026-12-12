@@ -114,21 +114,32 @@ function availabilityLabel(value: PublicAvailability): string {
 }
 
 function priceFor(capability: PlatformCapability): string {
-  if (capability.key === 'website_builder')
-    return INDIVIDUAL_APP_CATALOG['website-builder'].plans[0]?.priceLabel ?? 'See plans';
-  if (capability.key === 'sam_gov_manager')
-    return INDIVIDUAL_APP_CATALOG['sam-gov'].plans[0]?.priceLabel ?? 'See plans';
-  if (capability.key === 'grants_discovery')
-    return INDIVIDUAL_APP_CATALOG.grants.plans[0]?.priceLabel ?? 'See plans';
-  if (capability.key === 'course_builder') return `$${COURSE_BUILDER_MONTHLY_PRICE}/mo`;
+  const app = capability.key === 'website_builder'
+    ? INDIVIDUAL_APP_CATALOG['website-builder']
+    : capability.key === 'sam_gov_manager'
+      ? INDIVIDUAL_APP_CATALOG['sam-gov']
+      : capability.key === 'grants_discovery'
+        ? INDIVIDUAL_APP_CATALOG.grants
+        : undefined;
+  if (app) {
+    const entry = app.plans[0];
+    return entry ? 'From ' + entry.priceLabel : 'See plans';
+  }
+  if (capability.key === 'course_builder') return '$' + COURSE_BUILDER_MONTHLY_PRICE + '/mo';
+
   const addon = ADD_ON_MARKETPLACE.find(
     (candidate) => !candidate.hiddenFromMarketplace && candidate.features.includes(capability.key),
   );
-  if (addon) return `$${addon.priceMonthly}/mo add-on`;
-  const includedPlan = Object.values(BASE_PLANS).find((plan) =>
-    plan.features.includes(capability.key),
-  );
-  if (includedPlan) return `Included from $${includedPlan.priceMonthly}/mo`;
+  const includedPlans = Object.values(BASE_PLANS)
+    .filter((plan) => plan.features.includes(capability.key))
+    .sort((a, b) => a.priceMonthly - b.priceMonthly);
+  const firstPlan = includedPlans[0];
+  if (addon && firstPlan) {
+    const planNames = new Intl.ListFormat('en-US').format(includedPlans.map((plan) => plan.name));
+    return '$' + addon.priceMonthly + '/mo add-on · included in ' + planNames;
+  }
+  if (addon) return '$' + addon.priceMonthly + '/mo add-on';
+  if (firstPlan) return 'Included in ' + firstPlan.name + ' · $' + firstPlan.priceMonthly + '/mo plan';
   return publicAvailability(capability) === 'enterprise'
     ? 'Custom pricing'
     : 'See plans for availability';

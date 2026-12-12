@@ -1,0 +1,165 @@
+name: Application snags synthetic acceptance
+
+# Nightly per-role synthetic acceptance (application-snags slice 3):
+# learner, apprentice, host shop and program holder each drive the real
+# apply → approve/enroll → documents → dashboard path with a fresh
+# @qa.invalid subject against the ISOLATED QA database, then delete every
+# row they created (zero-residue asserted in-spec). Same secrets and
+# disposable-identity provisioning as e2e-desktop-chrome.yml; never the
+# production database. Any failure — including a role skipping for a
+# missing secret — fails this workflow red and records a PARIS observation
+# (paris_runtime_events, the table lib/ai/runtime/supervision.ts writes).
+
+on:
+  schedule:
+    # Nightly, after the 08:00 UTC cron-scheduler reconciler window.
+    - cron: '30 10 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: application-snags-synthetic
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-acceptance:
+    name: Per-role synthetic acceptance
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --init --shm-size=1g
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 90
+    env:
+      PLAYWRIGHT_HTML_OPEN: never
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      EXPECTED_LMS_SHA: ${{ github.sha }}
+      QA_APPLICATION_SNAGS_ACCEPTANCE: '1'
+      QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-snags
+      # Isolated QA only: the spec creates/deletes disposable subjects with
+      # the service role. Never use the production database or its key.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+      TEST_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      TEST_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+      E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+      E2E_LEARNER_EMAIL: ${{ secrets.E2E_LEARNER_EMAIL }}
+      E2E_LEARNER_PASSWORD: ${{ secrets.E2E_LEARNER_PASSWORD }}
+      E2E_PROGRAM_HOLDER_EMAIL: ${{ secrets.E2E_PROGRAM_HOLDER_EMAIL }}
+      E2E_PROGRAM_HOLDER_PASSWORD: ${{ secrets.E2E_PROGRAM_HOLDER_PASSWORD }}
+      E2E_APPRENTICE_EMAIL: ${{ secrets.E2E_APPRENTICE_EMAIL }}
+      E2E_APPRENTICE_PASSWORD: ${{ secrets.E2E_APPRENTICE_PASSWORD }}
+      E2E_HOST_SHOP_EMAIL: ${{ secrets.E2E_HOST_SHOP_EMAIL }}
+      E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}
+      TEST_MODE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Verify isolated QA database and three-service E2E configuration
+        run: node scripts/qa/verify-e2e-service-config.mjs --infrastructure-only
+      - name: Provision disposable Learner and Program Holder QA identities
+        id: provision_learner_holder
+        run: node scripts/qa/provision-learner-program-holder-e2e.mjs provision
+      - name: Provision disposable Apprentice and Host Shop QA identities
+        id: provision_apprenticeship
+        run: node scripts/qa/provision-apprenticeship-e2e.mjs provision
+      - name: Seal credential-free isolated QA teardown receipt
+        run: node scripts/qa/interrupted-shard-receipt.mjs
+      - name: Save sealed QA teardown receipt before browser execution
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}
+          path: ${{ runner.temp }}/qa-cleanup-receipt.bin
+          retention-days: 3
+          if-no-files-found: error
+      - name: Ensure canonical enrollment catalog exists in isolated QA
+        run: node scripts/qa/ensure-enrollment-catalog-fixtures.mjs
+      - name: Verify preinstalled Playwright browsers
+        run: node scripts/verify-playwright-runtime.mjs chromium
+      - name: Run per-role synthetic acceptance
+        id: synthetic
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: application-snags-synthetic.json
+        run: >-
+          pnpm exec playwright test tests/e2e/application-snags-synthetic.spec.ts
+          --project=desktop-chrome --retries=0 --max-failures=0
+          --output=test-results-application-snags --reporter=line,json
+      - name: Require all four roles ran with no skips
+        if: ${{ !cancelled() }}
+        run: |
+          node -e '
+            const s = require("./application-snags-synthetic.json").stats;
+            if (!s || s.expected < 4 || s.skipped !== 0 || s.unexpected !== 0) {
+              console.error("::error::Synthetic acceptance incomplete: " + JSON.stringify(s) +
+                " — a skipped role (missing QA secret) is unverified, not passed.");
+              process.exit(1);
+            }'
+      - name: Record PARIS observation on failure
+        if: ${{ failure() }}
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Same durable store recordParisObservation() writes
+          # (lib/ai/runtime/supervision.ts → paris_runtime_events). The TS
+          # helper itself needs the app runtime, so CI inserts the identical
+          # row shape via PostgREST with the isolated-QA service key. If the
+          # key/table is unavailable the annotation below still fails red.
+          node -e '
+            const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            if (!url || !key) {
+              console.error("::error::Synthetic acceptance FAILED and no isolated-QA key is configured to record a PARIS observation. Run: " + process.env.RUN_URL);
+              process.exit(0);
+            }
+            fetch(url.replace(/\/$/, "") + "/rest/v1/paris_runtime_events", {
+              method: "POST",
+              headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
+              body: JSON.stringify({
+                identity: "PARIS",
+                operation: "synthetic-acceptance:application-snags",
+                kind: "workflow",
+                status: "failed",
+                duration_ms: 0,
+                correlation_id: process.env.QA_PORTAL_E2E_RUN_ID,
+                failure_category: "unknown",
+                recovery: "attention_required",
+                next_action: "Inspect the failed nightly synthetic acceptance run: " + process.env.RUN_URL,
+              }),
+              signal: AbortSignal.timeout(10000),
+            }).then(async (res) => {
+              if (!res.ok) console.error("::error::PARIS observation insert failed HTTP " + res.status + ": " + (await res.text()).slice(0, 300));
+              else console.log("PARIS observation recorded (synthetic-acceptance:application-snags, failed).");
+            }).catch((err) => console.error("::error::PARIS observation insert failed: " + err.message));
+          '
+          echo "::error::Nightly per-role synthetic acceptance FAILED — an application path is snagged. See the run artifacts and the PARIS observation."
+      - name: Clean up disposable Apprentice and Host Shop QA identities
+        if: ${{ always() && (steps.provision_apprenticeship.outcome == 'success' || steps.provision_apprenticeship.outcome == 'failure' || steps.provision_apprenticeship.outcome == 'cancelled') }}
+        run: node scripts/qa/provision-apprenticeship-e2e.mjs cleanup
+      - name: Clean up disposable Learner and Program Holder QA identities
+        if: ${{ always() && (steps.provision_learner_holder.outcome == 'success' || steps.provision_learner_holder.outcome == 'failure' || steps.provision_learner_holder.outcome == 'cancelled') }}
+        run: node scripts/qa/provision-learner-program-holder-e2e.mjs cleanup
+      - name: Upload synthetic acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: application-snags-synthetic
+          path: |
+            application-snags-synthetic.json
+            test-results-application-snags/
+          retention-days: 14
+          if-no-files-found: ignore

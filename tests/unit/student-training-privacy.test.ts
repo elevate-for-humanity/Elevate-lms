@@ -36,7 +36,7 @@ it('does not promote uploaded evidence or expose its earned date before approval
 it('returns only approved dates for the same student and program', () => {
   expect(holderCredentialStatus({ user_id: 'student', program_id: 'hvac' }, [
     { user_id: 'student', program_id: 'other', verification_status: 'approved', credential_earned_date: '2026-10-01' },
-    { user_id: 'student', program_id: 'hvac', verification_status: 'approved', credential_earned_date: '2026-10-02', verified_at: '2026-10-20T12:00:00Z' },
+    { user_id: 'student', program_id: 'hvac', upload_type: 'exam_result', verification_status: 'approved', verified_by: 'staff', credential_earned_date: '2026-10-02', verified_at: '2026-10-20T12:00:00Z' },
   ])).toEqual({ certification_status: 'Approved evidence', credential_earned_date: '2026-10-02', certificate_verified_at: '2026-10-20T12:00:00Z' });
 });
 
@@ -53,7 +53,7 @@ it('keeps enrollment-linked training evidence separate from a verified credentia
     certification_status: 'Upload missing', credential_earned_date: null, certificate_verified_at: null,
   });
   expect(holderCredentialStatus(row, [{ user_id: 'student', program_id: 'hvac',
-    verification_status: 'approved', credential_earned_date: '2026-10-02', verified_at: '2026-10-20' }]))
+    upload_type: 'exam_result', verification_status: 'approved', verified_by: 'staff', credential_earned_date: '2026-10-02', verified_at: '2026-10-20' }]))
     .toEqual({ certification_status: 'Approved evidence', credential_earned_date: '2026-10-02',
       certificate_verified_at: '2026-10-20' });
 });
@@ -76,4 +76,15 @@ it('counts submitted and verified hours separately without counting linked clock
   expect(submittedTrainingHours(row, [...hours, hours[0]], [...progress, progress[2]])).toBe(7.5);
   expect(verifiedTrainingForEnrollment(row, hours, progress).total).toBe(3);
   expect(submittedTrainingHours({ ...row, user_id: 'conflicting' }, hours, progress)).toBe(0);
+});
+
+it('distinguishes an automatically accepted file from verified exam evidence', () => {
+  expect(holderCredentialStatus({ user_id: 'student', program_id: 'hvac' }, [{
+    user_id: 'student', program_id: 'hvac', upload_type: 'exam_result',
+    verification_status: 'approved', verified_at: '2026-12-09',
+  }])).toEqual({
+    certification_status: 'Upload received',
+    credential_earned_date: null,
+    certificate_verified_at: null,
+  });
 });

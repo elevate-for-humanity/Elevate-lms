@@ -7,6 +7,7 @@ import ApprenticeLoginForm from './ApprenticeLoginForm';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { resolveStudentHomePath } from '@/lib/portal/resolve-student-home';
 import { siteUrls } from '@/lib/utils/site-urls';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: `Apprentice Login — ${PLATFORM_DEFAULTS.orgName}`,
@@ -18,7 +19,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function ApprenticeLoginPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
 
   if (user) {
     const { data: profile } = await supabase

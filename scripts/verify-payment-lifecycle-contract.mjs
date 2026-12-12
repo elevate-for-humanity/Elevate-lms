@@ -100,10 +100,38 @@ requireText(
 
 // Platform checkout: authenticated workspace billing, canonical catalog pricing,
 // QuickBooks invoice + recurring schedule creation, and duplicate-billing protection.
-requireText(
+// Verify the shared refresh-aware server auth boundary rather than requiring
+// each route to duplicate a bare auth.getUser() call. Preserve explicit denial
+// of missing identity and temporary verifier failure before any billing action.
+function requireVerifiedBillingSession(path, client, denial, nextAction) {
+  const route = read(path);
+  const checks = [
+    "import { getVerifiedUser } from '@/lib/auth/resolve-session'",
+    `const verifiedSession = await getVerifiedUser(${client});`,
+    "if (verifiedSession.status === 'verification_unavailable')",
+    "{ status: 503, headers: { 'Retry-After': '30' } }",
+    denial,
+    "return NextResponse.json({ error: 'Authentication required' }, { status: 401 });",
+    nextAction,
+  ];
+  let previous = -1;
+  for (const check of checks) {
+    const index = route.indexOf(check, previous + 1);
+    if (index < 0) {
+      failures.push(`${path}: verified billing session contract missing or out of order: ${check}`);
+      return;
+    }
+    previous = index;
+  }
+}
+requireText('lib/auth/resolve-session.ts', 'await supabase.auth.getUser()', 'Shared billing session must verify identity with the auth provider');
+requireText('lib/auth/resolve-session.ts', 'const retry = await tryGetUser(supabase)', 'A refreshed billing session must be reverified');
+requireText('lib/auth/resolve-session.ts', "status: 'verification_unavailable', user: null", 'Temporary auth failure must not grant a billing identity');
+requireVerifiedBillingSession(
   platformCheckout,
-  'await supabase.auth.getUser()',
-  'Platform checkout must require a real authenticated user',
+  'supabase',
+  'if (authError || !user?.id || !user.email)',
+  'const body = await request.json()',
 );
 requireText(
   platformCheckout,
@@ -277,10 +305,11 @@ requireText(
 // customer data/action boundary and must support individual buyers without a tenant.
 const customerBilling = 'lib/store/customer-billing.ts';
 const billingManagement = 'apps/marketing/app/api/store/account/billing/route.ts';
-requireText(
+requireVerifiedBillingSession(
   billingPortal,
-  'await sessionClient.auth.getUser()',
-  'Billing navigation must require authentication',
+  'sessionClient',
+  'if (error || !user?.id)',
+  "url: 'https://store.elevateforhumanity.org/store/account/billing'",
 );
 requireText(
   billingPortal,

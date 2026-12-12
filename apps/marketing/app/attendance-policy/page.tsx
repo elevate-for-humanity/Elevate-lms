@@ -1,3 +1,4 @@
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const revalidate = 3600;
 
 import { Metadata } from 'next';
@@ -277,7 +278,7 @@ export default function AttendancePolicyPage() {
             <strong>Effective Date:</strong> January 2026
           </p>
           <p className="text-slate-700 text-sm mb-6">
-            Questions about attendance? Contact your program coordinator or call (463) 240-1404.
+            Questions about attendance? Contact your program coordinator or call {PUBLIC_CONTACT_PHONE.display}.
           </p>
           <div className="flex flex-wrap gap-4 text-sm">
             <Link href="/legal/disclosures" className="text-brand-orange-600 hover:underline">
@@ -316,7 +317,7 @@ export default function AttendancePolicyPage() {
                 className="inline-flex items-center justify-center gap-2 border-2 border-white text-white px-6 py-3 rounded-lg font-bold hover:bg-brand-blue-800 transition"
               >
                 <Phone className="w-4 h-4" />
-                (463) 240-1404
+                {PUBLIC_CONTACT_PHONE.display}
               </a>
             </div>
           </div>

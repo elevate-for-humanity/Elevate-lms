@@ -7,6 +7,7 @@ import {
   jobReadyStatus,
   scormSeconds,
 } from '@/lib/career/job-ready';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function POST(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
   const origin = request.headers.get('origin');
@@ -16,9 +17,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sl
   if (origin && origin !== request.nextUrl.origin && origin !== lmsOrigin)
     return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if (!user)
     return NextResponse.json({ error: 'Sign in again to save your progress.' }, { status: 401 });
   const limited = await applyRateLimit(request, 'api', { key: `job-ready:${user.id}` });

@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
  */
 
 import { createClient } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import type { DrugTest, DrugTestOrder, DrugTestResult, CollectionSite } from './types';
 
 /**
@@ -13,9 +14,8 @@ import type { DrugTest, DrugTestOrder, DrugTestResult, CollectionSite } from './
 export async function createDrugTest(order: DrugTestOrder): Promise<string | null> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const session = await getVerifiedUser(supabase);
+  const user = session.user;
   if (!user) return null;
 
   // Get organization from enrollment

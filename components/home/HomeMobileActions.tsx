@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Check, Download, Phone, SearchCheck, Share2 } from 'lucide-react';
@@ -81,7 +82,7 @@ export function HomeMobileActions() {
           {shared ? 'Shared' : 'Share'}
         </button>
         <a
-          href="tel:+14632401404"
+          href={PUBLIC_CONTACT_PHONE.href}
           className="inline-flex min-h-14 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl border-2 border-slate-300 bg-white px-2 py-2 text-center text-xs font-black text-slate-900"
         >
           <Phone className="h-5 w-5" aria-hidden="true" />

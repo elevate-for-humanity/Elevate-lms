@@ -67,7 +67,7 @@ const partners = [
     program: 'Workforce Development',
     status: 'verified',
     since: '2021',
-    contact: { name: 'WorkOne Central', email: 'info@workoneindy.org', phone: '(463) 240-1404' },
+    contact: { name: 'WorkOne Central', email: 'info@workoneindy.org' },
     description:
       'State workforce development partner providing WIOA funding coordination and participant referrals.',
   },
@@ -95,7 +95,7 @@ const partners = [
     program: 'Barber Apprenticeship',
     status: 'verified',
     since: '2022',
-    contact: { name: 'IBA Director', email: 'info@indybarbers.com', phone: '(463) 240-1404' },
+    contact: { name: 'IBA Director', email: 'info@indybarbers.com' },
     description:
       'Network of licensed barbershops providing apprenticeship training hours for DOL-registered program.',
   },
@@ -110,7 +110,6 @@ const partners = [
     contact: {
       name: 'HR Training',
       email: 'careers@franciscanhealth.org',
-      phone: '(463) 240-1404',
     },
     description:
       'Healthcare system partner providing clinical externship opportunities and hire-back agreements.',
@@ -135,7 +134,7 @@ const partners = [
     program: 'Construction Trades',
     status: 'verified',
     since: '2021',
-    contact: { name: 'ABC Indiana', email: 'info@abcindiana.org', phone: '(463) 240-1404' },
+    contact: { name: 'ABC Indiana', email: 'info@abcindiana.org' },
     description:
       'Associated Builders and Contractors apprenticeship program for construction and skilled trades.',
   },
@@ -163,7 +162,7 @@ const partners = [
     program: 'Cosmetology & Esthetics Apprenticeship',
     status: 'verified',
     since: '2022',
-    contact: { name: 'BIG HR', email: 'careers@beautyindustry.com', phone: '(463) 240-1404' },
+    contact: { name: 'BIG HR', email: 'careers@beautyindustry.com' },
     description:
       'Multi-location salon network offering cosmetology and esthetics apprenticeship hours.',
   },
@@ -175,7 +174,7 @@ const partners = [
     program: 'Medical Assistant Pathways',
     status: 'verified',
     since: '2021',
-    contact: { name: 'CHN Education', email: 'education@ecommunity.com', phone: '(463) 240-1404' },
+    contact: { name: 'CHN Education', email: 'education@ecommunity.com' },
     description:
       'Major healthcare employer with student externship and hire-back program for medical assistants.',
   },
@@ -401,13 +400,15 @@ export default function PartnerDirectoryPage() {
                             <Mail className="w-4 h-4" />
                             {partner.contact.email}
                           </a>
-                          <a
-                            href={`tel:${partner.contact.phone}`}
-                            className="flex items-center gap-2 text-brand-blue-600 hover:text-brand-blue-700"
-                          >
-                            <Phone className="w-4 h-4" />
-                            {partner.contact.phone}
-                          </a>
+                          {partner.contact.phone && (
+                            <a
+                              href={`tel:${partner.contact.phone}`}
+                              className="flex items-center gap-2 text-brand-blue-600 hover:text-brand-blue-700"
+                            >
+                              <Phone className="w-4 h-4" />
+                              {partner.contact.phone}
+                            </a>
+                          )}
                         </div>
                       </div>
 

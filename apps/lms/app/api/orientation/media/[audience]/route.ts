@@ -5,12 +5,23 @@ import { createClient } from '@/lib/supabase/server';
 import { getSignedElevateMediaUrl } from '@/lib/storage/elevate-media-storage';
 import { orientationKeyForGuide } from '@/lib/orientation/media-contract.mjs';
 import orientations from '@/lib/orientation/dashboard-orientations.json';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(req:NextRequest,{params}:{params:Promise<{audience:string}>}) {
   const db=await createClient();
-  const {data:{user}}=await db.auth.getUser();
+  const verifiedSession = await getVerifiedUser(db);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      {
+        error: 'AUTH_PROVIDER_UNAVAILABLE',
+        message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+      },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
   if(!user) {
     const admin=await requireAdminClient();
     const subject=await resolvePortalPreviewSubject(admin,null);

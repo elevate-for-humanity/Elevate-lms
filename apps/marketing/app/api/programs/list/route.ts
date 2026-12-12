@@ -8,6 +8,7 @@ import { withErrorHandling, APIErrors } from '@/lib/api';
 import { createClient } from '@/lib/supabase/server';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const _GET = withErrorHandling(async (request: NextRequest) => {
   const rateLimited = await applyRateLimit(request, 'api');
@@ -15,9 +16,8 @@ const _GET = withErrorHandling(async (request: NextRequest) => {
   const supabase = await createClient();
 
   // Optional: Check authentication
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const verifiedSession = await getVerifiedUser(supabase);
+  const user = verifiedSession.user;
 
   // Query programs table
   const { data: programs, error } = await supabase

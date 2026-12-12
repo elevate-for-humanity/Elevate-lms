@@ -19,19 +19,29 @@ export function protectTestEndpoint<T = any>(
 
     // Require authentication in development
     const { createClient } = await import('@/lib/supabase/server');
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
     const supabase = await createClient();
 
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+    const session = await getVerifiedUser(supabase);
 
-    if (error || !user) {
+    if (session.status === 'verification_unavailable') {
+      return NextResponse.json(
+        {
+          error: 'AUTH_PROVIDER_UNAVAILABLE',
+          message: 'Authentication verification is temporarily unavailable. Retry shortly.',
+        },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      );
+    }
+
+    if (session.status !== 'authenticated' || !session.user) {
       return NextResponse.json(
         { error: 'Unauthorized - Test endpoints require authentication' },
         { status: 401 },
       );
     }
+
+    const user = session.user;
 
     // Check if user is admin
     const { data: profile } = await supabase

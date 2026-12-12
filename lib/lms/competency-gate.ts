@@ -11,6 +11,8 @@
 
 import type { SupabaseClient } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import { HVAC_COURSE_ID } from './hvac-workbook-contract';
+import { hvacPracticalChapter, hvacWrittenKey, hvacWrittenLessonIds, hvacObservation, checkHvacAnswers } from './hvac-workbook-practicals';
 import { requiredPracticalKeys, practicalReviewPasses } from './course-practical-policy';
 import { recordParisObservation } from '@/lib/ai/runtime/supervision';
 import { reportCourseBlockToParis } from '@/lib/lms/lesson-requirements';
@@ -54,7 +56,7 @@ export async function checkCompetencyGate(
   // Load lesson metadata
   const { data: lesson, error: lessonErr } = await db
     .from('course_lessons')
-    .select('practical_required, competency_checks, content_json')
+    .select('course_id,is_required,is_published,requires_verification,requires_instructor_signoff,practical_required,competency_checks,content_json')
     .eq('id', lessonId)
     .maybeSingle();
 
@@ -65,6 +67,50 @@ export async function checkCompetencyGate(
       error: lessonErr.message,
     });
     throw new Error(`Failed to load lesson for competency gate: ${lessonErr.message}`);
+  }
+
+  // The four published cases have their own immutable evidence and checks.
+  // A changed database flag must never silently remove their instructor gate.
+  const chapter = hvacPracticalChapter(lessonId);
+  if (chapter) {
+    const key = hvacWrittenKey(chapter);
+    const authored = lesson?.content_json?.experience?.practicalTask?.competencyKeys;
+    if (lesson?.course_id !== HVAC_COURSE_ID || lesson.is_required !== true ||
+        lesson.is_published !== true || lesson.practical_required !== true ||
+        lesson.requires_verification !== true || lesson.requires_instructor_signoff !== false ||
+        !Array.isArray(authored) || authored.length !== 1 || authored[0] !== key ||
+        requiredPracticalKeys(lesson).length !== 1) {
+      return { allowed: false, applicable: false, missingKeys: [key] };
+    }
+
+    // Same scope and latest-attempt ordering as hvac_workbook_attempts. Never
+    // substitute an older approval, legacy step or unrelated practical.
+    const { data: latest, error } = await db.from('course_practical_submissions')
+      .select('interaction_id,status,competency_keys,evidence,learner_attestation,submitted_at,course_practical_reviews(reviewer_id,decision,comments,competency_results,reviewed_at,hvac_observation)')
+      .eq('learner_id', userId).eq('course_id', HVAC_COURSE_ID).eq('lesson_id', lessonId)
+      .like('interaction_id', 'hvac-written:v1:%')
+      .order('submitted_at', { ascending: false }).order('id', { ascending: false })
+      .limit(1).maybeSingle();
+    if (error) throw new Error(`Failed to load HVAC practical review: ${error.message}`);
+
+    const review = latest?.course_practical_reviews?.[0];
+    const marks = review?.competency_results;
+    const evidence = latest?.evidence?.[0];
+    const checks = checkHvacAnswers(chapter, evidence?.answers);
+    const observation = hvacObservation.safeParse(review?.hvac_observation);
+    const allowed = Boolean(
+      latest && latest.competency_keys?.length === 1 && latest.competency_keys[0] === key &&
+      latest.evidence?.length === 1 && evidence?.type === 'text' &&
+      latest.interaction_id === 'hvac-written:v1:' + (evidence.previousAttemptId ?? 'original') &&
+      latest.course_practical_reviews?.length === 1 && review && review.reviewer_id !== userId &&
+      review.comments?.trim().length >= 3 && practicalReviewPasses(latest, key) &&
+      checks && Object.entries(checks).every(([name, ok]) => ok && evidence.checks?.[name] === true) &&
+      [1, 2, 3].every(i => marks?.['hvac.' + chapter + '.' + i] === true) &&
+      (chapter !== 8 || (observation.success &&
+        Date.parse(observation.data.observedOn) <= Date.parse(review.reviewed_at) &&
+        ['classification', 'measurement', 'disconnection'].every(k => marks?.['hvac.8.observed.' + k] === true)))
+    );
+    return { allowed, applicable: true, missingKeys: allowed ? [] : [key] };
   }
 
   // Lesson not found or no practical requirement — gate not applicable
@@ -159,15 +205,32 @@ export async function requiredPracticalBlockers(
   db: SupabaseClient,
   userId: string,
   practicalLessonIds: string[],
+  courseId?: string,
 ): Promise<string[]> {
+  const lessonIds = courseId?.toLowerCase() === HVAC_COURSE_ID
+    ? [...new Set([...practicalLessonIds, ...hvacWrittenLessonIds()])]
+    : practicalLessonIds;
   const results = await Promise.all(
-    practicalLessonIds.map((lessonId) =>
+    lessonIds.map((lessonId) =>
       checkCompetencyGate(db, { userId, lessonId, requireConfiguredRubric: true }),
     ),
   );
-  const unconfigured = results.filter((result) => !result.applicable).length;
-  const unsigned = results.filter((result) => result.applicable && !result.allowed).length;
   const blockers: string[] = [];
+  let unconfigured = 0;
+  let unsigned = 0;
+  results.forEach((result, index) => {
+    const chapter = hvacPracticalChapter(lessonIds[index]);
+    if (!chapter) {
+      if (!result.applicable) unconfigured++;
+      else if (!result.allowed) unsigned++;
+    } else if (!result.applicable) {
+      blockers.push(`School staff need to verify the Chapter ${chapter} practical and rubric.`);
+    } else if (!result.allowed) {
+      blockers.push(chapter === 8
+        ? 'Chapter 8 requires instructor approval and a supervised equipment checkoff.'
+        : `Chapter ${chapter} requires instructor approval of the written practical.`);
+    }
+  });
   if (unconfigured) blockers.push(`School staff need to configure the rubric for ${unconfigured} required practical lesson(s)`);
   if (unsigned) blockers.push(`${unsigned} required practical lesson(s) still need instructor approval`);
   return blockers;

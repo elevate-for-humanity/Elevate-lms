@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { workbookAccessHref } from '@/lib/store/workbook-products';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My Purchases | Elevate Store', robots: { index: false, follow: false } };
@@ -17,7 +18,11 @@ const statusLabels: Record<string, string> = {
 export default async function StoreOrdersPage({ searchParams }: { searchParams: Promise<{ order_id?: string }> }) {
   const { order_id } = await searchParams;
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const verifiedSession = await getVerifiedUser(session);
+  if (verifiedSession.status === 'verification_unavailable') {
+    throw new Error('AUTH_VERIFICATION_UNAVAILABLE');
+  }
+  const user = verifiedSession.user;
   const returnPath = `/store/orders${order_id ? `?order_id=${encodeURIComponent(order_id)}` : ''}`;
   if (!user) redirect(`/login?redirect=${encodeURIComponent(returnPath)}`);
   const db = await requireAdminClient();

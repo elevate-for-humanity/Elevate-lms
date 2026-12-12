@@ -1,5 +1,6 @@
 'use client';
 
+import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
@@ -39,7 +40,7 @@ const STATS: Stat[] = [
 ];
 
 const CAMPUSES: Campus[] = [
-  { name: 'Main Campus', address: '120 East Market Street, Suite 930, Indianapolis, IN 46204', phone: '(463) 240-1404' },
+  { name: 'Main Campus', address: '120 East Market Street, Suite 930, Indianapolis, IN 46204', phone: PUBLIC_CONTACT_PHONE.display },
 ];
 
 const FUNDING_OPTIONS = [
@@ -543,7 +544,7 @@ export default function AnimatedHomePage() {
               <h4 className="font-bold mb-4">Contact</h4>
               <div className="space-y-2 text-slate-400">
                 <p>120 East Market Street, Suite 930, Indianapolis, IN 46204</p>
-                <p className="text-brand-red-400">(463) 240-1404</p>
+                <p className="text-brand-red-400">{PUBLIC_CONTACT_PHONE.display}</p>
               </div>
             </div>
           </div>

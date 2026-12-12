@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -68,7 +69,8 @@ async function _GET(request: NextRequest) {
     }
 
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const verifiedSession = await getVerifiedUser(supabase);
+    const user = verifiedSession.user;
     if (!user) return redirect('error=unauthorized');
 
     const { error: saveError } = await supabase.from('social_media_settings').upsert({

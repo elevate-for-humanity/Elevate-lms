@@ -44,7 +44,13 @@ function fixture({ allowed = true, reviewed = true, missingSection = false } = {
           entry.filters.push([key, value]);
           return q;
         },
+        in: (key: string, value: unknown) => {
+          entry.filters.push([key, value]);
+          return q;
+        },
         maybeSingle: async () => ({ data: records[table], error: null }),
+        then: (resolve: any) =>
+          resolve({ data: records[table] ? [records[table]] : [], error: null }),
       };
       return q;
     },
@@ -109,12 +115,18 @@ describe('manufacturing lesson workbook integration', () => {
     await expect(
       hasRequiredLessonWorkbook(f.db, MANUFACTURING_COURSE_ID, 'lesson', 'learner'),
     ).rejects.toThrow('Matching workbook chapter');
+    // Generic loader (2026-12-12): a non-designated course whose lesson has
+    // a linked workbook section loads it (CNA/CDL), never gating completion.
     const other = fixture();
-    expect(await loadLessonWorkbook(other.db, 'unrelated-course', 'lesson', 'learner')).toBeNull();
+    const generic = await loadLessonWorkbook(other.db, 'unrelated-course', 'lesson', 'learner');
+    expect(generic).toMatchObject({ requiredForCompletion: false, readOnly: false });
     expect(await hasRequiredLessonWorkbook(other.db, 'unrelated-course', 'lesson', 'learner')).toBe(
       true,
     );
-    expect(other.calls).toHaveLength(0);
+    const noSection = fixture({ missingSection: true });
+    expect(
+      await loadLessonWorkbook(noSection.db, 'unrelated-course', 'lesson', 'learner'),
+    ).toBeNull();
   });
   it('renders the real generated cumulative assessment without a workbook and admits its workbook completion gate', async () => {
     const writes: Array<Record<string, any>> = [];

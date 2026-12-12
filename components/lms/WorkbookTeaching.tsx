@@ -20,10 +20,14 @@ export default function WorkbookTeaching({
   slug,
   number,
   selfCheck,
+  hideNarration = false,
 }: {
   slug: string;
   number: number;
   selfCheck?: ReactNode;
+  // Embedded inside the canonical lesson: the lesson player is the one
+  // narration, so this condensed copy does not narrate again.
+  hideNarration?: boolean;
 }) {
   const [active, setActive] = useState(0);
   const instructor = slug === BOOKKEEPING_WORKBOOK_SLUG ? BOOKKEEPING_INSTRUCTOR : null;
@@ -125,10 +129,12 @@ export default function WorkbookTeaching({
         </p>
         <h4 className="text-xl font-bold">{page.heading}</h4>
         <p className="mt-3 max-w-prose leading-loose">{page.text}</p>
-        <WorkbookNarration
-          guideName={instructor?.name}
-          text={`${page.heading}. ${page.text} Pause and explain the idea in your own words.`}
-        />
+        {!hideNarration && (
+          <WorkbookNarration
+            guideName={instructor?.name}
+            text={`${page.heading}. ${page.text} Pause and explain the idea in your own words.`}
+          />
+        )}
         <nav aria-label="Workbook instruction pages" className="mt-4 flex flex-wrap gap-3">
           <button
             type="button"
@@ -156,3 +162,4 @@ export default function WorkbookTeaching({
     </section>
   );
 }
+

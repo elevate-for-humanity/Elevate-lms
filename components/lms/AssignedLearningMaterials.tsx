@@ -18,7 +18,6 @@ export default function AssignedLearningMaterials({ courses = [], workbooks = []
         <p>{error}</p>
         <div className="mt-3 flex flex-wrap gap-4">
           <Link href={courseRecoveryHref} className="min-h-11 font-bold underline">My Courses</Link>
-          <Link href="/workbooks" className="min-h-11 font-bold underline">Workbooks</Link>
         </div>
       </div> : null}
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -45,3 +44,4 @@ export default function AssignedLearningMaterials({ courses = [], workbooks = []
     </section>
   );
 }
+

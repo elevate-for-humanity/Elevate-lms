@@ -379,12 +379,6 @@ export default async function CourseLandingPage({
                 to the full-width lesson, or use Split view to see both. Save the chapter activities
                 and review before finishing the lesson.
               </p>
-              <Link
-                href="/workbooks/hvac-epa608-guided-practice"
-                className="mt-3 inline-flex min-h-12 items-center font-bold underline"
-              >
-                Review the full HVAC workbook
-              </Link>
             </section>
           )}
           {(pacing as any)?.theoryWindow ? (
@@ -590,3 +584,4 @@ export default async function CourseLandingPage({
     </main>
   );
 }
+

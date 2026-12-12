@@ -1,6 +1,4 @@
 import { selectProgramCardEnrollments } from '@/lib/learner/onboarding-enrollment';
-import AssignedLearningMaterials from '@/components/lms/AssignedLearningMaterials';
-import { loadMyDigitalWorkbooks } from '@/lib/lms/digital-workbooks';
 import { resolveAssignedLearnerHome } from '@/lib/portal/assigned-learner-home';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { CareerPlan } from '@/components/career/CareerPlan';
@@ -13,7 +11,6 @@ import { DashboardOrientationPanel } from '@/components/learner/DashboardOrienta
 import HvacHandsOnClock from '@/components/learner/HvacHandsOnClock';
 import HvacStartHere from '@/components/learner/HvacStartHere';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
-import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import LessonWorkSavingGuide from '@/components/learner/LessonWorkSavingGuide';
 import { loadQwikStudyCode } from '@/lib/learner/qwik-study-access';
 import type { Metadata } from 'next';
@@ -144,14 +141,6 @@ export default async function StudentDashboard() {
   if (!assignedHome && isApprenticeWorkspaceRole(subjectProfile?.role))
     redirect(PortalRouter.get('apprentice'));
   const workspace = await loadLearnerWorkspace(subjectId, subjectProfile?.role || 'student');
-  let workbooks: Awaited<ReturnType<typeof loadMyDigitalWorkbooks>>['workbooks'] = [];
-  let workbookLoadError: string | undefined;
-  try {
-    workbooks = (await loadMyDigitalWorkbooks()).workbooks;
-  } catch {
-    logger.error('STUDENT_WORKBOOKS_UNAVAILABLE');
-    workbookLoadError = 'Workbook links could not be loaded. Open Workbooks to retry.';
-  }
   const hasHvacEnrollment = workspace.enrollments.some(
     (row) =>
       ['hvac-technician', 'hvac', 'hvac-epa-608'].includes(row.program_slug || '') &&
@@ -696,9 +685,6 @@ export default async function StudentDashboard() {
         )}
 
         {hasHvacEnrollment ? <HvacStartHere studyCode={qwikStudyCode} /> : null}
-        <AssignedLearningMaterials error={workbookLoadError} workbooks={workbooks.filter(book => book.slug !== BOOKKEEPING_WORKBOOK_SLUG).map(book => ({
-          id: book.id, title: book.title, href: `/workbooks/${book.slug}`,
-        }))} />
         {bookkeeping ? <BookkeepingStudyGuide /> : null}
         {hasHvacEnrollment ? (
           <details className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -1433,3 +1419,4 @@ function PathStep({ label, done }: { label: string; done: boolean }) {
     </div>
   );
 }
+

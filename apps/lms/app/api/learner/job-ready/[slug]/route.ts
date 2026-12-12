@@ -11,10 +11,19 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export async function POST(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
   const origin = request.headers.get('origin');
-  // Cloud Run may receive an internal URL while the browser uses the public LMS.
+  // Google can forward the request on an internal service URL while the
+  // browser retains the public LMS origin. Keep that deployed hostname valid
+  // even when NEXT_PUBLIC_APP_URL still points to the legacy app alias —
+  // without it every browser save from lms.elevateforhumanity.org 403s and
+  // Job Ready progress never persists (same fix as the workbook route).
   const lmsOrigin = new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://app.elevateforhumanity.org')
     .origin;
-  if (origin && origin !== request.nextUrl.origin && origin !== lmsOrigin)
+  if (
+    origin &&
+    origin !== request.nextUrl.origin &&
+    origin !== lmsOrigin &&
+    origin !== 'https://lms.elevateforhumanity.org'
+  )
     return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   const db = await createClient();
   const verifiedSession = await getVerifiedUser(db);
@@ -119,3 +128,4 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sl
     );
   return NextResponse.json({ saved: true });
 }
+

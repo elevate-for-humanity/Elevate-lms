@@ -53,7 +53,7 @@ function AirflowBench() {
   </section>;
 }
 
-export default function HvacWorkbookTeaching({number}:{number:number}) {
+export default function HvacWorkbookTeaching({number,hideNarration=false}:{number:number;hideNarration?:boolean}) {
   const [active, setActive] = useState(0);
   const chapter=content.chapters.find(chapter=>chapter.number===number);
   if(!chapter)return null;
@@ -67,7 +67,7 @@ export default function HvacWorkbookTeaching({number}:{number:number}) {
       <p className="mb-3 font-semibold">Instruction {active + 1} of {pages.length}</p>
       <h4 className="text-xl font-bold">{page.heading}</h4>
       <p className="mt-3 max-w-prose leading-loose">{page.text}</p>
-      <WorkbookNarration text={`${page.heading}. ${page.text} Pause and explain the idea in your own words.`} />
+      {!hideNarration&&<WorkbookNarration text={`${page.heading}. ${page.text} Pause and explain the idea in your own words.`} />}
       <nav aria-label="Workbook instruction pages" className="mt-4 flex flex-wrap gap-3">
         <button type="button" disabled={active === 0} onClick={() => setActive(value => value - 1)} className="min-h-12 rounded-lg border px-4 py-3 disabled:opacity-40">Previous explanation</button>
         <button type="button" disabled={active === pages.length - 1} onClick={() => setActive(value => value + 1)} className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 text-white disabled:opacity-40">Next explanation</button>
@@ -78,3 +78,4 @@ export default function HvacWorkbookTeaching({number}:{number:number}) {
     <details className="rounded-lg border bg-white p-4"><summary className="cursor-pointer font-bold">Official reference sources</summary><ul className="mt-3 space-y-2">{content.sources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="underline">{source.title}</a></li>)}</ul><p className="mt-3 text-sm">Content version {content.version}. Practice tests are original Elevate learning questions, not official or leaked exam items. Follow the current applicable rule and exact equipment instructions.</p></details>
   </section>;
 }
+

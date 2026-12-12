@@ -10,7 +10,8 @@ const execute = new (Object.getPrototypeOf(async function(){}).constructor)(
   'fetch', 'assert', 'process', 'console', 'APPRENTICESHIP_RELEASE_TERMS', 'assertApprenticeshipPricingContract', 'assertApprenticeshipPublicCopy', source);
 const canonical = 'https://www.elevateforhumanity.org';
 
-async function inspect(overrides = {}, extraHtml = '') {
+const calculator = '<p>Due today: <strong>$600.00</strong></p><span>Deposit + payment plan</span><span>$600</span>';
+async function inspect(overrides = {}, extraHtml = '', quote = calculator) {
   const process = {}, results = [];
   const fetch = async input => {
     const url = new URL(input);
@@ -22,7 +23,7 @@ async function inspect(overrides = {}, extraHtml = '') {
         program_slug:slug,deposit_min_cents:60000,deposit_default_cents:60000,payment_frequency:slug==='barber-apprenticeship'?'weekly':'monthly',payment_weeks:slug==='barber-apprenticeship'?29:undefined,...overrides})};
     }
     return {status:200,headers:new Headers(),body:null,text:async()=>
-      '<h1>Program</h1>self-pay J Noelle Collective /images/partners/j-noelle/official-salon-2026.webp https://jnoellecollective.com/ https://www.vagaro.com/jnoelleandco' + extraHtml};
+      '<h1>Program</h1>self-pay J Noelle Collective /images/partners/j-noelle/official-salon-2026.webp https://jnoellecollective.com/ https://www.vagaro.com/jnoelleandco' + quote + extraHtml};
   };
   await execute(fetch, assert, process, {log:value=>results.push(JSON.parse(value))}, APPRENTICESHIP_RELEASE_TERMS, assertApprenticeshipPricingContract, assertApprenticeshipPublicCopy);
   return {exitCode:process.exitCode, results};
@@ -32,6 +33,16 @@ test('actual public entry verifier accepts approved $600 apprenticeship deposits
   const result=await inspect();
   assert.equal(result.exitCode,undefined);
   assert.equal(result.results.filter(row=>row.name.startsWith('program:')&&row.passed).length,4);
+});
+for (const [caseName, quote] of [
+  ['stale amount due', calculator.replace('$600.00', '$1,500.00')],
+  ['stale payment button', calculator.replace('$600</span>', '$1,500</span>')],
+  ['missing calculator', '<script>' + calculator + '</script>'],
+  ['conflicting amounts', calculator + '<p>Due today: $600.01</p>'],
+]) test('rejects ' + caseName + ' even when the pricing endpoint returns $600', async () => {
+  const result = await inspect({}, '', quote);
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.results.filter(row => !row.passed && row.name.startsWith('program:')).length, 4);
 });
 
 test('actual verifier accepts weekly barber and monthly beauty terms together', async()=>{

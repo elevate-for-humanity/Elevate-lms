@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {failedCurrentReleases, scopeReleaseIncidents, queuedWorkflowRepairTarget, queuedWorkflowRepairDisposition, queuedWorkflowRepairRebind} from '../../lib/ai/runtime/deployment-repair-events.mjs';
+import {backlogReleaseIsCurrent, failedCurrentReleases, scopeReleaseIncidents, queuedWorkflowRepairTarget, queuedWorkflowRepairDisposition, queuedWorkflowRepairRebind} from '../../lib/ai/runtime/deployment-repair-events.mjs';
 
 // Reproduce the authenticated GitHub metadata for the failed schema release.
 const sha='7a5fcd5056c20ef21e440a3fd6c372f1e5f135ce';
@@ -86,4 +86,21 @@ test('approved release discovery preserves branch, SHA, and latest execution res
   for(const change of [{status:'queued',conclusion:null},{status:'completed',conclusion:'success'}]) {
     assert.deepEqual(failedCurrentReleases([run,{...run,...change,id:run.id+1,run_started_at:'2026-11-30T12:35:00Z'}],sha),[]);
   }
+});
+
+test('historical releases cannot occupy the only backlog slot while a current release is pending',()=>{
+  const historical={fingerprint:'deployment:'+run.path+':'+sha,goal};
+  const course={source_job_id:'lesson',goal:'Repair a failed Course Builder job'};
+  const pending=new Map();
+  assert.deepEqual([historical,course].filter(row=>backlogReleaseIsCurrent(row,pending)),[course]);
+  assert.equal(backlogReleaseIsCurrent({...historical,goal:'invalid'},pending),false);
+  assert.equal(backlogReleaseIsCurrent({goal:goal.replace(' Attempt: 1.','')},new Map([[run.id,goal]])),false);
+  for(const other of [goal.replace(sha,'e'.repeat(40)),goalFor({...run,id:run.id+1}),
+    goalFor({...run,run_attempt:2}),goalFor({...run,path:'.github/workflows/ci.yml'})]){
+    assert.equal(backlogReleaseIsCurrent(historical,new Map([[run.id,other]])),false);
+  }
+  assert.equal(backlogReleaseIsCurrent(historical,new Map([[run.id,goal+' Updated diagnostics.']])),true);
+  const monitor=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
+  const scan=monitor.slice(monitor.indexOf('const eligible=(blocked.data'),monitor.indexOf('// Rotate branch checks'));
+  assert.match(scan,/backlogReleaseIsCurrent\(r,canonicalGoals\)/);
 });

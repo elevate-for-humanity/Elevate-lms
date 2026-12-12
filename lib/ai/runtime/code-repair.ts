@@ -22,7 +22,7 @@ import {readActiveRepairInventory,hasActiveRepair} from './active-repair-invento
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
-import {failedCurrentReleases,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
+import {failedCurrentReleases,backlogReleaseIsCurrent,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch} from './repair-workflow-reconciliation.mjs';
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -1383,7 +1383,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // fixed planner is serving. Never displace existing queued work.
  if(servingBuildCarriesTargetingFix(targetingServingBuild)){
   if(!await queuedWorkExists(db)){
-   const eligible=(blocked.data??[]).filter(r=>r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r));
+   const eligible=(blocked.data??[]).filter(r=>r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r)&&
+    backlogReleaseIsCurrent(r,canonicalGoals));
    // Rotate branch checks so missing refs cannot starve later rows.
    const offset=Math.floor(Date.now()/600000)%Math.max(1,eligible.length);
    for(const repair of eligible.slice(offset).concat(eligible.slice(0,offset)).slice(0,3)){

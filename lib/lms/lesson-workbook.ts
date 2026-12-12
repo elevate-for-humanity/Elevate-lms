@@ -21,7 +21,49 @@ export async function loadLessonWorkbook(
 ) {
   const bookkeeping = courseId === BOOKKEEPING_COURSE_ID;
   const manufacturing = courseId === MANUFACTURING_COURSE_ID;
-  if (courseId !== HVAC_COURSE_ID && !bookkeeping && !manufacturing) return null;
+  const designated = courseId === HVAC_COURSE_ID || bookkeeping || manufacturing;
+  if (!designated) {
+    // Generic path (2026-12-12, CNA/CDL premium build): any course whose
+    // workbook sections are linked by lesson_id gets the same embedded
+    // answer UI and saving as the designated courses, instead of the
+    // loader hardcoding three course ids. Prompts save through the same
+    // digital_workbook_responses + can_edit_digital_workbook path; generic
+    // workbooks never gate lesson completion (no hard blockers).
+    const lesson = await db
+      .from('course_lessons')
+      .select('id')
+      .eq('id', lessonId)
+      .eq('course_id', courseId)
+      .maybeSingle();
+    if (lesson.error || !lesson.data) return null;
+    const sections = await db
+      .from('digital_workbook_sections')
+      .select('id,workbook_id,section_number,title,unit,pdf_page,prompts,lesson_id')
+      .eq('lesson_id', lessonId);
+    if (sections.error) throw new Error('Matching workbook chapter could not be loaded.');
+    if (!sections.data?.length) return null;
+    const books = await db
+      .from('digital_workbooks')
+      .select('id,slug,title,program_id,cover_image,pdf_storage_path')
+      .in('id', sections.data.map((section: any) => section.workbook_id))
+      .eq('is_active', true);
+    if (books.error) throw new Error('Matching workbook could not be loaded.');
+    if (!books.data?.length) return null;
+    let book = books.data[0];
+    if (books.data.length > 1) {
+      const course = await db
+        .from('courses')
+        .select('program_id')
+        .eq('id', courseId)
+        .maybeSingle();
+      book =
+        books.data.find((candidate: any) => candidate.program_id === course.data?.program_id) ||
+        book;
+    }
+    const section = sections.data.find((candidate: any) => candidate.workbook_id === book.id);
+    if (!section) return null;
+    return finishLessonWorkbook(db, courseId, userId, preview, book, section, false);
+  }
   if (manufacturing) {
     // The builder appends one cumulative exam after authored workbook lessons.
     // Read only its canonical identity, never assessment questions or answers.
@@ -64,6 +106,20 @@ export async function loadLessonWorkbook(
     if (bookkeeping) return null;
     throw new Error('Matching workbook chapter could not be loaded.');
   }
+  return finishLessonWorkbook(db, courseId, userId, preview, book.data, section.data, !bookkeeping);
+}
+
+async function finishLessonWorkbook(
+  db: SupabaseClient,
+  courseId: string,
+  userId: string | undefined,
+  preview: boolean,
+  bookData: any,
+  sectionData: any,
+  requiredForCompletion: boolean,
+) {
+  const book = { data: bookData };
+  const section = { data: sectionData };
   let response: WorkbookResponse | undefined;
   let readOnly = true;
   if (!preview && userId) {
@@ -108,7 +164,7 @@ export async function loadLessonWorkbook(
     accountId: userId || 'admin-preview',
     accountLabel,
     readOnly,
-    requiredForCompletion: !bookkeeping,
+    requiredForCompletion,
     pdfUrl,
   };
 }

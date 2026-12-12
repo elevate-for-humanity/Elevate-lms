@@ -35,34 +35,35 @@ export async function loadLessonWorkbook(
       .eq('id', lessonId)
       .eq('course_id', courseId)
       .maybeSingle();
-    if (lesson.error || !lesson.data) return null;
+    if (lesson.error) throw new Error('Workbook lesson could not be verified.');
+    if (!lesson.data) return null;
     const sections = await db
       .from('digital_workbook_sections')
       .select('id,workbook_id,section_number,title,unit,pdf_page,prompts,lesson_id')
       .eq('lesson_id', lessonId);
     if (sections.error) throw new Error('Matching workbook chapter could not be loaded.');
-    if (!sections.data?.length) return null;
+    const linkedSections = (sections.data ?? []) as WorkbookSection[];
+    if (!linkedSections.length) return null;
     const books = await db
       .from('digital_workbooks')
       .select('id,slug,title,program_id,cover_image,pdf_storage_path')
-      .in('id', sections.data.map((section: any) => section.workbook_id))
+      .in('id', [...new Set(linkedSections.map((section) => section.workbook_id))])
       .eq('is_active', true);
     if (books.error) throw new Error('Matching workbook could not be loaded.');
-    if (!books.data?.length) return null;
-    let book = books.data[0];
-    if (books.data.length > 1) {
-      const course = await db
-        .from('courses')
-        .select('program_id')
-        .eq('id', courseId)
-        .maybeSingle();
-      book =
-        books.data.find((candidate: any) => candidate.program_id === course.data?.program_id) ||
-        book;
+    let candidates = (books.data ?? []) as Workbook[];
+    if (candidates.length > 1) {
+      const course = await db.from('courses').select('program_id').eq('id', courseId).maybeSingle();
+      if (course.error) throw new Error('Workbook program could not be verified.');
+      candidates = candidates.filter((book) => course.data?.program_id && book.program_id === course.data.program_id);
+      if (candidates.length !== 1) throw new Error('Matching workbook could not be determined.');
     }
-    const section = sections.data.find((candidate: any) => candidate.workbook_id === book.id);
-    if (!section) return null;
-    return finishLessonWorkbook(db, courseId, userId, preview, book, section, false);
+    const [book] = candidates;
+    if (!book) return null;
+    const chapters = linkedSections
+      .filter((section) => section.workbook_id === book.id)
+      .sort((a, b) => Number(a.section_number) - Number(b.section_number) || a.id.localeCompare(b.id));
+    if (!chapters.length) return null;
+    return finishLessonWorkbook(db, courseId, userId, preview, book, chapters, false);
   }
   if (manufacturing) {
     // The builder appends one cumulative exam after authored workbook lessons.
@@ -106,7 +107,7 @@ export async function loadLessonWorkbook(
     if (bookkeeping) return null;
     throw new Error('Matching workbook chapter could not be loaded.');
   }
-  return finishLessonWorkbook(db, courseId, userId, preview, book.data, section.data, !bookkeeping);
+  return finishLessonWorkbook(db, courseId, userId, preview, book.data, [section.data], !bookkeeping);
 }
 
 async function finishLessonWorkbook(
@@ -114,31 +115,33 @@ async function finishLessonWorkbook(
   courseId: string,
   userId: string | undefined,
   preview: boolean,
-  bookData: any,
-  sectionData: any,
+  workbook: Workbook,
+  sections: WorkbookSection[],
   requiredForCompletion: boolean,
 ) {
-  const book = { data: bookData };
-  const section = { data: sectionData };
-  let response: WorkbookResponse | undefined;
+  const [firstSection, ...additionalSections] = sections;
+  if (!firstSection) throw new Error('Matching workbook chapter could not be loaded.');
+  const savedResponses = new Map<string, WorkbookResponse>();
   let readOnly = true;
   if (!preview && userId) {
-    const saved = await db
+    const answers = db
       .from('digital_workbook_responses')
       .select('section_id,answers,reviewed,version,updated_at')
-      .eq('user_id', userId)
-      .eq('section_id', section.data.id)
-      .maybeSingle();
+      .eq('user_id', userId);
+    const saved = sections.length === 1
+      ? await answers.eq('section_id', firstSection.id).maybeSingle()
+      : await answers.in('section_id', sections.map((section) => section.id));
     if (saved.error) throw new Error('Saved workbook answers could not be loaded.');
-    response = saved.data as WorkbookResponse | undefined;
-    const access = await db.rpc('can_edit_digital_workbook', { p_workbook_id: book.data.id });
+    const rows = Array.isArray(saved.data) ? saved.data : saved.data ? [saved.data] : [];
+    for (const row of rows as WorkbookResponse[]) savedResponses.set(row.section_id, row);
+    const access = await db.rpc('can_edit_digital_workbook', { p_workbook_id: workbook.id });
     if (access.error) throw new Error('Workbook access could not be verified.');
     readOnly = access.data !== true;
   }
   // Same REAL-book rule as the standalone workbook view: if the stored
   // illustrated book exists, its page renders inside the lesson too.
   let pdfUrl: string | null = null;
-  const pdfPath = (book.data as { pdf_storage_path?: string | null }).pdf_storage_path;
+  const pdfPath = workbook.pdf_storage_path;
   if (pdfPath) {
     const admin = await requireAdminClient();
     const signed = await admin.storage.from('documents').createSignedUrl(pdfPath, 60 * 60);
@@ -157,10 +160,15 @@ async function finishLessonWorkbook(
       .maybeSingle();
     if (!profile.error && profile.data?.email) accountLabel = profile.data.email;
   }
+  const additionalChapters = additionalSections.map((section) => ({
+    section: { ...section, course_id: courseId },
+    response: savedResponses.get(section.id),
+  }));
   return {
-    workbook: book.data as Workbook,
-    section: { ...section.data, course_id: courseId } as WorkbookSection,
-    response: response || undefined,
+    workbook,
+    section: { ...firstSection, course_id: courseId },
+    response: savedResponses.get(firstSection.id),
+    additionalChapters,
     accountId: userId || 'admin-preview',
     accountLabel,
     readOnly,

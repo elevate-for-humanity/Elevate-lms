@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
+import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import WorkbooksPage from '@/apps/lms/app/workbooks/page';
 import WorkbookPage from '@/apps/lms/app/workbooks/[slug]/page';
 import ApprenticeWorkbookPage from '@/apps/lms/app/apprentice/workbook/page';
@@ -63,9 +63,15 @@ it.each([
   expect(html).toContain(book.slug);
 });
 
-it('one way to watch: workbook list and apprentice workbook redirect to the canonical course entry', () => {
-  expect(() => WorkbooksPage()).toThrow('redirect /lms/courses');
-  expect(() => ApprenticeWorkbookPage()).toThrow('redirect /apprentice/theory');
+it('keeps purchased workbooks discoverable from one entitlement-aware library', async () => {
+  expect(() => ApprenticeWorkbookPage()).toThrow('redirect /workbooks');
+  const purchased = { ...book, id: 'purchased-book', slug: 'standalone-workbook', title: 'Standalone workbook' };
+  allowVisibleBooks([book, purchased]);
+  const html = renderToStaticMarkup(await WorkbooksPage());
+  expect(html).toContain(`href="/lms/courses/${BOOKKEEPING_COURSE_ID}"`);
+  expect(html).toContain('href="/workbooks/standalone-workbook"');
+  allowVisibleBooks([]);
+  expect(renderToStaticMarkup(await WorkbooksPage())).not.toContain('/workbooks/standalone-workbook');
 });
 
 it('returns 404 for a currently authenticated learner without the assigned or purchased book using one identity read', async () => {

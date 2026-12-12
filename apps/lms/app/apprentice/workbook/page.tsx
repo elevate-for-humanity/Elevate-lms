@@ -1,8 +1,6 @@
 import { redirect } from 'next/navigation';
 
-// One way to watch: apprentice workbook chapters live inside their lessons.
-// Canonical entry is /apprentice/theory -> /lms/courses/[courseId]. This route stays only so old links
-// land in the right place instead of a duplicate copy.
+// Keep old apprentice bookmarks on the same entitlement-aware library.
 export default function Page() {
-  redirect('/apprentice/theory');
+  redirect('/workbooks');
 }

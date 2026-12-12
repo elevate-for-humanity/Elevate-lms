@@ -130,7 +130,7 @@ const terminalClaimMigration = {
 };
 const holderProgramCourseReadMigration = {
   version: '20261212070000', name: 'holder_program_course_read',
-  sha256: '0728242ce84fa4c189f70cfe0700a290dfb836b9d92ce5229ee85e40041c733a',
+  sha256: '2e3f721e7efcfe5a871a9aadf1fb960649edd1849f031bd342d4ddda3db71f03',
 };
 export const holderProgramCourseReadQuery = `select exists (
   select 1 from pg_proc p
@@ -144,6 +144,17 @@ export const holderProgramCourseReadQuery = `select exists (
     and p.prosecdef and p.proconfig @> array['search_path=""']
     and has_function_privilege('authenticated',p.oid,'execute')
     and not has_function_privilege('anon',p.oid,'execute')
+) and exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('rpc_private.holder_program_workbook_read(uuid)')
+    and p.prosecdef and p.proconfig @> array['search_path=""']
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+    and p.prosrc like '%holder_program_course_read%'
+) and exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('rpc_private.workbook_program_access(uuid)')
+    and p.prosrc like '%holder_program_workbook_read%'
 ) and (
   select count(*)=2 from pg_policy pol
   where pol.polrelid='public.course_lessons'::regclass and not pol.polpermissive

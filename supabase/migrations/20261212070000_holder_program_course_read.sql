@@ -22,6 +22,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
               WHERE pc.program_id = php.program_id AND pc.course_id = c.id)
   JOIN public.program_holders h ON h.id = php.program_holder_id
   WHERE c.id = p_course AND c.is_active AND c.status = 'published'
+    AND php.status = 'active'
     AND h.user_id = (SELECT auth.uid())
     AND h.status IN ('active', 'approved', 'approved_pending_mou')
     AND (p_course <> 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid OR EXISTS(
@@ -72,9 +73,37 @@ ALTER POLICY paced_lesson_select ON public.course_lessons USING (
  OR rpc_private.paced_lesson_access((SELECT auth.uid()),id)
 );
 
--- Workbooks follow the same rule: a holder opens their program's workbook
--- in the same view learners use. The HVAC workbook license gate lives in
--- can_edit_digital_workbook / workbook routes and is unchanged.
+-- Authorize only currently assigned holders. Resolve the HVAC program in the
+-- database and reuse the course gate so the license requirement also applies to workbook reads.
+CREATE OR REPLACE FUNCTION rpc_private.holder_program_workbook_read(p_program uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+ SELECT auth.uid() IS NOT NULL AND EXISTS(
+  SELECT 1
+  FROM public.program_holder_programs php
+  JOIN public.program_holders h ON h.id = php.program_holder_id
+  JOIN public.programs p ON p.id = php.program_id
+  WHERE php.program_id = p_program AND php.status = 'active'
+    AND h.user_id = (SELECT auth.uid())
+    AND h.status IN ('active', 'approved', 'approved_pending_mou')
+    AND (
+      (
+        p.slug IS DISTINCT FROM 'hvac-technician'
+        AND NOT EXISTS (
+          SELECT 1 FROM public.courses c
+          WHERE c.id = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid
+            AND (c.program_id = p_program OR EXISTS (
+              SELECT 1 FROM public.program_courses pc
+              WHERE pc.course_id = c.id AND pc.program_id = p_program
+            ))
+        )
+      )
+      OR rpc_private.holder_program_course_read('d48c61c4-8880-4d9d-9ab5-fab4dd51b201'::uuid)
+    )
+ )
+$$;
+REVOKE ALL ON FUNCTION rpc_private.holder_program_workbook_read(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION rpc_private.holder_program_workbook_read(uuid) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION rpc_private.workbook_program_access(p_program uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path TO '' AS $$
  SELECT EXISTS(SELECT 1 FROM public.program_enrollments e
@@ -83,8 +112,5 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path TO '' AS $$
  OR EXISTS(SELECT 1 FROM public.instructor_assignments a JOIN public.courses c ON c.id=a.course_id
  WHERE a.instructor_id=(SELECT auth.uid()) AND a.active AND c.program_id=p_program
  AND c.is_active AND c.status='published' AND rpc_private.assigned_educator_course_read(c.id))
- OR EXISTS(SELECT 1 FROM public.program_holder_programs php
- JOIN public.program_holders h ON h.id=php.program_holder_id
- WHERE php.program_id=p_program AND h.user_id=(SELECT auth.uid())
- AND h.status IN ('active','approved','approved_pending_mou'))
+ OR rpc_private.holder_program_workbook_read(p_program)
 $$;

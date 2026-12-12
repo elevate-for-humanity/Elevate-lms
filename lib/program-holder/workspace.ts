@@ -739,14 +739,8 @@ async function buildProgramHolderWorkspace(
   let courseSyllabi: HolderCourseSyllabus[] = [];
   try {
     if (assignedTeaching.error) throw new Error('Teaching material access could not be verified.');
-    // Elizabeth, 2026-12-12: holders open their programs' courses in the
-    // same view learners/apprentices see. currentAssignments is already
-    // scoped to this holder's programs and holder course rows; RLS
-    // (holder_program_lesson_read) enforces the same boundary on lessons.
-    // An instructor assignment is no longer required for read access.
-    const teachingCourses = currentAssignments.filter(row => row.published);
-    learningMaterials.courses = teachingCourses.map(row => ({ id: row.course_id, title: row.title || 'Assigned course', href: `/lms/courses/${row.course_id}` }));
-    const teachingProgramIds = [...new Set(teachingCourses.map(row => row.program_id).filter(Boolean))];
+    const publishedAssignments = currentAssignments.filter(row => row.published);
+    const teachingProgramIds = [...new Set(publishedAssignments.map(row => row.program_id).filter(Boolean))];
     const teachingBooks = teachingProgramIds.length
       ? await db.from('digital_workbooks').select('id,title,slug,program_id').eq('is_active', true)
           .in('program_id', teachingProgramIds).order('title')
@@ -755,7 +749,8 @@ async function buildProgramHolderWorkspace(
     const books = teachingBooks.data ?? [];
     // The workbook itself also requires a current license for this exact
     // assignment. Show the next action rather than advertising a dead link.
-    const hvacLicense = books.some(row => row.slug === HVAC_WORKBOOK_SLUG)
+    const hvacLicense = publishedAssignments.some(row => row.course_id === HVAC_COURSE_ID) ||
+      books.some(row => row.slug === HVAC_WORKBOOK_SLUG)
       ? await getInstructorCurriculumLicenseStatus(db, profile.id, { courseId: HVAC_COURSE_ID })
       : null;
     learningMaterials.workbooks = books.map(row => {
@@ -775,7 +770,16 @@ async function buildProgramHolderWorkspace(
     // Syllabus per published course, built from the real modules/lessons/
     // objectives learners see. Programs with no published course (e.g. CNA,
     // CDL today) honestly have no syllabus to show yet.
-    const syllabusCourseIds = [...new Set(teachingCourses.map(row => row.course_id))];
+    const visibleAssignments = publishedAssignments.filter(
+      (row) => row.course_id !== HVAC_COURSE_ID || hvacLicense?.authorized,
+    );
+    const teachingCourses = [...new Map(visibleAssignments.map(row => [row.course_id, row])).values()];
+    learningMaterials.courses = teachingCourses.map(row => ({
+      id: row.course_id,
+      title: row.title || 'Assigned course',
+      href: `/lms/courses/${row.course_id}`,
+    }));
+    const syllabusCourseIds = teachingCourses.map(row => row.course_id);
     if (syllabusCourseIds.length) {
       const [modulesRes, lessonsRes] = await Promise.all([
         db.from('course_modules').select('id,course_id,title,order_index')

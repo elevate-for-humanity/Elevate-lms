@@ -18,8 +18,7 @@ it('keeps the course available and surfaces a workbook failure with a retry dest
     courses={[{ id: 'current', title: 'EPA 608', href: '/lms/courses/current' }]} />);
   expect(screen.getByRole('alert')).toHaveTextContent('Workbook links could not be loaded.');
   expect(screen.getByRole('link', { name: 'Open course' })).toHaveAttribute('href', '/lms/courses/current');
-  expect(screen.getByRole('link', { name: 'My Courses' })).toHaveAttribute('href', '/lms/courses');
-  expect(screen.queryByRole('link', { name: 'Workbooks' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Workbooks' })).toHaveAttribute('href', '/workbooks');
 });
 
 it('recovers holder course access through the holder workspace', () => {

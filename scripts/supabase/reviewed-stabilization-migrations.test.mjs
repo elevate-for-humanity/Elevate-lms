@@ -21,7 +21,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -57,6 +57,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
    phases.push(phase);
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
   }
+  if(query.includes('as cna_cdl_wiring_ready'))return Response.json([{cna_cdl_wiring_ready:cnaCdlWiring}]);
   if(query.includes('as terminal_claim_ready')) {
    const allowsOld = query.includes('cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f');
    return Response.json([{terminal_claim_ready:allowsOld ? terminalClaim : terminalAfter}]);
@@ -75,6 +76,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('as hvac_instructor_publication_ready'))return Response.json([{hvac_instructor_publication_ready:hvacPublication}]);
   if(query.includes('as hvac_written_ready'))return Response.json([{hvac_written_ready:hvacWritten}]);
   if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
+  if(query.includes('as holder_program_course_read_ready'))return Response.json([{holder_program_course_read_ready:true}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
   if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
@@ -140,8 +142,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,27);
- assert.deepEqual(s.applyBatches.slice(-24),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,29);
+ assert.deepEqual(s.applyBatches.slice(-26),[
   ['20261206010000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100'],
   ['20261207070359'],
@@ -166,6 +168,8 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261210182500'],
   ['20261210184933'],
   ['20261211123426'],
+  ['20261212070000'],
+  ['20261212080000'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -332,7 +336,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,54);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,58);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,20);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

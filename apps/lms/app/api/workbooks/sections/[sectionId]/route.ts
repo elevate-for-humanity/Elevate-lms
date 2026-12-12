@@ -205,6 +205,7 @@ export async function POST(
       saved &&
       saved.section_id === sectionId &&
       Number.isSafeInteger(saved.version) &&
+      saved.version > body.expectedVersion &&
       saved.reviewed === body.reviewed &&
       saved.answers &&
       Object.entries(submitted).every(([key, value]) => saved.answers[key] === value),

@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { CredentialUploadForm } from '@/components/lms/CredentialUploadForm';
 import { getCredentialUploadPrograms } from '@/lib/credentials/eligible-programs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Upload Credential | Elevate LMS', robots: { index: false, follow: false } };
@@ -39,6 +40,7 @@ export default async function CredentialUploadPage() {
         <h1 className="mt-2 text-3xl font-black text-slate-950">Upload an earned credential</h1>
         <p className="mt-2 text-slate-700">Upload earned credentials, licenses, prerequisite certificates, and exam results for any program in which you are enrolled. Accepted files appear in Your submissions. Credential attainment is recorded separately.</p>
       </div>
+      <ParisCareerGuide current="credential" done={uploads?.length ? ['credential'] : []} />
       {error ? (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
           We couldn’t verify all enrollments right now. Refresh this page if your program is missing.

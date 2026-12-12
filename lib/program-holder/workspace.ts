@@ -51,6 +51,20 @@ async function loadTrainingRows(
 }
 
 
+// Syllabus generated live from the actual course structure (modules,
+// lessons, objectives) — never a stored copy that can drift from what
+// learners and apprentices see.
+export type HolderCourseSyllabus = {
+  courseId: string;
+  programId: string | null;
+  title: string;
+  href: string;
+  modules: {
+    title: string;
+    lessons: { title: string; durationMinutes: number | null; objectives: string[] }[];
+  }[];
+};
+
 export type ProgramHolderWorkspace = {
   mode: 'admin' | 'holder';
   holder: any | null;
@@ -68,6 +82,7 @@ export type ProgramHolderWorkspace = {
   testingReports?: any[];
   courseAssignments: any[];
   learningMaterials?: { courses: LearningMaterial[]; workbooks: LearningMaterial[]; error?: string };
+  courseSyllabi?: HolderCourseSyllabus[];
   payoutProfile: any | null;
   payoutSchedules: any[];
   notificationPreferences: any | null;
@@ -721,12 +736,11 @@ async function buildProgramHolderWorkspace(
     return authored?.status !== 'archived' && authored?.is_active !== false;
   });
   const learningMaterials: NonNullable<ProgramHolderWorkspace['learningMaterials']> = { courses: [], workbooks: [] };
+  let courseSyllabi: HolderCourseSyllabus[] = [];
   try {
     if (assignedTeaching.error) throw new Error('Teaching material access could not be verified.');
-    const teachingIds = new Set((assignedTeaching.data ?? []).map(row => row.course_id));
-    const teachingCourses = currentAssignments.filter(row => row.published && teachingIds.has(row.course_id));
-    learningMaterials.courses = teachingCourses.map(row => ({ id: row.course_id, title: row.title || 'Assigned course', href: `/lms/courses/${row.course_id}` }));
-    const teachingProgramIds = [...new Set(teachingCourses.map(row => row.program_id).filter(Boolean))];
+    const publishedAssignments = currentAssignments.filter(row => row.published);
+    const teachingProgramIds = [...new Set(publishedAssignments.map(row => row.program_id).filter(Boolean))];
     const teachingBooks = teachingProgramIds.length
       ? await db.from('digital_workbooks').select('id,title,slug,program_id').eq('is_active', true)
           .in('program_id', teachingProgramIds).order('title')
@@ -735,7 +749,8 @@ async function buildProgramHolderWorkspace(
     const books = teachingBooks.data ?? [];
     // The workbook itself also requires a current license for this exact
     // assignment. Show the next action rather than advertising a dead link.
-    const hvacLicense = books.some(row => row.slug === HVAC_WORKBOOK_SLUG)
+    const hvacLicense = publishedAssignments.some(row => row.course_id === HVAC_COURSE_ID) ||
+      books.some(row => row.slug === HVAC_WORKBOOK_SLUG)
       ? await getInstructorCurriculumLicenseStatus(db, profile.id, { courseId: HVAC_COURSE_ID })
       : null;
     learningMaterials.workbooks = books.map(row => {
@@ -752,6 +767,54 @@ async function buildProgramHolderWorkspace(
         accessNotice: 'Workbook access could not be verified for this teaching assignment. Contact Elevate support.',
       };
     });
+    // Syllabus per published course, built from the real modules/lessons/
+    // objectives learners see. Programs with no published course (e.g. CNA,
+    // CDL today) honestly have no syllabus to show yet.
+    const visibleAssignments = publishedAssignments.filter(
+      (row) => row.course_id !== HVAC_COURSE_ID || hvacLicense?.authorized,
+    );
+    const teachingCourses = [...new Map<string, any>(visibleAssignments.map(row => [row.course_id, row])).values()];
+    learningMaterials.courses = teachingCourses.map(row => ({
+      id: row.course_id,
+      title: row.title || 'Assigned course',
+      href: `/lms/courses/${row.course_id}`,
+    }));
+    const syllabusCourseIds = teachingCourses.map(row => row.course_id);
+    if (syllabusCourseIds.length) {
+      const [modulesRes, lessonsRes] = await Promise.all([
+        db.from('course_modules').select('id,course_id,title,order_index')
+          .in('course_id', syllabusCourseIds).eq('is_published', true).order('order_index'),
+        db.from('course_lessons')
+          .select('id,course_id,module_id,title,order_index,duration_minutes,learning_objectives')
+          .in('course_id', syllabusCourseIds).eq('is_published', true).order('order_index'),
+      ]);
+      if (modulesRes.error || lessonsRes.error) throw new Error('Course syllabi could not be loaded.');
+      const lessonsByModule = new Map<string, any[]>();
+      for (const lesson of lessonsRes.data ?? []) {
+        const list = lessonsByModule.get(lesson.module_id) ?? [];
+        list.push(lesson);
+        lessonsByModule.set(lesson.module_id, list);
+      }
+      courseSyllabi = teachingCourses.map(row => ({
+        courseId: row.course_id,
+        programId: row.program_id ?? null,
+        title: row.title || 'Assigned course',
+        href: `/lms/courses/${row.course_id}`,
+        modules: (modulesRes.data ?? [])
+          .filter(module => module.course_id === row.course_id)
+          .map(module => ({
+            title: module.title,
+            lessons: (lessonsByModule.get(module.id) ?? []).map(lesson => ({
+              title: lesson.title,
+              durationMinutes: lesson.duration_minutes ?? null,
+              objectives: Array.isArray(lesson.learning_objectives)
+                ? lesson.learning_objectives.filter((item: unknown) => typeof item === 'string')
+                : [],
+            })),
+          }))
+          .filter(module => module.lessons.length > 0),
+      })).filter(syllabus => syllabus.modules.length > 0);
+    }
   } catch {
     logger.error('PROGRAM_HOLDER_LEARNING_MATERIALS_UNAVAILABLE');
     learningMaterials.error = 'Learning material links could not be loaded. Open My Courses or Workbooks to retry.';
@@ -960,6 +1023,7 @@ async function buildProgramHolderWorkspace(
     testingReports: exitReports,
     courseAssignments: currentAssignments,
     learningMaterials,
+    courseSyllabi,
     payoutProfile: payoutRes.data ?? null,
     payoutSchedules: schedulesRes.data ?? [],
     notificationPreferences: notificationRes.data ?? null,
@@ -975,3 +1039,4 @@ export function programTitle(programs: any[], programId?: string | null, slug?: 
   const program = programs.find((item) => item.id === programId || (slug && item.slug === slug));
   return program?.title || program?.name || slug || 'Assigned program';
 }
+

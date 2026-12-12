@@ -21,7 +21,50 @@ export async function loadLessonWorkbook(
 ) {
   const bookkeeping = courseId === BOOKKEEPING_COURSE_ID;
   const manufacturing = courseId === MANUFACTURING_COURSE_ID;
-  if (courseId !== HVAC_COURSE_ID && !bookkeeping && !manufacturing) return null;
+  const designated = courseId === HVAC_COURSE_ID || bookkeeping || manufacturing;
+  if (!designated) {
+    // Generic path (2026-12-12, CNA/CDL premium build): any course whose
+    // workbook sections are linked by lesson_id gets the same embedded
+    // answer UI and saving as the designated courses, instead of the
+    // loader hardcoding three course ids. Prompts save through the same
+    // digital_workbook_responses + can_edit_digital_workbook path; generic
+    // workbooks never gate lesson completion (no hard blockers).
+    const lesson = await db
+      .from('course_lessons')
+      .select('id')
+      .eq('id', lessonId)
+      .eq('course_id', courseId)
+      .maybeSingle();
+    if (lesson.error) throw new Error('Workbook lesson could not be verified.');
+    if (!lesson.data) return null;
+    const sections = await db
+      .from('digital_workbook_sections')
+      .select('id,workbook_id,section_number,title,unit,pdf_page,prompts,lesson_id')
+      .eq('lesson_id', lessonId);
+    if (sections.error) throw new Error('Matching workbook chapter could not be loaded.');
+    const linkedSections = (sections.data ?? []) as WorkbookSection[];
+    if (!linkedSections.length) return null;
+    const books = await db
+      .from('digital_workbooks')
+      .select('id,slug,title,program_id,cover_image,pdf_storage_path')
+      .in('id', [...new Set(linkedSections.map((section) => section.workbook_id))])
+      .eq('is_active', true);
+    if (books.error) throw new Error('Matching workbook could not be loaded.');
+    let candidates = (books.data ?? []) as Workbook[];
+    if (candidates.length > 1) {
+      const course = await db.from('courses').select('program_id').eq('id', courseId).maybeSingle();
+      if (course.error) throw new Error('Workbook program could not be verified.');
+      candidates = candidates.filter((book) => course.data?.program_id && book.program_id === course.data.program_id);
+      if (candidates.length !== 1) throw new Error('Matching workbook could not be determined.');
+    }
+    const [book] = candidates;
+    if (!book) return null;
+    const chapters = linkedSections
+      .filter((section) => section.workbook_id === book.id)
+      .sort((a, b) => Number(a.section_number) - Number(b.section_number) || a.id.localeCompare(b.id));
+    if (!chapters.length) return null;
+    return finishLessonWorkbook(db, courseId, userId, preview, book, chapters, false);
+  }
   if (manufacturing) {
     // The builder appends one cumulative exam after authored workbook lessons.
     // Read only its canonical identity, never assessment questions or answers.
@@ -64,25 +107,41 @@ export async function loadLessonWorkbook(
     if (bookkeeping) return null;
     throw new Error('Matching workbook chapter could not be loaded.');
   }
-  let response: WorkbookResponse | undefined;
+  return finishLessonWorkbook(db, courseId, userId, preview, book.data, [section.data], !bookkeeping);
+}
+
+async function finishLessonWorkbook(
+  db: SupabaseClient,
+  courseId: string,
+  userId: string | undefined,
+  preview: boolean,
+  workbook: Workbook,
+  sections: WorkbookSection[],
+  requiredForCompletion: boolean,
+) {
+  const [firstSection, ...additionalSections] = sections;
+  if (!firstSection) throw new Error('Matching workbook chapter could not be loaded.');
+  const savedResponses = new Map<string, WorkbookResponse>();
   let readOnly = true;
   if (!preview && userId) {
-    const saved = await db
+    const answers = db
       .from('digital_workbook_responses')
       .select('section_id,answers,reviewed,version,updated_at')
-      .eq('user_id', userId)
-      .eq('section_id', section.data.id)
-      .maybeSingle();
+      .eq('user_id', userId);
+    const saved = sections.length === 1
+      ? await answers.eq('section_id', firstSection.id).maybeSingle()
+      : await answers.in('section_id', sections.map((section) => section.id));
     if (saved.error) throw new Error('Saved workbook answers could not be loaded.');
-    response = saved.data as WorkbookResponse | undefined;
-    const access = await db.rpc('can_edit_digital_workbook', { p_workbook_id: book.data.id });
+    const rows = Array.isArray(saved.data) ? saved.data : saved.data ? [saved.data] : [];
+    for (const row of rows as WorkbookResponse[]) savedResponses.set(row.section_id, row);
+    const access = await db.rpc('can_edit_digital_workbook', { p_workbook_id: workbook.id });
     if (access.error) throw new Error('Workbook access could not be verified.');
     readOnly = access.data !== true;
   }
   // Same REAL-book rule as the standalone workbook view: if the stored
   // illustrated book exists, its page renders inside the lesson too.
   let pdfUrl: string | null = null;
-  const pdfPath = (book.data as { pdf_storage_path?: string | null }).pdf_storage_path;
+  const pdfPath = workbook.pdf_storage_path;
   if (pdfPath) {
     const admin = await requireAdminClient();
     const signed = await admin.storage.from('documents').createSignedUrl(pdfPath, 60 * 60);
@@ -101,14 +160,19 @@ export async function loadLessonWorkbook(
       .maybeSingle();
     if (!profile.error && profile.data?.email) accountLabel = profile.data.email;
   }
+  const additionalChapters = additionalSections.map((section) => ({
+    section: { ...section, course_id: courseId },
+    response: savedResponses.get(section.id),
+  }));
   return {
-    workbook: book.data as Workbook,
-    section: { ...section.data, course_id: courseId } as WorkbookSection,
-    response: response || undefined,
+    workbook,
+    section: { ...firstSection, course_id: courseId },
+    response: savedResponses.get(firstSection.id),
+    additionalChapters,
     accountId: userId || 'admin-preview',
     accountLabel,
     readOnly,
-    requiredForCompletion: !bookkeeping,
+    requiredForCompletion,
     pdfUrl,
   };
 }

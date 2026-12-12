@@ -1,11 +1,8 @@
-import type { Metadata } from 'next';
-import LearningClient from './LearningClient';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'My Learning | Elevate for Humanity',
-  description: 'Access your courses, lessons, and learning materials.',
-};
-
-export default function LearningPage() {
-  return <LearningClient />;
+// One way to watch: this was a dead duplicate dashboard with fake recent lessons.
+// Canonical entry is /lms/dashboard. This route stays only so old links
+// land in the right place instead of a duplicate copy.
+export default function Page() {
+  redirect('/lms/dashboard');
 }

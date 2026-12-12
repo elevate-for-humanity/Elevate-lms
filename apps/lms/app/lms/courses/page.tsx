@@ -8,6 +8,7 @@ import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getUserEnrollments } from '@/lib/enrollments/getUserEnrollments';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 
 export const metadata: Metadata = { title: `My Courses | ${PLATFORM_DEFAULTS.orgName} LMS`, description: 'Access your enrolled courses and track your learning progress.' };
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,7 @@ export default async function LMSCoursesPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <section className="border-b border-slate-200 bg-white px-6 py-8"><div className="mx-auto max-w-6xl"><h1 className="text-2xl font-bold">My Courses</h1><p className="mt-1 text-slate-500">Track your enrolled courses and progress.</p></div></section>
+      <section className="px-6 pt-8"><div className="mx-auto max-w-6xl"><ParisCareerGuide current="courses" /></div></section>
       <section className="px-6 py-8"><div className="mx-auto max-w-6xl">
         {error ? (
           <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-6 text-red-950">

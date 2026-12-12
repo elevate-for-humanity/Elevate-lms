@@ -291,10 +291,10 @@ export default async function ApprenticeHomePanel({
                 →
               </Link>
               <Link
-                href="/apprentice/workbook"
+                href="/apprentice/theory"
                 className="inline-flex min-h-12 items-center rounded-xl border border-teal-800 bg-white px-5 py-3 font-bold text-teal-900"
               >
-                My Workbook
+                My Lessons & Workbook
               </Link>
             </div>
             <progress
@@ -413,3 +413,4 @@ export default async function ApprenticeHomePanel({
     </main>
   );
 }
+

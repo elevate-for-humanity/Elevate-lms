@@ -82,7 +82,6 @@ vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_name: string, handl
 vi.mock('@/lib/email/sendgrid', () => ({ sendEmail: async () => ({ success: true }) }));
 vi.mock('@/lib/admissions/status-emails', () => ({ logCommunication: async () => undefined }));
 vi.mock('@/lib/admissions/queue-application-submission', () => ({ enqueueApplicationSubmission: async () => undefined }));
-vi.mock('@/lib/program-holder/application-copy', () => ({ copyApplicationToProgramHolders: async () => undefined }));
 vi.mock('@/lib/enrollment/provision-account', () => ({ provisionAccount: async () => ({ userId: null, passwordSetupLink: null }) }));
 vi.mock('@/lib/enrollment/paid-application', () => ({ verifyPaidApplication: async () => false, activatePaidApplication: async () => null }));
 vi.mock('@/lib/programs/program-state', () => ({ getProgramEnrollmentState: async () => 'open' }));

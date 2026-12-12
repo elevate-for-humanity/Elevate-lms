@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
       // Bound the live lookup and retain the published static price when the
       // database is slow or temporarily unavailable. Never expose raw HTML/JSON errors.
       const lookup = supabase.from('programs')
-        .select('title,price,tuition,total_cost').eq('slug',slug)
+        .select('title,price,tuition,total_cost,enrollment_state').eq('slug',slug)
         .eq('published',true).eq('is_active',true).maybeSingle();
       const { data: program, error: programError } = await Promise.race([
         Promise.resolve(lookup),
@@ -83,13 +83,20 @@ export async function GET(request: NextRequest) {
           setTimeout(() => resolve({ data: null, error: { message: 'Pricing lookup timed out' } }), 2500);
         }),
       ]);
+      // A successful filtered lookup with no row is authoritative, not an outage.
+      // Never offer a static quote for a missing, unpublished, or inactive program.
+      if (!programError && !program) return safeError('Pricing not found', 404);
       if (!programError && program) {
+        // An authoritative closed or explicitly unpriced program is not a lookup outage.
+        // Do not turn its static estimate into a confirmed enrollment quote.
+        if (program.enrollment_state === 'closed') return safeError('Pricing not found', 404);
         const tuitionCents = Math.round(Number(program.price ?? program.tuition ?? program.total_cost ?? 0) * 100);
-        if (slug === 'hvac-technician' && Number.isFinite(tuitionCents) && tuitionCents > 0) {
+        if (slug === 'hvac-technician' && Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
           return NextResponse.json(hvacPricing(program.title, tuitionCents, 'programs'));
         }
-        if (Number.isFinite(tuitionCents) && tuitionCents > 0)
+        if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0)
           return NextResponse.json({program_slug:slug,program_name:program.title,tuition_cents:tuitionCents,deposit_min_cents:getInitialProgramInvoiceCents(slug, tuitionCents),deposit_default_cents:getInitialProgramInvoiceCents(slug, tuitionCents),payment_frequency:installmentSchedule(slug,tuitionCents-getInitialProgramInvoiceCents(slug,tuitionCents)).cadence,payment_weeks:slug==='barber-apprenticeship'?installmentSchedule(slug,tuitionCents-getInitialProgramInvoiceCents(slug,tuitionCents)).installmentCount:16,source:'programs',notes:slug==='barber-apprenticeship'?'Start with $600 down and weekly manual invoices. A larger down payment reduces weekly payments. Final invoice is capped to the balance.':'Pay in full or a $600 deposit and three monthly invoices. Provider-approved BNPL is separate.'});
+        return safeError('Pricing not found', 404);
       }
       const fallback = buildStaticPricing(slug);
       return fallback ? NextResponse.json(fallback) : safeError('Pricing not found',404);

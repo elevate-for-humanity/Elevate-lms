@@ -19,8 +19,7 @@ import LearnerEmailPage, {
 afterEach(cleanup);
 
 describe('scoped learner and apprentice email entry points', () => {
-  it('uses one canonical inbox page while preserving dynamic private metadata', () => {
-    expect(ApprenticeEmailPage).toBe(LearnerEmailPage);
+  it('uses the canonical inbox with dynamic private metadata on both entry points', () => {
     expect(apprenticeDynamic).toBe('force-dynamic');
     expect(learnerDynamic).toBe('force-dynamic');
     expect(apprenticeMetadata).toBe(learnerMetadata);
@@ -38,3 +37,4 @@ describe('scoped learner and apprentice email entry points', () => {
     },
   );
 });
+

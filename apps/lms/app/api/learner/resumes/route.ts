@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { validateDocument } from '@/lib/uploads/document-validation';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { mergeResume, parseResumeText } from '@/lib/career/resume-import';
 
 export async function GET() {
   const auth = await createClient();
@@ -61,5 +62,31 @@ export async function POST(req: NextRequest) {
     await db.storage.from('documents').remove([path]);
     return NextResponse.json({ error: 'Your resume record could not be saved.' }, { status: 500 });
   }
-  return NextResponse.json({ resume: data }, { status: 201 });
+  // Elizabeth 2026-12-12: uploading a resume adds onto the builder resume.
+  // Parse + merge; a parse failure never fails the upload itself.
+  let merged: ReturnType<typeof mergeResume>['added'] | null = null;
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    let text = '';
+    if (validated.extension === 'pdf') {
+      const { PDFParse } = await import('pdf-parse');
+      const parser = new PDFParse({ data: bytes });
+      try { text = (await parser.getText()).text || ''; } finally { await parser.destroy(); }
+    } else if (validated.extension === 'docx') {
+      const mammoth = await import('mammoth');
+      text = (await mammoth.extractRawText({ buffer: bytes })).value || '';
+    }
+    if (text.trim().length >= 40) {
+      const { data: existing } = await db.from('resumes').select('id,resume_data')
+        .eq('user_id', user.id).order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      const result = mergeResume(existing?.resume_data ?? null, parseResumeText(text));
+      const payload = { user_id: user.id, resume_data: result.resume, updated_at: new Date().toISOString() };
+      const write = existing
+        ? db.from('resumes').update(payload).eq('id', existing.id).eq('user_id', user.id)
+        : db.from('resumes').insert(payload);
+      const { error: mergeError } = await write;
+      if (!mergeError) merged = result.added;
+    }
+  } catch { merged = null; }
+  return NextResponse.json({ resume: data, merged }, { status: 201 });
 }

@@ -3,12 +3,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BriefcaseBusiness, GraduationCap } from 'lucide-react';
 import LiveJobPostings from '@/components/careers/LiveJobPostings';
+import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Job Board | Elevate for Humanity',
-  description: 'Browse active employer job postings and connect training to your next career step.',
+  description: 'Live job search for Elevate learners and the public: current employer and government job openings, plus resume writing help in the student dashboard.',
   alternates: { canonical: 'https://www.elevateforhumanity.org/jobs' },
 };
 
@@ -111,6 +112,35 @@ export default function JobsPage() {
           </Link>
         </div>
       </section>
+
+      <section className="px-4 pb-14">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="text-2xl font-black">Elevate learners: job search and resume writing in your dashboard</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-slate-700">
+            Job search and resume writing support comes with every Elevate program. Sign in to
+            your student dashboard and open the Career page for job openings matched to your
+            credential, the Resume Builder to write and download your resume, and placement
+            support from our career services team.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a
+              href="https://lms.elevateforhumanity.org/lms/resume-builder"
+              className="inline-flex min-h-11 items-center rounded-lg bg-red-700 px-5 py-3 font-bold text-white"
+            >
+              Open the Resume Builder
+            </a>
+            <Link
+              href="/career-services"
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-bold text-slate-900"
+            >
+              Career services for learners
+            </Link>
+          </div>
+        </div>
+      </section>
+      <section className="px-4 pb-12"><div className="mx-auto max-w-6xl"><CareerOneStopAttribution /></div></section>
     </main>
   );
 }
+
+

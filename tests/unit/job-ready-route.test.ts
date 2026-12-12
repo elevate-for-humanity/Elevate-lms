@@ -114,3 +114,25 @@ it('accepts the canonical LMS browser origin behind an internal Cloud Run URL', 
     vi.unstubAllEnvs();
   }
 });
+
+it('accepts the public LMS hostname when NEXT_PUBLIC_APP_URL is the legacy app alias', async () => {
+  // Production regression 2026-12-12: students browse
+  // lms.elevateforhumanity.org while NEXT_PUBLIC_APP_URL points at
+  // app.elevateforhumanity.org, so every browser save 403'd and Job Ready
+  // progress never persisted. The workbook route already allows this origin.
+  vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.elevateforhumanity.org');
+  try {
+    const forwarded = new NextRequest(
+      'http://internal-service:8080/api/learner/job-ready/mindsets',
+      {
+        method: 'POST',
+        headers: { origin: 'https://lms.elevateforhumanity.org' },
+        body: JSON.stringify({ cmi: { 'cmi.location': 'resume-here' } }),
+      },
+    );
+    expect((await POST(forwarded, context)).status).toBe(200);
+    expect(state.writes[1].cmi_data['cmi.location']).toBe('resume-here');
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

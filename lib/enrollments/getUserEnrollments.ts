@@ -270,6 +270,8 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
   for (const row of courseEnrollments ?? []) {
     if (!row.course_id || representedCourseIds.has(row.course_id)) continue;
     const course = coursesById.get(row.course_id) ?? null;
+    // Course row deleted: never emit a ghost "Course assignment pending" card.
+    if (!course) continue;
     const program = course?.program_id ? programsById.get(course.program_id) : null;
     results.push({
       ...(course?.metadata?.assignment_kind === 'secondary' ? { assignment_kind: 'secondary' as const } : {}),

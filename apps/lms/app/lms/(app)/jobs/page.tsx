@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { BriefcaseBusiness, ArrowRight } from 'lucide-react';
 import LiveJobPostings from '@/components/careers/LiveJobPostings';
+import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -73,6 +74,8 @@ export default async function LearnerJobsPage() {
           )}
         </div>
       </section>
+      <section className="px-4 pb-12 md:px-8"><div className="mx-auto max-w-5xl"><CareerOneStopAttribution /></div></section>
     </main>
   );
 }
+

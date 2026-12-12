@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { SectionEditor } from './DigitalWorkbook';
 import { workbookVisualAssignments } from '@/lib/lms/workbook-visuals';
 import type { Workbook, WorkbookSection, WorkbookResponse } from '@/lib/lms/digital-workbooks';
@@ -9,6 +9,7 @@ export default function LessonWorkbook({
   workbook,
   section,
   response,
+  additionalChapters = [],
   accountId,
   readOnly,
   pdfUrl,
@@ -17,13 +18,17 @@ export default function LessonWorkbook({
   workbook: Workbook;
   section: WorkbookSection;
   response?: WorkbookResponse;
+  additionalChapters?: Array<{ section: WorkbookSection; response?: WorkbookResponse }>;
   accountId: string;
   readOnly: boolean;
   pdfUrl?: string | null;
   requiredForCompletion?: boolean;
 }) {
+  const chooserId = useId();
+  const [activeChapter, setActiveChapter] = useState(section.id);
   const [reviewed, setReviewed] = useState(response?.reviewed === true);
-  const visual = workbookVisualAssignments(workbook.slug, [section])[section.id];
+  const chapters = [{ section, response }, ...additionalChapters];
+  const visuals = workbookVisualAssignments(workbook.slug, chapters.map((chapter) => chapter.section));
   return (
     <section
       id="lesson-workbook"
@@ -38,27 +43,44 @@ export default function LessonWorkbook({
       <p role="status" className="my-3 font-semibold">
         {readOnly
           ? 'Read-only workbook · saving is disabled'
-          : reviewed
+          : reviewed && requiredForCompletion
             ? 'Chapter review saved. You can finish the lesson assessment below.'
             : requiredForCompletion
               ? 'This chapter’s saved activities and review are required for lesson completion.'
               : 'Write and save your practice here. Lesson assessments and course completion are recorded separately.'}
       </p>
-      <SectionEditor
-        embedded
-        key={`${accountId}:${section.id}`}
-        section={section}
-        initial={response}
-        hidden={false}
-        readOnly={readOnly}
-        accountId={accountId}
-        workbookSlug={workbook.slug}
-        pdfUrl={pdfUrl}
-        sectionPicker={null}
-        showTimeclock={false}
-        visual={visual}
-        onReviewSaved={(_, value) => setReviewed(value)}
-      />
+      {additionalChapters.length > 0 && (
+        <div className="mb-4">
+          <label htmlFor={chooserId} className="mb-2 block font-semibold">Workbook chapter</label>
+          <select
+            id={chooserId}
+            value={activeChapter}
+            onChange={(event) => setActiveChapter(event.target.value)}
+            className="w-full rounded-lg border border-slate-400 p-3"
+          >
+            {chapters.map(({ section: chapter }) => (
+              <option key={chapter.id} value={chapter.id}>{chapter.section_number}. {chapter.title}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {chapters.map(({ section: chapter, response: saved }) => (
+        <SectionEditor
+          embedded
+          key={`${accountId}:${chapter.id}`}
+          section={chapter}
+          initial={saved}
+          hidden={chapter.id !== activeChapter}
+          readOnly={readOnly}
+          accountId={accountId}
+          workbookSlug={workbook.slug}
+          pdfUrl={pdfUrl}
+          sectionPicker={null}
+          showTimeclock={false}
+          visual={visuals[chapter.id]}
+          onReviewSaved={chapter.id === section.id ? (_, value) => setReviewed(value) : undefined}
+        />
+      ))}
     </section>
   );
 }

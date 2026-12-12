@@ -135,17 +135,14 @@ beforeEach(() => {
   state.learnerFrom.mockClear().mockImplementation(makeQuery);
 });
 
-it('opens the published HVAC course for a buyer with only an active individual enrollment', async () => {
-  const course = await HvacCoursePage();
-  expect(course.props.courseId).toBe('published-course');
-  expect(state.from).toHaveBeenCalledWith('course_modules');
+it('sends a buyer with only an active individual enrollment to the canonical course home', async () => {
+  await expect(HvacCoursePage()).rejects.toThrow('REDIRECT:/lms/courses/published-course');
 });
 
-it('reads new simulation evidence through the authenticated client so owner and MFA policies still apply', async () => {
+it('redirects the canonical HVAC course instead of reading simulation evidence on the duplicate home', async () => {
   state.courseId = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
   state.direct!.course_id = state.courseId;
-  await HvacCoursePage();
-  expect(state.learnerFrom).toHaveBeenCalledWith('interaction_progress');
+  await expect(HvacCoursePage()).rejects.toThrow('REDIRECT:/lms/courses/d48c61c4-8880-4d9d-9ab5-fab4dd51b201');
   expect(state.from).not.toHaveBeenCalledWith('interaction_progress');
 });
 

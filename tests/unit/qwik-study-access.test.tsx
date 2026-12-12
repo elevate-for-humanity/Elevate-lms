@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { canReadQwikStudyCode, loadQwikStudyCode } from '@/lib/learner/qwik-study-access';
 import HvacStartHere from '@/components/learner/HvacStartHere';
-import { HVAC_PRACTICE_PASS, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
+import { HVAC_COURSE_ID, HVAC_PRACTICE_PASS } from '@/lib/lms/hvac-workbook-contract';
 
 const enrollment = {
   user_id: 'student-one', student_id: 'student-one', program_id: 'hvac-program',
@@ -42,8 +42,9 @@ describe('QwikStudy shared download access', () => {
   it('leads with the real course, workbook, study guide, and practice links', () => {
     const html = renderToStaticMarkup(<HvacStartHere />);
     const essentials = html.split('<details')[0];
-    expect(essentials).toContain('href="/programs/hvac-technician/course"');
-    expect(essentials).toContain(`href="/workbooks/${HVAC_WORKBOOK_SLUG}"`);
+    expect(essentials).toContain(`href="/lms/courses/${HVAC_COURSE_ID}"`);
+    expect(essentials).not.toContain('href="/workbooks/');
+    expect(essentials).toContain('workbook chapter is inside each lesson');
     expect(essentials).toContain('/programs/hvac-technician/study-guide');
     expect(essentials).toContain('href="/programs/hvac-technician/practice"');
     expect(essentials).toContain('Mark lesson complete');

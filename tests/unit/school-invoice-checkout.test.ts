@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const state = vi.hoisted(() => ({ assigned: true, nail: false, barber: false, schedule: vi.fn(), tables: [] as string[], createInvoice: vi.fn() }));
+const state = vi.hoisted(() => ({ assigned: true, nail: false, barber: false, catalog: {} as Record<string, unknown>, schedule: vi.fn(), tables: [] as string[], createInvoice: vi.fn() }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
   auth: { getUser: async () => ({ data: { user: { id: 'student', email: 'student@example.test' } } }) },
@@ -18,6 +18,7 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
       single: async () => ({ data: { id: 'enrollment' }, error: null }),
       maybeSingle: async () => ({ error: null, data: table === 'programs' ? {
         id: state.barber ? 'barber' : state.nail ? 'nails' : 'fb36dbf1-db3c-4d34-adf9-3f98f397d371', title: state.barber ? 'Barber' : state.nail ? 'Nails' : 'CNA', slug: state.barber ? 'barber-apprenticeship' : state.nail ? 'nail-technician-apprenticeship' : 'cna', price: state.barber ? 4980 : state.nail ? 6000 : 1100, status: 'active',
+        ...state.catalog,
       } : state.assigned ? { id: 'assignment' } : null }) };
     return q;
   },
@@ -34,6 +35,7 @@ const request = (extra = {}) => new NextRequest('https://www.elevateforhumanity.
 
 describe('school invoice tuition checkout', () => {
   beforeEach(() => {
+    state.catalog = {};
     state.assigned = true; state.nail = false; state.barber = false; state.schedule.mockClear(); state.tables = [];
     state.createInvoice.mockReset().mockImplementation(async (input: { lines: Array<{ unitAmountCents: number }> }) => ({ providerInvoiceId: '42', paymentUrl: 'https://example.test/pay', totalCents: input.lines.reduce((sum, line) => sum + line.unitAmountCents, 0) }));
   });
@@ -53,14 +55,25 @@ describe('school invoice tuition checkout', () => {
     expect((await POST(request())).status).toBe(409);
     expect(state.createInvoice).not.toHaveBeenCalled();
   });
-  it('invoices the $600 nail deposit and retains the $5,400 balance', async () => {
+  it.each(['cosmetology-apprenticeship', 'esthetician-apprenticeship', 'nail-technician-apprenticeship'])('invoices the $600 deposit and retains the $5,400 balance for %s', async slug => {
     state.nail = true;
+    state.catalog = { slug };
     expect((await POST(request({ program_id: 'nails', payment_plan: 'installments' }))).status).toBe(200);
     const input = state.createInvoice.mock.calls[0][0];
     expect(input.lines[0].unitAmountCents).toBe(60000);
     expect(input.fulfillment.payload.amount_cents).toBe(60000);
     expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 180000, remaining_invoices: 3, fulfillment_payload: expect.objectContaining({ amount_cents: 180000 }) }));
   });
+  it.each([{ enrollment_state: 'closed' }, { price: Number.MAX_VALUE }, { price: 'missing' }])(
+    'rejects an unavailable quote at checkout before creating an invoice or schedule (%j)', async catalog => {
+      state.nail = true;
+      state.catalog = catalog;
+      const response = await POST(request({ program_id: 'nails', payment_plan: 'installments' }));
+      expect([400, 409]).toContain(response.status);
+      expect(state.createInvoice).not.toHaveBeenCalled();
+      expect(state.schedule).not.toHaveBeenCalled();
+    },
+  );
   it('rejects a reused QuickBooks invoice with mismatched payment terms', async () => {
     // This case must use an apprenticeship: ordinary programs cannot choose installments.
     state.nail = true;

@@ -33,7 +33,7 @@ function salaryRange(minimum: unknown, maximum: unknown): string | null {
   return `Up to $${Math.round(max).toLocaleString()}`;
 }
 
-export async function fetchUsaJobs(keyword: string, location: string, limit: number): Promise<JobRow[]> {
+export async function fetchUsaJobs(keyword: string, location: string, limit: number, radiusMiles?: number): Promise<JobRow[]> {
   await hydrateProcessEnv();
   const secrets = await getSecrets(['USAJOBS_API_KEY', 'USAJOBS_USER_AGENT_EMAIL']);
   const apiKey = (secrets.USAJOBS_API_KEY || process.env.USAJOBS_API_KEY)?.trim();
@@ -43,6 +43,7 @@ export async function fetchUsaJobs(keyword: string, location: string, limit: num
   const url = new URL('https://data.usajobs.gov/api/search');
   url.searchParams.set('Keyword', keyword);
   if (location) url.searchParams.set('LocationName', location);
+  if (location && radiusMiles) url.searchParams.set('Radius', String(radiusMiles));
   url.searchParams.set('ResultsPerPage', String(Math.min(limit, 100)));
   url.searchParams.set('DatePosted', '30');
 
@@ -76,6 +77,7 @@ export async function fetchUsaJobs(keyword: string, location: string, limit: num
   if (location && !(payload.SearchResult?.SearchResultItems ?? []).length) {
     const nationwide = new URL(url);
     nationwide.searchParams.delete('LocationName');
+    nationwide.searchParams.delete('Radius');
     payload = await search(nationwide);
   }
 

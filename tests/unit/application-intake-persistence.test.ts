@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 //  - an unpaid self-pay full enrollment still cannot submit (402).
 
 const insertedPayloads: Record<string, any>[] = [];
+const queriedTables: string[] = [];
 
 const PROGRAMS: Record<string, any> = {
   'hvac-technician': { id: 'prog-hvac', slug: 'hvac-technician', title: 'HVAC Technician', is_apprenticeship: false, is_free: false, price: 5000, tuition: 5000, total_cost: 5000 },
@@ -20,6 +21,7 @@ const PROGRAMS: Record<string, any> = {
 function makeDb() {
   return {
     from(table: string) {
+      queriedTables.push(table);
       let op = 'select';
       let payload: any = null;
       const chain: any = {
@@ -71,7 +73,6 @@ vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_name: string, handl
 vi.mock('@/lib/email/sendgrid', () => ({ sendEmail: async () => ({ success: true }) }));
 vi.mock('@/lib/admissions/status-emails', () => ({ logCommunication: async () => undefined }));
 vi.mock('@/lib/admissions/queue-application-submission', () => ({ enqueueApplicationSubmission: async () => undefined }));
-vi.mock('@/lib/program-holder/application-copy', () => ({ copyApplicationToProgramHolders: async () => undefined }));
 vi.mock('@/lib/enrollment/provision-account', () => ({ provisionAccount: async () => ({ userId: null, passwordSetupLink: null }) }));
 vi.mock('@/lib/enrollment/paid-application', () => ({ verifyPaidApplication: async () => false, activatePaidApplication: async () => null }));
 vi.mock('@/lib/programs/program-state', () => ({ getProgramEnrollmentState: async () => currentEnrollmentState }));
@@ -94,6 +95,7 @@ function submit(body: Record<string, any>) {
 
 beforeEach(() => {
   insertedPayloads.length = 0;
+  queriedTables.length = 0;
   currentSlug = 'hvac-technician';
   currentEnrollmentState = 'open';
 });
@@ -120,6 +122,7 @@ describe('POST /api/applications — intake persistence and funding branch', () 
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(insertedPayloads).toHaveLength(1);
+    expect(queriedTables).not.toContain('program_holder_students');
     expect(insertedPayloads[0]).toMatchObject({ intake_stage: 'inquiry', source: 'intake-form', status: 'submitted' });
     expect(data.ok).toBe(true);
     expect(data.referenceNumber).toBeTruthy();

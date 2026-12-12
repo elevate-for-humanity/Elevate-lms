@@ -302,3 +302,14 @@ describe('Workbook request validation', () => {
     expect(validWorkbookSave({ ...valid, expectedVersion: -1 })).toBe(false);
   });
 });
+
+it('keeps a draft when a response does not advance the saved version', async () => {
+  const send = vi.fn().mockResolvedValueOnce(ok(3)).mockResolvedValueOnce(ok(4));
+  vi.stubGlobal('fetch', send);
+  const { result } = renderHook(() => useWorkbookSave('section-one', initial, false, 'learner'));
+  act(() => result.current.edit({ answers: { ...initial.answers, practice1: 'New work' }, reviewed: false }));
+  await act(async () => { expect(await result.current.save()).toBe(false); });
+  expect(sessionStorage.getItem('workbook-unsaved:learner:section-one')).toContain('New work');
+  await act(async () => { expect(await result.current.save()).toBe(true); });
+  expect(sessionStorage.getItem('workbook-unsaved:learner:section-one')).toBeNull();
+});

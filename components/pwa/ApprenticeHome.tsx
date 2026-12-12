@@ -228,7 +228,7 @@ function Dashboard({
           <p className="mt-2 text-sm leading-6 text-slate-300">Study each training day during your approved theory schedule. Clock out of shop work, open your next lesson and start the Theory Timeclock. Complete the matching workbook, save answers and finish the assessment. Stop the clock when you stop studying. Lesson completion, workbook responses, verified theory time and shop practice are separate progress records.</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Link href={config.lmsHref} className="rounded-xl bg-cyan-800 p-3 font-bold">Theory &amp; lessons</Link>
-            <Link href="/apprentice/workbook" className="rounded-xl bg-cyan-800 p-3 font-bold">My workbook</Link>
+            <Link href="/apprentice/theory" className="rounded-xl bg-cyan-800 p-3 font-bold">Lessons &amp; workbook</Link>
           </div>
           <Link href="/apprentice/theory-schedule" className="mt-3 inline-block py-2 font-bold underline">Review my theory schedule</Link>
         </section>
@@ -314,3 +314,4 @@ export default function ApprenticeHome({ discipline }: Props) {
 
   return <Dashboard data={data} discipline={discipline} />;
 }
+

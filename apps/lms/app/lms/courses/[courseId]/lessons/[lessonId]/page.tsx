@@ -441,13 +441,12 @@ export default async function LessonPage({
     </header>
   );
 
-  const lessonWorkbook = await loadLessonWorkbook(
-    db,
-    course.id,
-    lesson.id,
-    user?.id,
-    preview.active,
-  );
+  let workbookUnavailable = false;
+  const lessonWorkbook = await loadLessonWorkbook(db, course.id, lesson.id, user?.id, preview.active)
+    .catch(() => {
+      workbookUnavailable = true;
+      return null;
+    });
   const [savedAssessment, savedCompletion] =
     !preview.active && user
       ? await Promise.all([
@@ -595,6 +594,11 @@ export default async function LessonPage({
                 {hasHvacSimulation && !preview.active ? (
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
                 ) : null}
+                {workbookUnavailable && (
+                  <p role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-4">
+                    The workbook could not be loaded. You can continue studying this lesson. Reload to try the workbook again.
+                  </p>
+                )}
                 {lessonWorkbook && <LessonWorkbook {...lessonWorkbook} />}
                 {previewManufacturingSimulation ? (
                   <ManufacturingSimulation

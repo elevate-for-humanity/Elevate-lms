@@ -75,15 +75,16 @@ export function CredentialUploadForm({ programs, credentials }: { programs: Prog
             {message}
           </p>
           <p>
-            Your selected credential helps suggest jobs now. Verification is required before it
-            counts as a verified credential match.
+            Step 1 is done. PARIS says your next step is your resume — upload the one you have
+            and it adds onto your resume here, or build a new one with her help. Verification is
+            required before this counts as a verified credential match.
           </p>
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/lms/resume-builder" className="inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 py-3 font-black text-white">
+              Next: build my resume
+            </Link>
             <Link href="/lms/career" className="font-bold underline">
               See matching jobs
-            </Link>
-            <Link href="/lms/resume-builder" className="font-bold underline">
-              Update my résumé
             </Link>
             <Link href="/lms/dashboard" className="font-bold underline">
               Back to dashboard

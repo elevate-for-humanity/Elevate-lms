@@ -128,7 +128,8 @@ export function useWorkbookSave(
                 'Save failed. Your changes are still on this page. Retry before leaving.',
             );
           }
-          if (!Number.isInteger(body.version) || body.section_id !== sectionId)
+          if (!Number.isSafeInteger(body.version) || body.version <= version.current ||
+              body.section_id !== sectionId)
             throw new Error('Save was not confirmed. Please retry.');
           version.current = body.version;
           savedRevision.current = sentRevision;

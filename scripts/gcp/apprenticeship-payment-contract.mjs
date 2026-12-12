@@ -21,6 +21,16 @@ export function assertApprenticeshipPricingContract(slug, pricing) {
 export function assertApprenticeshipPublicCopy(name, html) {
   assert.equal(typeof html, 'string', `${name} public page must be present`);
   assert.doesNotMatch(html, /\b(?:OCT300|PAYFULL600|50OFFOCT)\b/i, `${name} must not publish expired promotion codes`);
+  // The pricing endpoint can be correct while an older calculator still
+  // renders 25% of tuition. Check both amounts a visitor actually sees.
+  if (!Object.hasOwn(APPRENTICESHIP_RELEASE_TERMS, name)) return;
+  const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ').replace(/\s+/g, ' ');
+  for (const label of ['Due today:', 'Deposit + payment plan']) {
+    const amounts = visible.split(label).slice(1).map(part => part.trim().split(/\s/)[0]);
+    assert.ok(amounts.length > 0 && amounts.every(value => /^\$600(?:\.00)?$/.test(value)),
+      `${name} calculator must show $600 for ${label}`);
+  }
 }
 
 /** Public releases must enforce current terms without publishing expired codes. */

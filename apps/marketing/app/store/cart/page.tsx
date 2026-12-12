@@ -17,6 +17,7 @@ export const dynamic = 'force-dynamic';
 
 const CART_ERROR_MESSAGES: Record<string, string> = {
   'payment-unavailable': 'Checkout is temporarily unavailable. Please try again later or contact support.',
+  'payment-cancelled': 'Your payment was cancelled. No charge was made; your cart is unchanged.',
   'checkout-failed': 'We could not start your checkout session. Please try again.',
   'cart-update-invalid': 'That cart quantity was not valid.',
   'cart-update-failed': 'We could not update that cart item. Please try again.',

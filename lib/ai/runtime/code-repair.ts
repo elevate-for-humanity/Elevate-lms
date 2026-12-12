@@ -16,7 +16,7 @@ import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.m
 import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOrigins} from './repair-release-link.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
-import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure} from './paris-owned-transition.mjs';
+import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure,canDeferOwnedInference} from './paris-owned-transition.mjs';
 import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint,dispatchOrder,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,hasActiveRepair} from './active-repair-inventory.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
@@ -308,6 +308,7 @@ export async function prepareParisRepair(id:string,runId:number){
   claimed=existing.data;
  }
  if(!claimed)throw Error('REPAIR_ALREADY_CLAIMED');
+ let deferredInference:Error|undefined;
  try{
   // Queue admission is historical evidence, not continuing write authority.
   // Check before the engine runs, including continuations.
@@ -364,6 +365,17 @@ export async function prepareParisRepair(id:string,runId:number){
     if(source.error)throw source.error;
     sourceEvidence=await loadCourseRepairEvidence(db,claimed.source_job_id,source.data);
    }
+   const provider=(process.env.AI_PROVIDER??'elevate').trim().toLowerCase();
+   const prior=candidate?.kind==='planner-checkpoint'?candidate.checkpoint:null;
+   // The workflow cools down before making a new signed request. Check
+   // provider health once before resuming with the larger safety reserve.
+   if(provider==='elevate' && prior?.inferenceStrikes===1 &&
+     String(prior.observations?.at(-1)??'').startsWith('INFERENCE_UNAVAILABLE:')){
+    const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
+    const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
+    if(!health.verified)throw Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY');
+   }
+   let savedCheckpoint:unknown;
    const {stageParisCodeRepair}=await import('@/lib/devstudio/paris-code-engineer');
    const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{
     checkpoint:candidate?.kind==='planner-checkpoint'?candidate.checkpoint:undefined,
@@ -373,9 +385,14 @@ export async function prepareParisRepair(id:string,runId:number){
      const saved=await db.from('paris_code_repairs').update({candidate:{kind:'planner-checkpoint',checkpoint},updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching').select('id').maybeSingle();
      if(saved.error)throw saved.error;
      if(!saved.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST');
+     savedCheckpoint=checkpoint;
     },
    });candidate=await response.json();
    if(response.status===202 && candidate.pending===true)return {pending:true,provider:'internal',turn:candidate.turn};
+   if(canDeferOwnedInference({status:response.status,body:candidate,checkpoint:savedCheckpoint,provider})){
+    deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
+    throw deferredInference;
+   }
    if(!response.ok)throw Error('PARIS_PATCH_FAILED: '+String(candidate.error??'no patch').slice(0,300));
   }
   if(!/^[a-f0-9]{40}$/.test(candidate.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(candidate.base_sha??''))throw Error('REPAIR_CANDIDATE_EVIDENCE_REQUIRED');
@@ -394,6 +411,8 @@ export async function prepareParisRepair(id:string,runId:number){
   await updateOwnedRepair(id,runId,'patching',{status:'validating',candidate});
   return {sha:candidate.branch.sha,baseSha:candidate.base_sha,branch:candidate.branch.name};
  }catch(error){
+  // The same run owns the saved checkpoint during the workflow's 503 wait.
+  if(deferredInference && error===deferredInference)throw error;
   // Failure reporting is conditional: an expired prepare must not clobber an
   // independent validation, protected release, or another owner's attempt.
   // The stored error_code is always a code: a raw transport abort/timeout
@@ -405,6 +424,9 @@ export async function prepareParisRepair(id:string,runId:number){
   const rawMessage=String(error instanceof Error?error.message:error);
   const errorCode=namespacedParisRepairErrorCode(error);
   await recordOwnedParisPrepareFailure(db,{id,runId,errorCode,rawMessage});
+  // A settled claim must never advertise another same-run continuation.
+  if(rawMessage.includes('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'))
+   throw Error('PARIS_INFERENCE_CONTINUATION_CLOSED');
   throw error;
  }
 }

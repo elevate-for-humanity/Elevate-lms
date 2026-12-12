@@ -1194,7 +1194,8 @@ async function _POST(req: Request) {
 
     try {
       await copyApplicationToProgramHolders(supabase, {
-        id: data.id, programSlug: data.program_interest || program,
+        id: data.id, programId: data.program_id || null,
+        programSlug: data.program_slug || data.program_interest || program,
         name: `${body.firstName} ${body.lastName}`.trim(), email: body.email,
         phone: body.phone || '', userId,
       });

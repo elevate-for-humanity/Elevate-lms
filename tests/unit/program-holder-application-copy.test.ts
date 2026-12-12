@@ -15,6 +15,7 @@ function database(options: { enabled?: boolean; sent?: boolean; program?: boolea
         filters.push([table, key, value]);
         return query;
       },
+      ilike: () => query,
       in: () => query,
       limit: () => query,
       maybeSingle: async () => ({
@@ -85,10 +86,16 @@ describe('assigned program application copies', () => {
       }),
     );
   });
-  it('does not disclose applications when copying is not explicitly enabled', async () => {
+  it('copies into the holder dashboard without email opt-in, but does not email', async () => {
     const mock = database({ enabled: false });
     await copyApplicationToProgramHolders(mock.db, application);
-    expect(mock.inserted).toHaveLength(0);
+    expect(mock.inserted).toEqual([
+      expect.objectContaining({
+        program_holder_id: 'holder-1',
+        program_id: 'program-1',
+        application_id: 'application-1',
+      }),
+    ]);
     expect(mail).not.toHaveBeenCalled();
   });
   it('does not email another copy after a successful delivery is recorded', async () => {

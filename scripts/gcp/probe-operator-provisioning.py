@@ -107,11 +107,14 @@ def main():
     headers = {'apikey': service, 'Authorization': 'Bearer ' + service}
     base = values['SUPABASE_URL'].rstrip('/')
     extension = operator_extension(request, base, system, headers)
-    status, rows = request(base + '/rest/v1/communication_extensions?select=id,profile_id,webrtc_provider,communication_workspaces!inner(phone_system_id)&extension=eq.' + extension + '&enabled=eq.true&communication_workspaces.phone_system_id=eq.' + system, headers)
+    status, rows = request(base + '/rest/v1/communication_extensions?select=id,profile_id,extension,enabled,webrtc_provider,communication_workspaces!inner(phone_system_id)&extension=eq.' + extension + '&enabled=eq.true&communication_workspaces.phone_system_id=eq.' + system, headers)
     if status != 200 or not isinstance(rows, list) or len(rows) != 1 or rows[0].get('webrtc_provider') != 'asterisk':
         raise ValueError('operator_assignment_unverified')
-    if '--exercise' in sys.argv and (rows[0]['id'] != 'ea5439e0-014b-4020-8e25-e305f20c53d6' or
-            rows[0]['profile_id'] != '964dc85a-bce8-4e67-92eb-198ffafb2384'):
+    # Exercise tripwire: the resolved row must be the approved operator's own
+    # extension, verified by profile linkage (as in phone-live-acceptance),
+    # never by a pinned row id — row ids do not survive a renumber.
+    if '--exercise' in sys.argv and (rows[0]['profile_id'] != '964dc85a-bce8-4e67-92eb-198ffafb2384' or
+            rows[0].get('enabled') is not True or rows[0].get('extension') != extension):
         raise ValueError('approved_operator_changed')
     # A fresh diagnostic identity has never been provisioned. The /status action
     # validates ownership without creating a device, SIP credential or endpoint.

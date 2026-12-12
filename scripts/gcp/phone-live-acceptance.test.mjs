@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {verifyOwner,verifyCredential,operatorAudioPassed,verifyVoicemailEvidence,verifyHandsetAuthorization,voicemailCallerEvidence} from './phone-live-acceptance.mjs';
-const profileId='964dc85a-bce8-4e67-92eb-198ffafb2384',extensionId='ea5439e0-014b-4020-8e25-e305f20c53d6';
+const profileId='964dc85a-bce8-4e67-92eb-198ffafb2384',extensionId='22222222-2222-4222-8222-222222222222';
 const system={id:'341f59a3-b1d6-4360-8463-0ce0402f86fe',status:'active',admin_extension:'100',voicemail_enabled:true};
 const extension={id:extensionId,profile_id:profileId,extension:'100',enabled:true,webrtc_provider:'asterisk'};
 const profile={id:profileId,full_name:'Elizabeth Greene',email:'curvaturebodysculpting@gmail.com'};
@@ -22,12 +22,31 @@ test('ownership must match the approved phone system, extension and Elizabeth be
  assert.throws(()=>verifyOwner({...system,voicemail_enabled:false},extension,profile),/OWNER_UNVERIFIED/);
  verifyOwner({...system,admin_extension:'0'},{...extension,extension:'0'},profile);
 });
+test('owner verification resolves the extension by profile, never by a pinned row id',()=>{
+ const liveSystem={id:'341f59a3-b1d6-4360-8463-0ce0402f86fe',status:'active',admin_extension:'0',voicemail_enabled:true};
+ // The owner's current row, created at the Dec 3 renumber (100 -> 0): found by profile_id.
+ const resolved={id:'6d732483-a2a8-44a8-9e67-9c7a94cc17a5',profile_id:profileId,extension:'0',enabled:true,webrtc_provider:'asterisk',display_name:'Elizabeth Greene'};
+ // The stale pre-renumber orphan the acceptance check used to pin: carries the
+ // owner's display name but no profile link, is disabled, and keeps number 100.
+ const orphan={id:'ea5439e0-014b-4020-8e25-e305f20c53d6',profile_id:null,extension:'100',enabled:false,webrtc_provider:'asterisk',display_name:'Elizabeth Greene'};
+ verifyOwner(liveSystem,resolved,profile);
+ assert.throws(()=>verifyOwner(liveSystem,orphan,profile),/OWNER_UNVERIFIED/);
+ assert.throws(()=>verifyOwner(liveSystem,undefined,profile),/OWNER_UNVERIFIED/);
+ assert.throws(()=>verifyOwner(liveSystem,null,profile),/OWNER_UNVERIFIED/);
+ assert.throws(()=>verifyOwner(liveSystem,{...resolved,enabled:false},profile),/OWNER_UNVERIFIED/);
+ assert.throws(()=>verifyOwner(liveSystem,{...resolved,extension:'100'},profile),/OWNER_UNVERIFIED/);
+ assert.throws(()=>verifyOwner(liveSystem,{...resolved,profile_id:extensionId},profile),/OWNER_UNVERIFIED/);
+ const live={adminCellularFallbackConfigured:true,adminBrandCallerIdConfigured:true};
+ const handsetRow={...resolved,admin_external_fallback:true,external_fallback_number:'+13179562748'};
+ verifyHandsetAuthorization(handsetRow,live,'317-956-2748','1',liveSystem.admin_extension);
+ assert.throws(()=>verifyHandsetAuthorization({...orphan,admin_external_fallback:true,external_fallback_number:'+13179562748'},live,'317-956-2748','1',liveSystem.admin_extension),/HANDSET_AUTHORIZATION_REQUIRED/);
+});
 test('temporary credentials cannot change the device owner or SIP host',()=>{
  const identity={profileId,extensionId,deviceId:'asterisk_acceptance_test'};
  const endpoint='pwa-'+createHash('sha256').update(profileId+':'+identity.deviceId).digest('hex').slice(0,40);
  const value={provider:'asterisk',endpointId:endpoint,sipUsername:endpoint,sipPassword:'x'.repeat(43),extensionId,extension:'100',sipDomain:'phone.elevateforhumanity.org',wsUrl:'wss://phone.elevateforhumanity.org/ws'};
  verifyCredential(value,identity,system.admin_extension);
- for(const bad of [{...value,wsUrl:'ws://phone.elevateforhumanity.org/ws'},{...value,sipDomain:'other.example'},{...value,endpointId:'pwa-'+'a'.repeat(40)},{...value,extension:'0'}])assert.throws(()=>verifyCredential(bad,identity,system.admin_extension),/DEVICE_UNVERIFIED/);
+ for(const bad of [{...value,wsUrl:'ws://phone.elevateforhumanity.org/ws'},{...value,sipDomain:'other.example'},{...value,endpointId:'pwa-'+'a'.repeat(40)},{...value,extension:'0'},{...value,extensionId:'ea5439e0-014b-4020-8e25-e305f20c53d6'}])assert.throws(()=>verifyCredential(bad,identity,system.admin_extension),/DEVICE_UNVERIFIED/);
 });
 test('ringing, registration and packet counts alone cannot certify two-way operator audio',()=>{
  const call={liveGreetingAcceptance:'FAIL',operatorGreetingAcceptance:'PASS',operatorTransferAcceptance:'PASS'};
@@ -50,11 +69,14 @@ test('voicemail acceptance requires a real assigned call, callback, private reco
  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  const voicemail={id,assigned_profile_id:profileId,extension_id:extensionId,phone_system_id:system.id,phone_number:'+14632401404',recording_url:'supabase://phone-voicemails/'+id+'.wav',transcription:'This is an authorized Elevate phone system test. No callback is needed. Voicemail routing test complete.'};
  const call={id,phone_system_id:system.id,assigned_profile_id:profileId,assigned_extension_id:extensionId,from_number:'+14632401404'};const task={id,assigned_profile_id:profileId,extension_id:extensionId,source:'voicemail',callback_number:'+14632401404'};
- assert.equal(verifyVoicemailEvidence(voicemail,call,task),true);
- for(const change of [{transcription:null},{assigned_profile_id:extensionId},{phone_number:'+15555555555'},{recording_url:'https://public.example/audio.wav'}])assert.equal(verifyVoicemailEvidence({...voicemail,...change},call,task),false);
- assert.equal(verifyVoicemailEvidence(voicemail,{},task),false);assert.equal(verifyVoicemailEvidence(voicemail,call,{}),false);
- assert.equal(verifyVoicemailEvidence(voicemail,{...call,from_number:'+13175550100'},task),false);
- assert.equal(verifyVoicemailEvidence(voicemail,call,{...task,callback_number:'unknown'}),false);
+ assert.equal(verifyVoicemailEvidence(voicemail,call,task,extensionId),true);
+ for(const change of [{transcription:null},{assigned_profile_id:extensionId},{phone_number:'+15555555555'},{recording_url:'https://public.example/audio.wav'}])assert.equal(verifyVoicemailEvidence({...voicemail,...change},call,task,extensionId),false);
+ assert.equal(verifyVoicemailEvidence(voicemail,{},task,extensionId),false);assert.equal(verifyVoicemailEvidence(voicemail,call,{},extensionId),false);
+ assert.equal(verifyVoicemailEvidence(voicemail,{...call,from_number:'+13175550100'},task,extensionId),false);
+ assert.equal(verifyVoicemailEvidence(voicemail,call,{...task,callback_number:'unknown'},extensionId),false);
+ assert.equal(verifyVoicemailEvidence(voicemail,call,task,'ea5439e0-014b-4020-8e25-e305f20c53d6'),false);
+ assert.equal(verifyVoicemailEvidence({...voicemail,extension_id:'ea5439e0-014b-4020-8e25-e305f20c53d6'},call,task,extensionId),false);
+ assert.equal(verifyVoicemailEvidence(voicemail,call,task,undefined),false);
 });
 
 test('an owned-number self-call cannot certify preservation of a distinct original caller',()=>{

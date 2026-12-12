@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
 import { getLearnerCareerMatches } from '@/lib/learner/career-matches';
 import JobCard from '@/components/jobs/JobCard';
+import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
 
 export const dynamic = 'force-dynamic';
 export default async function CareerPage() {
@@ -87,6 +88,8 @@ export default async function CareerPage() {
           Upload credentials
         </Link>
       </div>
+      <CareerOneStopAttribution />
     </main>
   );
 }
+

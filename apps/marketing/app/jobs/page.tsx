@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BriefcaseBusiness, GraduationCap } from 'lucide-react';
 import LiveJobPostings from '@/components/careers/LiveJobPostings';
+import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,6 +112,8 @@ export default function JobsPage() {
           </Link>
         </div>
       </section>
+      <section className="px-4 pb-12"><div className="mx-auto max-w-6xl"><CareerOneStopAttribution /></div></section>
     </main>
   );
 }
+

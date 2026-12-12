@@ -148,3 +148,37 @@ describe('fresh credentials must not depend on a prior session', () => {
     expect(await result.json()).toMatchObject({ error: 'AUTH_PROVIDER_UNAVAILABLE' });
   });
 });
+
+// An error accompanying a user object must never confer identity, even after refresh.
+describe('shared verifier rejects contradictory identity responses', () => {
+  const client = () => ({ auth: { getUser: state.getUser, getSession: state.getSession, refreshSession: state.refreshSession } }) as any;
+  it('rejects a user-shaped result when its verification failed and no refresh is available', async () => {
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+    state.getUser.mockResolvedValue({ data: { user }, error: expired() });
+    state.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    expect(await getVerifiedUser(client())).toMatchObject({ status: 'session_expired', user: null, refreshed: false });
+    expect(state.refreshSession).not.toHaveBeenCalled();
+  });
+  it('does not authorize a user-shaped result after a successful refresh if re-verification failed', async () => {
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+    state.getUser.mockResolvedValueOnce({ data: { user: null }, error: expired() })
+      .mockResolvedValueOnce({ data: { user }, error: expired() });
+    expect(await getVerifiedUser(client())).toMatchObject({ status: 'session_expired', user: null });
+    expect(state.refreshSession).toHaveBeenCalledTimes(1);
+    expect(state.getUser).toHaveBeenCalledTimes(2);
+  });
+  it('classifies a user-shaped response with a temporary provider failure as unavailable', async () => {
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+    state.getUser.mockResolvedValue({ data: { user }, error: new AuthApiError('unavailable', 503, undefined) });
+    expect(await getVerifiedUser(client())).toMatchObject({ status: 'verification_unavailable', user: null });
+    expect(state.refreshSession).not.toHaveBeenCalled();
+  });
+  it('accepts only an error-free re-verification after one refresh', async () => {
+    const { getVerifiedUser } = await import('@/lib/auth/resolve-session');
+    state.getUser.mockResolvedValueOnce({ data: { user }, error: expired() })
+      .mockResolvedValueOnce({ data: { user }, error: null });
+    expect(await getVerifiedUser(client())).toMatchObject({ status: 'authenticated', user, error: null, refreshed: true });
+    expect(state.refreshSession).toHaveBeenCalledTimes(1);
+    expect(state.getUser).toHaveBeenCalledTimes(2);
+  });
+});

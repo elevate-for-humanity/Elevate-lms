@@ -18,7 +18,11 @@ describe('learner playback evidence contract', () => {
   });
 
   it('revalidates authenticated lesson access before the service insert', () => {
-    expect(route).toContain('await supabase.auth.getUser()');
+    expect(route).toContain("import { getVerifiedUser } from '@/lib/auth/resolve-session'");
+    expect(route).toContain('await getVerifiedUser(supabase)');
+    expect(route).toContain("verifiedSession.status === 'verification_unavailable'");
+    expect(route).toContain('if (authError || !user)');
+    expect(route.indexOf('if (authError || !user)')).toBeLessThan(route.indexOf('await requireAdminClient()'));
     expect(route).toContain("code: 'PREVIEW_READ_ONLY'");
     expect(route).toContain("supabase.rpc('get_my_course_pacing'");
     expect(route).toContain('await assertLessonAccess(user.id, lessonId)');

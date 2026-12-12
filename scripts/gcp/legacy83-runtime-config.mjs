@@ -19,7 +19,19 @@ export async function verifyLegacy83Runtime(config,fetcher=fetch){
  const key=config.SUPABASE_SERVICE_ROLE_KEY;
  if(!key)throw Error('Dedicated Legacy 83 server credential is required');
  const headers={apikey:key};if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key;
- const response=await fetcher('https://'+ref+'.supabase.co/rest/v1/academy_courses?select=id&limit=1',{headers,signal:AbortSignal.timeout(30000)});
- if(!response.ok)throw Error('Dedicated runtime database connection failed');
+ // Validate the dedicated REST schema before an image can be deployed.
+ // Zero-row requests exercise PostgREST's column checks without reading learner data.
+ for(const [table,columns] of [
+  ['academy_courses','id,slug,is_published'],
+  ['academy_lessons','id,course_id,requires_practice'],
+  ['academy_practice','user_id,lesson_id,response,submitted,revision,updated_at'],
+  ['events','id,slug,starts_at,ends_at,is_published,updated_at'],
+  ['contact_submissions','id,status,created_at'],
+  ['quiz_responses','id,consent_to_contact,answers,scores,result']
+ ]){
+  const target='https://'+ref+'.supabase.co/rest/v1/'+table+'?select='+columns+'&limit=0';
+  const response=await fetcher(target,{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error('Dedicated runtime database connection failed for '+table+'. Verify Legacy 83 schema migrations and access before deployment.');
+ }
  return true;
 }

@@ -20,7 +20,17 @@ FORWARD_NUMBER='+13179562748'
 FORWARD_RING_SECONDS=25
 OWNER='964dc85a-bce8-4e67-92eb-198ffafb2384'
 
-def _operator_route(system,owner,*,direct_bridge):
+OWNER_ANNOUNCE_ROUTE=(
+ '[elevate-owner-announce]\n'
+ 'exten => s,1,Set(GOSUB_RESULT=CONTINUE)\n'
+ ' same => n,Set(ELEVATE_ANNOUNCE_NUMBER=${MASTER_CHANNEL(ELEVATE_ORIGINAL_NUMBER)})\n'
+ ' same => n,GotoIf($[${REGEX("^[+0-9][0-9]*$" ${ELEVATE_ANNOUNCE_NUMBER})} != 1]?done)\n'
+ ' same => n,GotoIf($["${ELEVATE_ANNOUNCE_NUMBER:0:1}"!="+"]?spoken)\n'
+ ' same => n,Set(ELEVATE_ANNOUNCE_NUMBER=${ELEVATE_ANNOUNCE_NUMBER:1})\n'
+ ' same => n(spoken),SayDigits(${ELEVATE_ANNOUNCE_NUMBER})\n'
+ ' same => n(done),Return()\n')
+
+def _operator_route(system,owner,*,direct_bridge,announce=True):
     admin=system.get('admin_extension')
     if system.get('id')!='341f59a3-b1d6-4360-8463-0ce0402f86fe' or system.get('tenant_id','missing') is not None or system.get('status')!='active' or not isinstance(admin,str) or not re.fullmatch('(0|[1-9][0-9]{2})',admin):
         raise ValueError('operator_system_unverified')
@@ -50,8 +60,20 @@ def _operator_route(system,owner,*,direct_bridge):
         # in this repository establishes a shorter carrier-voicemail
         # pickup time. If the carrier voicemail does answer inside the
         # window, Asterisk necessarily treats it as an answered bridge.
+        # The announcement subroutine is the interim caller-id remedy the
+        # November audit sanctioned, minus the press-1 gate December removed:
+        # it speaks the original caller's digits to the owner on the answered
+        # leg and ALWAYS returns CONTINUE, so a pickup still bridges at once
+        # and a carrier-voicemail answer is treated exactly like the plain
+        # direct bridge. Presenting the original number as the leg's caller
+        # id instead is not available on this trunk: an unverified
+        # non-Twilio From fails with Twilio error 32204, and no
+        # X-Twilio-CallToken (Immutable Call Forwarding) is captured anywhere
+        # in this stack, so the digits are spoken rather than signalled.
+        dial=(' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+',U(elevate-owner-announce))\n' if announce else
+              ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+')\n')
         cellular+=(
-            ' same => n,Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+')\n'
+            dial+
             ' same => n,Set(CALLERID(name)=${ELEVATE_ORIGINAL_NAME})\n'
             ' same => n,Set(CALLERID(num)=${ELEVATE_ORIGINAL_NUMBER})\n'
             ' same => n,GotoIf($["${DIALSTATUS}"="ANSWER"]?done)\n')
@@ -66,7 +88,7 @@ def _operator_route(system,owner,*,direct_bridge):
         ' same => n(voicemail),VoiceMail('+admin+'@elevate,u)',
         cellular+' same => n(voicemail),VoiceMail('+admin+'@elevate,u)')
     if direct_bridge:
-        return route
+        return route + (OWNER_ANNOUNCE_ROUTE if announce else '')
     return route + (
         '[elevate-owner-accept]\n'
         'exten => s,1,Read(ELEVATE_ACCEPT,custom/elevate-owner-call,1,,1,15)\n'
@@ -84,6 +106,13 @@ def legacy_press_one_operator_route(system,owner):
     # that was live before the direct-bridge fix. It is never generated
     # as the desired route.
     return _operator_route(system,owner,direct_bridge=False)
+
+def prior_direct_bridge_operator_route(system,owner):
+    # The direct-bridge route as generated before the caller announcement
+    # was added. Recognized only so a configuration run can replace the
+    # exact route that is live today. It is never generated as the
+    # desired route.
+    return _operator_route(system,owner,direct_bridge=True,announce=False)
 
 def prior_operator_route_admin_extension(prior_operator):
     # The admin extension a prior on-disk route was rendered for, taken
@@ -117,7 +146,7 @@ def recognized_prior_operator_routes(system,owner,prior_operator=None):
         candidate_system={**system,'admin_extension':candidate_admin}
         forced={**owner,'admin_external_fallback':True,'external_fallback_number':FORWARD_NUMBER,'ring_mode':'ring'}
         if candidate_admin!=admin: forced['extension']=candidate_admin
-        for builder in [operator_route,legacy_press_one_operator_route]:
+        for builder in [operator_route,legacy_press_one_operator_route,prior_direct_bridge_operator_route]:
             try: candidate=builder(candidate_system,forced)
             except ValueError: continue
             if candidate not in routes: routes.append(candidate)
@@ -307,7 +336,10 @@ def configure():
             raise ValueError('operator_or_mailbox_verification_failed')
         if route!=base:
             forwarding=operator_plan
-            if 'Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+')' not in forwarding or any(token in forwarding for token in ['elevate-owner-accept','ELEVATE_OWNER_ACCEPTED','custom/elevate-owner-call']):
+            if 'Dial(PJSIP/'+FORWARD_NUMBER+'@twilio,'+str(FORWARD_RING_SECONDS)+',U(elevate-owner-announce))' not in forwarding or any(token in forwarding for token in ['elevate-owner-accept','ELEVATE_OWNER_ACCEPTED','custom/elevate-owner-call']):
+                raise ValueError('operator_forwarding_readback_failed')
+            announce_plan=run(['docker','exec','pbx_asterisk_1','asterisk','-rx','dialplan show s@elevate-owner-announce'])
+            if 'SayDigits(${ELEVATE_ANNOUNCE_NUMBER})' not in announce_plan or 'Set(GOSUB_RESULT=CONTINUE)' not in announce_plan:
                 raise ValueError('operator_forwarding_readback_failed')
     except Exception:
         main.write_text(prior);modules.write_text(prior_modules)
@@ -332,7 +364,7 @@ def configure():
         activation=record_activation(values['SUPABASE_URL'],headers,system,admin_extension,route!=base,settings_revision)
     else:
         activation={'forwardingActivationReceiptRecorded':False,'forwardingNumberActivated':False,'forwardingNumberDeactivated':False,'forwardingSettingsChangedDuringRun':True}
-    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'cellularRingSeconds':FORWARD_RING_SECONDS if route!=base else None,'directCellularBridge':route!=base,'pressOneAcceptanceRequired':False,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**activation}
+    return {'result':'PASS',**application,'alternateVoicemailProvidersDisabled':True,'operatorConfigured':True,'mailboxCount':len(rows),'adminCellularFallbackConfigured':route!=base,'forwardingNumber':FORWARD_NUMBER if route!=base else None,'cellularRingSeconds':FORWARD_RING_SECONDS if route!=base else None,'directCellularBridge':route!=base,'pressOneAcceptanceRequired':False,'callerAnnouncementConfigured':route!=base,'carrierRoutingChanged':False,'liveCallAcceptance':'NOT TESTED',**activation}
 if __name__=='__main__':
     try: result=configure()
     except Exception as error:

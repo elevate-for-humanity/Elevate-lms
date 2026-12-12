@@ -8,6 +8,7 @@ import CourseSyllabus, { type CourseSyllabusRecord } from '@/components/learner/
 import { StudentCompletionTasks } from '@/components/learner/StudentCompletionTasks';
 import { GrantFundedChecklist } from '@/components/learner/GrantFundedChecklist';
 import { DashboardOrientationPanel } from '@/components/learner/DashboardOrientation';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 import HvacHandsOnClock from '@/components/learner/HvacHandsOnClock';
 import HvacStartHere from '@/components/learner/HvacStartHere';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
@@ -743,6 +744,7 @@ export default async function StudentDashboard() {
           }
         />
         <ProgramGuideResources />
+        <ParisCareerGuide current="dashboard" done={['orientation']} />
         <DashboardOrientationPanel
           hvac={workspace.enrollments.some(
             (row) =>

@@ -8,6 +8,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { requireRole } from '@/lib/auth/require-role';
 import DashboardOrientation from '@/components/learner/DashboardOrientation';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 import OrientationAcknowledgement from '@/components/learner/OrientationAcknowledgement';
 import { loadVerifiedPublicStats } from '@/lib/site-stats-server';
 
@@ -45,6 +46,7 @@ export default async function OrientationPage() {
     <main className="min-h-screen bg-white">
       <div className="mx-auto max-w-7xl px-4 py-4"><Breadcrumbs items={[{ label: 'My Programs', href: '/lms/courses' }, { label: 'Orientation' }]} /></div>
       <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="mb-8"><ParisCareerGuide current="orientation" done={isCompleted ? ['orientation'] : []} /></div>
         <div className="mb-8"><h1 className="mb-2 text-3xl font-bold text-black md:text-4xl">Program Orientation</h1><p className="text-lg text-black">{isCompleted ? 'You have completed your orientation. Review the orientation anytime.' : 'Review your program orientation, then submit your acknowledgement below.'}</p></div>
         {isCompleted ? <div className="mb-8 rounded-xl border border-green-200 bg-green-50 p-6"><h2 className="font-bold text-green-900">Orientation Completed</h2><p className="mt-1 text-sm text-green-800">Your orientation is complete. Open your assigned course to start learning.</p></div> : null}
         <div className="grid gap-8 lg:grid-cols-3">

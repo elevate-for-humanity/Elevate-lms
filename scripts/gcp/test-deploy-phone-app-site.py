@@ -53,6 +53,22 @@ def expect_failure(action, code):
     raise AssertionError(f'expected refusal {code}')
 
 
+def expect_post_check_refusal(action, code):
+    try:
+        action()
+    except ValueError as error:
+        # A post-check refusal carries the bounded '[diag status=...]'
+        # response fingerprint after the machine-readable code; the code
+        # stays the exact prefix (the expect_refusal pattern).
+        message = str(error)
+        assert message.startswith(code + ' [diag status='), \
+            f'expected {code} with diag fingerprint, got {error}'
+        assert ' body_bytes=' in message and ' body_sha256=' in message, \
+            f'expected a bounded response fingerprint, got {error}'
+        return message
+    raise AssertionError(f'expected refusal {code}')
+
+
 def verify_gateway_fixtures():
     expected = [
         {'Type': 'bind', 'Source': str(deploy.FILE), 'Destination': deploy.CONTAINER_FILE},
@@ -104,18 +120,64 @@ def verify_roll_back_and_positive_receipts(page_bytes):
             ('GET', '/phone/install'), ('GET', '/sw-phone.js'), ('GET', '/healthz'),
             ('POST', '/internal/pbx/devices'),
         ]
-    with patch.object(deploy, 'https', return_value=(200, b'<title>Install Elevate Phone</title>')):
-        expect_failure(deploy.post_checks, 'phone_app_landing_not_verified')
+    good_by_path = {
+        '/': responses[0],
+        '/manifest-phone.json': responses[1],
+        '/phone/install': responses[2],
+        '/sw-phone.js': responses[3],
+        '/healthz': responses[4],
+        '/internal/pbx/devices': responses[5],
+    }
 
-    for index, code in (
-        (2, 'phone_app_installer_not_verified'),
-        (3, 'phone_app_service_worker_not_verified'),
-    ):
-        for bad_response in ((404, b'Not Found'), (200, b'<h1>Sign in</h1>')):
-            rejected = responses.copy()
-            rejected[index] = bad_response
-            with patch.object(deploy, 'https', side_effect=rejected):
-                expect_failure(deploy.post_checks, code)
+    def routed(table):
+        def _https(method, path, body=None):
+            return table[path]
+        return _https
+
+    with patch.object(deploy, 'POST_CHECK_RETRY_DELAY_SECONDS', 0):
+        # A similarly named page never satisfies the landing check, on any
+        # attempt; the refusal names the last response's shape.
+        with patch.object(deploy, 'https', return_value=(
+                200, b'<title>Install Elevate Phone</title>')) as probes:
+            message = expect_post_check_refusal(
+                deploy.post_checks, 'phone_app_landing_not_verified')
+            assert probes.call_count == deploy.POST_CHECK_ATTEMPTS
+            assert 'status=200' in message
+
+        # Transient-then-good passes: the first hit on a proxied route in
+        # the instant after the reload can be a bad response; the identical
+        # acceptance criterion accepts the recovered response on a later
+        # sample, and only that route is re-sampled.
+        for flaky_path in ('/phone/install', '/healthz'):
+            seen = []
+
+            def flaky(method, path, body=None, _path=flaky_path):
+                if path == _path and not seen:
+                    seen.append(path)
+                    return 503, b'Bad Gateway'
+                return good_by_path[path]
+
+            with patch.object(deploy, 'https', side_effect=flaky) as probes:
+                deploy.post_checks()
+                hits = [call for call in probes.call_args_list
+                        if call.args[:2] == ('GET', flaky_path)]
+                assert len(hits) == 2
+
+        # Persistent failure refuses after the bounded attempts, with the
+        # refused response's fingerprint on the error.
+        for path, code in (
+            ('/phone/install', 'phone_app_installer_not_verified'),
+            ('/sw-phone.js', 'phone_app_service_worker_not_verified'),
+        ):
+            for bad_response in ((404, b'Not Found'), (200, b'<h1>Sign in</h1>')):
+                table = dict(good_by_path)
+                table[path] = bad_response
+                with patch.object(deploy, 'https', side_effect=routed(table)) as probes:
+                    message = expect_post_check_refusal(deploy.post_checks, code)
+                    hits = [call for call in probes.call_args_list
+                            if call.args[1] == path]
+                    assert len(hits) == deploy.POST_CHECK_ATTEMPTS
+                    assert message == code + deploy._response_diagnostic(*bad_response)
 
     for failure_phase in ('mount', 'https', None):
         candidate, original = Mock(), FIXTURE.encode()

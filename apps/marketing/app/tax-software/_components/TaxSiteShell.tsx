@@ -30,10 +30,10 @@ export function TaxSiteShell({ children }: { children: ReactNode }) {
       <div className="bg-[#082b66] px-5 py-2 text-center text-xs font-semibold !text-white sm:text-sm">
         Indianapolis tax preparation ·{' '}
         <a
-          href="tel:+14632401404"
+          href="tel:+13173143757"
           className="whitespace-nowrap !text-white underline underline-offset-4"
         >
-          (463) 240-1404
+          (317) 314-3757
         </a>
       </div>
       <header className="relative z-30 border-b border-slate-200 bg-white">
@@ -151,10 +151,10 @@ export function TaxSiteShell({ children }: { children: ReactNode }) {
                 step.
               </p>
               <a
-                href="tel:+14632401404"
+                href="tel:+13173143757"
                 className="mt-5 inline-block text-lg font-bold text-[#082b66]"
               >
-                (463) 240-1404
+                (317) 314-3757
               </a>
             </div>
             <nav aria-label="Tax service footer">

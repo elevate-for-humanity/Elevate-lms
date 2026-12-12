@@ -38,6 +38,9 @@ const ContactSchema = z.object({
   role: z.string().max(120).optional().or(z.literal('')),
   interest: z.string().max(120).optional().or(z.literal('')),
   service: z.enum(['Nail services', 'Esthetic services', 'Opening information']).optional(),
+  // Explicit opt-in only. Absent/unchecked means NOT subscribed; a service
+  // inquiry is never permission to join a marketing list.
+  marketingConsent: z.union([z.literal('on'), z.literal('true'), z.boolean()]).optional(),
 });
 
 // Validation schema for demo schedule form (optional fields)
@@ -50,6 +53,27 @@ const DemoScheduleSchema = z.object({
   timestamp: z.string().optional(),
 });
 
+// Behind the production proxy req.url carries the internal bind origin
+// (https://0.0.0.0:3000), so a redirect built from it strands the visitor.
+// Prefer the forwarded public host (allowlisted), then the request origin,
+// and never redirect to an internal bind address.
+export function publicRedirectOrigin(req: Request): string {
+  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase();
+  if (
+    forwardedHost &&
+    (forwardedHost === PLATFORM_DEFAULTS.canonicalDomain ||
+      forwardedHost.endsWith(`.${PLATFORM_DEFAULTS.canonicalDomain}`))
+  ) {
+    const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+    return `${proto}://${forwardedHost}`;
+  }
+  try {
+    const url = new URL(req.url);
+    if (!['0.0.0.0', '127.0.0.1', '::1'].includes(url.hostname)) return url.origin;
+  } catch { /* fall through to canonical */ }
+  return PLATFORM_DEFAULTS.siteUrl;
+}
+
 async function _POST(req: Request) {
   const contentType = req.headers.get('content-type') || '';
   const isNativeForm =
@@ -58,7 +82,7 @@ async function _POST(req: Request) {
 
   let submittedProgram: unknown;
   const redirectToContact = (status: 'submitted' | 'invalid' | 'error') =>
-    NextResponse.redirect(new URL(getContactFormReturnPath(status, submittedProgram), req.url), 303);
+    NextResponse.redirect(new URL(getContactFormReturnPath(status, submittedProgram), publicRedirectOrigin(req)), 303);
 
   try {
     const rateLimited = await applyRateLimit(req, 'contact');
@@ -115,6 +139,7 @@ async function _POST(req: Request) {
           first_name: firstName,
           last_name: lastName,
           email: demoData.email,
+          subscribed: false,
           tags: ['demo_request', demoData.role || 'prospect', demoData.organization || ''].filter(
             Boolean,
           ),
@@ -165,6 +190,8 @@ async function _POST(req: Request) {
       const firstName = nameParts[0] || '';
       const lastName = nameParts.slice(1).join(' ') || '';
 
+      const marketingConsent =
+        data.marketingConsent === true || data.marketingConsent === 'on' || data.marketingConsent === 'true';
       const { error: dbError } = await supabase.from('marketing_contacts').insert({
         name: data.name,
         first_name: firstName,
@@ -174,8 +201,10 @@ async function _POST(req: Request) {
         message: data.message,
         program_interest: data.program || data.interest || null,
         contact_type: data.role || 'general',
-        // A service inquiry is not permission to add someone to a mailing list.
-        ...(data.interest === 'mesmerized-downtown-client' ? { subscribed: false } : {}),
+        // A service inquiry is not permission to add someone to a mailing
+        // list. The table default is subscribed=true, so always write the
+        // explicit consent state; only an opt-in subscribes.
+        subscribed: marketingConsent && data.interest !== 'mesmerized-downtown-client',
         tags: [
           'contact_form',
           data.role || 'general',
@@ -186,9 +215,37 @@ async function _POST(req: Request) {
 
       if (dbError) {
         logger.warn('Could not save contact to database (non-blocking):', dbError);
-      } else {
-        dbSaved = true;
       }
+      // Durable monitored inbox: the notification email can be dropped by
+      // the provider after acceptance, so receipt must not depend on it.
+      // contact_submissions is the inquiry record and staff_notifications
+      // is the admin inbox alert; either one proves durable receipt.
+      const inboxWrites = await Promise.allSettled([
+        supabase.from('contact_submissions').insert({
+          name: data.name,
+          email: data.email,
+          phone: data.phone || null,
+          subject: topic || data.program || data.interest || 'general',
+          message: data.message,
+          status: 'new',
+        }),
+        supabase.from('staff_notifications').insert({
+          type: 'contact_form_inquiry',
+          title: `New contact inquiry from ${data.name}`,
+          message: `${data.email}${data.phone ? ` · ${data.phone}` : ''} — ${data.message.slice(0, 500)}`,
+          severity: 'info',
+          metadata: {
+            email: data.email,
+            topic: topic || null,
+            program: data.program || data.interest || null,
+            department_mailbox: departmentMailbox || null,
+          },
+        }),
+      ]);
+      dbSaved = inboxWrites.some(
+        (write) => write.status === 'fulfilled' && !(write.value as { error?: unknown })?.error,
+      );
+      if (!dbSaved) logger.warn('Contact inquiry inbox writes failed (non-blocking)');
     } catch (dbErr) {
       logger.warn(
         'Database unavailable for contact form (non-blocking):',

@@ -51,15 +51,15 @@ export default function About() {
             <aside className="rounded-2xl bg-[#f0f5ff] p-8">
               <h3 className="text-2xl font-black">Reach our Indianapolis team.</h3>
               <address className="mt-5 not-italic leading-8">
-                120 Market, Suite 930
+                120 East Market St, Suite 930
                 <br />
                 Indianapolis, IN 46204
               </address>
               <a
-                href="tel:+14632401404"
+                href="tel:+13173143757"
                 className="mt-5 inline-block text-xl font-bold text-[#082b66]"
               >
-                (463) 240-1404
+                (317) 314-3757
               </a>
               <p className="mt-5 text-sm leading-7 text-slate-600">
                 Contact us to confirm the appropriate service or appointment before visiting. Keep

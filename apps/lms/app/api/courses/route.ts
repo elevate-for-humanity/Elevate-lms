@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,8 @@ async function _GET(request: Request) {
       return statusMatches && programMatches;
     });
     return NextResponse.json({ data }, { status: 200 });
-  } catch {
+  } catch (error) {
+    logger.error('[api/courses] Failed to list courses', error instanceof Error ? error : undefined);
     return NextResponse.json({ error: 'Failed to list courses' }, { status: 500 });
   }
 }

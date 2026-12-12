@@ -6,12 +6,11 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Zap, Shield, Clock, Building, ArrowRight, AlertCircle, FileText, CheckCircle } from 'lucide-react';
-import { getAdminUrl } from '@/lib/config/admin-url';
 
 export const metadata: Metadata = {
   title: 'Direct Deposit - Get Your Refund Faster',
   description:
-    'Set up direct deposit for your tax refund. The fastest, most secure way to receive your money. FDIC insured through EPS Financial.',
+    'How tax refund direct deposit works, what bank information you need, and how to check your refund status with the IRS.',
   alternates: {
     canonical: 'https://www.elevateforhumanity.org/banking/direct-deposit',
   },
@@ -62,15 +61,19 @@ export default function DirectDepositPage() {
           <div className="grid md:grid-cols-4 gap-6">
             <div className="bg-white rounded-lg p-6 text-center shadow-sm">
               <Zap className="w-10 h-10 text-brand-green-600 mx-auto mb-3" />
-              <h3 className="font-bold text-slate-900 mb-2">Fastest Method</h3>
+              <h3 className="font-bold text-slate-900 mb-2">Faster Than a Paper Check</h3>
               <p className="text-sm text-slate-700">
-                Get your refund 2-3 weeks faster than paper checks
+                The IRS generally issues e-filed refunds with direct deposit faster than
+                mailing a paper check
               </p>
             </div>
             <div className="bg-white rounded-lg p-6 text-center shadow-sm">
               <Shield className="w-10 h-10 text-brand-green-600 mx-auto mb-3" />
-              <h3 className="font-bold text-slate-900 mb-2">100% Secure</h3>
-              <p className="text-sm text-slate-700">FDIC insured and encrypted transfers</p>
+              <h3 className="font-bold text-slate-900 mb-2">No Check to Lose</h3>
+              <p className="text-sm text-slate-700">
+                Your refund goes to the bank account on your return instead of arriving as a
+                paper check in the mail
+              </p>
             </div>
             <div className="bg-white rounded-lg p-6 text-center shadow-sm">
               <span className="text-slate-500 flex-shrink-0">•</span>
@@ -79,8 +82,14 @@ export default function DirectDepositPage() {
             </div>
             <div className="bg-white rounded-lg p-6 text-center shadow-sm">
               <Clock className="w-10 h-10 text-brand-green-600 mx-auto mb-3" />
-              <h3 className="font-bold text-slate-900 mb-2">Track Status</h3>
-              <p className="text-sm text-slate-700">Monitor your refund in real-time</p>
+              <h3 className="font-bold text-slate-900 mb-2">Check Your Status</h3>
+              <p className="text-sm text-slate-700">
+                Use the IRS{' '}
+                <a href="https://www.irs.gov/refunds" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                  Where&apos;s My Refund
+                </a>{' '}
+                tool — Elevate does not monitor refunds in real time
+              </p>
             </div>
           </div>
         </div>
@@ -286,17 +295,22 @@ export default function DirectDepositPage() {
             <div className="bg-white rounded-lg shadow-sm p-6">
               <h3 className="font-bold text-slate-900 mb-2">Can I track my refund status?</h3>
               <p className="text-slate-700">
-                Refund timing depends on how your return was filed and your financial institution.
-                Contact your tax preparer or bank for status updates on a direct deposit.
+                Check the IRS{' '}
+                <a href="https://www.irs.gov/refunds" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                  Where&apos;s My Refund
+                </a>{' '}
+                tool for your refund status. Refund timing depends on how your return was filed
+                and your financial institution; Elevate cannot see or speed up IRS processing.
               </p>
             </div>
 
             <div className="bg-white rounded-lg shadow-sm p-6">
               <h3 className="font-bold text-slate-900 mb-2">Is direct deposit safe?</h3>
               <p className="text-slate-700">
-                Absolutely. Direct deposit is the most secure way to receive your refund. There is
-                no risk of a check being lost, stolen, or delayed in the mail. All transfers are
-                encrypted and FDIC insured.
+                Direct deposit avoids a paper check being lost, stolen, or delayed in the mail.
+                Whether deposits at your bank are insured depends on your bank and account type —
+                ask your bank about its coverage. Double-check your routing and account numbers
+                before filing.
               </p>
             </div>
           </div>
@@ -306,16 +320,18 @@ export default function DirectDepositPage() {
       {/* CTA */}
       <section className="py-16">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-6">Ready to File Your Taxes?</h2>
+          <h2 className="text-3xl font-bold mb-6">Ready to Prepare Your Taxes?</h2>
           <p className="text-xl mb-8 text-white">
-            Set up direct deposit and get your refund faster.
+            Prepare your return with our team or in the guided workspace. Electronic IRS
+            submission is not available through the workspace yet; we will confirm your filing
+            options with you.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href={getAdminUrl("/portals")}
+            <Link href="/tax-software"
               className="bg-white hover:bg-white text-brand-green-700 px-8 py-4 rounded-lg text-lg font-bold transition-all inline-flex items-center justify-center"
             >
-              File Your Taxes <ArrowRight className="ml-2 w-5 h-5" />
-            </a>
+              Start Tax Preparation <ArrowRight className="ml-2 w-5 h-5" />
+            </Link>
             <Link
               href="/banking"
               className="bg-brand-green-600 hover:bg-brand-green-500 text-white px-8 py-4 rounded-lg text-lg font-bold transition-all border-2 border-white"

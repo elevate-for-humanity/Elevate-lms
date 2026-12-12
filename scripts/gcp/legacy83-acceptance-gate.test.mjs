@@ -24,3 +24,13 @@ test('the complete beta gate runs before prior containers are retired',()=>{
  assert.ok(gate>=0&&beta>gate&&cleanup>beta);
  assert.match(source,/Caddyfile.previous/);assert.match(source,/\/academy\/my-learning/);
 });
+
+test('candidate probes the lesson and practice schema before switching the review host', () => {
+ const source = readFileSync(new URL('./deploy-legacy83-website.mjs', import.meta.url), 'utf8');
+ const probeStart = source.indexOf('const databaseProbe');
+ const probeRun = source.indexOf("node --input-type=module',databaseProbe");
+ const proxyConfig = source.indexOf('/etc/legacy83/Caddyfile.next');
+ assert.ok(probeStart >= 0 && probeStart < probeRun && probeRun < proxyConfig);
+ assert.match(source, /readFileSync\(new URL\('[.]\/legacy83-runtime-config[.]mjs'/);
+ assert.match(source.slice(probeStart, probeRun), /await verifyLegacy83Runtime\(process[.]env\)/);
+});

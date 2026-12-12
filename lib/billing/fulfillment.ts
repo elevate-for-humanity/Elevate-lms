@@ -487,6 +487,9 @@ export async function fulfillPaidBillingInvoice(
       throw new Error('Payment received. Resolve the Store order fulfillment hold and retry delivery.');
     if (completed.error || !completed.data || completed.data !== payload.store_order_id)
       throw new Error(completed.error?.message || 'Store order completion could not be verified.');
+    // Receipt email (guest or account buyer), sent exactly once.
+    const { sendStoreOrderReceipt } = await import('@/lib/store/order-receipt');
+    await sendStoreOrderReceipt(db, payload.store_order_id);
     return;
   }
 

@@ -29,7 +29,8 @@ export type CareerMatch = {
   source?: string;
 };
 
-export async function getLearnerCareerMatches(userId: string, limit = 8): Promise<CareerMatch[]> {
+export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode = ''): Promise<CareerMatch[]> {
+  const zip = /^\d{5}$/.test(zipCode.trim()) ? zipCode.trim() : '';
   const db = await requireAdminClient();
   const [uploads, enrollments, resumes] = await Promise.all([
     db
@@ -120,9 +121,10 @@ export async function getLearnerCareerMatches(userId: string, limit = 8): Promis
     skills[0] ||
     '';
   const location =
-    typeof resume?.personal_info?.location === 'string' ? resume.personal_info.location : '';
+    zip ||
+    (typeof resume?.personal_info?.location === 'string' ? resume.personal_info.location : '');
   const [live, cached] = await Promise.all([
-    fetchUsaJobs(searchTerm, location, Math.min(40, limit * 4)).catch(() => []),
+    fetchUsaJobs(searchTerm, location, Math.min(40, limit * 4), zip ? 25 : undefined).catch(() => []),
     db
       .from('government_job_feed')
       .select(
@@ -188,7 +190,9 @@ export async function getLearnerCareerMatches(userId: string, limit = 8): Promis
       );
       const relevant = interests.filter((term) => contains(jobText, term));
       const skillMatches = skills.filter((term) => contains(jobText, term));
+      const localBoost = zip && job.location && job.location.includes(zip) ? 15 : 0;
       const score =
+        localBoost +
         matched.length * 20 +
         relevant.length * 4 +
         skillMatches.length * 3 -

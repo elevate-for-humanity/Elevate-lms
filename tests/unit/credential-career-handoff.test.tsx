@@ -9,7 +9,7 @@ it('links a successful credential submission to jobs, resume, and dashboard with
   const {container}=render(<CredentialUploadForm programs={[{id:'program',label:'HVAC'}]} credentials={[{id:'credential',label:'EPA 608'}]}/>);
   fireEvent.submit(container.querySelector('form')!);
   await waitFor(()=>expect(screen.getByRole('link',{name:'See matching jobs'})).toHaveAttribute('href','/lms/career'));
-  expect(screen.getByRole('link',{name:'Update my résumé'})).toHaveAttribute('href','/lms/resume-builder');
+  expect(screen.getByRole('link',{name:'Next: build my resume'})).toHaveAttribute('href','/lms/resume-builder');
   expect(screen.getByRole('link',{name:'Back to dashboard'})).toHaveAttribute('href','/lms/dashboard');
   expect(screen.getByText(/Verification is required before/)).toBeInTheDocument();
   expect(refresh).toHaveBeenCalledOnce();

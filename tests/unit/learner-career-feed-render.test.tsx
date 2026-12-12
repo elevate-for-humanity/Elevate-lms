@@ -45,8 +45,8 @@ it('renders distinct provider listings with shared IDs and links without losing 
   view.rerender(await CareerPage());
   expect(screen.getByRole('link', { name: 'USAJobs.gov refrigeration mechanic' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'State jobs refrigeration mechanic' })).toBeVisible();
-  expect(screen.getAllByRole('link', { name: 'Apply Now' })).toHaveLength(2);
-  for (const link of screen.getAllByRole('link', { name: 'Apply Now' })) {
+  expect(screen.getAllByRole('link', { name: 'Apply with my resume' })).toHaveLength(2);
+  for (const link of screen.getAllByRole('link', { name: 'Apply with my resume' })) {
     expect(link).toHaveAttribute('href', 'https://agency.example.gov/careers');
   }
   expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key|unique.*key/i);

@@ -110,31 +110,47 @@ async function assertSuccessfulResponse(
   }
 }
 
+type LinkCheckResult = { failures: LinkFailure[]; unattempted: string[] };
+
+// A wedged or restarting server fails every request the same way. Once a
+// few transient-class failures land in one pass, the server — not the
+// links — is the problem: stop starting new requests and let the caller
+// wait out the restart instead of burning the whole test budget on
+// per-request timeouts (run 48062359762: the header/footer crawl consumed
+// its full 300s test timeout in the first pass while the dev server was
+// down, before the retry pass could ever run).
+const STALL_FAILURE_THRESHOLD = 3;
+
 async function checkLinks(
   request: APIRequestContext,
   hrefs: string[],
   context: string,
   options: { timeoutMs: number; concurrency: number },
-): Promise<LinkFailure[]> {
+): Promise<LinkCheckResult> {
   const failures: LinkFailure[] = [];
   let next = 0;
+  let transientFailures = 0;
+  let stalled = false;
   async function worker() {
     while (next < hrefs.length) {
+      if (stalled) return;
       const href = hrefs[next++];
       try {
         await assertSuccessfulResponse(request, href, context, options.timeoutMs);
       } catch (error) {
-        failures.push({
-          href,
-          message: error instanceof Error ? error.message : String(error),
-        });
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push({ href, message });
+        if (RESTART_TRANSIENT_MESSAGE.test(message)) {
+          transientFailures += 1;
+          if (transientFailures >= STALL_FAILURE_THRESHOLD) stalled = true;
+        }
       }
     }
   }
   await Promise.all(
     Array.from({ length: Math.min(options.concurrency, hrefs.length) }, () => worker()),
   );
-  return failures;
+  return { failures, unattempted: hrefs.slice(next) };
 }
 
 async function waitForServerReady(request: APIRequestContext): Promise<boolean> {
@@ -152,22 +168,41 @@ async function waitForServerReady(request: APIRequestContext): Promise<boolean> 
 }
 
 async function assertAllLinksResolve(request: APIRequestContext, hrefs: string[], context: string) {
-  let failures = await checkLinks(request, hrefs, context, {
+  const first = await checkLinks(request, hrefs, context, {
     timeoutMs: LINK_REQUEST_TIMEOUT_MS,
     concurrency: LINK_CHECK_CONCURRENCY,
   });
-  if (failures.length > 0) {
+  let failures = first.failures;
+  if (failures.length > 0 || first.unattempted.length > 0) {
     // Do not report restart-aborted requests as broken links: the dev server
     // may have restarted under the first pass. Wait for it to answer again,
-    // then retry only the links that failed.
+    // then retry the links that failed — and any the stall short-circuit
+    // never attempted.
     const ready = await waitForServerReady(request);
     if (ready) {
-      failures = await checkLinks(
-        request,
-        failures.map((failure) => failure.href),
-        context,
-        { timeoutMs: LINK_RETRY_REQUEST_TIMEOUT_MS, concurrency: LINK_RETRY_CONCURRENCY },
-      );
+      const retryHrefs = [
+        ...first.unattempted,
+        ...failures.map((failure) => failure.href),
+      ];
+      const second = await checkLinks(request, retryHrefs, context, {
+        timeoutMs: LINK_RETRY_REQUEST_TIMEOUT_MS,
+        concurrency: LINK_RETRY_CONCURRENCY,
+      });
+      failures = [
+        ...second.failures,
+        ...second.unattempted.map((href) => ({
+          href,
+          message: 'not attempted: the server stalled again during the retry pass',
+        })),
+      ];
+    } else if (first.unattempted.length > 0) {
+      failures = [
+        ...failures,
+        ...first.unattempted.map((href) => ({
+          href,
+          message: 'not attempted: the server never answered again within the ready window',
+        })),
+      ];
     }
   }
   expect(
@@ -228,8 +263,19 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 // below): a server dropping mid-response surfaces there in Node's wording
 // rather than the browser's — the crawl's first two attempt-3 failures
 // carried exactly that string.
+// A navigation or same-document request that times out belongs on the
+// same list: a dev server compiling a cold route under load — or stalled
+// mid-restart — lets Playwright's navigation timeout expire without any
+// of the network errors above. Runs 47968913657 (Dec 8) and 48610590804
+// (Dec 10) failed the /programs/bookkeeping check's first attempt with
+// exactly "page.goto: Timeout 45000ms exceeded"; the matcher missed it,
+// so the check rethrew instantly instead of waiting out the server and
+// re-checking, and only Playwright's whole-test retry (route now warm)
+// saved the run — the "flaky" classification in the audit. The handling
+// stays fail-closed: after the ready-wait the route is re-checked once,
+// and a route that genuinely hangs fails that second pass.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d/i;
+  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];

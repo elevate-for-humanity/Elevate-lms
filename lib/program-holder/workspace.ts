@@ -773,7 +773,7 @@ async function buildProgramHolderWorkspace(
     const visibleAssignments = publishedAssignments.filter(
       (row) => row.course_id !== HVAC_COURSE_ID || hvacLicense?.authorized,
     );
-    const teachingCourses = [...new Map(visibleAssignments.map(row => [row.course_id, row])).values()];
+    const teachingCourses = [...new Map<string, any>(visibleAssignments.map(row => [row.course_id, row])).values()];
     learningMaterials.courses = teachingCourses.map(row => ({
       id: row.course_id,
       title: row.title || 'Assigned course',
@@ -1039,3 +1039,4 @@ export function programTitle(programs: any[], programId?: string | null, slug?: 
   const program = programs.find((item) => item.id === programId || (slug && item.slug === slug));
   return program?.title || program?.name || slug || 'Assigned program';
 }
+

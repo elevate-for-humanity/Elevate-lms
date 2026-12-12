@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Refund service is temporarily unavailable.' }, { status: 503 });
   }
   const result = await requestStoreRefund(db, { orderId, token, userId, reason, amountCents });
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  if (result.ok === false) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json({
     ok: true,
     refundId: result.refundId,

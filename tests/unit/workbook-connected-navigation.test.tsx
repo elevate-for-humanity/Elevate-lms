@@ -15,7 +15,7 @@ const sections = [1, 2].map(n => ({
   pdf_page: n, prompts: ['Show the correct journal entry.'],
 }));
 const props = { workbook, accountId: 'owner', readOnly: false };
-const linkName = 'Open this chapter in the full workbook';
+const linkName = 'Open the matching course lesson';
 
 afterEach(() => {
   cleanup();
@@ -26,8 +26,9 @@ afterEach(() => {
 
 it('links an embedded editor back to the same chapter across sign-in, without a duplicate answer', async () => {
   const screen1 = render(<LessonWorkbook {...props} section={sections[1]} />);
-  const href = screen.getByRole('link', { name: linkName }).getAttribute('href');
-  expect(href).toBe('/workbooks/' + workbook.slug + '?section=ch-2');
+  // One way to watch: the embedded chapter has no duplicate full-workbook door.
+  expect(screen.queryByRole('link', { name: 'Open this chapter in the full workbook' })).toBeNull();
+  const href = '/workbooks/' + workbook.slug + '?section=ch-2';
   expect(screen.queryByText('Open the matching course lesson')).toBeNull();
   const login = await workbookLoginHref(workbook.slug, Promise.resolve({ section: 'ch-2' }));
   const next = new URL(login, location.origin).searchParams.get('redirect');
@@ -44,7 +45,7 @@ it('links an embedded editor back to the same chapter across sign-in, without a 
 it('retains work and refuses cross-page navigation unless the same owner save is acknowledged', async () => {
   const fetcher = vi.fn(async () => Response.json({ error: 'Network failure' }, { status: 503 }));
   vi.stubGlobal('fetch', fetcher);
-  render(<LessonWorkbook {...props} section={sections[0]} />);
+  render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
   const notes = screen.getByLabelText(/My key ideas/);
   fireEvent.change(notes, { target: { value: 'uncommitted writing' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);
@@ -57,7 +58,7 @@ it('retains work and refuses cross-page navigation unless the same owner save is
 it('never auto-submits an independent self-check while leaving the lesson', () => {
   const fetcher = vi.fn();
   vi.stubGlobal('fetch', fetcher);
-  render(<LessonWorkbook {...props} section={sections[0]} />);
+  render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
   const box = screen.getByLabelText('Your self-check answer');
   fireEvent.change(box, { target: { value: 'draft only' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);

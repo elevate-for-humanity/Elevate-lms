@@ -7,7 +7,7 @@ export const hostShopOrientationSchemaQuery = `select jsonb_build_object(
   'rls',coalesce((select relrowsecurity from pg_class where oid=to_regclass('public.host_shop_orientation_receipts')),false),
   'function',to_regprocedure('public.complete_host_shop_orientation(uuid,uuid,text,text,text)') is not null,
   'invoker',coalesce((select not prosecdef from pg_proc where oid=to_regprocedure('public.complete_host_shop_orientation(uuid,uuid,text,text,text)')),false),
-  'body',coalesce((select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='1c9e48d12e15c5405e9c8099f380e229f58b78fe2f5639026015f7d12208c610'
+  'body',coalesce((select encode(sha256(convert_to(prosrc,'UTF8')),'hex')='edb0c14778137d6ed477e7394b2385af39b4bd4bb365d9fbfd6c9636a6a92dc4'
     from pg_proc where oid=to_regprocedure('public.complete_host_shop_orientation(uuid,uuid,text,text,text)')),false),
   'private_function',case when to_regprocedure('public.complete_host_shop_orientation(uuid,uuid,text,text,text)') is null then false else
     not has_function_privilege('anon','public.complete_host_shop_orientation(uuid,uuid,text,text,text)','EXECUTE') and

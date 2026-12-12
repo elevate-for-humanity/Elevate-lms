@@ -16,6 +16,27 @@ model application secret. Its build workflow runs real authentication,
 inference, structured tool-call, and streaming tests with Docker restricted
 to 8 vCPU / 16 GiB. That is candidate evidence, not production acceptance.
 
+## Self-healing (2026-12-12)
+
+llama-server does not cancel a generation when its HTTP client disconnects:
+the orphaned task keeps its slot until its own token limit, and every caller
+arrives through Cloud Run's 300s request timeout, so a task still processing
+past that bound is serving nobody. On 2026-12-12 orphaned tasks held both
+slots, Cloud Run rejected every further request at its front door
+(instant 429s), and the wedged-but-alive instance was never recycled —
+Cloud Run replaces instances only on process exit, crash, or deployment.
+
+`watchdog.py` is the supervisor that closes this. The entrypoint runs the
+server under it with the slots endpoint enabled; the watchdog polls `/slots`
+and terminates the server when one task processes longer than
+`MODEL_WATCHDOG_MAX_TASK_SECONDS` (default 360), when the HTTP layer stops
+answering while the process lives (default 180s), or when the server never
+becomes ready (default 600s). The entrypoint then exits non-zero and Cloud
+Run replaces the instance automatically. The deploy also sets
+`--no-cpu-throttling`: throttled CPU is allocated around front-door
+requests, so a detached orphan would otherwise crawl and hold its slot far
+past its token budget.
+
 ## Release boundary
 
 The verification workflow builds and tests only. It does not create Google

@@ -15,8 +15,29 @@ sha256sum --check --status model.sha256 || { echo 'MODEL_CHECKSUM_FAILED' >&2; e
 umask 077
 printf '%s\n' "$LLM_WORKER_SECRET" > /tmp/model-api-key
 unset LLM_WORKER_SECRET
-exec /opt/llama/llama-server --model /models/elevate/model-q4_k_m.gguf \
+# The slots endpoint stays enabled: watchdog.py supervises per-task progress
+# through it. llama-server does not cancel a generation when its HTTP client
+# disconnects, so without supervision an orphaned task can hold a slot long
+# past the 300s Cloud Run request timeout and wedge the instance while it
+# still answers as healthy.
+/opt/llama/llama-server --model /models/elevate/model-q4_k_m.gguf \
   --alias elevate-local --host 0.0.0.0 --port "${PORT:-8080}" \
   --api-key-file /tmp/model-api-key --ctx-size 16384 --parallel 2 \
   --threads 8 --threads-batch 8 --batch-size 256 --ubatch-size 128 \
-  --n-gpu-layers 0 --jinja --no-webui --no-slots
+  --n-gpu-layers 0 --jinja --no-webui &
+server_pid=$!
+python3 /opt/llama/watchdog.py "$server_pid" &
+watchdog_pid=$!
+# Whichever process ends first decides the container's fate. A server exit is
+# propagated with its own status. A watchdog exit means it fired (or died),
+# so the server is stopped and the container fails, and Cloud Run replaces
+# the instance instead of leaving a wedged one serving.
+status=0
+wait -n "$server_pid" "$watchdog_pid" || status=$?
+if kill -0 "$server_pid" 2>/dev/null; then
+  echo 'MODEL_WATCHDOG_EXITED' >&2
+  kill "$server_pid" 2>/dev/null || true
+  exit 1
+fi
+kill "$watchdog_pid" 2>/dev/null || true
+exit "$status"

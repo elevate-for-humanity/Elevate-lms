@@ -493,6 +493,38 @@ export async function fulfillPaidBillingInvoice(
     return;
   }
 
+  if (job.fulfillment_type === 'store_subscription_renewal') {
+    if (!job.paid_at || !Number.isFinite(Date.parse(job.paid_at))) {
+      throw new Error('Verified payment timestamp is required for subscription delivery');
+    }
+    // Renewal of a subscription cart item: re-grant the product entitlement
+    // for the newly paid period. Guest buyers have no account entitlement;
+    // their schedule + invoice remain the record.
+    if (payload.user_id && payload.product_id) {
+      const now = new Date().toISOString();
+      const values = {
+        name: payload.name || payload.slug || 'Store subscription',
+        description: `Store subscription renewal: ${payload.name || payload.slug || payload.product_id}`,
+        status: 'active',
+        entitlement_type: 'subscription',
+        granted_at: now,
+        billing_provider: 'quickbooks',
+        provider_payment_id: job.billing_invoice_id,
+        updated_at: now,
+      };
+      const existing = await db.from('user_entitlements').select('id,status,revoked_at')
+        .eq('user_id', payload.user_id).eq('product_id', payload.product_id).limit(1).maybeSingle();
+      if (existing.error) throw new Error(existing.error.message);
+      if (existing.data?.revoked_at || existing.data?.status === 'revoked')
+        throw new Error('Revoked store access requires staff review');
+      const saved = existing.data?.id
+        ? await db.from('user_entitlements').update(values).eq('id', existing.data.id)
+        : await db.from('user_entitlements').insert({ user_id: payload.user_id, product_id: payload.product_id, ...values });
+      if (saved.error) throw new Error(saved.error.message);
+    }
+    return;
+  }
+
   if (job.fulfillment_type === 'website_domain_purchase') {
     const { checkDomainPurchase, buyDomain } = await import('@/lib/domainee/client');
     const { data: row, error } = await db

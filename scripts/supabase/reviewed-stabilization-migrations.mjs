@@ -202,6 +202,22 @@ export const cnaCdlWiringQuery = `select (
     and exists (select 1 from public.program_courses pc where pc.program_id=c.program_id and pc.course_id=c.id)
     and exists (select 1 from public.training_courses tc where tc.id=c.id and tc.canonical_course_id=c.id)
 ) as cna_cdl_wiring_ready`;
+const subscriptionsCleaningMigration = {
+  version: '20261213140000', name: 'subscriptions_cleaning_recurring_dunning',
+  sha256: 'da98031c84a8739a4d45608877f938e470f0c7cfb817fc77947a9f10c8c6d7e6',
+};
+export const subscriptionsCleaningQuery = `select (
+  to_regclass('public.billing_dunning_events') is not null
+  and exists (select 1 from information_schema.columns where table_schema='public'
+    and table_name='cleaning_memberships' and column_name='paused_at')
+  and exists (select 1 from information_schema.columns where table_schema='public'
+    and table_name='billing_schedules' and column_name='dunning_status')
+  and to_regprocedure('public.cleaning_pause_membership(uuid,uuid)') is not null
+  and to_regprocedure('public.cleaning_resume_membership(uuid,uuid)') is not null
+  and not has_table_privilege('anon','public.billing_dunning_events','SELECT')
+  and not has_table_privilege('authenticated','public.billing_dunning_events','SELECT')
+  and has_table_privilege('service_role','public.billing_dunning_events','INSERT')
+) as subscriptions_cleaning_ready`;
 const claimOriginal = 'cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f';
 const claimGuarded = '624a3de607c2e9e60648af71fc07303be859de5d7de5b39372caccd8a302b8de';
 export const terminalClaimQuery = allowOriginal => `select exists (
@@ -262,6 +278,7 @@ export const reviewedMigrations = Object.freeze([
   qaSubmissionGuardMigration,
   ...storeCheckout20261213Migrations,
   microcourseQuickBooksActivationMigration,
+  subscriptionsCleaningMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -703,6 +720,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const icbpEmptyMediaPending = pending.filter(item=>item.version===icbpEmptyMediaMigration.version);
   const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
   const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
+  const subscriptionsCleaningPending = pending.filter(item=>item.version===subscriptionsCleaningMigration.version);
   const holderCourseReadPending = pending.filter(item=>item.version===holderProgramCourseReadMigration.version);
   const cnaCdlWiringPending = pending.filter(item=>item.version===cnaCdlWiringMigration.version);
   const qaGuardPending = pending.filter(item => item.version === qaSubmissionGuardMigration.version);
@@ -711,7 +729,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==subscriptionsCleaningMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -807,7 +825,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(terminalClaimQuery(allowOriginal));
     if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
   };
+  const verifySubscriptionsCleaning = async () => {
+    const [row] = await query(subscriptionsCleaningQuery);
+    if (row?.subscriptions_cleaning_ready !== true) throw Error('REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
+  };
   await verifyTerminalClaim(terminalClaimPending.length > 0);
+  if (!subscriptionsCleaningPending.length) await verifySubscriptionsCleaning();
   await verifyRecoveryPrerequisites();
   if (!recoveryPending.length) await verifyRecoveryDisposition();
   if (orientationReconcilePending.length) await verifyOrientationPrerequisites();
@@ -926,6 +949,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
       [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
+      [subscriptionsCleaningPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifySubscriptionsCleaning}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;

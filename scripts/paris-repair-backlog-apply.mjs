@@ -1,66 +1,42 @@
 #!/usr/bin/env node
-/**
- * Authorized operations routine for the blocked PARIS repair backlog
- * (2026-12-12). This is the production consumer for
- * planBlockedRepairDispositions in lib/ai/runtime/repair-backlog-disposition.mjs:
- * until now the classifier had no caller and applyBlockedRepairDispositions
- * was read-only, so no routine could record dispositions or requeue the
- * backlog as one authorized operation.
- *
- * What one run does (see triage spec, paris-ledger-clearing §2.4a):
- *   1. reads every blocked row of public.paris_code_repairs service-side;
- *   2. plans dispositions with the paris-backlog-disposition-v1 classifier;
- *   3. records each applicable disposition on its row as
- *      verification.backlogDisposition (idempotent — re-runs are no-ops
- *      for rows already carrying the same disposition);
- *   4. calls public.requeue_fixed_paris_repairs(text[]) exactly once with
- *      the distinct error_codes of the requeue-eligible rows (the function
- *      itself refuses while a repair is active and preserves attempt_count);
- *   5. prints the run report as its evidence: plan counts, recorded count,
- *      the requeue code set, rows actually requeued, and the authorization
- *      record.
- *
- * Authorization: default mode is a dry run — it prints the plan and writes
- * nothing. `--apply` mints the recorded automatic authorization under
- * Elizabeth Greene's Dec 10 automatic-approval policy for corrective
- * repairs (approval recorded as automatic, with this report as its
- * evidence) and passes it explicitly to the apply routine. There is no
- * other way to open the apply path: the routine validates the record's
- * exact shape.
- *
- *   SUPABASE_URL=https://cuxzzpsyufcewtmicszk.supabase.co \
- *   SUPABASE_SERVICE_ROLE_KEY=... \
- *   node scripts/paris-repair-backlog-apply.mjs [--apply]
- *
- * Exit code is 1 when any disposition write failed or the requeue call
- * errored, so a scheduler cannot mistake a partial run for a clean one.
- */
+// Dry run by default. --apply records decisions for the enabled admin owner.
+// Only the signed monitor can verify branch heads and stage a retry.
 import {pathToFileURL} from 'node:url';
 import {
   applyBlockedRepairDispositions,
-  automaticBacklogDispositionAuthorization,
+  automaticBacklogDispositionAuthorization, backlogPolicyOwner,
 } from '../lib/ai/runtime/repair-backlog-disposition.mjs';
 
 /** Columns the classifier reads. Keep in step with classifyBlockedRepair. */
 export const BLOCKED_REPAIR_COLUMNS =
-  'id,status,error_code,attempt_count,attempt_history,candidate,verification,release_sha,source_job_id,created_at,updated_at';
+  'id,actor_id,ledger_revision,status,error_code,attempt_count,attempt_history,candidate,verification,release_sha,source_job_id,created_at,updated_at';
 
 export async function readBlockedRepairs(db, {limit = 5000} = {}) {
-  const {data, error} = await db.from('paris_code_repairs')
-    .select(BLOCKED_REPAIR_COLUMNS)
-    .eq('status', 'blocked')
-    .order('created_at', {ascending: true})
-    .order('id', {ascending: true})
-    .limit(limit);
-  if (error) throw error;
-  if (Array.isArray(data) && data.length >= limit) throw new Error('PARIS_BACKLOG_SCAN_LIMIT');
-  return data ?? [];
+  const rows = [];
+  let cursor = null;
+  while (rows.length < limit) {
+    let query = db.from('paris_code_repairs').select(BLOCKED_REPAIR_COLUMNS, {count: 'exact'})
+      .eq('status', 'blocked').order('id', {ascending: true}).limit(Math.min(100, limit - rows.length));
+    if (cursor) query = query.gt('id', cursor);
+    const {data, error, count} = await query;
+    if (error) throw error;
+    if (!Array.isArray(data) || !Number.isSafeInteger(count) || count < data.length || (count && !data.length))
+      throw Error('PARIS_BACKLOG_SCAN_INCOMPLETE');
+    if (rows.length + count > limit) throw Error('PARIS_BACKLOG_SCAN_LIMIT');
+    for (const row of data) {
+      if (!row.id || (cursor && row.id <= cursor)) throw Error('PARIS_BACKLOG_SCAN_ORDER');
+      rows.push(row);
+      cursor = row.id;
+    }
+    if (count === data.length) return rows;
+  }
+  throw Error('PARIS_BACKLOG_SCAN_LIMIT');
 }
 
 export async function runParisRepairBacklogApply({db, apply = false, now = new Date().toISOString(), actor} = {}) {
   const rows = await readBlockedRepairs(db);
   const authorization = apply
-    ? automaticBacklogDispositionAuthorization({now, ...(actor ? {actor} : {})})
+    ? automaticBacklogDispositionAuthorization({now, actor: actor ?? await backlogPolicyOwner(db)})
     : null;
   const report = await applyBlockedRepairDispositions(db, rows, {authorization, now});
   return {...report, blockedRows: rows.length, mode: apply ? 'apply' : 'dry-run'};

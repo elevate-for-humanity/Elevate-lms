@@ -4,27 +4,31 @@ import {runParisRepairBacklogApply, readBlockedRepairs} from './paris-repair-bac
 
 const row = (overrides = {}) => ({
   id: '11111111-1111-4111-8111-111111111111',
-  status: 'blocked', error_code: null, attempt_count: 1, attempt_history: [],
+  status: 'blocked', actor_id: 'owner', ledger_revision: 0, error_code: null, attempt_count: 1, attempt_history: [],
   candidate: null, release_sha: null, source_job_id: null, verification: {},
   created_at: '2026-12-05T00:00:00.000Z', updated_at: '2026-12-05T00:00:00.000Z',
   ...overrides,
 });
 
 /** supabase-js-shaped mock covering the select chain, update chain and rpc. */
-function mockDb(rows, {rpcData = []} = {}) {
+function mockDb(rows, {cap = 100} = {}) {
   const calls = {selects: [], updates: [], rpc: []};
   const db = {
     from(table) {
       return {
         select(columns) {
+          if (table !== 'paris_code_repairs') return {eq() {return this;}, maybeSingle() {
+            return {data: table === 'profiles' ? {role: 'admin'} : {enabled: true, actor_id: 'owner'}};
+          }};
           const state = {filters: {}, limit: null};
           const builder = {
             eq(key, value) { state.filters[key] = value; return builder; },
-            order() { return builder; },
+            order() { return builder; }, gt(key, value) { state.cursor = value; return builder; },
             limit(value) { state.limit = value; return builder; },
             then(resolve, reject) {
               calls.selects.push({table, columns, filters: state.filters, limit: state.limit});
-              return Promise.resolve({data: rows, error: null}).then(resolve, reject);
+              const rest = rows.filter(r => !state.cursor || r.id > state.cursor).sort((a,b) => a.id.localeCompare(b.id));
+              return Promise.resolve({data: rest.slice(0, cap), count: rest.length, error: null}).then(resolve, reject);
             },
           };
           return builder;
@@ -33,9 +37,9 @@ function mockDb(rows, {rpcData = []} = {}) {
           const filters = {};
           const builder = {
             eq(key, value) { filters[key] = value; return builder; },
-            then(resolve, reject) {
+            select() { return builder; }, maybeSingle() {
               calls.updates.push({table, patch, filters});
-              return Promise.resolve({data: null, error: null}).then(resolve, reject);
+              return {data: {id: filters.id, status: 'blocked', ledger_revision: 1}};
             },
           };
           return builder;
@@ -44,7 +48,7 @@ function mockDb(rows, {rpcData = []} = {}) {
     },
     async rpc(name, args) {
       calls.rpc.push({name, args});
-      return {data: rpcData, error: null};
+      throw Error('unexpected bulk RPC');
     },
   };
   return {db, calls};
@@ -80,21 +84,30 @@ test('default run is a dry run: it plans and reads, but writes nothing and never
   assert.equal(calls.rpc.length, 0);
 });
 
-test('--apply run records dispositions and calls the requeue function once, under the recorded automatic authorization', async () => {
+test('--apply records decisions but cannot bypass the signed monitor', async () => {
   const rows = [
     row({id: 'r-time', error_code: 'PARIS_PATCH_FAILED: TIME_BUDGET'}),
     row({id: 'r-superseded', error_code: 'SOURCE_WORKFLOW_SUPERSEDED_NOT_REPAIR_VERIFIED'}),
   ];
-  const {db, calls} = mockDb(rows, {rpcData: [{repair_id: 'r-time', error_code: 'PARIS_PATCH_FAILED: TIME_BUDGET'}]});
+  const {db, calls} = mockDb(rows);
   const report = await runParisRepairBacklogApply({db, apply: true, now: NOW});
   assert.equal(report.mode, 'apply');
   assert.equal(report.dryRun, false);
   assert.equal(report.recorded, 2);
-  assert.equal(report.requeued, 1);
+  assert.equal(report.requeued, 0);
   assert.equal(report.authorization.approval, 'automatic');
   assert.equal(report.authorization.policy, 'paris-backlog-disposition-apply-v1');
   assert.equal(report.authorization.basis, 'paris-corrective-repair-auto-approval-v1');
   assert.equal(calls.updates.length, 2);
-  assert.equal(calls.rpc.length, 1);
-  assert.deepEqual(calls.rpc[0].args, {p_error_codes: ['PARIS_PATCH_FAILED: TIME_BUDGET']});
+  assert.equal(calls.rpc.length, 0);
+  assert.equal(report.authorization.authorizedBy, 'owner');
+});
+
+test('keyset scan continues past a server page cap and refuses truncated results', async () => {
+  const rows = Array.from({length: 7}, (_, i) => row({id: String(i+1)}));
+  const {db, calls} = mockDb(rows, {cap: 2});
+  assert.deepEqual(await readBlockedRepairs(db), rows);
+  assert.equal(calls.selects.length, 4);
+  await assert.rejects(readBlockedRepairs(db, {limit: 5}), /SCAN_LIMIT/);
+  await assert.rejects(readBlockedRepairs(mockDb(rows, {cap: 0}).db), /SCAN_INCOMPLETE/);
 });

@@ -17,6 +17,7 @@ import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOri
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
+import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,hasActiveRepair} from './active-repair-inventory.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
@@ -37,7 +38,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -395,8 +396,18 @@ export async function prepareParisRepair(id:string,runId:number){
  }catch(error){
   // Failure reporting is conditional: an expired prepare must not clobber an
   // independent validation, protected release, or another owner's attempt.
+  // The stored error_code is always a code: a raw transport abort/timeout
+  // is stored under its namespaced code (PARIS_PATCH_FAILED:
+  // PARIS_REPAIR_TIMEOUT), never as the raw Error.message — a raw message
+  // is invisible to every settled backlog rule. When normalisation
+  // changed the stored value, the raw message is kept on the row as
+  // detail (verification.prepareErrorDetail) instead of being lost.
+  const rawMessage=String(error instanceof Error?error.message:error);
+  const errorCode=namespacedParisRepairErrorCode(error);
   await updateOwnedRepair(id,runId,'patching',{
-   status:'blocked',error_code:String(error instanceof Error?error.message:error).slice(0,500)
+   status:'blocked',error_code:errorCode,
+   ...(errorCode!==rawMessage.slice(0,500)?{verification:{...(claimed.verification??{}),
+    prepareErrorDetail:{message:rawMessage.slice(0,500),at:new Date().toISOString()}}}:{})
   },true);
   throw error;
  }
@@ -1372,6 +1383,30 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // Inspect a bounded page; disposition decisions preserve source evidence.
  // An ineligible source is a state/eligibility decision, never missing owner authorization.
  // Do not replay completed, queued, paused, published or superseded jobs to clear the queue.
+ // Signed monitor only. Stage at most one untouched checkpoint once the
+ // fixed planner is serving. Never displace existing queued work.
+ if(servingBuildCarriesTargetingFix(targetingServingBuild)){
+  const waiting=await db.from('paris_code_repairs').select('id').eq('status','queued').limit(1);
+  if(waiting.error)throw waiting.error;
+  if(waiting.data?.length===0){
+   const eligible=(blocked.data??[]).filter(r=>r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r));
+   // Rotate branch checks so missing refs cannot starve later rows.
+   const offset=Math.floor(Date.now()/600000)%Math.max(1,eligible.length);
+   for(const repair of eligible.slice(offset).concat(eligible.slice(0,offset)).slice(0,3)){
+    const now=new Date().toISOString();
+    const result=await applyBlockedRepairDispositions(db,[repair],{
+     now,authorization:automaticBacklogDispositionAuthorization({actor:policy.actor_id,now}),
+     verifyCheckpoint:async(checkpoint:{branch:string;headSha:string})=>{
+      const ref=await gh('/git/ref/heads/'+encodeURIComponent(checkpoint.branch)).catch(()=>null);
+      return ref?.object?.sha===checkpoint.headSha;
+     },
+    });
+    if(result.requeueError)return {enabled:true,dispatched:0,active:true,reason:result.requeueError};
+    if(result.recordErrors.length)throw Error(result.recordErrors[0].error);
+    if(result.requeued)break;
+   }
+  }
+ }
  const queued=await db.from('paris_code_repairs').select('id,ledger_revision,status,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification,fingerprint,release_sha,dispatched_at,error_code')
   .eq('status','queued').order('created_at',{ascending:true}).limit(1000);
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');

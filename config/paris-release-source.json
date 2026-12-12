@@ -148,6 +148,7 @@
       "source": "app/api/ocr/extract/route.ts",
       "target": "apps/marketing/app/api/ocr/extract/route.ts",
       "sha256": "9a28a8b394a38d912b99dab3783a1a6263f161e290614cc8695c7f905c5a8a67",
+      "sourceSha256": "ea9463cdc4bd4801118eb5c56eb47e985bc79bdb8d9336f41fd745c37526f56f",
       "localRevisionReason": "Reviewed local revision. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },
     {
@@ -229,3 +230,4 @@
     }
   ]
 }
+

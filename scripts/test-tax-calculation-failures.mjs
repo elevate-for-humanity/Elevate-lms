@@ -20,10 +20,10 @@ async function invoke(fault, malformed = false) {
   const writes = [];
   const filters = [];
   const savedCalculations = [];
+  const sessionStatus = fault === 'anonymous' || fault === 'verification_unavailable'
+    ? fault
+    : 'authenticated';
   const db = {
-    auth: {
-      getUser: async () => ({ data: { user: fault === 'anonymous' ? null : { id: 'owner' } } }),
-    },
     from(table) {
       let operation = 'read';
       const query = {
@@ -98,8 +98,10 @@ async function invoke(fault, malformed = false) {
     '@/lib/supabase/server': { createClient: async () => db },
     '@/lib/auth/resolve-session': {
       getVerifiedUser: async () => ({
-        status: fault === 'anonymous' ? 'unauthenticated' : 'verified',
-        user: fault === 'anonymous' ? null : { id: 'owner' },
+        status: sessionStatus,
+        user: sessionStatus === 'authenticated' ? { id: 'owner' } : null,
+        error: sessionStatus === 'verification_unavailable' ? new Error('Auth provider unavailable') : null,
+        refreshed: false,
       }),
     },
     '@/lib/api/withRateLimit': { applyRateLimit: async () => null },
@@ -147,6 +149,7 @@ async function invoke(fault, malformed = false) {
 const cases = [
   ['malformed JSON', null, true, 400],
   ['anonymous request', 'anonymous', false, 401],
+  ['session verification unavailable', 'verification_unavailable', false, 503],
   ['malformed stored income', 'malformed-income', false, 422],
   ['1099 business income remains available', '1099-nec', false, 200],
   ['business profit remains available as an estimate', 'business-income', false, 200],
@@ -171,6 +174,12 @@ for (const [name, fault, malformed, status] of cases) {
     assert.equal(response.status, status);
     assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
     assert.equal(response.headers.get('Vary'), 'Cookie');
+    if (fault === 'verification_unavailable') {
+      assert.equal(response.body.error, 'AUTH_PROVIDER_UNAVAILABLE');
+      assert.equal(response.headers.get('Retry-After'), '30');
+      assert.deepEqual(filters, []);
+      assert.deepEqual(writes, []);
+    }
     if (status === 200 || status === 409)
       assert.ok(filters.some(([table, operation, key, value]) =>
         table === 'tax_returns' && operation === 'update' && key === 'updated_at' && value === '2026-10-27T12:00:00.000Z'));
@@ -185,4 +194,3 @@ for (const [name, fault, malformed, status] of cases) {
   }
 }
 if (failures) process.exitCode = 1;
-

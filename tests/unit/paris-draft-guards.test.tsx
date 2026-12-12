@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ParisDocuments } from '@/components/paris/ParisDocuments';
 import { ParisFloatingButton } from '@/components/paris/ParisFloatingButton';
@@ -75,7 +75,9 @@ it('guards direct unload and internal links only until edits have been saved or 
   fetcher.mockResolvedValueOnce(Response.json({ document: {id:'id1',title:'Saved plan',content:'Saved document body',version:1,updatedAt:'2026-12-07'} }));
   fireEvent.click(button('Save document'));
   await screen.findByText('Saved version 1.');
-  expect(unload()).toBe(true);
+  // Same passive-effect boundary as the restore conflict: the saved notice
+  // renders before the effect cleanup disarms the beforeunload listener.
+  await waitFor(() => expect(unload()).toBe(true));
   fireEvent.click(screen.getByText('Open course'));
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(dirty).toHaveBeenLastCalledWith(false);
@@ -99,7 +101,10 @@ it('preserves the selected historical title and text through restore conflict, c
   fetcher.mockResolvedValueOnce(Response.json({error:'Revision changed'}, {status:409}));
   fireEvent.click(button('Restore as new version'));
   await screen.findByText(/A newer version exists/);
-  expect(unload()).toBe(false);
+  // The conflict notice renders in the same commit that makes the restored
+  // text a dirty draft, but the beforeunload listener is armed by the passive
+  // effect that follows the commit. Wait for the guard itself, not the text.
+  await waitFor(() => expect(unload()).toBe(false));
   expect(screen.getByLabelText('Document title')).toHaveValue(past.title);
   expect(screen.getByLabelText('Document text')).toHaveValue(past.content);
   fireEvent.click(button('Keep as new draft'));
@@ -111,7 +116,7 @@ it('preserves the selected historical title and text through restore conflict, c
   });
   fireEvent.click(button('Save document'));
   await screen.findByText('Saved version 1.');
-  expect(unload()).toBe(true);
+  await waitFor(() => expect(unload()).toBe(true));
 });
 
 it('cancels a programmatic same-document navigation and honors an already approved link once', async () => {

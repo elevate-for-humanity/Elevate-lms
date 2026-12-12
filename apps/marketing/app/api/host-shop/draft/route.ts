@@ -121,6 +121,10 @@ export async function POST(request: Request) {
     let resumableApplicationId: string | null = null;
     if (existing || existingPartner) {
       let partnerHasOwner = false;
+      // Resume only on positive evidence the partner has no owner: a
+      // completed count of exactly zero. An unknown count fails closed
+      // to the existing 409 instead of resuming on a guess.
+      let partnerOwnerKnownAbsent = !existingPartner?.id;
       if (existingPartner?.id) {
         const { count, error: ownerLookupError } = await db
           .from('partner_users')
@@ -128,9 +132,12 @@ export async function POST(request: Request) {
           .eq('partner_id', existingPartner.id);
         if (ownerLookupError) throw ownerLookupError;
         partnerHasOwner = (count ?? 0) > 0;
+        partnerOwnerKnownAbsent = count === 0;
       }
       const resumable =
-        !partnerHasOwner && (!existing || existing.status === 'drafted');
+        partnerOwnerKnownAbsent &&
+        !partnerHasOwner &&
+        (!existing || existing.status === 'drafted');
       if (!resumable) {
         return NextResponse.json({
           ok: false,

@@ -89,7 +89,7 @@ export async function getCourse(id: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('courses')
-    .select('*')
+    .select('id,title,slug,description,short_description,status,is_active,published_at,thumbnail_url,duration_hours,program_id,category,passing_score,metadata,created_at,updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error?.code === 'PGRST116') return null;
@@ -203,7 +203,7 @@ export async function listLessons(courseId: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('course_lessons')
-    .select('*')
+    .select('id,course_id,module_id,title,content,video_url,duration_minutes,order_index,lesson_type,is_published,quiz_questions,created_at,updated_at')
     .eq('course_id', courseId)
     .order('order_index', { ascending: true });
   if (error) throw new Error('Database operation failed');
@@ -214,7 +214,7 @@ export async function getLesson(id: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('course_lessons')
-    .select('*')
+    .select('id,course_id,module_id,title,content,video_url,duration_minutes,order_index,lesson_type,is_published,quiz_questions,created_at,updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error?.code === 'PGRST116') return null;
@@ -265,7 +265,7 @@ export async function listQuizzes(courseId: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('quizzes')
-    .select('*')
+    .select('id,course_id,title,description,time_limit_minutes,passing_score,max_attempts,created_at,updated_at')
     .eq('course_id', courseId)
     .order('created_at', { ascending: false });
   if (error) throw new Error('Database operation failed');
@@ -274,7 +274,7 @@ export async function listQuizzes(courseId: string) {
 
 export async function getQuiz(id: string) {
   const supabase = await getSupabase();
-  const { data, error } = await supabase.from('quizzes').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('quizzes').select('id,course_id,title,description,time_limit_minutes,passing_score,max_attempts,created_at,updated_at').eq('id', id).maybeSingle();
   if (error?.code === 'PGRST116') return null;
   if (error) throw new Error('Database operation failed');
   return data;
@@ -324,7 +324,7 @@ export async function listQuestions(quizId: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('quiz_questions')
-    .select('*')
+    .select('id,quiz_id,question_text,question_type,options,correct_answer,points,order_index,created_at,updated_at')
     .eq('quiz_id', quizId)
     .order('order_index', { ascending: true });
   if (error) throw new Error('Database operation failed');
@@ -335,7 +335,7 @@ export async function getQuestion(id: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('quiz_questions')
-    .select('*')
+    .select('id,quiz_id,question_text,question_type,options,correct_answer,points,order_index,created_at,updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error?.code === 'PGRST116') return null;
@@ -378,7 +378,7 @@ export async function createEnrollment(input: EnrollmentCreate) {
       at_risk: input.at_risk ?? false,
       enrolled_at: new Date().toISOString(),
     })
-    .select('*')
+    .select('id,user_id,student_id,course_id,status,progress,at_risk,enrolled_at,completed_at,created_at,updated_at')
     .maybeSingle();
   if (error) throw new Error('Database operation failed');
   return data ? (await attachEnrollmentRelations(supabase, [data]))[0] : null;
@@ -425,7 +425,7 @@ export async function listEnrollments(filters?: {
   const supabase = await getSupabase();
   let query = supabase
     .from('program_enrollments')
-    .select('*')
+    .select('id,user_id,student_id,course_id,status,progress,at_risk,enrolled_at,completed_at,created_at,updated_at')
     .order('enrolled_at', { ascending: false });
 
   if (filters?.courseId) query = query.eq('course_id', filters.courseId);
@@ -441,7 +441,7 @@ export async function getEnrollment(id: string) {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('program_enrollments')
-    .select('*')
+    .select('id,user_id,student_id,course_id,status,progress,at_risk,enrolled_at,completed_at,created_at,updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error?.code === 'PGRST116') return null;
@@ -458,7 +458,7 @@ export async function updateEnrollment(id: string, patch: EnrollmentUpdate) {
     .from('program_enrollments')
     .update(updateData)
     .eq('id', id)
-    .select('*')
+    .select('id,user_id,student_id,course_id,status,progress,at_risk,enrolled_at,completed_at,created_at,updated_at')
     .single();
   if (error?.code === 'PGRST116') return null;
   if (error) throw new Error('Database operation failed');
@@ -499,7 +499,7 @@ export async function createProgram(input: ProgramCreate) {
 
 export async function listPrograms(filters?: { status?: string }) {
   const supabase = await getSupabase();
-  let query = supabase.from('programs').select('*').order('title', { ascending: true });
+  let query = supabase.from('programs').select('id,code,title,description,duration_weeks,total_hours,tuition,funding_eligible,status,category,requirements,created_at,updated_at').order('title', { ascending: true });
 
   if (filters?.status) query = query.eq('status', filters.status);
 
@@ -510,7 +510,7 @@ export async function listPrograms(filters?: { status?: string }) {
 
 export async function getProgram(id: string) {
   const supabase = await getSupabase();
-  const { data, error } = await supabase.from('programs').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('programs').select('id,code,title,description,duration_weeks,total_hours,tuition,funding_eligible,status,category,requirements,created_at,updated_at').eq('id', id).maybeSingle();
   if (error?.code === 'PGRST116') return null;
   if (error) throw new Error('Database operation failed');
   return data;
@@ -602,7 +602,7 @@ export async function getApplication(id: string) {
   await setAuditContext(db, { systemActor: 'admin_applications_api' });
   const { data, error } = await db
     .from('applications')
-    .select('*')
+    .select('id,user_id,program_id,intake_id,full_name,email,phone,status,eligibility_data,submitted_at,reviewed_at,created_at,updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error?.code === 'PGRST116') return null;

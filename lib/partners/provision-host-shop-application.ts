@@ -78,19 +78,23 @@ async function resolveOrCreateUser(
   // was already saved. The scan is only needed when the email already has
   // an Auth identity without a profile, which createUser reports.
   const tempPassword = `${crypto.randomUUID().replace(/-/g, '')}Aa1!`;
-  const { data, error } = await db.auth.admin.createUser({
+  const created = await db.auth.admin.createUser({
     email: normalizedEmail,
     password: tempPassword,
     email_confirm: true,
     app_metadata: { role: 'partner' },
     user_metadata: { full_name: contactName, role: 'partner', portal: 'host_shop' },
   });
-  if (!error && data.user?.id) return { userId: data.user.id, isNewUser: true };
+  const data = created?.data;
+  const error = created?.error;
+  if (!error && data?.user?.id) return { userId: data.user.id, isNewUser: true };
   const createError = error?.message || 'auth user creation returned no id';
   const alreadyRegistered = /already|exists|registered|duplicate/i.test(createError);
   if (alreadyRegistered) {
     for (let page = 1; ; page += 1) {
-      const { data: pageData, error: listError } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+      const listed = await db.auth.admin.listUsers({ page, perPage: 1000 });
+      const pageData = listed?.data;
+      const listError = listed?.error;
       if (listError) return { userId: null, isNewUser: false, error: listError.message };
       const users = (pageData?.users ?? []) as AuthUserSummary[];
       const existing = users.find((user) => user.email?.toLowerCase() === normalizedEmail);
@@ -103,6 +107,24 @@ async function resolveOrCreateUser(
     error: createError,
   });
   return { userId: null, isNewUser: false, error: createError };
+}
+
+// Scan Auth for an existing account with this email. An Auth identity can
+// exist without a profiles row (an earlier provisioning attempt that died
+// between the two writes); creating a second account for that email is
+// impossible, so the existing identity must be found and reused instead.
+async function findExistingAuthUserId(
+  db: SupabaseClient,
+  normalizedEmail: string,
+): Promise<string | null> {
+  for (let page = 1; ; page += 1) {
+    const listed = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (!listed || listed.error) return null;
+    const users = (listed.data?.users ?? []) as AuthUserSummary[];
+    const existing = users.find((user) => user.email?.toLowerCase() === normalizedEmail);
+    if (existing?.id) return existing.id;
+    if (users.length < 1000) return null;
+  }
 }
 
 /**
@@ -118,7 +140,21 @@ export async function ensureHostShopOwnerAccess(input: {
   phone?: string | null;
 }) {
   const email = input.email.toLowerCase().trim();
-  const identity = await resolveOrCreateUser(input.db, email, input.contactName);
+  const { data: profileByEmail, error: profileByEmailError } = await input.db
+    .from('profiles')
+    .select('id, role')
+    .eq('email', email)
+    .maybeSingle();
+  if (profileByEmailError) throw profileByEmailError;
+  let identity: { userId: string | null; isNewUser: boolean; error?: string };
+  if (profileByEmail?.id) {
+    identity = { userId: profileByEmail.id as string, isNewUser: false };
+  } else {
+    const existingAuthUserId = await findExistingAuthUserId(input.db, email);
+    identity = existingAuthUserId
+      ? { userId: existingAuthUserId, isNewUser: false }
+      : await resolveOrCreateUser(input.db, email, input.contactName);
+  }
   if (!identity.userId) {
     throw new Error(
       `HOST_SHOP_OWNER_IDENTITY_NOT_CREATED${identity.error ? `: ${identity.error}` : ''}`,

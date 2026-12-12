@@ -70,7 +70,10 @@ jobs:
         run: node --test scripts/prepare-lms-dev-flight.test.mjs
       - name: Prove LMS PDF Docker overlay respects package isolation
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test scripts/gcp/prepare-lms-pdf-module-overlay.test.mjs scripts/verify-paris-release-source.test.mjs
+        run: node --test scripts/gcp/prepare-lms-pdf-module-overlay.test.mjs
+      - name: Verify Marketing source and private API release inputs
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: bash scripts/verify-marketing-release-inputs.sh
       - name: Hosted tenant release regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --experimental-strip-types --test scripts/test-hosted-website-management.mjs scripts/test-hosted-domain-management.mjs scripts/test-hosted-website-claims.mjs scripts/test-tenant-assessment-options.mjs scripts/test-tenant-paris.mjs

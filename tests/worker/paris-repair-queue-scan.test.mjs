@@ -1,3 +1,4 @@
+import {dispatchOrder, BACKLOG_REQUEUE_RETRY_REASON} from '../../lib/ai/runtime/repair-backlog-disposition.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ const source=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.m
 test('PARIS dispatch scans beyond the first 100 queued repairs',()=>{
   assert.match(source,/\.eq\('status','queued'\)\.order\('created_at',\{ascending:true\}\)\.limit\(1000\)/);
   assert.match(source,/queued\.data\?\.length===1000\)throw Error\('PARIS_QUEUED_REPAIR_SCAN_LIMIT'\)/);
-  assert.match(source,/for\(const candidate of queued\.data\?\?\[\]\)/);
+  assert.match(source,/for\(const candidate of dispatchOrder\(queued\.data\?\?\[\]\)\)/);
 });
 
 test('PARIS retains guarded dispatch and source-job eligibility',()=>{
@@ -37,4 +38,11 @@ test('current blocked builds keep failed monitored sources discoverable without 
   assert.equal(courseDefectDisposition({source,latest,build:{...build,profile:{ownerPaused:true}}}),'blocked');
   const recovery=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
   assert.ok(recovery.slice(0,recovery.indexOf('const failedPageSize=20;')).includes("['running','queued','building','blocked'].includes(build.data.status)"));
+});
+
+test('the full admission page keeps every row and preserves FIFO within priority groups',()=>{
+  const rows=Array.from({length:999},(_,id)=>({id,attempt_history:id%2 ? [] : [{retryReason:BACKLOG_REQUEUE_RETRY_REASON}]}));
+  const ordered=dispatchOrder(rows);
+  assert.deepEqual(ordered,[...rows.filter(r=>r.id%2),...rows.filter(r=>!(r.id%2))]);
+  assert.equal(new Set(ordered).size,999);
 });

@@ -17,7 +17,7 @@ import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOri
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure} from './paris-owned-transition.mjs';
-import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint} from './repair-backlog-disposition.mjs';
+import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint,dispatchOrder,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,hasActiveRepair} from './active-repair-inventory.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
@@ -1382,9 +1382,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // Signed monitor only. Stage at most one untouched checkpoint once the
  // fixed planner is serving. Never displace existing queued work.
  if(servingBuildCarriesTargetingFix(targetingServingBuild)){
-  const waiting=await db.from('paris_code_repairs').select('id').eq('status','queued').limit(1);
-  if(waiting.error)throw waiting.error;
-  if(waiting.data?.length===0){
+  if(!await queuedWorkExists(db)){
    const eligible=(blocked.data??[]).filter(r=>r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r));
    // Rotate branch checks so missing refs cannot starve later rows.
    const offset=Math.floor(Date.now()/600000)%Math.max(1,eligible.length);
@@ -1402,7 +1400,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      if(failure.outcome!=='stale'&&failure.outcome!=='invalid')throw Error('PARIS_BACKLOG_WRITE_UNCERTAIN');
      console.warn('PARIS_BACKLOG_ROW_DEFERRED',{id:failure.id,error:failure.error});
     }
-    if(result.requeued)break;
+    if(result.requeued||result.queueOccupied)break;
    }
   }
  }
@@ -1413,7 +1411,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  let pending: {id:string;ledger_revision:number;attempt_count:number;source_job_id:string|null;attempt_history:unknown;workflow_run_id:number|null;candidate:unknown}|null=null;
  const queueScan={scanned:0,attemptBudgetExhausted:0,replayForbidden:0,workflowEvidenceRejected:0,courseEvidenceRejected:0};
  let awaitingCurrentWorkflowEvidence=0;
- for(const candidate of queued.data??[]){
+ for(const candidate of dispatchOrder(queued.data??[])){
   queueScan.scanned++;
   // The production CHECK constraint was reconciled by the reviewed
   // paris_bounded_context_retry_contract migration. The policy below is the

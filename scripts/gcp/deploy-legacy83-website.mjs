@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {verifyLegacy83Candidate} from './legacy83-acceptance-gate.mjs';
 const project='elegant-racer-299721',zone='us-central1-a',region='us-central1';
 const vm='legacy83-website',tag='legacy83-website',address='legacy83-website-ip';
@@ -86,7 +86,12 @@ try {
  }
  if(!appReady)throw Error('Candidate image did not become healthy');
  // Probe from inside the exact running container before switching preview traffic.
- ssh('sudo docker exec '+q(container)+' node --input-type=module -e '+q("const key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!key)throw Error('Runtime server credential missing');const headers={apikey:key};if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key;const response=await fetch('https://vhulnzcfmlnsmoxixjco.supabase.co/rest/v1/academy_courses?select=id&limit=1',{headers,signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Runtime database connection rejected');console.log('Dedicated runtime database connection verified');"));
+ const runtimeConfigSource = readFileSync(new URL('./legacy83-runtime-config.mjs', import.meta.url), 'utf8');
+ const databaseProbe = `${runtimeConfigSource}
+  await verifyLegacy83Runtime(process.env);
+  console.log('Dedicated runtime database and practice schema verified');
+ `;
+ ssh('sudo docker exec -i '+q(container)+' node --input-type=module',databaseProbe,180000);
  const caddy=hostname+' {\n  header X-Robots-Tag "noindex, nofollow"\n  encode zstd gzip\n  reverse_proxy 127.0.0.1:'+port+'\n}\n';
  ssh('sudo install -m 644 /dev/stdin /etc/legacy83/Caddyfile.next',caddy);
  ssh('sudo docker pull caddy:2 >/dev/null');

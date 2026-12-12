@@ -147,3 +147,42 @@ test('additive merge receipt v2 needs quiescence, signed-owner-shaped intent and
   assert.equal(final.verification.protectedMergeResult.mergeCommitSha,merged);
  }finally{await db.close();}
 });
+
+test('prepare failure retries a revision conflict and preserves the concurrent PostgreSQL receipt', async () => {
+ const {recordOwnedParisPrepareFailure} = await import('../../lib/ai/runtime/paris-owned-transition.mjs');
+ const db = new PGlite();
+ try {
+  await db.exec(`create role anon; create role authenticated; create role service_role;
+    create table paris_code_repairs(id text primary key,workflow_run_id int,status text,updated_at timestamptz,
+      verification jsonb,release_sha text,error_code text);
+    insert into paris_code_repairs values ('r',7,'patching',now(),'{}',null,null);`);
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261204115500_version_paris_repair_ledger.sql',import.meta.url),'utf8'));
+  let writes=0;
+  const client={from(table){
+   assert.equal(table,'paris_code_repairs');
+   const filters={}; let patch;
+   return {select(){return this;},eq(k,v){filters[k]=v;return this;},update(v){patch=v;return this;},
+    async maybeSingle(){
+     const {id,workflow_run_id:run,status,ledger_revision:revision}=filters;
+     if(!patch){
+      const result=await db.query('select * from paris_code_repairs where id=$1 and workflow_run_id=$2 and status=$3',[id,run,status]);
+      return {data:result.rows[0]??null};
+     }
+     if(++writes===1)await db.exec(`update paris_code_repairs set verification='{"concurrent":true}' where id='r'`);
+     const result=await db.query(`update paris_code_repairs set status=$5,verification=$6,error_code=$7,updated_at=$8
+      where id=$1 and workflow_run_id=$2 and status=$3 and ledger_revision=$4 returning id,ledger_revision`,
+      [id,run,status,revision,patch.status,JSON.stringify(patch.verification),patch.error_code,patch.updated_at]);
+     return {data:result.rows[0]??null};
+    }};
+  }};
+  const args={id:'r',runId:7,errorCode:'PARIS_PATCH_FAILED: PARIS_REPAIR_TIMEOUT',rawMessage:'The operation was aborted.'};
+  assert.equal(await recordOwnedParisPrepareFailure(client,args),true);
+  assert.equal(writes,2);
+  const {rows:[row]}=await db.query("select * from paris_code_repairs where id='r'");
+  assert.equal(row.status,'blocked');
+  assert.equal(row.ledger_revision,2);
+  assert.equal(row.verification.concurrent,true);
+  assert.equal(row.verification.prepareErrorDetail.message,args.rawMessage);
+  assert.equal(await recordOwnedParisPrepareFailure(client,args),false);
+ } finally {await db.close();}
+});

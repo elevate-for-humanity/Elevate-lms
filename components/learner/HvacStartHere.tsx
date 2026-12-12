@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { BookOpen, ClipboardCheck, FileText, Play } from 'lucide-react';
-import { HVAC_PRACTICE_PASS, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
+import { ClipboardCheck, FileText, Play } from 'lucide-react';
+import { HVAC_COURSE_ID, HVAC_PRACTICE_PASS } from '@/lib/lms/hvac-workbook-contract';
 import { siteUrls } from '@/lib/utils/site-urls';
 
 const learningActions = [
-  { label: 'Open HVAC course', href: '/programs/hvac-technician/course', description: 'Start or resume your next lesson.', Icon: Play },
-  { label: 'Open HVAC workbook', href: `/workbooks/${HVAC_WORKBOOK_SLUG}`, description: 'Save your lesson answers and mark each chapter reviewed.', Icon: BookOpen },
+  { label: 'Open HVAC course', href: `/lms/courses/${HVAC_COURSE_ID}`, description: 'Start or resume your next lesson. Your workbook chapter is inside each lesson.', Icon: Play },
   { label: 'Read EPA 608 study guide', href: `${siteUrls.site}/programs/hvac-technician/study-guide`, description: 'Review Core and Types I, II, and III.', Icon: FileText },
   { label: 'Open EPA 608 Practice Center', href: '/programs/hvac-technician/practice', description: 'Take a practice test and review what you missed.', Icon: ClipboardCheck },
 ];
@@ -62,7 +61,7 @@ export default function HvacStartHere({ studyCode = null }: { studyCode?: string
       <div>
         <p className="text-xs font-bold uppercase tracking-widest text-blue-800">HVAC · Start here</p>
         <h2 id="hvac-start-here" className="mt-2 text-2xl font-black text-slate-950">What do you want to do today?</h2>
-        <p className="mt-2 text-sm text-slate-700">Open your course to keep learning, or go straight to the workbook or EPA 608 study tools.</p>
+        <p className="mt-2 text-sm text-slate-700">Open your course to keep learning — lessons, video, and workbook chapters are together there — or use the EPA 608 study tools.</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2" aria-label="HVAC quick actions">
         {learningActions.map(({ Icon, label, href, description }) => (
@@ -153,3 +152,4 @@ export default function HvacStartHere({ studyCode = null }: { studyCode?: string
     </section>
   );
 }
+

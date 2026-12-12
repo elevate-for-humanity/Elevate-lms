@@ -4,13 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { getCurrentUser } from '@/lib/auth';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { createClient } from '@/lib/supabase/server';
 import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurriculumLicense';
-import CanonicalHvacCourseHome from './CanonicalHvacCourseHome';
 import { findPublishedHvacCourseId } from '@/lib/courses/resolvers';
-import { loadCourseActivity } from '@/lib/learner/course-activity';
-import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
-import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 import { canOfferHvacAgreement, HVAC_TEACHING_AGREEMENT, HVAC_TEACHING_PATH } from '@/lib/lms/hvac-teaching-presentation';
 
 const INSTRUCTOR_LICENSE_DENIALS: Record<string, string> = {
@@ -141,100 +136,8 @@ export default async function HvacCoursePage() {
     }
   }
 
-  const [{ data: modules, error: modulesError }, { data: lessons, error: lessonsError }] =
-    await Promise.all([
-      db
-        .from('course_modules')
-        .select('id, title, description, order_index')
-        .eq('course_id', course.id)
-        .eq('is_published', true)
-        .order('order_index', { ascending: true }),
-      db
-        .from('course_lessons')
-        .select('id, module_id, title, lesson_type, duration_minutes, order_index, is_published')
-        .eq('course_id', course.id)
-        .eq('is_published', true)
-        .order('order_index', { ascending: true }),
-    ]);
-
-  if (modulesError) throw new Error(`HVAC_MODULES_FAILED:${modulesError.message}`);
-  if (lessonsError) throw new Error(`HVAC_LESSONS_FAILED:${lessonsError.message}`);
-
-  const simulationDb = course.id === HVAC_COURSE_ID ? await createClient() : null;
-  const { data: simulationProgress, error: simulationProgressError } = simulationDb
-    ? await simulationDb
-        .from('interaction_progress')
-        .select('lesson_id,interaction_id,completed,attempts')
-        .eq('learner_id', user.id)
-        .eq('course_id', course.id)
-        .eq('interaction_type', 'simulation')
-        .like('interaction_id', 'hvac-sim:%')
-    : { data: [], error: null };
-  if (simulationProgressError) throw new Error('HVAC_SIMULATION_PROGRESS_UNAVAILABLE');
-
-  const simulationForLesson = (lessonId: string) => {
-    const definition = course.id === HVAC_COURSE_ID ? getHvacSimulationDefinition(lessonId) : null;
-    if (!definition) return undefined;
-    const saved = simulationProgress?.find(
-      (row) => row.lesson_id === lessonId && row.interaction_id === definition.id,
-    );
-    return {
-      id: definition.id,
-      title: definition.title,
-      mastered: saved?.completed === true,
-      started: Number(saved?.attempts ?? 0) > 0,
-    };
-  };
-
-  const moduleModels = (modules ?? []).map((module) => ({
-    id: String(module.id),
-    title: String(module.title ?? 'Module'),
-    description: module.description ? String(module.description) : null,
-    orderIndex: Number(module.order_index ?? 0),
-    lessons: (lessons ?? [])
-      .filter((lesson) => String(lesson.module_id) === String(module.id))
-      .map((lesson) => ({
-        id: String(lesson.id),
-        title: String(lesson.title ?? 'Lesson'),
-        lessonType: String(lesson.lesson_type ?? 'lesson'),
-        durationMinutes: lesson.duration_minutes == null ? null : Number(lesson.duration_minutes),
-        orderIndex: Number(lesson.order_index ?? 0),
-        simulation: simulationForLesson(String(lesson.id)),
-      }))
-      .sort((a, b) => a.orderIndex - b.orderIndex),
-  }));
-
-  let completedLessonIds: string[] = [];
-  let totalTimeSeconds = 0;
-  const { data: progress, error: progressError } = await db
-    .from('lesson_progress')
-    .select('lesson_id, completed, time_spent_seconds')
-    .eq('user_id', user.id)
-    .eq('course_id', course.id);
-
-  if (progressError) throw new Error('HVAC_PROGRESS_UNAVAILABLE');
-  const publishedIds = new Set((lessons ?? []).map((lesson) => String(lesson.id)));
-  const savedActivity = await loadCourseActivity(db, user.id, course.id, [...publishedIds]);
-  if (progress) {
-    const publishedProgress = progress.filter((row) => publishedIds.has(String(row.lesson_id)));
-    completedLessonIds = publishedProgress
-      .filter((row) => row.completed === true && row.lesson_id)
-      .map((row) => String(row.lesson_id));
-    totalTimeSeconds = publishedProgress.reduce(
-      (sum, row) => sum + Number(row.time_spent_seconds ?? 0),
-      0,
-    );
-  }
-
-  return (
-    <CanonicalHvacCourseHome
-      courseId={String(course.id)}
-      title={String(course.title ?? 'HVAC Technician')}
-      description={course.description ? String(course.description) : null}
-      modules={moduleModels}
-      completedLessonIds={completedLessonIds}
-      totalTimeSeconds={totalTimeSeconds}
-      savedActivity={savedActivity}
-    />
-  );
+  // One way to watch: enrolled learners use the canonical course home,
+  // same as every other course. Instructors were redirected to teach
+  // mode above; the license gate is unchanged.
+  redirect(`/lms/courses/${course.id}`);
 }

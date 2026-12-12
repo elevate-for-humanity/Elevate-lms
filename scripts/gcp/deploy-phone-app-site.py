@@ -25,6 +25,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 
 GATEWAY = 'elevate-pbx-wss-proxy'
 FILE = Path('/opt/elevate-pbx/tls-proxy/Caddyfile')
@@ -301,28 +302,54 @@ def https(method, path, body=None):
         connection.close()
 
 
+POST_CHECK_ATTEMPTS = 3
+POST_CHECK_RETRY_DELAY_SECONDS = 2
+
+
+def _response_diagnostic(status, body):
+    """Bounded fingerprint of a refused post-check response: status and
+    body shape only, never content (the _block_diagnostic convention)."""
+    return (' [diag status=%s body_bytes=%d body_sha256=%s]'
+            % (status, len(body), hashlib.sha256(body).hexdigest()[:12]))
+
+
+def _sample_route(code, method, path, accept, body=None):
+    """Sample one post-check route with bounded retries. The acceptance
+    criterion is byte-identical on every attempt; only the sampling is
+    repeated, so a transient first-hit response on a proxied route in the
+    instant after the gateway reload can recover. A persistent failure
+    still refuses, with the last response's fingerprint attached so the
+    refusal is diagnosable instead of a bare code."""
+    status, payload = None, b''
+    for attempt in range(POST_CHECK_ATTEMPTS):
+        if attempt:
+            time.sleep(POST_CHECK_RETRY_DELAY_SECONDS)
+        status, payload = https(method, path, body=body)
+        if accept(status, payload):
+            return
+    raise ValueError(code + _response_diagnostic(status, payload))
+
+
 def post_checks():
-    status, body = https('GET', '/')
-    if status != 200 or hashlib.sha256(body).hexdigest() != LANDING_SHA256:
-        raise ValueError('phone_app_landing_not_verified')
-    status, body = https('GET', '/manifest-phone.json')
-    if status != 200 or b'Elevate Phone' not in body:
-        raise ValueError('phone_app_manifest_not_verified')
+    _sample_route('phone_app_landing_not_verified', 'GET', '/',
+                  lambda status, body: status == 200
+                  and hashlib.sha256(body).hexdigest() == LANDING_SHA256)
+    _sample_route('phone_app_manifest_not_verified', 'GET', '/manifest-phone.json',
+                  lambda status, body: status == 200 and b'Elevate Phone' in body)
     # Check the public entry point and dedicated worker, not just the landing
     # and manifest. An upstream login page or the Admin worker is not success.
-    status, body = https('GET', '/phone/install')
-    if status != 200 or b'Install Elevate Phone</h1>' not in body:
-        raise ValueError('phone_app_installer_not_verified')
-    status, body = https('GET', '/sw-phone.js')
-    if (status != 200 or b'Elevate Phone (dedicated communications PWA)' not in body
-            or b'self.addEventListener' not in body):
-        raise ValueError('phone_app_service_worker_not_verified')
-    status, _ = https('GET', '/healthz')
-    if status != 200:
-        raise ValueError('existing_healthz_not_verified')
-    status, _ = https('POST', '/internal/pbx/devices', body='{}')
-    if status != 401:
-        raise ValueError('existing_provisioning_proxy_not_healthy')
+    _sample_route('phone_app_installer_not_verified', 'GET', '/phone/install',
+                  lambda status, body: status == 200
+                  and b'Install Elevate Phone</h1>' in body)
+    _sample_route('phone_app_service_worker_not_verified', 'GET', '/sw-phone.js',
+                  lambda status, body: status == 200
+                  and b'Elevate Phone (dedicated communications PWA)' in body
+                  and b'self.addEventListener' in body)
+    _sample_route('existing_healthz_not_verified', 'GET', '/healthz',
+                  lambda status, body: status == 200)
+    _sample_route('existing_provisioning_proxy_not_healthy', 'POST',
+                  '/internal/pbx/devices',
+                  lambda status, body: status == 401, body='{}')
 
 
 def check_no_active_calls():

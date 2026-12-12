@@ -46,7 +46,7 @@ it('retains work and refuses cross-page navigation unless the same owner save is
   const fetcher = vi.fn(async () => Response.json({ error: 'Network failure' }, { status: 503 }));
   vi.stubGlobal('fetch', fetcher);
   render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
-  const notes = screen.getByLabelText(/My key ideas/);
+  const notes = screen.getAllByLabelText(/My key ideas/)[0];
   fireEvent.change(notes, { target: { value: 'uncommitted writing' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);
   await waitFor(() => expect(screen.getByText(/Keep this page open and retry/)).toBeVisible());
@@ -66,3 +66,4 @@ it('never auto-submits an independent self-check while leaving the lesson', () =
   expect(box).toHaveValue('draft only');
   expect(fetcher).not.toHaveBeenCalled();
 });
+

@@ -33,7 +33,7 @@ describe('HVAC lesson and workbook completion', () => {
     );
     expect(
       await hasRequiredLessonWorkbook(
-        database({ reviewed: false, answers }),
+        database({ section_id: content.chapters[0].section_id, reviewed: false, answers }),
         HVAC_COURSE_ID,
         lesson,
         'learner',
@@ -41,7 +41,7 @@ describe('HVAC lesson and workbook completion', () => {
     ).toBe(false);
     expect(
       await hasRequiredLessonWorkbook(
-        database({ reviewed: true, answers: { ...answers, practice2: ' ' } }),
+        database({ section_id: content.chapters[0].section_id, reviewed: true, answers: { ...answers, practice2: ' ' } }),
         HVAC_COURSE_ID,
         lesson,
         'learner',
@@ -49,7 +49,7 @@ describe('HVAC lesson and workbook completion', () => {
     ).toBe(false);
     expect(
       await hasRequiredLessonWorkbook(
-        database({ reviewed: true, answers }),
+        database({ section_id: content.chapters[0].section_id, reviewed: true, answers }),
         HVAC_COURSE_ID,
         lesson,
         'learner',
@@ -82,3 +82,4 @@ describe('HVAC lesson and workbook completion', () => {
     ).rejects.toThrow('workbook');
   });
 });
+

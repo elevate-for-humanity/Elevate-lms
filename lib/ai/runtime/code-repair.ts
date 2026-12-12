@@ -426,7 +426,7 @@ export async function prepareParisRepair(id:string,runId:number){
   await recordOwnedParisPrepareFailure(db,{id,runId,errorCode,rawMessage});
   // A settled claim must never advertise another same-run continuation.
   if(rawMessage.includes('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'))
-   throw Error('PARIS_INFERENCE_CONTINUATION_CLOSED');
+   throw new Error('PARIS_INFERENCE_CONTINUATION_CLOSED',{cause:error});
   throw error;
  }
 }

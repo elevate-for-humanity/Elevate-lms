@@ -130,3 +130,21 @@ test('partial failure exits nonzero after the complete JSON report reaches a pip
   assert.equal(report.recordErrors[0].id, 'last');
   assert.equal(report.authorization.approval, 'automatic');
 });
+
+
+test('fatal startup failure emits structured JSON without invented counts or secret details', async () => {
+  const {spawnSync} = await import('node:child_process');
+  const {fileURLToPath} = await import('node:url');
+  const env = {...process.env};
+  delete env.SUPABASE_URL;
+  delete env.SUPABASE_SERVICE_ROLE_KEY;
+  delete env.NODE_TEST_CONTEXT;
+  const script = fileURLToPath(new URL('./paris-repair-backlog-apply.mjs', import.meta.url));
+  for (const args of [[], ['--apply']]) {
+    const child = spawnSync(process.execPath, [script, ...args], {env, encoding:'utf8'});
+    assert.equal(child.status, 1, child.stderr);
+    assert.equal(child.stderr, '');
+    assert.deepEqual(JSON.parse(child.stdout), {mode: args.length ? 'apply' : 'dry-run',
+      fatalError:'PARIS_BACKLOG_EXECUTION_FAILED'});
+  }
+});

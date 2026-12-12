@@ -16,7 +16,7 @@ import {verifyRepairCandidate,zoraCertificationGate} from './zora-verification.m
 import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOrigins} from './repair-release-link.mjs';
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
-import {applyOwnedParisRepairTransition} from './paris-owned-transition.mjs';
+import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure} from './paris-owned-transition.mjs';
 import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,hasActiveRepair} from './active-repair-inventory.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
@@ -404,11 +404,7 @@ export async function prepareParisRepair(id:string,runId:number){
   // detail (verification.prepareErrorDetail) instead of being lost.
   const rawMessage=String(error instanceof Error?error.message:error);
   const errorCode=namespacedParisRepairErrorCode(error);
-  await updateOwnedRepair(id,runId,'patching',{
-   status:'blocked',error_code:errorCode,
-   ...(errorCode!==rawMessage.slice(0,500)?{verification:{...(claimed.verification??{}),
-    prepareErrorDetail:{message:rawMessage.slice(0,500),at:new Date().toISOString()}}}:{})
-  },true);
+  await recordOwnedParisPrepareFailure(db,{id,runId,errorCode,rawMessage});
   throw error;
  }
 }
@@ -1402,7 +1398,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      },
     });
     if(result.requeueError)return {enabled:true,dispatched:0,active:true,reason:result.requeueError};
-    if(result.recordErrors.length)throw Error(result.recordErrors[0].error);
+    for(const failure of result.recordErrors){
+     if(failure.outcome!=='stale'&&failure.outcome!=='invalid')throw Error('PARIS_BACKLOG_WRITE_UNCERTAIN');
+     console.warn('PARIS_BACKLOG_ROW_DEFERRED',{id:failure.id,error:failure.error});
+    }
     if(result.requeued)break;
    }
   }

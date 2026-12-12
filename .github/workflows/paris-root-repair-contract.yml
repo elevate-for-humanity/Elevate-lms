@@ -5,6 +5,7 @@ on:
       - 'lib/ai/runtime/repair-backlog-disposition*.mjs'
       - 'scripts/paris-repair-backlog-apply*.mjs'
       - 'lib/ai/runtime/code-repair.ts'
+      - 'lib/ai/runtime/paris-owned-transition*.mjs'
       - 'lib/ai/runtime/code-repair-policy.mjs'
       - 'lib/ai/runtime/course-repair-policy.mjs'
       - 'lib/devstudio/repair-checkpoint-recovery.mjs'
@@ -36,6 +37,7 @@ jobs:
         run: >-
           node --test
           lib/ai/runtime/repair-backlog-disposition.test.mjs
+          lib/ai/runtime/paris-owned-transition.test.mjs
           scripts/paris-repair-backlog-apply.test.mjs
           lib/ai/runtime/paris-attempt-contract.test.mjs
           lib/ai/runtime/code-repair-policy.test.mjs

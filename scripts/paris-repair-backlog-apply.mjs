@@ -56,9 +56,16 @@ async function main() {
 // Schedulers pipe stdout. Allow pending writes to finish even on failure.
 export function emitBacklogReport(report) {
   console.log(JSON.stringify(report, null, 2));
-  if (report.recordErrors.length > 0 || report.requeueError) process.exitCode = 1;
+  if (report.fatalError || report.recordErrors?.length > 0 || report.requeueError) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && !process.env.NODE_TEST_CONTEXT) {
-  main().catch((error) => { console.error(error.message ?? error); process.exitCode = 1; });
+  main().catch((error) => {
+    // Do not publish provider/credential-bearing exception messages or invent counts.
+    const message = error instanceof Error ? error.message : '';
+    const known = new Set(['PARIS_BACKLOG_SCAN_INCOMPLETE','PARIS_BACKLOG_SCAN_LIMIT','PARIS_BACKLOG_SCAN_ORDER',
+      'PARIS_BACKLOG_POLICY_DISABLED','PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED','PARIS_BACKLOG_OWNER_MISMATCH']);
+    emitBacklogReport({mode: process.argv.includes('--apply') ? 'apply' : 'dry-run',
+      fatalError: known.has(message) ? message : 'PARIS_BACKLOG_EXECUTION_FAILED'});
+  });
 }

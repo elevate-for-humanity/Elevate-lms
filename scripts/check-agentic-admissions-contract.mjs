@@ -58,7 +58,21 @@ requireText('apps/marketing/app/api/paris/application-interview/route.ts', "inpu
 requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'application.human_review_required', 'human review event');
 requireText('apps/marketing/app/api/paris/application-interview/route.ts', "humanReviewQueue: 'admissions'", 'admissions handoff queue');
 requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'loadLatestAgenticProjectForUser', 'authenticated cross-login resume');
-requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'auth.auth.getUser()', 'authenticated resume identity');
+// The interview uses the shared server-side verifier, which refreshes once
+// and re-verifies identity. Retain strict checks on both the caller and
+// the two successful identity paths; a raw session or token is not proof.
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', "import { getVerifiedUser } from '@/lib/auth/resolve-session'", 'shared verified identity import');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'const verifiedSession = await getVerifiedUser(auth);', 'authenticated resume identity');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'const data = { user: verifiedSession.user };', 'verified identity projection');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'const error = verifiedSession.error;', 'verified identity error propagation');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'if (error) {', 'resume identity error guard');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'throw error;', 'resume verification fails closed');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'return data.user?.id ?? null;', 'verified user id');
+requireText('apps/marketing/app/api/paris/application-interview/route.ts', 'loadAgenticProject({ projectId, userId })', 'explicit resume ownership');
+requireText('lib/auth/resolve-session.ts', 'await supabase.auth.getUser()', 'server-side identity verification');
+requireText('lib/auth/resolve-session.ts', "first.kind === 'result' && first.user && !first.error", 'initial verification rejects identity with error');
+requireText('lib/auth/resolve-session.ts', "retry.kind === 'result' && retry.user && !retry.error", 'refreshed verification rejects identity with error');
+requireText('lib/auth/resolve-session.ts', 'const retry = await tryGetUser(supabase);', 'refresh requires re-verification');
 requireText('lib/agentic/project-service.ts', 'loadLatestAgenticProjectForUser', 'owned agentic project resume service');
 requireText('lib/agentic/project-service.ts', ".eq('user_id', input.userId)", 'resume ownership restriction');
 

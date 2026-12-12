@@ -37,7 +37,7 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -395,8 +395,18 @@ export async function prepareParisRepair(id:string,runId:number){
  }catch(error){
   // Failure reporting is conditional: an expired prepare must not clobber an
   // independent validation, protected release, or another owner's attempt.
+  // The stored error_code is always a code: a raw transport abort/timeout
+  // is stored under its namespaced code (PARIS_PATCH_FAILED:
+  // PARIS_REPAIR_TIMEOUT), never as the raw Error.message — a raw message
+  // is invisible to every settled backlog rule. When normalisation
+  // changed the stored value, the raw message is kept on the row as
+  // detail (verification.prepareErrorDetail) instead of being lost.
+  const rawMessage=String(error instanceof Error?error.message:error);
+  const errorCode=namespacedParisRepairErrorCode(error);
   await updateOwnedRepair(id,runId,'patching',{
-   status:'blocked',error_code:String(error instanceof Error?error.message:error).slice(0,500)
+   status:'blocked',error_code:errorCode,
+   ...(errorCode!==rawMessage.slice(0,500)?{verification:{...(claimed.verification??{}),
+    prepareErrorDetail:{message:rawMessage.slice(0,500),at:new Date().toISOString()}}}:{})
   },true);
   throw error;
  }

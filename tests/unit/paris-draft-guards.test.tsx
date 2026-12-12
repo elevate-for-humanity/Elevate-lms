@@ -89,7 +89,10 @@ it('preserves the selected historical title and text through restore conflict, c
   const latest = { id, title:'Renamed plan', content:'Current contents', version:2, updatedAt:'2026-12-07' };
   const past = { ...latest, title:'Original plan', content:'Historical contents', version:1 };
   fetcher.mockResolvedValueOnce(Response.json({documents:[latest],nextOffset:null}));
-  render(<ParisDocuments {...scope} />);
+  const dirtyGuardChecks: boolean[] = [];
+  render(<ParisDocuments {...scope} onDirtyChange={(dirty) => {
+    if (dirty) dirtyGuardChecks.push(unload());
+  }} />);
   fireEvent.click(button('Documents'));
   await screen.findByRole('option',{name:latest.title});
   fetcher.mockResolvedValueOnce(Response.json({document:latest,versions:[latest,past],nextHistoryOffset:null}));
@@ -105,6 +108,8 @@ it('preserves the selected historical title and text through restore conflict, c
   // text a dirty draft, but the beforeunload listener is armed by the passive
   // effect that follows the commit. Wait for the guard itself, not the text.
   await waitFor(() => expect(unload()).toBe(false));
+  expect(dirtyGuardChecks).toEqual([false]);
+  expect(unload()).toBe(false);
   expect(screen.getByLabelText('Document title')).toHaveValue(past.title);
   expect(screen.getByLabelText('Document text')).toHaveValue(past.content);
   fireEvent.click(button('Keep as new draft'));

@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 interface Version { version: number; updatedAt: string }
 interface DocumentSummary extends Version { id: string; title: string }
@@ -118,10 +118,16 @@ export function ParisDocuments({ conversationId, surface, page, subjectId, reply
   const scope = { conversationId, surface, page, ...(subjectId ? { subjectId } : {}) };
   const dirty = current !== null && (current.title !== title || current.content !== content);
   const combined = content ? content + '\n\n' + proposal : proposal;
-  useEffect(() => {
-    onDirtyChange?.(dirty);
-    if (!dirty) return;
+  // Install the guard in the commit phase, before the newly dirty editor is
+  // visible or its parent is notified. A passive effect leaves a window in
+  // which an asynchronously restored draft can be lost on navigation.
+  useLayoutEffect(() => {
+    if (!dirty) {
+      onDirtyChange?.(false);
+      return;
+    }
     const removeNavigationGuard = guardDocumentNavigation(navigationGuard);
+    onDirtyChange?.(true);
     return () => {
       removeNavigationGuard();
       onDirtyChange?.(false);

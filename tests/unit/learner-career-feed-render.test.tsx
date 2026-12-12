@@ -4,7 +4,17 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('@/lib/auth/require-role', () => ({
   requireRole: async () => ({ user: { id: 'learner-1' } }),
 }));
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({}) }));
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => table === 'student_credential_uploads'
+          ? Promise.resolve({ count: 0, error: null })
+          : { limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) },
+      }),
+    }),
+  }),
+}));
 vi.mock('@/lib/career/plan', () => ({ loadCareerPlan: async () => ({}) }));
 vi.mock('@/components/career/CareerPlan', () => ({ CareerPlan: () => null }));
 vi.mock('@/components/career/CareerOnboarding', () => ({
@@ -45,8 +55,8 @@ it('renders distinct provider listings with shared IDs and links without losing 
   view.rerender(await CareerPage());
   expect(screen.getByRole('link', { name: 'USAJobs.gov refrigeration mechanic' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'State jobs refrigeration mechanic' })).toBeVisible();
-  expect(screen.getAllByRole('link', { name: 'Apply with my resume' })).toHaveLength(2);
-  for (const link of screen.getAllByRole('link', { name: 'Apply with my resume' })) {
+  expect(screen.getAllByRole('link', { name: 'Open application' })).toHaveLength(2);
+  for (const link of screen.getAllByRole('link', { name: 'Open application' })) {
     expect(link).toHaveAttribute('href', 'https://agency.example.gov/careers');
   }
   expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key|unique.*key/i);

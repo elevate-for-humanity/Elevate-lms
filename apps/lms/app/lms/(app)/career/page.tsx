@@ -23,22 +23,23 @@ export default async function CareerPage({ searchParams }: { searchParams?: Prom
     'staff',
   ]);
   const db = await createClient();
-  const [matches, plan] = await Promise.all([
+  const [matches, plan, credential, resume] = await Promise.all([
     getLearnerCareerMatches(user.id, 8, zip),
     loadCareerPlan(db, user.id),
+    db.from('student_credential_uploads').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+    db.from('resumes').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
   ]);
-  const [credentialCount, savedResume] = await Promise.all([
-    db.from('student_credential_uploads').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
-      .then((r) => r.count ?? 0).catch(() => 0),
-    db.from('resumes').select('id').eq('user_id', user.id).limit(1).maybeSingle()
-      .then((r) => r.data).catch(() => null),
-  ]);
-  const done: CareerStep[] = [
-    ...(credentialCount ? (['credential'] as CareerStep[]) : []),
-    ...(savedResume ? (['resume'] as CareerStep[]) : []),
-    ...(zip ? (['zip'] as CareerStep[]) : []),
-  ];
-  const current: CareerStep = !credentialCount ? 'credential' : !savedResume ? 'resume' : !zip ? 'zip' : 'apply';
+  const done: CareerStep[] = [];
+  if (!credential.error && credential.count) done.push('credential');
+  if (!resume.error && resume.data) done.push('resume');
+  if (zip) done.push('zip');
+  const progressUnavailable = Boolean(credential.error || resume.error);
+  const current: CareerStep = progressUnavailable
+    ? 'jobs'
+    : !done.includes('credential') ? 'credential'
+    : !done.includes('resume') ? 'resume'
+    : !zip ? 'zip'
+    : 'apply';
   return (
     <main className="mx-auto w-full min-w-0 max-w-5xl space-y-6 px-4 pb-24 pt-6 sm:px-6">
       <div>
@@ -50,7 +51,16 @@ export default async function CareerPage({ searchParams }: { searchParams?: Prom
           Job opportunities, placement support, and practical next steps for your career.
         </p>
       </div>
-      <ParisCareerGuide current={current} done={done} />
+      <ParisCareerGuide
+        current={current}
+        done={done}
+        linkToCurrent={current === 'credential' || current === 'resume'}
+      />
+      {progressUnavailable && (
+        <p role="status" className="text-sm text-slate-700">
+          Some career progress could not be checked. You can still browse openings below.
+        </p>
+      )}
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-5">
         <div>
           <label htmlFor="zip" className="block text-sm font-black text-slate-900">Your zip code</label>

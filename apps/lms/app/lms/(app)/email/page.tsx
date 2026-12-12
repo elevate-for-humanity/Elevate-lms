@@ -6,7 +6,7 @@ export const metadata = portalEmailMetadata;
 export default function LearnerEmailPage() {
   return (
     <div className="space-y-6">
-      <ParisCareerGuide current="email" done={['orientation', 'dashboard']} />
+      <ParisCareerGuide current="email" />
       <PortalEmailPage />
     </div>
   );

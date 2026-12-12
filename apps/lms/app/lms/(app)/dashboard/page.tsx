@@ -744,7 +744,7 @@ export default async function StudentDashboard() {
           }
         />
         <ProgramGuideResources />
-        <ParisCareerGuide current="dashboard" done={['orientation']} />
+        <ParisCareerGuide current="dashboard" />
         <DashboardOrientationPanel
           hvac={workspace.enrollments.some(
             (row) =>

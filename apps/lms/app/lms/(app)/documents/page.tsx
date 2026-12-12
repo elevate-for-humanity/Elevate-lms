@@ -42,7 +42,7 @@ export default async function LearnerDocumentsPage() {
   const scheduleById = new Map((billingSchedules || []).map((schedule) => [schedule.id, schedule]));
   return (
     <div className="mx-auto max-w-5xl">
-      <ParisCareerGuide current="documents" done={['orientation', 'dashboard', 'email']} />
+      <ParisCareerGuide current="documents" />
       <h1 className="mt-6 text-3xl font-black">Documents & Records</h1>
       <p className="mt-2 text-slate-700">
         Review required documents, submitted evidence, agreements, certificates, and permanent

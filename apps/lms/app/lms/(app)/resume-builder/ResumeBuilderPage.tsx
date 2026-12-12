@@ -39,7 +39,7 @@ export function ResumeBuilderPage({
           Back to dashboard
         </Link>
       </div>
-      <ParisCareerGuide current="resume" done={['credential']} />
+      <ParisCareerGuide current="resume" />
       <ResumeUploads />
       <ResumeBuilder
         initialData={initialData}

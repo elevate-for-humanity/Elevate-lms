@@ -123,8 +123,12 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
   const location =
     zip ||
     (typeof resume?.personal_info?.location === 'string' ? resume.personal_info.location : '');
+  const providerLimit = Math.min(40, limit * 4);
+  const providerSearch = zip
+    ? fetchUsaJobs(searchTerm, location, providerLimit, 25)
+    : fetchUsaJobs(searchTerm, location, providerLimit);
   const [live, cached] = await Promise.all([
-    fetchUsaJobs(searchTerm, location, Math.min(40, limit * 4), zip ? 25 : undefined).catch(() => []),
+    providerSearch.catch(() => []),
     db
       .from('government_job_feed')
       .select(

@@ -34,12 +34,12 @@ const STEPS: Array<{ id: CareerStep; title: string; instruction: string; href: s
   },
   {
     id: 'documents', title: 'Your documents',
-    instruction: 'Upload the documents listed here — ID, diploma, anything your program asks for. A clear phone photo works. Once you upload, it is approved right away; you do not wait on anybody.',
+    instruction: 'Upload the documents your program requests. A clear photo works if the form accepts it. Check the status after uploading and follow any review instructions.',
     href: '/lms/documents', cta: 'Upload my documents',
   },
   {
     id: 'courses', title: 'Your courses and workbook',
-    instruction: 'Your lessons live in one place: open your course, tap the next lesson, watch it, and answer the workbook questions inside that same lesson. There is no separate workbook to hunt for — it is all in the lesson. Finish one lesson before starting the next.',
+    instruction: 'Open your course and follow its next step. For an Elevate lesson, use the lesson page for video and any workbook questions. If a partner delivers your course, follow the provider instructions shown on your course page.',
     href: '/lms/courses', cta: 'Open my courses',
   },
   {
@@ -63,18 +63,30 @@ const STEPS: Array<{ id: CareerStep; title: string; instruction: string; href: s
     href: '/lms/career', cta: 'See my jobs',
   },
   {
-    id: 'apply', title: 'Apply in one click',
-    instruction: "Tap Apply with my resume on the job you want. It opens that employer's application — attach your resume, finish their form, and submit it there. Then come back and apply to the next one.",
+    id: 'apply', title: 'Apply for a job',
+    instruction: "Choose Open application on the job you want. Attach your resume if the employer asks for it, then finish and submit the employer's form.",
     href: '/lms/career', cta: 'Apply to jobs',
   },
 ];
 
-export function ParisCareerGuide({ current, done = [] }: { current: CareerStep; done?: CareerStep[] }) {
+export function ParisCareerGuide({
+  current,
+  done = [],
+  linkToCurrent = false,
+}: {
+  current: CareerStep;
+  done?: CareerStep[];
+  linkToCurrent?: boolean;
+}) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     setHidden(localStorage.getItem(`paris-guide-hidden-${current}`) === '1');
   }, [current]);
-  const step = STEPS.find((s) => s.id === current) ?? STEPS[0];
+  const currentIndex = STEPS.findIndex((step) => step.id === current);
+  const nextStep = done.includes(current)
+    ? STEPS.slice(currentIndex + 1).find((step) => !done.includes(step.id))
+    : undefined;
+  const step = nextStep ?? STEPS[currentIndex] ?? STEPS[0]!;
   const index = STEPS.indexOf(step);
   if (hidden) {
     return (
@@ -100,7 +112,7 @@ export function ParisCareerGuide({ current, done = [] }: { current: CareerStep; 
           <ol className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
             {STEPS.map((s, i) => (
               <li key={s.id} className={
-                s.id === current
+                s.id === step.id
                   ? 'rounded-full bg-blue-700 px-3 py-1 text-white'
                   : done.includes(s.id)
                     ? 'rounded-full bg-emerald-100 px-3 py-1 text-emerald-900'
@@ -111,7 +123,7 @@ export function ParisCareerGuide({ current, done = [] }: { current: CareerStep; 
             ))}
           </ol>
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            {!['zip', 'jobs', 'apply', 'dashboard'].includes(current) ? (
+            {(nextStep || linkToCurrent) ? (
               <Link href={step.href} className="inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 py-3 font-black text-white">
                 {step.cta}
               </Link>

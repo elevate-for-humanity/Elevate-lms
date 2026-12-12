@@ -111,7 +111,7 @@ export default function JobCard({ job, href, showApply = false, sourceLabel = 'E
               rel="noopener noreferrer"
               className="flex-1 text-center bg-brand-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-blue-700 transition-colors"
             >
-              Apply with my resume
+              Open application
             </a>
           ) : (
             <Link

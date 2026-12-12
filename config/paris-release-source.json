@@ -118,36 +118,37 @@
     {
       "source": "app/api/tax/interview/route.ts",
       "target": "apps/marketing/app/api/tax/interview/route.ts",
-      "sha256": "8789d334beea2446fe2c108dba8af7759080fe65f6a7e754e09336dd28d7c026",
+      "sha256": "a495160b159f6f9d7a8ee798a99b14894ef01d6ba2183dd30dc75aa9a75eb685",
       "sourceSha256": "160b55896475b8aefdb8847d1d7b361b0a2e19db7a018ad3a9133ac54dbd26a3",
-      "localRevisionReason": "Authorized federal calculation, taxpayer data protection and IRS export implementation."
+      "localRevisionReason": "Authorized federal calculation, taxpayer data protection and IRS export implementation. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },
     {
       "source": "app/api/tax/returns/calculate/route.ts",
       "target": "apps/marketing/app/api/tax/returns/calculate/route.ts",
-      "sha256": "4c646bc87629d9b151311b1d33308348f454cc6cca5791f81ec926bafbb707c4",
+      "sha256": "d25eee0ea301e0d42057b049edab9ea16ff9fa5e5994d62f6bb06518c02565c1",
       "sourceSha256": "4abe0d40e8551ecb71e3ef731fe56f27c3af6a93e7c929c9e4a4ce77de732bd1",
-      "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: use private responses and reject saving a calculation against a concurrently changed return; four tax save/W-2 regression tests passed.",
+      "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: use private responses and reject saving a calculation against a concurrently changed return; four tax save/W-2 regression tests passed. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read.",
       "changeReason": "Connect owned Schedule C records and complete business-source snapshots to federal calculations and exports."
     },
     {
       "source": "app/api/tax/returns/route.ts",
       "target": "apps/marketing/app/api/tax/returns/route.ts",
-      "sha256": "d443b4a00b3cab6afad2c7561300978a25df4b4ec9b9964cefcf18efef8227b4",
+      "sha256": "4529044dcc4130771b2c7d380f010723a550a6ed3a928fa4603b9665deec8e42",
       "sourceSha256": "d8c5413e56a596c6ab7a9c8e0742a02519d98bb00519ee3af16c51c370c7d755",
-      "localRevisionReason": "Reviewed inclusion of the authenticated user email in that user’s private return-list response, enabling account verification and switching without changing authorization."
+      "localRevisionReason": "Reviewed inclusion of the authenticated user email in that user\u2019s private return-list response, enabling account verification and switching without changing authorization. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },
     {
       "source": "app/api/tax/w2/confirm/route.ts",
       "target": "apps/marketing/app/api/tax/w2/confirm/route.ts",
-      "sha256": "1c6e8efb0804e97dde5ae145c09d78e247c5f2733f10770da74965d833a6e1da",
+      "sha256": "2e55242d9a97beaefaaa433c499938270450005f9e3cb619e4dfd8b7dbc04cbf",
       "sourceSha256": "4747d469384b4bad80336f73f855d70e409ac966a62aa65e253be67811a904bf",
-      "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: distinguish blank optional W-2 amounts from zero, reject invalid value types and keep responses private; tax W-2 regressions passed."
+      "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: distinguish blank optional W-2 amounts from zero, reject invalid value types and keep responses private; tax W-2 regressions passed. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },
     {
       "source": "app/api/ocr/extract/route.ts",
       "target": "apps/marketing/app/api/ocr/extract/route.ts",
-      "sha256": "ea9463cdc4bd4801118eb5c56eb47e985bc79bdb8d9336f41fd745c37526f56f"
+      "sha256": "9a28a8b394a38d912b99dab3783a1a6263f161e290614cc8695c7f905c5a8a67",
+      "localRevisionReason": "Reviewed local revision. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },
     {
       "source": "lib/tax-software/calculation/ty2026-base-1040.ts",

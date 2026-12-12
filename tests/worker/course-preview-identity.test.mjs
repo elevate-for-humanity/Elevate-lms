@@ -55,6 +55,15 @@ function fixture({ userId = null, authError = null, handoff = null, portalActor 
         auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: authError }) },
       }),
     },
+    '@/lib/auth/resolve-session': {
+      getVerifiedUser: async (client) => {
+        const { data, error } = await client.auth.getUser();
+        const user = data?.user ?? null;
+        return user
+          ? { status: 'authenticated', user, error: null, refreshed: false }
+          : { status: 'anonymous', user: null, error: error ?? null, refreshed: false };
+      },
+    },
     '@/lib/supabase/admin': { requireAdminClient: async () => db },
     './course-preview-cookie': cookieModule,
     './portal-preview-handoff': handoffModule,

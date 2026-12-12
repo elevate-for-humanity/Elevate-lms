@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from 'node:module';
 const source = await fs.readFile(new URL('../lib/domainee/site-resolver.ts', import.meta.url), 'utf8');
 const rewritten = source
   .replace(/^import .* from .*;$/gm, '')
-  .replace('const CUSTOM_DOMAIN_PLANS', `const { NextResponse, createClient, requireAdminClient, canManageHostedWebsite, getWebsiteBuilderAccess, syncIndividualAppSubscription, tenantPublicSiteUrl } = globalThis.__domainResolverDependencies;\nconst CUSTOM_DOMAIN_PLANS`);
+  .replace('const CUSTOM_DOMAIN_PLANS', `const { NextResponse, createClient, getVerifiedUser, requireAdminClient, canManageHostedWebsite, getWebsiteBuilderAccess, syncIndividualAppSubscription, tenantPublicSiteUrl } = globalThis.__domainResolverDependencies;\nconst CUSTOM_DOMAIN_PLANS`);
 function db(site) { return { from() { return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: site, error: null }; } }; } }; }
 let fixture;
 const authDb = { auth: { async getUser() { return { data: { user: fixture.user } }; } } };
@@ -14,6 +14,7 @@ const serviceDb = db({ id: 'site-a', user_id: 'site-owner', subdomain: 'preview'
 globalThis.__domainResolverDependencies = {
   NextResponse: { json(body, options) { return { body, status: options?.status || 200 }; } },
   async createClient() { return authDb; },
+  async getVerifiedUser(client) { const { data, error } = await client.auth.getUser(); const user = data?.user ?? null; return user ? { status: 'authenticated', user, error: null, refreshed: false } : { status: 'anonymous', user: null, error: error ?? null, refreshed: false }; },
   async requireAdminClient() { fixture.serviceLookups++; return serviceDb; },
   async canManageHostedWebsite(_db, id, actor) { fixture.authorization = { id, actor }; return fixture.canManage; },
   async getWebsiteBuilderAccess() { return { isAdmin: fixture.isAdmin }; },

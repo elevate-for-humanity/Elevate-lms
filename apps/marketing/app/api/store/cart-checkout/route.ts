@@ -10,6 +10,12 @@ import { readCartShippingAddress } from '@/lib/store/shipping-address';
 import { checkoutSnapshotsMatch } from '@/lib/store/checkout-snapshot.mjs';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { randomUUID } from 'node:crypto';
+import { hydrateProcessEnv } from '@/lib/secrets';
+import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
+import { createPayPalStoreOrder, isPayPalDecline } from '@/lib/store/paypal-checkout';
+import { recordStoreOrderFailure } from '@/lib/store/finalize-paypal-store-order';
+import { applyRateLimit } from '@/lib/api/withRateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,11 +56,40 @@ export async function POST(request: NextRequest) {
       { status: 503, headers: { 'Retry-After': '30' } },
     );
   }
-  const user = verifiedSession.user;
+  const user = verifiedSession.user?.id && verifiedSession.user.email ? verifiedSession.user : null;
 
-  if (!user?.id || !user.email) {
-    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  const requestBody = await request.json().catch(() => ({}));
+  // Guest checkout: name + email, no account required (same buyer pattern as
+  // implementation-checkout). Signed-in buyers keep the account path.
+  const guestName = typeof requestBody?.buyerName === 'string' ? requestBody.buyerName.trim() : '';
+  const guestEmail =
+    typeof requestBody?.buyerEmail === 'string' ? requestBody.buyerEmail.trim().toLowerCase() : '';
+  const hasGuestIdentity = Boolean(guestName || guestEmail);
+  const guestValid =
+    guestName.length >= 1 && guestName.length <= 160 && guestEmail.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail);
+  if (!user && !hasGuestIdentity) {
+    return NextResponse.json(
+      { error: 'Authentication required', guestCheckoutAvailable: true, message: 'Sign in, or check out as a guest with your name and email.' },
+      { status: 401 },
+    );
   }
+  if (!user && !guestValid) {
+    return NextResponse.json({ error: 'Name and a valid email are required for guest checkout.' }, { status: 400 });
+  }
+  if (!user) {
+    const limited = await applyRateLimit(request, 'payment');
+    if (limited) return limited;
+    if (!Object.prototype.hasOwnProperty.call(requestBody, 'items')) {
+      return NextResponse.json({ error: 'Guest checkout requires the items in your cart.' }, { status: 400 });
+    }
+  }
+  const paymentProvider = requestBody?.paymentProvider === 'paypal' ? 'paypal' : 'quickbooks';
+  if (requestBody?.paymentProvider !== undefined && !['quickbooks', 'paypal'].includes(requestBody.paymentProvider)) {
+    return NextResponse.json({ error: 'Choose QuickBooks or PayPal to pay.' }, { status: 400 });
+  }
+  const buyerName = user ? null : guestName;
+  const buyerEmail = user?.email || guestEmail;
 
   let db;
   try {
@@ -65,8 +100,6 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
-
-  const requestBody = await request.json().catch(() => ({}));
   const checkoutAttemptId =
     typeof requestBody?.checkoutAttemptId === 'string' &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestBody.checkoutAttemptId)
@@ -142,7 +175,7 @@ export async function POST(request: NextRequest) {
           is_active, requires_shipping, track_inventory, inventory_quantity
         )`,
       )
-      .eq('user_id', user.id)
+      .eq('user_id', user?.id)
       .order('created_at', { ascending: true });
 
     if (cartError) {
@@ -208,14 +241,17 @@ export async function POST(request: NextRequest) {
 
   const priorOrder = await db
     .from('store_orders')
-    .select('id,user_id,total_cents,items,status,shipping_address')
+    .select('id,user_id,guest_email,total_cents,items,status,shipping_address,billing_provider,provider_invoice_id,provider_session_id,confirmation_token')
     .eq('checkout_attempt_id', checkoutAttemptId)
     .maybeSingle();
   if (priorOrder.error)
     return NextResponse.json({ error: 'Unable to verify this checkout attempt.' }, { status: 500 });
+  const priorBelongsToBuyer = priorOrder.data && (user
+    ? priorOrder.data.user_id === user.id
+    : !priorOrder.data.user_id && priorOrder.data.guest_email?.toLowerCase() === guestEmail);
   if (
     priorOrder.data &&
-    (priorOrder.data.user_id !== user.id || Number(priorOrder.data.total_cents) !== totalCents ||
+    (!priorBelongsToBuyer || Number(priorOrder.data.total_cents) !== totalCents ||
       !checkoutSnapshotsMatch(priorOrder.data.items, snapshot))
   )
     return NextResponse.json(
@@ -225,8 +261,22 @@ export async function POST(request: NextRequest) {
   if (priorOrder.data?.status && !['pending', 'failed'].includes(priorOrder.data.status)) {
     return NextResponse.json({ error: 'This order is no longer awaiting checkout. Review it in My purchases.' }, { status: 409 });
   }
-  const { data: profile, error: profileError } = await db.from('profiles')
-    .select('full_name,address,city,state,zip_code').eq('id', user.id).maybeSingle();
+  // Switching rails while a payment session is still open could collect
+  // twice. A failed/declined attempt may switch; an open one may not.
+  if (
+    priorOrder.data?.status === 'pending' && priorOrder.data.billing_provider &&
+    priorOrder.data.billing_provider !== paymentProvider &&
+    (priorOrder.data.provider_invoice_id || priorOrder.data.provider_session_id)
+  )
+    return NextResponse.json(
+      { error: 'A payment session is already open for this order. Finish or abandon it before choosing another payment method.' },
+      { status: 409 },
+    );
+  const profileResult = user
+    ? await db.from('profiles').select('full_name,address,city,state,zip_code').eq('id', user.id).maybeSingle()
+    : { data: null, error: null };
+  const profile = profileResult.data;
+  const profileError = profileResult.error;
   const previousAddress = readCartShippingAddress(priorOrder.data?.shipping_address);
   const hasEnteredAddress = requestBody.shippingAddress != null;
   const shippingAddress = requiresShipping
@@ -240,18 +290,23 @@ export async function POST(request: NextRequest) {
   if (previousAddress && JSON.stringify(shippingAddress) !== JSON.stringify(previousAddress))
     return NextResponse.json({ error: 'This checkout attempt already has a different shipping address.' }, { status: 409 });
 
+  const confirmationToken = priorOrder.data?.confirmation_token || randomUUID();
   const orderResult = priorOrder.data
     ? { data: { id: priorOrder.data.id }, error: null }
     : await db
         .from('store_orders')
         .insert({
-          user_id: user.id,
+          user_id: user?.id ?? null,
+          guest_name: buyerName,
+          guest_email: user ? null : guestEmail,
+          confirmation_token: confirmationToken,
+          billing_provider: paymentProvider,
           status: 'pending',
           total_cents: totalCents,
           items: snapshot,
           ...(shippingAddress ? { shipping_address: shippingAddress } : {}),
           checkout_attempt_id: checkoutAttemptId,
-          notes: 'Server cart snapshot created before QuickBooks invoice',
+          notes: 'Server cart snapshot created before payment session',
         })
         .select('id')
         .single();
@@ -259,13 +314,19 @@ export async function POST(request: NextRequest) {
   if (priorOrder.data)
     await db
       .from('store_orders')
-      .update({ status: 'pending', updated_at: new Date().toISOString() })
+      .update({
+        status: 'pending',
+        billing_provider: paymentProvider,
+        confirmation_token: confirmationToken,
+        payment_failure_reason: null,
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', priorOrder.data.id)
-      .eq('status', 'failed');
+      .in('status', ['pending', 'failed']);
 
   if (orderError || !pendingOrder?.id) {
     logger.error('[store/cart-checkout] pending order insert failed', orderError ?? undefined, {
-      userId: user.id,
+      userId: user?.id ?? null,
     });
     return NextResponse.json({ error: 'Unable to prepare your order.' }, { status: 500 });
   }
@@ -280,14 +341,79 @@ export async function POST(request: NextRequest) {
       quantity,
     };
   });
+  const confirmationUrl =
+    `${request.nextUrl.origin}/store/checkout/confirmation?order_id=${encodeURIComponent(pendingOrder.id)}` +
+    `&token=${encodeURIComponent(confirmationToken)}`;
 
   try {
+    if (paymentProvider === 'paypal') {
+      // PayPal never depends on the QuickBooks webhook verifier.
+      const paypal = await createPayPalStoreOrder({
+        storeOrderId: pendingOrder.id,
+        totalCents,
+        lines: lineItems.map((line) => ({
+          name: line.name,
+          quantity: line.quantity,
+          unitAmountCents: line.unitAmountCents,
+        })),
+        returnUrl: `${confirmationUrl}&paypal=return`,
+        cancelUrl: `${request.nextUrl.origin}/store/cart?error=payment-cancelled`,
+      });
+      const { error: sessionUpdateError } = await db
+        .from('store_orders')
+        .update({
+          billing_provider: 'paypal',
+          provider_session_id: paypal.paypalOrderId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', pendingOrder.id)
+        .eq('status', 'pending');
+      if (sessionUpdateError) throw new Error('PayPal session could not be recorded on the order.');
+      const acceptsJson = request.headers.get('accept')?.includes('application/json');
+      if (acceptsJson) {
+        return NextResponse.json({
+          checkoutUrl: paypal.approveUrl,
+          orderId: pendingOrder.id,
+          provider: 'paypal',
+          confirmationUrl,
+        });
+      }
+      return NextResponse.redirect(paypal.approveUrl, 303);
+    }
+
+    // QuickBooks gate, honestly: without the webhook verifier token a paid
+    // invoice can never be confirmed or fulfilled, so do not collect money
+    // into that hole. The order is recorded failed with the reason and the
+    // same attempt retries cleanly the moment the token lands. PayPal above
+    // is unaffected.
+    await hydrateProcessEnv();
+    if (!getQuickBooksWebhookVerifier()) {
+      await recordStoreOrderFailure(
+        db,
+        pendingOrder.id,
+        'quickbooks',
+        'QuickBooks payment confirmation is not configured yet (webhook verifier missing).',
+      );
+      return NextResponse.json(
+        {
+          error:
+            'Card and bank checkout is temporarily unavailable while payment confirmation is verified. ' +
+            'You can pay with PayPal instead, or try again shortly. No charge was made.',
+          code: 'quickbooks_confirmation_unavailable',
+          orderId: pendingOrder.id,
+          confirmationUrl,
+          retryable: true,
+        },
+        { status: 503 },
+      );
+    }
+
     const invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
       idempotencyKey: `store-order:${pendingOrder.id}`,
       customer: {
-        externalKey: `user:${user.id}`,
-        displayName: profile?.full_name || user.email,
-        email: user.email,
+        externalKey: user ? `user:${user.id}` : `guest:${guestEmail}`,
+        displayName: profile?.full_name || buyerName || buyerEmail,
+        email: buyerEmail,
       },
       lines: lineItems,
       dueDate: new Date().toISOString().slice(0, 10),
@@ -296,7 +422,9 @@ export async function POST(request: NextRequest) {
         type: 'store_order',
         payload: {
           store_order_id: pendingOrder.id,
-          user_id: user.id,
+          user_id: user?.id ?? null,
+          guest_email: user ? null : guestEmail,
+          guest_name: buyerName,
           amount_cents: totalCents,
           shipping_address: shippingAddress,
         },
@@ -332,24 +460,34 @@ export async function POST(request: NextRequest) {
         checkoutUrl,
         orderId: pendingOrder.id,
         invoiceId: invoice.providerInvoiceId,
+        provider: 'quickbooks',
+        confirmationUrl,
       });
     }
     return NextResponse.redirect(checkoutUrl, 303);
   } catch (error) {
-    await db
-      .from('store_orders')
-      .update({ status: 'failed', updated_at: new Date().toISOString() })
-      .eq('id', pendingOrder.id)
-      .in('status', ['pending', 'failed']);
+    const declined = paymentProvider === 'paypal' && isPayPalDecline(error);
+    await recordStoreOrderFailure(
+      db,
+      pendingOrder.id,
+      paymentProvider,
+      error instanceof Error ? error.message : 'Checkout session creation failed.',
+    );
     logger.error(
-      '[store/cart-checkout] QuickBooks invoice creation failed',
+      '[store/cart-checkout] payment session creation failed',
       error instanceof Error ? error : new Error(String(error)),
-      { orderId: pendingOrder.id, userId: user.id },
+      { orderId: pendingOrder.id, userId: user?.id ?? null, provider: paymentProvider },
     );
     return NextResponse.json(
-      { error: 'Unable to start secure checkout. Please try again.' },
-      { status: 500 },
+      {
+        error: declined
+          ? 'Your payment was declined. No charge was completed and nothing was fulfilled. Try again or use another payment method.'
+          : 'Unable to start secure checkout. No charge was made. Please try again.',
+        orderId: pendingOrder.id,
+        confirmationUrl,
+        retryable: true,
+      },
+      { status: declined ? 402 : 500 },
     );
   }
 }
-

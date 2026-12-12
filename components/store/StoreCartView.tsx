@@ -40,6 +40,9 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const [message, setMessage] = useState<string | null>(checkoutError ?? null);
   const [productPath, setProductPath] = useState<string | null>(null);
   const [needsAddress, setNeedsAddress] = useState(false);
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerEmail, setBuyerEmail] = useState('');
+  const [paymentProvider, setPaymentProvider] = useState<'quickbooks' | 'paypal'>('quickbooks');
   const [address, setAddress] = useState({ address: '', city: '', state: '', zip_code: '' });
   const showShipping = needsAddress || cart.items.some(item => item.product.digital === false);
   const addedParam = useRef<string | null>(null);
@@ -110,7 +113,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
       const shippingAddress = enteredAddress ? readCartShippingAddress(address) : null;
       if ((enteredAddress || needsAddress) && !shippingAddress) throw new Error('Enter a complete shipping address to continue.');
       const items = cart.items.map(({ product, quantity }) => ({ slug: product.slug, quantity }));
-      const cartSignature = JSON.stringify({ items: [...items].sort((a, b) => a.slug.localeCompare(b.slug)), shippingAddress });
+      const cartSignature = JSON.stringify({ items: [...items].sort((a, b) => a.slug.localeCompare(b.slug)), shippingAddress, buyerEmail: buyerEmail.trim().toLowerCase(), paymentProvider });
       if (checkoutAttempt.current?.cart !== cartSignature)
         checkoutAttempt.current = { cart: cartSignature, id: crypto.randomUUID() };
       const response = await fetch('/api/store/cart-checkout', {
@@ -119,20 +122,17 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
         body: JSON.stringify({
           items,
           ...(shippingAddress ? { shippingAddress } : {}),
+          ...(buyerName.trim() || buyerEmail.trim()
+            ? { buyerName: buyerName.trim(), buyerEmail: buyerEmail.trim() }
+            : {}),
+          paymentProvider,
           checkoutAttemptId: checkoutAttempt.current.id,
         }),
       });
       if (response.status === 401) {
-        if (shippingAddress) {
-          try {
-            sessionStorage.setItem(shippingReturnKey, JSON.stringify({
-              address: shippingAddress, expiresAt: Date.now() + 15 * 60_000,
-            }));
-          } catch {
-            // Storage is optional for checkout.
-          }
-        }
-        redirectToLogin();
+        // Guest checkout is available: ask for name + email instead of
+        // forcing sign-in. Signed-in buyers never see this.
+        setMessage('Check out as a guest: enter your name and email below, or sign in to use your account.');
         return;
       }
       const data = await response.json();
@@ -275,14 +275,42 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
               </label>)}
             </fieldset>}
             <p className="mt-3 text-xs leading-5 text-slate-500">
-              The server revalidates every item and price before creating QuickBooks Checkout. Shipping
+              The server revalidates every item and price before creating your payment session. Shipping
               details are requested for physical products.
             </p>
+            <fieldset className="mt-4 grid gap-3">
+              <legend className="font-bold">Guest checkout</legend>
+              <p className="text-sm text-slate-600">
+                No account needed. Enter your name and email for your receipt, or leave blank if you are signed in.
+              </p>
+              <label className="grid gap-1 text-sm">
+                Name
+                <input value={buyerName} autoComplete="name" onChange={event => setBuyerName(event.target.value)}
+                  className="rounded border border-slate-300 px-3 py-2" />
+              </label>
+              <label className="grid gap-1 text-sm">
+                Email
+                <input value={buyerEmail} autoComplete="email" type="email" onChange={event => setBuyerEmail(event.target.value)}
+                  className="rounded border border-slate-300 px-3 py-2" />
+              </label>
+            </fieldset>
+            <fieldset className="mt-4 grid gap-2">
+              <legend className="font-bold">Payment method</legend>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name="paymentProvider" checked={paymentProvider === 'quickbooks'}
+                  onChange={() => setPaymentProvider('quickbooks')} />
+                Card or bank account (QuickBooks)
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name="paymentProvider" checked={paymentProvider === 'paypal'}
+                  onChange={() => setPaymentProvider('paypal')} />
+                PayPal
+              </label>
+            </fieldset>
             <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
               <p className="font-bold text-slate-800">Payment options</p>
               <p className="mt-1">
-                Store orders are paid in full at checkout on the secure QuickBooks payment page
-                (card or bank account). Buying a training program or course instead?{' '}
+                Store orders are paid in full at checkout. Buying a training program or course instead?{' '}
                 <Link href="/programs" className="font-bold text-brand-red-700 underline">
                   Enrollment checkout
                 </Link>{' '}

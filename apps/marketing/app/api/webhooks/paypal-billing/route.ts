@@ -6,6 +6,8 @@ import {
 } from '@/lib/billing/paypal-payment-sync';
 import { verifyPayPalBillingWebhook } from '@/lib/integrations/paypal-client';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { finalizePayPalStoreOrder } from '@/lib/store/finalize-paypal-store-order';
+import { payPalValueToCents } from '@/lib/store/paypal-checkout';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -97,6 +99,27 @@ export async function POST(request: NextRequest) {
         subscriptionId: String(event.resource.id),
         status: subscriptionStatusFromEvent(event),
       });
+    } else if (
+      event.event_type === 'PAYMENT.CAPTURE.COMPLETED' ||
+      event.event_type === 'PAYMENT.CAPTURE.DENIED' ||
+      event.event_type === 'PAYMENT.CAPTURE.DECLINED'
+    ) {
+      // Store cart capture (custom_id = store order). The return-page capture
+      // is primary; this webhook settles orders whose buyer never returned,
+      // and records declines. Tuition subscription sales keep their own path.
+      const resource = event.resource;
+      if (resource.custom_id) {
+        const result = await finalizePayPalStoreOrder(db, {
+          paypalOrderId: String(resource.supplementary_data?.related_ids?.order_id || ''),
+          captureId: resource.id ? String(resource.id) : null,
+          status: String(resource.status || (event.event_type.endsWith('COMPLETED') ? 'COMPLETED' : 'DENIED')),
+          amountCents: payPalValueToCents(resource.amount?.value),
+          currency: resource.amount?.currency_code || null,
+          customId: String(resource.custom_id),
+          payerEmail: null,
+        });
+        if (!result.success && !result.declined) throw new Error(result.error || 'Store PayPal settlement failed.');
+      }
     } else if (event.event_type === 'PAYMENT.SALE.COMPLETED') {
       const payment = paymentFromEvent(event);
       if (!payment) throw new Error('PayPal payment event is missing subscription or amount data.');

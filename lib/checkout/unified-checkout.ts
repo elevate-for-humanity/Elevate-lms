@@ -53,6 +53,9 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
   z.object({
     flow: z.literal('store_cart'),
     checkoutAttemptId,
+    buyerName: z.string().trim().min(1).max(160).optional(),
+    buyerEmail: z.string().trim().email().toLowerCase().optional(),
+    paymentProvider: z.enum(['quickbooks', 'paypal']).optional(),
     shippingAddress: shippingAddress.nullish(),
     items: z
       .array(

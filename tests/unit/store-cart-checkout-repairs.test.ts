@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+vi.mock('@/lib/secrets',()=>({hydrateProcessEnv:async()=>{}}));
 import { NextRequest } from 'next/server';
 const state = vi.hoisted(() => ({
   paymentUrl: 'https://connect.intuit.com/portal/test-invoice', stored: [] as any[], products: [] as any[], prior: null as any, invoices: [] as any[], inserted: [] as any[],
@@ -22,7 +23,7 @@ const attempt='12345678-1234-1234-1234-123456789abc';
 const request=(items:any,accept='application/json')=>new NextRequest('https://store.example.test/api/store/cart-checkout',{
  method:'POST',headers:{'Content-Type':'application/json',Accept:accept},body:JSON.stringify({items,checkoutAttemptId:attempt}),
 });
-beforeEach(()=>{state.paymentUrl='https://connect.intuit.com/portal/test-invoice';state.stored=[];state.products=[product('current')];state.prior=null;state.invoices=[];state.inserted=[];});
+beforeEach(()=>{vi.stubEnv('QB_WEBHOOK_VERIFIER_TOKEN','test-verifier');state.paymentUrl='https://connect.intuit.com/portal/test-invoice';state.stored=[];state.products=[product('current')];state.prior=null;state.invoices=[];state.inserted=[];});
 it('invoices the displayed browser cart even when an older saved cart exists',async()=>{
  state.stored=[{id:'old',quantity:1,product:product('old')}];
  const response=await POST(request([{slug:'current',quantity:2}]));

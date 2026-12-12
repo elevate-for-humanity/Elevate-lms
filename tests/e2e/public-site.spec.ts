@@ -139,6 +139,18 @@ async function checkLinks(
         await assertSuccessfulResponse(request, href, context, options.timeoutMs);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        if (/Target page, context or browser has been closed/.test(message)) {
+          // The test's own deadline (or another teardown) closed the
+          // request context mid-pass. Every remaining request would fail
+          // with this same message; recording them as link failures would
+          // fabricate a broken-link list out of the teardown (observed in
+          // the Dec 12 local re-verification: 26 phantom failures of
+          // exactly this shape burying the 2 real ones). Stop starting
+          // new requests and let the teardown error surface as the
+          // check's error instead.
+          stalled = true;
+          throw error;
+        }
         failures.push({ href, message });
         if (RESTART_TRANSIENT_MESSAGE.test(message)) {
           transientFailures += 1;

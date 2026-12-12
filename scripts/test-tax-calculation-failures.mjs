@@ -96,6 +96,12 @@ async function invoke(fault, malformed = false) {
       NextResponse: { json: jsonResponse },
     },
     '@/lib/supabase/server': { createClient: async () => db },
+    '@/lib/auth/resolve-session': {
+      getVerifiedUser: async () => ({
+        status: fault === 'anonymous' ? 'unauthenticated' : 'verified',
+        user: fault === 'anonymous' ? null : { id: 'owner' },
+      }),
+    },
     '@/lib/api/withRateLimit': { applyRateLimit: async () => null },
     '@/lib/tax-software/calculation/input-schema': {
       federalInputSchema: { safeParse: (value) => ({ success: true, data: value }) },
@@ -179,3 +185,4 @@ for (const [name, fault, malformed, status] of cases) {
   }
 }
 if (failures) process.exitCode = 1;
+

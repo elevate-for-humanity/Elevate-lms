@@ -49,6 +49,12 @@ async function run(body, user = true, owns = true) {
     'next/server': { NextResponse: { json: jsonResponse } },
     '@/lib/tax-software/server/response': { taxJson },
     '@/lib/supabase/server': { createClient: async () => db },
+    '@/lib/auth/resolve-session': {
+      getVerifiedUser: async () => ({
+        status: user ? 'verified' : 'unauthenticated',
+        user: user ? { id: 'owner' } : null,
+      }),
+    },
     '@/lib/api/withRateLimit': { applyRateLimit: async () => null },
   });
   const res = await handler({
@@ -92,3 +98,4 @@ for (const [label, body, user, owns, status] of [
   }
   console.log('PASS ' + label);
 }
+

@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { federalInputSchema } from '@/lib/tax-software/calculation/input-schema';
+import { withTrackerState } from '@/lib/tax-software/workspace';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
@@ -28,7 +29,13 @@ export async function POST(req: NextRequest) {
     .maybeSingle();
   if (error) return taxJson({ error: 'Unable to load return' }, { status: 500 });
   if (!r) return taxJson({ error: 'Return not found' }, { status: 404 });
-  const json = { ...r.return_json, federalInputs: parsed.data };
+  // Editing federal inputs invalidates the calculation and any signature
+  // authorization bound to it: tracker returns to in_progress.
+  const json = withTrackerState(
+    { ...r.return_json, federalInputs: parsed.data, privateProfileComplete: false },
+    'in_progress',
+    'system',
+  );
   delete json.calculation;
   const { data: saved, error: writeError } = await s
     .from('tax_returns')

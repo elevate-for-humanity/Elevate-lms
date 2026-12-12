@@ -95,8 +95,15 @@ export default function TaxSoftwarePage() {
               </p>
               <ul className="my-6 list-disc space-y-3 pl-5 text-sm">
                 <li>Free to start your return information</li>
-                <li>Review additional form charges before choosing services</li>
-                <li>Save your progress in your account</li>
+                <li>Guided interview, secure document upload, save and resume</li>
+                <li>Review your full return line by line before signing</li>
+                <li>
+                  Additional form charges are listed on the{' '}
+                  <Link href="/tax-software/pricing" className="font-semibold underline">
+                    pricing page
+                  </Link>{' '}
+                  before you commit
+                </li>
               </ul>
               <Link
                 href="/tax-software/self-file"
@@ -203,7 +210,11 @@ export default function TaxSoftwarePage() {
               ],
               [
                 'How much does preparation cost?',
-                'Starting a return and base federal preparation in the workspace are free. Additional forms or services may cost extra. Professional preparation is quoted after reviewing your situation.',
+                'Starting a return and base federal preparation in the workspace are free. Each additional form or schedule has a listed charge on the pricing page, shown in your workspace estimate before you commit. Professional preparation is quoted in writing after reviewing your situation, before work begins.',
+              ],
+              [
+                'How do I actually file after preparing my return?',
+                'The workspace does not submit returns to the IRS. When your full return is reviewed and signed, download the print/sign/mail packet and mail it to the IRS, or authorize a preparer to e-file for you with Form 8879. Your workspace tracker records each step, and refund status is checked at IRS Where\u2019s My Refund.',
               ],
               [
                 'Can preparation fees come out of my refund?',

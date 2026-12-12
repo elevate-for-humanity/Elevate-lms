@@ -2,6 +2,8 @@ name: PARIS root repair contract
 on:
   pull_request:
     paths:
+      - 'lib/ai/runtime/repair-backlog-disposition*.mjs'
+      - 'scripts/paris-repair-backlog-apply*.mjs'
       - 'lib/ai/runtime/code-repair.ts'
       - 'lib/ai/runtime/code-repair-policy.mjs'
       - 'lib/ai/runtime/course-repair-policy.mjs'
@@ -33,6 +35,8 @@ jobs:
       - name: Verify PARIS repair policy, budget, and source evidence
         run: >-
           node --test
+          lib/ai/runtime/repair-backlog-disposition.test.mjs
+          scripts/paris-repair-backlog-apply.test.mjs
           lib/ai/runtime/paris-attempt-contract.test.mjs
           lib/ai/runtime/code-repair-policy.test.mjs
           lib/ai/runtime/course-repair-policy.test.mjs

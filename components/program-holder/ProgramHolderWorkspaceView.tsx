@@ -1370,6 +1370,65 @@ function Programs({ data }: { data: any }) {
           />
         ) : null;
       })}
+      {(data.courseSyllabi ?? []).map((syllabus: any) => (
+        <details
+          key={syllabus.courseId}
+          className="rounded-2xl border border-blue-200 bg-white p-5"
+        >
+          <summary className="cursor-pointer text-lg font-black text-blue-950">
+            {syllabus.title} — syllabus
+          </summary>
+          <p className="mt-2 text-sm text-slate-600">
+            The same modules, lessons, and objectives your learners and apprentices see.
+          </p>
+          <Link
+            href={syllabus.href}
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-blue-800 px-4 py-2 text-sm font-black text-white"
+          >
+            Open course as learners see it
+          </Link>
+          <div className="mt-4 space-y-4">
+            {syllabus.modules.map((module: any, moduleIndex: number) => (
+              <section key={`${syllabus.courseId}-${moduleIndex}`}>
+                <h3 className="font-black text-slate-900">{module.title}</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
+                  {module.lessons.map((lesson: any, lessonIndex: number) => (
+                    <li key={`${syllabus.courseId}-${moduleIndex}-${lessonIndex}`}>
+                      {lesson.title}
+                      {lesson.durationMinutes ? ` · ${lesson.durationMinutes} min` : ''}
+                      {lesson.objectives.length > 0 && (
+                        <span className="block text-slate-500">
+                          Objectives: {lesson.objectives.join('; ')}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </details>
+      ))}
+      {(data.learningMaterials?.workbooks ?? []).length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-black text-blue-950">Workbooks your learners use</h2>
+          <ul className="mt-2 space-y-2 text-sm">
+            {data.learningMaterials.workbooks.map((book: any) => (
+              <li key={book.id}>
+                {book.locked ? (
+                  <span className="text-slate-600">
+                    <strong>{book.title}</strong> — {book.accessNotice}
+                  </span>
+                ) : (
+                  <Link href={book.href} className="font-bold text-blue-800 underline">
+                    {book.title}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <SyllabusUploadStatus documents={data.documents} courseAssignments={data.courseAssignments} />
       <ProgramCards programs={data.programs} courseAssignments={data.courseAssignments} />
     </div>
@@ -1562,6 +1621,14 @@ function ProgramCards({
                               Publication has not been verified. This mapping does not unlock
                               learner access.
                             </span>
+                          )}
+                          {course.published && (
+                            <Link
+                              href={`/lms/courses/${course.course_id}`}
+                              className="mt-2 inline-flex min-h-11 items-center font-bold text-blue-800 underline"
+                            >
+                              Open course as learners see it →
+                            </Link>
                           )}
                         </li>
                       ))}

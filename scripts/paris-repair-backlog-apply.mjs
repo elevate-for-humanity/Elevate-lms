@@ -50,10 +50,15 @@ async function main() {
   const {createClient} = await import('@supabase/supabase-js');
   const db = createClient(base, key, {auth: {persistSession: false, autoRefreshToken: false}});
   const report = await runParisRepairBacklogApply({db, apply});
+  emitBacklogReport(report);
+}
+
+// Schedulers pipe stdout. Allow pending writes to finish even on failure.
+export function emitBacklogReport(report) {
   console.log(JSON.stringify(report, null, 2));
-  if (report.recordErrors.length > 0 || report.requeueError) process.exit(1);
+  if (report.recordErrors.length > 0 || report.requeueError) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && !process.env.NODE_TEST_CONTEXT) {
-  main().catch((error) => { console.error(error.message ?? error); process.exit(1); });
+  main().catch((error) => { console.error(error.message ?? error); process.exitCode = 1; });
 }

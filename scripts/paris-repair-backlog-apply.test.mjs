@@ -111,3 +111,22 @@ test('keyset scan continues past a server page cap and refuses truncated results
   await assert.rejects(readBlockedRepairs(db, {limit: 5}), /SCAN_LIMIT/);
   await assert.rejects(readBlockedRepairs(mockDb(rows, {cap: 0}).db), /SCAN_INCOMPLETE/);
 });
+
+test('partial failure exits nonzero after the complete JSON report reaches a pipe', async () => {
+  const {spawnSync} = await import('node:child_process');
+  const url = new URL('./paris-repair-backlog-apply.mjs', import.meta.url);
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import {emitBacklogReport} from ${JSON.stringify(url.href)};
+    emitBacklogReport({
+      decisions: Array.from({length: 4000}, (_, i) => ({id: i, disposition: 'manual_review'})),
+      recordErrors: [{id: 'last', error: 'PARIS_BACKLOG_SNAPSHOT_CHANGED'}],
+      authorization: {approval: 'automatic'}
+    });
+  `], {encoding: 'utf8'});
+  assert.equal(child.status, 1, child.stderr);
+  assert.equal(child.stderr, '');
+  const report = JSON.parse(child.stdout);
+  assert.equal(report.decisions.length, 4000);
+  assert.equal(report.recordErrors[0].id, 'last');
+  assert.equal(report.authorization.approval, 'automatic');
+});

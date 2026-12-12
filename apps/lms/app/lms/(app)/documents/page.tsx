@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import { loadLearnerWorkspace } from '@/lib/learner/workspace';
 import { createClient } from '@/lib/supabase/server';
 import { BillingAuthorizationUpload } from './BillingAuthorizationUpload';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
@@ -41,7 +42,8 @@ export default async function LearnerDocumentsPage() {
   const scheduleById = new Map((billingSchedules || []).map((schedule) => [schedule.id, schedule]));
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="text-3xl font-black">Documents & Records</h1>
+      <ParisCareerGuide current="documents" />
+      <h1 className="mt-6 text-3xl font-black">Documents & Records</h1>
       <p className="mt-2 text-slate-700">
         Review required documents, submitted evidence, agreements, certificates, and permanent
         learner records.

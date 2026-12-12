@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ResumeUploads } from '@/components/career/ResumeUploads';
 import { ResumeBuilder } from '@/components/career/ResumeBuilder';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 import { createClient } from '@/lib/supabase/client';
 
 export function ResumeBuilderPage({
@@ -38,6 +39,7 @@ export function ResumeBuilderPage({
           Back to dashboard
         </Link>
       </div>
+      <ParisCareerGuide current="resume" />
       <ResumeUploads />
       <ResumeBuilder
         initialData={initialData}

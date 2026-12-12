@@ -102,6 +102,27 @@ export function SectionEditor({
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
   const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
+  const pendingCheck = bookkeeping && !readOnly && Boolean(selfCheckInput?.trim()) &&
+    selfCheckText.trim() !== savedSelfCheck.trim();
+  // Only a visible answer and an explicit action can submit a self-check.
+  // Autosave, navigation and practice saves must leave other drafts alone.
+  const includeCheck = pendingCheck && showNotesGuidance;
+  const saveStatus = pendingCheck && !error && !submittingSelfCheck
+    ? status === 'Saved to your account' && !showNotesGuidance
+      ? 'Practice work saved. Your self-check is still a draft.'
+      : status === 'Ready to write' || status === 'Saved to your account'
+        ? 'Your self-check is still a draft.'
+        : status
+    : status;
+  useEffect(() => {
+    if (!pendingCheck) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pendingCheck]);
   const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
@@ -190,7 +211,7 @@ export function SectionEditor({
     }
   }
   async function move(next: number, focusHeading = false) {
-    if (moving) return;
+    if (moving || submittingSelfCheck) return;
     setMoving(true);
     try {
       if (!(await save())) return;
@@ -240,7 +261,7 @@ export function SectionEditor({
             >
               {section.section_number}. {section.title}
             </h2>
-            {linkedPage ? (
+            {linkedPage && !embedded ? (
               <a className="inline-flex min-h-12 items-center font-bold underline"
                 href={linkedPage}
                 aria-disabled={!editorReady || moving || submittingSelfCheck}
@@ -251,7 +272,7 @@ export function SectionEditor({
                   }
                   if (readOnly || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
-                  if (selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck) {
+                  if (pendingCheck) {
                     setLinkMessage('Use Submit self-check on the first screen to save that draft before leaving.');
                     return;
                   }
@@ -264,7 +285,7 @@ export function SectionEditor({
                     setMoving(false);
                   }
                 }}>
-                {embedded ? 'Open this chapter in the full workbook' : 'Open the matching course lesson'}
+                {'Open the matching course lesson'}
               </a>
             ) : null}
             {linkMessage && <p role="alert" className="mb-3 font-semibold text-red-900">{linkMessage}</p>}
@@ -311,7 +332,7 @@ export function SectionEditor({
               </div>
               {/* Keep embedded lab controls visible but inactive until handlers are ready. */}
               <fieldset disabled={!editorReady} aria-label="Workbook activities" className="m-0 min-w-0 border-0 p-5 sm:p-8">
-                {!hidden && <WorkbookNarration text={slide.narration} guideName={guideName} />}
+                {!hidden && !embedded && <WorkbookNarration text={slide.narration} guideName={guideName} />}
                 {workedExample && slide.field && slide.field !== 'nextGoal' ? (
                   <aside aria-label="Worked bookkeeping example" className="my-5 rounded-xl border border-slate-300 bg-slate-50 p-4">
                     <h4 className="font-bold">Worked example — read before writing</h4>
@@ -372,12 +393,13 @@ export function SectionEditor({
                   <WorkbookLessonSimulation courseId={section.course_id} lessonId={section.lesson_id} readOnly={readOnly} />
                 ) : null}
                 {!hidden && workbookSlug === HVAC_WORKBOOK_SLUG ? (
-                  <HvacWorkbookTeaching number={section.section_number} />
+                  <HvacWorkbookTeaching number={section.section_number} hideNarration={embedded} />
                 ) : null}
                 {!hidden && workbookSlug !== HVAC_WORKBOOK_SLUG ? (
                   <WorkbookTeaching
                     slug={workbookSlug}
                     number={section.section_number}
+                    hideNarration={embedded}
                     selfCheck={showNotesGuidance ? (
                       <div className="mt-3 space-y-3">
                         <label htmlFor={`${section.id}-self-check`} className="block font-semibold">
@@ -419,7 +441,7 @@ export function SectionEditor({
                           </button>
                         )}
                         {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
-                        {selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck &&
+                        {pendingCheck &&
                           <p className="text-sm">Submit this draft to save it to your account.</p>}
                         <p className="text-sm">Practice 1 has a separate answer box. Choose Next beside
                           { ` ${step + 1} / ${slides.length}` } or Open Practice 1 answer box.</p>
@@ -574,21 +596,29 @@ export function SectionEditor({
             )}
             <button
               type="button"
-              disabled={!editorReady || readOnly}
+              disabled={!editorReady || readOnly || moving || submittingSelfCheck}
               onClick={() => {
-                void save();
+                if (includeCheck) void submitCheckAnswer();
+                else void save();
               }}
               className="min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50"
             >
-              Save answers
+              {includeCheck ? 'Save answers and submit self-check' : 'Save answers'}
             </button>
+            {pendingCheck && !showNotesGuidance && (
+              <button type="button" disabled={!editorReady || moving || submittingSelfCheck}
+                onClick={() => { void move(0, true); }}
+                className="min-h-12 px-4 py-3 font-semibold underline">
+                Review self-check draft
+              </button>
+            )}
             <p className="mt-3 text-sm leading-relaxed">
               <span
                 role="status"
                 aria-live="polite"
                 className={`mb-2 block font-semibold ${error ? 'text-red-700' : 'text-slate-700'}`}
               >
-                {readOnly ? 'Preview · saving is disabled' : status}
+                {readOnly ? 'Preview · saving is disabled' : saveStatus}
               </span>
               Wait for “Saved to your account” before closing. Saving does not add training hours or
               mark a course lesson complete.
@@ -615,7 +645,7 @@ export function SectionEditor({
               <WorkbookLessonPicture key={visual.src} visual={visual} />
             ) : (
               <p className="rounded-xl border border-slate-200 bg-white p-5 leading-relaxed">
-                {embedded ? 'You can answer here or use Open this chapter in the full workbook. Both views share the same saved work.' : section.course_id && section.lesson_id
+                {embedded ? 'Your answers save to your account here, inside the lesson.' : section.course_id && section.lesson_id
                   ? 'Use Open the matching course lesson to review the teaching. The activity instructions and answer box are in Workbook instructions & answers.'
                   : 'Follow the activity instructions and write in the answer box. Use Back to check an earlier screen.'}
               </p>
@@ -839,3 +869,4 @@ export default function DigitalWorkbook({
     </div>
   );
 }
+

@@ -361,3 +361,11 @@ it('does not claim a retry saved when the stored copy cannot be checked', async 
     (await POST(request(save), { params: Promise.resolve({ sectionId: section }) })).status,
   ).toBe(503);
 });
+
+it('rejects a stale database receipt even if the submitted fields match', async () => {
+  mocks.rpc.mockResolvedValueOnce({
+    data: [{ section_id: section, version: 0, answers: save.answers, reviewed: false }], error: null,
+  });
+  const response = await POST(request(save), { params: Promise.resolve({ sectionId: section }) });
+  expect(response.status).toBe(503);
+});

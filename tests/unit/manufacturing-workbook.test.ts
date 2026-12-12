@@ -44,7 +44,13 @@ function fixture({ allowed = true, reviewed = true, missingSection = false } = {
           entry.filters.push([key, value]);
           return q;
         },
+        in: (key: string, value: unknown) => {
+          entry.filters.push([key, value]);
+          return q;
+        },
         maybeSingle: async () => ({ data: records[table], error: null }),
+        then: (resolve: any) =>
+          resolve({ data: Array.isArray(records[table]) ? records[table] : records[table] ? [records[table]] : [], error: null }),
       };
       return q;
     },
@@ -109,12 +115,47 @@ describe('manufacturing lesson workbook integration', () => {
     await expect(
       hasRequiredLessonWorkbook(f.db, MANUFACTURING_COURSE_ID, 'lesson', 'learner'),
     ).rejects.toThrow('Matching workbook chapter');
+    // Generic loader (2026-12-12): a non-designated course whose lesson has
+    // a linked workbook section loads it (CNA/CDL), never gating completion.
     const other = fixture();
-    expect(await loadLessonWorkbook(other.db, 'unrelated-course', 'lesson', 'learner')).toBeNull();
+    const generic = await loadLessonWorkbook(other.db, 'unrelated-course', 'lesson', 'learner');
+    expect(generic).toMatchObject({ requiredForCompletion: false, readOnly: false });
     expect(await hasRequiredLessonWorkbook(other.db, 'unrelated-course', 'lesson', 'learner')).toBe(
       true,
     );
-    expect(other.calls).toHaveLength(0);
+    const noSection = fixture({ missingSection: true });
+    expect(
+      await loadLessonWorkbook(noSection.db, 'unrelated-course', 'lesson', 'learner'),
+    ).toBeNull();
+  });
+  it('loads every chapter in stable order and keeps each answer with its own section', async () => {
+    const f = fixture();
+    const first = { ...f.records.digital_workbook_sections, id: 'first', section_number: 1 };
+    const later = { ...first, id: 'later', section_number: 2 };
+    f.records.digital_workbook_sections = [later, first];
+    f.records.digital_workbook_responses = [
+      { ...f.records.digital_workbook_responses, section_id: 'later', version: 8 },
+      { ...f.records.digital_workbook_responses, section_id: 'first', version: 3 },
+    ];
+    const loaded = await loadLessonWorkbook(f.db, 'generic-course', 'lesson', 'learner');
+    expect(loaded).toMatchObject({
+      section: { id: 'first' },
+      response: { version: 3 },
+      additionalChapters: [{ section: { id: 'later' }, response: { version: 8 } }],
+    });
+    expect(f.rpcCalls()).toBe(1);
+  });
+  it('rejects ambiguous books instead of selecting one in database order', async () => {
+    const f = fixture();
+    f.records.courses = { program_id: 'program' };
+    f.records.digital_workbooks = [
+      f.records.digital_workbooks,
+      { ...f.records.digital_workbooks, id: 'other-workbook' },
+    ];
+    await expect(loadLessonWorkbook(f.db, 'generic-course', 'lesson', 'learner')).rejects.toThrow(
+      'Matching workbook could not be determined.',
+    );
+    expect(f.rpcCalls()).toBe(0);
   });
   it('renders the real generated cumulative assessment without a workbook and admits its workbook completion gate', async () => {
     const writes: Array<Record<string, any>> = [];

@@ -11,15 +11,15 @@ import {
   Users,
   Target,
   Clock,
-  CheckCircle,
   Phone,
 } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
 
 export const metadata: Metadata = {
   title: `Career Services | ${PLATFORM_DEFAULTS.orgName}`,
   description:
-    'Career coaching, job placement, resume building, and interview prep services to help you launch your career after training.',
+    'Job search and resume writing for Elevate learners: a live job feed, a resume builder in your student dashboard, career coaching, and interview prep.',
   keywords: [
     'career services',
     'job placement',
@@ -150,6 +150,114 @@ export default function CareerServicesPage() {
         </div>
       </section>
 
+
+      {/* Job search and resume writing for learners */}
+      <section className="py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <p className="text-brand-blue-700 font-semibold mb-4 uppercase tracking-wide text-sm">
+              For Our Learners
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
+              Job Search and Resume Writing, Built Into Your Training
+            </h2>
+            <p className="text-lg text-slate-700 leading-relaxed mb-6">
+              Elevate learners do not have to hunt for work alone. Every learner gets job search
+              and resume writing support as part of their program: a live feed of current job
+              openings matched to your training, and a resume builder in your student dashboard
+              where you can write, save, and download a professional resume — with our team
+              available to review it with you.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8 mt-10">
+            <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
+              <div className="relative h-48 bg-slate-200">
+                <Image
+                  src="/images/pages/career-coaching.webp"
+                  alt="Learner planning a job search with a career advisor"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 767px) 92vw, 560px"
+                />
+              </div>
+              <div className="p-8">
+                <h3 className="text-xl font-bold text-slate-900 mb-3">Live job search</h3>
+                <p className="text-slate-600 leading-relaxed mb-5">
+                  Browse current openings from participating employers and government job
+                  listings, refreshed as new postings come in. In your student dashboard, the
+                  Career page shows opportunities matched to the credential you are earning, so
+                  you can apply while you train or as soon as you certify.
+                </p>
+                <Link
+                  href="/jobs"
+                  className="inline-flex items-center font-bold text-brand-blue-700 hover:text-brand-blue-900"
+                >
+                  Browse current job openings <ArrowRight className="ml-2 w-5 h-5" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
+              <div className="relative h-48 bg-slate-200">
+                <Image
+                  src="/images/pages/resume-building-hero.webp"
+                  alt="Learner writing a resume"
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 767px) 92vw, 560px"
+                />
+              </div>
+              <div className="p-8">
+                <h3 className="text-xl font-bold text-slate-900 mb-3">Resume writing help</h3>
+                <p className="text-slate-600 leading-relaxed mb-5">
+                  Build your resume step by step in the Resume Builder inside your student
+                  dashboard — your training, credentials, and work history in a clean,
+                  professional format you can download and send to employers. Want a second set
+                  of eyes? Ask our career services team to review it with you before you apply.
+                </p>
+                <a
+                  href="https://lms.elevateforhumanity.org/lms/resume-builder"
+                  className="inline-flex items-center font-bold text-brand-blue-700 hover:text-brand-blue-900"
+                >
+                  Open the Resume Builder <ArrowRight className="ml-2 w-5 h-5" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-3xl mt-12">
+            <h3 className="text-2xl font-bold text-slate-900 mb-4">
+              How learners access it
+            </h3>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              Sign in to your student dashboard and open the Career page. Your matched job
+              openings, the Resume Builder, placement support, and credential upload all live
+              there, alongside your courses and workbook. If you are not enrolled yet, job
+              search and resume writing support comes with every Elevate program — talk to us
+              about the training path that fits the job you want.
+            </p>
+            <div className="flex flex-wrap gap-4 mt-6">
+              <a
+                href="https://lms.elevateforhumanity.org"
+                className="inline-flex items-center bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+              >
+                Sign in to your dashboard <ArrowRight className="ml-2 w-5 h-5" />
+              </a>
+              <Link
+                href="/programs"
+                className="inline-flex items-center border-2 border-brand-blue-600 text-brand-blue-700 hover:bg-brand-blue-50 font-bold py-3 px-6 rounded-lg transition-colors"
+              >
+                Explore programs
+              </Link>
+            </div>
+            <div className="mt-10 border-t border-slate-200">
+              <CareerOneStopAttribution />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Success Timeline */}
       <section className="py-20 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -193,8 +301,7 @@ export default function CareerServicesPage() {
               </p>
               <ul className="space-y-4 mb-8">
                 {EMPLOYER_BENEFITS.map((benefit) => (
-                  <li key={benefit} className="flex items-start gap-3">
-                    <CheckCircle className="w-6 h-6 text-emerald-500 flex-shrink-0 mt-0.5" />
+                  <li key={benefit} className="border-l-2 border-brand-blue-200 pl-4">
                     <span className="text-slate-700">{benefit}</span>
                   </li>
                 ))}
@@ -248,3 +355,4 @@ export default function CareerServicesPage() {
     </div>
   );
 }
+

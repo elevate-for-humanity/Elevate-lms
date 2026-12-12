@@ -15,10 +15,12 @@ const sections = [1, 2].map(n => ({
   pdf_page: n, prompts: ['Show the correct journal entry.'],
 }));
 const props = { workbook, accountId: 'owner', readOnly: false };
-const linkName = 'Open this chapter in the full workbook';
+const linkName = 'Open the matching course lesson';
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // Let a failed unmount flush finish before resetting the storage fixture.
+  await new Promise(resolve => setTimeout(resolve, 0));
   sessionStorage.clear();
   window.history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
@@ -26,8 +28,9 @@ afterEach(() => {
 
 it('links an embedded editor back to the same chapter across sign-in, without a duplicate answer', async () => {
   const screen1 = render(<LessonWorkbook {...props} section={sections[1]} />);
-  const href = screen.getByRole('link', { name: linkName }).getAttribute('href');
-  expect(href).toBe('/workbooks/' + workbook.slug + '?section=ch-2');
+  // One way to watch: the embedded chapter has no duplicate full-workbook door.
+  expect(screen.queryByRole('link', { name: 'Open this chapter in the full workbook' })).toBeNull();
+  const href = '/workbooks/' + workbook.slug + '?section=ch-2';
   expect(screen.queryByText('Open the matching course lesson')).toBeNull();
   const login = await workbookLoginHref(workbook.slug, Promise.resolve({ section: 'ch-2' }));
   const next = new URL(login, location.origin).searchParams.get('redirect');
@@ -44,8 +47,8 @@ it('links an embedded editor back to the same chapter across sign-in, without a 
 it('retains work and refuses cross-page navigation unless the same owner save is acknowledged', async () => {
   const fetcher = vi.fn(async () => Response.json({ error: 'Network failure' }, { status: 503 }));
   vi.stubGlobal('fetch', fetcher);
-  render(<LessonWorkbook {...props} section={sections[0]} />);
-  const notes = screen.getByLabelText(/My key ideas/);
+  render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
+  const notes = screen.getAllByLabelText(/My key ideas/)[0];
   fireEvent.change(notes, { target: { value: 'uncommitted writing' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);
   await waitFor(() => expect(screen.getByText(/Keep this page open and retry/)).toBeVisible());
@@ -57,11 +60,78 @@ it('retains work and refuses cross-page navigation unless the same owner save is
 it('never auto-submits an independent self-check while leaving the lesson', () => {
   const fetcher = vi.fn();
   vi.stubGlobal('fetch', fetcher);
-  render(<LessonWorkbook {...props} section={sections[0]} />);
+  render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
   const box = screen.getByLabelText('Your self-check answer');
   fireEvent.change(box, { target: { value: 'draft only' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);
   expect(screen.getByText(/Use Submit self-check on the first screen/)).toBeVisible();
   expect(box).toHaveValue('draft only');
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+
+it('saves a first self-check through the visible save action and restores it without browser storage', async () => {
+  const send = vi.fn(async (_url: string, _options: RequestInit) =>
+    Response.json({ section_id: 'ch-1', version: 1 }));
+  vi.stubGlobal('fetch', send);
+  const view = render(<LessonWorkbook {...props} section={sections[0]} />);
+  const answer = 'An asset is a resource controlled by the business.';
+  fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: answer } });
+  const save = screen.getByRole('button', { name: /^Save answers/ });
+  fireEvent.click(save);
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0]).toBe('/api/workbooks/sections/ch-1');
+  const body = JSON.parse(String(send.mock.calls[0][1].body));
+  expect(body).toMatchObject({ answers: { selfCheck: answer }, expectedVersion: 0, reviewed: false });
+  await screen.findByText('Self-check submitted and saved to your account.');
+  expect(sessionStorage.getItem('workbook-self-check-draft:owner:ch-1')).toBeNull();
+  view.unmount();
+  sessionStorage.clear();
+  render(<LessonWorkbook {...props} section={sections[0]} response={{
+    section_id: 'ch-1', version: 1, answers: body.answers, reviewed: false, updated_at: 'now'
+  }} />);
+  expect(screen.getByLabelText('Your self-check answer')).toHaveValue(answer);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a failed self-check draft, requests explicit retry, and never reports a notes-only save as complete', async () => {
+  const send = vi.fn()
+    .mockResolvedValueOnce(Response.json({ error: 'Please retry saving.' }, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ section_id: 'ch-1', version: 2 }));
+  vi.stubGlobal('fetch', send);
+  render(<LessonWorkbook {...props} section={sections[0]} response={{
+    section_id: 'ch-1', version: 1, answers: { notes: 'Notes already on file.' }, reviewed: false, updated_at: 'now'
+  }} />);
+  const box = screen.getByLabelText('Your self-check answer');
+  fireEvent.change(box, { target: { value: 'A new answer' } });
+  expect(screen.queryByText('Saved to your account')).toBeNull();
+  const action = screen.getByRole('button', { name: 'Save answers and submit self-check' });
+  fireEvent.click(action);
+  await screen.findByText('Please retry saving.');
+  expect(box).toHaveValue('A new answer');
+  expect(sessionStorage.getItem('workbook-self-check-draft:owner:ch-1')).toContain('A new answer');
+  fireEvent.click(action);
+  await screen.findByText('Self-check submitted and saved to your account.');
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(send.mock.calls[1][1].body)).toMatchObject({
+    expectedVersion: 1, answers: { selfCheck: 'A new answer', notes: 'Notes already on file.' }
+  });
+});
+
+it('keeps a hidden self-check draft separate from explicit practice saves', async () => {
+  const send = vi.fn(async (_url: string, _options: RequestInit) =>
+    Response.json({ section_id: 'ch-1', version: 1 }));
+  vi.stubGlobal('fetch', send);
+  render(<LessonWorkbook {...props} section={sections[0]} />);
+  fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: 'Draft' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Open Practice 1 answer box' }));
+  const practice = await screen.findByLabelText(/My answer for practice 1/i);
+  expect(send).not.toHaveBeenCalled();
+  fireEvent.change(practice, { target: { value: 'My entry.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save answers' }));
+  await screen.findByText('Practice work saved. Your self-check is still a draft.');
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(String(send.mock.calls[0][1].body)).answers).not.toHaveProperty('selfCheck');
+  fireEvent.click(screen.getByRole('button', { name: 'Review self-check draft' }));
+  expect(await screen.findByLabelText('Your self-check answer')).toHaveValue('Draft');
 });

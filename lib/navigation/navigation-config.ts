@@ -160,7 +160,6 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
         { id: 'agreements', label: 'Agreements', href: p('lms', 'agreements'), icon: Shield },
         { id: 'handbook', label: 'Student Handbook', href: p('lms', 'handbook'), icon: BookOpen },
         { id: 'courses', label: 'My Courses', href: p('lms', 'courses'), icon: BookOpen },
-        { id: 'workbooks', label: 'My Workbooks', href: `${LMS_HOST}/workbooks`, icon: BookOpen },
         { id: 'community', label: 'Student Community', href: p('lms', 'community'), icon: Users },
         { id: 'progress', label: 'Progress', href: p('lms', 'progress'), icon: BarChart3 },
         {
@@ -195,7 +194,6 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
         { id: 'theory-schedule', label: 'My Study Times', href: p('apprentice', 'theory-schedule'), icon: Calendar },
         { id: 'syllabus', label: 'Course Syllabus', href: p('apprentice', 'syllabus'), icon: FileText },
         { id: 'class-calendar', label: 'Class Calendar', href: p('lms', 'calendar'), icon: Calendar },
-        { id: 'workbook', label: 'My Workbook', href: p('apprentice', 'workbook'), icon: BookOpen },
         { id: 'training-records', label: 'Progress & Setup', href: `${p('apprentice')}?view=records`, icon: BarChart3 },
         { id: 'profile', label: 'My Profile', href: p('apprentice', 'profile'), icon: Users },
         {
@@ -749,12 +747,12 @@ export function getFlatNavItems(role: UserRole): NavItem[] {
 const WORKSPACE_GROUPS: Partial<Record<NavigationRole, Array<[string, string, string[]]>>> = {
   student: [
     ['today', 'Start here', ['dashboard', 'courses', 'assignments', 'calendar', 'learner-support']],
-    ['learning', 'Learning & progress', ['workbooks', 'job-ready', 'progress', 'certificates', 'upload-credential']],
+    ['learning', 'Learning & progress', ['courses', 'job-ready', 'progress', 'certificates', 'upload-credential']],
     ['records', 'Documents & setup', ['onboarding', 'documents', 'agreements', 'handbook', 'profile', 'dashboard-orientation']],
     ['connect', 'Messages & career', ['learner-messages', 'interoffice-email', 'community', 'career', 'resume']],
   ],
   apprentice: [
-    ['today', 'Daily training', ['dashboard', 'theory', 'workbook', 'timeclock', 'hours']],
+    ['today', 'Daily training', ['dashboard', 'theory', 'timeclock', 'hours']],
     ['learning', 'Theory & progress', ['job-ready', 'class-assignments', 'class-quizzes', 'class-grades', 'class-calendar', 'theory-schedule', 'syllabus', 'rti', 'competencies', 'training-records']],
     ['setup', 'Documents & requirements', ['profile', 'orientation', 'documents', 'handbook', 'timeclock-policy', 'state-board']],
     ['billing', 'Payments', ['billing', 'payment-policy']],
@@ -856,3 +854,4 @@ export const ROLE_DEFAULT_ACTIONS: Partial<Record<UserRole, ActionItem[]>> = {
     },
   ],
 };
+

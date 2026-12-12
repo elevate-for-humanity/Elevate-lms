@@ -3,7 +3,6 @@ import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/p
 import { verifyPaidApplication, activatePaidApplication } from '@/lib/enrollment/paid-application';
 import { applicationMatchesProgram, resolveCanonicalSlug } from '@/lib/programs/slug';
 import { paidInvoiceMatchesProgram, requiresSelfPayProgramPayment } from '@/lib/programs/paid-intake-policy.mjs';
-import { copyApplicationToProgramHolders } from '@/lib/program-holder/application-copy';
 import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
 import { isWorkforceFundingValue, workforceSourceOfferedFor } from '@/lib/programs/funding-options';
 import { apprenticeshipPaymentError } from '@/lib/programs/apprenticeship-payment-policy';
@@ -1190,16 +1189,6 @@ async function _POST(req: Request) {
         '[Applications] Failed to queue automation job',
         queueError instanceof Error ? queueError.message : String(queueError),
       );
-    }
-
-    try {
-      await copyApplicationToProgramHolders(supabase, {
-        id: data.id, programSlug: data.program_interest || program,
-        name: `${body.firstName} ${body.lastName}`.trim(), email: body.email,
-        phone: body.phone || '', userId,
-      });
-    } catch (copyError) {
-      logger.error('[Applications] Program Holder copy failed', copyError instanceof Error ? copyError : undefined, { applicationId: data.id });
     }
 
     const requiresSelfPayCheckout =

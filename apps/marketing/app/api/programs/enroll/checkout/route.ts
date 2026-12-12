@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
     const { data: program, error: programError } = await admin
       .from('programs')
       .select(
-        'id, title, slug, price, tuition, total_cost, status, is_free',
+        'id, title, slug, price, tuition, total_cost, status, is_free, enrollment_state',
       )
       .eq('id', program_id)
       .eq('published', true)
@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
         (payment_plan !== 'installments' || funding_source !== 'self_pay' || !/apprentice/i.test(program.slug)))
       return NextResponse.json({ error: 'A custom down payment requires the apprenticeship payment plan.' }, { status: 400 });
 
-    if (program.status !== 'active') {
+    if (program.status !== 'active' || program.enrollment_state === 'closed') {
       return NextResponse.json(
         { error: 'Program is not available for enrollment' },
         { status: 400 },
@@ -195,7 +195,9 @@ export async function POST(request: NextRequest) {
 
     // Calculate amount based on funding source
     const stickerPrice = Number(program.price ?? program.tuition ?? program.total_cost ?? 0);
-    if (funding_source === 'self_pay' && stickerPrice <= 0 && program.is_free !== true) {
+    const stickerCents = Math.round(stickerPrice * 100);
+    if (funding_source === 'self_pay' && (!Number.isSafeInteger(stickerCents) ||
+        stickerCents < 0 || (stickerCents === 0 && program.is_free !== true))) {
       return NextResponse.json(
         {
           error:

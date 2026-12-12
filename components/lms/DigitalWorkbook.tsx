@@ -240,7 +240,7 @@ export function SectionEditor({
             >
               {section.section_number}. {section.title}
             </h2>
-            {linkedPage ? (
+            {linkedPage && !embedded ? (
               <a className="inline-flex min-h-12 items-center font-bold underline"
                 href={linkedPage}
                 aria-disabled={!editorReady || moving || submittingSelfCheck}
@@ -264,7 +264,7 @@ export function SectionEditor({
                     setMoving(false);
                   }
                 }}>
-                {embedded ? 'Open this chapter in the full workbook' : 'Open the matching course lesson'}
+                {'Open the matching course lesson'}
               </a>
             ) : null}
             {linkMessage && <p role="alert" className="mb-3 font-semibold text-red-900">{linkMessage}</p>}
@@ -311,7 +311,7 @@ export function SectionEditor({
               </div>
               {/* Keep embedded lab controls visible but inactive until handlers are ready. */}
               <fieldset disabled={!editorReady} aria-label="Workbook activities" className="m-0 min-w-0 border-0 p-5 sm:p-8">
-                {!hidden && <WorkbookNarration text={slide.narration} guideName={guideName} />}
+                {!hidden && !embedded && <WorkbookNarration text={slide.narration} guideName={guideName} />}
                 {workedExample && slide.field && slide.field !== 'nextGoal' ? (
                   <aside aria-label="Worked bookkeeping example" className="my-5 rounded-xl border border-slate-300 bg-slate-50 p-4">
                     <h4 className="font-bold">Worked example — read before writing</h4>
@@ -372,12 +372,13 @@ export function SectionEditor({
                   <WorkbookLessonSimulation courseId={section.course_id} lessonId={section.lesson_id} readOnly={readOnly} />
                 ) : null}
                 {!hidden && workbookSlug === HVAC_WORKBOOK_SLUG ? (
-                  <HvacWorkbookTeaching number={section.section_number} />
+                  <HvacWorkbookTeaching number={section.section_number} hideNarration={embedded} />
                 ) : null}
                 {!hidden && workbookSlug !== HVAC_WORKBOOK_SLUG ? (
                   <WorkbookTeaching
                     slug={workbookSlug}
                     number={section.section_number}
+                    hideNarration={embedded}
                     selfCheck={showNotesGuidance ? (
                       <div className="mt-3 space-y-3">
                         <label htmlFor={`${section.id}-self-check`} className="block font-semibold">
@@ -615,7 +616,7 @@ export function SectionEditor({
               <WorkbookLessonPicture key={visual.src} visual={visual} />
             ) : (
               <p className="rounded-xl border border-slate-200 bg-white p-5 leading-relaxed">
-                {embedded ? 'You can answer here or use Open this chapter in the full workbook. Both views share the same saved work.' : section.course_id && section.lesson_id
+                {embedded ? 'Your answers save to your account here, inside the lesson.' : section.course_id && section.lesson_id
                   ? 'Use Open the matching course lesson to review the teaching. The activity instructions and answer box are in Workbook instructions & answers.'
                   : 'Follow the activity instructions and write in the answer box. Use Back to check an earlier screen.'}
               </p>
@@ -839,3 +840,4 @@ export default function DigitalWorkbook({
     </div>
   );
 }
+

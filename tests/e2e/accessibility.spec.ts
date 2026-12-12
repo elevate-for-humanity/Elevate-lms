@@ -18,6 +18,41 @@ const PUBLIC_ROUTES = [
   '/contact',
 ] as const;
 
+type DomSettleState = { __axeLastMutation: number; __axeObserver?: MutationObserver };
+
+// The scan used to sleep a fixed 300ms after the heading appeared and
+// then run axe. Late-mounting DOM (cookie banners, the chat widget) can
+// land after any fixed sleep on a slow load, so the scan measured a
+// different page from run to run. Wait for the actual condition instead:
+// no DOM node has been added or removed for a full 300ms window, tracked
+// by a MutationObserver — the same activity-quiescence shape
+// employer-onboarding.spec.ts uses for client reads. If the page never
+// settles, the poll fails the test loudly instead of scanning a moving
+// page and flaking on whichever nodes happened to be present.
+async function waitForDomSettled(page: Page) {
+  await page.evaluate(() => {
+    const state = window as unknown as DomSettleState;
+    state.__axeLastMutation = performance.now();
+    state.__axeObserver?.disconnect();
+    state.__axeObserver = new MutationObserver(() => {
+      state.__axeLastMutation = performance.now();
+    });
+    state.__axeObserver.observe(document.documentElement, { childList: true, subtree: true });
+  });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => performance.now() - (window as unknown as DomSettleState).__axeLastMutation,
+        ),
+      { message: 'Page DOM did not settle before the accessibility scan', timeout: 10_000 },
+    )
+    .toBeGreaterThanOrEqual(300);
+  await page.evaluate(() => {
+    (window as unknown as DomSettleState).__axeObserver?.disconnect();
+  });
+}
+
 async function scan(page: Page, route: string) {
   const response = await page.goto(route);
   expect(response?.status()).toBeLessThan(400);
@@ -28,7 +63,7 @@ async function scan(page: Page, route: string) {
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('main').first()).toBeVisible();
   await expect(page.locator('h1').first()).toBeVisible();
-  await page.waitForTimeout(300);
+  await waitForDomSettled(page);
 
   return new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

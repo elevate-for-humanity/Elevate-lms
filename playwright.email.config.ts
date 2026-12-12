@@ -6,7 +6,9 @@ export default defineConfig({
   testDir: './tests/browser/email-workspace',
   testMatch: '*.spec.ts',
   workers: 2,
-  retries: process.env.CI ? 1 : 0,
+  // No CI retries: same policy as playwright.config.ts — a retry would
+  // report a first-attempt failure as "flaky" and mask it in a green run.
+  retries: 0,
   reporter: [['list'], ['html', { outputFolder: 'playwright-email-report', open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:4179',

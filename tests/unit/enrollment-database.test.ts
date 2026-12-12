@@ -4,7 +4,7 @@
  * Tests database operations and state transitions for enrollments
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Database record types matching Supabase schema
 interface EnrollmentRecord {
@@ -324,8 +324,13 @@ describe('Enrollment Database Operations', () => {
 
       const originalUpdatedAt = created.updated_at;
 
-      // Small delay to ensure timestamp difference
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      // Wait for the exact condition the fixed 10ms sleep approximated:
+      // the wall clock (millisecond-resolution ISO timestamps, which is
+      // what the store stamps updated_at with) has ticked past the
+      // creation timestamp, so a refreshed updated_at must differ.
+      await vi.waitFor(() => {
+        expect(new Date().toISOString()).not.toBe(originalUpdatedAt);
+      });
 
       const updated = await db.updateEnrollment(created.id, { progress: 25 });
       expect(updated?.updated_at).not.toBe(originalUpdatedAt);

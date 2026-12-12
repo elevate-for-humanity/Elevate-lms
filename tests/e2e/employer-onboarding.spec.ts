@@ -1,9 +1,11 @@
 import { appOrigin as e2eAppOrigin } from './helpers/app-origins';
+import { provisionedIdentity } from './helpers/qa-identity';
 import { test, expect, type Locator, type Request as BrowserRequest } from '@playwright/test';
 import { isConfirmedWebKitCancellation, isTrackedClientRead, isSettlingClientRead, type CapturedBrowserError, type CancelledBrowserRequest, type CompletedBrowserRequest } from './helpers/browser-runtime-errors';
 const base = e2eAppOrigin('lms');
-const email = process.env.E2E_EMPLOYER_EMAIL || '';
-const password = process.env.E2E_EMPLOYER_PASSWORD || '';
+const employerIdentity = provisionedIdentity(process.env.E2E_EMPLOYER_EMAIL, process.env.E2E_EMPLOYER_PASSWORD);
+const email = employerIdentity?.email || '';
+const password = employerIdentity?.password || '';
 test('Employer setup saves company and hiring needs, opens private files and acknowledges orientation', async ({
   page,
   browserName,
@@ -43,9 +45,21 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   });
   // Let mounted notification/auth requests settle before deliberately leaving
   // a document. This exercises the UI without generating unload-only errors.
+  // The wait exists ONLY for document-leaving actions (link navigations,
+  // the login submit, and the explicit pre-reload waits below): the hazard
+  // is an in-flight read abandoned by an unload. Same-document actions —
+  // fills and the save buttons' server actions — cannot abandon a read, so
+  // they do not pay for a settle wait. Until this pass, every fill and save
+  // also waited (21 waits in the flow); run 47610241242 (Dec 6) shows the
+  // cost: both attempts burned the whole 60s test budget and died inside
+  // this wait at the final save (spec line 122 at that revision), with the
+  // flow otherwise complete. The poll also gets an explicit short cadence:
+  // expect.poll's default backoff reaches 1s intervals, so the 300ms
+  // silence window was routinely detected up to ~1s late per wait.
   const waitForClientReads = async () => {
     await expect.poll(() => pendingClientReads.size === 0 && Date.now() - lastClientReadActivity >= 300, {
       timeout: 10000,
+      intervals: [100, 200, 300],
       message: 'Account and notification requests should settle before leaving the document',
     }).toBe(true);
   };
@@ -54,7 +68,6 @@ test('Employer setup saves company and hiring needs, opens private files and ack
     await locator.click();
   };
   const replaceReadyValue = async (locator: Locator, value: string) => {
-    await waitForClientReads();
     await expect(locator).toBeEditable();
     // Playwright's fill atomically replaces the existing value. A separate
     // empty-value assertion can race WebKit hydration before the final edit.
@@ -66,10 +79,18 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   await expect(emailInput).toBeEnabled({ timeout: 20000 });
   await emailInput.fill(email);
   await page.locator('input[type=password]').first().fill(password);
-  await Promise.all([
-    page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30000 }),
-    clickReady(page.locator('button[type=submit]').first()),
-  ]);
+  await clickReady(page.locator('button[type=submit]').first());
+  // Poll the committed location instead of waitForURL: waitForURL also
+  // waits for the load event, which lags under load even after the
+  // browser has left /login (the trap documented in
+  // portal-responsive-design.spec.ts login() and proven in
+  // student-career-resume.spec.ts, run 48935580049).
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Employer login did not leave the login route',
+      timeout: 30000,
+    })
+    .not.toContain('/login');
   await expect(page).toHaveURL(/\/employer\/dashboard/);
   await expect(page.getByRole('link', { name: 'Continue employer setup' })).toBeVisible();
   await clickReady(page.getByRole('link', { name: 'Continue employer setup' }));
@@ -78,7 +99,7 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   await replaceReadyValue(page.getByLabel('Company name', { exact: true }), '[QA E2E] Employer workflow');
   await replaceReadyValue(page.getByLabel('City', { exact: true }), 'QA worksite');
   await replaceReadyValue(page.getByLabel('State', { exact: true }), 'TN');
-  await clickReady(page.getByRole('button', { name: 'Save company profile' }));
+  await page.getByRole('button', { name: 'Save company profile' }).click();
   await expect(page.getByText('Company profile saved.', { exact: true })).toBeVisible();
   await waitForClientReads();
   await page.reload();
@@ -89,7 +110,7 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   await clickReady(page.getByRole('link', { name: /Hiring and training needs Tell/ }));
   await replaceReadyValue(page.getByLabel('Positions or staff training needed'), 'QA staff training only');
   await replaceReadyValue(page.getByLabel('Worksite locations'), 'QA Tennessee worksite');
-  await clickReady(page.getByRole('button', { name: 'Save hiring and training needs' }));
+  await page.getByRole('button', { name: 'Save hiring and training needs' }).click();
   await expect(
     page.getByText('Your hiring and training needs are saved.', { exact: true }),
   ).toBeVisible();
@@ -101,7 +122,7 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   // Regression: replacing a persisted textarea value must survive a mobile
   // client rerender, server action, and a fresh server-rendered document.
   await replaceReadyValue(page.getByLabel('Positions or staff training needed'), 'QA updated staff training');
-  await clickReady(page.getByRole('button', { name: 'Save hiring and training needs' }));
+  await page.getByRole('button', { name: 'Save hiring and training needs' }).click();
   await expect(page.getByText('Your hiring and training needs are saved.', { exact: true })).toBeVisible();
   await waitForClientReads();
   await page.reload();
@@ -119,7 +140,7 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   await clickReady(page.getByRole('link', { name: 'Back to employer setup' }));
   await clickReady(page.getByRole('link', { name: /Employer orientation Review/ }));
   await page.getByRole('checkbox', { name: /I have reviewed the employer orientation/ }).check();
-  await clickReady(page.getByRole('button', { name: 'Save orientation acknowledgment' }));
+  await page.getByRole('button', { name: 'Save orientation acknowledgment' }).click();
   await expect(page).toHaveURL(/\/employer\/setup\?orientation=saved/);
   await expect
     .poll(

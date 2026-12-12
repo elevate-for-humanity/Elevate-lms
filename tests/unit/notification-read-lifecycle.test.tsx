@@ -17,7 +17,11 @@ it('coalesces overlapping auth reads and explicitly cancels the notification req
  const view=render(<CommunicationTodos/>);
  await waitFor(()=>expect(h.reads).toBe(1));
  act(()=>h.auth());
- await act(async()=>{await new Promise(resolve=>setTimeout(resolve,10));});
+ // A second read, if the auth event were going to trigger one, would
+ // start synchronously or in the effect flush that follows it. Drain
+ // that flush deterministically instead of sampling after a 10ms
+ // wall-clock window.
+ await act(async()=>{});
  expect(h.reads).toBe(1);
  view.unmount();
  expect(h.signal?.aborted).toBe(true);

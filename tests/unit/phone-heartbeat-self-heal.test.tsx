@@ -79,7 +79,18 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); delete (
 
 async function connected() {
   render(<ProgramHolderPhone />);
-  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy());
+  // The connect chain (data load → token POST → client connect → ready →
+  // heartbeat round-trip → connected render) is a multi-step async flow
+  // whose wall-clock duration under CPU saturation exceeds vi.waitFor's
+  // 1s default budget: this helper intermittently timed out waiting for
+  // the Disconnect button on a loaded box (2 of 12 and 2 of 8 loaded
+  // suite runs, Dec 12 flake audit Phase 2) while every step was healthy.
+  // The condition is unchanged — the phone fully connected — with an
+  // explicit budget proportioned to the chain, matching the explicit
+  // settle budgets the portal E2E specs use for the same sign-in flows.
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy(), {
+    timeout: 10_000,
+  });
 }
 
 describe('dial pad heartbeat self-heal', () => {
@@ -140,7 +151,11 @@ describe('dial pad heartbeat self-heal', () => {
     await act(async () => {
       lateHeartbeat!(Response.json({ code: 'device_not_provisioned', error: 'The SIP registration is not currently reachable.' }, { status: 409 }));
     });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    // Flush the heartbeat continuation: the heal decision (epoch and
+    // deliberate-disconnect checks in the heartbeat callback) runs in
+    // that continuation, so an act flush — not a wall-clock sleep — is
+    // the point at which a wrongful heal would have been scheduled.
+    await act(async () => {});
     expect(mock.create).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Connect phone' })).toBeTruthy();
   });

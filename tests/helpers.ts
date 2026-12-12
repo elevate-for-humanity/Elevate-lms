@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { provisionedIdentity } from './e2e/helpers/qa-identity';
 
 export async function gotoWithRetry(page: Page, url: string, retries = 2): Promise<void> {
   for (let i = 0; i <= retries; i++) {
@@ -21,16 +22,21 @@ export async function waitForElement(page: Page, selector: string, timeout = 100
 }
 
 export function hasTestCredentials(): boolean {
-  return !!(process.env.TEST_STUDENT_EMAIL && process.env.TEST_STUDENT_PASSWORD);
+  return (
+    provisionedIdentity(process.env.TEST_STUDENT_EMAIL, process.env.TEST_STUDENT_PASSWORD) !== null
+  );
 }
 
 export async function loginAsStudent(page: Page): Promise<boolean> {
-  const email = process.env.TEST_STUDENT_EMAIL;
-  const password = process.env.TEST_STUDENT_PASSWORD;
+  const identity = provisionedIdentity(
+    process.env.TEST_STUDENT_EMAIL,
+    process.env.TEST_STUDENT_PASSWORD,
+  );
 
-  if (!email || !password) {
+  if (!identity) {
     return false;
   }
+  const { email, password } = identity;
 
   await page.goto('/login');
   await page.waitForSelector('input[type="email"], input[name="email"]', { timeout: 10000 });

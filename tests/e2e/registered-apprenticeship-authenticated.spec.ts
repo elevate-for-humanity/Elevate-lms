@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { assertIsolatedDocumentTarget, requireQaApprentice, removeQaApprenticeDocument, SYNTHETIC_APPRENTICE_DOCUMENT } from './helpers/apprentice-synthetic-documents';
-import { waitForHydratedForm } from './helpers/form-hydration';
+import { waitForHydratedControl, waitForHydratedForm } from './helpers/form-hydration';
 import { appOrigin, peerOrigin } from './helpers/app-origins';
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
@@ -38,10 +38,18 @@ async function login(page: Page, email: string, password: string, base = BASE) {
   await waitForHydratedForm(emailInput);
   await emailInput.fill(email);
   await passwordInput.fill(password);
-  await Promise.all([
-    page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30_000 }),
-    submit.click(),
-  ]);
+  await submit.click();
+  // Poll the committed location instead of waitForURL: waitForURL also
+  // waits for the load event, which lags under load even after the
+  // browser has left /login (proven in student-career-resume.spec.ts,
+  // run 48935580049; the same reasoning login() in
+  // portal-responsive-design.spec.ts documents).
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Login did not leave the login route',
+      timeout: 30_000,
+    })
+    .not.toContain('/login');
 }
 
 // A failure that can be produced by a `next dev` restart mid-navigation:
@@ -276,8 +284,16 @@ test.describe('Host Shop production workspace', () => {
   test('Host Shop PARIS keeps a canceled draft and confirms its canonical apprentices navigation once', async ({ page }) => {
     await login(page, HOST_EMAIL, HOST_PASSWORD);
     await expectPortalRoute(page, '/host-shop/dashboard', /host shop/i);
-    await page.getByRole('button', { name: 'Open PARIS Portal Assistant' }).click();
+    // The launcher is server-rendered before React hydrates it; a click
+    // in that window is a no-op and the panel never opens, so the
+    // Documents click below burned its full 30s auto-wait (run
+    // 48954190863, Dec 12). Gate the click on hydration — the same
+    // signal the login flow uses — then on the panel actually mounting.
+    const launcher = page.getByRole('button', { name: 'Open PARIS Portal Assistant' });
+    await waitForHydratedControl(launcher);
+    await launcher.click();
     const panel = page.getByRole('region', { name: 'Conversation documents' });
+    await expect(panel).toBeVisible();
     await panel.getByRole('button', { name: 'Documents', exact: true }).click();
     await panel.getByRole('button', { name: 'New document' }).click();
     const doc = panel.getByLabel('Document text');

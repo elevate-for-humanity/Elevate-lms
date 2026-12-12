@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { peerOrigin } from './helpers/app-origins';
+import { provisionedIdentity } from './helpers/qa-identity';
 
 const lmsOrigin = peerOrigin('lms');
 
@@ -12,15 +13,25 @@ async function dismissCookiePreferences(page: Page) {
 }
 
 async function signInLearner(page: Page) {
-  const email = process.env.E2E_LEARNER_EMAIL;
-  const password = process.env.E2E_LEARNER_PASSWORD;
-  if (!email || !password) throw new Error('The isolated QA learner credentials are required');
+  const identity = provisionedIdentity(process.env.E2E_LEARNER_EMAIL, process.env.E2E_LEARNER_PASSWORD);
+  if (!identity) throw new Error('The isolated QA learner credentials are required');
+  const { email, password } = identity;
 
   await page.goto(`${lmsOrigin}/login?redirect=%2Flms%2Fdashboard`);
   await page.getByLabel('Email address', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/lms\/dashboard(?:[?#].*)?$/, { timeout: 60_000 });
+  // The URL commits before the dashboard's data renders. On Dec 12 (run
+  // 48935580049) the 'My Dashboard' heading was still absent when the
+  // default 5s visibility window expired, in both Student Learning
+  // Journey tests, while the LMS dev server was saturated. Wait for the
+  // dashboard shell's own content marker — the same settle condition
+  // login() in portal-responsive-design.spec.ts uses after sign-in —
+  // before asserting on rendered dashboard content.
+  await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByText('My Dashboard', { exact: true }).first()).toBeVisible();
 }
 

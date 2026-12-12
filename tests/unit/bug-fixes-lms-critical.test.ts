@@ -353,14 +353,15 @@ describe('Bug #5 — lesson page: checkpoint write races markComplete', () => {
     }
 
     // Broken: fire-and-forget — markComplete runs before the fetch resolves
-    checkpointFetch(); // no await
+    const pendingFetch = checkpointFetch(); // no await
     markComplete();
 
     // At this point checkpoint_written has NOT been pushed yet
     expect(order).toEqual(['markComplete_called']);
 
-    // Wait for the fetch to settle to avoid leaking the promise
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    // Settle by awaiting the dropped promise itself — the deterministic
+    // condition — not by sleeping 20ms past the fetch's 10ms timer.
+    await pendingFetch;
     expect(order).toEqual(['markComplete_called', 'checkpoint_written']);
   });
 

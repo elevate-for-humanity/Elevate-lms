@@ -7,11 +7,137 @@
  *
  * Origins come from the projects in this run, so a run limited to one app (or
  * pointed at a deployed environment) never touches the other servers.
+ *
+ * Warming is also the harness's first line of defence against the dev
+ * servers' heap-threshold restarts (playwright.config.ts, DEV_SERVER_HEAP_MB):
+ * the heap grows as routes compile on demand, and a restart lands whenever
+ * the accumulated growth crosses 80% of the ceiling — historically late in
+ * a shard, inside a test (run 47610241242: the LMS server restarted 7s into
+ * student-portal's dashboard attempt and the relaunched server served the
+ * retry). Compiling the shard's route set here, before any test clock is
+ * running, moves that growth — and any restart it triggers — into setup,
+ * where a dropped warm-up request is a warning, not a failed test. The
+ * authenticated LMS surfaces are therefore warmed per provisioned role,
+ * mirroring the Admin warm-up, and Marketing's heaviest public routes are
+ * fetched warm as well.
  */
-import { chromium, type FullConfig } from '@playwright/test';
+import { chromium, type FullConfig, type Page } from '@playwright/test';
 import { E2E_APPS, type E2EApp } from './helpers/app-origins';
+import { provisionedIdentity } from './helpers/qa-identity';
 
 const ADMIN_ROUTES = ['/dashboard', '/applications', '/programs', '/analytics', '/users', '/settings'];
+
+// Public Marketing routes the public-site shard compiles first and most
+// often; fetched (no session needed) so their compiles land in setup.
+const MARKETING_WARM_ROUTES = [
+  '/',
+  '/programs',
+  '/programs/bookkeeping',
+  '/programs/barber-apprenticeship/apply',
+  '/apply',
+];
+
+// Authenticated LMS surfaces per role, warmed with the run's provisioned
+// identity for that role (see helpers/qa-identity.ts). These are the route
+// families the LMS shard's authenticated specs exercise.
+const LMS_ROLE_WARMUPS: Array<{
+  label: string;
+  envPairs: Array<[string, string]>;
+  routes: string[];
+}> = [
+  {
+    label: 'learner',
+    envPairs: [
+      ['TEST_STUDENT_EMAIL', 'TEST_STUDENT_PASSWORD'],
+      ['E2E_LEARNER_EMAIL', 'E2E_LEARNER_PASSWORD'],
+    ],
+    routes: ['/lms', '/lms/dashboard', '/lms/career'],
+  },
+  {
+    label: 'employer',
+    envPairs: [['E2E_EMPLOYER_EMAIL', 'E2E_EMPLOYER_PASSWORD']],
+    routes: ['/employer/dashboard', '/employer/setup'],
+  },
+  {
+    label: 'program holder',
+    envPairs: [
+      ['TEST_PROGRAM_HOLDER_EMAIL', 'TEST_PROGRAM_HOLDER_PASSWORD'],
+      ['E2E_PROGRAM_HOLDER_EMAIL', 'E2E_PROGRAM_HOLDER_PASSWORD'],
+    ],
+    routes: ['/program-holder', '/program-holder/students', '/program-holder/reports'],
+  },
+];
+
+function firstProvisionedIdentity(
+  envPairs: Array<[string, string]>,
+): { email: string; password: string } | null {
+  for (const [emailKey, passwordKey] of envPairs) {
+    const identity = provisionedIdentity(process.env[emailKey], process.env[passwordKey]);
+    if (identity) return identity;
+  }
+  return null;
+}
+
+async function loginAndWarm(
+  page: Page,
+  origin: string,
+  label: string,
+  email: string,
+  password: string,
+  routes: string[],
+) {
+  await page.goto(`${origin}/login`, { timeout: 60_000 });
+  await page.waitForSelector('input[type="email"]', { timeout: 30_000 });
+  await page.fill('input[type="email"]', email);
+  await page.fill('input[type="password"]', password);
+  await page.click('button[type="submit"]');
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
+  process.stdout.write(`[global-setup] ${label} login landed at: ${page.url()}\n`);
+
+  for (const route of routes) {
+    process.stdout.write(`[global-setup] warming ${label} ${route}...\n`);
+    await page.goto(`${origin}${route}`, { timeout: 120_000 }).catch(() => {});
+    await page.waitForSelector('h1, h2, nav, main', { timeout: 45_000 }).catch(() => {});
+  }
+}
+
+async function warmLms(origin: string) {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  try {
+    for (const warmup of LMS_ROLE_WARMUPS) {
+      const identity = firstProvisionedIdentity(warmup.envPairs);
+      if (!identity) {
+        console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
+        continue;
+      }
+      try {
+        const page = await (await browser.newContext()).newPage();
+        await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
+      } catch (error) {
+        // Warm-up is an optimisation; specs report real authentication failures.
+        console.warn(
+          `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+async function warmMarketing(origin: string) {
+  for (const route of MARKETING_WARM_ROUTES) {
+    try {
+      await fetch(`${origin}${route}`, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(180_000),
+      });
+      process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
+    } catch {
+      console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
+    }
+  }
+}
 
 function originsInRun(config: FullConfig): Map<E2EApp, string> {
   const origins = new Map<E2EApp, string>();
@@ -38,9 +164,8 @@ function isLocal(origin: string): boolean {
 }
 
 async function warmAdmin(origin: string) {
-  const email = process.env.TEST_ADMIN_EMAIL;
-  const password = process.env.TEST_ADMIN_PASSWORD;
-  if (!email || !password) {
+  const identity = provisionedIdentity(process.env.TEST_ADMIN_EMAIL, process.env.TEST_ADMIN_PASSWORD);
+  if (!identity) {
     console.warn('[global-setup] TEST_ADMIN_EMAIL/PASSWORD not set — skipping authenticated Admin warm-up');
     return;
   }
@@ -48,19 +173,7 @@ async function warmAdmin(origin: string) {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {
     const page = await (await browser.newContext()).newPage();
-    await page.goto(`${origin}/login`, { timeout: 60_000 });
-    await page.waitForSelector('input[type="email"]', { timeout: 30_000 });
-    await page.fill('input[type="email"]', email);
-    await page.fill('input[type="password"]', password);
-    await page.click('button[type="submit"]');
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
-    process.stdout.write(`[global-setup] admin login landed at: ${page.url()}\n`);
-
-    for (const route of ADMIN_ROUTES) {
-      process.stdout.write(`[global-setup] warming admin ${route}...\n`);
-      await page.goto(`${origin}${route}`, { timeout: 120_000 }).catch(() => {});
-      await page.waitForSelector('h1, h2, nav, main', { timeout: 45_000 }).catch(() => {});
-    }
+    await loginAndWarm(page, origin, 'admin', identity.email, identity.password, ADMIN_ROUTES);
   } catch (error) {
     // Warm-up is an optimisation; specs report real authentication failures.
     console.warn(`[global-setup] admin warm-up failed: ${error instanceof Error ? error.message : error}`);
@@ -79,5 +192,7 @@ export default async function globalSetup(config: FullConfig) {
     }
     process.stdout.write(`[global-setup] ${app} ready at ${origin}\n`);
     if (app === 'admin') await warmAdmin(origin);
+    if (app === 'lms') await warmLms(origin);
+    if (app === 'marketing') await warmMarketing(origin);
   }
 }

@@ -102,7 +102,63 @@ async function loginAsAdmin(page: Page) {
 // ── Wait for real content (not networkidle — dev server keeps connections open)
 async function waitForContent(page: Page, selector = 'h1, h2, main') {
   await page.waitForSelector(selector, { timeout: 20000 });
-  await page.waitForTimeout(1500);
+  await waitForDomQuiet(page);
+}
+
+type DomQuietState = { __proofLastMutation: number; __proofObserver?: MutationObserver };
+
+// The selector alone only proves the server-rendered shell arrived; the
+// client components keep mounting and fetching after it. The fixed
+// sleeps this replaced (1.5s here; 6s/5s/2s in the tests below) sampled
+// the page whenever the clock said so — too early on a slow dev server,
+// pure waste on a fast one. Wait for the actual condition instead: no
+// DOM node added or removed for a full 300ms window (MutationObserver
+// quiescence, the shape employer-onboarding.spec.ts uses for client
+// reads). Bounded and non-failing on expiry — this helper is a
+// precondition, and the assertions after it remain the judges; a page
+// that never settles still gets judged by them, just without the wait.
+async function waitForDomQuiet(page: Page, quietMs = 300, capMs = 10_000) {
+  await page.evaluate(() => {
+    const state = window as unknown as DomQuietState;
+    state.__proofLastMutation = performance.now();
+    state.__proofObserver?.disconnect();
+    state.__proofObserver = new MutationObserver(() => {
+      state.__proofLastMutation = performance.now();
+    });
+    state.__proofObserver.observe(document.documentElement, { childList: true, subtree: true });
+  });
+  const deadline = Date.now() + capMs;
+  while (Date.now() < deadline) {
+    const quietFor = await page.evaluate(
+      () => performance.now() - (window as unknown as DomQuietState).__proofLastMutation,
+    );
+    if (quietFor >= quietMs) break;
+    await page.waitForTimeout(Math.min(100, Math.max(0, deadline - Date.now())));
+  }
+  await page.evaluate(() => {
+    (window as unknown as DomQuietState).__proofObserver?.disconnect();
+  });
+}
+
+// The dashboard's live data is the condition the fixed 6s/5s sleeps in
+// the dashboard test used to approximate: poll the body text until a
+// stat label renders or an error boundary replaces it, then let the
+// test's assertions judge the final text.
+async function waitForDashboardData(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const text = await page.locator('body').innerText();
+        return (
+          /ERR_DASHBOARD_LOAD|Something went wrong|Dashboard Error/.test(text) ||
+          text.includes('Students') ||
+          text.includes('Enrollments') ||
+          text.includes('Programs')
+        );
+      },
+      { message: 'Dashboard live data did not render', timeout: 30_000 },
+    )
+    .toBe(true);
 }
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -234,9 +290,11 @@ test.describe('Admin Portal — Production Proof', () => {
   // ── 1. Dashboard: live data, no crash ─────────────────────────────────────
   test('dashboard renders live data without ERR_DASHBOARD_LOAD', async ({ page }) => {
     await page.goto('/dashboard');
-    // Wait for sidebar nav (always present) then give client component time to hydrate
+    // Wait for sidebar nav (always present), then for the live data
+    // itself to render (see waitForDashboardData) instead of giving the
+    // client component a fixed 6s.
     await page.waitForSelector('nav, aside', { timeout: 30000 });
-    await page.waitForTimeout(6000);
+    await waitForDashboardData(page);
 
     const bodyText = await page.locator('body').innerText();
 
@@ -261,7 +319,7 @@ test.describe('Admin Portal — Production Proof', () => {
     // Reload preserves
     await page.reload();
     await page.waitForSelector('nav, aside', { timeout: 30000 });
-    await page.waitForTimeout(5000);
+    await waitForDashboardData(page);
     const bodyAfter = await page.locator('body').innerText();
     expect(bodyAfter).not.toContain('ERR_DASHBOARD_LOAD');
     expect(bodyAfter).not.toContain('Dashboard Error');
@@ -272,12 +330,15 @@ test.describe('Admin Portal — Production Proof', () => {
     await page.goto('/applications');
     // Wait for h1 — server component renders it immediately once compiled
     await page.waitForSelector('h1', { timeout: 40000 });
-    await page.waitForTimeout(2000);
+    // The crash this test guards against surfaces when the client list
+    // mounts, so settle the DOM and confirm the rendered heading before
+    // sampling the body — not after a fixed 2s sleep.
+    await waitForDomQuiet(page);
+    await expect(page.locator('h1').first()).toContainText('Applications');
 
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('Something went wrong');
     expect(bodyText).not.toContain('FollowUpBlastButton is not defined');
-    await expect(page.locator('h1').first()).toContainText('Applications');
   });
 
   test('application approve changes status in DB and survives reload', async ({ page }) => {

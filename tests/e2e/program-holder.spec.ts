@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { test, test as baseTest, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { peerOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
+import { provisionedIdentity } from './helpers/qa-identity';
 
 /**
  * E2E Tests for Program Holder Portal (LMS app, :3002)
@@ -34,15 +36,31 @@ import { peerOrigin } from './helpers/app-origins';
  *   "Settings saved", ...). They are rewritten to the real labels here.
  */
 
-const PROGRAM_HOLDER_EMAIL = process.env.TEST_PROGRAM_HOLDER_EMAIL || 'test@example.com';
-const PROGRAM_HOLDER_PASSWORD = process.env.TEST_PROGRAM_HOLDER_PASSWORD || 'password123';
+const holderIdentity = provisionedIdentity(
+  process.env.TEST_PROGRAM_HOLDER_EMAIL,
+  process.env.TEST_PROGRAM_HOLDER_PASSWORD,
+);
+const PROGRAM_HOLDER_EMAIL = holderIdentity?.email || 'test@example.com';
+const PROGRAM_HOLDER_PASSWORD = holderIdentity?.password || 'testpassword123';
 
 async function loginAsProgramHolder(page: Page) {
   await page.goto('/login');
+  const submit = page.locator('button[type="submit"]');
+  // Fills typed before the login form hydrates never reach React state
+  // (the same trap the header above documents for this form's history),
+  // and waitForURL couples sign-in to the load event, which lags under
+  // load even after the browser has navigated. Hydrate first, then poll
+  // the committed location — the pattern the other portal specs use.
+  await waitForHydratedForm(submit);
   await page.fill('input[name="email"]', PROGRAM_HOLDER_EMAIL);
   await page.fill('input[name="password"]', PROGRAM_HOLDER_PASSWORD);
-  await page.click('button[type="submit"]');
-  await page.waitForURL(/.*dashboard/);
+  await submit.click();
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Program Holder login did not reach the dashboard',
+      timeout: 30_000,
+    })
+    .toMatch(/dashboard/);
 }
 
 const applicationUrl = `${peerOrigin('marketing')}/apply/program-holder`;

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { peerOrigin } from './helpers/app-origins';
+import { provisionedIdentity } from './helpers/qa-identity';
 
 const lmsOrigin = peerOrigin('lms');
 
@@ -12,9 +13,9 @@ async function dismissCookiePreferences(page: Page) {
 }
 
 async function signInLearner(page: Page) {
-  const email = process.env.E2E_LEARNER_EMAIL;
-  const password = process.env.E2E_LEARNER_PASSWORD;
-  if (!email || !password) throw new Error('The isolated QA learner credentials are required');
+  const identity = provisionedIdentity(process.env.E2E_LEARNER_EMAIL, process.env.E2E_LEARNER_PASSWORD);
+  if (!identity) throw new Error('The isolated QA learner credentials are required');
+  const { email, password } = identity;
 
   await page.goto(`${lmsOrigin}/login?redirect=%2Flms%2Fdashboard`);
   await page.getByLabel('Email address', { exact: true }).fill(email);

@@ -3,6 +3,7 @@ import { test, test as baseTest, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { peerOrigin } from './helpers/app-origins';
 import { waitForHydratedForm } from './helpers/form-hydration';
+import { provisionedIdentity } from './helpers/qa-identity';
 
 /**
  * E2E Tests for Program Holder Portal (LMS app, :3002)
@@ -35,8 +36,12 @@ import { waitForHydratedForm } from './helpers/form-hydration';
  *   "Settings saved", ...). They are rewritten to the real labels here.
  */
 
-const PROGRAM_HOLDER_EMAIL = process.env.TEST_PROGRAM_HOLDER_EMAIL || 'test@example.com';
-const PROGRAM_HOLDER_PASSWORD = process.env.TEST_PROGRAM_HOLDER_PASSWORD || 'password123';
+const holderIdentity = provisionedIdentity(
+  process.env.TEST_PROGRAM_HOLDER_EMAIL,
+  process.env.TEST_PROGRAM_HOLDER_PASSWORD,
+);
+const PROGRAM_HOLDER_EMAIL = holderIdentity?.email || 'test@example.com';
+const PROGRAM_HOLDER_PASSWORD = holderIdentity?.password || 'testpassword123';
 
 async function loginAsProgramHolder(page: Page) {
   await page.goto('/login');

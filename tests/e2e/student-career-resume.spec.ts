@@ -1,10 +1,12 @@
 import { appOrigin } from './helpers/app-origins';
 import { waitForHydratedForm } from './helpers/form-hydration';
+import { provisionedIdentity } from './helpers/qa-identity';
 import { test, expect } from '@playwright/test';
 
 const BASE = appOrigin('lms');
-const EMAIL = process.env.E2E_LEARNER_EMAIL || '';
-const PASSWORD = process.env.E2E_LEARNER_PASSWORD || '';
+const learnerIdentity = provisionedIdentity(process.env.E2E_LEARNER_EMAIL, process.env.E2E_LEARNER_PASSWORD);
+const EMAIL = learnerIdentity?.email || '';
+const PASSWORD = learnerIdentity?.password || '';
 
 test('student can access Career Services, save, reopen, preview and download resume', async ({ page }) => {
   expect(EMAIL, 'Disposable learner account must be provisioned').toBeTruthy();

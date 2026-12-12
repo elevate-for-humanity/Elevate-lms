@@ -279,12 +279,16 @@ describe('markComplete — await ensures sequential execution', () => {
 
     // Broken pattern: no await
     const onComplete_BROKEN = () => {
-      markComplete(); // fire-and-forget
+      const pending = markComplete(); // fire-and-forget: the callback drops the promise
       order.push('callback-done');
+      return pending;
     };
 
-    onComplete_BROKEN();
-    await new Promise((r) => setTimeout(r, 20)); // wait for markComplete to settle
+    const pending = onComplete_BROKEN();
+    // Settle by awaiting the very promise the callback dropped — the
+    // deterministic condition — not by sleeping 20ms and hoping the
+    // 5ms server timer beat the sleep under load.
+    await pending;
 
     // callback-done appears before server-confirmed — wrong order
     expect(order).toEqual(['callback-done', 'server-confirmed']);

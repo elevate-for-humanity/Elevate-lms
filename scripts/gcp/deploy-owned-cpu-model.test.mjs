@@ -8,6 +8,7 @@ test('CPU release is immutable, bounded, keeps one warm instance and never enabl
  assert.ok(!args.some(arg=>/allow-unauthenticated|invoker-iam|--gpu|allUsers/.test(arg)));
  assert.ok(args.includes('--cpu-boost'));
  assert.ok(!args.includes('--no-cpu-boost'));
+ assert.ok(args.includes('--no-cpu-throttling'));
  assert.ok(args.includes('--update-env-vars=LLAMA_ARG_CACHE_RAM=0,LLAMA_ARG_CTX_CHECKPOINTS=0'));
  assert.throws(()=>privateCpuDeploymentArguments('latest'),/IMMUTABLE_IMAGE/);
 });

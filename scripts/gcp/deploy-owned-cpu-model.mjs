@@ -30,10 +30,16 @@ export function privateCpuDeploymentArguments(digest) {
   // single 47-132s generation. The worker now runs two parallel 8192-token
   // slots on eight threads, so the service takes concurrency 2 per instance
   // and up to 3 instances; the per-request context contract is unchanged.
+  // Continuous CPU is required, as on the GPU worker's deploy: throttling is
+  // allocated around front-door requests, but llama-server keeps generating
+  // after the client or the 300s front door is gone (see watchdog.py), so a
+  // throttled instance stretches an orphaned generation's slot occupancy far
+  // past its token budget. Continuous CPU lets an overrun burn through its
+  // budget at full speed until the watchdog's bound recycles the instance.
   return ['run','deploy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,
     '--image',`us-central1-docker.pkg.dev/${PROJECT}/elevate/owned-cpu-llm@${digest}`,
     '--service-account',MODEL_IDENTITY,'--port','8080','--cpu',CPU_CAPACITY.cpu,'--memory',CPU_CAPACITY.memory,
-    '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost',
+    '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost','--no-cpu-throttling',
     '--update-env-vars='+Object.entries(CPU_CACHE_ENV).map(([key,value])=>key+'='+value).join(','),
     '--startup-probe','httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24',
     '--set-secrets',`LLM_WORKER_SECRET=${SECRET}:latest`,'--quiet'];

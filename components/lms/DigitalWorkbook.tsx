@@ -102,6 +102,27 @@ export function SectionEditor({
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
   const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
+  const pendingCheck = bookkeeping && !readOnly && Boolean(selfCheckInput?.trim()) &&
+    selfCheckText.trim() !== savedSelfCheck.trim();
+  // Only a visible answer and an explicit action can submit a self-check.
+  // Autosave, navigation and practice saves must leave other drafts alone.
+  const includeCheck = pendingCheck && showNotesGuidance;
+  const saveStatus = pendingCheck && !error && !submittingSelfCheck
+    ? status === 'Saved to your account' && !showNotesGuidance
+      ? 'Practice work saved. Your self-check is still a draft.'
+      : status === 'Ready to write' || status === 'Saved to your account'
+        ? 'Your self-check is still a draft.'
+        : status
+    : status;
+  useEffect(() => {
+    if (!pendingCheck) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pendingCheck]);
   const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
   const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
@@ -190,7 +211,7 @@ export function SectionEditor({
     }
   }
   async function move(next: number, focusHeading = false) {
-    if (moving) return;
+    if (moving || submittingSelfCheck) return;
     setMoving(true);
     try {
       if (!(await save())) return;
@@ -251,7 +272,7 @@ export function SectionEditor({
                   }
                   if (readOnly || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
-                  if (selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck) {
+                  if (pendingCheck) {
                     setLinkMessage('Use Submit self-check on the first screen to save that draft before leaving.');
                     return;
                   }
@@ -420,7 +441,7 @@ export function SectionEditor({
                           </button>
                         )}
                         {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
-                        {selfCheckInput?.trim() && selfCheckInput.trim() !== savedSelfCheck &&
+                        {pendingCheck &&
                           <p className="text-sm">Submit this draft to save it to your account.</p>}
                         <p className="text-sm">Practice 1 has a separate answer box. Choose Next beside
                           { ` ${step + 1} / ${slides.length}` } or Open Practice 1 answer box.</p>
@@ -575,21 +596,29 @@ export function SectionEditor({
             )}
             <button
               type="button"
-              disabled={!editorReady || readOnly}
+              disabled={!editorReady || readOnly || moving || submittingSelfCheck}
               onClick={() => {
-                void save();
+                if (includeCheck) void submitCheckAnswer();
+                else void save();
               }}
               className="min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50"
             >
-              Save answers
+              {includeCheck ? 'Save answers and submit self-check' : 'Save answers'}
             </button>
+            {pendingCheck && !showNotesGuidance && (
+              <button type="button" disabled={!editorReady || moving || submittingSelfCheck}
+                onClick={() => { void move(0, true); }}
+                className="min-h-12 px-4 py-3 font-semibold underline">
+                Review self-check draft
+              </button>
+            )}
             <p className="mt-3 text-sm leading-relaxed">
               <span
                 role="status"
                 aria-live="polite"
                 className={`mb-2 block font-semibold ${error ? 'text-red-700' : 'text-slate-700'}`}
               >
-                {readOnly ? 'Preview · saving is disabled' : status}
+                {readOnly ? 'Preview · saving is disabled' : saveStatus}
               </span>
               Wait for “Saved to your account” before closing. Saving does not add training hours or
               mark a course lesson complete.

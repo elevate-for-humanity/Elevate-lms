@@ -79,7 +79,19 @@ export default async function AppsPage() {
       keywords: [book.slug, book.subject.toLowerCase(), 'workbook', book.name.toLowerCase()],
       proofFeatureKeys: [],
     }));
-  const items = [...COMMERCE_CATALOG, ...dbItems, ...workbookItems];
+  // Dedupe across all three sources by slug and by normalized name: the
+  // same workbook exists in the DB catalog and the static workbook list
+  // (and curated entries can repeat a DB product under another id), which
+  // inflated the result count with duplicate listings.
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const items = [...COMMERCE_CATALOG, ...dbItems, ...workbookItems].filter((item) => {
+    const nameKey = item.name.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (seenIds.has(item.id) || seenNames.has(nameKey)) return false;
+    seenIds.add(item.id);
+    seenNames.add(nameKey);
+    return true;
+  });
   return (
     <main className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-4">

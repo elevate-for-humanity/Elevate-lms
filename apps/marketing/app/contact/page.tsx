@@ -216,6 +216,20 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                     )}
                   </div>
 
+                  <div className="flex items-start gap-3">
+                    <input
+                      id="marketingConsent"
+                      name="marketingConsent"
+                      type="checkbox"
+                      value="on"
+                      className="mt-1 h-4 w-4 rounded border-slate-300"
+                    />
+                    <label htmlFor="marketingConsent" className="text-sm text-slate-600">
+                      Optional: email me program news and enrollment updates. Leaving this
+                      unchecked does not affect your inquiry.
+                    </label>
+                  </div>
+
                   {/* Submit */}
                   <button
                     type="submit"

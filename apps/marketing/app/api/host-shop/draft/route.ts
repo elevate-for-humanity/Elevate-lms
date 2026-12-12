@@ -114,11 +114,30 @@ export async function POST(request: Request) {
     const { data: existingPartner, error: partnerLookupError } = await db
       .from('partners').select('id').ilike('contact_email', emailPattern).limit(1).maybeSingle();
     if (partnerLookupError) throw partnerLookupError;
+    // A previous draft whose provisioning failed leaves a drafted
+    // application and a partner row with no owner user. That applicant
+    // cannot sign in, so telling them to sign in strands them forever.
+    // Resume provisioning for that state instead of returning 409.
+    let resumableApplicationId: string | null = null;
     if (existing || existingPartner) {
-      return NextResponse.json({
-        ok: false,
-        error: 'An application or Host Shop account already exists. Sign in to finish your saved onboarding. Use password setup or a secure magic link if you do not have a password.',
-      }, { status: 409 });
+      let partnerHasOwner = false;
+      if (existingPartner?.id) {
+        const { count, error: ownerLookupError } = await db
+          .from('partner_users')
+          .select('user_id', { count: 'exact', head: true })
+          .eq('partner_id', existingPartner.id);
+        if (ownerLookupError) throw ownerLookupError;
+        partnerHasOwner = (count ?? 0) > 0;
+      }
+      const resumable =
+        !partnerHasOwner && (!existing || existing.status === 'drafted');
+      if (!resumable) {
+        return NextResponse.json({
+          ok: false,
+          error: 'An application or Host Shop account already exists. Sign in to finish your saved onboarding. Use password setup or a secure magic link if you do not have a password.',
+        }, { status: 409 });
+      }
+      resumableApplicationId = existing?.id ?? null;
     }
 
     const intake = {
@@ -152,10 +171,20 @@ export async function POST(request: Request) {
       updated_at: now,
     };
 
-    const { data: saved, error: saveError } = await db
-      .from('host_shop_applications').insert(applicationPayload).select('id').single();
-    if (saveError || !saved?.id) throw saveError || new Error('HOST_SHOP_DRAFT_NOT_CREATED');
-    const applicationId = saved.id as string;
+    let applicationId: string;
+    if (resumableApplicationId) {
+      const { error: updateError } = await db
+        .from('host_shop_applications')
+        .update(applicationPayload)
+        .eq('id', resumableApplicationId);
+      if (updateError) throw updateError;
+      applicationId = resumableApplicationId;
+    } else {
+      const { data: saved, error: saveError } = await db
+        .from('host_shop_applications').insert(applicationPayload).select('id').single();
+      if (saveError || !saved?.id) throw saveError || new Error('HOST_SHOP_DRAFT_NOT_CREATED');
+      applicationId = saved.id as string;
+    }
 
     savedApplicationId = applicationId;
     const provisioned = await provisionHostShopDraft({
@@ -219,7 +248,7 @@ export async function POST(request: Request) {
     if (savedApplicationId) {
       try {
         const db = await requireAdminClient();
-        await db.from('staff_notifications').insert({ type: 'host_shop_provisioning_failed', title: 'Saved Host Shop draft needs portal setup', message: `Application ${savedApplicationId} is saved, but portal setup did not complete. Resolve owner access and contact the applicant.`, severity: 'error', metadata: { application_id: savedApplicationId } });
+        await db.from('staff_notifications').insert({ type: 'host_shop_provisioning_failed', title: 'Saved Host Shop draft needs portal setup', message: `Application ${savedApplicationId} is saved, but portal setup did not complete. Resolve owner access and contact the applicant.`, severity: 'error', metadata: { application_id: savedApplicationId, error: error instanceof Error ? error.message : String(error) } });
       } catch (notificationError) { logger.error('[host-shop/draft] Follow-up alert failed', notificationError); }
     }
     return NextResponse.json(

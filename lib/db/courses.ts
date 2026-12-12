@@ -68,12 +68,20 @@ export async function createCourse(input: CourseCreate) {
 }
 
 export async function listCourses() {
-  const supabase = await getSupabase();
+  // lms_courses is a view with no SELECT grant for anon/authenticated, so
+  // querying it with the request-scoped client fails with 42501 for every
+  // caller (the LMS GET /api/courses 500). Read it with the admin client
+  // and return only the public, published catalog projection.
+  const supabase = await requireAdminClient();
   const { data, error } = await supabase
     .from('lms_courses')
-    .select('*')
+    .select(
+      'id,title,slug,description,short_description,status,is_active,published_at,thumbnail_url,duration_hours,total_lessons,program_id,created_at,updated_at,course_source',
+    )
+    .eq('status', 'published')
+    .eq('is_active', true)
     .order('created_at', { ascending: false });
-  if (error) throw new Error('Database operation failed');
+  if (error) throw new Error(`Database operation failed: ${error.message}`);
   return data || [];
 }
 

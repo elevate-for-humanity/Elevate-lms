@@ -248,7 +248,7 @@ export default async function InterofficeEmailHelpPage({
         <p className="mt-2">
           Elevate for Humanity · 120 East Market Street, Suite 930, Indianapolis, IN 46204
           <br />
-          admissions@elevateforhumanity.org · (463) 240-1404
+          admissions@elevateforhumanity.org · (317) 314-3757
         </p>
       </section>
     </main>

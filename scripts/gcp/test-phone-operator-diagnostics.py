@@ -174,6 +174,12 @@ class OperatorPreflightTests(unittest.TestCase):
             "        3. VoiceMail(100@elevate,u) [extensions.conf:12]\n"
         )
         self.assertTrue(PbxFixture(fallback=direct).inspect_preflight()['adminCellularFallbackConfigured'])
+        self.assertFalse(PbxFixture(fallback=direct).inspect_preflight()['adminCallerAnnouncementConfigured'])
+        announced = direct.replace(
+            'Dial(PJSIP/+13179562748@twilio,25)',
+            'Dial(PJSIP/+13179562748@twilio,25,U(elevate-owner-announce))')
+        self.assertTrue(PbxFixture(fallback=announced).inspect_preflight()['adminCellularFallbackConfigured'])
+        self.assertTrue(PbxFixture(fallback=announced).inspect_preflight()['adminCallerAnnouncementConfigured'])
         legacy = direct.replace(
             'Dial(PJSIP/+13179562748@twilio,25)',
             'Dial(PJSIP/+13179562748@twilio,20,U(elevate-owner-accept))')

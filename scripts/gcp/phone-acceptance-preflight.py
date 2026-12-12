@@ -41,8 +41,9 @@ def preflight():
  idle=all(re.search(r'^0 active '+kind+r's?\s*$',active,re.M) for kind in ['call','channel'])
  operator=cli('dialplan show 0@internal');fallback=cli('dialplan show s@elevate-operator')
  # The administrator extension is whatever the live operator route dials —
- # it follows phone_systems.admin_extension ('100' in production), so the
- # route checks must derive it from the readback, never assume '0'.
+ # it follows phone_systems.admin_extension (read back live on 2026-12-09
+ # as '0'), so the route checks must derive it from the readback, never
+ # assume a fixed value.
  admin_extension=operator_admin_extension(fallback)
  generated=cli('dialplan show '+admin_extension+'@elevate-pwa-extensions')
  device_route_verified=bool(re.search(r"^\s*'"+re.escape(admin_extension)+r"'\s*=>\s*1[.]",generated,re.M)) and not re.search(r'no such|not exist',generated,re.I)
@@ -59,7 +60,8 @@ def preflight():
   'operatorAdminExtension':admin_extension,
   'operatorDeviceRouteVerified':device_route_verified,
   'operatorVoicemailFallbackVerified':bool(admin_extension) and ('VoiceMail('+admin_extension+'@elevate,u)' in fallback),
-  'adminCellularFallbackConfigured':'Dial(PJSIP/+13179562748@twilio,25)' in fallback and not any(token in fallback for token in ['elevate-owner-accept','ELEVATE_OWNER_ACCEPTED','custom/elevate-owner-call']),
+  'adminCellularFallbackConfigured':('Dial(PJSIP/+13179562748@twilio,25)' in fallback or 'Dial(PJSIP/+13179562748@twilio,25,' in fallback) and not any(token in fallback for token in ['elevate-owner-accept','ELEVATE_OWNER_ACCEPTED','custom/elevate-owner-call']),
+  'adminCallerAnnouncementConfigured':'U(elevate-owner-announce)' in fallback,
   'adminBrandCallerIdConfigured':'CALLERID(name)=Elevate for Humanity' in fallback,
   'operatorRegisteredContacts':contacts,'operatorLeasedEndpointCount':len(targets),
   'operatorVoicemailPromptsReady':all(subprocess.run(['docker','exec','--user','asterisk','pbx_asterisk_1','test','-r','/var/lib/asterisk/sounds/en/'+name],capture_output=True,timeout=10).returncode==0 for name in ['beep.ulaw','vm-intro.ulaw','vm-theperson.ulaw','vm-isunavail.ulaw']+['digits/'+digit+'.ulaw' for digit in sorted(set(admin_extension))]),

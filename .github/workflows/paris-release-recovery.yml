@@ -1,0 +1,29 @@
+name: PARIS release recovery
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+# Serialize with both normal CI completion and the actual release.
+concurrency:
+  group: google-approved-web-release-controller
+  cancel-in-progress: false
+  queue: max
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - run: node --test scripts/gcp/recover-paris-release.test.mjs
+      - name: Restore missing main validation or approved release handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+        run: node scripts/gcp/recover-paris-release.mjs

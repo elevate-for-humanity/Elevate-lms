@@ -232,7 +232,15 @@ export default defineConfig({
   testIgnore: ['**/unit/**', '**/helpers/**', '**/live-smoke.spec.ts'],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 1,
+  // CI runs get no retries: a retry that turns a first-attempt failure into
+  // a pass reports the test as "flaky" and the shard still succeeds, which
+  // masked every shard flake in the Dec 5–12 audit window (34 classified
+  // occurrences, all in green runs). The flakes behind that masking are
+  // fixed (flake audit Phases 2–3, branch fix/flake-audit-20261212), so a
+  // first-attempt failure in CI is now a failure — visible in the job
+  // result and in the shard JSON stats as `unexpected`, never absorbed
+  // into `flaky`. Local runs keep one retry for developer convenience.
+  retries: process.env.CI ? 0 : 1,
   // A broken shared service otherwise repeats hundreds of failures until
   // GitHub cancels the 120-minute job. Fail with an explicit nonzero verdict
   // after a bounded failure sample; never mark unexecuted tests as passed.
@@ -241,7 +249,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'html',
   timeout: 60000,
   use: {
-    trace: 'on-first-retry',
+    // With CI retries at 0 there is no first retry to trigger a trace, so
+    // CI retains traces on failure instead; local runs keep on-first-retry.
+    trace: process.env.CI ? 'retain-on-failure' : 'on-first-retry',
     screenshot: 'only-on-failure',
     navigationTimeout: 45000,
     actionTimeout: 30000,

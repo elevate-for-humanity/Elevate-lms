@@ -80,20 +80,58 @@ function transferHours(value: string | undefined) {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
-async function requestInterview(body: Record<string, unknown>): Promise<InterviewResponse> {
-  const response = await fetch('/api/paris/application-interview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(30000),
-    body: JSON.stringify(body),
-  });
-  const data = await response.json().catch(() => null);
-  const session = interviewSession.safeParse(data);
-  if (!response.ok || !session.success) {
-    throw new Error(typeof data?.error === 'string' ? data.error : 'PARIS could not continue the interview.');
+const resumeUnavailable = 'Unable to resume the application interview. Please use the standard application.';
+
+// AbortController is supported on older WebKit versions that lack the static
+// AbortSignal.timeout helper. Bound both the request and response-body read;
+// always clear the timer once the operation settles.
+async function withInterviewDeadline<T>(
+  timeoutMs: number,
+  read: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await read(controller.signal);
+  } finally {
+    clearTimeout(timer);
   }
-  return session.data;
+}
+
+async function resumeInterview() {
+  try {
+    return await withInterviewDeadline(15000, async (signal) => {
+      const response = await fetch('/api/paris/application-interview', {
+        cache: 'no-store',
+        signal,
+      });
+      if (!response.ok) throw new Error(resumeUnavailable);
+      return await response.json();
+    });
+  } catch {
+    // Transport failure, timeout, or an unreadable response is not proof that
+    // a previous interview does not exist. Keep the standard intake available
+    // and never display a browser-specific exception in place of recovery.
+    throw new Error(resumeUnavailable);
+  }
+}
+
+async function requestInterview(body: Record<string, unknown>): Promise<InterviewResponse> {
+  return withInterviewDeadline(30000, async (signal) => {
+    const response = await fetch('/api/paris/application-interview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      signal,
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => null);
+    const session = interviewSession.safeParse(data);
+    if (!response.ok || !session.success) {
+      throw new Error(typeof data?.error === 'string' ? data.error : 'PARIS could not continue the interview.');
+    }
+    return session.data;
+  });
 }
 
 export default function ParisApplicationWorkspace({
@@ -201,20 +239,14 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
-        const resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-        if (!resume.ok) {
-          // A failed resume is not evidence that a saved interview is absent.
-          // Do not start a replacement session when the service is unavailable.
-          throw new Error('Unable to resume the application interview. Please use the standard application.');
-        }
-        const resumed = await resume.json();
+        const resumed = await resumeInterview();
         const session = interviewSession.safeParse(resumed);
         if (session.success) {
           if (alive) setSession(session.data);
           return;
         }
         if (resumed?.ok !== false || resumed.error !== noResumableInterview) {
-          throw new Error('Unable to resume the application interview. Please use the standard application.');
+          throw new Error(resumeUnavailable);
         }
         // Only the successful no-session response permits a new interview.
         if (!alive) return;

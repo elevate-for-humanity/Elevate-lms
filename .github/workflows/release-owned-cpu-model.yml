@@ -18,6 +18,7 @@ jobs:
     environment: production
     outputs:
       model_url: ${{ steps.deploy.outputs.model_url }}
+      model_revision: ${{ steps.deploy.outputs.model_revision }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -170,6 +171,7 @@ jobs:
         id: connect
         env:
           CPU_MODEL_URL: ${{ needs.release.outputs.model_url }}
+          CPU_MODEL_REVISION: ${{ needs.release.outputs.model_revision }}
           MODEL_INVOKER_TOKEN: ${{ steps.invocation.outputs.id_token }}
         run: node scripts/gcp/activate-owned-cpu-model.mjs
 

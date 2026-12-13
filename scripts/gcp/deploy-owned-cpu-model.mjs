@@ -45,6 +45,12 @@ export function privateCpuDeploymentArguments(digest) {
     '--set-secrets',`LLM_WORKER_SECRET=${SECRET}:latest`,'--quiet'];
 }
 
+export function privateCpuPromotionArguments(revision) {
+  if(!/^elevate-owned-cpu-llm-[a-z0-9-]+$/.test(revision??''))fail('PROMOTION_REVISION_UNVERIFIED');
+  return ['run','services','update-traffic',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,
+    '--to-revisions='+revision+'=100','--quiet'];
+}
+
 export function reviewPrivateModelPolicy(policy,adminIdentity) {
   if(!/^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$/.test(adminIdentity??''))fail('ADMIN_IDENTITY_UNVERIFIED');
   if(policy.bindings?.some(binding=>binding.members?.some(member=>['allUsers','allAuthenticatedUsers'].includes(member))))fail('PUBLIC_ACCESS_FORBIDDEN');
@@ -83,7 +89,7 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
   // A new Cloud Run service is IAM-private by default. Never add allUsers,
   // disable invocation IAM, create credentials, or grant access automatically.
   run(privateCpuDeploymentArguments(digest));
-  const resource=describe();
+  let resource=describe();
   const base=resource.status?.url;
   if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('SERVICE_URL_UNVERIFIED');
   const container=resource.spec?.template?.spec?.containers?.[0];
@@ -91,8 +97,30 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
   if(resource.spec?.template?.spec?.serviceAccountName!==MODEL_IDENTITY || limits?.cpu!==CPU_CAPACITY.cpu || limits?.memory!==CPU_CAPACITY.memory || limits?.['nvidia.com/gpu'])fail('RESOURCE_READBACK_FAILED');
   const policy=JSON.parse(run(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
   const invocation=reviewPrivateModelPolicy(policy,ready.adminIdentity);
+  let createdRevision=resource.status?.latestCreatedRevisionName;
+  // gcloud run deploy routes traffic automatically only while the service's
+  // traffic spec targets the latest revision. This service's traffic is
+  // pinned to a named revision — the memory-repair cutover moves traffic
+  // with update-traffic --to-revisions=<rev>=100 — so deploy updates the
+  // template, creates the revision, and exits without touching the traffic
+  // spec. On 2026-12-12 (revision 00009-92d) and again on 2026-12-13
+  // (00010-wv4) the created revision became ready, was never written into
+  // the traffic spec, and Cloud Run retired it unserved while 100% of
+  // traffic stayed on the pre-fix revision. Promote explicitly, by name,
+  // once the created revision is the ready revision. Never route traffic
+  // to an unready revision: if the created revision is not ready, skip the
+  // promotion and let the guard below fail the release with production
+  // traffic untouched.
+  const routedAfterDeploy=(resource.status?.traffic??[]).filter(item=>item.percent>0);
+  const alreadyServing=Boolean(createdRevision)&&routedAfterDeploy.length===1&&routedAfterDeploy[0]?.revisionName===createdRevision&&routedAfterDeploy[0]?.percent===100;
+  let promotionApplied=false;
+  if(createdRevision&&createdRevision!==previousReadyRevision&&resource.status?.latestReadyRevisionName===createdRevision&&!alreadyServing){
+    run(privateCpuPromotionArguments(createdRevision));
+    promotionApplied=true;
+    resource=describe();
+    createdRevision=resource.status?.latestCreatedRevisionName;
+  }
   const servingRevision=resource.status?.latestReadyRevisionName;
-  const createdRevision=resource.status?.latestCreatedRevisionName;
   // A deploy that only updates the service template while the previous
   // revision keeps serving is a silent no-op. On 2026-12-12 this step
   // reported success with the new image digest while latestCreated advanced
@@ -102,7 +130,7 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
   // revision receiving all production traffic.
   const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
   if(!createdRevision||servingRevision!==createdRevision||(previousReadyRevision&&createdRevision===previousReadyRevision)||routed.length!==1||routed[0]?.revisionName!==servingRevision||routed[0]?.percent!==100)fail('REVISION_NOT_SERVING');
-  return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,...invocation,productionEndpointChanged:false};
+  return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,promotionRequired:!alreadyServing,promotionApplied,...invocation,productionEndpointChanged:false};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
@@ -110,6 +138,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   (mode==='deploy'?deployPrivateCpuCandidate({digest:process.env.CPU_IMAGE_DIGEST}):preflightPrivateCpuRelease()).then(report=>{
     console.log(JSON.stringify(report));
     if(report.url&&process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,'model_url='+report.url+'\n');
+    if(report.revision&&process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,'model_revision='+report.revision+'\n');
     if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\nPrivate CPU model release evidence:\n```json\n'+JSON.stringify(report,null,2)+'\n```\n');
 
   }).catch(error=>{console.error(JSON.stringify({operation:'private_cpu_release',code:error.message?.startsWith('PRIVATE_CPU_RELEASE_')?error.message:error.code||'preflight_failed'}));process.exitCode=1;});

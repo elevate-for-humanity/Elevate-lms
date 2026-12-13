@@ -228,6 +228,15 @@ def main():
     assert updated.index(deploy.MARKER) < updated.index(deploy.ANCHOR)
     assert '@sipws' in updated and '@pbxProvisioner' in updated
     assert 'reverse_proxy https://admin.elevateforhumanity.org' in updated
+    # A static asset can pass on the wrong virtual host; pin only the
+    # upstream HTTP Host to Admin, leaving Caddy's forwarded host untouched.
+    assert 'reverse_proxy https://admin.elevateforhumanity.org {\n      header_up Host admin.elevateforhumanity.org\n    }' in deploy.BLOCK
+    assert 'X-Forwarded-Host' not in deploy.BLOCK
+    v2 = FIXTURE.replace(deploy.ANCHOR, deploy.V2_BLOCK + deploy.ANCHOR)
+    assert deploy.apply_block(v2) == (updated, True)
+    assert deploy.apply_block(v2.replace('\n', '\r\n')) == (updated.replace('\n', '\r\n'), True)
+    expect_refusal(v2.replace('https://admin.elevateforhumanity.org', 'https://wrong.example'),
+                   'phone_app_block_requires_review')
     # The proxy matcher must never swallow the SIP or provisioner paths.
     assert '/ws' not in deploy.BLOCK.split('@phoneApp path')[1].split('\n')[0]
     assert '/internal/' not in deploy.BLOCK

@@ -40,10 +40,11 @@ CONTAINER_LANDING_FILE = f'{CONTAINER_LANDING_DIR}/index.html'
 # sha256 of infra/pbx/phone-app/index.html in this repository. The workflow
 # stages that exact file; a different page is never installed.
 LANDING_SHA256 = '1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5'
-MARKER = '# elevate-phone-app-site v2'
+MARKER = '# elevate-phone-app-site v3'
+V2_MARKER = '# elevate-phone-app-site v2'
 LEGACY_MARKER = '# elevate-phone-app-site v1'
 SITE = 'phone.elevateforhumanity.org {'
-BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at this origin.
+BLOCK = '''  # elevate-phone-app-site v3: standalone Elevate Phone app at this origin.
   @phoneAppLanding path /
   handle @phoneAppLanding {
     root * /config/elevate-phone-app
@@ -52,13 +53,17 @@ BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at this o
   }
   @phoneApp path /phone /phone/* /login /login/* /auth /auth/* /api /api/* /_next /_next/* /manifest-phone.json /sw-phone.js /icon-phone-192.png /icon-phone-512.png /icon-phone-maskable-512.png /favicon.ico
   handle @phoneApp {
-    reverse_proxy https://admin.elevateforhumanity.org
+    reverse_proxy https://admin.elevateforhumanity.org {
+      header_up Host admin.elevateforhumanity.org
+    }
   }
 '''
-LEGACY_BLOCK = BLOCK.replace(MARKER, LEGACY_MARKER).replace(
+V2_BLOCK = BLOCK.replace(MARKER, V2_MARKER).replace(
+    ' {\n      header_up Host admin.elevateforhumanity.org\n    }', '', 1)
+LEGACY_BLOCK = V2_BLOCK.replace(V2_MARKER, LEGACY_MARKER).replace(
     CONTAINER_LANDING_DIR, '/opt/elevate-pbx/phone-app')
 ANCHOR = '  respond /healthz "ok" 200'
-ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v2.original')
+ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v3.original')
 
 
 def _structural_rows(lines):
@@ -166,15 +171,17 @@ def apply_block(original):
             raise ValueError('phone_app_block_requires_review')
         return lower, upper
 
-    if MARKER in body:
-        managed_span(BLOCK, MARKER)
-        if LEGACY_MARKER in body:
-            raise ValueError('phone_app_block_requires_review')
-        return original, False
-    if LEGACY_MARKER in body:
-        lower, upper = managed_span(LEGACY_BLOCK, LEGACY_MARKER)
-        replacement = ''.join(new + old[len(old.rstrip('\r\n')):]
-                              for new, old in zip(BLOCK.splitlines(), body_lines[lower:upper]))
+    markers = [marker for marker in (MARKER, V2_MARKER, LEGACY_MARKER) if marker in body]
+    if len(markers) > 1:
+        raise ValueError('phone_app_block_requires_review')
+    if markers:
+        marker = markers[0]
+        template = {MARKER: BLOCK, V2_MARKER: V2_BLOCK, LEGACY_MARKER: LEGACY_BLOCK}[marker]
+        lower, upper = managed_span(template, marker)
+        if marker == MARKER:
+            return original, False
+        ending = '\r\n' if body_lines[lower].endswith('\r\n') else '\n'
+        replacement = BLOCK.replace('\n', ending)
         return (''.join(lines[:start + 1 + lower]) + replacement
                 + ''.join(lines[start + 1 + upper:])), True
     if unreviewed(body):

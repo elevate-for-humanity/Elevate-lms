@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   privateCpuDeploymentArguments,
-  privateCpuPromotionArguments,
   reviewPrivateModelPolicy,
   preflightPrivateCpuRelease,
   deployPrivateCpuCandidate,
+  promotePrivateCpuRevision,
 } from './deploy-owned-cpu-model.mjs';
 
 const admin = 'elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com';
@@ -65,6 +65,21 @@ function releaseHarness({
   let readyReads = 0;
   const calls = [];
 
+  const trafficPromoter = async ({revision, previousRevision, timeoutMs}) => {
+    calls.push({args: ['api', 'services', 'patch'], options: {timeoutMs}});
+    assert.equal(revision, candidate);
+    assert.equal(previousRevision, oldRevision);
+    if (promotionError) throw promotionError;
+    if (promotionMovesTraffic) {
+      state = serviceResource({
+        latestReady: readyPointerFollowsTraffic ? candidate : oldRevision,
+        latestCreated: candidate,
+        traffic: [{revisionName: candidate, percent: 100}],
+      });
+    }
+    return state;
+  };
+
   const run = (args, _input, options) => {
     calls.push({args, options});
     if (args[1] === 'services' && args[2] === 'describe') {
@@ -96,27 +111,16 @@ function releaseHarness({
         }],
       });
     }
-    if (args[1] === 'services' && args[2] === 'update-traffic') {
-      assert.deepEqual(args, privateCpuPromotionArguments(candidate));
-      if (promotionError) throw promotionError;
-      if (promotionMovesTraffic) {
-        state = serviceResource({
-          latestReady: readyPointerFollowsTraffic ? candidate : oldRevision,
-          latestCreated: candidate,
-          traffic: [{revisionName: candidate, percent: 100}],
-        });
-      }
-      return '';
-    }
     throw Error(`Unexpected command: ${args.join(' ')}`);
   };
 
-  return {run, calls, readyReads: () => readyReads};
+  return {run, trafficPromoter, calls, readyReads: () => readyReads};
 }
 
-const release = (run, overrides = {}) => deployPrivateCpuCandidate({
+const release = (probe, overrides = {}) => deployPrivateCpuCandidate({
   digest: deployDigest,
-  run,
+  run: probe.run,
+  trafficPromoter: probe.trafficPromoter,
   preflight: deployPreflight,
   revisionSuffix,
   ...noWait,
@@ -152,33 +156,33 @@ test('reports explicit service bindings without confusing them with effective IA
 
 test('promotes the exact ready candidate and accepts a lagging latestReady pointer', async () => {
   const probe = releaseHarness({readyPointerFollowsTraffic: false});
-  const report = await release(probe.run);
+  const report = await release(probe);
   assert.equal(report.revision, candidate);
   assert.equal(report.previousRevision, oldRevision);
   assert.equal(report.createdReadyStatus, 'True');
   assert.equal(report.promotionApplied, true);
-  assert.equal(probe.calls.filter(({args}) => args[2] === 'update-traffic').length, 1);
+  assert.equal(probe.calls.filter(({args}) => args[0] === 'api').length, 1);
 });
 
 test('waits for the exact candidate own Ready condition before promotion', async () => {
   const probe = releaseHarness({readySequence: ['Unknown', 'Unknown', 'True']});
-  const report = await release(probe.run, {readinessTimeoutMs: 60000});
+  const report = await release(probe, {readinessTimeoutMs: 60000});
   assert.equal(report.promotionApplied, true);
   assert.equal(probe.readyReads(), 3);
 });
 
 test('never promotes an unready candidate', async () => {
   const probe = releaseHarness({readySequence: ['False'], readyReason: 'ContainerMissing'});
-  const error = await release(probe.run).then(() => null, caught => caught);
+  const error = await release(probe).then(() => null, caught => caught);
   assert.match(error.message, /REVISION_NOT_SERVING/);
   assert.equal(error.promotionTrace.createdReadyReason, 'ContainerMissing');
   assert.equal(error.promotionTrace.promotionIssued, false);
-  assert.equal(probe.calls.filter(({args}) => args[2] === 'update-traffic').length, 0);
+  assert.equal(probe.calls.filter(({args}) => args[0] === 'api').length, 0);
 });
 
 test('fails when promotion returns but traffic remains on the old revision', async () => {
   const probe = releaseHarness({promotionMovesTraffic: false});
-  const error = await release(probe.run).then(() => null, caught => caught);
+  const error = await release(probe).then(() => null, caught => caught);
   assert.match(error.message, /REVISION_NOT_SERVING/);
   assert.equal(error.promotionTrace.promotionIssued, true);
   assert.equal(error.promotionTrace.servingRevision, oldRevision);
@@ -186,15 +190,15 @@ test('fails when promotion returns but traffic remains on the old revision', asy
 
 test('rejects a service pointer that does not name the release-owned revision', async () => {
   const probe = releaseHarness({latestCreatedAfter: 'elevate-owned-cpu-llm-foreign-release'});
-  await assert.rejects(release(probe.run), /CREATED_REVISION_MISMATCH/);
-  assert.equal(probe.calls.filter(({args}) => args[2] === 'update-traffic').length, 0);
+  await assert.rejects(release(probe), /CREATED_REVISION_MISMATCH/);
+  assert.equal(probe.calls.filter(({args}) => args[0] === 'api').length, 0);
 });
 
 test('rejects a ready revision whose image is not the requested immutable digest', async () => {
   const wrongImage = `us-central1-docker.pkg.dev/elegant-racer-299721/elevate/owned-cpu-llm@sha256:${'c'.repeat(64)}`;
   const probe = releaseHarness({revisionImage: wrongImage});
-  await assert.rejects(release(probe.run), /REVISION_IMAGE_MISMATCH/);
-  assert.equal(probe.calls.filter(({args}) => args[2] === 'update-traffic').length, 0);
+  await assert.rejects(release(probe), /REVISION_IMAGE_MISMATCH/);
+  assert.equal(probe.calls.filter(({args}) => args[0] === 'api').length, 0);
 });
 
 test('blocks existing split traffic before deploy', async () => {
@@ -203,7 +207,7 @@ test('blocks existing split traffic before deploy', async () => {
     {revisionName: 'elevate-owned-cpu-llm-other', percent: 10},
   ]});
   const probe = releaseHarness({initial: split});
-  await assert.rejects(release(probe.run), /PREVIOUS_TRAFFIC_UNVERIFIED/);
+  await assert.rejects(release(probe), /PREVIOUS_TRAFFIC_UNVERIFIED/);
   assert.equal(probe.calls.filter(({args}) => args[1] === 'deploy').length, 0);
 });
 
@@ -212,8 +216,8 @@ test('does not overwrite traffic that changes while the candidate deploys', asyn
     {revisionName: oldRevision, percent: 90},
     {revisionName: candidate, percent: 10},
   ]});
-  await assert.rejects(release(probe.run), /TRAFFIC_CHANGED_DURING_DEPLOY/);
-  assert.equal(probe.calls.filter(({args}) => args[2] === 'update-traffic').length, 0);
+  await assert.rejects(release(probe), /TRAFFIC_CHANGED_DURING_DEPLOY/);
+  assert.equal(probe.calls.filter(({args}) => args[0] === 'api').length, 0);
 });
 
 test('propagates service read errors before any mutation', async () => {
@@ -224,7 +228,7 @@ test('propagates service read errors before any mutation', async () => {
     if (args[1] === 'services' && args[2] === 'describe') throw failure;
     throw Error('Unexpected mutation');
   };
-  await assert.rejects(release(run), error => error === failure);
+  await assert.rejects(release({run, trafficPromoter: async () => { throw Error('Unexpected promotion'); }}), error => error === failure);
   assert.equal(calls.filter(({args}) => args[1] === 'deploy').length, 0);
 });
 
@@ -234,11 +238,69 @@ test('confirmed absence permits a first deployment when the exact candidate alre
     trafficAfterDeploy: [{revisionName: candidate, percent: 100}],
     readyPointerFollowsTraffic: false,
   });
-  const report = await release(probe.run);
+  const report = await release(probe);
   assert.equal(report.previousRevision, null);
   assert.equal(report.revision, candidate);
   assert.equal(report.promotionApplied, false);
   assert.equal(report.promotionTrace.lastCommandFailure, null);
+});
+
+test('conditional traffic promotion rejects a pending desired split before the write', async () => {
+  const requests = [];
+  const request = async (url, options) => {
+    requests.push({url, options});
+    return {
+      name: 'projects/elegant-racer-299721/locations/us-east1/services/elevate-owned-cpu-llm',
+      generation: '42',
+      observedGeneration: '42',
+      reconciling: false,
+      etag: 'etag-42',
+      traffic: [
+        {revision: oldRevision, percent: 90},
+        {revision: 'elevate-owned-cpu-llm-operator', percent: 10},
+      ],
+      trafficStatuses: [{revision: oldRevision, percent: 100}],
+    };
+  };
+  await assert.rejects(
+    promotePrivateCpuRevision({revision: candidate, previousRevision: oldRevision, request}),
+    /TRAFFIC_CHANGED_DURING_DEPLOY/,
+  );
+  assert.equal(requests.length, 1);
+});
+
+test('conditional traffic promotion preserves tags and surfaces an etag conflict', async () => {
+  const requests = [];
+  const conflict = Object.assign(Error('precondition failed'), {code: 'version_conflict', httpStatus: 412});
+  const request = async (url, options) => {
+    requests.push({url, options});
+    if (requests.length === 1) {
+      return {
+        name: 'projects/elegant-racer-299721/locations/us-east1/services/elevate-owned-cpu-llm',
+        generation: '43',
+        observedGeneration: '43',
+        reconciling: false,
+        etag: 'etag-43',
+        traffic: [
+          {type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION', revision: oldRevision, percent: 100},
+          {type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION', revision: oldRevision, tag: 'memory'},
+        ],
+        trafficStatuses: [{revision: oldRevision, percent: 100}],
+      };
+    }
+    throw conflict;
+  };
+  await assert.rejects(
+    promotePrivateCpuRevision({revision: candidate, previousRevision: oldRevision, request}),
+    error => error === conflict,
+  );
+  assert.equal(requests.length, 2);
+  assert.match(requests[1].url, /updateMask=traffic/);
+  assert.equal(requests[1].options.body.etag, 'etag-43');
+  assert.deepEqual(requests[1].options.body.traffic, [
+    {type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION', revision: candidate, percent: 100},
+    {type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION', revision: oldRevision, tag: 'memory'},
+  ]);
 });
 
 test('promotion traces keep structured diagnostics, discard raw stderr and bound gcloud calls', async () => {
@@ -249,11 +311,12 @@ test('promotion traces keep structured diagnostics, discard raw stderr and bound
     stderrTail: 'secret-token-material',
   });
   const probe = releaseHarness({promotionError: failure});
-  const error = await release(probe.run, {commandTimeoutMs: 1234, deployCommandTimeoutMs: 5678}).then(() => null, caught => caught);
+  const error = await release(probe, {commandTimeoutMs: 1234, deployCommandTimeoutMs: 5678}).then(() => null, caught => caught);
   assert.equal(error, failure);
   assert.deepEqual(error.promotionTrace.lastCommandFailure, {
-    command: 'run services update-traffic',
+    command: 'run.googleapis.com services patch',
     code: 'quota_exceeded',
+    httpStatus: null,
     processFailure: 'timeout',
     quotaIds: ['CpuAllocPerProjectRegion'],
   });

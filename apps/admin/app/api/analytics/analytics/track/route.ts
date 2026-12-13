@@ -29,21 +29,26 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await supabase.from('analytics_events').insert({
-      event: body.event ?? 'unknown',
-      path: body.path ?? null,
-      referrer: body.referrer ?? null,
-      user_agent: body.user_agent ?? null,
-      screen_width: body.screen_width ?? null,
-      screen_height: body.screen_height ?? null,
-      metric_name: body.metric_name ?? null,
-      metric_value: body.metric_value ?? null,
-      metric_id: body.metric_id ?? null,
-      properties: body.properties ?? null,
-      recorded_at: body.timestamp ?? new Date().toISOString(),
+    // analytics_events has exactly five columns (id, user_id, event_type,
+    // event_data, created_at — baseline migration 20260601000005). This
+    // route previously inserted eleven columns that do not exist on the
+    // table, so every insert failed and the catch below swallowed it:
+    // the table recorded nothing while callers were told { ok: true }.
+    // Insert the real shape, and log failures instead of hiding them.
+    const { event: _event, ...rest } = body;
+    const { error } = await supabase.from('analytics_events').insert({
+      event_type: typeof body.event === 'string' ? body.event : 'unknown',
+      event_data: rest,
     });
-  } catch {
-    // Non-fatal — table may not exist yet; never break the caller
+    if (error) {
+      console.error('[analytics/track] analytics_events insert failed', { error: error.message });
+    }
+  } catch (error) {
+    // Non-fatal for the caller — analytics must never break the app — but
+    // never silent: a dead analytics pipeline must be visible in logs.
+    console.error('[analytics/track] analytics_events insert failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   return NextResponse.json({ ok: true });

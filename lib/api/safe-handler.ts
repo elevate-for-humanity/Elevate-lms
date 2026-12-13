@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
+import { publicUrl } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 /**
  * Return a JSON success response, or a redirect if redirect+req are provided.
+ * Redirects resolve against the public origin, never req.url directly:
+ * behind the proxy hop req.url carries the internal bind origin.
  */
 export function success(data: Record<string, unknown> = {}, redirect?: string, req?: Request) {
   if (redirect && req) {
-    return NextResponse.redirect(new URL(redirect, req.url), 303);
+    return NextResponse.redirect(publicUrl(req, redirect, siteUrls.site), 303);
   }
   return NextResponse.json({ success: true, ...data }, { status: 200 });
 }
@@ -18,7 +22,7 @@ export function success(data: Record<string, unknown> = {}, redirect?: string, r
 export function failure(message: string, status: number = 500, redirect?: string, req?: Request) {
   if (redirect && req) {
     return NextResponse.redirect(
-      new URL(`${redirect}?error=${encodeURIComponent(message)}`, req.url),
+      publicUrl(req, `${redirect}?error=${encodeURIComponent(message)}`, siteUrls.site),
       303,
     );
   }

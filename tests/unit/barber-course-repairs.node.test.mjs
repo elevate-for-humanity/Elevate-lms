@@ -7,7 +7,12 @@ test('LMS menus prefer the deployed owner and repair the retired production alia
   assert.equal(resolveLmsHost(), 'https://lms.elevateforhumanity.org');
   assert.equal(resolveLmsHost(undefined, 'https://app.elevateforhumanity.org/'), 'https://lms.elevateforhumanity.org');
   assert.equal(resolveLmsHost('https://lms.elevateforhumanity.org/', 'https://app.elevateforhumanity.org'), 'https://lms.elevateforhumanity.org');
-  assert.equal(resolveLmsHost('http://localhost:3002/'), 'http://localhost:3002');
+  // F-13 reconciliation (Dec 13, 2026): an internal bind origin (0.0.0.0 /
+  // localhost) must never become the LMS origin, even when configured —
+  // that leak stranded production users on unreachable addresses. The
+  // public-origin suite pins the same rule; this expectation was updated
+  // from the pre-fix pass-through ('http://localhost:3002') to match.
+  assert.equal(resolveLmsHost('http://localhost:3002/'), 'https://lms.elevateforhumanity.org');
   assert.equal(resolveLmsHost(undefined, 'https://preview.example.org/'), 'https://preview.example.org');
 });
 

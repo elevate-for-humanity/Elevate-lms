@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
 
   const { data: actor } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (!ADMIN_ROLES.has(String(actor?.role || ''))) {
-    return NextResponse.redirect(new URL('/unauthorized', request.url));
+    return NextResponse.redirect(new URL('/unauthorized', LMS_HOST));
   }
 
   if (!requestedTargetId)

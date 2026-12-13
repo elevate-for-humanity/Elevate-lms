@@ -7,10 +7,7 @@ import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
  */
 
 import { resolveLmsHost } from '../routing/lms-host';
-
-function clean(value: string): string {
-  return value.replace(/\/$/, '');
-}
+import { sanitizePublicOrigin } from '../routing/internal-origin';
 
 /** Registrable/root domain used when code derives service hosts such as admin.*. */
 function canonicalDomain(value: string): string {
@@ -25,12 +22,21 @@ function canonicalDomain(value: string): string {
   return domain || 'elevateforhumanity.org';
 }
 
-const SITE_URL = clean(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.elevateforhumanity.org');
+// Env-provided origins are sanitized: an internal bind origin
+// (0.0.0.0/localhost) set by mistake falls back to the canonical origin
+// instead of leaking into every redirect derived from these values.
+const SITE_URL = sanitizePublicOrigin(
+  process.env.NEXT_PUBLIC_SITE_URL,
+  'https://www.elevateforhumanity.org',
+);
 const APP_URL = resolveLmsHost(
   process.env.NEXT_PUBLIC_LMS_URL,
   process.env.NEXT_PUBLIC_APP_URL,
 );
-const ADMIN_URL = clean(process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.elevateforhumanity.org');
+const ADMIN_URL = sanitizePublicOrigin(
+  process.env.NEXT_PUBLIC_ADMIN_URL,
+  'https://admin.elevateforhumanity.org',
+);
 const CANONICAL_DOMAIN = canonicalDomain(
   process.env.NEXT_PUBLIC_CANONICAL_DOMAIN || 'elevateforhumanity.org',
 );

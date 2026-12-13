@@ -1,0 +1,43 @@
+/**
+ * Internal bind origins must never reach a browser or a payment provider.
+ *
+ * Every Elevate app runs behind the Cloud Run / proxy hop under a custom
+ * server bound to 0.0.0.0:3000, so request-derived origins
+ * (`request.url`, `request.nextUrl.origin`) carry the container's internal
+ * bind address in production. Any absolute URL built from them strands the
+ * user on an unreachable address. These helpers are the single place that
+ * recognizes an internal origin so derivations can reject it.
+ */
+
+const INTERNAL_HOSTNAMES = new Set(['0.0.0.0', '127.0.0.1', '::1', 'localhost']);
+
+export function isInternalHostname(hostname: string): boolean {
+  return INTERNAL_HOSTNAMES.has(hostname.trim().toLowerCase());
+}
+
+/** True when `value` parses as a URL whose host is an internal bind address. */
+export function isInternalOrigin(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    return isInternalHostname(new URL(value).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Return `value` when it is a usable public origin, otherwise `fallback`.
+ * Rejects empty, unparseable, and internal bind origins.
+ */
+export function sanitizePublicOrigin(
+  value: string | null | undefined,
+  fallback: string,
+): string {
+  const candidate = value?.trim().replace(/\/+$/, '');
+  if (!candidate || isInternalOrigin(candidate)) return fallback;
+  try {
+    return new URL(candidate).origin;
+  } catch {
+    return fallback;
+  }
+}

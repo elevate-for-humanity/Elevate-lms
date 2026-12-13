@@ -1,3 +1,4 @@
+import {readReleaseAcceptance} from './paris-release-acceptance.mjs';
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 
 /**
@@ -169,6 +170,13 @@ export async function certifyVerifiedRepair(snapshot:any,verification:Record<str
  // with the machine-readable refusal persisted on the record; the next
  // monitor tick re-derives the evidence and retries. Zora's verdict
  // below remains a recorded QA signal and is never a gate input.
+ const acceptance=await readReleaseAcceptance(gh,REPAIR_REPOSITORY,acceptedSha);
+ if(!acceptance||!verified.webDeploymentEvidence||snapshot.candidate?.branch?.sha!==snapshot.verification?.pullRequest?.headSha){
+  const missing=['EXACT_RELEASE_BROWSER_ACCESSIBILITY_AND_PATCH_RECEIPTS'];
+  await update(snapshot,{verification:{...verified,releaseAcceptance:acceptance,completionBlocked:missing}});
+  return {certified:false,missing};
+ }
+ verified.releaseAcceptance=acceptance;
  const gate=evaluateRepairCompletion(snapshot,verified,acceptedSha);
  verified.completionEvidence=gate.evidence;
  if(!gate.complete){

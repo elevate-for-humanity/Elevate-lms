@@ -167,7 +167,7 @@ export const recoveryDispositionQuery = `select exists (
   ) as recovery_disposition_ready`;
 const executionMigration = {
   version: '20261213112000', name: 'paris_execution_lease',
-  sha256: '5206ebd2472e3f8f516d63d36146f3b5c4fed231d629b5db850b37d35362032a',
+  sha256: '0b3b66e5c489e94f5300225dcfec0250633bb69dea42a24f71efe41917c0168e',
 };
 const terminalClaimMigration = {
   version: '20261211123426', name: 'fence_terminal_ultimate_build_claims',
@@ -806,7 +806,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', '1e14a04a8b85cb4ba82f5e5612a8d37aff02b03bc263a2f791f05d4b7a6c283c'),
+        ('public.guard_paris_execution()', '585c2e727db4be629701b3bb8c490d59d10b5a1eec7d1d8af402583794c1a165'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)

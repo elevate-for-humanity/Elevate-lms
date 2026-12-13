@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -57,6 +58,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
    phases.push(phase);
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
   }
+  if(query.includes('as qa_submission_guard_ready'))return Response.json([{qa_submission_guard_ready:qaGuard}]);
   if(query.includes('as cna_cdl_wiring_ready'))return Response.json([{cna_cdl_wiring_ready:cnaCdlWiring}]);
   if(query.includes('as terminal_claim_ready')) {
    const allowsOld = query.includes('cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f');
@@ -138,12 +140,93 @@ test('production readback rejects a recorded CRM migration with an inactive proj
  await assert.rejects(s.run(),/ENROLLMENT_CRM_READBACK_FAILED/);
  assert.equal(s.applyBatches.length,0);
 });
+test('the QA trigger must be active after installation and on an existing ledger', async () => {
+  const version = '20261212234131';
+  const missing = canonical.filter(item => item.version !== version);
+  const fresh = setup({initial: missing, qaGuard: false});
+  await assert.rejects(fresh.run(), /QA_GUARD_READBACK_FAILED/);
+  assert.deepEqual(fresh.applyBatches, [[version]]);
+  const existing = setup({initial: canonical, qaGuard: false});
+  await assert.rejects(existing.run(), /QA_GUARD_READBACK_FAILED/);
+  assert.deepEqual(existing.commands, []);
+});
+
+test('direct psql keeps the probe and ledger atomic and propagates assertion failures', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'admissions-probe-'));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  const migration = 'supabase/migrations/20261212234131_skip_qa_application_submission.sql';
+  await mkdir(join(cwd, 'supabase/migrations'), {recursive: true});
+  await writeFile(join(cwd, migration), readFileSync(join(root, migration)));
+  const source = readFileSync(join(root, migration), 'utf8').trimEnd();
+  await writeFile(join(cwd, 'psql'), `#!/bin/bash
+echo invoked >> calls
+echo "$@" > args
+cat > input
+if [[ "$PROBE_RESULT" == "error" ]]; then
+  echo "probe assertion failed" >&2
+  exit 3
+fi
+echo "$PROBE_RESULT"
+`, {mode: 0o700});
+  for (const result of ['installed', 'skipped', 'error']) {
+    await writeFile(join(cwd, 'calls'), '');
+    const run = spawnSync('bash', [join(root, 'scripts/run-migrations.sh')], {
+      cwd, encoding: 'utf8',
+      env: {PATH: cwd + ':' + process.env.PATH, DATABASE_URL: 'test', PROBE_RESULT: result},
+    });
+    assert.equal(run.status, result === 'error' ? 1 : 0, run.stdout + run.stderr);
+    assert.equal(readFileSync(join(cwd, 'calls'), 'utf8'), 'invoked\n');
+    const args = readFileSync(join(cwd, 'args'), 'utf8');
+    assert.match(args, /ON_ERROR_STOP=1 .*--single-transaction/);
+    assert.ok(args.includes('source=' + source));
+    const input = readFileSync(join(cwd, 'input'), 'utf8');
+    assert.match(input, /pg_advisory_xact_lock[\s\S]+from supabase_migrations.schema_migrations[\s\S]+\\if :recorded/);
+    assert.match(input, /to_regnamespace\('supabase_migrations'\) is not null as use_supabase/);
+    const ledgerBranches = input.split('\\if :use_supabase').slice(1);
+    assert.equal(ledgerBranches.length, 3);
+    for (const branch of ledgerBranches) {
+      const [canonical, legacy] = branch.split('\\endif')[0].split('\\else');
+      assert.match(canonical, /supabase_migrations\.schema_migrations/);
+      assert.doesNotMatch(canonical, /public\.schema_migrations/);
+      assert.match(legacy, /public\.schema_migrations/);
+      assert.doesNotMatch(legacy, /supabase_migrations\.schema_migrations/);
+    }
+    assert.ok(input.includes(source));
+    assert.match(input, /insert into supabase_migrations.schema_migrations \(version, name, statements\)/);
+    assert.match(input, /values \('20261212234131', 'skip_qa_application_submission', array\[:'source'\]\)/);
+    assert.match(input, /insert into public\.schema_migrations \(version, description\)\s+values \('20261212234131_skip_qa_application_submission', 'Applied via run-migrations.sh'\)/);
+    assert.match(input, /\\if :verified[\s\S]+as qa_submission_guard_ready[\s\S]+ledger readback failed/);
+    assert.equal(run.stdout.includes('✅ Success\n'), result === 'installed');
+    assert.equal(run.stdout.includes('Already applied, verified'), result === 'skipped');
+    if (result === 'error') assert.match(run.stderr, /probe assertion failed/);
+  }
+});
+
+test('legacy direct migrations keep their own ledger and transaction control', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'legacy-migration-'));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  await mkdir(join(cwd, 'supabase/migrations'), {recursive: true});
+  await writeFile(join(cwd, 'supabase/migrations/001_existing.sql'), 'BEGIN; COMMIT;');
+  await writeFile(join(cwd, 'psql'), `#!/bin/bash
+echo "$@" >> calls
+if [[ "$2" == "-t" ]]; then echo " f"; fi
+`, {mode: 0o700});
+  const run = spawnSync('bash', [join(root, 'scripts/run-migrations.sh')], {
+    cwd, encoding: 'utf8', env: {PATH: cwd + ':' + process.env.PATH, DATABASE_URL: 'test'},
+  });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const calls = readFileSync(join(cwd, 'calls'), 'utf8');
+  assert.match(calls, /-f supabase\/migrations\/001_existing.sql/);
+  assert.match(calls, /INSERT INTO schema_migrations \(version, description\)/);
+  assert.doesNotMatch(calls, /--single-transaction|supabase_migrations|ON_ERROR_STOP|-X/);
+});
+
 test('official fetch retains history including legacy long versions and applies only the reviewed canonical files',async()=>{
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,29);
- assert.deepEqual(s.applyBatches.slice(-26),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,30);
+ assert.deepEqual(s.applyBatches.slice(-27),[
   ['20261206010000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'],
   ['20261207070359'],
@@ -170,6 +253,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261211123426'],
   ['20261212070000'],
   ['20261212080000'],
+  ['20261212234131'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -336,7 +420,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,58);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,60);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,50);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

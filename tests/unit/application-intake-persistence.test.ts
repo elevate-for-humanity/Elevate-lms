@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Pins the 2026-11-28 application-flow repair (owner-directed):
 //  - intake submissions persist into public.applications (they were silently
@@ -79,10 +79,10 @@ vi.mock('@/lib/programs/program-state', () => ({ getProgramEnrollmentState: asyn
 
 import { POST } from '@/apps/marketing/app/api/applications/route';
 
-function submit(body: Record<string, any>) {
-  const req = new Request('https://www.elevateforhumanity.org/api/applications', {
+function submit(body: Record<string, any>, origin = 'https://www.elevateforhumanity.org') {
+  const req = new Request(origin + '/api/applications', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'https://www.elevateforhumanity.org' },
+    headers: { 'Content-Type': 'application/json', Origin: origin },
     body: JSON.stringify({
       firstName: 'Test', lastName: 'Applicant', email: 'applicant@example.com', phone: '3175550100',
       dateOfBirth: '1995-01-15', address: '1 Main St', city: 'Indianapolis', state: 'IN', zip: '46204',
@@ -100,7 +100,37 @@ beforeEach(() => {
   currentEnrollmentState = 'open';
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe('POST /api/applications — intake persistence and funding branch', () => {
+  it.each(['guest@qa.invalid', ' guest@QA.INVALID  '])('rejects public fixture email %s before persistence', async email => {
+    const response = await submit({ email, isFixture: true, source: 'qa' });
+    expect(response.status).toBe(400);
+    expect(queriedTables).toHaveLength(0);
+    expect(insertedPayloads).toHaveLength(0);
+  });
+
+  it.each([
+    ['e2e', '123-1-2'],
+    ['snags-learner', '123-1-snags'],
+    ['snags-apprentice', '123-1-snags'],
+  ])('allows only isolated, run-scoped %s fixtures on the local server', async (prefix, runId) => {
+    const local = 'http://127.0.0.1:3000';
+    const email = `${prefix}-${runId}-0b9dc842-2ecb-45c5-8743-e1c125eb2fdc@qa.invalid`;
+    const body = { email, applicationIntent: 'inquiry', fundingType: 'self_pay' };
+    vi.stubEnv('APPLICATION_INTAKE_ALLOWED_ORIGINS', local);
+    vi.stubEnv('QA_PORTAL_E2E_RUN_ID', runId);
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://isdgjcdabhxxozarmxta.supabase.co');
+    vi.stubEnv('SUPABASE_URL', 'https://other.supabase.co');
+    expect((await submit(body, local)).status).toBe(400);
+    vi.stubEnv('SUPABASE_URL', 'https://isdgjcdabhxxozarmxta.supabase.co');
+    expect((await submit(body)).status).toBe(400);
+    expect((await submit({ ...body, email: email.replace('123', '456') }, local)).status).toBe(400);
+    expect(insertedPayloads).toHaveLength(0);
+    expect((await submit(body, local)).status).toBe(200);
+    expect(insertedPayloads).toHaveLength(1);
+  });
+
   it('returns 410 for withdrawn Bookkeeping without looking for a catalog row', async () => {
     currentSlug = 'bookkeeping';
     const response = await submit({ applicationIntent: 'enrollment' });

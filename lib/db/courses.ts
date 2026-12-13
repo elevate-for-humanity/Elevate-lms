@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { setAuditContext } from '@/lib/audit-context';
+import { excludeQaProfiles } from '@/lib/admin/operational-profile-query';
 import type {
   CourseCreate,
   CourseUpdate,
@@ -587,6 +588,7 @@ export async function listApplications(filters?: { status?: string; programId?: 
     .select('*, program:programs(id, title, code)')
     .order('submitted_at', { ascending: false });
 
+  query = excludeQaProfiles(query);
   if (filters?.status) query = query.eq('status', filters.status);
   if (filters?.programId) query = query.eq('program_id', filters.programId);
 

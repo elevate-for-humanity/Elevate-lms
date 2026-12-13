@@ -8,6 +8,7 @@ import { ACHIEVE_HOLDER_ID } from '@/lib/program-holder/achieve-holder';
 import {
   aggregateSnagClasses,
   classifySnags,
+  isClosedHolderMou,
   summarizeSnags,
   NON_GATING_REQUIREMENT_TYPES,
   type ApplicationSnag,
@@ -17,7 +18,7 @@ import {
   type SelfRepairIntent,
   type SnagFacts,
 } from '@/lib/application-snags/convergence';
-import { syncApplicationSnags } from '@/lib/application-snags/snag-store';
+import { syncApplicationSnags, type SnagStoreClient } from '@/lib/application-snags/snag-store';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -27,9 +28,9 @@ export const dynamic = 'force-dynamic';
  * Application-snags convergence reconciler (slice 1).
  *
  * GET does the work (the cron-scheduler pattern); POST is the same
- * idempotent run. Bounded to 200 subjects per run, oldest first:
- * 120 enrollments + 40 host-shop applications + 40 program-holder
- * applications. No migration: repairs mirror triggers 20261208191500
+ * idempotent run. Bounded to 120 enrollments, 40 host-shop applications,
+ * 40 pending holder applications and a rotating page of 200 approvals.
+ * No migration: repairs mirror triggers 20261208191500
  * (materialize requirement rows) and 20261208191600 (project documents
  * onto requirements + stamp documents_submitted_at) for rows those
  * triggers never saw, and project host-shop / program-holder approval
@@ -48,15 +49,30 @@ export const dynamic = 'force-dynamic';
 
 const ENROLLMENT_BATCH = 120;
 const HOST_SHOP_BATCH = 40;
+const STUCK_HOST_BATCH = 30;
 const HOLDER_BATCH = 40;
+const APPROVED_HOLDER_BATCH = 200;
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'elevate4humanityedu@gmail.com';
 const ALERT_TYPE = 'Application Snags';
 
+// Filter before counting or limiting. A missing email is not proof of a
+// fixture, and a lookalike domain must not hide a genuine application.
+function excludeFixtures(column: 'email' | 'contact_email') {
+  return `${column}.is.null,${column}.not.imatch."@qa[.]invalid[[:space:]]*$"`;
+}
+
 type Db = Awaited<ReturnType<typeof requireAdminClient>>;
 type Row = Record<string, any>;
+const sourceRoles = {
+  enrollments: ['learner', 'apprentice'],
+  host_shops: ['host_shop'],
+  program_holders: ['program_holder'],
+};
+type Source = keyof typeof sourceRoles;
 
 interface Gathered {
   facts: SnagFacts[];
+  partialSources: Set<Source>;
   scanned: { enrollments: number; hostShops: number; programHolders: number };
   /** enrollmentId -> requirementType -> insert payload fields. */
   requirementTypeInfo: Map<string, Map<string, { title: string; description: string | null }>>;
@@ -67,6 +83,57 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error ?? 'unknown error');
 }
 
+interface CountedRows {
+  data: Row[] | null;
+  count: number | null;
+  error: { message: string } | null;
+}
+
+function isIncomplete(result: CountedRows): boolean {
+  return result.count == null || result.data == null || result.data.length !== result.count;
+}
+
+// PostgREST can silently return fewer rows than requested, even below our
+// explicit limits. A partial evidence set cannot prove something is missing.
+function checkedEvidence(result: CountedRows) {
+  if (result.error) return result;
+  if (isIncomplete(result)) {
+    return { data: null, error: { message: 'incomplete result set' } };
+  }
+  return result;
+}
+
+// The API may impose its own smaller page cap. Advance by the actual rows
+// returned, keeping the count and unique IDs stable across the whole read.
+async function readEvidencePages(
+  readRange: (start: number, end: number) => PromiseLike<CountedRows>,
+): Promise<CountedRows> {
+  const data: Row[] = [];
+  const seen = new Set<string>();
+  const pageSize = 1000;
+  let expected: number | null = null;
+  do {
+    const page = await readRange(data.length, data.length + pageSize - 1);
+    if (page.error) return page;
+    expected ??= page.count;
+    if (
+      expected == null || page.count !== expected || !page.data ||
+      data.length + page.data.length > expected ||
+      (page.data.length === 0 && data.length < expected)
+    ) {
+      return { data: null, count: null, error: { message: 'incomplete result set' } };
+    }
+    for (const row of page.data) {
+      if (row.id == null || seen.has(String(row.id))) {
+        return { data: null, count: null, error: { message: 'missing or repeated evidence ID' } };
+      }
+      seen.add(String(row.id));
+      data.push(row);
+    }
+  } while (data.length < expected);
+  return { data, count: expected, error: null };
+}
+
 async function gatherEnrollments(
   db: Db,
   gathered: Gathered,
@@ -74,17 +141,23 @@ async function gatherEnrollments(
   // Candidates: live enrollments whose documents step is not stamped.
   // No status filter beyond the triggers' revoked/cancelled exclusion,
   // so applied / payment_required / suspended enrollments are included.
-  const { data: enrollments, error } = await db
+  const enrollmentResult = await db
     .from('program_enrollments')
     .select(
       'id,user_id,student_id,program_id,program_slug,status,enrollment_state,documents_submitted_at,revoked_at,cancelled_at,created_at,programs:program_id(slug)',
+      { count: 'exact' },
     )
     .is('revoked_at', null)
     .is('cancelled_at', null)
     .is('documents_submitted_at', null)
+    .or(excludeFixtures('email'))
     .order('created_at', { ascending: true })
     .limit(ENROLLMENT_BATCH);
+  const { data: enrollments, error } = enrollmentResult;
   if (error) throw new Error(`enrollments query failed: ${error.message}`);
+  if (isIncomplete(enrollmentResult) || enrollments.length >= ENROLLMENT_BATCH) {
+    gathered.partialSources.add('enrollments');
+  }
 
   const rows = (enrollments ?? []) as Row[];
   gathered.scanned.enrollments = rows.length;
@@ -99,33 +172,36 @@ async function gatherEnrollments(
   ] as string[];
 
   const [typesResult, requirementsResult, documentsResult, profilesResult] =
-    await Promise.all([
+    (await Promise.all([
       slugs.length
         ? db
             .from('apprentice_document_types')
-            .select('program_slug,document_type,name,title,description')
+            .select('program_slug,document_type,name,title,description', { count: 'exact' })
             .in('program_slug', slugs)
             .eq('is_required', true)
-        : Promise.resolve({ data: [], error: null }),
-      db
+        : Promise.resolve({ data: [], count: 0, error: null }),
+      readEvidencePages((start, end) => db
         .from('enrollment_requirements')
-        .select('id,enrollment_id,requirement_type,status')
+        .select('id,enrollment_id,requirement_type,status', { count: 'exact' })
         .in('enrollment_id', enrollmentIds)
-        .limit(2000),
+        .order('id')
+        .range(start, end)),
       ownerIds.length
-        ? db
+        ? readEvidencePages((start, end) => db
             .from('documents')
             .select(
               'id,user_id,document_type,status,verification_status,verified,verified_at,enrollment_id,requirement_id,metadata,created_at',
+              { count: 'exact' },
             )
             .in('user_id', ownerIds)
             .order('created_at', { ascending: false })
-            .limit(2000)
-        : Promise.resolve({ data: [], error: null }),
+            .order('id')
+            .range(start, end))
+        : Promise.resolve({ data: [], count: 0, error: null }),
       ownerIds.length
-        ? db.from('profiles').select('id,role').in('id', ownerIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
+        ? db.from('profiles').select('id,role', { count: 'exact' }).in('id', ownerIds)
+        : Promise.resolve({ data: [], count: 0, error: null }),
+    ])).map(checkedEvidence);
 
   const typesBySlug = new Map<string, Map<string, { title: string; description: string | null }>>();
   if (typesResult.error) {
@@ -233,23 +309,33 @@ async function gatherHostShops(db: Db, gathered: Gathered, now: Date): Promise<H
   const [stuckResult, pendingResult] = await Promise.all([
     db
       .from('partner_applications')
-      .select('id,shop_name,contact_email,partner_id,approval_status,approved_at,created_at')
+      .select('id,shop_name,contact_email,partner_id,approval_status,approved_at,created_at', { count: 'exact' })
       .eq('approval_status', 'approved_pending_user')
+      .or(excludeFixtures('contact_email'))
       .order('approved_at', { ascending: true, nullsFirst: true })
-      .limit(30),
+      .limit(STUCK_HOST_BATCH),
     db
       .from('partner_applications')
-      .select('id,shop_name,contact_email,partner_id,approval_status,approved_at,created_at')
+      .select('id,shop_name,contact_email,partner_id,approval_status,approved_at,created_at', { count: 'exact' })
       .eq('approval_status', 'pending')
+      .or(excludeFixtures('contact_email'))
       .lt('created_at', staffCutoff)
       .order('created_at', { ascending: true })
-      .limit(HOST_SHOP_BATCH - 30),
+      .limit(HOST_SHOP_BATCH - STUCK_HOST_BATCH),
   ]);
   if (stuckResult.error) throw new Error(`host-shop query failed: ${stuckResult.error.message}`);
   if (pendingResult.error) {
     gathered.errors.push(`host-shop pending query failed: ${pendingResult.error.message}`);
   }
 
+  if (
+    isIncomplete(stuckResult) ||
+    isIncomplete(pendingResult) ||
+    (stuckResult.data?.length ?? 0) >= STUCK_HOST_BATCH ||
+    (pendingResult.data?.length ?? 0) >= HOST_SHOP_BATCH - STUCK_HOST_BATCH
+  ) {
+    gathered.partialSources.add('host_shops');
+  }
   const rows = [
     ...((stuckResult.data ?? []) as Row[]),
     ...((pendingResult.data ?? []) as Row[]),
@@ -266,18 +352,18 @@ async function gatherHostShops(db: Db, gathered: Gathered, now: Date): Promise<H
     ),
   ];
 
-  const [linksResult, profilesResult] = await Promise.all([
+  const [linksResult, profilesResult] = (await Promise.all([
     partnerIds.length
       ? db
           .from('partner_users')
-          .select('partner_id,user_id,status')
+          .select('partner_id,user_id,status', { count: 'exact' })
           .in('partner_id', partnerIds)
           .eq('status', 'active')
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], count: 0, error: null }),
     emails.length
-      ? db.from('profiles').select('id,email,role').in('email', emails)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
+      ? db.from('profiles').select('id,email,role', { count: 'exact' }).in('email', emails)
+      : Promise.resolve({ data: [], count: 0, error: null }),
+  ])).map(checkedEvidence);
   if (linksResult.error) {
     gathered.errors.push(`partner users query failed: ${linksResult.error.message}`);
   }
@@ -326,19 +412,32 @@ async function gatherProgramHolders(
 ): Promise<ProgramHolderFacts[]> {
   const staffCutoff = new Date(now.getTime() - 48 * 3_600_000).toISOString();
   const select = 'id,user_id,email,status,data,created_at,updated_at';
+  // Repairs change holders, not the approved applications. Rotate one stable
+  // page per UTC day so a full page of healthy rows cannot starve newer ones.
+  const { count, error: countError } = await db
+    .from('program_holder_applications')
+    .select('id', { count: 'exact', head: true })
+    .or(excludeFixtures('email'))
+    .eq('status', 'approved');
+  if (countError || count == null) {
+    throw new Error(`approved holder count failed: ${countError?.message ?? 'unavailable'}`);
+  }
+  const pageCount = Math.max(1, Math.ceil(count / APPROVED_HOLDER_BATCH));
+  const day = Math.floor(now.getTime() / 86_400_000);
+  const offset = (day % pageCount) * APPROVED_HOLDER_BATCH;
   const [approvedResult, pendingResult] = await Promise.all([
     db
       .from('program_holder_applications')
-      .select(select)
+      .select(select, { count: 'exact' })
+      .or(excludeFixtures('email'))
       .eq('status', 'approved')
-      .order('updated_at', { ascending: true })
-      // Wide window: repairs update holder rows, not application
-      // updated_at, so a narrow oldest-first batch would re-read the same
-      // healthy applications forever and never reach newer ones.
-      .limit(200),
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + APPROVED_HOLDER_BATCH - 1),
     db
       .from('program_holder_applications')
-      .select(select)
+      .select(select, { count: 'exact' })
+      .or(excludeFixtures('email'))
       .eq('status', 'pending')
       .lt('created_at', staffCutoff)
       .order('created_at', { ascending: true })
@@ -353,8 +452,19 @@ async function gatherProgramHolders(
     );
   }
 
+  const approvedRows = approvedResult.data ?? [];
+  if (
+    offset > 0 ||
+    isIncomplete(approvedResult) ||
+    isIncomplete(pendingResult) ||
+    approvedRows.length !== count ||
+    approvedRows.length >= APPROVED_HOLDER_BATCH ||
+    (pendingResult.data?.length ?? 0) >= HOLDER_BATCH
+  ) {
+    gathered.partialSources.add('program_holders');
+  }
   const rows = [
-    ...((approvedResult.data ?? []) as Row[]),
+    ...(approvedRows as Row[]),
     ...((pendingResult.data ?? []) as Row[]),
   ];
   gathered.scanned.programHolders = rows.length;
@@ -367,16 +477,16 @@ async function gatherProgramHolders(
   ] as string[];
   const userIds = [...new Set(rows.map((row) => row.user_id).filter(Boolean))] as string[];
   const holderSelect =
-    'id,user_id,status,approved_at,mou_signed,mou_signed_at,mou_status,mou_holder_signed_at,updated_at';
+    'id,user_id,status,approved_at,mou_signed,mou_signed_at,mou_status,mou_terminated,mou_holder_signed_at,updated_at';
 
-  const [byIdResult, byUserResult] = await Promise.all([
+  const [byIdResult, byUserResult] = (await Promise.all([
     holderIds.length
-      ? db.from('program_holders').select(holderSelect).in('id', holderIds)
-      : Promise.resolve({ data: [], error: null }),
+      ? db.from('program_holders').select(holderSelect, { count: 'exact' }).in('id', holderIds)
+      : Promise.resolve({ data: [], count: 0, error: null }),
     userIds.length
-      ? db.from('program_holders').select(holderSelect).in('user_id', userIds)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
+      ? db.from('program_holders').select(holderSelect, { count: 'exact' }).in('user_id', userIds)
+      : Promise.resolve({ data: [], count: 0, error: null }),
+  ])).map(checkedEvidence);
   const holdersUnread = Boolean(byIdResult.error || byUserResult.error);
   if (byIdResult.error) {
     gathered.errors.push(`program holders query failed: ${byIdResult.error.message}`);
@@ -426,6 +536,7 @@ async function gatherProgramHolders(
       holderApprovedAt: holder?.approved_at ?? null,
       mouHolderSignedAt: holder?.mou_holder_signed_at ?? null,
       mouStatus: holder?.mou_status ?? null,
+      mouTerminated: holder?.mou_terminated ?? null,
       mouSigned: holder?.mou_signed ?? null,
       // The Achieve holder's MOU needs its scoped receipt check
       // (holderHasSignedMou); never project it from the timestamp alone.
@@ -477,11 +588,13 @@ async function applyRepair(
       return true;
     }
     case 'verify_requirement_rows': {
-      const { data: current, error: readError } = await db
+      const { data: current, error: readError } = await readEvidencePages((start, end) => db
         .from('enrollment_requirements')
-        .select('id,status,completed_at')
+        .select('id,status,completed_at', { count: 'exact' })
         .eq('enrollment_id', intent.enrollmentId)
-        .in('requirement_type', intent.requirementTypes);
+        .in('requirement_type', intent.requirementTypes)
+        .order('id')
+        .range(start, end));
       if (readError) throw new Error(`verify requirements read failed: ${readError.message}`);
       for (const row of (current ?? []) as Row[]) {
         if (['verified', 'not_applicable'].includes(String(row.status).toLowerCase())) continue;
@@ -501,10 +614,12 @@ async function applyRepair(
     case 'stamp_documents_submitted': {
       // Re-check the trigger's guard at write time: rows exist and no
       // gating row is unsatisfied (photo/identity never hold the stamp).
-      const { data: current, error: readError } = await db
+      const { data: current, error: readError } = await readEvidencePages((start, end) => db
         .from('enrollment_requirements')
-        .select('requirement_type,status')
-        .eq('enrollment_id', intent.enrollmentId);
+        .select('id,requirement_type,status', { count: 'exact' })
+        .eq('enrollment_id', intent.enrollmentId)
+        .order('id')
+        .range(start, end));
       if (readError) throw new Error(`stamp re-check failed: ${readError.message}`);
       const rows = (current ?? []) as Row[];
       const gatingUnsatisfied = rows.some(
@@ -570,11 +685,12 @@ async function applyRepair(
     case 'project_holder_approval': {
       const { data: holder, error: readError } = await db
         .from('program_holders')
-        .select('id,status,approved_at')
+        .select('id,status,approved_at,mou_status,mou_terminated,mou_holder_signed_at')
         .eq('id', intent.holderId)
         .maybeSingle();
       if (readError) throw new Error(`holder approval read failed: ${readError.message}`);
-      if (!holder) return false;
+      if (!holder || isClosedHolderMou(holder.mou_status, holder.mou_terminated)) return false;
+      if ((holder.mou_holder_signed_at ?? null) !== intent.signedAt) return false;
       const alreadyProjected =
         ['approved', 'active', 'approved_pending_mou'].includes(
           String(holder.status ?? ''),
@@ -587,7 +703,14 @@ async function applyRepair(
           approved_at: holder.approved_at ?? intent.approvedAt,
           updated_at: nowIso,
         })
-        .eq('id', intent.holderId);
+        .eq('id', intent.holderId)
+        .is('mou_terminated', holder.mou_terminated ?? null);
+      update = holder.mou_status == null
+        ? update.is('mou_status', null)
+        : update.eq('mou_status', holder.mou_status);
+      update = intent.signedAt === null
+        ? update.is('mou_holder_signed_at', null)
+        : update.eq('mou_holder_signed_at', intent.signedAt);
       update =
         intent.fromStatus === null
           ? update.is('status', null)
@@ -599,31 +722,36 @@ async function applyRepair(
     case 'project_holder_mou': {
       const { data: holder, error: readError } = await db
         .from('program_holders')
-        .select('id,status,mou_signed,mou_signed_at,mou_status,mou_holder_signed_at')
+        .select('id,status,mou_signed,mou_signed_at,mou_status,mou_terminated,mou_holder_signed_at')
         .eq('id', intent.holderId)
         .maybeSingle();
       if (readError) throw new Error(`holder MOU read failed: ${readError.message}`);
       if (!holder || holder.mou_holder_signed_at !== intent.signedAt) return false;
+      if (isClosedHolderMou(holder.mou_status, holder.mou_terminated)) return false;
       const countersigned = ['fully_executed', 'countersigned'].includes(
         String(holder.mou_status ?? ''),
       );
       if (holder.mou_signed === true && (countersigned || holder.mou_status === 'signed')) {
         return true;
       }
-      const { data: updated, error } = await db
+      const activate = intent.activate && holder.status === 'approved_pending_mou';
+      let update = db
         .from('program_holders')
         .update({
           mou_signed: true,
           mou_status: countersigned ? holder.mou_status : 'signed',
           mou_signed_at: holder.mou_signed_at ?? intent.signedAt,
-          ...(intent.activate && holder.status === 'approved_pending_mou'
-            ? { status: 'active' }
-            : {}),
+          ...(activate ? { status: 'active' } : {}),
           updated_at: nowIso,
         })
         .eq('id', intent.holderId)
         .eq('mou_holder_signed_at', intent.signedAt)
-        .select('id');
+        .is('mou_terminated', holder.mou_terminated ?? null);
+      update = holder.mou_status == null
+        ? update.is('mou_status', null)
+        : update.eq('mou_status', holder.mou_status);
+      if (activate) update = update.eq('status', 'approved_pending_mou');
+      const { data: updated, error } = await update.select('id');
       if (error) throw new Error(`project holder MOU failed: ${error.message}`);
       return (updated?.length ?? 0) > 0;
     }
@@ -755,6 +883,7 @@ async function handler(request: NextRequest) {
   const now = new Date();
   const gathered: Gathered = {
     facts: [],
+    partialSources: new Set(),
     scanned: { enrollments: 0, hostShops: 0, programHolders: 0 },
     requirementTypeInfo: new Map(),
     errors: [],
@@ -762,14 +891,22 @@ async function handler(request: NextRequest) {
 
   // Each source is isolated: one unreadable source becomes an advisory
   // unknown-facts surface, never a failed run for the other roles.
-  const sources: Array<[string, () => Promise<SnagFacts[]>]> = [
+  const sources: Array<[Source, () => Promise<SnagFacts[]>]> = [
     ['enrollments', () => gatherEnrollments(db, gathered)],
     ['host_shops', () => gatherHostShops(db, gathered, now)],
     ['program_holders', () => gatherProgramHolders(db, gathered, now)],
   ];
+  const verifiedFacts: SnagFacts[] = [];
+  const completeRoles: string[] = [];
   for (const [name, gather] of sources) {
     try {
-      gathered.facts.push(...(await gather()));
+      const priorErrors = gathered.errors.length;
+      const facts = await gather();
+      gathered.facts.push(...facts);
+      if (gathered.errors.length === priorErrors) {
+        verifiedFacts.push(...facts);
+        if (!gathered.partialSources.has(name)) completeRoles.push(...sourceRoles[name]);
+      }
     } catch (error) {
       gathered.errors.push(`${name}: ${errorMessage(error)}`);
       await recordParisObservation({
@@ -822,17 +959,27 @@ async function handler(request: NextRequest) {
   // (e.g. table not yet migrated) must not fail the reconcile itself.
   let snagStoreSynced = false;
   try {
-    // Persist only still-open stalls (repaired ones resolve immediately),
-    // and only stamp absent rows resolved when this run actually saw
-    // everything: no source errors and no saturated batch. Otherwise an
-    // unchecked stall would be hidden from the staff list.
-    const completeScan =
-      gathered.errors.length === 0 &&
-      gathered.scanned.enrollments < ENROLLMENT_BATCH &&
-      gathered.scanned.hostShops < HOST_SHOP_BATCH &&
-      gathered.scanned.programHolders < 200 + HOLDER_BATCH;
-    await syncApplicationSnags(db, remaining, new Date(), {
+    // An unread or ambiguous subject cannot clear a prior staff task. On a
+    // bounded page, resolve only subjects whose facts we actually verified.
+    const protectedSubjects = remaining
+      .filter(item => item.blocker === 'unknown_facts')
+      .flatMap(({ role, subjectId }) => {
+        // An unread enrollment may have switched roles since the prior scan.
+        const roles = sourceRoles.enrollments.includes(role) ? sourceRoles.enrollments : [role];
+        return roles.map(role => ({ role, subjectId }));
+      });
+    const unknown = new Set(protectedSubjects.map(item => `${item.role}:${item.subjectId}`));
+    const completeScan = gathered.errors.length === 0 && gathered.partialSources.size === 0;
+    // Avoid recursively instantiating Supabase's generic filters against the
+    // store's fluent builder interface at this service-client boundary.
+    const store = db as unknown as SnagStoreClient;
+    await syncApplicationSnags(store, remaining, now, {
       resolveMissing: completeScan,
+      completeRoles,
+      protectedSubjects,
+      scannedSubjects: verifiedFacts
+        .filter(item => !unknown.has(`${item.role}:${item.subjectId}`))
+        .map(({ role, subjectId }) => ({ role, subjectId })),
     });
     snagStoreSynced = true;
   } catch (error) {

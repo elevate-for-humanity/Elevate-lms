@@ -2,8 +2,10 @@
  * CareerOneStop attribution required by the Web API agreement:
  * the CareerOneStop logo must be displayed on all pages containing
  * CareerOneStop Web API tools, available to the public at no cost
- * and with no log-in requirements. Logo is the official asset from
- * careeronestop.org (Developers > Link to Us).
+ * and with no log-in requirements. The logo is the official asset from
+ * careeronestop.org (Developers > Link to Us), vendored into each app's
+ * public assets: careeronestop.org's CDN refuses hotlinked requests
+ * (HTTP 403), so a remote <img> never renders for real visitors.
  */
 export default function CareerOneStopAttribution() {
   return (
@@ -16,8 +18,10 @@ export default function CareerOneStopAttribution() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="https://www.careeronestop.org/TridionMultimedia/tcm24-10203_COSLogo.png"
+          src="/images/careeronestop-logo.png"
           alt="CareerOneStop"
+          width={129}
+          height={91}
           className="h-10 w-auto"
           loading="lazy"
         />

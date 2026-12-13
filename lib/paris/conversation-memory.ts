@@ -111,20 +111,24 @@ export function newParisConversationTurns(
 /**
  * Load the authenticated user's stored turns for one conversation, oldest
  * first, skipping expired rows. Read failures stay distinct from empty history.
+ * Expiry is judged at `now`, the same injectable clock the write path takes,
+ * so a write and its read-back can be evaluated at one instant; the default
+ * is the wall clock, exactly as before.
  */
 export async function loadParisConversationHistory(
   db: SupabaseClient,
   userId: string,
   sessionId: string | readonly string[],
   limit: number = PARIS_CONVERSATION_HISTORY_LIMIT,
+  now: Date = new Date(),
 ): Promise<ParisConversationTurn[]> {
-  const rows = await loadConversationRows(db, userId, sessionId, limit);
+  const rows = await loadConversationRows(db, userId, sessionId, limit, false, now);
   return normalizeTurns(rows);
 }
 
 async function loadConversationRows(
   db: SupabaseClient, userId: string, sessionId: string | readonly string[],
-  limit: number, includeSurface = false,
+  limit: number, includeSurface = false, now: Date = new Date(),
 ) {
   try {
     // Newest window, read back oldest-first: ordering ascending with a
@@ -140,13 +144,13 @@ async function loadConversationRows(
     const sessionRows = typeof sessionId === 'string'
       ? ownerRows.eq('session_id', sessionId)
       : ownerRows.in('session_id', [...sessionId]);
-    const { data, error } = await sessionRows.gt('expires_at', new Date().toISOString())
+    const { data, error } = await sessionRows.gt('expires_at', now.toISOString())
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(Math.max(1, Math.min(limit, 100)));
     if (error) throw error;
     return (data ?? []).reverse()
-      .filter(row => row.user_id === userId && Date.parse(row.expires_at) > Date.now() &&
+      .filter(row => row.user_id === userId && Date.parse(row.expires_at) > now.getTime() &&
         (row.role === 'user' || row.role === 'assistant') &&
         (typeof sessionId === 'string' ? sessionId === row.session_id : sessionId.includes(row.session_id)))
       .map(row => ({

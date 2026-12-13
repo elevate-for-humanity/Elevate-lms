@@ -1116,12 +1116,6 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // code below, with the planner's stated reason preserved in the
       // recorded error instead of discarded.
       if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
-        // An unlinked inspection has no durable repair to resume. Do not
-        // initiate another paid turn or ask it to turn inspection into edits.
-        if (!changedFiles.size && !repairId) {
-          complete = true;
-          break;
-        }
         if (!changedFiles.size && !zeroWriteCorrectionUsed) {
           zeroWriteCorrectionUsed = true;
           observations.push('COMPLETE REJECTED: no repository change has been recorded in this repair, so there is nothing to validate. Commit the correction the task requires; if you conclude no change is needed, complete again and state exactly why in the completion summary.');

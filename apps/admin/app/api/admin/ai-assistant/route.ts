@@ -71,7 +71,8 @@ SKILLED TRADES
 - Building Maintenance Technician — $4,730 — 12 weeks — WRG eligible
 - Solar Panel Installation — $4,200 — 12 weeks
 - Manufacturing Technician — $4,200 — 12 weeks
-- Diesel Mechanic — $9,500 — 32 weeks
+- Automotive Technician — tuition and schedule are read from the program record; do not quote a price from memory (record corrected Dec 13, 2026 — see the pricing change log)
+- Diesel Mechanic — $5,500 — 12 weeks — partner-delivered — ASE T-Series exam prep
 - Electrical training pathway — registration must be verified in the canonical RAPIDS registry before any DOL claim
 - Plumbing training pathway — registration must be verified in the canonical RAPIDS registry before any DOL claim
 

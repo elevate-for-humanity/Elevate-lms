@@ -2751,6 +2751,22 @@
       "href": "/programs/ai-osha-30-general-industry-1774495387718"
     }
   },
+  "automotive-technician": {
+    "pageKey": "automotive-technician",
+    "videoSrcDesktop": "https://videos.pexels.com/video-files/7006123/7006123-hd_1366_720_25fps.mp4",
+    "videoSrcMobile": "https://videos.pexels.com/video-files/7006123/7006123-hd_1366_720_25fps.mp4",
+    "headline": "Automotive Technician",
+    "subheadline": "Build hands-on skills in automotive repair.",
+    "microLabel": "Automotive Technician",
+    "ctaPrimary": {
+      "label": "Enroll Now",
+      "href": "/apply?program=automotive-technician"
+    },
+    "ctaSecondary": {
+      "label": "Learn More",
+      "href": "/programs/automotive-technician"
+    }
+  },
   "barber": {
     "pageKey": "barber",
     "videoSrcDesktop": "https://videos.pexels.com/video-files/6964488/6964488-hd_1280_720_25fps.mp4",

@@ -903,6 +903,15 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
     index: true,
   },
   {
+    path: '/programs/automotive-technician',
+    label: 'Automotive Technician',
+    category: 'Programs',
+    changeFrequency: 'monthly',
+    priority: 0.8,
+    lastModified: '2026-10-14T14:00:00-04:00',
+    index: true,
+  },
+  {
     path: '/programs/data-analytics',
     label: 'Data Analytics',
     category: 'Programs',

@@ -437,7 +437,7 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
       { title: 'Welding Technology',                    cred: 'AWS D1.1 / OSHA 10 Certificate',              dur: '10 wks',   cost: '$4,800',  fund: 'WIOA/WRG/SNAP' },
       { title: 'Electrical Trades',                     cred: 'OSHA 10 / Electrical Safety Certificate',     dur: '8 wks',    cost: '$3,800',  fund: 'WIOA/WRG' },
       { title: 'Plumbing Trades',                       cred: 'OSHA 10 / Plumbing Fundamentals Certificate', dur: '8 wks',    cost: '$3,800',  fund: 'WIOA/WRG' },
-      { title: 'Diesel Mechanic',                       cred: 'ASE Student Certification',                   dur: '12 wks',   cost: '$4,500',  fund: 'WIOA/WRG' },
+      { title: 'Diesel Mechanic',                       cred: 'ASE T-Series Exam Prep',                        dur: '12 wks',   cost: '$5,500',  fund: 'WIOA/WRG' },
       { title: 'Forklift Operator',                     cred: 'OSHA Forklift Operator Certificate',          dur: '1 wk',     cost: '$500',    fund: 'WIOA/SNAP' },
       { title: 'Construction Trades Certification',     cred: 'NCCER Core Curriculum Certificate',           dur: '8 wks',    cost: '$3,200',  fund: 'WIOA/WRG' },
     ]},

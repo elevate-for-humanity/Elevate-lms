@@ -38,6 +38,11 @@ export const PROGRAM_IMAGES: Record<string, ProgramImageEntry> = {
     hero: `${P}/admin-business-hero.webp`,
     alt: 'Administrative assistant working at a professional office workstation',
   },
+  'automotive-technician': {
+    card: `${P}/diesel-mechanic.webp`,
+    hero: `${P}/diesel-mechanic.webp`,
+    alt: 'Automotive technician inspecting vehicle systems in a service shop',
+  },
   'business-operations': {
     card: '/images/business/team-3.webp',
     hero: '/images/business/team-4.webp',

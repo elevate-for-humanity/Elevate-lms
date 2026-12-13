@@ -7,9 +7,11 @@
  * cannot be reached, but never override a confirmed unpublished/missing row.
  *
  * Legacy slugs in PROGRAM_SLUG_ALIASES resolve to their canonical program
- * before lookup (Dec 7, 2026 registry dedupe; Dec 13, 2026 automotive ghost
- * repoint). The loaded program then carries the canonical slug, and the
- * [program] page permanent-redirects the legacy URL to the canonical one.
+ * before lookup (Dec 7, 2026 registry dedupe). The loaded program then
+ * carries the canonical slug, and the [program] page permanent-redirects
+ * the legacy URL to the canonical one. 'automotive-technician' is not an
+ * alias: it is its own program (Dec 13, 2026 correction) and loads its own
+ * record.
  */
 import { getStaticProgram, normalizePublicProgram } from '@/data/programs/index';
 import { PROGRAM_SLUG_ALIASES } from '@/lib/program-registry';

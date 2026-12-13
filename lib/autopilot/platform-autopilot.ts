@@ -7,6 +7,7 @@ import { emitEvent } from '@/lib/platform/events';
 import { reconcileApplicationRemediations } from '@/lib/automation/reconcile-application-remediations';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { createSupabaseLizzyStore, drainLizzyQueue } from '@/lib/ai/lizzy/engine';
+import { drainUnifiedTasks } from '@/lib/ai/unified/executors';
 
 export type AutopilotTickResult = {
   ok: boolean;
@@ -122,6 +123,23 @@ export async function runPlatformAutopilotTick(): Promise<AutopilotTickResult> {
       const message = error instanceof Error ? error.message : 'lizzy_drain_failed';
       errors.push(`lizzy_drain_failed:${message}`);
       logger.warn('[autopilot] Lizzy engine drain failed', { error: message });
+    }
+
+    try {
+      // Unified surface drain (Items 1-4 wiring, 2026-12-13): claim
+      // queued UNIFIED tasks and run each through the shared surface so
+      // all four engines — Paris repairs, Ellie checks, Lizzy produces,
+      // Zora verifies — work together on one task with one consolidated
+      // result, recorded back on the task row.
+      const unified = await drainUnifiedTasks(db, {}, 5);
+      checks.push(`unified_tasks_claimed:${unified.claimed}`);
+      if (unified.completed) actions.push(`unified_tasks_completed:${unified.completed}`);
+      if (unified.incomplete) errors.push(`unified_tasks_incomplete:${unified.incomplete}`);
+      if (unified.failed) errors.push(`unified_tasks_failed:${unified.failed}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'unified_drain_failed';
+      errors.push(`unified_drain_failed:${message}`);
+      logger.warn('[autopilot] unified task drain failed', { error: message });
     }
 
     try {

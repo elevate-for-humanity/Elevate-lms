@@ -65,53 +65,16 @@ begin
        and (new.status <> 'deploying' or (old.verification#>>'{protectedMergeResult,merged}'='true'
          and old.verification#>>'{protectedMergeResult,mergeCommitSha}'=new.release_sha)) then return new; end if;
     if old.status in ('deploying','verifying') and new.status in (old.status,'verifying','blocked','verified')
-       and old.release_sha=new.release_sha and new.release_sha ~ '^[a-f0-9]{40} and old.status in ('dispatched','patching','validating')
-     and new.workflow_run_id is not distinct from old.workflow_run_id
-     and new.candidate is not distinct from old.candidate and new.error_code is not null
-     and (proof->>'kind'='monitor' or (proof->>'kind'='worker' and old.worker_lease_until > ts)) then
-    new.worker_lease_until := null;
-    return new;
-  end if;
-  if not exists (select from public.paris_autopilot_policy where id and enabled
-      and actor_id=old.actor_id and pilot_repair_id=old.id for share) then
-    raise exception 'PARIS_PILOT_REQUIRED';
-  end if;
-  if old.status='queued' and new.status='dispatched' and proof->>'kind'='monitor'
-     and new.workflow_run_id is null and new.attempt_count=old.attempt_count+1 then
-    new.dispatched_at := ts;
-    new.worker_lease_until := ts + interval '15 minutes';
-    return new;
-  end if;
-  if old.worker_lease_until is null or old.worker_lease_until <= ts
-     or proof->>'kind' is distinct from 'worker' or new.dispatched_at is distinct from old.dispatched_at
-     or new.attempt_count is distinct from old.attempt_count then raise exception 'PARIS_LEASE_REQUIRED'; end if;
-  if old.status='dispatched' and new.status='patching' and old.workflow_run_id is null
-     and new.workflow_run_id>0 and proof->>'claim'=new.workflow_run_id::text then
-    insert into public.paris_execution_runs(run_id,repair_id) values(new.workflow_run_id,old.id);
-    new.worker_lease_until := ts + interval '90 minutes';
-    return new;
-  end if;
-  if old.workflow_run_id is null or new.workflow_run_id is distinct from old.workflow_run_id then
-    raise exception 'PARIS_WORKER_REQUIRED';
-  end if;
-  if old.status='patching' and new.status='patching' and new.verification is not distinct from old.verification then return new; end if;
-  if old.status='patching' and new.status='validating'
-     and new.verification is not distinct from old.verification
-     and new.candidate->>'base_sha' ~ '^[a-f0-9]{40}$'
-     and new.candidate#>>'{branch,sha}' ~ '^[a-f0-9]{40}$'
-     and new.candidate->>'base_sha' <> new.candidate#>>'{branch,sha}' then return new; end if;
-  if old.status='validating' and new.status='validating' and new.candidate is not distinct from old.candidate
-     and new.verification->>'protectedMerge'='true' and jsonb_typeof(new.verification->'pullRequest')='object' then
-    new.worker_lease_until := null;
-    return new;
-  end if;
-  raise exception 'PARIS_INVALID_TRANSITION';
-end $$;
-revoke all on function public.guard_paris_execution() from public, anon, authenticated, service_role;
-create trigger paris_execution_guard before insert or update on public.paris_code_repairs
-for each row execute function public.guard_paris_execution();
-revoke delete,truncate on public.paris_code_repairs from service_role,anon,authenticated;
- then return new; end if;
+       and old.release_sha=new.release_sha and new.release_sha ~ '^[a-f0-9]{40}$'
+       and (new.status <> 'verified' or (
+         new.verification#>>'{completionEvidence,complete}'='true'
+         and new.verification->>'acceptedReleaseSha'=old.release_sha
+         and new.verification#>>'{ciEvidence,sha}'=old.release_sha
+         and new.verification#>>'{ciEvidence,conclusion}'='success'
+         and new.verification#>>'{webDeploymentEvidence,sha}'=old.release_sha
+         and new.verification#>>'{releaseAcceptance,0,sha}'=old.release_sha
+         and new.verification#>>'{releaseAcceptance,1,sha}'=old.release_sha
+         and new.verification->>'exactRuntimeSha'='true')) then return new; end if;
     raise exception 'PARIS_INVALID_TRANSITION';
   end if;
   if new.goal is distinct from old.goal or new.release_sha is distinct from old.release_sha then
@@ -256,4 +219,3 @@ end;
 $$;
 revoke all on function public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb) from public,anon,authenticated;
 grant execute on function public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb) to service_role;
-

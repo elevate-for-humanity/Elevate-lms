@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {diagnoseParisRuntime,summarizeParisLogs} from './diagnose-paris-runtime.mjs';
+import {diagnoseParisRuntime,summarizeParisLogs,summarizeRevisionStartupLogs} from './diagnose-paris-runtime.mjs';
 
 test('runtime diagnostics preserve the exact known failure without exposing unrelated fields',()=>{
  const [result]=summarizeParisLogs([{timestamp:'2026-10-29T19:37:56Z',resource:{labels:{service_name:'elevate-admin-migration',revision_name:'revision'}},jsonPayload:{message:'[devstudio/chat] owned stream failed',error:{message:'Elevate LLM worker streaming request failed: HTTP 400',stack:'private-stack'},context:{token:'private-token',prompt:'private-prompt'}},httpRequest:{status:400,latency:'11.687s',requestUrl:'https://private.example/?token=secret'}}]);
@@ -39,4 +39,47 @@ test('Studio session diagnostics retain allowlisted upstream failures without ex
  assert.ok(!JSON.stringify(events).includes('secret-token'));
  const calls=[];diagnoseParisRuntime({run:args=>{calls.push(args);return args[0]==='logging'?'[]':'{}';}});
  assert.match(calls[0][2],/\[studio-browser\] Session creation rejected/);
+});
+
+test('stalled revisions surface Ready condition, template state and classified startup signals only',()=>{
+ const created='elevate-owned-cpu-llm-00010-wv4';
+ const service={status:{latestCreatedRevisionName:created,latestReadyRevisionName:'elevate-owned-cpu-llm-00003-quw'},
+  spec:{template:{spec:{containerConcurrency:2,timeoutSeconds:300,containers:[{resources:{limits:{cpu:'8',memory:'16Gi'}}}]},metadata:{annotations:{'run.googleapis.com/cpu-throttling':'false'}}}}};
+ const revision={metadata:{name:created,annotations:{'run.googleapis.com/execution-environment':'gen2','run.googleapis.com/cpu-throttling':'false','run.googleapis.com/startup-cpu-boost':'true'}},
+  spec:{containers:[{startupProbe:{tcpSocket:{port:8080},failureThreshold:1,periodSeconds:10},livenessProbe:{httpGet:{path:'/health'}}}]},
+  status:{conditions:[{type:'Ready',status:'False',reason:'ContainerMissing',message:'The user-provided container failed to start.'},{type:'Active',status:'False',reason:'NotReady'}]}};
+ const revisionLogs=[
+  {textPayload:'MODEL_WATCHDOG_STARTUP_TIMEOUT private watchdog detail'},
+  {textPayload:'startup probe failed: private probe detail'},
+  {textPayload:'The user-provided container failed to start and listen on the port defined provided by the PORT=8080 environment variable. private container detail'},
+  {textPayload:'MODEL_CHECKSUM_FAILED private checksum detail'},
+ ];
+ const calls=[];const report=diagnoseParisRuntime({run:args=>{calls.push(args);
+  if(args[0]==='logging'&&args[2].includes(`revision_name="${created}"`))return JSON.stringify(revisionLogs);
+  if(args[0]==='logging')return '[]';
+  if(args[1]==='revisions')return JSON.stringify(revision);
+  return JSON.stringify(service);}});
+ assert.equal(calls.length,4);
+ assert.deepEqual(calls[2].slice(0,3),['run','revisions','describe']);assert.equal(calls[2][3],created);
+ assert.deepEqual(calls[2].slice(4),['--project','elegant-racer-299721','--region','us-east1','--format=json']);
+ assert.ok(calls[3][2].includes('resource.type="cloud_run_revision"'));assert.ok(calls[3][2].includes(`resource.labels.revision_name="${created}"`));
+ assert.ok(calls[3].includes('--freshness=24h'));assert.ok(calls[3].includes('--limit=50'));
+ assert.equal(report.latestCreated,created);
+ assert.equal(report.stalledRevision.name,created);
+ assert.equal(report.stalledRevision.ready.status,'False');assert.equal(report.stalledRevision.ready.reason,'ContainerMissing');
+ assert.equal(report.stalledRevision.ready.message,'The user-provided container failed to start.');
+ assert.equal(report.stalledRevision.executionEnvironment,'gen2');
+ assert.equal(report.stalledRevision.cpuThrottling,'false');assert.equal(report.stalledRevision.startupCpuBoost,'true');
+ assert.deepEqual(report.stalledRevision.startupProbe,{tcpSocket:{port:8080},failureThreshold:1,periodSeconds:10});
+ assert.deepEqual(report.stalledRevision.livenessProbe,{httpGet:{path:'/health'}});
+ assert.deepEqual(report.stalledRevision.startupSignals,['MODEL_WATCHDOG_STARTUP_TIMEOUT','startup_probe_failed','container_failed_to_start','MODEL_CHECKSUM_FAILED']);
+ assert.deepEqual(summarizeRevisionStartupLogs(revisionLogs),report.stalledRevision.startupSignals);
+ assert.ok(!JSON.stringify(report).includes('private'));
+ // Healthy path: created == ready keeps the bounded two-call contract.
+ const healthy={status:{latestCreatedRevisionName:'elevate-owned-cpu-llm-00003-quw',latestReadyRevisionName:'elevate-owned-cpu-llm-00003-quw'},
+  spec:{template:{spec:{containers:[{resources:{limits:{cpu:'8',memory:'16Gi'}}}]}}}};
+ const healthyCalls=[];const healthyReport=diagnoseParisRuntime({run:args=>{healthyCalls.push(args);return args[0]==='logging'?'[]':JSON.stringify(healthy);}});
+ assert.equal(healthyCalls.length,2);
+ assert.equal(healthyReport.latestCreated,'elevate-owned-cpu-llm-00003-quw');
+ assert.ok(!('stalledRevision' in healthyReport));
 });

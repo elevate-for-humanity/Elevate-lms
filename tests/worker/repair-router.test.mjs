@@ -48,6 +48,19 @@ test('picture mismatch from render routes to its storyboard cue producer', () =>
  assert.deepEqual(routeSelectiveRepairs(findings),[{step:'storyboard',codes:['ULTIMATE_VIDEO_RENDER_FAILED'],rebuildOnlyThisStage:true}]);
 });
 
+test('premium teaching-cue misalignment from render routes to the storyboard producer', () => {
+ // The Career build's recorded render findings (audit D-course-media-stage
+ // §7): teaching steps 0 and 1's narration quotes were not locatable in the
+ // delivered word alignment. Cue quotations originate in the storyboard, so
+ // the repair must re-run the storyboard producer (whose quote clarification
+ // makes each quote uniquely locatable in the approved source dialogue),
+ // never the deterministic timeline or the render alone.
+ for (const index of [0,1]) {
+  const findings=[{code:'ULTIMATE_VIDEO_RENDER_FAILED',message:'ULTIMATE_VIDEO_RENDER_FAILED:PREMIUM_TEACHING_CUE_NOT_ALIGNED:'+index}];
+  assert.deepEqual(routeSelectiveRepairs(findings),[{step:'storyboard',codes:['ULTIMATE_VIDEO_RENDER_FAILED'],rebuildOnlyThisStage:true}]);
+ }
+});
+
 test('repeated encoded timeline and insufficient shots repair upstream visual assignment', () => {
  const findings=[{code:'Media quality gate failed',message:'insufficient visual changes: detected 6, expected at least 12; rendered video repeats 8 earlier moving sequences'}];
  assert.equal(routeSelectiveRepairs(findings)[0].step,'visual_assignment');
@@ -91,8 +104,14 @@ test('recovery v2 classifies VTT storage failure as delivery-only, never rerende
   assert.deepEqual(routeSelectiveRepairs([failedVtt]), []);
   assert.equal(requiresIndependentMediaDelivery({code:'ULTIMATE_VIDEO_RENDER_FAILED',message:'ffmpeg failed'}), false);
 });
-test('per-scene ASR mismatch reinspects existing encoded audio without restarting a deterministic timeline',()=>{
- assert.deepEqual(routeSelectiveRepairs([{code:'MEDIA_SCENE_NARRATION_MISMATCH',message:'MEDIA_SCENE_NARRATION_MISMATCH:scene:0.734'}]),[{step:'finished_media_qa',codes:['MEDIA_SCENE_NARRATION_MISMATCH'],rebuildOnlyThisStage:true}]);
+test('per-scene ASR mismatch repairs the narration producer, never the inspector that measured it',()=>{
+ // Audit D-course-media-stage §9.2/§10 Step 0: routing a coverage mismatch
+ // to finished_media_qa (the inspector itself) makes build-runner treat the
+ // route as no producer target, so QA re-inspects the unchanged film until
+ // the step's attempts are spent (seg-05-example held 0.713 through 10/10).
+ // The repair belongs to natural_narration: re-narrate the flagged scene,
+ // then synchronization, render and QA rebuild downstream.
+ assert.deepEqual(routeSelectiveRepairs([{code:'MEDIA_SCENE_NARRATION_MISMATCH',message:'MEDIA_SCENE_NARRATION_MISMATCH:scene:seg-05-example:0.713'}]),[{step:'natural_narration',codes:['MEDIA_SCENE_NARRATION_MISMATCH'],rebuildOnlyThisStage:true}]);
 });
 
 test('stale approved speech repairs narration before attempting another render',()=>{

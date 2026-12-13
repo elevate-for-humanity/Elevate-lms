@@ -154,6 +154,46 @@ export class UltimateJobQueue {
     if (!updated?.length) throw new Error('ULTIMATE_JOB_LEASE_LOST:'+jobId);
   }
 
+  /** Park a role job whose upstream checkpoint is not yet accepted. This is
+   * the same prerequisite-wait shape delegate_ultimate_autopilot_repair
+   * writes in SQL (status 'queued', available_at 'infinity',
+   * monitor.state 'prerequisite_wait'): complete_ultimate_lesson_autopilot
+   * wakes a successor only while it is 'queued', by setting available_at to
+   * now() and resetting attempts. A terminal 'failed' row is invisible to
+   * that wake-up, so a prerequisite wait must never be recorded as a failure.
+   * No attempt is consumed and no repair is requested for a wait. */
+  async waitForUpstream(jobId: string, workerId: string, message: string, generation: number) {
+    const { data: current, error: readError } = await this.db
+      .from('ultimate_build_jobs')
+      .select('monitor')
+      .eq('id', jobId)
+      .single();
+    if (readError) throw readError;
+    const monitor = {
+      ...((current?.monitor && typeof current.monitor === 'object' && !Array.isArray(current.monitor)) ? current.monitor : {}),
+      state: 'prerequisite_wait',
+    };
+    const { data: updated, error } = await this.db
+      .from('ultimate_build_jobs')
+      .update({
+        status: 'queued',
+        available_at: 'infinity',
+        lease_owner: null,
+        lease_expires_at: null,
+        last_error: message,
+        monitor,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', jobId)
+      .eq('lease_owner', workerId)
+      .eq('execution_generation', generation)
+      .eq('status', 'running')
+      .gt('lease_expires_at', new Date().toISOString())
+      .select('id');
+    if (error) throw error;
+    if (!updated?.length) throw new Error('ULTIMATE_JOB_LEASE_LOST:'+jobId);
+  }
+
   async requeueForRepair(jobId: string, workerId: string, message: string, generation: number) {
     const { data: updated, error } = await this.db
       .from('ultimate_build_jobs')

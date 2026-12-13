@@ -18,6 +18,7 @@ const GENERIC_MARKERS = [
 ];
 
 type AuthoredQuestion = {
+  type: 'multiple_choice' | 'true_false';
   id?: string;
   question: string;
   options: string[];
@@ -93,6 +94,7 @@ function normalizeQuestion(
   }
   return {
     id: clean(question.id) || `authored-q${index + 1}`,
+    type: (question.type ?? question.questionType) === 'true_false' ? 'true_false' : 'multiple_choice',
     question: questionText,
     options,
     correctAnswer: correct,
@@ -618,6 +620,7 @@ function compileBlueprintLesson(
     }),
     quizQuestions: compiled.questions.map((question, index) => ({
       id: question.id ?? `${lesson.slug}-q${index + 1}`,
+      type: question.type,
       question: question.question,
       options: question.options,
       correctAnswer: Number(question.correctAnswer),

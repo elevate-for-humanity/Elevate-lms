@@ -80,7 +80,14 @@ test.describe('Canonical application flow', () => {
     '/programs/nail-technician-apprenticeship',
   ]) {
     test(`${route} exposes an application path`, async ({ page }) => {
-      await page.goto(route);
+      // Settle on DOMContentLoaded, not the full load event: these program
+      // pages carry hero video and other heavy subresources whose transfer
+      // must not gate a DOM-content assertion. Waiting for 'load' in
+      // particular killed the WebKit renderer on
+      // /programs/barber-apprenticeship in CI (page crash / 45s goto
+      // timeouts) while every Chromium project passed. The assertions below
+      // only inspect rendered DOM, which DOMContentLoaded covers.
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('domcontentloaded');
       await expect(page.locator('main').first()).toBeVisible();
       await expect(

@@ -21,7 +21,6 @@ const programImages: Record<string, string> = {
   'forklift-operator': '/images/refresh-20261014/forklift.webp',
   forklift: '/images/refresh-20261014/forklift.webp',
   'manufacturing-technician': '/images/programs/hvac/training-20261029/gauges.webp',
-  'automotive-technician': '/images/programs/hvac/training-20261029/gauges.webp',
   'building-maintenance-wrg': '/images/programs/hvac/training-20261029/gauges.webp',
   default: '/images/programs/hvac/training-20261029/gauges.webp',
 };

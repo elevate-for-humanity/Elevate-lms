@@ -71,7 +71,6 @@ SKILLED TRADES
 - Building Maintenance Technician — $4,730 — 12 weeks — WRG eligible
 - Solar Panel Installation — $4,200 — 12 weeks
 - Manufacturing Technician — $4,200 — 12 weeks
-- Automotive Technician — $9,500 — 32 weeks
 - Diesel Mechanic — $9,500 — 32 weeks
 - Electrical training pathway — registration must be verified in the canonical RAPIDS registry before any DOL claim
 - Plumbing training pathway — registration must be verified in the canonical RAPIDS registry before any DOL claim

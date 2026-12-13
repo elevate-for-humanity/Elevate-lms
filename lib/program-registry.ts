@@ -11,7 +11,6 @@ export type ProgramEntry = { slug: string; name: string; category: string; formT
 
 export const PROGRAMS: ProgramEntry[] = [
   { slug: 'administrative-assistant', name: 'Administrative Assistant', category: 'business', formType: 'apply', active: true },
-  { slug: 'automotive-technician', name: 'Automotive Technician', category: 'trades', formType: 'apply', active: true },
   { slug: 'barber-apprenticeship', name: 'Barber Apprenticeship', category: 'beauty', formType: 'apply', active: true },
   { slug: 'bookkeeping', name: 'Financial Literacy/Bookkeeping', category: 'business', formType: 'apply', active: true },
   { slug: 'building-maintenance-wrg', name: 'Building Maintenance Technician', category: 'trades', formType: 'apply', active: true },
@@ -88,6 +87,11 @@ export const PROGRAM_SLUG_ALIASES: Readonly<Record<string, string>> = {
   'nha-pharmacy-technician': 'pharmacy-technician',
   'nha-phlebotomy': 'phlebotomy',
   'financial-literacy': 'bookkeeping',
+  // Dec 13, 2026: 'automotive-technician' was a registry ghost — no program
+  // record exists for it, yet its page sold an invented program. Elizabeth
+  // directed it be repointed to its documented equivalent, Diesel Mechanic
+  // (partner-delivered, ASE T-Series exam prep), not kept as its own program.
+  'automotive-technician': 'diesel-mechanic',
 };
 
 export const VALID_SLUGS = new Set(PROGRAMS.map((program) => program.slug));

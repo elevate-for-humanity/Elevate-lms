@@ -51,6 +51,90 @@ test('the ASE testing card claims only the evidenced scope', () => {
   assert.doesNotMatch(testing, /A8 - Engine Performance/);
 });
 
+// ── Automotive Technician ghost repoint (Dec 13, 2026) ─────────────────────
+// The registry carried an active 'automotive-technician' entry with no
+// program record behind it; the live /programs/automotive-technician page
+// sold a $9,500 "ASE certification" program "delivered directly by
+// Elevate" that does not exist. Elizabeth's decision (Dec 13, 2026):
+// repoint the ghost to its documented equivalent, Diesel Mechanic
+// (partner-delivered, ASE T-Series exam prep) — the same alias mechanism
+// the Dec 7, 2026 registry dedupe established for legacy slugs.
+
+test('the ghost slug is not an active program entry anywhere it can sell from', () => {
+  const registry = read('lib/program-registry.ts');
+  assert.doesNotMatch(
+    registry,
+    /\{\s*slug: 'automotive-technician',[^}]*active: true/,
+    'program-registry must not carry automotive-technician as an active program',
+  );
+  const systemRegistry = read('lib/platform/system-registry.ts');
+  assert.doesNotMatch(
+    systemRegistry,
+    /slug: 'automotive-technician'/,
+    'system registry must not carry the ghost as its own program',
+  );
+  const routeRegistry = read('lib/navigation/public-route-registry.ts');
+  assert.doesNotMatch(
+    routeRegistry,
+    /path: '\/programs\/automotive-technician'/,
+    'public route registry (and therefore the sitemap) must not list the ghost URL',
+  );
+});
+
+test('automotive-technician resolves to diesel-mechanic in every alias map', () => {
+  const registry = read('lib/program-registry.ts');
+  assert.match(
+    registry,
+    /'automotive-technician':\s*'diesel-mechanic'/,
+    'program-registry PROGRAM_SLUG_ALIASES must repoint the ghost to diesel-mechanic',
+  );
+  const slugModule = read('lib/programs/slug.ts');
+  assert.match(
+    slugModule,
+    /'automotive-technician':\s*'diesel-mechanic'/,
+    'intake/DB SLUG_ALIASES must repoint the ghost slug to diesel-mechanic',
+  );
+  assert.match(
+    slugModule,
+    /'automotive technician':\s*'diesel-mechanic'/,
+    'intake/DB SLUG_ALIASES must repoint the ghost display name to diesel-mechanic',
+  );
+});
+
+test('the public program page loader resolves aliases before lookup', () => {
+  const loader = read('lib/programs/load-program-page.ts');
+  assert.match(
+    loader,
+    /PROGRAM_SLUG_ALIASES/,
+    'loadProgramForPage must resolve registry aliases so /programs/automotive-technician redirects to the canonical program page',
+  );
+});
+
+test('no ghost hero banner, image entry, or admin price line survives', () => {
+  for (const rel of ['public/data/hero-banners.json', 'apps/marketing/public/data/hero-banners.json']) {
+    assert.doesNotMatch(
+      read(rel),
+      /"automotive-technician"\s*:/,
+      `${rel} must not carry a hero banner for the ghost`,
+    );
+  }
+  assert.doesNotMatch(
+    read('lib/images/programImages.ts'),
+    /'automotive-technician':\s*\{/,
+    'program image map must not carry an entry for the ghost',
+  );
+  assert.doesNotMatch(
+    read('apps/marketing/app/programs/skilled-trades/SkilledTradesPageClient.tsx'),
+    /'automotive-technician':/,
+    'skilled-trades image map must not carry an entry for the ghost',
+  );
+  assert.doesNotMatch(
+    read('apps/admin/app/api/admin/ai-assistant/route.ts'),
+    /Automotive Technician — \$9,500/,
+    'admin AI assistant must not quote the ghost program or its invented price',
+  );
+});
+
 test('the standards page advertises only integrations with implementations', () => {
   const page = read('apps/marketing/app/platform/standards/page.tsx');
   const start = page.indexOf('const integrationPartners');

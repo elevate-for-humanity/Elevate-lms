@@ -74,6 +74,11 @@ export const SLUG_ALIASES: Readonly<Record<string, string>> = {
   nails: 'nail-technician-apprenticeship',
   manicurist: 'nail-technician-apprenticeship',
   'manicurist-apprenticeship': 'nail-technician-apprenticeship',
+  // Dec 13, 2026: no program record exists for Automotive Technician; its
+  // documented equivalent is Diesel Mechanic (partner-delivered, ASE
+  // T-Series exam prep). Elizabeth directed the ghost be repointed there.
+  'automotive-technician': 'diesel-mechanic',
+  'automotive technician': 'diesel-mechanic',
 };
 
 function normalizeProgramInput(value: string): string {

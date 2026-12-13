@@ -730,3 +730,32 @@ test.describe('pricing and testing integrity', () => {
     await expect(bookLinks.first()).toHaveAttribute('href', /provider=workkeys.*exam=/);
   });
 });
+
+// The native form must work while the React bundle is delayed or unavailable.
+// This also reproduces the lost pre-hydration invalid event without weakening
+// the existing production browser assertion or posting any real inquiry.
+test.describe('contact validation without client JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('empty submission exposes persistent native validation feedback', async ({ page }) => {
+    const posts: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/contact') posts.push(request.url());
+    });
+    await page.goto('/contact', { waitUntil: 'load' });
+    const form = page.locator('#contact-form');
+    const feedback = form.locator('[role="alert"]');
+    await expect(feedback).toBeHidden();
+    await form.getByRole('button', { name: 'Send Message', exact: true }).click();
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('Please complete each required field');
+    await form.getByLabel('Your Name', { exact: true }).fill('QA Contact');
+    await form.getByLabel('Email Address', { exact: true }).fill('audit@example.test');
+    await form.getByLabel('I am a...', { exact: true }).selectOption('job-seeker');
+    await form.getByLabel('How Can We Help?', { exact: true }).selectOption('enrollment');
+    await form.getByLabel('Your Message', { exact: true }).fill('Native validation regression only.');
+    await expect(form.getByRole('checkbox')).not.toBeChecked();
+    await expect(feedback).toBeHidden();
+    expect(posts).toEqual([]);
+    await expect(page).toHaveURL(/\/contact$/);
+  });
+});

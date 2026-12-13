@@ -10,10 +10,14 @@ it('keeps native form delivery and exposes persistent feedback after required-fi
   const form = input.closest('form')!;
   expect(form).toHaveAttribute('action', '/api/contact');
   expect(form).toHaveAttribute('method', 'post');
+  expect(form).toHaveAttribute('data-invalid', 'false');
   expect(form.checkValidity()).toBe(false);
   fireEvent.invalid(input);
-  expect(screen.getByRole('alert')).toHaveTextContent('Please complete each required field');
+  expect(form).toHaveAttribute('data-invalid', 'true');
+  expect(form.querySelector('[role="alert"]')).toHaveTextContent('Please complete each required field');
   fireEvent.input(input, { target: { value: 'audit@example.test' } });
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(form).toHaveAttribute('data-invalid', 'false');
+  // CSS visibility is exercised in the native browser regression; jsdom does
+  // not implement interactive :user-invalid.
   expect(form.checkValidity()).toBe(true);
 });

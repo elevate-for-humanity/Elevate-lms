@@ -1,4 +1,4 @@
-import { isInternalOrigin } from './internal-origin.ts';
+import { isInternalOrigin, isWildcardBindOrigin } from './internal-origin';
 
 export const LEGACY_LMS_ORIGIN = 'https://app.elevateforhumanity.org';
 
@@ -6,12 +6,20 @@ export const CANONICAL_LMS_ORIGIN = 'https://lms.elevateforhumanity.org';
 
 /** Keep deployed LMS navigation on its current owner while allowing custom environments. */
 export function resolveLmsHost(lmsUrl?: string, legacyAppUrl?: string): string {
-  // An internal bind origin (0.0.0.0 / localhost) configured by mistake must
-  // never become the LMS origin: every redirect derived from it strands the
-  // learner on an unreachable address. Reject it and use the canonical host.
-  const candidate = [lmsUrl, legacyAppUrl]
-    .map((value) => value?.trim().replace(/\/+$/, ''))
-    .find((value) => value && !isInternalOrigin(value));
+  // The two slots get different strictness, because they fail differently:
+  // - The primary LMS URL is the operator's explicit, current setting. It is
+  //   rejected only when it carries the F-13 defect signature itself — the
+  //   wildcard bind address (0.0.0.0 / ::) — which is never a deliberate,
+  //   browser-reachable configuration. An explicit localhost origin is a
+  //   deliberate development/preview setting and stays honored.
+  // - The legacy APP URL is a stale compatibility value; production runtimes
+  //   have historically polluted it with internal bind addresses, so ANY
+  //   internal origin (localhost, 127.0.0.1, 0.0.0.0) is rejected there.
+  const primary = lmsUrl?.trim().replace(/\/+$/, '');
+  const legacy = legacyAppUrl?.trim().replace(/\/+$/, '');
+  const candidate =
+    (primary && !isWildcardBindOrigin(primary) ? primary : undefined) ||
+    (legacy && !isInternalOrigin(legacy) ? legacy : undefined);
   const host = candidate || CANONICAL_LMS_ORIGIN;
   return host === LEGACY_LMS_ORIGIN ? CANONICAL_LMS_ORIGIN : host;
 }

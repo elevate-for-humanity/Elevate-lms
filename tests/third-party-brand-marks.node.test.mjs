@@ -151,6 +151,26 @@ test('no public asset filename carries a blocked third-party mark', () => {
   assert.deepEqual(offenders, [], `Blocked brand asset filenames: ${offenders.join(', ')}`);
 });
 
+test('the genuine Mainstream Engineering EPA proctor mark is the registered one', () => {
+  // Approved Feb 20, 2026 and supplied Feb 24, 2026 by Mainstream
+  // Engineering (EDU mailbox message 19c8fef8a2adee9b). Only the
+  // vendor-supplied files may be published — never a re-created seal.
+  const registry = readFileSync(join(repoRoot, 'data/vendors/approved-logos.ts'), 'utf8');
+  assert.match(registry, /mainstream-epa-proctor-official-provided-2026\.png/);
+  assert.equal(
+    existsSync(
+      join(repoRoot, 'public/images/partners/mainstream-epa-proctor-official-provided-2026.png'),
+    ),
+    true,
+  );
+  assert.equal(
+    existsSync(
+      join(repoRoot, 'public/images/partners/mainstream-epa-proctor-official-provided-2026.jpg'),
+    ),
+    true,
+  );
+});
+
 test('placeholder partner graphics stay removed and unreferenced', () => {
   // certiport.svg, act-workkeys.svg, and hsi.svg were generic
   // "IMAGE PLACEHOLDER" graphics that the homepage rendered as if they

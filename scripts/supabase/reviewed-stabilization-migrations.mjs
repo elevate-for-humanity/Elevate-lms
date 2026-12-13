@@ -37,6 +37,24 @@ const storeGuestRefundMigrations = Object.freeze([
   { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
   { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
+// Registered Dec 13, 2026 for the store checkout-paths work (EPA 608 bundle
+// activation, the checkout-attempts ledger, per-product usage events). They
+// carry higher versions than the guest-refund pair, so the flat
+// reviewedMigrations list appends them after it; storeVersions below unions
+// all three store arrays so they apply in the store phase.
+const storeCheckout20261213Migrations = Object.freeze([
+  { version: '20261213090000', name: 'activate_epa608_store_bundle', sha256: '422e5e96f441dc4a8937bbfac09852f4ed79533436f2a66c088428b36bbb1cc3' },
+  { version: '20261213093000', name: 'store_checkout_attempts', sha256: 'c45de8c1cf9b358212ee032d141ba64ae12d2ded108f2d3d43867caa40477819' },
+  { version: '20261213094500', name: 'store_product_usage_events', sha256: 'eae09491742b34056c048aa297981cb3fe3f76e92cc27064a2d268c607b3d222' },
+]);
+// Registered Dec 13, 2026 for the stabilization work: microcourse paid
+// activation moves off the retired Stripe gate onto QuickBooks fulfillment.
+// Highest version in the reviewed set; the flat list appends it last and it
+// applies in the after-merge-fence phase.
+const microcourseQuickBooksActivationMigration = Object.freeze({
+  version: '20261213120000', name: 'microcourse_paid_activation_quickbooks',
+  sha256: 'f02cf8e9759ea142ebf4ede511bf36f6c5a83c44463cbe8dcb55cecafa780326',
+});
 const documentPolicyMigration = Object.freeze({
   version: '20261207100023',
   name: 'paris_chat_document_namespace_server_only',
@@ -242,6 +260,8 @@ export const reviewedMigrations = Object.freeze([
   cnaCdlWiringMigration,
   ...storeGuestRefundMigrations,
   qaSubmissionGuardMigration,
+  ...storeCheckout20261213Migrations,
+  microcourseQuickBooksActivationMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -660,7 +680,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));

@@ -124,6 +124,7 @@ test('no public asset filename carries a blocked third-party mark', () => {
 
 test('blocked training is caught in course records, nested links, seeds and login messages', () => {
   for (const record of [
+    {support_included:[{destination:'https://www.coursera.org/learn'}]},
     {partner_name:'IBM / Coursera'}, {provider:'COURＳERA'}, {url:'https://coursera.org/course'},
     {title:'Coursera Certificate'}, {activation_url:'https://example.org/?to=%2563oursera.org'},
     {login_instructions:'Visit cour&#115;era.org'}, {external_url:'https://grow.google/certificates/it-support/'},

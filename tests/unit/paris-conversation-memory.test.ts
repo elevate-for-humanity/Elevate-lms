@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildParisMemoryScope } from '@/lib/ai/paris-engine.mjs';
 
 import {
@@ -157,8 +157,21 @@ describe('paris conversation memory — write and read back', () => {
       expect(Date.parse(row.expires_at)).toBe(now.getTime() + PARIS_CONVERSATION_MEMORY_TTL_MS);
     }
 
-    const history = await loadParisConversationHistory(db as never, USER_A, SESSION_A);
-    expect(history).toEqual(turns);
+    // The reader uses the wall clock. Keep it on the same timeline as
+    // the explicit write timestamp instead of expiring the fixture in CI.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(now);
+      const history = await loadParisConversationHistory(db as never, USER_A, SESSION_A);
+      expect(history).toEqual(turns);
+      const expiry = now.getTime() + 7 * 24 * 60 * 60 * 1000;
+      vi.setSystemTime(expiry - 1);
+      expect(await loadParisConversationHistory(db as never, USER_A, SESSION_A)).toEqual(turns);
+      vi.setSystemTime(expiry);
+      expect(await loadParisConversationHistory(db as never, USER_A, SESSION_A)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('skips expired rows when reading history back', async () => {

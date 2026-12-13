@@ -71,8 +71,9 @@ test.describe('Critical User Flows', () => {
       await page.goto('/contact');
 
       await expect(page.getByLabel(/name/i)).toBeVisible();
-      await expect(page.getByLabel(/email/i)).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Email Address', exact: true })).toBeVisible();
       await expect(page.getByLabel(/message/i)).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: /^Optional: email me program news/i })).not.toBeChecked();
     });
 
     test('should validate required fields', async ({ page }) => {
@@ -80,7 +81,10 @@ test.describe('Critical User Flows', () => {
 
       const submitButton = page.getByRole('button', { name: /submit|send/i });
       await submitButton.click();
-      await expect(page.getByLabel(/email/i)).toBeVisible();
+      const email = page.getByRole('textbox', { name: 'Email Address', exact: true });
+      await expect(email).toBeVisible();
+      await expect(email).toHaveAttribute('required', '');
+      expect(await email.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
     });
   });
 

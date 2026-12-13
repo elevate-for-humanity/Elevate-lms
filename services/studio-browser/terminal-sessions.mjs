@@ -185,7 +185,20 @@ export class TerminalSessions {
   async resume(owner,id){const s=await this.get(owner,id);if(s.state==='closed')throw new TerminalSessionError('terminal_session_closed',409);await this.start(s);return {id:s.id,cwd:s.cwd,state:s.state,persistent:Boolean(this.directory),commandsReplayed:false};}
   async stop(owner,id){const s=await this.get(owner,id);s.state='closed';s.exitCode=s.exitCode??0;s.version++;s.detachShellStreams?.();s.shell?.kill('SIGTERM');await this.flush(s);return {ok:true};}
   async shutdown(){
-    for(const s of this.sessions.values()){clearTimeout(s.timer);s.timer=null;if(s.shell||s.state==='starting'){s.state='interrupted';s.exitCode=null;s.version++;s.detachShellStreams?.();s.shell?.kill('SIGTERM');}}
+    for(const s of this.sessions.values()){
+      clearTimeout(s.timer);s.timer=null;
+      const shell=s.shell;
+      if(shell||s.state==='starting'){
+        if(s.state!=='closed'){
+          s.state='interrupted';s.exitCode=null;s.version++;
+          if(shell)this.record(s,'system','[Terminal process interrupted; commands were not replayed.]\n');
+        }
+        // Shutdown owns the final checkpoint. A delayed child close event
+        // must not record new output or schedule another write after it.
+        s.detachShellStreams?.();s.shell=null;shell?.kill('SIGTERM');
+      }
+      clearTimeout(s.timer);s.timer=null;
+    }
     await Promise.all([...this.sessions.values()].map(s=>this.flush(s)));
   }
 }

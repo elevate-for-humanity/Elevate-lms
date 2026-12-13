@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const fixture = vi.hoisted(() => ({ user: { id: 'u', email: 'learner@example.org' } as any, rows: {} as Record<string, any>, writes: [] as any[] }));
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: fixture.user } }) } }) }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({ auth: { getUser: async () => ({ data: { user: fixture.user } }) } })) }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from(table: string) {
   let value: any;
   const filters: Record<string, any> = {};
@@ -16,6 +16,7 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
 } }) }));
 vi.mock('@/lib/billing/activate-program-installments', () => ({ activateProgramInstallments: vi.fn(async () => {}) }));
 vi.mock('@/lib/enrollment/apprenticeship-welcome', () => ({ queuePaidProgramWelcome: vi.fn(async () => {}) }));
+import { createClient } from '@/lib/supabase/server';
 import { verifyPaidApplication, activatePaidApplication } from '@/lib/enrollment/paid-application';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 import { resolveQuickBooksProgramPromotion } from '@/lib/payments/quickbooks-program-promotion';
@@ -32,6 +33,12 @@ beforeEach(() => {
   };
 });
 describe('paid full application gate', () => {
+  it.each([undefined, ''])('rejects missing invoice %s before authentication or any write', async invoiceId => {
+    vi.mocked(createClient).mockClear();
+    expect(await verifyPaidApplication('barber-apprenticeship', invoiceId)).toBeNull();
+    expect(createClient).not.toHaveBeenCalled();
+    expect(fixture.writes).toEqual([]);
+  });
   it('preserves approved admission state when the same paid invoice is retried', async () => {
     Object.assign(fixture.rows.program_enrollments, {
       status: 'active', payment_reference: 'i', payment_status: 'paid',

@@ -12,10 +12,10 @@ import { safeError, safeDbError } from '@/lib/api/safe-error';
 import { logger } from '@/lib/logger';
 import { refreshSecrets } from '@/lib/secrets';
 import { saveGoogleRuntimeConfiguration, validateRuntimeEntries, GoogleConfigurationError } from '@/lib/google/runtime-configuration';
-import { isGoogleCalendarRuntimeKey, validateGoogleCalendarUpdates } from '@/lib/google/calendar-settings';
+import { validateGoogleCalendarUpdates } from '@/lib/google/calendar-settings';
 import googlePolicy from '@/config/google-runtime-policy.json';
 import { isElevateMediaRuntimeKey, validateElevateMediaUpdates } from '@/lib/google/elevate-media-settings';
-import { isCloudflareRuntimeKey, validateCloudflareUpdates } from '@/lib/google/cloudflare-settings';
+import { validateCloudflareUpdates } from '@/lib/google/cloudflare-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -138,13 +138,20 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     return safeError(error instanceof Error ? error.message : 'Invalid Elevate Media settings', 400);
   }
-  const runtimeEntries = entries.filter(entry => googlePolicy.components.admin.keys.includes(entry.key));
-  const lmsEntries = runtimeEntries.filter(entry =>
-    (isGoogleCalendarRuntimeKey(entry.key) || isCloudflareRuntimeKey(entry.key) || isElevateMediaRuntimeKey(entry.key) || entry.key.startsWith('TWILIO_') || entry.key.startsWith('PBX_')) &&
-    googlePolicy.components.lms.keys.includes(entry.key));
+  // A runtime key belongs to EVERY component whose policy lists it, not just
+  // Admin. The QuickBooks webhook verifier, for example, is listed for admin,
+  // lms, marketing, and store, but the health check and webhook that consume
+  // it run on marketing/store — syncing Admin alone left those services
+  // permanently unconfigured no matter how often the value was saved here.
+  // Group the entries per component so each listed service is provisioned.
+  const runtimeGroups = (Object.keys(googlePolicy.components) as Array<keyof typeof googlePolicy.components>)
+    .map((component) => ({
+      component,
+      group: entries.filter((entry) => googlePolicy.components[component].keys.includes(entry.key)),
+    }))
+    .filter(({ group }) => group.length > 0);
   try {
-    if (runtimeEntries.length) validateRuntimeEntries('admin', runtimeEntries);
-    if (lmsEntries.length) validateRuntimeEntries('lms', lmsEntries);
+    for (const { component, group } of runtimeGroups) validateRuntimeEntries(component, group);
     if (entries.some(entry => entry.key.startsWith('AGENT_MEMORY_') && !googlePolicy.components.admin.keys.includes(entry.key))) {
       return safeError('Unsupported agent memory runtime key', 400);
     }
@@ -173,21 +180,33 @@ export async function POST(req: NextRequest) {
   // Persistence must remain auditable even when the external sync fails.
   await auditWrite(auth.id, 'upsert', keys);
 
+  // Sync every component group the policy assigns these keys to. A failure on
+  // one service must not hide the outcome of the others, and the response
+  // must not claim verification for services that were never provisioned.
   const verified = [];
-  try {
-    if (runtimeEntries.length) verified.push(await saveGoogleRuntimeConfiguration('admin', runtimeEntries));
-    if (lmsEntries.length) verified.push(await saveGoogleRuntimeConfiguration('lms', lmsEntries));
-    return NextResponse.json({ saved: keys.length, encrypted: secretEntries.length,
-      runtimeSync: verified.length ? 'google-secret-manager' : 'not-requested',
-      runtimeSynced: verified.length > 0, configurationVerified: verified.length > 0,
-      verifiedServices: verified, bucketConnectionTested: false,
-      message: verified.length ? 'Settings saved and verified on Google Cloud. Bucket access and video playback were not tested.' : 'Settings saved successfully.' });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof GoogleConfigurationError ? error.message : 'Google runtime synchronization failed',
+  const failedServices: Array<{ component: string; error: string }> = [];
+  for (const { component, group } of runtimeGroups) {
+    try {
+      verified.push(await saveGoogleRuntimeConfiguration(component, group));
+    } catch (error) {
+      failedServices.push({
+        component,
+        error: error instanceof GoogleConfigurationError ? error.message : 'Google runtime synchronization failed',
+      });
+    }
+  }
+  if (failedServices.length) {
+    return NextResponse.json({ error: 'Google runtime synchronization failed for one or more services',
       settingsSaved: true, saved: keys.length, runtimeSynced: false, configurationVerified: false,
       verifiedServices: verified.map(result => ({ component: result.component, revision: result.revision })),
+      failedServices,
     }, { status: 503 });
   }
+  return NextResponse.json({ saved: keys.length, encrypted: secretEntries.length,
+    runtimeSync: verified.length ? 'google-secret-manager' : 'not-requested',
+    runtimeSynced: verified.length > 0, configurationVerified: verified.length > 0,
+    verifiedServices: verified, bucketConnectionTested: false,
+    message: verified.length ? 'Settings saved and verified on Google Cloud. Bucket access and video playback were not tested.' : 'Settings saved successfully.' });
 }
 
 export async function DELETE(req: NextRequest) {

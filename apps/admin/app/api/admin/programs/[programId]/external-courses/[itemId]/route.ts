@@ -8,7 +8,7 @@ import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-po
 
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
-import { z } from 'zod';
+import { PatchSchema, checkExternalCompetency } from '@/lib/admin/external-course-input';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -16,24 +16,6 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-const PatchSchema = z.object({
-  partner_name: z.string().min(1).optional(),
-  title: z.string().min(1).optional(),
-  external_url: z.string().url('Must be a valid URL').optional(),
-  description: z.string().optional(),
-  duration_display: z.string().optional(),
-  credential_type: z.string().optional(),
-  credential_name: z.string().optional(),
-  enrollment_instructions: z.string().optional(),
-  opens_in_new_tab: z.boolean().optional(),
-  is_required: z.boolean().optional(),
-  sort_order: z.number().int().min(0).optional(),
-  manual_completion_enabled: z.boolean().optional(),
-  is_active: z.boolean().optional(),
-  cost_cents: z.number().int().min(0).optional(),
-  payer_rule: z.enum(['sponsored', 'always_student', 'always_elevate']).optional(),
-});
 
 export async function PATCH(
   req: NextRequest,
@@ -59,9 +41,17 @@ export async function PATCH(
     .select('*').eq('id', itemId).eq('program_id', programId).maybeSingle();
   if (lookupError) return NextResponse.json({ error: 'Course lookup failed' }, { status: 503 });
   if (!existing) return NextResponse.json({ error: 'Course not found' }, { status: 404 });
+  if (typeof body.updated_at === 'string' && body.updated_at !== existing.updated_at) {
+    return NextResponse.json({ error: 'Course changed. Reload before editing.' }, { status: 409 });
+  }
   const retiring = parsed.data.is_active === false && Object.keys(parsed.data).length === 1;
   if (!retiring && isBlockedExternalTraining({ ...existing, ...parsed.data })) {
     return NextResponse.json({ error: 'This training provider or link is not permitted.' }, { status: 422 });
+  }
+  if (!retiring) {
+    const next = { ...existing, ...parsed.data };
+    const conflict = await checkExternalCompetency(db, next.competency_area);
+    if (conflict) return conflict;
   }
   const { data, error } = await db
     .from('program_external_courses')
@@ -89,15 +79,20 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const db = await requireAdminClient();
-  const { error } = await db
+  const { data: retired, error } = await db
     .from('program_external_courses')
     .update({ is_active: false, updated_at: new Date().toISOString() })
     .eq('id', itemId)
-    .eq('program_id', programId);
+    .eq('program_id', programId)
+    .eq('is_active', true)
+    .select('id,is_active').maybeSingle();
 
   if (error) {
     logger.error('DELETE external course error', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+  if (retired?.id !== itemId || retired.is_active !== false) {
+    return NextResponse.json({ error: 'Removal could not be confirmed. Reload the course list.' }, { status: 409 });
   }
   return NextResponse.json({ ok: true });
 }

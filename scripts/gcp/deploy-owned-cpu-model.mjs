@@ -104,7 +104,9 @@ export async function promotePrivateCpuRevision({
   const desiredRevision=singleServingRevision(snapshot.traffic,'revision');
   const observedRevision=singleServingRevision(snapshot.trafficStatuses,'revision');
   const latestDesired=desiredTargets.length===1&&desiredTargets[0]?.percent===100&&String(desiredTargets[0]?.type??'').endsWith('_LATEST')&&!desiredTargets[0]?.revision;
+  const unpinnedTag=(snapshot.traffic??[]).some(target=>target.tag&&(!target.revision||String(target.type??'').endsWith('_LATEST')));
   if(snapshot.reconciling!==false||!snapshot.etag||String(snapshot.generation)!==String(snapshot.observedGeneration))fail('TRAFFIC_STATE_UNRECONCILED');
+  if(unpinnedTag)fail('TRAFFIC_STATE_UNRECONCILED');
   if((desiredRevision!==previousRevision&&!(allowLatestCurrent&&latestDesired))||observedRevision!==previousRevision)fail('TRAFFIC_CHANGED_DURING_DEPLOY');
   const tags=(snapshot.traffic??[]).filter(target=>target.tag).map(target=>({
     type:target.type??'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION',
@@ -123,7 +125,14 @@ export async function promotePrivateCpuRevision({
 
   const deadline=Date.now()+reconciliationTimeoutMs;
   for(;;){
-    const current=await request(cloudRunServiceUrl,{run,timeoutMs});
+    let current;
+    try{
+      current=await request(cloudRunServiceUrl,{run,timeoutMs});
+    }catch(error){
+      if(!['timeout','transport_failed'].includes(error?.code)||Date.now()>=deadline)throw error;
+      await pause(pollIntervalMs);
+      continue;
+    }
     const desiredEntries=(current.traffic??[]).filter(item=>item.percent>0);
     const observedEntries=(current.trafficStatuses??[]).filter(item=>item.percent>0);
     const desired=singleServingRevision(current.traffic,'revision');
@@ -203,8 +212,9 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
       const beforeTraffic=(before.status?.traffic??[]).filter(item=>item.percent>0);
       if(beforeTraffic.length!==1||beforeTraffic[0]?.percent!==100||!beforeTraffic[0]?.revisionName)fail('PREVIOUS_TRAFFIC_UNVERIFIED');
       previousServingRevision=beforeTraffic[0].revisionName;
-      const desiredBefore=(before.spec?.traffic??[]).filter(item=>item.percent>0);
-      if(desiredBefore.length!==1||desiredBefore[0]?.percent!==100||desiredBefore[0]?.latestRevision===true||desiredBefore[0]?.revisionName!==previousServingRevision)fail('PREVIOUS_TRAFFIC_UNPINNED');
+      const desiredTraffic=before.spec?.traffic??[];
+      const desiredBefore=desiredTraffic.filter(item=>item.percent>0);
+      if(desiredTraffic.some(item=>item.latestRevision===true)||desiredBefore.length!==1||desiredBefore[0]?.percent!==100||desiredBefore[0]?.revisionName!==previousServingRevision)fail('PREVIOUS_TRAFFIC_UNPINNED');
     }
     trace.previousRevision=previousServingRevision;
     // A new Cloud Run service is IAM-private by default. Never add allUsers,
@@ -224,12 +234,11 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
     const createdRevision=`${CPU_SERVICE}-${revisionSuffix}`;
     trace.createdRevision=createdRevision;
     if(resource.status?.latestCreatedRevisionName!==createdRevision)fail('CREATED_REVISION_MISMATCH');
-    // gcloud run deploy routes traffic automatically only while the service's
-    // traffic spec targets the latest revision. This service's traffic is
-    // pinned to a named revision — the memory-repair cutover moves traffic
-    // with update-traffic --to-revisions=<rev>=100 — so deploy updates the
-    // template, creates the revision, and exits without touching the traffic
-    // spec. On 2026-12-12 (revision 00009-92d) and again on 2026-12-13
+    // Existing services are staged with --no-traffic after the desired route
+    // is proven to be pinned to the verified prior revision. This prevents a
+    // LATEST target or tag from exposing the candidate before exact image,
+    // readiness, IAM, and capacity checks complete. On 2026-12-12 (revision
+    // 00009-92d) and again on 2026-12-13
     // (00010-wv4) the created revision became ready, was never written into
     // the traffic spec, and Cloud Run retired it unserved while 100% of
     // traffic stayed on the pre-fix revision.

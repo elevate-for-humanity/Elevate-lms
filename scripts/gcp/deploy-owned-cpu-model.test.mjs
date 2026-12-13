@@ -225,6 +225,12 @@ test('rejects an existing LATEST route before deploy and stages pinned services 
   await assert.rejects(release(blocked), /PREVIOUS_TRAFFIC_UNPINNED/);
   assert.equal(blocked.calls.filter(({args}) => args[1] === 'deploy').length, 0);
 
+  const latestTag = serviceResource({desiredTraffic: [
+    {revisionName: oldRevision, percent: 100},
+    {latestRevision: true, tag: 'preview'},
+  ]});
+  await assert.rejects(release(releaseHarness({initial: latestTag})), /PREVIOUS_TRAFFIC_UNPINNED/);
+
   const pinned = releaseHarness();
   await release(pinned);
   const deployCall = pinned.calls.find(({args}) => args[1] === 'deploy');

@@ -445,3 +445,71 @@ test('preflight budgets the complete new model envelope without dropping the old
   assert.equal(accepted.capacity.required.memory, 64 * 2 ** 30);
   assert.ok(calls.every(args => !args.some(x => ['deploy', 'update', 'add', 'create', 'add-iam-policy-binding'].includes(x))));
 });
+
+function generationGuardSnapshot(revision, generation, observedGeneration = generation) {
+  return {
+    generation, observedGeneration, reconciling: false, etag: 'fixture-etag',
+    traffic: [{revision, percent: 100}],
+    trafficStatuses: [{revision, percent: 100}],
+  };
+}
+
+async function generationGuardRun(first, last) {
+  let writes = 0;
+  const request = async (_url, options) => {
+    if (options.method === 'PATCH') { writes += 1; return {}; }
+    return writes ? last : first;
+  };
+  const outcome = await promotePrivateCpuRevision({
+    revision: candidate, previousRevision: oldRevision, request,
+    reconciliationTimeoutMs: 0, pollIntervalMs: 0,
+  }).then(() => 'ok', error => error.message);
+  return {outcome, writes};
+}
+
+const invalidGenerationPairs = [
+  ['missing', undefined, undefined], ['null', null, null],
+  ['zero string', '0', '0'], ['zero number', 0, 0],
+  ['negative', '-1', '-1'], ['boolean', true, true],
+  ['fraction', 1.5, 1.5], ['leading zero', '01', '01'],
+  ['outside int64', '9223372036854775808', '9223372036854775808'],
+  ['unsafe number', 9007199254740992, 9007199254740992],
+  ['mismatch', '50', '51'],
+];
+for (const [label, generation, observedGeneration] of invalidGenerationPairs) {
+  test('rejects ' + label + ' generation before any traffic write', async () => {
+    const first = {...generationGuardSnapshot(oldRevision, generation), observedGeneration};
+    const last = generationGuardSnapshot(candidate, '51');
+    assert.deepEqual(await generationGuardRun(first, last),
+      {outcome: 'PRIVATE_CPU_RELEASE_TRAFFIC_STATE_UNRECONCILED', writes: 0});
+  });
+  test('rejects ' + label + ' generation in traffic readback without retrying PATCH', async () => {
+    const first = generationGuardSnapshot(oldRevision, '50');
+    const last = {...generationGuardSnapshot(candidate, generation), observedGeneration};
+    assert.deepEqual(await generationGuardRun(first, last),
+      {outcome: 'PRIVATE_CPU_RELEASE_TRAFFIC_PROMOTION_UNRESOLVED', writes: 1});
+  });
+}
+
+test('rejects a regressed generation in traffic readback', async () => {
+  assert.deepEqual(await generationGuardRun(
+    generationGuardSnapshot(oldRevision, '50'), generationGuardSnapshot(candidate, '49')),
+  {outcome: 'PRIVATE_CPU_RELEASE_TRAFFIC_PROMOTION_UNRESOLVED', writes: 1});
+});
+for (const etag of [' ', 42]) {
+  test('rejects invalid etag ' + JSON.stringify(etag) + ' before traffic write', async () => {
+    assert.deepEqual(await generationGuardRun(
+      {...generationGuardSnapshot(oldRevision, '50'), etag}, generationGuardSnapshot(candidate, '51')),
+    {outcome: 'PRIVATE_CPU_RELEASE_TRAFFIC_STATE_UNRECONCILED', writes: 0});
+  });
+}
+for (const [label, before, after] of [
+  ['canonical strings', '50', '51'], ['safe numeric values', 50, 51],
+  ['int64 strings', '9223372036854775806', '9223372036854775807'],
+]) {
+  test('accepts reconciled positive generation as ' + label, async () => {
+    assert.deepEqual(await generationGuardRun(
+      generationGuardSnapshot(oldRevision, before), generationGuardSnapshot(candidate, after)),
+    {outcome: 'ok', writes: 1});
+  });
+}

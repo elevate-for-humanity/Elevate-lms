@@ -87,6 +87,20 @@ function singleServingRevision(traffic,revisionField) {
   return routed.length===1&&routed[0]?.percent===100?routed[0]?.[revisionField]??null:null;
 }
 
+function reconciledTrafficGeneration(service) {
+  const normalize=value=>{
+    if(typeof value==='number'&&!Number.isSafeInteger(value))return null;
+    if(typeof value!=='string'&&typeof value!=='number')return null;
+    const text=String(value);
+    if(!/^[1-9][0-9]{0,18}$/.test(text))return null;
+    const generation=BigInt(text);
+    return generation<=9223372036854775807n?generation:null;
+  };
+  const generation=normalize(service.generation);
+  const observed=normalize(service.observedGeneration);
+  return service.reconciling===false&&generation!==null&&generation===observed?generation:null;
+}
+
 export async function promotePrivateCpuRevision({
   revision,
   previousRevision,
@@ -105,7 +119,8 @@ export async function promotePrivateCpuRevision({
   const observedRevision=singleServingRevision(snapshot.trafficStatuses,'revision');
   const latestDesired=desiredTargets.length===1&&desiredTargets[0]?.percent===100&&String(desiredTargets[0]?.type??'').endsWith('_LATEST')&&!desiredTargets[0]?.revision;
   const unpinnedTag=(snapshot.traffic??[]).some(target=>target.tag&&(!target.revision||String(target.type??'').endsWith('_LATEST')));
-  if(snapshot.reconciling!==false||!snapshot.etag||String(snapshot.generation)!==String(snapshot.observedGeneration))fail('TRAFFIC_STATE_UNRECONCILED');
+  const initialGeneration=reconciledTrafficGeneration(snapshot);
+  if(initialGeneration===null||typeof snapshot.etag!=='string'||!snapshot.etag.trim())fail('TRAFFIC_STATE_UNRECONCILED');
   if(unpinnedTag)fail('TRAFFIC_STATE_UNRECONCILED');
   if((desiredRevision!==previousRevision&&!(allowLatestCurrent&&latestDesired))||observedRevision!==previousRevision)fail('TRAFFIC_CHANGED_DURING_DEPLOY');
   const tags=(snapshot.traffic??[]).filter(target=>target.tag).map(target=>({
@@ -140,7 +155,8 @@ export async function promotePrivateCpuRevision({
     const allowed=new Set([previousRevision,revision]);
     const hasForeign=[...desiredEntries,...observedEntries].some(item=>item.revision&&!allowed.has(item.revision));
     if(hasForeign||desiredEntries.length>1||observedEntries.length>1)fail('TRAFFIC_CHANGED_DURING_PROMOTION');
-    if(current.reconciling===false&&String(current.generation)===String(current.observedGeneration)&&desired===revision&&observed===revision)return current;
+    const currentGeneration=reconciledTrafficGeneration(current);
+    if(currentGeneration!==null&&currentGeneration>=initialGeneration&&desired===revision&&observed===revision)return current;
     if(Date.now()>=deadline)fail('TRAFFIC_PROMOTION_UNRESOLVED');
     await pause(pollIntervalMs);
   }

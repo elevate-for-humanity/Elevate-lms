@@ -55,6 +55,56 @@ export function privateCpuPromotionArguments(revision) {
     '--to-revisions='+revision+'=100','--quiet'];
 }
 
+const cloudRunServiceUrl=`https://run.googleapis.com/v2/projects/${PROJECT}/locations/${CPU_REGION}/services/${CPU_SERVICE}`;
+
+async function cloudRunJson(url,{method='GET',body,run=google,timeoutMs=30000}={}) {
+  const accessToken=run(['auth','print-access-token','--project',PROJECT],undefined,{timeoutMs});
+  let response;
+  try{
+    response=await fetch(url,{
+      method,
+      headers:{Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},
+      ...(body?{body:JSON.stringify(body)}:{}),
+      signal:AbortSignal.timeout(timeoutMs),
+    });
+  }catch(cause){
+    const error=Error('Cloud Run API request failed');
+    error.code=cause?.name==='TimeoutError'?'timeout':'transport_failed';
+    throw error;
+  }
+  if(!response.ok){
+    const error=Error('Cloud Run API request failed');
+    error.code=[409,412].includes(response.status)?'version_conflict':'api_request_failed';
+    error.httpStatus=response.status;
+    throw error;
+  }
+  return response.json();
+}
+
+function singleServingRevision(traffic,revisionField) {
+  const routed=(traffic??[]).filter(item=>item.percent>0);
+  return routed.length===1&&routed[0]?.percent===100?routed[0]?.[revisionField]??null:null;
+}
+
+export async function promotePrivateCpuRevision({revision,previousRevision,run=google,timeoutMs=30000,request=cloudRunJson}={}) {
+  if(!/^elevate-owned-cpu-llm-[a-z0-9-]+$/.test(revision??''))fail('PROMOTION_REVISION_UNVERIFIED');
+  if(!/^elevate-owned-cpu-llm-[a-z0-9-]+$/.test(previousRevision??''))fail('PREVIOUS_REVISION_UNVERIFIED');
+  const snapshot=await request(cloudRunServiceUrl,{run,timeoutMs});
+  const desiredRevision=singleServingRevision(snapshot.traffic,'revision');
+  const observedRevision=singleServingRevision(snapshot.trafficStatuses,'revision');
+  if(snapshot.reconciling!==false||!snapshot.etag||String(snapshot.generation)!==String(snapshot.observedGeneration))fail('TRAFFIC_STATE_UNRECONCILED');
+  if(desiredRevision!==previousRevision||observedRevision!==previousRevision)fail('TRAFFIC_CHANGED_DURING_DEPLOY');
+  const tags=(snapshot.traffic??[]).filter(target=>target.tag).map(target=>({
+    type:target.type??'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION',
+    revision:target.revision,
+    tag:target.tag,
+  }));
+  return request(`${cloudRunServiceUrl}?updateMask=traffic`,{
+    method:'PATCH',run,timeoutMs,
+    body:{name:snapshot.name??`projects/${PROJECT}/locations/${CPU_REGION}/services/${CPU_SERVICE}`,etag:snapshot.etag,traffic:[{type:'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION',revision,percent:100},...tags]},
+  });
+}
+
 export function reviewPrivateModelPolicy(policy,adminIdentity) {
   if(!/^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$/.test(adminIdentity??''))fail('ADMIN_IDENTITY_UNVERIFIED');
   if(policy.bindings?.some(binding=>binding.members?.some(member=>['allUsers','allAuthenticatedUsers'].includes(member))))fail('PUBLIC_ACCESS_FORBIDDEN');
@@ -85,7 +135,7 @@ export async function preflightPrivateCpuRelease({run=google,capacity=inspectReg
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease,revisionSuffix=releaseRevisionSuffix(),pollIntervalMs=10000,readinessTimeoutMs=300000,servingTimeoutMs=120000,commandTimeoutMs=30000,deployCommandTimeoutMs=360000}={}) {
+export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease,trafficPromoter=promotePrivateCpuRevision,revisionSuffix=releaseRevisionSuffix(),pollIntervalMs=10000,readinessTimeoutMs=300000,servingTimeoutMs=120000,commandTimeoutMs=30000,deployCommandTimeoutMs=360000}={}) {
   const ready=await preflight({run});
   // Promotion trace: every post-deploy decision lands here, and any failure
   // after the deploy call carries it out on the thrown error so the release
@@ -192,9 +242,14 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
     }
     let promotionApplied=false;
     if(createdRevision&&createdRevision!==previousServingRevision&&createdReady&&!alreadyServing){
-      trace.promotionArguments=privateCpuPromotionArguments(createdRevision);
+      trace.promotionArguments={method:'PATCH',service:CPU_SERVICE,revision:createdRevision,updateMask:'traffic'};
       trace.promotionIssued=true;
-      tracedRun(trace.promotionArguments);
+      try{
+        await trafficPromoter({revision:createdRevision,previousRevision:previousServingRevision,run:tracedRun,timeoutMs:commandTimeoutMs});
+      }catch(error){
+        trace.lastCommandFailure={command:'run.googleapis.com services patch',code:error.code??null,httpStatus:error.httpStatus??null,processFailure:error.processFailure??null,quotaIds:Array.isArray(error.quotaIds)?error.quotaIds:[]};
+        throw error;
+      }
       promotionApplied=true;
       trace.promotionApplied=true;
       // update-traffic writes the production route synchronously. The

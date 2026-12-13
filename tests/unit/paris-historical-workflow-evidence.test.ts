@@ -11,7 +11,12 @@ vi.mock('@/lib/ai/ai-service',()=>({aiChat:async(options:any)=>{h.prompts.push(o
 import {stageParisCodeRepair} from '@/lib/devstudio/paris-code-engineer';
 beforeEach(()=>{
  h.ancestry='ahead';h.branch='main';h.failed=true;h.logReads=0;h.logText='##[error]missing module: fixture-module';h.prompts=[];
- h.actions=[{type:'workflow_log',runId:123,jobId:456},{type:'complete',summary:'Inspect current source next.'}];
+ // The third action answers the completion contract's corrective turn: the
+ // first zero-write 'complete' earns one corrective turn instead of settling,
+ // and the planner's repeated completion — now stating why no change is
+ // proposed — settles under PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE with the
+ // historical evidence observations preserved in the settle response.
+ h.actions=[{type:'workflow_log',runId:123,jobId:456},{type:'complete',summary:'Inspect current source next.'},{type:'complete',summary:'Historical evidence recorded; no current-source change is proposed.'}];
  vi.stubEnv('AI_PROVIDER','openai');
  vi.stubGlobal('fetch',vi.fn(async(input:string,init:RequestInit={})=>{
   const p=new URL(input).pathname;
@@ -34,6 +39,7 @@ it('reads a failed ancestor log as historical evidence without creating a patch 
  const response=await stageParisCodeRepair('Inspect run 123','repair','owner');
  const body=await response.json();
  expect(h.logReads).toBe(1);expect(response.status).toBe(422);
+ expect(body.error).toBe('PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE: Historical evidence recorded; no current-source change is proposed.');
  expect(JSON.stringify(body.observations)).toContain('HISTORICAL_WORKFLOW_LOG');
  expect(JSON.stringify(body.observations)).toContain('verify current source');
  expect(body.changed_files).toEqual([]);

@@ -9,6 +9,7 @@ import {
   loadParisConversationHistory,
   mergeParisConversationTurns,
   newParisConversationTurns,
+  PARIS_CONVERSATION_HISTORY_LIMIT,
   PARIS_CONVERSATION_MEMORY_TTL_MS,
   type ParisConversationTurn,
 } from '@/lib/paris/conversation-memory';
@@ -157,7 +158,17 @@ describe('paris conversation memory — write and read back', () => {
       expect(Date.parse(row.expires_at)).toBe(now.getTime() + PARIS_CONVERSATION_MEMORY_TTL_MS);
     }
 
-    const history = await loadParisConversationHistory(db as never, USER_A, SESSION_A);
+    // The read is judged at the same pinned instant as the write. It used to
+    // fall back to the wall clock, so this round-trip silently expired in
+    // real time once the calendar passed now + TTL (2026-12-13T12:00Z) and
+    // the test began failing without any code change.
+    const history = await loadParisConversationHistory(
+      db as never,
+      USER_A,
+      SESSION_A,
+      PARIS_CONVERSATION_HISTORY_LIMIT,
+      now,
+    );
     expect(history).toEqual(turns);
   });
 

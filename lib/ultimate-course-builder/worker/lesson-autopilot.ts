@@ -14,7 +14,7 @@ import {resolveReleaseActor} from './release-actor';
 import {isDurableExternalBlocker} from '../core/repair-router';
 import {reportCourseProgress} from './progress-watch.mjs';
 import {notifyCourseDispatcher} from './dispatch-on-enqueue.mjs';
-import {isTransientCourseFailure,requestFirstFailureRepair} from './first-failure-repair.mjs';
+import {isTransientCourseFailure,isUpstreamCheckpointWait,requestFirstFailureRepair} from './first-failure-repair.mjs';
 
 /** A role may delegate only the directive produced for its current blocking
  * finding. Saved producer feedback from an earlier stage is recovery history,
@@ -125,6 +125,19 @@ export async function processLessonAutopilot({db,job,workerId,generation,build,q
       }
     }
     const message = 'ULTIMATE_INTERNAL_REPAIR_REQUIRED:'+task.competencyId+':FINDINGS='+JSON.stringify(result.findings).slice(0,2800);
+    if (isUpstreamCheckpointWait(result.findings)) {
+      // The only error is this role's own role boundary: an upstream
+      // checkpoint is missing or no longer current, and no repair delegation
+      // was persisted above. That is a prerequisite wait, not a defect in
+      // this stage. Park the job in the prerequisite-wait shape the
+      // producer's completion RPC can wake (queued, available_at 'infinity')
+      // instead of terminally failing it and requesting a code repair for a
+      // stage that never ran. The findings stay on the lesson build; the
+      // task result omits them so the finite worker exits as a persisted
+      // dependency wait rather than a failed Cloud Run task.
+      await queue.waitForUpstream(job.id,workerId,message,generation);
+      return {claimed:true,completed:false,awaitingDependency:true,jobId:job.id};
+    }
     if (result.findings.some(isDurableExternalBlocker)) {
       await queue.waitForDependency(job.id,workerId,message,generation);
       return {claimed:true,completed:false,awaitingDependency:true,jobId:job.id,result};

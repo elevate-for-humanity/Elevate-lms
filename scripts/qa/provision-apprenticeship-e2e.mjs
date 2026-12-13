@@ -623,6 +623,17 @@ async function cleanup() {
   }
 
   if (verifyOnly) {
+    // The browser may have stopped between Storage upload and the row insert.
+    // An exact disposable enrollment must have an empty document directory.
+    const documents = await checked(db.from('documents').select('id')
+      .eq('user_id', state.apprentice.id)
+      .eq('metadata->>enrollment_id', state.enrollmentId), 'verify apprentice documents');
+    const folder = `${state.apprentice.id}/apprentice-documents/barber-apprenticeship/${state.enrollmentId}`;
+    const objects = await checked(db.storage.from('documents').list(folder, { limit: 1 }),
+      'verify apprentice document storage');
+    if (!Array.isArray(documents) || documents.length || !Array.isArray(objects) || objects.length) {
+      throw new Error('QA cleanup incomplete: apprentice documents or storage');
+    }
     const verified = await attestOwnership(true);
     if (verified.size !== expectedAuthIds.length) throw new Error('QA Auth ownership changed during verification');
     console.log(JSON.stringify({ ok: true, cleanedRunId: runId, verifiedOnly: true }));

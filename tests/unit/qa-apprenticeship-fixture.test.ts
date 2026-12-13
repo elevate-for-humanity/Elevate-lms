@@ -36,6 +36,7 @@ function fixtureHarness(runId = '12345-2-4') {
   const files = new Map<string, string>();
   const writes: string[] = [];
   const db: any = {
+    storage: { from: () => ({ list: async () => ({ data: [], error: null }) }) },
     from(table: string) {
       tables[table] ??= [];
       const predicates: ((row: Row) => boolean)[] = [];
@@ -256,6 +257,13 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     const writes = fixture.writes.length;
     await expect(fixture.run('cleanup')).rejects.toThrow('could not attest');
     await fixture.run('cleanup', env);
+    const list = vi.fn(async () => ({ data: [{ name: 'government_id' }], error: null }));
+    fixture.db.storage.from = () => ({ list });
+    await expect(fixture.run('cleanup', env)).rejects.toThrow('cleanup incomplete: apprentice documents');
+    expect(list).toHaveBeenCalledWith(
+      `${original.apprentice.id}/apprentice-documents/barber-apprenticeship/${original.enrollmentId}`,
+      { limit: 1 },
+    );
     fixture.tables.program_enrollments.push({ id: original.enrollmentId });
     await expect(fixture.run('cleanup', env)).rejects.toThrow('cleanup incomplete: program_enrollments');
     expect(fixture.writes).toHaveLength(writes);

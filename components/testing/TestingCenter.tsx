@@ -38,7 +38,7 @@ const PROVIDER_HERO_IMAGES: Record<string, string> = {
   esco: '/images/hvac-training-vibrant-2026.webp',
   nrf: '/images/pages/apply-employer-hero.webp',
   careersafe: '/images/pages/apprenticeships-hero.webp',
-  ase: '/images/hvac-training-vibrant-2026.webp',
+  ase: '/images/pexels/diesel.webp',
 };
 
 // Provider data - prices pulled from centralized pricing engine
@@ -146,20 +146,22 @@ const PROVIDERS = [
     color: 'orange',
   },
   {
+    // ASE scope corrected Dec 13, 2026 to match the records: Elevate is an
+    // ASE Entry-Level test proctor via BrightShift (proctor confirmation,
+    // Jun 18, 2026) and teaches ASE T-Series exam prep inside the Diesel
+    // Mechanic program. No record supports administering professional
+    // A-series exams or a $49 ASE exam fee, so neither is claimed here.
     id: 'ase',
     name: 'ASE',
-    fullName: 'ASE Certification (NISE)',
+    fullName: 'ASE (National Institute for Automotive Service Excellence)',
     logo: '/images/heroes/hero-homepage.webp',
-    heroImage: '/images/hvac-training-vibrant-2026.webp',
+    heroImage: '/images/pexels/diesel.webp',
     certifications: [
-      { name: 'A1 - Engine Repair', career: 'Auto Technician', salary: '$35,000-$55,000/yr' },
-      { name: 'A4 - Suspension & Steering', career: 'Auto Technician', salary: '$35,000-$55,000/yr' },
-      { name: 'A5 - Brakes', career: 'Brake Specialist', salary: '$32,000-$50,000/yr' },
-      { name: 'A6 - Electrical/Electronic', career: 'Auto Electrician', salary: '$38,000-$58,000/yr' },
-      { name: 'A8 - Engine Performance', career: 'Diagnostic Technician', salary: '$40,000-$60,000/yr' },
+      { name: 'ASE Entry-Level Certification', career: 'Automotive/Diesel Technician', salary: '$35,000-$45,000/yr' },
+      { name: 'ASE T-Series Exam Prep (Medium/Heavy Truck)', career: 'Diesel Mechanic', salary: '$45,000-$65,000/yr' },
     ],
     accent: 'from-slate-600 to-blue-600',
-    examFee: '$49',
+    examFee: 'Contact for pricing',
     color: 'slate',
   },
 ];

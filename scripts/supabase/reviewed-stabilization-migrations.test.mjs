@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -300,6 +300,13 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(migration,/version: 3\.4\.0/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);
  assert.doesNotMatch(migration,/run: supabase db push\s*$/m);
+});
+
+test('recovery gate includes worker leases, execution receipts and recursive job prerequisites', () => {
+ for (const field of ['lease_expires_at','heartbeat_at','execution_generation','ultimate_job_attempt_history',
+   'ultimate_autopilot_job_ready','ultimate_autopilot_pools','next_attempt_at','signature']) {
+   assert.ok(recoveryPrerequisitesQuery.includes(field),field);
+ }
 });
 
 test('autonomous recovery requires its private ledger and verified RPC, even on a recorded release', async () => {

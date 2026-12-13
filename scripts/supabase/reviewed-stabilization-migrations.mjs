@@ -106,6 +106,33 @@ const recoveryDispositionMigration = {
 };
 // Validate the live event ledger itself. Neither a history row nor an RPC
 // with the correct name proves that retries are isolated from worker claims.
+// Current ai_tasks has attempts, so the RPC refuses legacy ai_tasks.error writes.
+export const recoveryColumnTypes = `values
+      ('agentic_build_tasks', 'id:uuid status:text error:text lease_owner:text lease_expires_at:timestamptz heartbeat_at:timestamptz next_attempt_at:timestamptz attempt_count:int4 max_attempts:int4'),
+      ('ai_tasks', 'id:uuid status:text updated_at:timestamptz attempts:int4 user_id:uuid studio_run_id:uuid studio_run_step_id:uuid tool_name:text result_json:jsonb tool_output:jsonb error_message:text started_at:timestamptz execution_token:uuid dispatch_recovery:jsonb completed_at:timestamptz'),
+      ('autonomous_recovery_events', 'id:uuid queue_name:text record_id:uuid action:text reason:text attempts_before:int4 max_attempts:int4 signature:text sweeper_id:text'),
+      ('courses', 'id:uuid status:course_status'),
+      ('devstudio_jobs', 'id:uuid user_id:uuid tool_name:text tool_args:jsonb status:text result:jsonb created_at:timestamptz'),
+      ('paris_autopilot_policy', 'id:bool actor_id:uuid enabled:bool last_tick_at:timestamptz'),
+      ('paris_code_repairs', 'id:uuid actor_id:uuid fingerprint:text goal:text status:text candidate:jsonb source_job_id:uuid workflow_run_id:int8 release_sha:text verification:jsonb error_code:text dispatched_at:timestamptz created_at:timestamptz updated_at:timestamptz attempt_count:int4 attempt_history:jsonb ledger_revision:int8'),
+      ('platform_incidents', 'id:uuid tenant_id:uuid incident_type:varchar status:varchar affected_services:jsonb description:text created_by:uuid remediation:text created_at:timestamptz'),
+      ('profiles', 'id:uuid role:text'),
+      ('ultimate_autopilot_pools', 'build_id:uuid state:text id:uuid'),
+      ('ultimate_build_jobs', 'id:uuid build_id:uuid status:text last_error:text lease_owner:text lease_expires_at:timestamptz heartbeat_at:timestamptz available_at:timestamptz updated_at:timestamptz external_execution_id:uuid attempts:int4 max_attempts:int4 payload:jsonb priority:int4 created_at:timestamptz execution_generation:int8 monitor:jsonb job_type:text'),
+      ('ultimate_course_builds', 'id:uuid status:text recovery_attempts:int4 current_step:text findings:jsonb updated_at:timestamptz profile:jsonb course_id:uuid'),
+      ('ultimate_job_attempt_history', 'job_id:uuid execution_generation:int8 worker_id:text event_type:text'),
+      ('ultimate_lesson_builds', 'id:uuid build_id:uuid lesson_key:text competency_id:text updated_at:timestamptz'),
+      ('ultimate_lesson_steps', 'lesson_build_id:uuid step:text state:text findings:jsonb completed_at:timestamptz')
+    `;
+export const missingRecoveryColumns = `select required.tbl, expected.field from (${recoveryColumnTypes}) as required(tbl,cols)
+    cross join lateral unnest(string_to_array(required.cols,' ')) as expected(field)
+    where not exists (
+      select 1 from information_schema.columns c
+      where c.table_schema='public' and c.table_name=required.tbl
+        and c.column_name=split_part(expected.field,':',1)
+        and c.udt_name=split_part(expected.field,':',2)
+        and c.udt_schema=case when expected.field='status:course_status' then 'public' else 'pg_catalog' end
+    )`;
 export const recoveryPrerequisitesQuery = `select exists (
   select 1 from pg_class c
   where c.oid=to_regclass('public.autonomous_recovery_events') and c.relrowsecurity
@@ -117,14 +144,18 @@ export const recoveryPrerequisitesQuery = `select exists (
       where i.indrelid=c.oid and i.indisunique and i.indisvalid and i.indimmediate
         and i.indnkeyatts=1 and i.indpred is null and a.attname='signature')
   ) and not exists (
-    select 1 from (values
-      ('ultimate_build_jobs','external_execution_id'),('ultimate_build_jobs','attempts'),
-      ('agentic_build_tasks','attempt_count'),('ultimate_course_builds','recovery_attempts'),
-      ('ai_tasks','attempts')
-    ) as required(tbl,col)
-    where not exists (select 1 from information_schema.columns c
-      where c.table_schema='public' and c.table_name=required.tbl and c.column_name=required.col)
-  ) as recovery_prerequisites_ready`;
+    ${missingRecoveryColumns}
+  ) and exists (
+    select 1 from pg_index i
+    where i.indexrelid=to_regclass('public.paris_code_repairs_one_active')
+      and i.indrelid=to_regclass('public.paris_code_repairs')
+      and i.indisunique and i.indisvalid and i.indimmediate and i.indnkeyatts=1
+      and pg_get_expr(i.indexprs,i.indrelid)='true'
+      and pg_get_expr(i.indpred,i.indrelid)=$predicate$(status = ANY (ARRAY['dispatched'::text, 'patching'::text, 'validating'::text, 'deploying'::text, 'verifying'::text]))$predicate$
+  ) and to_regprocedure('auth.role()') is not null
+    and to_regprocedure('public.ultimate_autopilot_job_ready(uuid)') is not null
+    and exists (select 1 from pg_enum where enumtypid=to_regtype('public.course_status')
+      and enumlabel='archived') as recovery_prerequisites_ready`;
 export const recoveryDispositionQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('public.apply_autonomous_recovery_disposition_v1(text,uuid,text,timestamptz,text,jsonb,jsonb)')
@@ -908,6 +939,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (capstoneRecovery?.icbp_capstone_recovery_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_CAPSTONE_RECOVERY_READBACK_FAILED');
       const [emptyMedia] = await query(icbpEmptyMediaSchemaQuery);
       if (emptyMedia?.icbp_empty_media_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_EMPTY_MEDIA_READBACK_FAILED');
+      await verifyRecoveryPrerequisites();
       await verifyRecoveryDisposition();
       await verifyTerminalClaim();
       await verifyCnaCdlWiring();

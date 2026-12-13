@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { resolveCanonicalSlug } from '@/lib/programs/slug';
 import { generateDeterministicId } from '@/lib/utils/id-generator';
 import { ensureApplicationBinderChecklist } from '@/lib/admissions/on-application-submitted';
+import { isFixtureEmail } from '@/lib/admissions/fixture-email';
 
 export interface ApplicationSubmittedPayload {
   applicationId: string;
@@ -28,9 +29,17 @@ export async function processApplicationSubmitted(db: SupabaseClient, payload: A
       .eq('id', applicationId)
       .maybeSingle();
     if (applicationError) throw applicationError;
+    // Cleanup may already have removed the disposable application. A real
+    // row with a conflicting payload must still fail the identity check.
+    if (!application && isFixtureEmail(email)) return { success: true, skippedFixture: true };
     if (!application) throw new Error('APPLICATION_NOT_FOUND');
     if (application.email?.trim().toLowerCase() !== email.trim().toLowerCase()) {
       throw new Error('APPLICATION_IDENTITY_MISMATCH');
+    }
+    // Older producers may already have queued a fixture. Check the saved
+    // identity before any lead, task, document or interview writes.
+    if (isFixtureEmail(application.email)) {
+      return { success: true, skippedFixture: true };
     }
 
     // A queued delivery can outlive the application's intake eligibility.

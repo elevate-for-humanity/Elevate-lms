@@ -34,11 +34,47 @@ interface RecordedCall {
   filters: Array<[string, string, unknown]>;
 }
 
-function fakeDb(error: { message: string } | null = null) {
+const stale = (dedupe_key: string, role = 'learner', subject_id = 'enrollment-1') =>
+  ({ dedupe_key, role, subject_id });
+
+function fakeDb(error: { message: string } | null = null, rows = [stale('prior')]) {
   const calls: RecordedCall[] = [];
+  const reads: Array<[string, string[]]> = [];
   const db: SnagStoreClient = {
     from(table) {
       return {
+        select() {
+          let candidates = rows.slice();
+          const reader = {
+            is() { return reader; },
+            lt() { return reader; },
+            in(column: string, values: string[]) {
+              reads.push([column, values]);
+              candidates = candidates.filter(row => values.includes(row[column as keyof typeof row]));
+              return reader;
+            },
+            gt(column: string, cursor: string) {
+              expect(column).toBe('dedupe_key');
+              candidates = candidates.filter(row => row.dedupe_key > cursor);
+              return reader;
+            },
+            order() {
+              candidates.sort((a, b) => a.dedupe_key < b.dedupe_key ? -1 : 1);
+              return reader;
+            },
+            limit(count: number) {
+              candidates = candidates.slice(0, count);
+              return reader;
+            },
+            then<TResult1 = { data: typeof rows; error: typeof error }, TResult2 = never>(
+              resolve?: ((value: { data: typeof rows; error: typeof error }) => TResult1 | PromiseLike<TResult1>) | null,
+              reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+            ) {
+              return Promise.resolve({ data: candidates, error }).then(resolve, reject);
+            },
+          };
+          return reader;
+        },
         upsert(rows, options) {
           calls.push({ table, kind: 'upsert', values: rows, options, filters: [] });
           return Promise.resolve({ error });
@@ -47,12 +83,20 @@ function fakeDb(error: { message: string } | null = null) {
           const call: RecordedCall = { table, kind: 'update', values, filters: [] };
           calls.push(call);
           const builder = {
+            or(filters: string) {
+              call.filters.push(['or', 'conditions', filters]);
+              return builder;
+            },
             is(column: string, value: null) {
               call.filters.push(['is', column, value]);
               return builder;
             },
-            not(column: string, operator: string, value: string) {
-              call.filters.push(['not', column, `${operator}:${value}`]);
+            in(column: string, values: string[]) {
+              call.filters.push(['in', column, values]);
+              return builder;
+            },
+            lt(column: string, value: string) {
+              call.filters.push(['lt', column, value]);
               return builder;
             },
             then<TResult1 = { error: { message: string } | null }, TResult2 = never>(
@@ -67,7 +111,7 @@ function fakeDb(error: { message: string } | null = null) {
       };
     },
   };
-  return { db, calls };
+  return { db, calls, reads };
 }
 
 describe('application snag store', () => {
@@ -101,8 +145,16 @@ describe('application snag store', () => {
       snag({ dedupeKey: 'host-shop:partner-9:approved-pending-user', role: 'host_shop', owner: 'staff' }),
     ], NOW);
     expect(result).toEqual({ upserted: 2 });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ table: 'application_snags', kind: 'upsert', options: { onConflict: 'dedupe_key' } });
+    expect(calls).toHaveLength(3);
+    expect(calls[0]).toMatchObject({
+      table: 'application_snags', kind: 'upsert',
+      options: { onConflict: 'dedupe_key', ignoreDuplicates: true },
+    });
+    expect(calls[1].filters).toEqual([
+      ['in', 'dedupe_key', [snag().dedupeKey]],
+      ['lt', 'last_seen_at', NOW.toISOString()],
+      ['or', 'conditions', 'resolved_at.is.null,resolved_at.lt.' + NOW.toISOString()],
+    ]);
     const rows = calls[0].values as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(2);
     expect(rows[0].blocker).toBe('Updated blocker text.');
@@ -117,34 +169,80 @@ describe('application snag store', () => {
     await expect(upsertApplicationSnags(failing.db, [snag()], NOW)).rejects.toThrow(/APPLICATION_SNAG_UPSERT_FAILED/);
   });
 
-  it('resolves only open snags missing from the active set, quoting keys safely', async () => {
-    const { db, calls } = fakeDb();
+  it('keeps active keys even if an older upsert moved their timestamps backwards', async () => {
+    const { db, calls } = fakeDb(null, [stale('a:b'), stale('weird"key'), stale('older')]);
     await resolveMissingApplicationSnags(db, ['a:b', 'weird"key'], NOW);
     expect(calls).toHaveLength(1);
     expect(calls[0].values).toEqual({ resolved_at: NOW.toISOString() });
     expect(calls[0].filters).toEqual([
       ['is', 'resolved_at', null],
-      ['not', 'dedupe_key', 'in:("a:b","weird\\"key")'],
+      ['lt', 'last_seen_at', NOW.toISOString()],
+      ['in', 'dedupe_key', ['older']],
     ]);
   });
 
-  it('a clean run resolves every open snag', async () => {
+  it('pages through older tasks without skipping rows when an entire page is protected', async () => {
+    const rows = Array.from({ length: 103 }, (_, i) => stale(String(i).padStart(3, '0')));
+    const { db, calls } = fakeDb(null, rows);
+    await resolveMissingApplicationSnags(db, rows.slice(0, 50).map(row => row.dedupe_key), NOW);
+    expect(calls.map(call => call.filters[2][2])).toEqual([
+      rows.slice(50, 100).map(row => row.dedupe_key),
+      ['100', '101', '102'],
+    ]);
+  });
+
+  it('a clean run resolves every older open snag and fails closed on a read error', async () => {
     const { db, calls } = fakeDb();
     await syncApplicationSnags(db, [], NOW);
     expect(calls).toHaveLength(1);
     expect(calls[0].kind).toBe('update');
-    expect(calls[0].filters).toEqual([['is', 'resolved_at', null]]);
+    const failing = fakeDb({ message: 'read failed' });
+    await expect(syncApplicationSnags(failing.db, [], NOW)).rejects.toThrow(/APPLICATION_SNAG_READ_FAILED/);
+    expect(failing.calls).toHaveLength(0);
   });
 
-  it('sync upserts what the run saw, then resolves the rest', async () => {
-    const { db, calls } = fakeDb();
-    await expect(syncApplicationSnags(db, [snag()], NOW)).resolves.toEqual({ upserted: 1 });
-    expect(calls.map((call) => call.kind)).toEqual(['upsert', 'update']);
-    expect(calls[1].filters).toContainEqual([
-      'not',
-      'dedupe_key',
-      'in:("learner:enrollment-1:missing-requirement-rows")',
+  it('protects unknown subjects without stranding unrelated missing rows on a full scan', async () => {
+    const { db, calls } = fakeDb(null, [stale('prior'), stale('unknown', 'host_shop')]);
+    await syncApplicationSnags(db, [snag()], NOW, {
+      protectedSubjects: [{ role: 'host_shop', subjectId: 'enrollment-1' }],
+    });
+    expect(calls.map(call => call.kind)).toEqual(['upsert', 'update', 'update']);
+    expect(calls[2].filters[2]).toEqual(['in', 'dedupe_key', ['prior']]);
+  });
+
+  it('limits partial resolution to checked subjects and excludes their active keys', async () => {
+    const { db, calls, reads } = fakeDb(null, [
+      stale(snag().dedupeKey), stale('old'), stale('other-role', 'host_shop'),
+      stale('repaired', 'program_holder', 'holder'), stale('unvisited', 'learner', 'other'),
     ]);
+    await syncApplicationSnags(db, [snag()], NOW, {
+      resolveMissing: false,
+      scannedSubjects: [
+        { role: 'learner', subjectId: 'enrollment-1' },
+        { role: 'program_holder', subjectId: 'holder' },
+      ],
+    });
+    expect(reads).toContainEqual(['subject_id', ['enrollment-1']]);
+    expect(reads).toContainEqual(['subject_id', ['holder']]);
+    expect(calls.slice(2).map(call => call.filters[2][2])).toEqual([['old'], ['repaired']]);
+  });
+
+  it('clears completed enrollments independently of partial holder pages', async () => {
+    const { db, calls } = fakeDb(null, [
+      stale('complete'), stale('unvisited', 'program_holder'), stale('uncertain', 'apprentice'),
+    ]);
+    await syncApplicationSnags(db, [], NOW, {
+      resolveMissing: false,
+      completeRoles: ['learner', 'apprentice'],
+      protectedSubjects: [{ role: 'apprentice', subjectId: 'enrollment-1' }],
+    });
+    expect(calls[0].filters[2]).toEqual(['in', 'dedupe_key', ['complete']]);
+  });
+
+  it('never clears any row on an unverified partial scan', async () => {
+    const { db, calls } = fakeDb();
+    await syncApplicationSnags(db, [], NOW, { resolveMissing: false, scannedSubjects: [] });
+    expect(calls).toHaveLength(0);
   });
 
   it('groups open snags staff, system, applicant; worst and oldest first; resolved excluded', () => {

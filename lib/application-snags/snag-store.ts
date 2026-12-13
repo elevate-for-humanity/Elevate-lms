@@ -55,15 +55,37 @@ interface SnagQueryResult {
 
 interface SnagUpdateBuilder extends PromiseLike<SnagQueryResult> {
   is(column: string, value: null): SnagUpdateBuilder;
-  not(column: string, operator: string, value: string): SnagUpdateBuilder;
+  in(column: string, values: string[]): SnagUpdateBuilder;
+  lt(column: string, value: string): SnagUpdateBuilder;
+  or(filters: string): SnagUpdateBuilder;
+}
+
+type OpenSnag = Pick<ApplicationSnagRow, 'dedupe_key' | 'role' | 'subject_id'>;
+type ScannedSubject = Pick<ApplicationSnagInput, 'role' | 'subjectId'>;
+
+interface SnagReadBuilder extends PromiseLike<SnagQueryResult & { data: OpenSnag[] | null }> {
+  is(column: string, value: null): SnagReadBuilder;
+  lt(column: string, value: string): SnagReadBuilder;
+  gt(column: string, value: string): SnagReadBuilder;
+  in(column: string, values: string[]): SnagReadBuilder;
+  order(column: string): SnagReadBuilder;
+  limit(count: number): SnagReadBuilder;
+}
+
+interface ScanScope {
+  resolveMissing?: boolean;
+  completeRoles?: string[];
+  scannedSubjects?: ScannedSubject[];
+  protectedSubjects?: ScannedSubject[];
 }
 
 /** Minimal structural slice of the Supabase service-role client used here. */
 export interface SnagStoreClient {
   from(table: 'application_snags'): {
+    select(columns: 'dedupe_key,role,subject_id'): SnagReadBuilder;
     upsert(
       rows: Array<Record<string, unknown>>,
-      options: { onConflict: string },
+      options: { onConflict: string; ignoreDuplicates: boolean },
     ): PromiseLike<SnagQueryResult>;
     update(values: Record<string, unknown>): SnagUpdateBuilder;
   };
@@ -126,34 +148,120 @@ export async function upsertApplicationSnags(
   if (byKey.size === 0) return { upserted: 0 };
   const { error } = await db
     .from('application_snags')
-    .upsert([...byKey.values()], { onConflict: 'dedupe_key' });
+    .upsert([...byKey.values()], { onConflict: 'dedupe_key', ignoreDuplicates: true });
   if (error) throw new Error(`APPLICATION_SNAG_UPSERT_FAILED: ${error.message}`);
+  // Never let an older scan overwrite a later observation or resolution.
+  // Group identical changes so repeated blockers take one bounded update.
+  const groups = new Map<string, { patch: Record<string, unknown>; keys: string[] }>();
+  for (const [key, payload] of byKey) {
+    const patch = { ...payload };
+    // A stable dedupe key already identifies the role and subject.
+    delete patch.dedupe_key;
+    delete patch.role;
+    delete patch.subject_id;
+    const signature = JSON.stringify(patch);
+    const group = groups.get(signature) ?? { patch, keys: [] };
+    group.keys.push(key);
+    groups.set(signature, group);
+  }
+  const timestamp = now.toISOString();
+  for (const { patch, keys } of groups.values()) {
+    for (let start = 0; start < keys.length; start += 50) {
+      const refresh = await db.from('application_snags')
+        .update(patch)
+        .in('dedupe_key', keys.slice(start, start + 50))
+        .lt('last_seen_at', timestamp)
+        .or(`resolved_at.is.null,resolved_at.lt.${timestamp}`);
+      if (refresh.error) throw new Error(`APPLICATION_SNAG_REFRESH_FAILED: ${refresh.error.message}`);
+    }
+  }
   return { upserted: byKey.size };
 }
 
-function postgrestInList(values: string[]): string {
-  return `(${values.map((value) => `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(',')})`;
+function subjectKey({ role, subjectId }: ScannedSubject): string {
+  return JSON.stringify([requireText(role, 'role'), requireText(subjectId, 'subjectId')]);
 }
 
 /**
- * Stamp resolved_at on open snags this run did not see. With no active keys
- * every open snag resolves (a clean run empties the staff list).
+ * Scan only older open tasks. Independently exclude every key this run
+ * observed, including rows from writers using the previous contract. Recheck
+ * the timestamp at write time in case newer evidence arrived after the read.
  */
 export async function resolveMissingApplicationSnags(
   db: SnagStoreClient,
   activeDedupeKeys: string[],
   now: Date = new Date(),
+  scope: ScanScope = {},
 ): Promise<void> {
-  let query = db
-    .from('application_snags')
-    .update({ resolved_at: now.toISOString() })
-    .is('resolved_at', null);
-  const keys = [...new Set(activeDedupeKeys.map((key) => requireText(key, 'dedupeKey')))];
-  if (keys.length > 0) {
-    query = query.not('dedupe_key', 'in', postgrestInList(keys));
+  const active = new Set(activeDedupeKeys.map(key => requireText(key, 'dedupeKey')));
+  const protectedKeys = new Set(scope.protectedSubjects?.map(subjectKey));
+  if (scope.resolveMissing !== false) {
+    await resolveOlderTasks(db, now, active, protectedKeys);
+    return;
   }
-  const { error } = await query;
-  if (error) throw new Error(`APPLICATION_SNAG_RESOLVE_FAILED: ${error.message}`);
+
+  const complete = new Set(scope.completeRoles);
+  if (complete.size) {
+    await resolveOlderTasks(db, now, active, protectedKeys, [...complete]);
+  }
+  const partial = new Map<string, Set<string>>();
+  for (const subject of scope.scannedSubjects ?? []) {
+    const role = requireText(subject.role, 'role');
+    if (complete.has(role) || protectedKeys.has(subjectKey(subject))) continue;
+    const ids = partial.get(role) ?? new Set<string>();
+    ids.add(requireText(subject.subjectId, 'subjectId'));
+    partial.set(role, ids);
+  }
+  for (const [role, ids] of partial) {
+    const subjects = [...ids];
+    for (let start = 0; start < subjects.length; start += 50) {
+      await resolveOlderTasks(db, now, active, protectedKeys, [role], subjects.slice(start, start + 50));
+    }
+  }
+}
+
+async function resolveOlderTasks(
+  db: SnagStoreClient,
+  now: Date,
+  active: Set<string>,
+  protectedKeys: Set<string>,
+  roles?: string[],
+  subjects?: string[],
+): Promise<void> {
+  const timestamp = now.toISOString();
+  // A key cursor stays stable as resolved rows leave the result set. Bound
+  // each update URL independently of the size of the active population.
+  let cursor: string | undefined;
+  while (true) {
+    let query = db.from('application_snags')
+      .select('dedupe_key,role,subject_id')
+      .is('resolved_at', null)
+      .lt('last_seen_at', timestamp);
+    if (roles) query = query.in('role', roles);
+    if (subjects) query = query.in('subject_id', subjects);
+    if (cursor) query = query.gt('dedupe_key', cursor);
+    const { data, error } = await query.order('dedupe_key').limit(50);
+    if (error || !data) {
+      throw new Error(`APPLICATION_SNAG_READ_FAILED: ${error?.message ?? 'missing rows'}`);
+    }
+    if (data.length === 0) return;
+    const next = requireText(data[data.length - 1].dedupe_key, 'dedupeKey');
+    if (cursor === next) throw new Error('APPLICATION_SNAG_READ_FAILED: repeated page');
+    cursor = next;
+
+    const keys = data.filter(row => {
+      const subject = subjectKey({ role: row.role, subjectId: row.subject_id });
+      return !active.has(row.dedupe_key) && !protectedKeys.has(subject);
+    }).map(row => row.dedupe_key);
+    if (keys.length === 0) continue;
+
+    const updated = await db.from('application_snags')
+      .update({ resolved_at: timestamp })
+      .is('resolved_at', null)
+      .lt('last_seen_at', timestamp)
+      .in('dedupe_key', keys);
+    if (updated.error) throw new Error(`APPLICATION_SNAG_RESOLVE_FAILED: ${updated.error.message}`);
+  }
 }
 
 /**
@@ -165,15 +273,10 @@ export async function syncApplicationSnags(
   db: SnagStoreClient,
   snags: ApplicationSnagInput[],
   now: Date = new Date(),
-  options: { resolveMissing?: boolean } = {},
+  options: ScanScope = {},
 ): Promise<{ upserted: number }> {
   const result = await upsertApplicationSnags(db, snags, now);
-  // Resolving absent rows is only sound when the caller scanned the whole
-  // population; a bounded or partially failed scan passes false so
-  // unchecked stalls stay visible instead of being stamped resolved.
-  if (options.resolveMissing !== false) {
-    await resolveMissingApplicationSnags(db, snags.map((snag) => snag.dedupeKey), now);
-  }
+  await resolveMissingApplicationSnags(db, snags.map(snag => snag.dedupeKey), now, options);
   return result;
 }
 

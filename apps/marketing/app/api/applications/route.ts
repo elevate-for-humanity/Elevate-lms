@@ -17,6 +17,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getRedisClient } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application-submission';
+import { isAllowedIntakeEmail } from '@/lib/admissions/fixture-email';
 import { sendEmail } from '@/lib/email/sendgrid';
 import { logCommunication } from '@/lib/admissions/status-emails';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
@@ -298,6 +299,14 @@ async function _POST(req: Request) {
           { status: 400, headers: corsHeadersForOrigin(origin, allowedOrigins) },
         );
       }
+    }
+
+    // Public requests cannot opt out of staff review by claiming fixture data.
+    if (!isAllowedIntakeEmail(body.email, req.url)) {
+      return NextResponse.json(
+        { error: 'Please enter a valid contact email address.' },
+        { status: 400, headers: corsHeadersForOrigin(origin, allowedOrigins) },
+      );
     }
 
     const normalizedPhone = String(body.phone || '').replace(/\D/g, '');
@@ -1172,7 +1181,7 @@ async function _POST(req: Request) {
     try {
       const adminDb = await getAdminClient();
       if (adminDb) {
-        await enqueueApplicationSubmission(adminDb, {
+        const outcome = await enqueueApplicationSubmission(adminDb, {
           applicationId: data.id,
           programSlug: data.program_slug || data.program_interest || program || null,
           email: body.email,
@@ -1180,7 +1189,7 @@ async function _POST(req: Request) {
           lastName: body.lastName,
           fundingType: body.fundingType || null,
         });
-        logger.info('[Applications] Automation job queued', { applicationId: data.id });
+        logger.info('[Applications] Automation job outcome', { applicationId: data.id, outcome });
       } else {
         throw new Error('APPLICATION_AUTOMATION_DATABASE_UNAVAILABLE');
       }

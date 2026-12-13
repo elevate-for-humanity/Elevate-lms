@@ -81,6 +81,14 @@ class FixtureDatabase {
 
 const payload: ApplicationSubmittedPayload = { applicationId: 'application-1', email: 'fixture_test@example.invalid', firstName: 'Safe', lastName: 'Fixture', programSlug: 'barber-apprenticeship', fundingType: 'self_pay' };
 let db: FixtureDatabase;
+
+it('blocks legacy fixture jobs before any downstream writes using the saved identity', async () => {
+  db.rows.applications[0].email = ' portal@QA.INVALID ';
+  const result = await processApplicationSubmitted(db.asClient(), { ...payload, email: 'portal@qa.invalid' });
+  expect(result).toEqual({ success: true, skippedFixture: true });
+  expect(db.writes).toHaveLength(0);
+});
+
 beforeEach(() => { db = new FixtureDatabase(); mocks.db = db.asClient(); vi.clearAllMocks(); vi.stubEnv('PARIS_APPLICATION_ANALYSIS_ENABLED', 'false'); vi.stubEnv('CRON_SECRET', 'fixture-cron-secret'); });
 
 function addConfirmedEnrollment() {
@@ -93,6 +101,16 @@ function addConfirmedEnrollment() {
 }
 
 describe('canonical admissions recovery', () => {
+  it('distinguishes internal fixture skips from ordinary addresses and duplicates', async () => {
+    const fixture = { ...payload, email: ' test@QA.INVALID ' };
+    expect(await enqueueApplicationSubmission(db.asClient(), fixture)).toBe('skipped_fixture');
+    expect(db.writes).toHaveLength(0);
+    const ordinary = { ...payload, email: 'test@qa.invalid.example' };
+    expect(await enqueueApplicationSubmission(db.asClient(), ordinary)).toBe('queued');
+    expect(await enqueueApplicationSubmission(db.asClient(), ordinary)).toBe('duplicate');
+    expect(db.rows.job_queue).toHaveLength(1);
+  });
+
   it('queues intake and processes/replays one canonical lead, review, checklist and timeline', async () => {
     await enqueueApplicationSubmission(db.asClient(), payload);
     expect(db.writes.map(write => write.table)).toEqual(['job_queue']);
@@ -336,7 +354,8 @@ describe('canonical admissions recovery', () => {
   });
 
   it('satisfies live required task fields and safely coalesces concurrent writers', async () => {
-    await Promise.all([enqueueApplicationSubmission(db.asClient(), payload), enqueueApplicationSubmission(db.asClient(), payload)]);
+    const outcomes = await Promise.all([enqueueApplicationSubmission(db.asClient(), payload), enqueueApplicationSubmission(db.asClient(), payload)]);
+    expect(outcomes.sort()).toEqual(['duplicate', 'queued']);
     expect(db.rows.job_queue).toHaveLength(1);
     const results = await Promise.all([processApplicationSubmitted(db.asClient(), payload), processApplicationSubmitted(db.asClient(), payload)]);
     expect(results.every(result => result.success)).toBe(true);
@@ -392,6 +411,31 @@ describe('canonical admissions recovery', () => {
   });
   const cronRequest = () => new NextRequest('https://admin.example.invalid/api/cron/process-application-submissions', {
     headers: { authorization: 'Bearer fixture-cron-secret' },
+  });
+
+  it('skips both retained and cleaned-up fixtures without failing a mixed batch or replaying tasks', async () => {
+    const email = 'learner@qa.invalid';
+    db.rows.applications.push({ id: 'qa', email });
+    const fixtures = ['qa', 'removed'].map(applicationId =>
+      dueJob(applicationId, { payload: { ...payload, applicationId, email } }));
+    db.rows.job_queue.push(...fixtures, dueJob('eligible'));
+    const response = await GET(cronRequest());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ processed: 1, skipped: 2, failed: 0 });
+    for (const row of fixtures) expect(row).toMatchObject({
+      status: 'completed', processed_at: null, payload: { email, processingOutcome: 'skipped_fixture' },
+    });
+    expect((await GET(cronRequest())).status).toBe(200);
+    expect(db.rows.tasks).toHaveLength(5);
+    expect(db.rows.crm_leads).toHaveLength(1);
+  });
+
+  it('keeps a mismatched fixture payload against a real application visible as a failure', async () => {
+    db.rows.job_queue.push(dueJob('wrong', { payload: { ...payload, email: 'wrong@qa.invalid' } }));
+    const response = await GET(cronRequest());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ processed: 0, failed: 1 });
+    expect(db.rows.tasks).toHaveLength(0);
   });
 
   it('terminalizes an exhausted prefix without replaying it and processes the later eligible submission', async () => {

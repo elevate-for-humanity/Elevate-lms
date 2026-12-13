@@ -90,11 +90,24 @@ export async function configureOwnedModelConsumers({base,token,run=google,compon
 }
 
 
-export async function activatePrivateCpuModel({base,invokerToken,run=google,request=fetch,accept=acceptOwnedCpuModel,activate=activateTestedRevision,probeAdmin=probeServingAdminModel}={}) {
+export async function activatePrivateCpuModel({base,invokerToken,expectedRevision,run=google,request=fetch,accept=acceptOwnedCpuModel,activate=activateTestedRevision,probeAdmin=probeServingAdminModel}={}) {
  const original=loadGoogleConfig('admin',run);
  const token=modelCredential(original);
  const modelService=JSON.parse(run(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
  if(modelService.status?.url!==base)fail('ENDPOINT_NOT_OWNED');
+ // The service URL resolves to whatever revision the traffic spec names;
+ // it carries no revision identity. Acceptance against the URL alone
+ // certified the 2026-12-12 release while its new model revision sat
+ // unserved — the deploy had never promoted it, the URL kept answering
+ // from the old revision, and every check below passed against that old
+ // revision. Refuse to certify unless the revision actually serving 100%
+ // is the revision this activation is for: the release's deployed
+ // revision when the workflow passes one, otherwise the newest revision
+ // the service has created.
+ const modelTraffic=(modelService.status?.traffic??[]).filter(item=>item.percent>0);
+ const modelServing=modelTraffic.length===1&&modelTraffic[0].percent===100?modelTraffic[0].revisionName:null;
+ const modelExpected=expectedRevision??modelService.status?.latestCreatedRevisionName;
+ if(!modelServing||modelServing!==modelExpected)fail('SERVING_REVISION_STALE');
  const before=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
  const adminIdentity=before.spec?.template?.spec?.serviceAccountName;
  const policy=JSON.parse(run(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
@@ -149,7 +162,7 @@ export async function activatePrivateCpuModel({base,invokerToken,run=google,requ
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
- activatePrivateCpuModel({base:process.env.CPU_MODEL_URL,invokerToken:process.env.MODEL_INVOKER_TOKEN}).then(report=>{
+ activatePrivateCpuModel({base:process.env.CPU_MODEL_URL,invokerToken:process.env.MODEL_INVOKER_TOKEN,expectedRevision:process.env.CPU_MODEL_REVISION||undefined}).then(report=>{
   console.log(JSON.stringify(report));
 
  }).catch(error=>{console.error(JSON.stringify({operation:'activate_private_cpu_model',code:error.message?.startsWith('PRIVATE_CPU_ACTIVATION_')?error.message:error.code||'activation_failed'}));process.exitCode=1;});

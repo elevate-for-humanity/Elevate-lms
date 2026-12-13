@@ -14,12 +14,13 @@ test('updates both endpoint aliases and paired credentials without mutating the 
  assert.throws(()=>prepareAdminCpuConfiguration(config,'https://retired.code.run','a'.repeat(32)),/ENDPOINT_UNVERIFIED/);
 });
 
-function fixture() {
+function fixture({modelStatus}={}) {
  let saved=structuredClone(config),staged=false;const writes=[];
  const adminIdentity='elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com';
  const deployIdentity='elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com';
+ const healthyModel={url:base,latestCreatedRevisionName:'elevate-owned-cpu-llm-00010-wv4',latestReadyRevisionName:'elevate-owned-cpu-llm-00010-wv4',traffic:[{revisionName:'elevate-owned-cpu-llm-00010-wv4',percent:100}]};
  const run=(args,input)=>{
-  if(args.includes('describe')&&args.includes('elevate-owned-cpu-llm'))return JSON.stringify({status:{url:base}});
+  if(args.includes('describe')&&args.includes('elevate-owned-cpu-llm'))return JSON.stringify({status:modelStatus??healthyModel});
   if(args.includes('get-iam-policy'))return JSON.stringify({bindings:[{role:'roles/run.invoker',members:[adminIdentity,deployIdentity].map(x=>'serviceAccount:'+x)}]});
   if(args[0]==='secrets') {
    if(args.includes('add')){writes.push({args,input});saved=JSON.parse(input);return JSON.stringify({name:'projects/test/secrets/config/versions/12'});}
@@ -33,6 +34,26 @@ function fixture() {
  return {run,writes,current:()=>saved};
 }
 const request=async()=>Response.json({healthy:true,service:'admin',commit:REQUIRED_ADMIN_CPU_COMMIT});
+test('activation refuses to certify when the model service still serves a superseded revision',async()=>{
+ // The 2026-12-12 shape: the deploy created 00010-wv4 but traffic still
+ // serves 00003-quw, so the URL answers from the old revision. Acceptance
+ // must never run — certifying it is what made that release "succeed".
+ const stale={url:base,latestCreatedRevisionName:'elevate-owned-cpu-llm-00010-wv4',latestReadyRevisionName:'elevate-owned-cpu-llm-00003-quw',traffic:[{revisionName:'elevate-owned-cpu-llm-00003-quw',percent:100},{revisionName:'elevate-owned-cpu-llm-00010-xad',tag:'elevate-owned-cpu-llm-mem'}]};
+ const f=fixture({modelStatus:stale});let acceptCalls=0;
+ await assert.rejects(activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request,probeAdmin:async()=>({verified:true}),accept:async()=>{acceptCalls+=1;return {passed:true};}}),/SERVING_REVISION_STALE/);
+ assert.equal(acceptCalls,0);
+ assert.equal(f.writes.length,0);
+});
+test('activation refuses when the release deployed a different revision than the one serving',async()=>{
+ const f=fixture();
+ await assert.rejects(activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request,expectedRevision:'elevate-owned-cpu-llm-00011-zzz',probeAdmin:async()=>({verified:true}),accept:async()=>({passed:true})}),/SERVING_REVISION_STALE/);
+ assert.equal(f.writes.length,0);
+});
+test('activation proceeds when the serving revision is the release revision',async()=>{
+ const f=fixture();
+ const result=await activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request,expectedRevision:'elevate-owned-cpu-llm-00010-wv4',probeAdmin:async()=>({verified:true}),accept:async()=>({passed:true}),activate:async()=>({traffic:100})});
+ assert.equal(result.accepted,true);
+});
 test('failed real-model acceptance leaves both runtime configuration and serving revision untouched',async()=>{
  const f=fixture();await assert.rejects(activatePrivateCpuModel({base,invokerToken:'test-identity',run:f.run,request,probeAdmin:async()=>({verified:true}),accept:async()=>({passed:false})}),/REAL_MODEL_ACCEPTANCE_REQUIRED/);
  assert.equal(f.writes.length,0);assert.deepEqual(f.current(),config);

@@ -98,7 +98,7 @@ async function recover({owner,names,hasReceipt}, artifacts, env) {
     QA_PORTAL_E2E_STATE_PATH: join(temp,groups.learner.file),
     QA_REMAINING_PORTAL_E2E_STATE_PATH: join(temp,groups.remaining.file),
   };
-  const childEnv = {...env,...paths,QA_PORTAL_E2E_RUN_ID:owner};
+  const childEnv = { ...env, ...paths, QA_PORTAL_E2E_RUN_ID: owner, QA_SEALED_RECOVERY_OWNER: owner };
   delete childEnv.GH_TOKEN;
   let failed = false;
   try {

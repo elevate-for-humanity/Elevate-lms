@@ -408,12 +408,18 @@ async function cleanup() {
       || checkpoint.attemptedAuthIds.some((id) => !expectedAuthIds.includes(id)))) {
     throw new Error('QA cleanup teardown checkpoint mismatch');
   }
-  const attestOwnership = () => attestApprenticeshipCleanupOwner({
+  // The sealed receipt predates the runner's local auth-only checkpoint.
+  // A lost checkpoint can only authorize readback, never additional deletes.
+  const sealedReplay = !checkpoint && !isProductionDisposable
+    && process.env.QA_SEALED_RECOVERY_OWNER === runId
+    && state.host?.id && state.apprentice?.id && state.partnerId && state.shopId
+    && state.hostShopId && state.enrollmentId && state.placementId;
+  const attestOwnership = (allowReadback = false) => attestApprenticeshipCleanupOwner({
     state,
     expectedRunId: runId,
     getUser: (id) => db.auth.admin.getUserById(id),
     proveDeleted: async (id) => {
-      if (!state.teardown?.attemptedAuthIds.includes(id)) return false;
+      if (!allowReadback && !state.teardown?.attemptedAuthIds.includes(id)) return false;
       const profile = await checked(db.from('profiles').select('id').eq('id', id).maybeSingle(),
         'verify previously removed profile');
       return profile === null;
@@ -455,8 +461,12 @@ async function cleanup() {
   if (hostShopId && shopId && hostShopId !== shopId) {
     throw new Error('QA cleanup host shop checkpoint disagrees with canonical shop ID');
   }
-  await attestOwnership();
-  if (!checkpoint) {
+  const initiallyRetired = sealedReplay ? await attestOwnership(true) : await attestOwnership();
+  const verifyOnly = sealedReplay && initiallyRetired.size > 0;
+  if (verifyOnly && initiallyRetired.size !== expectedAuthIds.length) {
+    throw new Error('Partial QA Auth retirement requires reconciliation before deleting');
+  }
+  if (!checkpoint && !verifyOnly) {
 
     // Attest the enrollment itself before any destructive action, even when
     // the checkpoint contains a valid disposable profile.
@@ -612,6 +622,12 @@ async function cleanup() {
       .eq('subject_type', 'program_enrollment').eq('subject_id', enrollmentId).limit(1), 'enrollment platform event');
   }
 
+  if (verifyOnly) {
+    const verified = await attestOwnership(true);
+    if (verified.size !== expectedAuthIds.length) throw new Error('QA Auth ownership changed during verification');
+    console.log(JSON.stringify({ ok: true, cleanedRunId: runId, verifiedOnly: true }));
+    return;
+  }
   if (!checkpoint) {
     state.teardown = { stage: 'auth-only', runId, attemptedAuthIds: [] };
     await writePrivateQaState(statePath, state);

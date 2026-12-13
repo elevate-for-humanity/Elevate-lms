@@ -1,5 +1,6 @@
 import {pathToFileURL} from 'node:url';
 import {appendFileSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
 import {google,loadGoogleConfig,PROJECT} from './runtime-config.mjs';
 import {inspectRegionalCapacity} from './regional-capacity.mjs';
 import {modelCredential} from './deploy-owned-llm.mjs';
@@ -14,10 +15,13 @@ export const CPU_CACHE_ENV={LLAMA_ARG_CACHE_RAM:'0',LLAMA_ARG_CTX_CHECKPOINTS:'0
 const MODEL_IDENTITY=`elevate-llm-runtime@${PROJECT}.iam.gserviceaccount.com`;
 const DEPLOY_IDENTITY=`elevate-github-deploy@${PROJECT}.iam.gserviceaccount.com`;
 const SECRET='elevate-owned-llm-token';
+const MODEL_IMAGE_REPOSITORY=`us-central1-docker.pkg.dev/${PROJECT}/elevate/owned-cpu-llm`;
 const fail=code=>{throw Error('PRIVATE_CPU_RELEASE_'+code);};
+export const releaseRevisionSuffix=()=>`r${Date.now().toString(36).slice(-8)}${randomBytes(2).toString('hex')}`;
 
-export function privateCpuDeploymentArguments(digest) {
+export function privateCpuDeploymentArguments(digest,revisionSuffix=releaseRevisionSuffix()) {
   if(!/^sha256:[a-f0-9]{64}$/.test(digest))fail('IMMUTABLE_IMAGE_REQUIRED');
+  if(!/^[a-z0-9][a-z0-9-]{4,20}$/.test(revisionSuffix))fail('REVISION_SUFFIX_UNVERIFIED');
   // PARIS chat is user-facing: one instance stays warm. Scale-to-zero made the
   // first turn after any idle period fail — a cold 7B CPU model takes minutes
   // to load, while the live chat route gives up after 45s and the health probe
@@ -37,7 +41,7 @@ export function privateCpuDeploymentArguments(digest) {
   // past its token budget. Continuous CPU lets an overrun burn through its
   // budget at full speed until the watchdog's bound recycles the instance.
   return ['run','deploy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,
-    '--image',`us-central1-docker.pkg.dev/${PROJECT}/elevate/owned-cpu-llm@${digest}`,
+    '--image',`${MODEL_IMAGE_REPOSITORY}@${digest}`,'--revision-suffix',revisionSuffix,
     '--service-account',MODEL_IDENTITY,'--port','8080','--cpu',CPU_CAPACITY.cpu,'--memory',CPU_CAPACITY.memory,
     '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost','--no-cpu-throttling',
     '--update-env-vars='+Object.entries(CPU_CACHE_ENV).map(([key,value])=>key+'='+value).join(','),
@@ -81,7 +85,7 @@ export async function preflightPrivateCpuRelease({run=google,capacity=inspectReg
 
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease,pollIntervalMs=10000,readinessTimeoutMs=300000,servingTimeoutMs=120000}={}) {
+export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease,revisionSuffix=releaseRevisionSuffix(),pollIntervalMs=10000,readinessTimeoutMs=300000,servingTimeoutMs=120000,commandTimeoutMs=30000,deployCommandTimeoutMs=360000}={}) {
   const ready=await preflight({run});
   // Promotion trace: every post-deploy decision lands here, and any failure
   // after the deploy call carries it out on the thrown error so the release
@@ -89,24 +93,38 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
   // run 49058385122 failed with only REVISION_NOT_SERVING while the promotion
   // branch had been silently skipped — the skip itself was invisible.
   const trace={createdRevision:null,previousRevision:null,createdReadyStatus:null,createdReadyReason:null,alreadyServing:false,promotionIssued:false,promotionArguments:null,promotionApplied:false,servingRevision:null,lastCommandFailure:null};
-  const tracedRun=args=>{
-    try{return run(args);}
+  const tracedRun=(args,timeoutMs=commandTimeoutMs)=>{
+    try{return run(args,undefined,{timeoutMs});}
     catch(error){
-      trace.lastCommandFailure={command:args.slice(0,3).join(' '),code:error.code??null,message:String(error.message??'').slice(0,300),...(error.stderrTail?{stderrTail:error.stderrTail}:{})};
+      trace.lastCommandFailure={command:args.slice(0,3).join(' '),code:error.code??null,processFailure:error.processFailure??null,quotaIds:Array.isArray(error.quotaIds)?error.quotaIds:[]};
       throw error;
     }
   };
   const describe=()=>JSON.parse(tracedRun(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
   const describeRevision=name=>JSON.parse(tracedRun(['run','revisions','describe',name,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
   try{
-    // Remember which revision serves now so the readback below can prove this
-    // deploy actually replaced it. A first deploy has no previous revision.
-    let previousReadyRevision=null;
-    try{previousReadyRevision=describe().status?.latestReadyRevisionName??null;}catch{previousReadyRevision=null;}
-    trace.previousRevision=previousReadyRevision;
+    // Derive the prior serving revision from production traffic. A newer
+    // ready revision can exist without ever receiving traffic, so the
+    // service-level latestReadyRevisionName is not serving-state evidence.
+    // Only explicit not_found proves this is a first deployment. Every other
+    // read or parse failure stops before production is mutated.
+    let before=null;
+    try{
+      before=describe();
+    }catch(error){
+      if(error?.code!=='not_found')throw error;
+      trace.lastCommandFailure=null;
+    }
+    let previousServingRevision=null;
+    if(before){
+      const beforeTraffic=(before.status?.traffic??[]).filter(item=>item.percent>0);
+      if(beforeTraffic.length!==1||beforeTraffic[0]?.percent!==100||!beforeTraffic[0]?.revisionName)fail('PREVIOUS_TRAFFIC_UNVERIFIED');
+      previousServingRevision=beforeTraffic[0].revisionName;
+    }
+    trace.previousRevision=previousServingRevision;
     // A new Cloud Run service is IAM-private by default. Never add allUsers,
     // disable invocation IAM, create credentials, or grant access automatically.
-    tracedRun(privateCpuDeploymentArguments(digest));
+    tracedRun(privateCpuDeploymentArguments(digest,revisionSuffix),deployCommandTimeoutMs);
     let resource=describe();
     const base=resource.status?.url;
     if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('SERVICE_URL_UNVERIFIED');
@@ -115,10 +133,12 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
     if(resource.spec?.template?.spec?.serviceAccountName!==MODEL_IDENTITY || limits?.cpu!==CPU_CAPACITY.cpu || limits?.memory!==CPU_CAPACITY.memory || limits?.['nvidia.com/gpu'])fail('RESOURCE_READBACK_FAILED');
     const policy=JSON.parse(tracedRun(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
     const invocation=reviewPrivateModelPolicy(policy,ready.adminIdentity);
-    // Identify the created revision from latestCreatedRevisionName read AFTER
-    // the deploy call — the one field that provably advances on every deploy.
-    const createdRevision=resource.status?.latestCreatedRevisionName??null;
+    // The deploy uses a unique revision suffix, so the release owns an exact
+    // candidate name. Never promote the service-wide latest-created pointer:
+    // it can be stale or advanced by a concurrent deployment.
+    const createdRevision=`${CPU_SERVICE}-${revisionSuffix}`;
     trace.createdRevision=createdRevision;
+    if(resource.status?.latestCreatedRevisionName!==createdRevision)fail('CREATED_REVISION_MISMATCH');
     // gcloud run deploy routes traffic automatically only while the service's
     // traffic spec targets the latest revision. This service's traffic is
     // pinned to a named revision — the memory-repair cutover moves traffic
@@ -146,11 +166,22 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
     const routedAfterDeploy=(resource.status?.traffic??[]).filter(item=>item.percent>0);
     const alreadyServing=Boolean(createdRevision)&&routedAfterDeploy.length===1&&routedAfterDeploy[0]?.revisionName===createdRevision&&routedAfterDeploy[0]?.percent===100;
     trace.alreadyServing=alreadyServing;
+    if(previousServingRevision&&!alreadyServing){
+      // Another operator or release can change production traffic while this
+      // deploy is creating its candidate. Never overwrite that newer routing
+      // decision. Promotion is allowed only while the same prior revision
+      // still owns all production traffic.
+      const previousTrafficUnchanged=routedAfterDeploy.length===1&&routedAfterDeploy[0]?.revisionName===previousServingRevision&&routedAfterDeploy[0]?.percent===100;
+      if(!previousTrafficUnchanged)fail('TRAFFIC_CHANGED_DURING_DEPLOY');
+    }
     let createdReady=false;
-    if(createdRevision&&createdRevision!==previousReadyRevision&&!alreadyServing){
+    if(createdRevision){
       const deadline=Date.now()+readinessTimeoutMs;
       for(;;){
-        const condition=describeRevision(createdRevision).status?.conditions?.find(item=>item.type==='Ready');
+        const revision=describeRevision(createdRevision);
+        const revisionImage=revision.spec?.containers?.[0]?.image;
+        if(revisionImage!==`${MODEL_IMAGE_REPOSITORY}@${digest}`)fail('REVISION_IMAGE_MISMATCH');
+        const condition=revision.status?.conditions?.find(item=>item.type==='Ready');
         trace.createdReadyStatus=condition?.status??null;
         trace.createdReadyReason=condition?.reason??null;
         if(condition?.status==='True'){createdReady=true;break;}
@@ -160,25 +191,20 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
       }
     }
     let promotionApplied=false;
-    if(createdRevision&&createdRevision!==previousReadyRevision&&createdReady&&!alreadyServing){
+    if(createdRevision&&createdRevision!==previousServingRevision&&createdReady&&!alreadyServing){
       trace.promotionArguments=privateCpuPromotionArguments(createdRevision);
       trace.promotionIssued=true;
       tracedRun(trace.promotionArguments);
       promotionApplied=true;
       trace.promotionApplied=true;
+      // update-traffic writes the production route synchronously. The
+      // service-level latestReady pointer can lag behind a successful traffic
+      // change, so final activation evidence comes from the exact traffic
+      // entry below rather than that pointer.
       resource=describe();
-      // The traffic spec is written synchronously by update-traffic, but the
-      // service status fields can lag it. Settle only that lag: wait while
-      // traffic already names the created revision yet latestReady has not
-      // followed. If traffic did not move at all, fail fast below — waiting
-      // cannot fix a promotion that never took.
-      const settleDeadline=Date.now()+servingTimeoutMs;
-      while((resource.status?.traffic??[]).some(item=>item.revisionName===createdRevision&&item.percent===100)&&resource.status?.latestReadyRevisionName!==createdRevision&&Date.now()<settleDeadline){
-        await pause(pollIntervalMs);
-        resource=describe();
-      }
     }
-    const servingRevision=resource.status?.latestReadyRevisionName;
+    const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
+    const servingRevision=routed.length===1&&routed[0]?.percent===100?routed[0]?.revisionName:null;
     trace.servingRevision=servingRevision??null;
     // A deploy that only updates the service template while the previous
     // revision keeps serving is a silent no-op. On 2026-12-12 this step
@@ -187,9 +213,8 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
     // pre-fix revision, so the "redeployed" fix never served a single request.
     // Refuse success unless the revision this deploy created is the ready
     // revision receiving all production traffic.
-    const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
-    if(!createdRevision||servingRevision!==createdRevision||(previousReadyRevision&&createdRevision===previousReadyRevision)||routed.length!==1||routed[0]?.revisionName!==servingRevision||routed[0]?.percent!==100)fail('REVISION_NOT_SERVING');
-    return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,promotionRequired:!alreadyServing,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,productionEndpointChanged:false};
+    if(!createdRevision||!createdReady||servingRevision!==createdRevision||(previousServingRevision&&createdRevision===previousServingRevision))fail('REVISION_NOT_SERVING');
+    return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousServingRevision,imageDigest:digest,promotionRequired:!alreadyServing,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,productionEndpointChanged:false};
   }catch(error){
     if(!error.promotionTrace)error.promotionTrace=trace;
     throw error;

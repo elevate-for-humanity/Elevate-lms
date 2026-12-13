@@ -37,8 +37,12 @@ describe('homepage curation', () => {
       beauty.querySelector('[data-beauty-programs]')!.compareDocumentPosition(recruit[0]) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    for (const href of ['/programs/cna', '/programs/cdl-training', '/programs/web-development']) {
+      const card = root.querySelector(`a[href="${href}"]`);
+      expect(card?.querySelector('img')?.getAttribute('alt')).toBeTruthy();
+    }
     const photo = root.querySelector(
-      'img[alt="Illustrative HVAC technician prepared for hands-on work"]',
+      'img[alt="Illustrative nursing assistant providing supervised patient care"]',
     )!;
     expect(beauty.contains(photo)).toBe(false);
     expect(photo.className).toContain('object-contain');

@@ -15,8 +15,8 @@ const mockMaybeSingle = vi.fn();
 const mockSingle = vi.fn();
 const mockEq = vi.fn(() => ({ eq: mockEq, maybeSingle: mockMaybeSingle, single: mockSingle }));
 const mockSelect = vi.fn(() => ({ eq: mockEq }));
-const mockUpdate = vi.fn(() => ({ eq: mockEq }));
-const mockUpsert = vi.fn(() => ({ select: () => ({ single: mockSingle }) }));
+const mockUpdate = vi.fn((_payload: Record<string, unknown>) => ({ eq: mockEq }));
+const mockUpsert = vi.fn((_payload: Record<string, unknown>) => ({ select: () => ({ single: mockSingle }) }));
 const mockFrom = vi.fn(() => ({
   select: mockSelect,
   upsert: mockUpsert,

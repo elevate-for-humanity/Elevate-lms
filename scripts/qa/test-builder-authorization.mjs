@@ -152,7 +152,7 @@ try {
     for (const table of ['user_app_credit_ledger', 'user_app_credit_wallets', 'user_app_subscriptions']) {
       await clean(() => admin.from(table).delete().in('user_id', users), `${table} fixture cleanup`);
     }
-    await clean(() => admin.from('profiles').delete().in('id', users), 'Profile fixture cleanup');
+    // Auth hard deletion cascades to profiles. The readback below verifies both.
   }
   for (const id of users) await clean(() => admin.auth.admin.deleteUser(id), 'Disposable Auth cleanup');
   if (organizations.length) await clean(() => admin.from('organizations').delete().in('id', organizations), 'Organization cleanup');

@@ -1,3 +1,4 @@
+import { verifyRetiredAuth } from './verify-retired-auth.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -414,9 +415,12 @@ async function cleanup() {
     getUser: (id) => db.auth.admin.getUserById(id),
     proveDeleted: async (id) => {
       if (!state.teardown?.attemptedAuthIds.includes(id)) return false;
-      const profile = await checked(db.from('profiles').select('id').eq('id', id).maybeSingle(),
-        'verify previously removed profile');
-      return profile === null;
+      // A lost Auth response can leave a verified tombstone with a live
+      // fixture profile. Only the journaled owner and exact run may resume.
+      const profile = await checked(db.from('profiles').select('id,email').eq('id', id).maybeSingle(),
+        'verify interrupted profile retirement');
+      const kind = ['host','apprentice','approver'].find(key=>state[key]?.id===id);
+      return profile === null || Boolean(kind && profile.id===id && profile.email===expectedEmail(kind));
     },
   });
   const expectedEmail = (kind) => `${state.marker}-${kind}@qa.invalid`;
@@ -619,7 +623,6 @@ async function cleanup() {
   for (const [userId, kind] of [[apprenticeId, 'apprentice'], [hostId, 'host'], [approverId, 'approver']]) {
     if (!userId) continue;
     const retired = await attestOwnership();
-    if (retired.has(userId)) continue;
     const profile = await checked(db.from('profiles').select('id,email').eq('id', userId).maybeSingle(),
       `re-attest ${kind} profile`);
     if (profile && profile.email !== expectedEmail(kind)) throw new Error('QA cleanup rejected non-fixture profile');
@@ -627,11 +630,18 @@ async function cleanup() {
       state.teardown.attemptedAuthIds.push(userId);
       await writePrivateQaState(statePath, state);
     }
-    if (profile) await checked(db.from('profiles').delete().eq('id', userId).eq('email', expectedEmail(kind)), `delete ${kind} profile`);
-    const { error } = await db.auth.admin.deleteUser(userId, true);
-    if (error && !(error.code === 'user_not_found' && error.status === 404)) {
-      throw new Error(`QA cleanup soft-delete auth ${kind} failed`);
+    if (!retired.has(userId)) {
+      const { error } = await db.auth.admin.deleteUser(userId, true);
+      if (error && !(error.code === 'user_not_found' && error.status === 404)) {
+        throw new Error(`QA cleanup soft-delete auth ${kind} failed`);
+      }
     }
+    await verifyRetiredAuth(db.auth.admin, userId);
+    if (profile) await checked(db.from('profiles').delete().eq('id', userId).eq('email', expectedEmail(kind)), `delete ${kind} profile`);
+  }
+  for (const id of expectedAuthIds) {
+    if (await checked(db.from('profiles').select('id').eq('id', id).maybeSingle(), 'verify profile retirement'))
+      throw new Error('QA cleanup incomplete: profile remains');
   }
   const retired = await attestOwnership();
   if (expectedAuthIds.some((id) => !retired.has(id))) throw new Error('QA Auth identity remains active');

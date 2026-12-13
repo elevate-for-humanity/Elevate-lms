@@ -1,3 +1,4 @@
+import { verifyRetiredAuth } from '../../scripts/qa/verify-retired-auth.mjs';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -111,7 +112,7 @@ function fixtureHarness(runId = '12345-2-4') {
   };
   const run = (action = 'provision', overrides: Record<string, string> = {}) => runInNewContext(
     `(async () => { ${fixtureBody}\n })()`, {
-      createClient: () => db, createQaAuthUser, attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
+      verifyRetiredAuth, createClient: () => db, createQaAuthUser, attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
       process: { argv: ['node', 'provision-apprenticeship-e2e.mjs', action], env: {
         NEXT_PUBLIC_SUPABASE_URL: 'https://isdgjcdabhxxozarmxta.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'offline-test-key',
         GITHUB_RUN_ID: '12345', QA_PORTAL_E2E_RUN_ID: runId, GITHUB_ENV: 'github-env', ...overrides,
@@ -253,6 +254,19 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     await fixture.run('cleanup');
     expect(fixture.writes).toHaveLength(writes);
     expect(fixture.users.every(user => Boolean(user.deleted_at))).toBe(true);
+  });
+
+  it('preserves the profile on a false Auth success and refuses changed ownership on resume', async () => {
+    const fixture = fixtureHarness(); await fixture.run();
+    const owner = fixture.state().apprentice.id;
+    fixture.db.auth.admin.deleteUser.mockResolvedValueOnce({error:null});
+    await expect(fixture.run('cleanup')).rejects.toThrow('Auth retirement not verified');
+    const retained=fixture.tables.profiles.find(row=>row.id===owner);
+    expect(retained).toBeDefined();
+    retained!.email='other-fixture@example.invalid';
+    const writes=fixture.writes.length;
+    await expect(fixture.run('cleanup')).rejects.toThrow('non-fixture profile');
+    expect(fixture.writes).toHaveLength(writes);
   });
 
   it('resumes Auth cleanup after an interrupted delete without repeating dependency deletes', async () => {

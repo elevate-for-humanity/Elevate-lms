@@ -1,4 +1,4 @@
-import { isInternalOrigin } from './internal-origin.ts';
+import { isInternalOrigin } from './internal-origin';
 
 export const LEGACY_LMS_ORIGIN = 'https://app.elevateforhumanity.org';
 

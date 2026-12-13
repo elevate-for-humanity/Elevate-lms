@@ -3,11 +3,7 @@
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
-import { validateRedirect } from '@/lib/auth/validate-redirect';
-
-function getSafeRedirect(raw: string | null | undefined): string {
-  return validateRedirect(raw, '/dashboard');
-}
+import { getAuthorizedLanding, getSafeRedirect } from '@/lib/auth/admin-landing';
 
 type AdminLoginResponse = {
   ok?: boolean;
@@ -15,26 +11,6 @@ type AdminLoginResponse = {
   role?: string;
   effectiveRoles?: string[];
 };
-
-function getAuthorizedLanding(response: AdminLoginResponse, requestedRedirect?: string): string {
-  if (requestedRedirect) return getSafeRedirect(requestedRedirect);
-
-  const roles = new Set(
-    [response.role, ...(response.effectiveRoles ?? [])]
-      .filter((role): role is string => typeof role === 'string')
-      .map((role) => role.trim().toLowerCase()),
-  );
-
-  // Instructors authenticate through the Admin service but do not have access
-  // to the Admin dashboard. Send single-role instructors directly to their
-  // authorized portal so middleware never has to bounce them through
-  // /unauthorized (a redirect chain mobile PWA workers reject).
-  const administrativeRoles = ['super_admin', 'admin', 'org_admin', 'advisor', 'staff', 'test_admin'];
-  const hasAdministrativeRole = administrativeRoles.some((role) => roles.has(role));
-  if (roles.has('instructor') && !hasAdministrativeRole) return '/instructor/dashboard';
-
-  return '/dashboard';
-}
 
 async function readAdminLoginResponse(res: Response): Promise<AdminLoginResponse> {
   const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';

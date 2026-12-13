@@ -1,0 +1,13 @@
+/* Keep native HTML constraint validation authoritative, including before hydration.
+ * The separate rules retain hydrated feedback in browsers without :has support. */
+.feedback {
+  display: none;
+}
+
+.form[data-invalid='true'] .feedback {
+  display: block;
+}
+
+.form:has(:user-invalid) .feedback {
+  display: block;
+}

@@ -96,8 +96,10 @@ test.describe('Critical User Journeys', () => {
       await page.goto('/contact');
 
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.locator('form').first()).toBeVisible();
-      await expect(page.getByRole('textbox', { name: 'Email Address', exact: true })).toBeVisible();
+      const form = page.locator('#contact-form');
+      await expect(form).toBeVisible();
+      await expect(form.getByRole('textbox', { name: 'Email Address', exact: true })).toBeVisible();
+      await expect(form.getByRole('checkbox', { name: /Optional: email me program/i })).toBeVisible();
     });
 
     test('about page loads correctly', async ({ page }) => {

@@ -69,6 +69,40 @@ def expect_post_check_refusal(action, code):
     raise AssertionError(f'expected refusal {code}')
 
 
+def verify_upstream_host_pin(updated):
+    # Regression (2026-12-13; every deploy-phone-app run since Dec 4
+    # failed here): the v2 block proxied the app surface to the Admin app
+    # without pinning the upstream Host. Caddy passes the client's Host
+    # through to HTTPS upstreams, and admin.elevateforhumanity.org is a
+    # CNAME to the shared Google HTTPS load balancer, which routes by
+    # Host. The phone origin's Host has no host rule, so the request fell
+    # to the load balancer's default backend — a sibling app. That app
+    # serves the shared static manifest from the repository-root public/
+    # directory, so the manifest post-check passed and masked the
+    # misroute, but it has no /phone/install route, so the installer
+    # post-check received its 404 page (status=404, body_bytes=93333 in
+    # runs 49044393625 and 49109583239) and every deploy rolled back.
+    # The generated block must pin the upstream Host so the load balancer
+    # routes to the Admin app regardless of the gateway's Caddy version.
+    handle = deploy.BLOCK.split('handle @phoneApp {', 1)[1]
+    assert 'reverse_proxy https://admin.elevateforhumanity.org {' in handle
+    assert 'header_up Host admin.elevateforhumanity.org' in handle
+    # The defective generations carry no Host pin; they are recognized as
+    # legacy and upgraded to the pinned block, never left in place.
+    assert 'header_up Host' not in deploy.LEGACY_BLOCK
+    assert 'header_up Host' not in deploy.LEGACY_V1_BLOCK
+    for legacy_block in (deploy.LEGACY_BLOCK, deploy.LEGACY_V1_BLOCK):
+        upgraded, changed = deploy.apply_block(
+            FIXTURE.replace(deploy.ANCHOR, legacy_block + deploy.ANCHOR))
+        assert changed is True and upgraded == updated
+    # A current block whose Host pin was removed is drift, not a deployable
+    # variant: it must refuse, not silently restore the misroute.
+    drifted = updated.replace(
+        '      header_up Host admin.elevateforhumanity.org\n', '')
+    assert 'header_up Host' not in drifted
+    expect_refusal(drifted, 'phone_app_block_requires_review')
+
+
 def verify_gateway_fixtures():
     expected = [
         {'Type': 'bind', 'Source': str(deploy.FILE), 'Destination': deploy.CONTAINER_FILE},
@@ -238,7 +272,11 @@ def main():
     assert both.startswith(sibling) and both[len(sibling):] == updated
     legacy = FIXTURE.replace(deploy.ANCHOR, deploy.LEGACY_BLOCK + deploy.ANCHOR)
     assert deploy.apply_block(legacy) == (updated, True)
-    expect_refusal(legacy.replace('/opt/elevate-pbx/phone-app', '/unexpected/path'),
+    expect_refusal(legacy.replace('/config/elevate-phone-app', '/unexpected/path'),
+                   'phone_app_block_requires_review')
+    legacy_v1 = FIXTURE.replace(deploy.ANCHOR, deploy.LEGACY_V1_BLOCK + deploy.ANCHOR)
+    assert deploy.apply_block(legacy_v1) == (updated, True)
+    expect_refusal(legacy_v1.replace('/opt/elevate-pbx/phone-app', '/unexpected/path'),
                    'phone_app_block_requires_review')
     expect_refusal(FIXTURE + FIXTURE, 'phone_app_site_block_not_found')
 
@@ -311,6 +349,7 @@ def main():
     fragment = (HERE.parent.parent / 'infra' / 'pbx' / 'phone-app'
                 / 'Caddyfile.fragment').read_text()
     assert deploy.BLOCK in fragment
+    verify_upstream_host_pin(updated)
     verify_gateway_fixtures()
     verify_roll_back_and_positive_receipts(page.read_bytes())
 

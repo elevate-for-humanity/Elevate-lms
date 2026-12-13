@@ -13,11 +13,16 @@
 #                             own manifest, service worker and icons. Serving
 #                             it from THIS origin is what makes Elevate Phone
 #                             installable as its own standalone app instead of
-#                             an Admin app.
+#                             an Admin app. The proxy pins the upstream Host
+#                             to admin.elevateforhumanity.org: that name is a
+#                             CNAME to the shared Google HTTPS load balancer,
+#                             which routes by Host, so forwarding this origin's
+#                             Host would land on the load balancer's default
+#                             backend (a sibling app) instead of Admin.
 #   /ws (SIP) and /internal/pbx/* (provisioner) are NOT matched here and stay
 #   on their existing local handlers. /download and /elevate-phone.apk keep
 #   their existing static handlers (native Android option).
-  # elevate-phone-app-site v2: standalone Elevate Phone app at this origin.
+  # elevate-phone-app-site v3: standalone Elevate Phone app at this origin.
   @phoneAppLanding path /
   handle @phoneAppLanding {
     root * /config/elevate-phone-app
@@ -26,5 +31,7 @@
   }
   @phoneApp path /phone /phone/* /login /login/* /auth /auth/* /api /api/* /_next /_next/* /manifest-phone.json /sw-phone.js /icon-phone-192.png /icon-phone-512.png /icon-phone-maskable-512.png /favicon.ico
   handle @phoneApp {
-    reverse_proxy https://admin.elevateforhumanity.org
+    reverse_proxy https://admin.elevateforhumanity.org {
+      header_up Host admin.elevateforhumanity.org
+    }
   }

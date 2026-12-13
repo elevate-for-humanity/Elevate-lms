@@ -21,7 +21,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({catalog=[{id:'existing',partner_name:'Cisco'}],policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -39,6 +39,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   assert.equal(options.headers.Authorization,'Bearer management-test-token');
   const query=JSON.parse(options.body).query;
   assert.match(query,/^select /);
+  if(query.includes('from public.program_external_courses order by id'))return Response.json(catalog);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
   assert.equal(JSON.parse(options.body).read_only,true);
@@ -554,3 +555,11 @@ test('missing onboarding columns stop the combined push before earlier phases ca
 
 
 
+
+test('missing course equivalence blocks all production migrations before the first CLI write',async()=>{
+ for (const catalog of [[],[{id:'old',program_id:'a',is_required:true,partner_name:'Coursera'}]]) {
+   const job=setup({catalog});
+   await assert.rejects(job.run(),/REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED/);
+   assert.deepEqual(job.commands,[]);
+ }
+});

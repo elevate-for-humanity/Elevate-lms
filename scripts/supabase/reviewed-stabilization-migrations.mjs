@@ -1,3 +1,4 @@
+import {checkTrainingReplacements, trainingColumns} from './training-replacements.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -776,6 +777,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
   };
   const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+  // Stop before any migration CLI operation when retiring training would
+  // strand a program. The read-only audit and isolated SQL rehearsal remain available.
+  if (apply && pending.some(item=>item.version===externalTrainingMigration.version)) {
+    const catalog = await query(`select ${trainingColumns} from public.program_external_courses order by id`);
+    if (!checkTrainingReplacements(catalog).ok) throw Error('REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED');
+  }
   const verifyOrientationPrerequisites = async () => {
     const [orientation] = await query(orientationPrerequisitesQuery);
     if (orientation?.orientation_prerequisites_ready !== true) {

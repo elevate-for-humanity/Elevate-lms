@@ -1,3 +1,4 @@
+import {checkTrainingReplacements,trainingColumns} from '../supabase/training-replacements.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {reconcileCanonicalReleases} from './canonical-release-reconciliation.mjs';
@@ -85,8 +86,9 @@ const allReleases=await get('ultimate_release_versions','id,course_id,status,pac
 const allLessons=await get('course_lessons','id,course_id,status,is_published,video_status,video_url,order_index,media_attachment:content_json->mediaAttachment');
 const activePrograms=await get('programs','id,status','status=eq.active');
 const programLinks=await get('program_courses','id,program_id,course_id,is_required');
-const externalCatalog=await get('program_external_courses',
- 'id,is_active,partner_name,external_url,title,description,credential_type,credential_name,enrollment_instructions,support_included,fee_label');
+const externalCatalog=await get('program_external_courses',trainingColumns);
+const replacements=checkTrainingReplacements(externalCatalog.rows);
+add('approved_training_replacements',replacements.ok,replacements);
 const trainingResult=trainingLinkCoverage(activePrograms.rows,programLinks.rows,courses.rows,allLessons.rows,externalCatalog.rows);
 add('active_program_training_links',trainingResult.ok,trainingResult);
 const missing=[];

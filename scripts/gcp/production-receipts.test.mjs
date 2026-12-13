@@ -41,3 +41,18 @@ test('production acceptance catches stale program links, empty lesson catalogs a
   assert.equal(verify(courses,lessons,[]).ok,false);
   assert.equal(verify(courses,lessons,[{...retired,is_active:true}]).restrictedActive,1);
 });
+
+test('retirement alone, unrelated optional links and changed costs cannot certify an equivalent course', async()=>{
+  const {checkTrainingReplacements:check}=await import('../supabase/training-replacements.mjs');
+  const source={id:'src',program_id:'p',partner_name:'Coursera',title:'Original',is_active:false,
+    is_required:true,cost_cents:19900,payer_rule:'always_student',elevate_fee_cents:0};
+  const target={...source,id:'dst',is_active:true,partner_name:'Approved partner',title:'Approved course',external_url:'https://example.org/course'};
+  const approval={sourceId:'src',targetId:'dst',reference:'QA-01',sourceTitle:source.title,targetTitle:target.title,
+    provider:target.partner_name,url:target.external_url};
+  assert.equal(check([source,target]).requiredMissing,1);
+  assert.equal(check([source,target],[approval]).ok,true);
+  assert.equal(check([target],[approval]).ok,false);
+  for (const change of [{is_required:false},{cost_cents:999},{is_active:false},{program_id:'other'},
+    {external_url:'https://example.org/other'},{payer_rule:'sponsored'},{partner_name:'Unapproved'}])
+    assert.equal(check([source,{...target,...change}],[approval]).ok,false);
+});

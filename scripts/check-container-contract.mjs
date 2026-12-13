@@ -97,6 +97,33 @@ for (const service of services) {
   pass(`${service.name}: deployment contract inspected.`);
 }
 
+// Marketing's runner must carry the app's own public tree, not only the
+// repo-root shared tree: app-only assets (the CareerOneStop logo, llms.txt)
+// were missing from the deployed marketing image and 404'd in production,
+// while the LMS image — which copies its app public tree — served them. The
+// root tree must be copied after the app tree so its canonical shared files
+// (the build-stamped service workers) keep precedence, and the Dockerfile's
+// own runtime verification must assert the app-only assets at build time.
+const marketingDocker = read('Dockerfile.marketing');
+const appPublicCopy = marketingDocker.indexOf(
+  'COPY --from=builder --chown=nextjs:nodejs /workspace/apps/marketing/public/ ./apps/marketing/public/',
+);
+const rootPublicCopy = marketingDocker.indexOf(
+  'COPY --from=builder --chown=nextjs:nodejs /workspace/public ./apps/marketing/public/',
+);
+if (appPublicCopy === -1) {
+  fail('marketing: Dockerfile.marketing does not copy apps/marketing/public into the runner image; app-only public assets would 404 in production.');
+} else if (rootPublicCopy === -1 || rootPublicCopy < appPublicCopy) {
+  fail('marketing: Dockerfile.marketing must overlay the repo-root public tree after the app public tree so canonical shared files keep precedence.');
+} else if (
+  !marketingDocker.includes('test -s /app/apps/marketing/public/images/careeronestop-logo.png') ||
+  !marketingDocker.includes('test -s /app/apps/marketing/public/llms.txt')
+) {
+  fail('marketing: Dockerfile.marketing runtime verification does not assert the app-only public assets.');
+} else {
+  pass('marketing: app public tree is copied into the runner and its app-only assets are asserted at build time.');
+}
+
 // The compatibility contract deliberately does NOT require one service to be
 // reachable for another service to start. Cross-service health is a release
 // verification concern, not an individual container liveness dependency.

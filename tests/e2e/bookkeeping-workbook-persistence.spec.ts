@@ -307,6 +307,12 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     const signOut = await signOutReceipt;
     expect(signOut.status()).toBe(303);
     expect(new URL(signOut.headers().location, origin).pathname).toBe('/');
+    // Wait for the browser to actually land on the sign-out redirect target
+    // before sampling /api/auth/me: the landing is the event that proves the
+    // browser has committed the 303 response's cookie deletions, so the poll
+    // below measures the session state itself instead of cookie-jar
+    // propagation racing the poll's default window.
+    await page.waitForURL(origin + '/');
     await expect.poll(async () => (await page.request.get(origin + '/api/auth/me')).status()).toBe(401);
   } finally {
     await first.close();

@@ -156,6 +156,13 @@ COPY --from=builder --chown=nextjs:nodejs \
     /workspace/apps/marketing/.next/static \
     ./apps/marketing/.next/static/
 
+# Marketing runtime assets: the app's own public tree is the base layer so
+# every asset the marketing app ships is present in the image, including
+# app-only files the shared tree does not carry (images/careeronestop-logo.png,
+# llms.txt). The canonical repo-root public tree is overlaid second so the
+# shared files it owns keep precedence (the build-stamped sw-marketing.js and
+# offline.html), matching the tree production has always served for them.
+COPY --from=builder --chown=nextjs:nodejs /workspace/apps/marketing/public/ ./apps/marketing/public/
 COPY --from=builder --chown=nextjs:nodejs /workspace/public ./apps/marketing/public/
 COPY --from=builder --chown=nextjs:nodejs /workspace/apps/marketing/public/data/hero-banners.json ./apps/marketing/public/data/hero-banners.json
 
@@ -181,6 +188,9 @@ RUN ln -s apps/marketing/public /app/public && \
     test -s /app/public/images/pages/about-employer-partners.webp && \
     test -f /app/public/sw-marketing.js && \
     test -f /app/public/sw.js && \
+    test -s /app/apps/marketing/public/images/careeronestop-logo.png && \
+    test -s /app/apps/marketing/public/llms.txt && \
+    test -s /app/public/images/careeronestop-logo.png && \
     grep -q 'LEGACY_WORKER_RETIREMENT' /app/public/sw.js && \
     ! grep -q "addEventListener('fetch'" /app/public/sw.js && \
     echo "Marketing runtime assets verified from canonical public tree"

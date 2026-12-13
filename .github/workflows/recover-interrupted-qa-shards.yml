@@ -1,12 +1,12 @@
 name: Recover interrupted isolated QA shards
 on:
   workflow_run:
-    workflows: [E2E desktop-chrome]
+    workflows: [E2E desktop-chrome, Application snags synthetic acceptance]
     types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
-        description: Terminal E2E desktop-chrome workflow run ID
+        description: Terminal desktop E2E or application-snags synthetic workflow run ID
         required: true
         type: string
       attempt:

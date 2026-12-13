@@ -18,9 +18,16 @@ const roles = new Set(['admin','employer','instructor','staff','case_manager']);
 const maxPayload = 32768;
 
 function ownerContext(owner) {
-  if (!/^[1-9]\d{0,17}-[1-9]\d{0,5}-(?:[1-4]|apprenticeship-authenticated)$/.test(owner))
+  if (!/^[1-9]\d{0,17}-[1-9]\d{0,5}-(?:[1-4]|apprenticeship-authenticated|snags)$/.test(owner))
     throw Error('Invalid browser shard owner');
   return Buffer.from(JSON.stringify([1,repository,qaOrigin,owner]));
+}
+
+function receiptGroupsForOwner(owner) {
+  ownerContext(owner);
+  if (owner.endsWith('-snags')) return ['apprenticeship','learner'];
+  if (owner.endsWith('-apprenticeship-authenticated')) return ['apprenticeship','remaining'];
+  return Object.keys(groups);
 }
 
 function projectState(state, owner, group) {
@@ -72,7 +79,7 @@ export function sealReceipts(owner, states, secret) {
   const context = ownerContext(owner);
   const projected = {};
   for (const [name, state] of Object.entries(states)) {
-    if (!Object.hasOwn(groups, name)) throw Error('Unexpected QA group');
+    if (!receiptGroupsForOwner(owner).includes(name)) throw Error('Unexpected QA group');
     projected[name] = projectState(state, owner, name);
   }
   const bytes = Buffer.from(JSON.stringify(projected));
@@ -92,7 +99,7 @@ export function openReceipts(owner, sealed, secret) {
   decipher.setAuthTag(sealed.subarray(12,28));
   const states = JSON.parse(Buffer.concat([decipher.update(sealed.subarray(28)),decipher.final()]).toString('utf8'));
   return Object.fromEntries(Object.entries(states).map(([name,state]) => {
-    if (!Object.hasOwn(groups, name)) throw Error('Unexpected QA group');
+    if (!receiptGroupsForOwner(owner).includes(name)) throw Error('Unexpected QA group');
     return [name,projectState(state,owner,name)];
   }));
 }
@@ -108,7 +115,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const owner = env.QA_PORTAL_E2E_RUN_ID;
   ownerContext(owner);
   if (!owner.startsWith(env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT + '-')) throw Error('Wrong source run');
-  const names = owner.endsWith('-apprenticeship-authenticated') ? ['apprenticeship','remaining'] : Object.keys(groups);
+  const names = receiptGroupsForOwner(owner);
   const states = {};
   for (const name of names) states[name] = JSON.parse(await readFile(groups[name].file,'utf8'));
   await writeFile(join(env.RUNNER_TEMP,'qa-cleanup-receipt.bin'),sealReceipts(owner,states,env.SUPABASE_SERVICE_ROLE_KEY), {mode:0o600,flag:'wx'});

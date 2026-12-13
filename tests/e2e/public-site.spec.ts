@@ -170,7 +170,9 @@ async function waitForServerReady(request: APIRequestContext): Promise<boolean> 
   while (Date.now() < deadline) {
     try {
       const response = await request.get('/', { maxRedirects: 5, timeout: 5_000 });
-      if (response.status() < 400) return true;
+      const ready = response.status() < 400;
+      await response.dispose();
+      if (ready) return true;
     } catch {
       // Server is down or still restarting; keep polling until the deadline.
     }
@@ -287,7 +289,7 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 // stays fail-closed: after the ready-wait the route is re-checked once,
 // and a route that genuinely hangs fails that second pass.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
+  /503|empty body|did not return a response|ERR_ABORTED|apiRequestContext\\.get: aborted|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];

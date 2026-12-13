@@ -6,18 +6,25 @@ import { pathToFileURL } from 'node:url';
 import { groups, openReceipts, repository, requireQaEnvironment } from './interrupted-shard-receipt.mjs';
 
 const workflow = '.github/workflows/e2e-desktop-chrome.yml';
+const syntheticWorkflow = '.github/workflows/application-snags-synthetic.yml';
 
 export function recoveryPlan(run, jobs, {runId, attempt}) {
+  const synthetic = run.path === syntheticWorkflow;
+  const trustedWorkflow = synthetic
+    ? run.head_branch === 'main' && ['schedule','workflow_dispatch'].includes(run.event)
+    : run.path === workflow && ['pull_request','workflow_dispatch'].includes(run.event);
   if (!/^[1-9]\d{0,17}$/.test(runId) || !/^[1-9]\d{0,5}$/.test(attempt) ||
-      String(run.id) !== runId || String(run.run_attempt) !== attempt || run.path !== workflow ||
+      String(run.id) !== runId || String(run.run_attempt) !== attempt || !trustedWorkflow ||
       run.repository?.full_name !== repository || run.head_repository?.full_name !== repository ||
-      run.status !== 'completed' || !['pull_request','workflow_dispatch'].includes(run.event))
+      run.status !== 'completed')
     throw Error('Unverified or nonterminal source browser attempt');
   const slots = new Set();
   const plan = [];
   for (const job of jobs) {
-    const slot = job.name === 'E2E apprenticeship authenticated' ? 'apprenticeship-authenticated' :
-      /^E2E desktop-chrome shard ([1-4])\/4$/.exec(job.name)?.[1];
+    const slot = synthetic
+      ? (job.name === 'Per-role synthetic acceptance' ? 'snags' : undefined)
+      : job.name === 'E2E apprenticeship authenticated' ? 'apprenticeship-authenticated' :
+        /^E2E desktop-chrome shard ([1-4])\/4$/.exec(job.name)?.[1];
     if (!slot) continue;
     if (String(job.run_id) !== runId || String(job.run_attempt) !== attempt || job.status !== 'completed' || slots.has(slot))
       throw Error('Unverified or duplicate source shard');
@@ -27,6 +34,7 @@ export function recoveryPlan(run, jobs, {runId, attempt}) {
     const steps = job.steps;
     const names = [];
     for (const [name, group] of Object.entries(groups)) {
+      if (synthetic && name === 'remaining') continue;
       const provision = steps.find(s => s.name === 'Provision disposable ' + group.label);
       if (!provision || provision.conclusion === 'skipped' || provision.status === 'pending' || provision.status === 'queued') continue;
       if (steps.find(s => s.name === 'Clean up disposable ' + group.label)?.conclusion === 'success') continue;

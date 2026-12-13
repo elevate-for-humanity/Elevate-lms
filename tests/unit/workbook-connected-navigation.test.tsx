@@ -64,11 +64,28 @@ it('never auto-submits an independent self-check while leaving the lesson', () =
   const box = screen.getByLabelText('Your self-check answer');
   fireEvent.change(box, { target: { value: 'draft only' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);
-  expect(screen.getByText(/Use Submit self-check on the first screen/)).toBeVisible();
+  expect(screen.getByText(/Use Save answers and submit self-check on the first screen/)).toBeVisible();
   expect(box).toHaveValue('draft only');
   expect(fetcher).not.toHaveBeenCalled();
 });
 
+
+it('renders exactly one self-check submit control while a first-screen draft is pending', () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  render(<LessonWorkbook {...props} section={sections[0]} />);
+  fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: 'Draft' } });
+  // Regression (release 6183c724): the first-screen self-check had two submit
+  // controls — a dedicated 'Submit self-check' button beside the answer box and
+  // the section save action relabelled 'Save answers and submit self-check'.
+  // Both submitted the same draft, and the overlapping names made the control
+  // ambiguous for learners and for name-based automation. Exactly one remains.
+  const submits = screen.getAllByRole('button', { name: /submit self-check/i });
+  expect(submits).toHaveLength(1);
+  expect(submits[0]).toHaveAccessibleName('Save answers and submit self-check');
+  expect(screen.queryByRole('button', { name: 'Submit self-check', exact: true })).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+});
 
 it('saves a first self-check through the visible save action and restores it without browser storage', async () => {
   const send = vi.fn(async (_url: string, _options: RequestInit) =>

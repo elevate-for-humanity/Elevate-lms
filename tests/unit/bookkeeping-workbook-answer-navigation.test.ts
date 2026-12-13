@@ -38,7 +38,7 @@ describe('bookkeeping workbook answer navigation', () => {
 
   it('puts the self-check form beneath the teaching prompt, separately from Practice 1', () => {
     expect(teaching).toMatch(/Self-check: \{chapter.review\}[\s\S]+\{selfCheck\}/);
-    expect(editor).toContain('Submit self-check');
+    expect(editor).toContain('Save answers and submit self-check');
     expect(editor).toContain('Practice 1 has a separate answer box.');
     expect(editor).toMatch(/if \(await submitSelfCheck\(answer\)\) \{[\s\S]+setSubmittedSelfCheck\(true\);/);
     expect(editor).toContain("{moving ? 'Saving…' : slide.review ? 'Review below' : 'Next'}");

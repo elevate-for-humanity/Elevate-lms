@@ -273,7 +273,7 @@ export function SectionEditor({
                   if (readOnly || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   if (pendingCheck) {
-                    setLinkMessage('Use Submit self-check on the first screen to save that draft before leaving.');
+                    setLinkMessage('Use Save answers and submit self-check on the first screen to save that draft before leaving.');
                     return;
                   }
                   setLinkMessage('');
@@ -432,14 +432,9 @@ export function SectionEditor({
                             </button>
                           </div>
                         ))}
-                        {!readOnly && (
-                          <button type="button"
-                            disabled={!editorReady || !selfCheckText.trim() || submittingSelfCheck || moving}
-                            onClick={() => { void submitCheckAnswer(); }}
-                            className="min-h-12 rounded-lg bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
-                            {submittingSelfCheck ? 'Submitting…' : 'Submit self-check'}
-                          </button>
-                        )}
+{/* The section save action below is the single self-check submit:
+                            it includes a visible self-check draft and is labelled
+                            'Save answers and submit self-check' while one is pending. */}
                         {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
                         {pendingCheck &&
                           <p className="text-sm">Submit this draft to save it to your account.</p>}

@@ -1,24 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
-// These labels and prices are the active QuickBooks invoice checkout tiers.
-// Keep this route independent of the retired subscription lifecycle module.
-const HOST_SHOP_TIER_AMOUNTS = {
-  bronze: 14900,
-  silver: 29900,
-  gold: 49900,
-  platinum: 99900,
-} as const;
-type HostShopTier = keyof typeof HOST_SHOP_TIER_AMOUNTS;
-const HOST_SHOP_TIER_LABELS: Record<HostShopTier, string> = {
-  bronze: 'Bronze Host Partner',
-  silver: 'Silver Growth Partner',
-  gold: 'Gold Business Accelerator',
-  platinum: 'Platinum Elite Partner',
-};
-function isHostShopTier(value: unknown): value is HostShopTier {
-  return typeof value === 'string' && value in HOST_SHOP_TIER_AMOUNTS;
-}
+// Tier amounts and labels come from the canonical host-shop tier table
+// (lib/billing/host-shop-tiers) — the single source every host-shop surface
+// reads. This route stays independent of the retired subscription lifecycle
+// module without keeping its own literal copy of the money values.
+import {
+  HOST_SHOP_TIER_AMOUNTS,
+  HOST_SHOP_TIER_LABELS,
+  isHostShopTier,
+} from '@/lib/billing/host-shop-tiers';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 

@@ -2,26 +2,18 @@ import type Stripe from 'stripe';
 import type { SupabaseClient } from '@/lib/supabase';
 import { emitPlatformEvent, PlatformEventType } from '@/lib/platform/orchestration/events';
 import { logger } from '@/lib/logger';
+// Host-shop tier amounts and labels are single-sourced in
+// lib/billing/host-shop-tiers (payout unification, Dec 13, 2026) and
+// re-exported here so existing importers keep working.
+import {
+  HOST_SHOP_TIER_AMOUNTS,
+  HOST_SHOP_TIER_LABELS,
+  isHostShopTier,
+  type HostShopTier,
+} from '@/lib/billing/host-shop-tiers';
 
-export type HostShopTier = 'bronze' | 'silver' | 'gold' | 'platinum';
-
-export const HOST_SHOP_TIER_AMOUNTS: Record<HostShopTier, number> = {
-  bronze: 14900,
-  silver: 29900,
-  gold: 49900,
-  platinum: 99900,
-};
-
-export const HOST_SHOP_TIER_LABELS: Record<HostShopTier, string> = {
-  bronze: 'Bronze Host Partner',
-  silver: 'Silver Growth Partner',
-  gold: 'Gold Business Accelerator',
-  platinum: 'Platinum Elite Partner',
-};
-
-export function isHostShopTier(value: unknown): value is HostShopTier {
-  return typeof value === 'string' && value in HOST_SHOP_TIER_AMOUNTS;
-}
+export { HOST_SHOP_TIER_AMOUNTS, HOST_SHOP_TIER_LABELS, isHostShopTier };
+export type { HostShopTier };
 
 function periodStart(subscription: Stripe.Subscription): string | null {
   const raw = subscription as unknown as { current_period_start?: number };

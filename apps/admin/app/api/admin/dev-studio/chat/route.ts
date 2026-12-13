@@ -104,25 +104,28 @@ function toChatMessages(messages: ChatMessage[]) {
 
 /**
  * Cached owned-engine readiness. An unavailable model returns a visible 503;
- * no vendor substitution is permitted. Cache the bounded probe briefly.
+ * no vendor substitution is permitted. Cache only a verified probe briefly;
+ * a failure is never cached, so the next turn re-probes instead of refusing
+ * for the full TTL on a transient miss.
  */
 let ownedProbeCache: { at: number; verified: boolean; status?: string; configured?: boolean } | null =
   null;
 async function ownedModelReachable(ttlMs = 30_000) {
   const now = Date.now();
   if (ownedProbeCache && now - ownedProbeCache.at < ttlMs) return ownedProbeCache;
-  const result = await probeOwnedModel({ timeoutMs: 3500 }).catch(() => ({
+  const result = await probeOwnedModel({ timeoutMs: 10_000, recoverTransient: true }).catch(() => ({
     verified: false,
     status: 'request_failed',
     configured: false,
   }));
-  ownedProbeCache = {
+  const probe = {
     at: now,
     verified: Boolean((result as { verified?: boolean }).verified),
     status: (result as { status?: string }).status,
     configured: (result as { configured?: boolean }).configured,
   };
-  return ownedProbeCache;
+  if (probe.verified) ownedProbeCache = probe;
+  return probe;
 }
 
 const TOOLS: any[] = [

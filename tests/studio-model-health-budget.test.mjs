@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { probeOwnedModel } from '../lib/ai/providers/owned-model-health.mjs';
-import { runHealthProbe, STUDIO_HEALTH_MODEL_MS, STUDIO_HEALTH_SECRET_MS, STUDIO_HEALTH_PROBE_MS } from '../lib/devstudio/health-probes.mjs';
+import { runHealthProbe, STUDIO_HEALTH_BUDGET_MS, STUDIO_HEALTH_MODEL_MS, STUDIO_HEALTH_SECRET_MS, STUDIO_HEALTH_PROBE_MS } from '../lib/devstudio/health-probes.mjs';
 const env = { ELEVATE_LLM_CPU_URL: 'https://fixture.run.app', ELEVATE_LLM_CPU_SECRET: 'fixture-private-token' };
 
 function slowRequest(_url, { signal }) {
@@ -27,10 +27,30 @@ test('a responsive model retains verified model identity', async () => {
   assert.equal(result.verified, true);
   assert.equal(result.status, 'reachable');
 });
-test('Studio allocates the inner deadline within the unchanged outer budget and forwards it', () => {
+test('Studio allocates the inner deadline within the outer budget and forwards it', () => {
+  assert.equal(STUDIO_HEALTH_SECRET_MS, 4_000);
+  assert.equal(STUDIO_HEALTH_MODEL_MS, 8_000);
+  assert.equal(STUDIO_HEALTH_PROBE_MS, 13_000);
+  assert.equal(STUDIO_HEALTH_BUDGET_MS, 14_000);
   assert.ok(STUDIO_HEALTH_SECRET_MS + STUDIO_HEALTH_MODEL_MS < STUDIO_HEALTH_PROBE_MS);
+  // The whole snapshot budget stays under the client's 15s fetchAiHealth deadline.
+  assert.ok(STUDIO_HEALTH_BUDGET_MS < 15_000);
   const handler = readFileSync(new URL('../lib/devstudio/health-handler.ts', import.meta.url), 'utf8');
   const runtime = readFileSync(new URL('../lib/ai/provider-runtime.ts', import.meta.url), 'utf8');
   assert.match(handler, /ownedModelTimeoutMs: STUDIO_HEALTH_MODEL_MS/);
   assert.match(runtime, /timeoutMs: options\.ownedModelTimeoutMs/);
+  assert.match(runtime, /recoverTransient: true/);
+});
+test('the Studio runtime probe recovers a transient model failure within its budget', async () => {
+  let calls = 0;
+  const result = await probeOwnedModel({
+    env, timeoutMs: 250, recoverTransient: true,
+    request: async () => (++calls === 1
+      ? new Response(null, { status: 503 })
+      : new Response(JSON.stringify({ data: [{ id: 'elevate-local' }] }))),
+  });
+  assert.equal(result.verified, true);
+  assert.equal(result.status, 'reachable');
+  assert.equal(calls, 2);
+  assert.doesNotMatch(JSON.stringify(result), /fixture-private-token|fixture\.run\.app/);
 });

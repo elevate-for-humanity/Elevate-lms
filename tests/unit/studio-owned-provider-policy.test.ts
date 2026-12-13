@@ -21,3 +21,9 @@ it('rejects vendor selections and reports owned-engine outages before starting S
   expect(source).not.toContain('governedExternalCompletion(');
   expect(source).not.toContain('executePaidInference');
 });
+it('gates chat on a bounded recovering probe and caches only verified reachability', () => {
+  const source = readFileSync('apps/admin/app/api/admin/dev-studio/chat/route.ts', 'utf8');
+  expect(source).toContain('probeOwnedModel({ timeoutMs: 10_000, recoverTransient: true })');
+  expect(source).not.toContain('timeoutMs: 3500');
+  expect(source).toContain('if (probe.verified) ownedProbeCache = probe;');
+});

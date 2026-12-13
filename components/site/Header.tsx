@@ -36,19 +36,21 @@ export default function Header() {
             className="h-10 w-8 shrink-0 object-contain"
             style={{ width: 32, height: 40 }}
           />
-          <span className="hidden whitespace-nowrap text-sm font-extrabold tracking-tight text-slate-950 min-[1440px]:inline">
+          <span className="hidden whitespace-nowrap text-sm font-extrabold tracking-tight text-slate-950 min-[1680px]:inline">
             Elevate for Humanity
           </span>
         </Link>
 
         {/* One responsive contract: compact widths use the drawer; wider screens
-            use the horizontal desktop navigation. Do not split these breakpoints. */}
-        <div className="hidden min-w-0 flex-1 justify-center overflow-visible min-[1180px]:flex">
+            use the horizontal desktop navigation. Reserve the brand wordmark for
+            wider screens so the navigation cannot cover Sign In or Apply.
+            Keep the drawer's resize and CSS breakpoints in sync. */}
+        <div className="hidden min-w-0 flex-1 justify-center overflow-visible min-[1440px]:flex">
           <HeaderDesktopNav items={NAV_ITEMS} />
         </div>
 
         <div className="flex min-w-0 flex-shrink-0 flex-nowrap items-center justify-end gap-1.5">
-          <div className="hidden flex-nowrap items-center gap-1 min-[1180px]:flex">
+          <div className="hidden flex-nowrap items-center gap-1 min-[1440px]:flex">
             <Link
               href={ROUTES.login}
               className="inline-flex whitespace-nowrap px-1.5 py-2 text-[13px] font-semibold text-slate-800 hover:text-slate-950 xl:px-2 xl:text-sm"
@@ -64,7 +66,7 @@ export default function Header() {
           </div>
 
           {/* Phones, tablets, and compact laptops use the dedicated drawer. */}
-          <div className="flex flex-nowrap items-center gap-1 min-[1180px]:hidden">
+          <div className="flex flex-nowrap items-center gap-1 min-[1440px]:hidden">
             <span
               className="hidden whitespace-nowrap text-sm font-bold text-slate-700 sm:inline"
               aria-hidden="true"

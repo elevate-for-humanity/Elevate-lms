@@ -50,6 +50,19 @@ describe('anonymous portal request boundary', () => {
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toContain('/login');
   });
+  it.each(['/lms/onboarding', '/lms/onboarding/orientation', '/lms/onboarding/handbook'])(
+    'redirects anonymous %s requests before rendering and preserves the return path',
+    async path => {
+      const target = path + '?source=dashboard';
+      const response = await lms(new NextRequest('https://app.elevateforhumanity.org' + target));
+      expect(response.status).toBe(307);
+      const destination = new URL(response.headers.get('location')!);
+      expect(destination.pathname).toBe('/login');
+      expect(destination.searchParams.get('redirect')).toBe(target);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      expect(auth.getUser).not.toHaveBeenCalled();
+    },
+  );
   it('does not let dotted admin API paths bypass authentication', async () => {
     const response = await admin(new NextRequest('https://admin.elevateforhumanity.org/api/admin/export.json'));
     expect(response.status).toBe(401);

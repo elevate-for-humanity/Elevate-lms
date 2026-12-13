@@ -70,21 +70,27 @@ test.describe('Critical User Flows', () => {
     test('should display contact form', async ({ page }) => {
       await page.goto('/contact');
 
-      await expect(page.getByLabel(/name/i)).toBeVisible();
-      await expect(page.getByRole('textbox', { name: 'Email Address', exact: true })).toBeVisible();
-      await expect(page.getByLabel(/message/i)).toBeVisible();
-      await expect(page.getByRole('checkbox', { name: /^Optional: email me program news/i })).not.toBeChecked();
+      const form = page.locator('#contact-form');
+      for (const name of ['Your Name', 'Email Address', 'Your Message']) {
+        await expect(form.getByRole('textbox', { name, exact: true })).toBeVisible();
+      }
+      const consent = form.getByRole('checkbox', { name: /optional: email me/i });
+      await expect(consent).toBeVisible();
+      await expect(consent).not.toBeChecked();
+      await expect(consent).toHaveJSProperty('required', false);
     });
 
     test('should validate required fields', async ({ page }) => {
       await page.goto('/contact');
 
-      const submitButton = page.getByRole('button', { name: /submit|send/i });
-      await submitButton.click();
-      const email = page.getByRole('textbox', { name: 'Email Address', exact: true });
-      await expect(email).toBeVisible();
-      await expect(email).toHaveAttribute('required', '');
-      expect(await email.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
+      const form = page.locator('#contact-form');
+      await form.getByRole('button', { name: 'Send Message', exact: true }).click();
+      for (const name of ['Your Name', 'Email Address', 'Your Message']) {
+        const input = form.getByRole('textbox', { name, exact: true });
+        await expect(input).toBeVisible();
+        await expect(input).toHaveJSProperty('required', true);
+        expect(await input.evaluate((el: HTMLInputElement | HTMLTextAreaElement) => el.validity.valueMissing)).toBe(true);
+      }
     });
   });
 

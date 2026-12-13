@@ -7,7 +7,7 @@ if (!['marketing', 'admin', 'lms'].includes(app)) throw new Error('Expected mark
 const destination = resolve(root, 'apps', app, 'public');
 mkdirSync(destination, { recursive: true });
 // Docker packages these shared assets into each service's public directory.
-// Next dev serves only the app-local public directory; mirror that contract
+// Next dev and next start serve only the app-local public directory. Mirror it
 // without copying the media library or overriding app-specific PWA assets.
 function mirror(source, target) {
   let entry;

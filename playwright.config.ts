@@ -176,6 +176,7 @@ const crossAppEnv = {
   NEXT_PUBLIC_ADMIN_URL: appOrigin('admin'),
   NEXT_PUBLIC_LMS_URL: appOrigin('lms'),
   NEXT_PUBLIC_APP_URL: appOrigin('lms'),
+  ELEVATE_PLAYWRIGHT_DEV: '1',
   NEXT_TELEMETRY_DISABLED: '1',
 };
 

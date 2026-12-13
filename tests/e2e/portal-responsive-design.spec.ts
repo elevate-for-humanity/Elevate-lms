@@ -1,6 +1,6 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
 import { waitForHydratedForm } from './helpers/form-hydration';
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page, type Request } from '@playwright/test';
 
 const BASE = appOrigin('lms');
 const ADMIN_BASE = peerOrigin('admin');
@@ -53,22 +53,45 @@ async function login(page: Page, loginBase: string, email: string, password: str
       (await passwordInput.inputValue()) === password,
       'Password field did not retain the filled value',
     ).toBe(true);
-    await submit.click();
-    // A navigation handled by the installed PWA worker can reject waitForURL even
-    // after the browser reaches the authenticated destination. Polling the actual
-    // location verifies the user-visible result without coupling auth to the
-    // navigation transport.
+    // A dev server restart can interrupt the dashboard GET after login.
+    // Track only the current top-level navigation. Never replay the sign-in POST.
+    let interrupted = '';
+    const onFailure = (request: Request) => {
+      if (!request.isNavigationRequest() || request.method() !== 'GET' ||
+          request.frame() !== page.mainFrame()) return;
+      const url = new URL(request.url());
+      if (url.origin === new URL(loginBase).origin && !/^\/(login|unauthorized)(\/|$)/.test(url.pathname) &&
+          /ERR_CONNECTION_(RESET|REFUSED|CLOSED)|ERR_EMPTY_RESPONSE|ECONNRESET|ECONNREFUSED/i.test(request.failure()?.errorText ?? '')) {
+        interrupted = url.href;
+      }
+    };
+    page.on('requestfailed', onFailure);
     try {
+      await submit.click();
+      // A navigation handled by the installed PWA worker can reject waitForURL even
+      // after the browser reaches the authenticated destination. Polling the actual
+      // location verifies the user-visible result without coupling auth to the
+      // navigation transport.
       await expect
-        .poll(() => new URL(page.url()).pathname, {
+        .poll(() => interrupted || new URL(page.url()).pathname, {
           message: `${loginBase} did not leave the login route`,
           timeout: attempt < 3 ? 30_000 : 60_000,
         })
         .not.toMatch(/\/login(?:\/|$)/);
-      break;
     } catch (error) {
-      if (attempt >= 3) throw error;
+      if (attempt >= 3 || interrupted) throw error;
+      continue;
+    } finally {
+      page.off('requestfailed', onFailure);
     }
+    if (interrupted) {
+      const ready = await waitForAppReady(page.request, new URL(interrupted).origin);
+      expect(ready, 'Dashboard server did not recover after the connection dropped').toBe(true);
+      const recovered = await page.goto(interrupted, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      expect(recovered?.ok(), 'Dashboard navigation did not recover').toBe(true);
+      expect(new URL(page.url()).pathname).not.toMatch(/^\/(login|unauthorized)(\/|$)/);
+    }
+    break;
   }
   await page.waitForLoadState('domcontentloaded').catch(() => undefined);
   // The login API starts a full-document navigation. Wait for the authorized
@@ -81,7 +104,7 @@ async function login(page: Page, loginBase: string, email: string, password: str
 // commit/respond before the navigation timeout. Mirrors the transient
 // classification in tests/e2e/public-site.spec.ts.
 const NAVIGATION_TRANSIENT_MESSAGE =
-  /ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
+  /ERR_ABORTED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
 
 // Poll an app origin until it answers again (bounded). This is the
 // condition the navigation retry below actually needs — the server
@@ -113,8 +136,18 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
       // Installed service workers and slower mobile WebKit can delay the
       // DOMContentLoaded navigation signal after the destination has committed.
       // Certify the rendered document, not that transport-level timing detail.
+      response = null;
       response = await page.goto(target, { waitUntil: 'commit', timeout: 30_000 });
       await page.waitForLoadState('domcontentloaded', { timeout: 30_000 });
+      // The router can commit a 200 shell before the server drops its streamed
+      // response. Keep the single-shell assertion inside the transport check.
+      expect(response?.status() ?? 200, `${target} returned server error`).toBeLessThan(500);
+      expect(page.url(), `${target} unexpectedly returned to login`).not.toMatch(/\/login(?:\?|$)/);
+      expect(page.url(), `${target} redirected to unauthorized`).not.toContain('/unauthorized');
+      await expect(
+        page.locator('[data-elevate-dashboard-shell]:visible'),
+        `${target} must settle to one canonical dashboard shell`,
+      ).toHaveCount(1, { timeout: 30_000 });
       lastNavigationError = undefined;
       break;
     } catch (error) {
@@ -124,21 +157,14 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
       // Only a transient navigation failure earns a second attempt, and
       // only once the target server demonstrably answers again; anything
       // else (or a server that never answers) fails exactly as before.
-      if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+      const transportError = response?.request().failure()?.errorText ?? '';
+      if (!NAVIGATION_TRANSIENT_MESSAGE.test(message) &&
+          !/ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError)) throw error;
       const ready = await waitForAppReady(page.request, new URL(target).origin);
       if (!ready) throw error;
     }
   }
   if (lastNavigationError) throw lastNavigationError;
-  expect(response?.status() ?? 200, `${target} returned server error`).toBeLessThan(500);
-  expect(page.url(), `${target} unexpectedly returned to login`).not.toMatch(/\/login(?:\?|$)/);
-  expect(page.url(), `${target} redirected to unauthorized`).not.toContain('/unauthorized');
-  // Legacy redirects and streamed layouts can briefly have no dashboard frame.
-  // Await the same single-shell contract before measuring its geometry.
-  await expect(
-    page.locator('[data-elevate-dashboard-shell]:visible'),
-    `${target} must settle to one canonical dashboard shell`,
-  ).toHaveCount(1, { timeout: 15_000 });
   if (new URL(target).pathname === '/employer/reports') {
     await expect(page.locator('h1')).toHaveText('Reports & Analytics', { timeout: 30_000 });
   }

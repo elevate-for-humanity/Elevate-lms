@@ -116,6 +116,13 @@ test('identity requires exact current trusted main, reviewed confirmation and ex
  for(const patch of [{GITHUB_REF:'refs/heads/repair'},{GITHUB_EVENT_NAME:'pull_request'},{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},{SUPABASE_PROJECT_REF:'other-project'},{MIGRATION_CONFIRM:''},{GH_TOKEN:''}])assert.throws(()=>validateReviewedIdentity({...env,...patch},sha),/REQUIRED/);
  assert.throws(()=>validateReviewedIdentity(env,'b'.repeat(40)),/IDENTITY/);
 });
+test('reviewed history and pending subsets follow the database version order across product groups',()=>{
+ const versions=canonical.map(item=>item.version);
+ assert.deepEqual(versions,[...versions].sort());
+ const pending=['20261207070359','20261212080000','20261212180000','20261212190000'];
+ const installed=canonical.filter(item=>!pending.includes(item.version));
+ assert.deepEqual(reviewedPending(installed).map(item=>item.version),pending);
+});
 test('only canonical missing versions can be selected and applied history is retained',()=>{
  assert.equal(new Set(canonical.map(item=>item.version)).size,canonical.length);
  assert.deepEqual(reviewedPending(canonical),[]);

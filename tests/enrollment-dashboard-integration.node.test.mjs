@@ -257,11 +257,23 @@ const enrollmentResolverExecutable = stripTypeScriptTypes(
 );
 const enrollmentResolverModule = new Function(
   'resolveCourseIdFromDb',
+  'getVerifiedUser',
   `${enrollmentResolverExecutable}\nreturn { resolveLatestEnrollment, normalizeProgramEnrollment, hasLmsAccess };`,
 )(async (db, slug, audience) => {
   if (slug === 'hvac-technician') return 'resolved-hvac-course';
   if (slug === 'bookkeeping') return programResolver.resolveCourseIdFromDb(db, slug, audience);
   return null;
+}, async (client) => {
+  // Mirror the real getVerifiedUser contract (lib/auth/resolve-session):
+  // the verified session is derived from the client's own auth state, so
+  // each fixture's mock user drives the enrollment owner check.
+  const { data } = await client.auth.getUser();
+  return {
+    status: data?.user ? 'authenticated' : 'unauthenticated',
+    user: data?.user ?? null,
+    error: null,
+    refreshed: false,
+  };
 });
 
 test('resolveLatestEnrollment filters by requested programSlug for multi-program students', async () => {

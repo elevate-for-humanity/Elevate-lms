@@ -201,7 +201,7 @@ function ExternalItemForm({
     >
       <div className="grid sm:grid-cols-2 gap-4">
         {field('Partner Name', 'partner_name', {
-          placeholder: 'e.g. OSHA, Coursera, CareerSafe',
+          placeholder: 'e.g. OSHA, CareerSafe, Certiport',
           required: true,
         })}
         {field('Course / Training Title', 'title', {

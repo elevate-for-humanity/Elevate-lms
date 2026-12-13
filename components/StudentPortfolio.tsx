@@ -296,7 +296,7 @@ export function StudentPortfolio() {
     {
       id: '4',
       title: 'Machine Learning Fundamentals',
-      issuer: 'Coursera',
+      issuer: `${PLATFORM_DEFAULTS.orgName} Career & Technical Institute`,
       date: '2023-12',
       credentialUrl: '#',
     },

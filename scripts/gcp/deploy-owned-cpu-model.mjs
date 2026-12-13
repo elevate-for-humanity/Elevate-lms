@@ -79,58 +79,121 @@ export async function preflightPrivateCpuRelease({run=google,capacity=inspectReg
   return {region:CPU_REGION,adminIdentity,existingIdentityAndSecretVerified:true,capacity:allocation};
 }
 
-export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease}={}) {
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease,pollIntervalMs=10000,readinessTimeoutMs=300000,servingTimeoutMs=120000}={}) {
   const ready=await preflight({run});
-  const describe=()=>JSON.parse(run(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
-  // Remember which revision serves now so the readback below can prove this
-  // deploy actually replaced it. A first deploy has no previous revision.
-  let previousReadyRevision=null;
-  try{previousReadyRevision=describe().status?.latestReadyRevisionName??null;}catch{previousReadyRevision=null;}
-  // A new Cloud Run service is IAM-private by default. Never add allUsers,
-  // disable invocation IAM, create credentials, or grant access automatically.
-  run(privateCpuDeploymentArguments(digest));
-  let resource=describe();
-  const base=resource.status?.url;
-  if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('SERVICE_URL_UNVERIFIED');
-  const container=resource.spec?.template?.spec?.containers?.[0];
-  const limits=container?.resources?.limits;
-  if(resource.spec?.template?.spec?.serviceAccountName!==MODEL_IDENTITY || limits?.cpu!==CPU_CAPACITY.cpu || limits?.memory!==CPU_CAPACITY.memory || limits?.['nvidia.com/gpu'])fail('RESOURCE_READBACK_FAILED');
-  const policy=JSON.parse(run(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
-  const invocation=reviewPrivateModelPolicy(policy,ready.adminIdentity);
-  let createdRevision=resource.status?.latestCreatedRevisionName;
-  // gcloud run deploy routes traffic automatically only while the service's
-  // traffic spec targets the latest revision. This service's traffic is
-  // pinned to a named revision — the memory-repair cutover moves traffic
-  // with update-traffic --to-revisions=<rev>=100 — so deploy updates the
-  // template, creates the revision, and exits without touching the traffic
-  // spec. On 2026-12-12 (revision 00009-92d) and again on 2026-12-13
-  // (00010-wv4) the created revision became ready, was never written into
-  // the traffic spec, and Cloud Run retired it unserved while 100% of
-  // traffic stayed on the pre-fix revision. Promote explicitly, by name,
-  // once the created revision is the ready revision. Never route traffic
-  // to an unready revision: if the created revision is not ready, skip the
-  // promotion and let the guard below fail the release with production
-  // traffic untouched.
-  const routedAfterDeploy=(resource.status?.traffic??[]).filter(item=>item.percent>0);
-  const alreadyServing=Boolean(createdRevision)&&routedAfterDeploy.length===1&&routedAfterDeploy[0]?.revisionName===createdRevision&&routedAfterDeploy[0]?.percent===100;
-  let promotionApplied=false;
-  if(createdRevision&&createdRevision!==previousReadyRevision&&resource.status?.latestReadyRevisionName===createdRevision&&!alreadyServing){
-    run(privateCpuPromotionArguments(createdRevision));
-    promotionApplied=true;
-    resource=describe();
-    createdRevision=resource.status?.latestCreatedRevisionName;
+  // Promotion trace: every post-deploy decision lands here, and any failure
+  // after the deploy call carries it out on the thrown error so the release
+  // log shows WHY promotion did or did not happen. Before this trace existed,
+  // run 49058385122 failed with only REVISION_NOT_SERVING while the promotion
+  // branch had been silently skipped — the skip itself was invisible.
+  const trace={createdRevision:null,previousRevision:null,createdReadyStatus:null,createdReadyReason:null,alreadyServing:false,promotionIssued:false,promotionArguments:null,promotionApplied:false,servingRevision:null,lastCommandFailure:null};
+  const tracedRun=args=>{
+    try{return run(args);}
+    catch(error){
+      trace.lastCommandFailure={command:args.slice(0,3).join(' '),code:error.code??null,message:String(error.message??'').slice(0,300),...(error.stderrTail?{stderrTail:error.stderrTail}:{})};
+      throw error;
+    }
+  };
+  const describe=()=>JSON.parse(tracedRun(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
+  const describeRevision=name=>JSON.parse(tracedRun(['run','revisions','describe',name,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
+  try{
+    // Remember which revision serves now so the readback below can prove this
+    // deploy actually replaced it. A first deploy has no previous revision.
+    let previousReadyRevision=null;
+    try{previousReadyRevision=describe().status?.latestReadyRevisionName??null;}catch{previousReadyRevision=null;}
+    trace.previousRevision=previousReadyRevision;
+    // A new Cloud Run service is IAM-private by default. Never add allUsers,
+    // disable invocation IAM, create credentials, or grant access automatically.
+    tracedRun(privateCpuDeploymentArguments(digest));
+    let resource=describe();
+    const base=resource.status?.url;
+    if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('SERVICE_URL_UNVERIFIED');
+    const container=resource.spec?.template?.spec?.containers?.[0];
+    const limits=container?.resources?.limits;
+    if(resource.spec?.template?.spec?.serviceAccountName!==MODEL_IDENTITY || limits?.cpu!==CPU_CAPACITY.cpu || limits?.memory!==CPU_CAPACITY.memory || limits?.['nvidia.com/gpu'])fail('RESOURCE_READBACK_FAILED');
+    const policy=JSON.parse(tracedRun(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
+    const invocation=reviewPrivateModelPolicy(policy,ready.adminIdentity);
+    // Identify the created revision from latestCreatedRevisionName read AFTER
+    // the deploy call — the one field that provably advances on every deploy.
+    const createdRevision=resource.status?.latestCreatedRevisionName??null;
+    trace.createdRevision=createdRevision;
+    // gcloud run deploy routes traffic automatically only while the service's
+    // traffic spec targets the latest revision. This service's traffic is
+    // pinned to a named revision — the memory-repair cutover moves traffic
+    // with update-traffic --to-revisions=<rev>=100 — so deploy updates the
+    // template, creates the revision, and exits without touching the traffic
+    // spec. On 2026-12-12 (revision 00009-92d) and again on 2026-12-13
+    // (00010-wv4) the created revision became ready, was never written into
+    // the traffic spec, and Cloud Run retired it unserved while 100% of
+    // traffic stayed on the pre-fix revision.
+    //
+    // Readiness is read from the created revision's OWN Ready condition
+    // (revisions describe), never from the service's latestReadyRevisionName.
+    // PR #3307 gated promotion on latestReadyRevisionName===createdRevision;
+    // in run 49058385122 that field still named the pre-deploy revision at
+    // the post-deploy read — as it had in both earlier incidents — while
+    // 00011-vbn's own Ready condition read True (reason Retired) in the
+    // diagnose readback. Under the pinned spec the service-level field does
+    // not advance to a ready-but-unserved revision, so the #3307 gate was
+    // unsatisfiable by construction and the promotion was silently skipped.
+    // Poll the revision's own condition: Unknown means still starting, False
+    // is terminal, True is the only state that may receive traffic. Never
+    // route traffic to an unready revision: if the created revision never
+    // readies, skip the promotion and let the guard below fail the release
+    // with production traffic untouched.
+    const routedAfterDeploy=(resource.status?.traffic??[]).filter(item=>item.percent>0);
+    const alreadyServing=Boolean(createdRevision)&&routedAfterDeploy.length===1&&routedAfterDeploy[0]?.revisionName===createdRevision&&routedAfterDeploy[0]?.percent===100;
+    trace.alreadyServing=alreadyServing;
+    let createdReady=false;
+    if(createdRevision&&createdRevision!==previousReadyRevision&&!alreadyServing){
+      const deadline=Date.now()+readinessTimeoutMs;
+      for(;;){
+        const condition=describeRevision(createdRevision).status?.conditions?.find(item=>item.type==='Ready');
+        trace.createdReadyStatus=condition?.status??null;
+        trace.createdReadyReason=condition?.reason??null;
+        if(condition?.status==='True'){createdReady=true;break;}
+        if(condition?.status==='False')break;
+        if(Date.now()>=deadline)break;
+        await pause(pollIntervalMs);
+      }
+    }
+    let promotionApplied=false;
+    if(createdRevision&&createdRevision!==previousReadyRevision&&createdReady&&!alreadyServing){
+      trace.promotionArguments=privateCpuPromotionArguments(createdRevision);
+      trace.promotionIssued=true;
+      tracedRun(trace.promotionArguments);
+      promotionApplied=true;
+      trace.promotionApplied=true;
+      resource=describe();
+      // The traffic spec is written synchronously by update-traffic, but the
+      // service status fields can lag it. Settle only that lag: wait while
+      // traffic already names the created revision yet latestReady has not
+      // followed. If traffic did not move at all, fail fast below — waiting
+      // cannot fix a promotion that never took.
+      const settleDeadline=Date.now()+servingTimeoutMs;
+      while((resource.status?.traffic??[]).some(item=>item.revisionName===createdRevision&&item.percent===100)&&resource.status?.latestReadyRevisionName!==createdRevision&&Date.now()<settleDeadline){
+        await pause(pollIntervalMs);
+        resource=describe();
+      }
+    }
+    const servingRevision=resource.status?.latestReadyRevisionName;
+    trace.servingRevision=servingRevision??null;
+    // A deploy that only updates the service template while the previous
+    // revision keeps serving is a silent no-op. On 2026-12-12 this step
+    // reported success with the new image digest while latestCreated advanced
+    // to a revision that never became ready and 100% of traffic stayed on the
+    // pre-fix revision, so the "redeployed" fix never served a single request.
+    // Refuse success unless the revision this deploy created is the ready
+    // revision receiving all production traffic.
+    const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
+    if(!createdRevision||servingRevision!==createdRevision||(previousReadyRevision&&createdRevision===previousReadyRevision)||routed.length!==1||routed[0]?.revisionName!==servingRevision||routed[0]?.percent!==100)fail('REVISION_NOT_SERVING');
+    return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,promotionRequired:!alreadyServing,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,productionEndpointChanged:false};
+  }catch(error){
+    if(!error.promotionTrace)error.promotionTrace=trace;
+    throw error;
   }
-  const servingRevision=resource.status?.latestReadyRevisionName;
-  // A deploy that only updates the service template while the previous
-  // revision keeps serving is a silent no-op. On 2026-12-12 this step
-  // reported success with the new image digest while latestCreated advanced
-  // to a revision that never became ready and 100% of traffic stayed on the
-  // pre-fix revision, so the "redeployed" fix never served a single request.
-  // Refuse success unless the revision this deploy created is the ready
-  // revision receiving all production traffic.
-  const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
-  if(!createdRevision||servingRevision!==createdRevision||(previousReadyRevision&&createdRevision===previousReadyRevision)||routed.length!==1||routed[0]?.revisionName!==servingRevision||routed[0]?.percent!==100)fail('REVISION_NOT_SERVING');
-  return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,promotionRequired:!alreadyServing,promotionApplied,...invocation,productionEndpointChanged:false};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
@@ -141,5 +204,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
     if(report.revision&&process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,'model_revision='+report.revision+'\n');
     if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\nPrivate CPU model release evidence:\n```json\n'+JSON.stringify(report,null,2)+'\n```\n');
 
-  }).catch(error=>{console.error(JSON.stringify({operation:'private_cpu_release',code:error.message?.startsWith('PRIVATE_CPU_RELEASE_')?error.message:error.code||'preflight_failed'}));process.exitCode=1;});
+  }).catch(error=>{console.error(JSON.stringify({operation:'private_cpu_release',code:error.message?.startsWith('PRIVATE_CPU_RELEASE_')?error.message:error.code||'preflight_failed',...(error.promotionTrace?{promotionTrace:error.promotionTrace}:{})}));process.exitCode=1;});
 }

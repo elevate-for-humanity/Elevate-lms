@@ -75,10 +75,15 @@ export async function preflightPrivateCpuRelease({run=google,capacity=inspectReg
 
 export async function deployPrivateCpuCandidate({digest,run=google,preflight=preflightPrivateCpuRelease}={}) {
   const ready=await preflight({run});
+  const describe=()=>JSON.parse(run(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
+  // Remember which revision serves now so the readback below can prove this
+  // deploy actually replaced it. A first deploy has no previous revision.
+  let previousReadyRevision=null;
+  try{previousReadyRevision=describe().status?.latestReadyRevisionName??null;}catch{previousReadyRevision=null;}
   // A new Cloud Run service is IAM-private by default. Never add allUsers,
   // disable invocation IAM, create credentials, or grant access automatically.
   run(privateCpuDeploymentArguments(digest));
-  const resource=JSON.parse(run(['run','services','describe',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
+  const resource=describe();
   const base=resource.status?.url;
   if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('SERVICE_URL_UNVERIFIED');
   const container=resource.spec?.template?.spec?.containers?.[0];
@@ -86,7 +91,18 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
   if(resource.spec?.template?.spec?.serviceAccountName!==MODEL_IDENTITY || limits?.cpu!==CPU_CAPACITY.cpu || limits?.memory!==CPU_CAPACITY.memory || limits?.['nvidia.com/gpu'])fail('RESOURCE_READBACK_FAILED');
   const policy=JSON.parse(run(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
   const invocation=reviewPrivateModelPolicy(policy,ready.adminIdentity);
-  return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:resource.status?.latestReadyRevisionName,imageDigest:digest,...invocation,productionEndpointChanged:false};
+  const servingRevision=resource.status?.latestReadyRevisionName;
+  const createdRevision=resource.status?.latestCreatedRevisionName;
+  // A deploy that only updates the service template while the previous
+  // revision keeps serving is a silent no-op. On 2026-12-12 this step
+  // reported success with the new image digest while latestCreated advanced
+  // to a revision that never became ready and 100% of traffic stayed on the
+  // pre-fix revision, so the "redeployed" fix never served a single request.
+  // Refuse success unless the revision this deploy created is the ready
+  // revision receiving all production traffic.
+  const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
+  if(!createdRevision||servingRevision!==createdRevision||(previousReadyRevision&&createdRevision===previousReadyRevision)||routed.length!==1||routed[0]?.revisionName!==servingRevision||routed[0]?.percent!==100)fail('REVISION_NOT_SERVING');
+  return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,...invocation,productionEndpointChanged:false};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {

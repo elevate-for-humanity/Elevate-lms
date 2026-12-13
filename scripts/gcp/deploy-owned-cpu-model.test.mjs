@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {privateCpuDeploymentArguments,reviewPrivateModelPolicy,preflightPrivateCpuRelease} from './deploy-owned-cpu-model.mjs';
+import {privateCpuDeploymentArguments,reviewPrivateModelPolicy,preflightPrivateCpuRelease,deployPrivateCpuCandidate} from './deploy-owned-cpu-model.mjs';
 const admin='elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com';
 test('CPU release is immutable, bounded, keeps one warm instance and never enables public access or GPUs',()=>{
  const args=privateCpuDeploymentArguments('sha256:'+'a'.repeat(64));
@@ -17,6 +17,41 @@ test('reports explicit service bindings without confusing them with effective IA
  assert.equal(required.length,2);
  assert.deepEqual(reviewPrivateModelPolicy({bindings:[{role:'roles/run.invoker',members:required.map(x=>'serviceAccount:'+x)}]},admin).principalsWithoutServiceBinding,[]);
  for(const member of ['allUsers','allAuthenticatedUsers'])assert.throws(()=>reviewPrivateModelPolicy({bindings:[{role:'roles/run.invoker',members:[member]}]},admin),/PUBLIC_ACCESS/);
+});
+const modelIdentity='elevate-llm-runtime@elegant-racer-299721.iam.gserviceaccount.com';
+function serviceResource({latestReady,latestCreated,traffic}){return {status:{url:'https://elevate-owned-cpu-llm-aabnh2y32a-ue.a.run.app',latestReadyRevisionName:latestReady,latestCreatedRevisionName:latestCreated,traffic},spec:{template:{spec:{serviceAccountName:modelIdentity,containers:[{resources:{limits:{cpu:'8',memory:'16Gi'}}}]}}}};}
+function deployRun({before,after}){
+ let describes=0;
+ return args=>{
+  if(args[1]==='deploy')return '';
+  if(args[1]==='services'&&args[2]==='describe'){describes+=1;return JSON.stringify(describes===1?before:after);}
+  if(args[1]==='services'&&args[2]==='get-iam-policy')return JSON.stringify({bindings:[{role:'roles/run.invoker',members:['serviceAccount:elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com','serviceAccount:'+admin]}]});
+  throw Error('Unexpected command: '+args.join(' '));
+ };
+}
+const deployDigest='sha256:'+'b'.repeat(64);
+const deployPreflight=async()=>({adminIdentity:admin});
+const oldRevision='elevate-owned-cpu-llm-00003-quw';
+test('deploy refuses success when the created revision never becomes ready and the old revision keeps all traffic',async()=>{
+ const before=serviceResource({latestReady:oldRevision,latestCreated:oldRevision,traffic:[{revisionName:oldRevision,percent:100}]});
+ // The 2026-12-12 incident shape: the template updated, latestCreated moved
+ // to a revision that never readied, traffic never shifted — yet the old
+ // code returned a success report naming the old revision.
+ const after=serviceResource({latestReady:oldRevision,latestCreated:'elevate-owned-cpu-llm-00009-92d',traffic:[{revisionName:oldRevision,percent:100},{revisionName:'elevate-owned-cpu-llm-00010-xad',tag:'elevate-owned-cpu-llm-mem'}]});
+ await assert.rejects(deployPrivateCpuCandidate({digest:deployDigest,run:deployRun({before,after}),preflight:deployPreflight}),/REVISION_NOT_SERVING/);
+});
+test('deploy refuses success when the new revision is ready but traffic still routes to the old revision',async()=>{
+ const before=serviceResource({latestReady:oldRevision,latestCreated:oldRevision,traffic:[{revisionName:oldRevision,percent:100}]});
+ const after=serviceResource({latestReady:'elevate-owned-cpu-llm-00004-abc',latestCreated:'elevate-owned-cpu-llm-00004-abc',traffic:[{revisionName:oldRevision,percent:100}]});
+ await assert.rejects(deployPrivateCpuCandidate({digest:deployDigest,run:deployRun({before,after}),preflight:deployPreflight}),/REVISION_NOT_SERVING/);
+});
+test('deploy reports the new revision once it is ready and receiving all traffic',async()=>{
+ const before=serviceResource({latestReady:oldRevision,latestCreated:oldRevision,traffic:[{revisionName:oldRevision,percent:100}]});
+ const after=serviceResource({latestReady:'elevate-owned-cpu-llm-00004-abc',latestCreated:'elevate-owned-cpu-llm-00004-abc',traffic:[{revisionName:'elevate-owned-cpu-llm-00004-abc',percent:100}]});
+ const report=await deployPrivateCpuCandidate({digest:deployDigest,run:deployRun({before,after}),preflight:deployPreflight});
+ assert.equal(report.revision,'elevate-owned-cpu-llm-00004-abc');
+ assert.equal(report.previousRevision,oldRevision);
+ assert.equal(report.imageDigest,deployDigest);
 });
 test('missing existing model identity blocks before compute, configuration or IAM mutations',async()=>{
  const calls=[];

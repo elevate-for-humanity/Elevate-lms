@@ -1,147 +1,12 @@
 [
   {
-    "partner_name": "Google",
-    "title": "Google IT Support Certificate",
-    "description": "Prepare for a career in IT support. Learn troubleshooting, networking, operating systems, system administration, and security. Earn a Google Career Certificate recognized by 150+ employers.",
-    "external_url": "https://grow.google/certificates/it-support/",
-    "credential_type": "Professional Certificate",
-    "credential_name": "Google IT Support Certificate",
-    "duration_display": "3\u20136 months, under 10 hrs/week",
-    "is_required": true,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 10,
-    "program_slugs": [
-      "it-help-desk",
-      "information-technology"
-    ],
-    "elevate_fee_cents": 29900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "Enrollment support",
-      "Weekly progress check-ins",
-      "Resume support",
-      "Certificate upload review",
-      "Job readiness support"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
-    "partner_name": "Google",
-    "title": "Google Cybersecurity Certificate",
-    "description": "Build job-ready skills for an entry-level cybersecurity role. Learn to identify threats, risks, and vulnerabilities, and apply NIST frameworks. Earn a Google Career Certificate recognized by 150+ employers.",
-    "external_url": "https://grow.google/certificates/cybersecurity/",
-    "credential_type": "Professional Certificate",
-    "credential_name": "Google Cybersecurity Certificate",
-    "duration_display": "3\u20136 months, under 10 hrs/week",
-    "is_required": true,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 20,
-    "program_slugs": [
-      "cybersecurity",
-      "information-technology"
-    ],
-    "elevate_fee_cents": 39900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "Enrollment support",
-      "Weekly coaching",
-      "Career readiness support",
-      "Certificate upload review",
-      "Employer pathway support"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
-    "partner_name": "Google",
-    "title": "Google Data Analytics Certificate",
-    "description": "Learn the foundations of data analytics \u2014 data cleaning, analysis, and visualization using spreadsheets, SQL, R, and Tableau. Earn a Google Career Certificate recognized by 150+ employers.",
-    "external_url": "https://grow.google/certificates/data-analytics/",
-    "credential_type": "Professional Certificate",
-    "credential_name": "Google Data Analytics Certificate",
-    "duration_display": "3\u20136 months, under 10 hrs/week",
-    "is_required": false,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 30,
-    "program_slugs": [
-      "data-analytics",
-      "information-technology"
-    ],
-    "elevate_fee_cents": 29900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "Enrollment support",
-      "Weekly check-ins",
-      "Certificate upload review",
-      "Job readiness support"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
-    "partner_name": "Google",
-    "title": "Google Project Management Certificate",
-    "description": "Learn project management fundamentals \u2014 initiating, planning, executing, and closing projects. Covers Agile and Scrum. Earn a Google Career Certificate recognized by 150+ employers.",
-    "external_url": "https://grow.google/certificates/project-management/",
-    "credential_type": "Professional Certificate",
-    "credential_name": "Google Project Management Certificate",
-    "duration_display": "3\u20136 months, under 10 hrs/week",
-    "is_required": false,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 40,
-    "program_slugs": [
-      "project-management",
-      "business-operations"
-    ],
-    "elevate_fee_cents": 29900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "Enrollment support",
-      "Weekly coaching",
-      "Resume support",
-      "Certificate upload review",
-      "Job readiness support"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
-    "partner_name": "Google",
-    "title": "Google AI Essentials",
-    "description": "Learn to use AI tools to boost productivity and solve real workplace problems. Covers generative AI, prompt engineering, and responsible AI use. No prior AI experience required.",
-    "external_url": "https://grow.google/certificates/ai-essentials/",
-    "credential_type": "Certificate",
-    "credential_name": "Google AI Essentials Certificate",
-    "duration_display": "Under 10 hours, self-paced",
-    "is_required": true,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 50,
-    "program_slugs": [
-      "information-technology",
-      "it-help-desk",
-      "cybersecurity",
-      "data-analytics"
-    ],
-    "elevate_fee_cents": 19900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "AI workforce orientation",
-      "Prompting practice sessions",
-      "Completion tracking",
-      "Certificate upload review"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
     "partner_name": "Microsoft Learn",
     "title": "Microsoft Azure AI Fundamentals (AI-900)",
-    "description": "Prepare for the Azure AI Fundamentals certification. Covers AI workloads, machine learning, computer vision, NLP, and generative AI on Azure. Certification prep \u2014 no prior experience required.",
+    "description": "Prepare for the Azure AI Fundamentals certification. Covers AI workloads, machine learning, computer vision, NLP, and generative AI on Azure. Certification prep — no prior experience required.",
     "external_url": "https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-fundamentals/",
     "credential_type": "Certification Prep",
     "credential_name": "Microsoft Certified: Azure AI Fundamentals",
-    "duration_display": "Self-paced, typically 1\u20132 weeks",
+    "duration_display": "Self-paced, typically 1–2 weeks",
     "is_required": false,
     "manual_completion_enabled": true,
     "opens_in_new_tab": true,
@@ -162,7 +27,7 @@
   },
   {
     "partner_name": "IBM SkillsBuild",
-    "title": "IBM SkillsBuild \u2014 Digital Skills & Technology Training",
+    "title": "IBM SkillsBuild — Digital Skills & Technology Training",
     "description": "Free technology and professional skills training from IBM. Covers AI, cybersecurity, cloud, data science, and career readiness. Earn IBM digital badges upon completion.",
     "external_url": "https://skillsbuild.org/",
     "credential_type": "Digital Badge",
@@ -189,7 +54,7 @@
   },
   {
     "partner_name": "Cisco Networking Academy",
-    "title": "Cisco Networking Academy \u2014 Networking & Cybersecurity",
+    "title": "Cisco Networking Academy — Networking & Cybersecurity",
     "description": "Free networking and cybersecurity courses from Cisco. Covers CCNA fundamentals, network security, ethical hacking, and IoT. Prepares learners for Cisco certifications.",
     "external_url": "https://www.netacad.com/courses",
     "credential_type": "Networking / Cybersecurity Training",
@@ -787,33 +652,6 @@
       "Checkpoint support",
       "Practice review",
       "Credential guidance"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
-    "partner_name": "Google",
-    "title": "Google UX Design Certificate",
-    "description": "Learn the foundations of UX design including empathizing with users, building wireframes and prototypes, and conducting usability studies.",
-    "external_url": "https://grow.google/certificates/ux-design/",
-    "credential_type": "Professional Certificate",
-    "credential_name": "Google UX Design Certificate",
-    "duration_display": "3\u20136 months",
-    "is_required": false,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 140,
-    "program_slugs": [
-      "graphic-design",
-      "web-development"
-    ],
-    "elevate_fee_cents": 29900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "Enrollment support",
-      "Weekly check-ins",
-      "Portfolio review",
-      "Certificate upload review",
-      "Job readiness support"
     ],
     "payer_rule": "always_student"
   }

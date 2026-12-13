@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * /api/admin/programs/[programId]/external-courses/[itemId]
  *
@@ -54,19 +55,29 @@ export async function PATCH(
   }
 
   const db = await requireAdminClient();
+  const { data: existing, error: lookupError } = await db.from('program_external_courses')
+    .select('*').eq('id', itemId).eq('program_id', programId).maybeSingle();
+  if (lookupError) return NextResponse.json({ error: 'Course lookup failed' }, { status: 503 });
+  if (!existing) return NextResponse.json({ error: 'Course not found' }, { status: 404 });
+  const retiring = parsed.data.is_active === false && Object.keys(parsed.data).length === 1;
+  if (!retiring && isBlockedExternalTraining({ ...existing, ...parsed.data })) {
+    return NextResponse.json({ error: 'This training provider or link is not permitted.' }, { status: 422 });
+  }
   const { data, error } = await db
     .from('program_external_courses')
     .update({ ...parsed.data, updated_at: new Date().toISOString() })
     .eq('id', itemId)
     .eq('program_id', programId)
+    .eq('updated_at', existing.updated_at)
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) {
     logger.error('PATCH external course error', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-  return NextResponse.json({ item: data });
+  if (!data) return NextResponse.json({ error: 'Course changed. Reload before editing.' }, { status: 409 });
+  return NextResponse.json({ item: retiring ? { id: itemId, is_active: false } : data });
 }
 
 export async function DELETE(

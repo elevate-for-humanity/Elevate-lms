@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * /api/admin/programs/[programId]/external-courses
  *
@@ -16,11 +17,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-function isBlockedExternalTraining(course: { partner_name?: string | null; external_url?: string | null }) {
-  const provider = String(course.partner_name || '').toLowerCase();
-  const url = String(course.external_url || '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
-}
 
 const ExternalCourseSchema = z.object({
   partner_name: z.string().min(1, 'Partner name required'),
@@ -90,7 +86,7 @@ export async function POST(
 
   if (isBlockedExternalTraining(parsed.data)) {
     return NextResponse.json(
-      { error: 'Coursera-linked training is not permitted on the Elevate platform.' },
+      { error: 'This training provider or link is not permitted.' },
       { status: 422 },
     );
   }

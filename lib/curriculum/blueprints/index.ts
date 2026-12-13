@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * lib/curriculum/blueprints/index.ts
  *
@@ -29,11 +30,6 @@ import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-pr
 
 let _registry: CredentialBlueprint[] | null = null;
 
-function isBlockedExternalCourse(course: { provider?: string; url?: string }) {
-  const provider = String(course.provider || '').toLowerCase();
-  const url = String(course.url || '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
-}
 
 function attachRegisteredApprenticeshipConfig(blueprint: CredentialBlueprint): CredentialBlueprint {
   const contract = getRegisteredProgramStandard(blueprint.programSlug);
@@ -57,7 +53,7 @@ function attachRegisteredApprenticeshipConfig(blueprint: CredentialBlueprint): C
 function sanitizeBlueprint(blueprint: CredentialBlueprint): CredentialBlueprint {
   const registered = attachRegisteredApprenticeshipConfig(blueprint);
   if (!registered.externalCourses?.length) return registered;
-  const externalCourses = registered.externalCourses.filter((course) => !isBlockedExternalCourse(course));
+  const externalCourses = registered.externalCourses.filter((course) => !isBlockedExternalTraining(course));
   if (externalCourses.length === registered.externalCourses.length) return registered;
   return { ...registered, externalCourses };
 }

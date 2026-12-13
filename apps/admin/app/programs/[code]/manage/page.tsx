@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -49,7 +50,7 @@ export default async function ManageProgramPage({ params }: { params: Promise<{ 
           programCode={programCode}
           programTitle={program.title}
           initialInternalLinks={internalLinks}
-          initialExternalItems={(externalItemsResult.data ?? []) as any}
+          initialExternalItems={(externalItemsResult.data ?? []).filter(course => !isBlockedExternalTraining(course)) as any}
           availableCourses={(availableCoursesResult.data ?? []) as any}
         />
         )}

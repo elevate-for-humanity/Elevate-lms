@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isBlockedExternalTraining } from '../lib/curriculum/external-training-policy.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -21,41 +22,21 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
 const SCAN_ROOTS = ['apps', 'components', 'lib', 'data', 'content'];
-const TEXT_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.json', '.md', '.mdx']);
+const TEXT_EXTENSIONS = new Set(['.ts', '.tsx', '.mjs', '.js', '.jsx', '.json', '.md', '.mdx']);
 const SKIP_DIRS = new Set(['node_modules', '.next', '.git', '.turbo', 'dist', 'out']);
 
-// Files that are allowed to name Coursera because they ENFORCE the ban
-// (blocklist filters), plus one legacy editorial blog mention that names
-// course platforms in prose — it carries no logo and no endorsement slot,
-// and is tracked as an owner decision, not a display surface.
-const COURSERA_ALLOWLIST = new Map([
-  [
-    'apps/admin/app/api/admin/programs/[programId]/external-courses/route.ts',
-    'enforcement: rejects Coursera-linked external courses',
-  ],
-  [
-    'apps/marketing/app/api/programs/[program]/external-courses/route.ts',
-    'enforcement: filters Coursera-linked external courses',
-  ],
-  [
-    'apps/lms/app/lms/(app)/dashboard/page.tsx',
-    'enforcement: filters Coursera-linked external courses',
-  ],
-  [
-    'lib/curriculum/blueprints/index.ts',
-    'enforcement: sanitizes Coursera-linked courses out of every blueprint',
-  ],
-  [
-    'apps/marketing/app/programs/[program]/training/page.tsx',
-    'enforcement: filters Coursera-linked external courses before rendering partner cards',
-  ],
-  [
-    'content/blog/durable-posts.ts',
-    'legacy editorial blog prose (no logo, no endorsement slot) — owner decision tracked separately',
-  ],
-]);
+// Only the shared policy may name the restricted training service.
+const COURSERA_ALLOWLIST = new Set(['lib/curriculum/external-training-policy.mjs']);
 
 const ENFORCEMENT_FILES = [
+  'apps/admin/app/api/admin/programs/[programId]/external-courses/[itemId]/completions/route.ts',
+  'apps/admin/app/api/admin/programs/[programId]/external-courses/[itemId]/route.ts',
+  'apps/admin/app/programs/[code]/manage/page.tsx',
+  'apps/admin/app/api/admin/external-modules/[id]/approve/route.ts',
+  'apps/admin/app/api/admin/external-course-completions/[id]/approve/route.ts',
+  'apps/admin/app/external-course-completions/page.tsx',
+  'apps/admin/app/external-course-completions/CompletionApprovalCard.tsx',
+  'apps/marketing/app/api/programs/[program]/external-courses/[courseId]/complete/route.ts',
   'apps/admin/app/api/admin/programs/[programId]/external-courses/route.ts',
   'apps/marketing/app/api/programs/[program]/external-courses/route.ts',
   'apps/lms/app/lms/(app)/dashboard/page.tsx',
@@ -110,7 +91,8 @@ test('no "coursera" appears in site source outside the enforcement allowlist', (
 test('the Coursera enforcement filters are still in place', () => {
   for (const rel of ENFORCEMENT_FILES) {
     const source = readFileSync(join(repoRoot, rel), 'utf8');
-    assert.match(source, /coursera/i, `${rel} no longer enforces the Coursera block`);
+    assert.match(source, /import .*isBlockedExternalTraining.*external-training-policy\.mjs/);
+    assert.match(source, /isBlockedExternalTraining\(/, `${rel} no longer enforces the Coursera block`);
   }
 });
 
@@ -119,7 +101,7 @@ test('the learner training page filters blocked external training before renderi
     join(repoRoot, 'apps/marketing/app/programs/[program]/training/page.tsx'),
     'utf8',
   );
-  assert.match(source, /function isBlockedExternalTraining/);
+  assert.match(source, /import .*isBlockedExternalTraining.*external-training-policy/);
   assert.match(source, /\.filter\(\(e: any\) => !isBlockedExternalTraining\(e\)\)/);
 });
 
@@ -138,4 +120,19 @@ test('the unauthorized Microsoft logo assets and references stay removed', () =>
 test('no public asset filename carries a blocked third-party mark', () => {
   const offenders = publicAssetFiles().filter((rel) => /coursera|microsoft-logo/i.test(rel));
   assert.deepEqual(offenders, [], `Blocked brand asset filenames: ${offenders.join(', ')}`);
+});
+
+test('blocked training is caught in course records, nested links, seeds and login messages', () => {
+  for (const record of [
+    {partner_name:'IBM / Coursera'}, {provider:'COURＳERA'}, {url:'https://coursera.org/course'},
+    {title:'Coursera Certificate'}, {activation_url:'https://example.org/?to=%2563oursera.org'},
+    {login_instructions:'Visit cour&#115;era.org'}, {external_url:'https://grow.google/certificates/it-support/'},
+    {enrollment_instructions:'go to cour\u200bsera.org'}, {description:'Cour sera'},
+  ]) assert.equal(isBlockedExternalTraining(record),true,JSON.stringify(record));
+  const catalog = JSON.parse(readFileSync(join(repoRoot,'data/external-courses/fast-launch.json'),'utf8'));
+  assert.equal(catalog.filter(isBlockedExternalTraining).length,0);
+  for (const provider of ['IBM SkillsBuild','Microsoft Learn','Cisco Networking Academy','Intuit / Certiport']) {
+    assert.ok(catalog.some(row=>row.partner_name===provider),provider);
+  }
+  assert.equal(isBlockedExternalTraining({description:'Course ratings and course rankings',provider:'Google Workspace'}),false);
 });

@@ -1,3 +1,6 @@
+import { creditedExternalCourses } from '@/lib/curriculum/external-evidence.mjs';
+import { loadProgramCourseLinks } from '@/lib/admin/program-course-links';
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * /programs/[slug]/training
  *
@@ -87,20 +90,6 @@ const COVER_MAP: Record<string, string> = {
 
 const DEFAULT_COVER = '/images/pages/about-career-training.webp';
 
-// Platform policy: Coursera-linked training is not permitted on the Elevate
-// platform. Every other surface that renders program_external_courses rows
-// (LMS dashboard, marketing external-courses API, admin program API) already
-// applies this filter; this page must apply it too so a blocked partner can
-// never render here from a seeded or legacy database row.
-function isBlockedExternalTraining(course: {
-  partner_name?: string | null;
-  external_url?: string | null;
-}): boolean {
-  const provider = String(course.partner_name ?? '').toLowerCase();
-  const url = String(course.external_url ?? '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
-}
-
 function getCoverImage(category: string | null, title: string | null): string {
   const text = `${category ?? ''} ${title ?? ''}`.toLowerCase();
   for (const [keyword, img] of Object.entries(COVER_MAP)) {
@@ -187,56 +176,41 @@ export default async function ProgramTrainingPage({
     );
   }
 
-  const { data: internalLinks } = await supabase
-    .from('program_courses')
-    .select(
-      `
-      id, sort_order, is_required,
-      course:training_courses(id, title, course_name, slug, description, duration_hours, category, status, thumbnail_url)
-    `,
-    )
-    .eq('program_id', program.id)
-    .order('sort_order');
-
-  const { data: externalRows } = await supabase
-    .from('program_external_courses')
-    .select('*')
-    .eq('program_id', program.id)
-    .eq('is_active', true)
-    .order('sort_order');
-
-  const internalCourseIds = (internalLinks ?? []).map((l: any) => l.course?.id).filter(Boolean);
-  const { data: enrollments } =
-    internalCourseIds.length > 0
-      ? await supabase
-          .from('program_enrollments')
-          .select('course_id')
-          .eq('user_id', user.id)
-          .in('course_id', internalCourseIds)
-      : { data: [] };
-  const enrolledSet = new Set((enrollments ?? []).map((e: any) => e.course_id));
-
-  const externalIds = (externalRows ?? []).map((e: any) => e.id);
-  const { data: extCompletions } =
-    externalIds.length > 0
-      ? await supabase
-          .from('program_external_completions')
-          .select('external_course_id')
-          .eq('user_id', user.id)
-          .in('external_course_id', externalIds)
-      : { data: [] };
-  const completedExternalSet = new Set(
-    (extCompletions ?? []).map((c: any) => c.external_course_id),
-  );
+  const internalLinks = await loadProgramCourseLinks(supabase, program.id);
+  const { data: externalRows, error: externalError } = await supabase
+    .from('program_external_courses').select('*').eq('program_id', program.id)
+    .eq('is_active', true).order('sort_order');
+  if (externalError) throw new Error('TRAINING_CATALOG_UNAVAILABLE');
+  const internalCourseIds = internalLinks.flatMap(link => link.course ? [link.course.id] : []);
+  const empty = { data: [], error: null };
+  const [programRows, directRows, marked, reviewed] = await Promise.all([
+    internalCourseIds.length ? supabase.from('program_enrollments')
+      .select('course_id,status,completed_at').eq('program_id', program.id)
+      .or(`user_id.eq.${user.id},student_id.eq.${user.id}`).in('course_id', internalCourseIds) : empty,
+    internalCourseIds.length ? supabase.from('course_enrollments')
+      .select('course_id,status,completed_at').eq('student_id', user.id).in('course_id', internalCourseIds) : empty,
+    supabase.from('program_external_completions').select('external_course_id,program_id,user_id,completed_at')
+      .eq('user_id', user.id).eq('program_id', program.id),
+    supabase.from('external_course_completions')
+      .select('external_course_id,program_id,user_id,completed_at,approved_at,approved_by,rejection_reason')
+      .eq('user_id', user.id).eq('program_id', program.id).not('approved_at','is',null),
+  ]);
+  const progressUnavailable = Boolean(programRows.error || directRows.error || marked.error || reviewed.error ||
+    internalLinks.some(link => link.is_required && !link.course) ||
+    externalRows?.some(row => row.is_required && isBlockedExternalTraining(row)));
+  const enrollments = [...(programRows.data ?? []), ...(directRows.data ?? [])];
+  const enrolledSet = new Set(enrollments.map(row => row.course_id));
+  const finished = new Set(enrollments.filter(row => row.status === 'completed' && row.completed_at).map(row => row.course_id));
+  const completedExternalSet = creditedExternalCourses(marked.data ?? [], reviewed.data ?? [], user.id, program.id);
 
   const items: TrainingItem[] = [
-    ...(internalLinks ?? []).map(
+    ...internalLinks.filter(link => link.course).map(
       (l: any): InternalItem => ({
         kind: 'internal',
-        sort_order: l.sort_order ?? 0,
+        sort_order: l.order_index ?? 0,
         is_required: l.is_required ?? true,
         link_id: l.id,
-        course: l.course ?? {},
+        course: { ...l.course, description: l.course.short_description ?? null },
         enrolled: enrolledSet.has(l.course?.id),
       }),
     ),
@@ -266,12 +240,12 @@ export default async function ProgramTrainingPage({
   const totalRequired = items.filter((i) => i.is_required).length;
   const completedRequired = items.filter((i) => {
     if (!i.is_required) return false;
-    if (i.kind === 'internal') return i.enrolled;
+    if (i.kind === 'internal') return finished.has(i.course.id);
     return i.completed;
   }).length;
 
   const programCode = program.code || program.slug || slug;
-  const progressPct = totalRequired > 0 ? Math.round((completedRequired / totalRequired) * 100) : 0;
+  const progressPct = !progressUnavailable && totalRequired > 0 ? Math.round((completedRequired / totalRequired) * 100) : 0;
 
   return (
     <div className="min-h-screen bg-white">
@@ -307,7 +281,8 @@ export default async function ProgramTrainingPage({
             </div>
 
             {/* Progress ring */}
-            {totalRequired > 0 && (
+            {progressUnavailable && <p role="alert">Training progress is temporarily unavailable.</p>}
+            {!progressUnavailable && totalRequired > 0 && (
               <div className="flex items-center gap-4 bg-white border border-slate-200 rounded-xl px-5 py-3">
                 <div className="relative w-14 h-14">
                   <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
@@ -379,7 +354,8 @@ function InternalCard({ item, index }: { item: InternalItem; index: number }) {
   const c = item.course;
   const label = c.title || c.course_name || 'Untitled Course';
   const isPublished = c.status === 'published';
-  const href = isPublished ? `/courses/${c.id}/learn` : null;
+  const href = isPublished ? new URL('/lms/courses/' + encodeURIComponent(c.id),
+    process.env.NEXT_PUBLIC_LMS_URL || 'https://app.elevateforhumanity.org').toString() : null;
   const cover = c.thumbnail_url || getCoverImage(c.category, label);
 
   return (

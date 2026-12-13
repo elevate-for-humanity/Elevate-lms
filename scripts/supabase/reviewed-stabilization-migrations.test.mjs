@@ -11,7 +11,7 @@ const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
 import { studioReviewMigrations,studioReviewPolicy } from './studio-team-review-schema.mjs';
 const goodStudio={private_policy:true,private_view:true,completed_audit_index:true,session_identity:true};
-const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true,program_outbox:true};
+const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true,program_outbox:true,external_training:true};
 const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_matches:true,learner_document_classifier_matches:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const parisBaseline=canonical.filter(({version})=>version>='20261204112000'&&version<='20261204115500');
@@ -145,7 +145,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,29);
  assert.deepEqual(s.applyBatches.slice(-26),[
   ['20261206010000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053','20261213115438'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -255,7 +255,7 @@ test('holder MOU migration requires installed receipt policies even when history
  assert.equal(drift.applyBatches.length,0);
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053','20261213115438'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);

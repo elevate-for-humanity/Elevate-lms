@@ -56,8 +56,9 @@ export default function HostShopMediaCarousel({
   const [lastLoadedUrl, setLastLoadedUrl] = useState<string>();
   const [playing, setPlaying] = useState(true);
   const [hydrated, setHydrated] = useState(false);
-  // Server-rendered controls must not accept clicks before React binds them.
-  useEffect(() => setHydrated(true), []);
+  // The initial action depends on motion preferences. Until those are known,
+  // presenting "Pause" can turn an early pause request into a play request.
+  const playbackLabel = !hydrated ? 'Loading slideshow' : playing ? 'Pause slideshow' : 'Play slideshow';
   // Honor the visitor's motion preference without preventing manual navigation.
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,6 +66,7 @@ export default function HostShopMediaCarousel({
       if (preference.matches) setPlaying(false);
     };
     applyPreference();
+    setHydrated(true);
     preference.addEventListener('change', applyPreference);
     return () => preference.removeEventListener('change', applyPreference);
   }, []);
@@ -220,10 +222,10 @@ export default function HostShopMediaCarousel({
             type="button"
             onClick={() => setPlaying((current) => !current)}
             disabled={!hydrated}
-            aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
+            aria-label={playbackLabel}
             className="min-h-11 p-0 text-xs"
           >
-            {playing ? 'Pause' : 'Play'} · {displayIndex + 1}/{media.length}
+            {!hydrated ? 'Loading' : playing ? 'Pause' : 'Play'} · {displayIndex + 1}/{media.length}
           </button>
           <button
             type="button"
@@ -293,9 +295,9 @@ export default function HostShopMediaCarousel({
               onClick={() => setPlaying((current) => !current)}
               disabled={!hydrated}
               className="min-h-11 p-0 text-sm font-bold text-slate-900"
-              aria-label={playing ? 'Pause slideshow' : 'Play slideshow'}
+              aria-label={playbackLabel}
             >
-              {playing ? 'Pause slideshow' : 'Play slideshow'}
+              {playbackLabel}
             </button>
           ) : null}
           <span>

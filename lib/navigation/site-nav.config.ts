@@ -101,10 +101,10 @@ export const headerNavigation: NavGroup[] = [
     ],
   },
   {
-    label: 'Microcourses',
+    label: 'Micro Courses',
     href: '/microcourses',
     items: [
-      { label: 'All Microcourses', href: '/microcourses' },
+      { label: 'All Micro Courses', href: '/microcourses' },
       { label: 'Workplace Safety', href: '/microcourses?category=workplace-safety' },
       { label: 'Food Safety', href: '/microcourses?category=food-safety' },
       { label: 'Drug Testing Training', href: '/microcourses?category=drug-testing' },

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildParisMemoryScope } from '@/lib/ai/paris-engine.mjs';
 
 import {
@@ -100,6 +100,13 @@ const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const CONVERSATION_ID = 'conv-12345678';
 const SESSION_A = buildParisConversationSessionId('portal', CONVERSATION_ID);
 
+// Control the wall clock for every seeded read, including tenant isolation tests.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-06T12:00:00.000Z'));
+});
+afterEach(() => { vi.useRealTimers(); });
+
 const FUTURE = '2027-01-01T00:00:00.000Z';
 const PAST = '2020-01-01T00:00:00.000Z';
 
@@ -157,21 +164,13 @@ describe('paris conversation memory — write and read back', () => {
       expect(Date.parse(row.expires_at)).toBe(now.getTime() + PARIS_CONVERSATION_MEMORY_TTL_MS);
     }
 
-    // The reader uses the wall clock. Keep it on the same timeline as
-    // the explicit write timestamp instead of expiring the fixture in CI.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      vi.setSystemTime(now);
-      const history = await loadParisConversationHistory(db as never, USER_A, SESSION_A);
-      expect(history).toEqual(turns);
-      const expiry = now.getTime() + 7 * 24 * 60 * 60 * 1000;
-      vi.setSystemTime(expiry - 1);
-      expect(await loadParisConversationHistory(db as never, USER_A, SESSION_A)).toEqual(turns);
-      vi.setSystemTime(expiry);
-      expect(await loadParisConversationHistory(db as never, USER_A, SESSION_A)).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
+    const history = await loadParisConversationHistory(db as never, USER_A, SESSION_A);
+    expect(history).toEqual(turns);
+    const expiry = now.getTime() + 7 * 24 * 60 * 60 * 1000;
+    vi.setSystemTime(expiry - 1);
+    expect(await loadParisConversationHistory(db as never, USER_A, SESSION_A)).toEqual(turns);
+    vi.setSystemTime(expiry);
+    expect(await loadParisConversationHistory(db as never, USER_A, SESSION_A)).toEqual([]);
   });
 
   it('skips expired rows when reading history back', async () => {
@@ -307,4 +306,37 @@ describe('the unified production memory adapter', () => {
       {role:'assistant', content:'answer', surface:'admissions'},
     ]);
   });
+});
+
+describe('exact exchange evidence', () => {
+  it.each(['id', 'session_id', 'user_id', 'expires_at'] as const)('rejects a pair with the wrong %s even if the store ignores a filter', async (field) => {
+    const {loadParisExchange} = await import('@/lib/paris/conversation-memory');
+    const {parisExchangeKey,parisExchangeRowId} = await import('@/lib/paris/conversation-storage-keys.mjs');
+    const exchange = 'exchange-1234';
+    const key = parisExchangeKey(USER_A, SESSION_A, exchange);
+    const rows = ['user','assistant'].map((role,index) => ({
+      ...seedRow({role, expires_at:new Date(Date.now()+60000).toISOString()}), id:parisExchangeRowId(key,index),
+    }));
+    const q = {select:()=>q,eq:()=>q,gt:()=>q,in:()=>q,order:async()=>({data:rows,error:null})};
+    const read = () => loadParisExchange({from:()=>q} as never, USER_A, SESSION_A, exchange);
+    expect((await read()).status).toBe('saved');
+    rows[1][field] = field === 'expires_at' ? PAST : 'unrelated';
+    expect((await read()).status).toBe('conflict');
+  });
+});
+
+it('keeps the shared memory spine bound to the original tenant, user and conversation across surfaces', async () => {
+  const db = createFakeDb();
+  const memory = parisMemoryFor(db as never);
+  const scope = buildParisMemoryScope({tenantId:'org-a', userId:USER_A, conversationId:CONVERSATION_ID});
+  const turns = [{role:'user' as const,content:'Question'}, {role:'assistant' as const,content:'Reply'}];
+  expect(await memory.remember(scope,'portal',turns)).toBe(2);
+  expect(await memory.recall(scope,'admissions')).toEqual(turns.map(turn=>({...turn,surface:'portal'})));
+  for (const change of [{tenantId:'org-b'},{userId:USER_B},{conversationId:'conv-different'}]) {
+    await expect(memory.recall({...scope,...change},'portal')).rejects.toThrow('PARIS_MEMORY_SCOPE_INVALID');
+    expect(await memory.recall(buildParisMemoryScope({...scope,...change}),'portal')).toEqual([]);
+  }
+  vi.setSystemTime(Date.now()+PARIS_CONVERSATION_MEMORY_TTL_MS);
+  expect(await memory.recall(scope,'portal')).toEqual([]);
+  expect(db.rows).toHaveLength(2);
 });

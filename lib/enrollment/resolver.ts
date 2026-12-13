@@ -1,3 +1,4 @@
+import { hasExplicitLmsGrant } from './explicit-lms-grant';
 import { resolveCourseIdFromDb } from '@/lib/course-builder/program-resolver';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
@@ -16,6 +17,8 @@ export interface ResolvedEnrollment {
   orientationCompletedAt: string | null;
   documentsSubmittedAt: string | null;
   accessGrantedAt: string | null;
+  accessStatus?: string | null;
+  accessHeld?: boolean;
   createdAt: string | null;
 }
 
@@ -72,6 +75,8 @@ function normalizeProgramEnrollment(row: any): ResolvedEnrollment {
     orientationCompletedAt: row.orientation_completed_at ?? null,
     documentsSubmittedAt: row.documents_submitted_at ?? null,
     accessGrantedAt: row.access_granted_at ?? null,
+    accessStatus: row.access_status ?? null,
+    accessHeld: Boolean(row.paused_at || row.revoked_at || row.cancelled_at || row.suspended_at || row.refunded_at),
     createdAt: row.created_at ?? row.enrolled_at ?? null,
   };
 }
@@ -87,7 +92,7 @@ export async function resolveLatestEnrollment({
   let query = client
     .from('program_enrollments')
     .select(
-      'id, user_id, student_id, status, enrollment_state, program_slug, program_id, course_id, progress_percent, orientation_completed_at, documents_submitted_at, access_granted_at, created_at, enrolled_at, programs:program_id(slug, title, name)',
+      'id, user_id, student_id, status, enrollment_state, program_slug, program_id, course_id, progress_percent, orientation_completed_at, documents_submitted_at, access_granted_at, access_status, paused_at, revoked_at, cancelled_at, suspended_at, refunded_at, created_at, enrolled_at, programs:program_id(slug, title, name)',
     )
     .or(`user_id.eq.${userId},student_id.eq.${userId}`);
 
@@ -151,7 +156,7 @@ export async function listUnifiedEnrollments(
   const programResp = await client
     .from('program_enrollments')
     .select(
-      'id, user_id, student_id, status, enrollment_state, program_slug, program_id, course_id, progress_percent, orientation_completed_at, documents_submitted_at, access_granted_at, created_at, enrolled_at, programs:program_id(slug, title, name)',
+      'id, user_id, student_id, status, enrollment_state, program_slug, program_id, course_id, progress_percent, orientation_completed_at, documents_submitted_at, access_granted_at, access_status, paused_at, revoked_at, cancelled_at, suspended_at, refunded_at, created_at, enrolled_at, programs:program_id(slug, title, name)',
     )
     .or(`user_id.eq.${userId},student_id.eq.${userId}`)
     .order('created_at', { ascending: false })
@@ -162,17 +167,10 @@ export async function listUnifiedEnrollments(
   return normalized.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
 }
 
-// Enrollment states that grant LMS access — mirrors LMS_ACCESS_STATES in proxy.ts.
+// State candidates only. Access still requires an explicit, unblocked grant.
 // 'active' covers legacy backfill rows; 'enrolled' covers new program_enrollments.
 export const ACCESS_STATES = new Set(['active', 'enrolled']);
 
 export function hasLmsAccess(enrollment: ResolvedEnrollment | null): boolean {
-  if (!enrollment) return false;
-  // Access must be explicitly granted.
-  // A status label alone cannot authorize LMS access.
-  if (!enrollment.accessGrantedAt) return false;
-
-  const blocked = new Set(['withdrawn', 'revoked', 'rejected', 'suspended']);
-
-  return !blocked.has(String(enrollment.enrollmentState ?? enrollment.status).toLowerCase());
+  return hasExplicitLmsGrant(enrollment);
 }

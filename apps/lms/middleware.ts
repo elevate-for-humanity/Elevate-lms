@@ -16,6 +16,7 @@ import { LMS_HOST } from '@/lib/routing/portal-map';
 const PROTECTED_PREFIXES = [
   '/workbooks',
   '/lms/dashboard',
+  '/lms/onboarding',
   '/lms/courses',
   '/lms/progress',
   '/lms/assignments',

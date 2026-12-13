@@ -400,7 +400,9 @@ async function requireCloudflareTranscriptionCredentials(): Promise<{
   return { accountId, token };
 }
 
-async function transcribeRenderedAudio(videoPath: string, workDir: string, expectedScript: string, minimumCoverage: number): Promise<string> {
+async function transcribeRenderedAudio(videoPath: string, workDir: string, expectedScript: string,
+  minimumCoverage: number, delivery?: {captions: string; transcript: string; expectedScript: string},
+): Promise<string> {
   if (process.env.AI_TRANSCRIPTION_PROVIDER === 'local_whisper') {
     const { transcribeLocalAudio } = await import('./local-transcription.mjs');
     const decoded=await independentSpeechWindows({
@@ -409,7 +411,7 @@ async function transcribeRenderedAudio(videoPath: string, workDir: string, expec
         reportCourseProgress('media-qa:transcription:'+basename(workDir)+':'+textProfile,1,1);
         return recognized.text;
       },
-      coverage:(text:string)=>narrationCoverage(expectedScript,text),minimumCoverage,
+      coverage:(text:string)=>narrationCoverage(expectedScript,text),minimumCoverage,delivery,
     });
     console.info('[MediaQA] independent speech windows',{profile:decoded.profile,coverage:decoded.coverage,attempts:decoded.attempts});
     return decoded.transcript;
@@ -528,7 +530,16 @@ export async function enforceMediaQuality(input: {
     const streams = probe.streams ?? [];
     const videoStream = streams.find((stream) => stream.codec_type === 'video');
     const narrationCoverageAdvisory = input.lessonPresentation === 'approved-premium-v1';
-    const actualTranscript = await transcribeRenderedAudio(videoPath, workDir, input.expectedScript, narrationCoverageAdvisory ? 0.75 : 0.9);
+    if (!input.sceneData.captionUrl) throw new Error('Media quality gate failed: caption URL is missing');
+    if (!input.sceneData.transcriptUrl) throw new Error('Media quality gate failed: transcript URL is missing');
+    const [captions, transcript] = await Promise.all([
+      requireTextAsset(input.sceneData.captionUrl, 'captions'),
+      requireTextAsset(input.sceneData.transcriptUrl, 'transcript'),
+    ]);
+    const actualTranscript = await transcribeRenderedAudio(
+      videoPath, workDir, input.expectedScript, narrationCoverageAdvisory ? 0.75 : 0.9,
+      {captions, transcript, expectedScript: input.expectedScript},
+    );
     const warnings: string[] = [];
     const totalCoverage = narrationCoverage(input.expectedScript, actualTranscript);
     if (narrationCoverageSeverity(totalCoverage, narrationCoverageAdvisory) === 'warning')
@@ -889,10 +900,6 @@ export async function enforceMediaQuality(input: {
     };
     const failures = mediaQualityFailures(evidence);
     if (failures.length) throw new Error(`Media quality gate failed: ${failures.join('; ')}`);
-    const [captions, transcript] = await Promise.all([
-      requireTextAsset(input.sceneData.captionUrl!, 'captions'),
-      requireTextAsset(input.sceneData.transcriptUrl!, 'transcript'),
-    ]);
     if (narrationCoverage(actualTranscript, captions) < 0.9) {
       throw new Error('Media quality gate failed: captions do not cover rendered narration');
     }

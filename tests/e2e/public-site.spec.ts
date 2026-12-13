@@ -81,11 +81,10 @@ function isInternalHref(href: string | null): href is string {
 // failure: a pass that leaves failures behind waits until the server answers
 // again and retries only the failed links once. A link that fails twice —
 // once warm, once after a restart — is a real failure.
-const LINK_REQUEST_TIMEOUT_MS = 15_000;
+const LINK_REQUEST_TIMEOUT_MS = 30_000;
 // After a restart every route is cold and must recompile, so the retry pass
-// gets a longer per-request timeout and fewer concurrent compilations.
-const LINK_RETRY_REQUEST_TIMEOUT_MS = 30_000;
-const LINK_CHECK_CONCURRENCY = 5;
+// uses fewer concurrent compilations.
+const LINK_CHECK_CONCURRENCY = 3;
 const LINK_RETRY_CONCURRENCY = 2;
 // A `next dev` restart cycle (exit 77, CLI relaunch, first route compile)
 // takes tens of seconds; poll until the server answers again.
@@ -182,42 +181,30 @@ async function waitForServerReady(request: APIRequestContext): Promise<boolean> 
 }
 
 async function assertAllLinksResolve(request: APIRequestContext, hrefs: string[], context: string) {
-  const first = await checkLinks(request, hrefs, context, {
-    timeoutMs: LINK_REQUEST_TIMEOUT_MS,
-    concurrency: LINK_CHECK_CONCURRENCY,
-  });
-  let failures = first.failures;
-  if (failures.length > 0 || first.unattempted.length > 0) {
-    // Do not report restart-aborted requests as broken links: the dev server
-    // may have restarted under the first pass. Wait for it to answer again,
-    // then retry the links that failed — and any the stall short-circuit
-    // never attempted.
-    const ready = await waitForServerReady(request);
-    if (ready) {
-      const retryHrefs = [
-        ...first.unattempted,
-        ...failures.map((failure) => failure.href),
-      ];
-      const second = await checkLinks(request, retryHrefs, context, {
-        timeoutMs: LINK_RETRY_REQUEST_TIMEOUT_MS,
-        concurrency: LINK_RETRY_CONCURRENCY,
-      });
-      failures = [
-        ...second.failures,
-        ...second.unattempted.map((href) => ({
-          href,
-          message: 'not attempted: the server stalled again during the retry pass',
-        })),
-      ];
-    } else if (first.unattempted.length > 0) {
-      failures = [
-        ...failures,
-        ...first.unattempted.map((href) => ({
-          href,
-          message: 'not attempted: the server never answered again within the ready window',
-        })),
-      ];
+  // A stalled pass leaves some URLs completely untested. Give each URL
+  // its own retry budget so a restart on its first GET can still recover.
+  const failures: LinkFailure[] = [];
+  const attempted = new Set<string>();
+  let pending = [...new Set(hrefs)];
+  for (let pass = 0; pending.length && pass < 3; pass++) {
+    if (pass && !(await waitForServerReady(request))) break;
+    const result = await checkLinks(request, pending, context, {
+      timeoutMs: LINK_REQUEST_TIMEOUT_MS,
+      concurrency: pass ? LINK_RETRY_CONCURRENCY : LINK_CHECK_CONCURRENCY,
+    });
+    pending = [];
+    for (const failure of result.failures) {
+      if (attempted.has(failure.href) || !RESTART_TRANSIENT_MESSAGE.test(failure.message)) {
+        failures.push(failure);
+      } else {
+        attempted.add(failure.href);
+        pending.push(failure.href);
+      }
     }
+    pending.push(...result.unattempted);
+  }
+  for (const href of pending) {
+    failures.push({ href, message: 'Server did not recover in time to verify this link' });
   }
   expect(
     failures,
@@ -622,6 +609,7 @@ test.describe('application entry audit', () => {
   test('Barber enrollment retains the selected program and paid enrollment intent', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
@@ -629,7 +617,9 @@ test.describe('application entry audit', () => {
       '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
     );
     await enrollment.click();
-    await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/);
+    await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /Full Enrollment Application.*Barber/i }))
+      .toBeVisible({ timeout: 20_000 });
   });
 
   test('student application has a submission control', async ({ page }) => {

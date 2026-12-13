@@ -244,3 +244,26 @@ test('missing worker regression fixture blocks release admission', async () => {
 test('reviewed workload controls remain available when Docker omits CI workflow metadata', () => {
   validateContainerProfiles(containerBuildPolicy, path => !path.startsWith('.github/') && existsSync(path));
 });
+
+test('short-lived route buffers only apply to Playwright development servers', () => {
+  const before = { ...process.env };
+  try {
+    const original = { maxInactiveAge: 60_000, pagesBufferLength: 5 };
+    const config = { onDemandEntries: original };
+    process.env.ELEVATE_PLAYWRIGHT_DEV = '1';
+    process.env.NODE_ENV = 'development';
+    assert.deepEqual(withBuildMemoryDefaults(config).onDemandEntries, {
+      maxInactiveAge: 15_000, pagesBufferLength: 2,
+    });
+    process.env.NODE_ENV = 'production';
+    assert.equal(withBuildMemoryDefaults(config).onDemandEntries, original);
+    delete process.env.ELEVATE_PLAYWRIGHT_DEV;
+    process.env.NODE_ENV = 'development';
+    assert.equal(withBuildMemoryDefaults(config).onDemandEntries, original);
+  } finally {
+    for (const key of ['NODE_ENV', 'ELEVATE_PLAYWRIGHT_DEV']) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+  }
+});

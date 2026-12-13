@@ -150,3 +150,36 @@ test('no public asset filename carries a blocked third-party mark', () => {
   const offenders = publicAssetFiles().filter((rel) => /coursera|microsoft-logo|ase-label|ase-logo/i.test(rel));
   assert.deepEqual(offenders, [], `Blocked brand asset filenames: ${offenders.join(', ')}`);
 });
+
+test('placeholder partner graphics stay removed and unreferenced', () => {
+  // certiport.svg, act-workkeys.svg, and hsi.svg were generic
+  // "IMAGE PLACEHOLDER" graphics that the homepage rendered as if they
+  // were those institutions' logos. Removed Dec 13, 2026: no genuine
+  // institution-supplied asset exists for them in the repo, and a
+  // placeholder must never stand in for a partner mark. The one genuine
+  // supplied asset (ACT WorkKeys) renders from
+  // act-official-provided-2026.png instead.
+  for (const rel of [
+    'public/images/partners/certiport.svg',
+    'public/images/partners/act-workkeys.svg',
+    'public/images/partners/hsi.svg',
+  ]) {
+    assert.equal(existsSync(join(repoRoot, rel)), false, `${rel} was re-created`);
+  }
+  const offenders = [];
+  for (const file of scannedTextFiles()) {
+    if (/certiport\.svg|act-workkeys\.svg|hsi\.svg/.test(readFileSync(file, 'utf8'))) {
+      offenders.push(relative(repoRoot, file));
+    }
+  }
+  assert.deepEqual(offenders, [], `placeholder partner graphic referenced again in: ${offenders.join(', ')}`);
+  const partnersDir = join(repoRoot, 'public/images/partners');
+  for (const name of readdirSync(partnersDir)) {
+    if (!name.endsWith('.svg')) continue;
+    const content = readFileSync(join(partnersDir, name), 'utf8');
+    assert.ok(
+      !/IMAGE PLACEHOLDER/i.test(content),
+      `public/images/partners/${name} is a placeholder graphic presented as a partner asset`,
+    );
+  }
+});

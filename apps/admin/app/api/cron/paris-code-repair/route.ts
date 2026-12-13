@@ -48,7 +48,7 @@ export async function POST(request:NextRequest){
    const token=request.headers.get('x-paris-github-token');
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.'},{status:400});
    if((typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId)))return NextResponse.json({error:'Repair ID required'},{status:400});
-   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await reportParisDispatchFailure(body.repairId)));
+   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await reportParisDispatchFailure(body.repairId,body.revision)));
   }
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');

@@ -57,6 +57,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
    phases.push(phase);
    return Response.json([{paris_schema_state:(phase==='checkpoint'?parisAfter:parisBefore)??paris}]);
   }
+  if(query.includes('as execution_guard_ready'))return Response.json([{execution_guard_ready:true}]);
   if(query.includes('as cna_cdl_wiring_ready'))return Response.json([{cna_cdl_wiring_ready:cnaCdlWiring}]);
   if(query.includes('as terminal_claim_ready')) {
    const allowsOld = query.includes('cf6df926394718e48e921b80a26765bd1e453af04eff32aa78e3583953698a8f');
@@ -142,8 +143,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,29);
- assert.deepEqual(s.applyBatches.slice(-26),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,30);
+ assert.deepEqual(s.applyBatches.slice(-27),[
   ['20261206010000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'],
   ['20261207070359'],
@@ -170,6 +171,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261211123426'],
   ['20261212070000'],
   ['20261212080000'],
+  ['20261213112000'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -343,7 +345,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,58);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,60);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,50);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));

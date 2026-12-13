@@ -165,6 +165,10 @@ export const recoveryDispositionQuery = `select exists (
     and not has_function_privilege('authenticated',p.oid,'EXECUTE')
     and has_function_privilege('service_role',p.oid,'EXECUTE')
   ) as recovery_disposition_ready`;
+const executionMigration = {
+  version: '20261213112000', name: 'paris_execution_lease',
+  sha256: '5206ebd2472e3f8f516d63d36146f3b5c4fed231d629b5db850b37d35362032a',
+};
 const terminalClaimMigration = {
   version: '20261211123426', name: 'fence_terminal_ultimate_build_claims',
   sha256: '6244a7d4097b002e731709795607d44aec23faca6801a2ef49a4b6caf486f369',
@@ -262,6 +266,7 @@ export const reviewedMigrations = Object.freeze([
   terminalClaimMigration,
   holderProgramCourseReadMigration,
   cnaCdlWiringMigration,
+  executionMigration,
   ...storeGuestRefundMigrations,
 ]);
 export const hvacWrittenQuery = `select (
@@ -705,13 +710,14 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
   const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
   const holderCourseReadPending = pending.filter(item=>item.version===holderProgramCourseReadMigration.version);
+  const executionPending = pending.filter(item=>item.version===executionMigration.version);
   const cnaCdlWiringPending = pending.filter(item=>item.version===cnaCdlWiringMigration.version);
   const documentPolicyPending = pending.filter(item=>item.version===documentPolicyMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -793,6 +799,26 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const verifyRecoveryDisposition = async () => {
     const [row] = await query(recoveryDispositionQuery);
     if (row?.recovery_disposition_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_DISPOSITION_READBACK_FAILED');
+  };
+  const verifyExecutionGuard = async () => {
+    const [state] = await query(`select (
+      exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
+        and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
+        and tgfoid=to_regprocedure('public.guard_paris_execution()'))
+      and (select count(*)=3 from (values
+        ('public.guard_paris_execution()', '1e14a04a8b85cb4ba82f5e5612a8d37aff02b03bc263a2f791f05d4b7a6c283c'),
+        ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
+        ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
+      ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+        where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+          and not has_function_privilege('anon',p.oid,'execute')
+          and not has_function_privilege('authenticated',p.oid,'execute'))
+      and exists(select from pg_class where oid=to_regclass('public.paris_execution_runs') and relrowsecurity)
+      and (select count(*)=3 from information_schema.columns where table_schema='public'
+       and (table_name,column_name,udt_name) in (('paris_autopilot_policy','pilot_repair_id','uuid'),
+        ('paris_code_repairs','worker_lease_until','timestamptz'),('paris_code_repairs','transition_guard','jsonb')))
+    ) as execution_guard_ready`);
+    if (state?.execution_guard_ready!==true) throw Error('PARIS_EXECUTION_GUARD_READBACK_FAILED');
   };
   const verifyCnaCdlWiring = async () => {
     const [row] = await query(cnaCdlWiringQuery);
@@ -918,6 +944,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [terminalClaimPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyTerminalClaim(true),verifyApplied:verifyTerminalClaim}],
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
+      [executionPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyExecutionGuard}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -943,6 +970,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyRecoveryDisposition();
       await verifyTerminalClaim();
       await verifyCnaCdlWiring();
+      await verifyExecutionGuard();
       const [documentPolicy] = await query(documentPolicyQuery);
       if (documentPolicy?.paris_document_policy_ready !== true) {
         throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');

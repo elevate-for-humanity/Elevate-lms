@@ -1,5 +1,6 @@
 import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
+import { catalogTuitionDollars } from '@/lib/programs/catalog-tuition';
 import { programInstallmentTerms, installmentSchedule, firstWeeklyInvoiceDate } from '@/lib/programs/installment-terms';
 import { InvoiceTermsConflict } from '@/lib/billing/revise-unpaid-program-invoice';
 import { activateProgramInstallments } from '@/lib/billing/activate-program-installments';
@@ -194,7 +195,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Calculate amount based on funding source
-    const stickerPrice = Number(program.price ?? program.tuition ?? program.total_cost ?? 0);
+    const stickerPrice = catalogTuitionDollars(program);
     const stickerCents = Math.round(stickerPrice * 100);
     if (funding_source === 'self_pay' && (!Number.isSafeInteger(stickerCents) ||
         stickerCents < 0 || (stickerCents === 0 && program.is_free !== true))) {

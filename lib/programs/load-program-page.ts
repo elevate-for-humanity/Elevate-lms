@@ -12,6 +12,7 @@ import { buildProgramSchemaFromDb, type DbProgramRow } from '@/lib/programs/buil
 import type { ProgramSchema } from '@/lib/programs/program-schema';
 import { getProgramHeroImage, getProgramImageAlt } from '@/lib/images/programImages';
 import { isWithdrawnProgram } from './withdrawn-programs.mjs';
+import { catalogTuitionDollars, isVehicleTraining } from './catalog-tuition';
 
 export type LoadedProgramPage = {
   program: ProgramSchema;
@@ -19,6 +20,8 @@ export type LoadedProgramPage = {
 };
 
 type PublishedDbProgramRow = DbProgramRow & {
+  price?: number | string | null;
+  total_cost?: number | string | null;
   published?: boolean | null;
   is_active?: boolean | null;
   status?: string | null;
@@ -44,7 +47,7 @@ async function fetchPublishedDbProgram(slug: string): Promise<PublishedProgramLo
   try {
     const { data: row, error } = await db
       .from('programs')
-      .select('slug,title,description,short_description,credential,duration_weeks,estimated_weeks,tuition,image_url,category,published,is_active,status')
+      .select('slug,title,description,short_description,credential,duration_weeks,estimated_weeks,tuition,price,total_cost,image_url,category,published,is_active,status')
       .eq('slug', slug)
       .eq('published', true)
       .eq('is_active', true)
@@ -89,18 +92,21 @@ export async function loadProgramForPage(rawSlug: string): Promise<LoadedProgram
     };
   }
 
-  // A rich static schema is data only and may enrich this exact published slug.
-  // A schema that normalizes to another slug is intentionally ignored.
-  if (staticProgram?.slug === slug) {
-    return {
-      program: withCanonicalProgramMedia(staticProgram, slug),
-      synthesized: false,
-    };
+  // Keep the authored curriculum and partner information. The first render,
+  // embedded calculator and enrollment invoice must quote the same amount.
+  const authored = staticProgram?.slug === slug ? staticProgram : null;
+  let program = authored ?? buildProgramSchemaFromDb(lookup.row);
+  if (isVehicleTraining(slug)) {
+    const cents = Math.round(catalogTuitionDollars(lookup.row) * 100);
+    const selfPayCost = Number.isSafeInteger(cents) && cents > 0
+      ? (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 })
+      : 'Contact admissions';
+    program = { ...program, selfPayCost };
   }
 
   return {
-    program: withCanonicalProgramMedia(buildProgramSchemaFromDb(lookup.row as DbProgramRow), slug),
-    synthesized: true,
+    program: withCanonicalProgramMedia(program, slug),
+    synthesized: !authored,
   };
 }
 

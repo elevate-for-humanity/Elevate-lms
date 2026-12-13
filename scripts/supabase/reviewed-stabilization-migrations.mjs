@@ -37,6 +37,9 @@ const storeGuestRefundMigrations = Object.freeze([
   { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
   { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
+const tradeTuitionMigration = Object.freeze({
+  version: '20261213125957', name: 'align_trade_tuition_and_course_paths', sha256: '26c82b77be12dbafebe82b22079661a0ad063d1fabfc667960d0ae9572025004',
+});
 const externalTrainingMigration = Object.freeze({
   version: '20261213115438', name: 'restrict_external_training', sha256: 'da5e6e4e8a8a7bf515f594f55587927b579a8f026124295d76630d8eeac245e5',
 });
@@ -241,6 +244,7 @@ export const reviewedMigrations = Object.freeze([
   ...storeGuestRefundMigrations,
   programOutboxMigration,
   externalTrainingMigration,
+  tradeTuitionMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -683,7 +687,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,programOutboxMigration,externalTrainingMigration].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));

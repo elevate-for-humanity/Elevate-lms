@@ -6,6 +6,7 @@ import { safeError } from '@/lib/api/safe-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getStaticProgram } from '@/data/programs/index';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
+import { catalogTuitionDollars, isVehicleTraining } from '@/lib/programs/catalog-tuition';
 
 export const runtime = 'nodejs';
 export const revalidate = 300;
@@ -16,10 +17,10 @@ function parseMoneyToCents(value?: string | null): number {
   return Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : 0;
 }
 
-function hvacPricing(programName: string, tuitionCents: number, source: 'programs' | 'static-program') {
-  const terms = programInstallmentTerms('hvac-technician', tuitionCents);
+function invoicePricing(slug: string, programName: string, tuitionCents: number, source: 'programs' | 'static-program') {
+  const terms = programInstallmentTerms(slug, tuitionCents);
   return {
-    program_slug: 'hvac-technician',
+    program_slug: slug,
     program_name: programName,
     tuition_cents: tuitionCents,
     deposit_min_cents: terms.downPaymentCents,
@@ -39,7 +40,11 @@ function buildStaticPricing(slug: string) {
 
   const tuitionCents = parseMoneyToCents(program.selfPayCost);
   if (!tuitionCents) return null;
-  if (slug === 'hvac-technician') return hvacPricing(program.title, tuitionCents, 'static-program');
+  if (slug === 'hvac-technician' || isVehicleTraining(slug)) {
+    // Course length in weeks is independent of the monthly invoice count.
+    if (program.slug !== slug || !Number.isSafeInteger(tuitionCents)) return null;
+    return invoicePricing(slug, program.title, tuitionCents, 'static-program');
+  }
 
   const invoiceDeposit = getInitialProgramInvoiceCents(program.slug, tuitionCents);
   const paymentWeeks = Math.max(4, Math.min(52, program.durationWeeks || 12));
@@ -69,9 +74,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = createPublicClient();
-    // HVAC and apprenticeship pricing must agree with the canonical invoice checkout,
-    // which reads programs.price/tuition, not a stale legacy pricing row.
-    if (slug === 'hvac-technician' || slug.includes('apprenticeship')) {
+    // These programs use the same catalog and invoice terms as enrollment.
+    // A historical payment link can contain a different amount or schedule.
+    const invoiceProgram = slug === 'hvac-technician' || isVehicleTraining(slug);
+    if (invoiceProgram || slug.includes('apprenticeship')) {
       // Bound the live lookup and retain the published static price when the
       // database is slow or temporarily unavailable. Never expose raw HTML/JSON errors.
       const lookup = supabase.from('programs')
@@ -90,9 +96,9 @@ export async function GET(request: NextRequest) {
         // An authoritative closed or explicitly unpriced program is not a lookup outage.
         // Do not turn its static estimate into a confirmed enrollment quote.
         if (program.enrollment_state === 'closed') return safeError('Pricing not found', 404);
-        const tuitionCents = Math.round(Number(program.price ?? program.tuition ?? program.total_cost ?? 0) * 100);
-        if (slug === 'hvac-technician' && Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
-          return NextResponse.json(hvacPricing(program.title, tuitionCents, 'programs'));
+        const tuitionCents = Math.round(catalogTuitionDollars(program) * 100);
+        if (invoiceProgram && Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
+          return NextResponse.json(invoicePricing(slug, program.title, tuitionCents, 'programs'));
         }
         if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0)
           return NextResponse.json({program_slug:slug,program_name:program.title,tuition_cents:tuitionCents,deposit_min_cents:getInitialProgramInvoiceCents(slug, tuitionCents),deposit_default_cents:getInitialProgramInvoiceCents(slug, tuitionCents),payment_frequency:installmentSchedule(slug,tuitionCents-getInitialProgramInvoiceCents(slug,tuitionCents)).cadence,payment_weeks:slug==='barber-apprenticeship'?installmentSchedule(slug,tuitionCents-getInitialProgramInvoiceCents(slug,tuitionCents)).installmentCount:16,source:'programs',notes:slug==='barber-apprenticeship'?'Start with $600 down and weekly manual invoices. A larger down payment reduces weekly payments. Final invoice is capped to the balance.':'Pay in full or a $600 deposit and three monthly invoices. Provider-approved BNPL is separate.'});
@@ -127,7 +133,7 @@ export async function GET(request: NextRequest) {
     const program = catalog.error ? null : catalog.data;
     const data = legacy.error ? null : legacy.data;
     if (program?.enrollment_state === 'closed') return safeError('Pricing not found', 404);
-    const catalogTuition = Math.round(Number(program?.price ?? program?.tuition ?? program?.total_cost ?? 0) * 100);
+    const catalogTuition = program ? Math.round(catalogTuitionDollars(program) * 100) : 0;
     if (program && Number.isSafeInteger(catalogTuition) && catalogTuition > 0) {
       const deposit = getInitialProgramInvoiceCents(slug, catalogTuition);
       const matchingLegacy = data && Number(data.tuition_cents) === catalogTuition ? data : null;

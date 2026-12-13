@@ -146,7 +146,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,29);
  assert.deepEqual(s.applyBatches.slice(-26),[
   ['20261206010000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053','20261213115438'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053','20261213115438','20261213125957'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -256,7 +256,7 @@ test('holder MOU migration requires installed receipt policies even when history
  assert.equal(drift.applyBatches.length,0);
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053','20261213115438'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213113053','20261213115438','20261213125957'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);

@@ -662,6 +662,28 @@ export async function fulfillPaidBillingInvoice(
     return;
   }
 
+  if (job.fulfillment_type === 'partner_certification_enrollment') {
+    // Partner (program-holder) certification enrollments reconcile through
+    // the same canonical dispatcher as every other QuickBooks invoice
+    // (payout unification, Dec 13, 2026). Activation is shared with the
+    // legacy partner-workflows handler so the row changes in exactly one way.
+    const { activatePartnerLmsEnrollment } = await import(
+      '@/lib/partner-workflows/activate-partner-enrollment'
+    );
+    const { providerId, studentId } = await activatePartnerLmsEnrollment(
+      db,
+      String(payload.enrollmentId || ''),
+    );
+    await db.functions.invoke('send-partner-welcome-email', {
+      body: {
+        enrollment_id: payload.enrollmentId,
+        provider_id: providerId,
+        student_id: studentId,
+      },
+    });
+    return;
+  }
+
   throw new Error(`Unsupported billing fulfillment type: ${job.fulfillment_type}`);
 }
 

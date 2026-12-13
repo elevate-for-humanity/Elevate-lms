@@ -44,14 +44,18 @@ describe('public school invoice pricing authority', () => {
     fixture.legacy = legacy;
     expect(await (await GET(request())).json()).toMatchObject({ tuition_cents: 400000, deposit_default_cents: 100000, stripe_deposit_url: null, stripe_full_url: null });
   });
-  it('quotes canonical invoice deposit while retaining separate legacy amounts', async () => {
+  it('quotes canonical invoice deposit while retaining separate legacy amounts, and never reuses provider links', async () => {
     fixture.catalog = { title: 'Catalog QA', price: 5000, enrollment_state: 'open' };
     fixture.legacy = legacy;
-    expect(await (await GET(request())).json()).toMatchObject({ deposit_default_cents: 125000, legacy_deposit_default_cents: 175000, stripe_deposit_url: null, stripe_full_url: legacy.stripe_full_url });
+    // Payout unification (Dec 13, 2026): the Stripe account is closed and the
+    // canonical enrollment checkout is the QuickBooks invoice flow, so the
+    // display route never surfaces a legacy Stripe link — not even when the
+    // legacy deposit happens to match the canonical deposit.
+    expect(await (await GET(request())).json()).toMatchObject({ deposit_default_cents: 125000, legacy_deposit_default_cents: 175000, stripe_deposit_url: null, stripe_full_url: null });
   });
   it('normalizes legacy-only and static fallback quotes', async () => {
     fixture.legacy = legacy;
-    expect(await (await GET(request())).json()).toMatchObject({ source: 'program_pricing', deposit_min_cents: 125000, deposit_default_cents: 125000 });
+    expect(await (await GET(request())).json()).toMatchObject({ source: 'program_pricing', deposit_min_cents: 125000, deposit_default_cents: 125000, stripe_deposit_url: null, stripe_full_url: null });
     fixture.legacy = null;
     expect(await (await GET(request('static-only-qa'))).json()).toMatchObject({ source: 'static-program', deposit_min_cents: 125000, deposit_default_cents: 125000 });
   });

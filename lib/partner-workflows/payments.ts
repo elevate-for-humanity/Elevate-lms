@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import { activatePartnerLmsEnrollment } from '@/lib/partner-workflows/activate-partner-enrollment';
 
 export interface PaymentRequest {
   studentId: string;
@@ -72,19 +73,20 @@ export async function createPartnerPaymentSession(request: PaymentRequest): Prom
 }
 
 export async function handlePaymentSuccess(invoiceId: string): Promise<void> {
+  // Legacy entry point kept for compatibility. The canonical reconciliation
+  // path is the QuickBooks webhook -> billing_fulfillment_jobs ->
+  // fulfillPaidBillingInvoice ('partner_certification_enrollment'), which
+  // activates the enrollment through the same shared helper used here, so a
+  // payment confirmed by either trigger changes the row in exactly one way.
   const db = await createClient();
   const { data: enrollment, error } = await db.from('partner_lms_enrollments')
-    .select('id,provider_id,student_id')
+    .select('id')
     .eq('payment_session_id', invoiceId)
     .maybeSingle();
   if (error || !enrollment) throw new Error('Enrollment invoice was not found');
-  await db.from('partner_lms_enrollments').update({
-    status: 'active',
-    payment_status: 'paid',
-    payment_completed_at: new Date().toISOString(),
-  }).eq('id', enrollment.id);
+  const { providerId, studentId } = await activatePartnerLmsEnrollment(db, enrollment.id);
   await db.functions.invoke('send-partner-welcome-email', {
-    body: { enrollment_id: enrollment.id, provider_id: enrollment.provider_id, student_id: enrollment.student_id },
+    body: { enrollment_id: enrollment.id, provider_id: providerId, student_id: studentId },
   });
 }
 

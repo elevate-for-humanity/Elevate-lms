@@ -26,6 +26,21 @@ export function isInternalOrigin(value: string | null | undefined): boolean {
 }
 
 /**
+ * True when `value` is the container's wildcard bind address (0.0.0.0 or ::).
+ * This is the F-13 defect signature: the address the server binds to, which
+ * is never a deliberately configured, browser-reachable origin.
+ */
+export function isWildcardBindOrigin(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    const hostname = new URL(value).hostname.trim().toLowerCase();
+    return hostname === '0.0.0.0' || hostname === '::' || hostname === '[::]';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Return `value` when it is a usable public origin, otherwise `fallback`.
  * Rejects empty, unparseable, and internal bind origins.
  */

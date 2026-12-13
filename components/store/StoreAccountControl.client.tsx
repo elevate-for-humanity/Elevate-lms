@@ -18,7 +18,16 @@ export default function StoreAccountControl() {
 
   useEffect(() => {
     let active = true;
-    createClient()
+    let client: ReturnType<typeof createClient>;
+    try {
+      client = createClient();
+    } catch {
+      // createBrowserClient throws when the Supabase public configuration is
+      // unavailable. The session check is best-effort by design, so the
+      // signed-out rendering stands instead of the throw crashing the header.
+      return;
+    }
+    client
       .auth.getUser()
       .then(({ data, error }) => {
         if (active && !error && data.user) setEmail(data.user.email ?? 'My account');

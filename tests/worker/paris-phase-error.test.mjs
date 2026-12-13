@@ -111,3 +111,19 @@ test('serialized planner transport exhaustion retains its attribution without ma
   assert.deepEqual(classifyParisPhaseError(new Error('untrusted text PARIS_GITHUB_TRANSPORT_FAILURE')),
     {errorCode:'PARIS_REPAIR_PHASE_FAILED',status:502});
 });
+
+test('a zero-write planner completion is attributed to its named code, with or without the recorded reason',()=>{
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_PATCH_FAILED: PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE')),
+    {errorCode:'PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE',status:422});
+  // The engine appends the planner's stated reason after the code; the
+  // reason is diagnostic text and must not push the failure into the
+  // generic PARIS_REPAIR_PHASE_FAILED bucket.
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_PATCH_FAILED: PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE: Inspected the source again: no change is needed.')),
+    {errorCode:'PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE',status:422});
+  const failure=describeParisPhaseFailure(new Error('PARIS_PATCH_FAILED: PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE: no change is needed.'));
+  assert.equal(failure.errorCode,'PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE');
+  assert.equal(failure.status,422);
+  // A near-miss code is not this settle and keeps the generic bucket.
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_PATCH_FAILED: PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE_EXTRA')),
+    {errorCode:'PARIS_REPAIR_PHASE_FAILED',status:502});
+});

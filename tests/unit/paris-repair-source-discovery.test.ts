@@ -90,7 +90,11 @@ it('does not weaken protected writes or retry a GitHub permission failure as a m
   h.actions = [{ type: 'create', path: '.github/workflows/paris-code-repair.yml', content: 'unsafe' }];
   const refused = await stageParisCodeRepair('Fix the known retry defect', 'repair', 'owner');
   expect(refused.status).toBe(422);
-  expect(await refused.json()).toMatchObject({ changed_files: [], error: 'Internal engineering finished without a verifiable repository change.', observations: expect.arrayContaining([expect.stringContaining('EDIT REFUSED .github/workflows/paris-code-repair.yml')]) });
+  // The refusal stands and nothing is written. The planner then completes
+  // with zero writes twice (the mock's default), so the settle is the
+  // named zero-write completion code with the planner's summary, not the
+  // generic no-verifiable-change string (2026-12-13 contract).
+  expect(await refused.json()).toMatchObject({ changed_files: [], error: 'PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE: No further changes.', observations: expect.arrayContaining([expect.stringContaining('EDIT REFUSED .github/workflows/paris-code-repair.yml')]) });
   expect(h.writes).toEqual([]);
   h.actions = [{ type: 'read', path: 'lib/example.ts' }, ...patch]; h.denyReads = true;
   expect((await stageParisCodeRepair('Fix the known retry defect', 'repair', 'owner')).status).toBe(500);
@@ -119,7 +123,9 @@ it.each(['.env', 'apps/admin/.env.production', 'deploy/service.pem'])(
     h.actions = [{ type: 'create', path, content: 'export const bypass = true;' }];
     const refused = await stageParisCodeRepair('Repair an application workflow', 'repair', 'owner');
     expect(refused.status).toBe(422);
-    expect(await refused.json()).toMatchObject({ changed_files: [], error: 'Internal engineering finished without a verifiable repository change.', observations: expect.arrayContaining([expect.stringContaining(`EDIT REFUSED ${path}`)]) });
+    // Same settle contract as the workflow-path case above: refusal
+    // recorded, zero writes, named zero-write completion code.
+    expect(await refused.json()).toMatchObject({ changed_files: [], error: 'PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE: No further changes.', observations: expect.arrayContaining([expect.stringContaining(`EDIT REFUSED ${path}`)]) });
     expect(h.writes).toEqual([]);
   },
 );

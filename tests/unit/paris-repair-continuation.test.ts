@@ -128,3 +128,94 @@ it('requires a new regression even when a continued planner declares completion'
   expect((await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save})).status).toBe(202);
   expect((await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save})).status).toBe(422);
 });
+
+it('grants one corrective turn after a zero-write completion, then accepts the repair the planner commits', async () => {
+  h.actions = [
+    { type: 'complete', summary: 'Everything already looks correct.' },
+    ...patch,
+  ];
+  let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
+  const save = async (state: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint) => { checkpoint = structuredClone(state); };
+  // The zero-write completion does not settle: the repair stays pending
+  // with the corrective turn recorded in the checkpoint.
+  const first = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(first.status).toBe(202);
+  expect(await first.json()).toMatchObject({ pending: true, turn: 1 });
+  expect(checkpoint).toMatchObject({ writes: 0, complete: false, zeroWriteCorrectionUsed: true });
+  expect(h.writes).toEqual([]);
+  // The next turn runs the replace; its prompt carries the corrective
+  // observation telling the planner no change has been recorded.
+  const second = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(second.status).toBe(202);
+  expect(JSON.stringify(h.prompts[1])).toContain('no repository change has been recorded');
+  const third = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(third.status).toBe(202);
+  const fourth = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(fourth.status).toBe(200);
+  expect(await fourth.json()).toMatchObject({ changed_files: ['lib/example.ts', 'tests/unit/example-regression.test.ts'] });
+  expect(h.writes).toHaveLength(2);
+});
+
+it('settles a repeated zero-write completion under the named code with the planner reason preserved and resumable', async () => {
+  h.actions = [
+    { type: 'complete', summary: 'First pass: nothing to change.' },
+    { type: 'complete', summary: 'Inspected the source again: the retry behaviour is already correct, so no change is needed.' },
+  ];
+  let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
+  const save = async (state: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint) => { checkpoint = structuredClone(state); };
+  const first = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(first.status).toBe(202);
+  const second = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(second.status).toBe(422);
+  const body = await second.json();
+  expect(body.error).toBe('PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE: Inspected the source again: the retry behaviour is already correct, so no change is needed.');
+  // The planner's stated reason survives verbatim; the generic string the
+  // old settle substituted for it never appears.
+  expect(body.error).not.toContain('Internal engineering finished without a verifiable repository change');
+  expect(h.writes).toEqual([]);
+  // The settle preserves the immutable zero-write checkpoint shape, and
+  // the recorded row — namespaced code plus the planner's reason — is
+  // admitted by the zero-write resume class instead of dead-ending the
+  // way the generic no-verifiable-change string did.
+  expect(checkpoint).toMatchObject({ writes: 0, complete: false, changedFiles: [], commits: [] });
+  expect(checkpoint?.headSha).toBe(checkpoint?.baseSha);
+  const { canResumeZeroWritePlannerRepair } = await import('../../lib/ai/runtime/code-repair-policy.mjs');
+  const repair = {
+    status: 'blocked', attempt_count: 1, source_job_id: null, release_sha: null,
+    candidate: { kind: 'planner-checkpoint', checkpoint },
+    attempt_history: [], error_code: 'PARIS_PATCH_FAILED: ' + body.error, verification: {},
+  };
+  expect(canResumeZeroWritePlannerRepair(repair, { sha: 'f'.repeat(40), comparisonStatus: 'ahead' })).toBe(true);
+});
+
+it('resumes a repair settled under the completed-without-change code and drives it to a validation handoff', async () => {
+  h.actions = [
+    { type: 'complete', summary: 'First pass: nothing to change.' },
+    { type: 'complete', summary: 'Inspected the source again: no change is needed.' },
+  ];
+  let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
+  const save = async (state: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint) => { checkpoint = structuredClone(state); };
+  expect((await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save })).status).toBe(202);
+  const settled = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(settled.status).toBe(422);
+  expect((await settled.json()).error).toContain('PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE');
+  // Ownership is intact on the settled checkpoint: if the branch moved
+  // outside the saved continuation, the resume refuses before any
+  // inference or write, exactly as for any other checkpoint.
+  h.sha = 'd'.repeat(40);
+  await expect(stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save }))
+    .rejects.toThrow('PARIS_REPAIR_CHECKPOINT_BRANCH_CHANGED');
+  expect(h.writes).toEqual([]);
+  h.sha = 'a'.repeat(40);
+  // The resumed attempt itself executes: the planner now commits the
+  // correction and the regression test, and the repair reaches the
+  // validation handoff on the same branch and checkpoint lineage.
+  h.actions = [...patch];
+  expect((await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save })).status).toBe(202);
+  expect((await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save })).status).toBe(202);
+  const handoff = await stageParisCodeRepair('Fix retry', 'repair', 'owner', { checkpoint, save });
+  expect(handoff.status).toBe(200);
+  expect(await handoff.json()).toMatchObject({ changed_files: ['lib/example.ts', 'tests/unit/example-regression.test.ts'], release: { verifiedLive: false } });
+  expect(h.writes).toEqual(['lib/example.ts', 'tests/unit/example-regression.test.ts']);
+  expect(checkpoint).toMatchObject({ writes: 2, complete: true, zeroWriteCorrectionUsed: true });
+});

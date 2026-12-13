@@ -97,7 +97,7 @@ test.describe('Critical User Journeys', () => {
 
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('form').first()).toBeVisible();
-      await expect(page.getByLabel(/email/i)).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Email Address', exact: true })).toBeVisible();
     });
 
     test('about page loads correctly', async ({ page }) => {

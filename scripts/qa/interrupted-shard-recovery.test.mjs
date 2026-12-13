@@ -134,3 +134,41 @@ test('a clean replacement runner reads an immutable receipt and supplies only ow
   assert.equal(await readFile(join(dir,'zip'),'utf8'),'3');
   assert.equal(await readFile(join(dir,'called'),'utf8'),'learner\nremaining\n');
 });
+
+test('synthetic acceptance seals precisely its two provisioned groups without requiring desktop-only identities', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'qa-snags-receipt-test-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const syntheticOwner = runId + '-' + attempt + '-snags';
+  const states = JSON.parse(JSON.stringify(receipts()).split(owner).join(syntheticOwner));
+  for (const name of ['apprenticeship','learner'])
+    await writeFile(join(dir,groups[name].file),JSON.stringify(states[name]));
+  const env = {...process.env,RUNNER_TEMP:dir,GITHUB_REPOSITORY:repository,NEXT_PUBLIC_SUPABASE_URL:qaOrigin,
+    GITHUB_RUN_ID:runId,GITHUB_RUN_ATTEMPT:attempt,QA_PORTAL_E2E_RUN_ID:syntheticOwner,
+    SUPABASE_SERVICE_ROLE_KEY:secret};
+  execFileSync(process.execPath,[fileURLToPath(new URL('./interrupted-shard-receipt.mjs',import.meta.url))],{cwd:dir,env,stdio:'pipe'});
+  const sealed = await readFile(join(dir,'qa-cleanup-receipt.bin'));
+  const opened = openReceipts(syntheticOwner,sealed,secret);
+  assert.deepEqual(Object.keys(opened).sort(),['apprenticeship','learner']);
+  assert.throws(() => openReceipts(owner,sealed,secret));
+  assert.throws(() => sealReceipts(syntheticOwner,{remaining:states.remaining},secret),/Unexpected QA group/);
+  assert.throws(() => sealReceipts(runId+'-'+attempt+'-arbitrary',{},secret),/Invalid browser shard owner/);
+});
+
+test('trusted main synthetic acceptance recovery selects only incomplete owner-bound fixture groups', () => {
+  const syntheticSource = {...source,path:'.github/workflows/application-snags-synthetic.yml',
+    event:'schedule',head_branch:'main'};
+  const job = {...shard({apprenticeship:'success'}),name:'Per-role synthetic acceptance'};
+  assert.deepEqual(recoveryPlan(syntheticSource,[job],{runId,attempt}),[
+    {owner:runId+'-'+attempt+'-snags',names:['learner'],hasReceipt:true},
+  ]);
+  assert.deepEqual(recoveryPlan({...syntheticSource,event:'workflow_dispatch'},[job],{runId,attempt}),[
+    {owner:runId+'-'+attempt+'-snags',names:['learner'],hasReceipt:true},
+  ]);
+  for (const change of [{head_branch:'untrusted-branch'},{event:'pull_request'},
+    {head_repository:{full_name:'another/repo'}}])
+    assert.throws(() => recoveryPlan({...syntheticSource,...change},[job],{runId,attempt}));
+  assert.deepEqual(recoveryPlan(source,[job],{runId,attempt}),[]);
+  assert.deepEqual(recoveryPlan(syntheticSource,[{...job,steps:job.steps.filter(s=>!s.name.startsWith('Save sealed'))}],{runId,attempt}),[
+    {owner:runId+'-'+attempt+'-snags',names:['learner'],hasReceipt:false},
+  ]);
+});

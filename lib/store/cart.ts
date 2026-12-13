@@ -28,8 +28,14 @@ export function getCart(): Cart {
       return { items: [], total: 0, itemCount: 0 };
     }
 
-    const cart: Cart = JSON.parse(stored);
-    return cart;
+    const parsed: Cart = JSON.parse(stored);
+    const items = Array.isArray(parsed?.items) ? parsed.items : [];
+    // The items array is the single source of truth. A cart persisted by an
+    // older build can carry stale total/itemCount aggregates alongside valid
+    // items, which rendered as "0 items / Your cart is empty" over a cart
+    // that visibly held products. Always re-derive the aggregates from the
+    // items instead of trusting the stored ones.
+    return calculateCart(items);
   } catch (error) {
     /* Error handled silently */
     // Error: $1

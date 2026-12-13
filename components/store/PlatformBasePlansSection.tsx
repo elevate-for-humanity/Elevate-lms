@@ -1,7 +1,7 @@
 'use client';
 
 import InlineStoreDemo from './InlineStoreDemo';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { storeSignInHref } from '@/lib/store/sign-in-return.mjs';
 import Link from 'next/link';
 import { Check, Loader2, Building2, CreditCard } from 'lucide-react';
@@ -33,6 +33,14 @@ export function PlatformBasePlansSection({
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signInUrl, setSignInUrl] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
+
+  // A checkout failure must never read as a dead button: the banner renders
+  // above the plan grid, away from the clicked button, so bring it to the
+  // shopper instead of leaving it off-screen.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [error]);
 
   const plans = Object.values(BASE_PLANS);
   const selectedAddons = [...new Set(selectedAddonSlugs)]
@@ -115,7 +123,7 @@ export function PlatformBasePlansSection({
         </div>
 
         {error && (
-          <p className="mx-auto mb-6 max-w-lg rounded-lg border border-brand-red-200 bg-brand-red-50 px-4 py-2 text-center text-sm text-brand-red-600">
+          <p ref={errorRef} role="alert" className="mx-auto mb-6 max-w-lg rounded-lg border border-brand-red-200 bg-brand-red-50 px-4 py-2 text-center text-sm text-brand-red-600">
             {error}
             {signInUrl && (
               <>

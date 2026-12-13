@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import { quickBooksFailureReason } from '@/lib/integrations/quickbooks-client';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -203,11 +204,22 @@ export async function POST(request: NextRequest) {
       .update({ status: 'payment_failed', updated_at: new Date().toISOString() })
       .eq('id', pendingOrder.id)
       .eq('status', 'pending');
+    // Surface the provider's non-sensitive failure reason alongside the
+    // buyer-facing message: a bare "try again" hid a broken QuickBooks
+    // connection behind three identical deposit failures with no way to
+    // tell a transient error from a configuration outage.
+    const reason = quickBooksFailureReason(error);
     logger.error('[implementation/checkout] QuickBooks invoice creation failed', error, {
       orderId: pendingOrder.id,
+      reason,
     });
     return NextResponse.json(
-      { error: 'Unable to start secure checkout. Please try again.' },
+      {
+        error: 'Unable to start secure checkout. Please try again.',
+        code: 'quickbooks_unavailable',
+        reason,
+        retryable: true,
+      },
       { status: 500 },
     );
   }

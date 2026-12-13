@@ -615,6 +615,23 @@ export async function fulfillPaidBillingInvoice(
       current_period_end: periodEnd,
     });
     if (!result.ok) throw new Error(result.error || 'Platform subscription delivery failed');
+    // Per-user usage ledger: record the access grant for the plan and each
+    // add-on so payers with zero usage are distinguishable from buyers who
+    // actually reached the product. Best-effort — telemetry never fails
+    // a completed delivery.
+    const { recordStoreUsageEvent } = await import('@/lib/store/usage-tracking');
+    const addonKeys = (payload.addon_codes || []).filter(Boolean);
+    for (const productKey of [payload.plan_id, ...addonKeys]) {
+      if (typeof productKey !== 'string' || !productKey) continue;
+      await recordStoreUsageEvent(db, {
+        userId: payload.user_id || null,
+        organizationId: payload.organization_id || null,
+        productKey,
+        eventType: 'access',
+        source: 'platform_subscription_fulfillment',
+        metadata: { billing_invoice_id: job.billing_invoice_id, billing_interval: interval },
+      });
+    }
     return;
   }
 

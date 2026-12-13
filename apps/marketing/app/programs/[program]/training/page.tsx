@@ -176,7 +176,7 @@ export default async function ProgramTrainingPage({
     );
   }
 
-  const internalLinks = await loadProgramCourseLinks(supabase, program.id);
+  const internalLinks = await loadProgramCourseLinks(supabase, program.id, { canonicalOnly: true });
   const { data: externalRows, error: externalError } = await supabase
     .from('program_external_courses').select('*').eq('program_id', program.id)
     .eq('is_active', true).order('sort_order');

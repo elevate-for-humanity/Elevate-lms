@@ -15,18 +15,12 @@ export function googleFailureCode(stderr = '') {
   if (/RESOURCE_EXHAUSTED|quota exceeded/i.test(stderr)) return 'quota_exceeded';
   return 'command_failed';
 }
-export function google(args, input) {
-  const result = spawnSync('gcloud', args, { input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+export function google(args, input, { timeoutMs = 300000 } = {}) {
+  const result = spawnSync('gcloud', args, { input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs });
   // CLI errors may include credential values. Never emit stdout/stderr on failure.
   if (result.status !== 0) {
     const error = new Error(`Google operation failed: ${args.slice(0, 3).join(' ')}`);
     error.code = googleFailureCode(result.stderr);
-    // Bounded stderr tail for callers that surface failure traces (the owned
-    // model deploy's promotion trace): only the final non-empty line, capped,
-    // and dropped entirely when it carries credential-shaped content. This
-    // helper still never prints it; attaching is not emitting.
-    const tail=String(result.stderr||'').split('\n').map(line=>line.trim()).filter(Boolean).pop()??'';
-    if(tail&&!/ya29\.|AIza[0-9A-Za-z_-]{10,}|Bearer\s|access[_ ]?token|refresh[_ ]?token|password|private[_ ]?key|client[_ ]?secret/i.test(tail))error.stderrTail=tail.slice(0,300);
     // Preserve only allowlisted, non-secret quota identifiers. Never echo raw
     // gcloud stderr: it can contain runtime environment and credentials.
     const details = String(result.stderr || '');

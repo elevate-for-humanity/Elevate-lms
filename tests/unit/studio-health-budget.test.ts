@@ -51,7 +51,7 @@ describe('bounded concurrent Studio health', () => {
       signal.addEventListener('abort', () => { abort(); reject(signal.reason); }, { once: true });
     }));
     const pending = handle(request());
-    await vi.advanceTimersByTimeAsync(8000);
+    await vi.advanceTimersByTimeAsync(14_000);
     const response = await pending, body = await response.json();
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
@@ -90,7 +90,7 @@ describe('bounded concurrent Studio health', () => {
     mocks.ai.mockRejectedValue(new Error('model unavailable'));
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     const pending = handle(request());
-    await vi.advanceTimersByTimeAsync(8000);
+    await vi.advanceTimersByTimeAsync(14_000);
     const body = await (await pending).json();
     expect(body).toMatchObject({
       hasXAI: true, hasGitHub: true, githubTokenValid: false,
@@ -104,7 +104,7 @@ describe('bounded concurrent Studio health', () => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true });
     }));
     const pending = handle(request());
-    await vi.advanceTimersByTimeAsync(8000);
+    await vi.advanceTimersByTimeAsync(14_000);
     expect(await (await pending).json()).toMatchObject({
       hasElevate: true, githubTokenValid: true,
       execution: { ready: true, status: 'prerequisites-configured-not-tested' },

@@ -154,7 +154,7 @@ export async function resolveAIRuntimeState(options: HealthProbeOptions = {}) {
   // diagnostic must not select a provider or mutate that cache before hydration.
   const activeProvider = options.secrets ? 'not_tested' : getActiveProviderName();
   const configuredProvider = options.secrets ? configuredHealthProvider(secrets) : activeProvider;
-  const ownedModel = await probeOwnedModel({ env: { ...process.env, ...secrets }, signal: options.signal, timeoutMs: options.ownedModelTimeoutMs });
+  const ownedModel = await probeOwnedModel({ env: { ...process.env, ...secrets }, signal: options.signal, timeoutMs: options.ownedModelTimeoutMs, recoverTransient: true });
 
   return {
     providers,

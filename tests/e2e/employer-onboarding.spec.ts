@@ -140,7 +140,7 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   await clickReady(page.getByRole('link', { name: 'Back to employer setup' }));
   await clickReady(page.getByRole('link', { name: /Employer orientation Review/ }));
   await page.getByRole('checkbox', { name: /I have reviewed the employer orientation/ }).check();
-  await page.getByRole('button', { name: 'Save orientation acknowledgment' }).click();
+  await clickReady(page.getByRole('button', { name: 'Save orientation acknowledgment' }));
   await expect(page).toHaveURL(/\/employer\/setup\?orientation=saved/);
   await expect
     .poll(

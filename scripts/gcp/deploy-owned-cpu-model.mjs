@@ -156,7 +156,9 @@ export async function promotePrivateCpuRevision({
     const hasForeign=[...desiredEntries,...observedEntries].some(item=>item.revision&&!allowed.has(item.revision));
     if(hasForeign||desiredEntries.length>1||observedEntries.length>1)fail('TRAFFIC_CHANGED_DURING_PROMOTION');
     const currentGeneration=reconciledTrafficGeneration(current);
-    if(currentGeneration!==null&&currentGeneration>=initialGeneration&&desired===revision&&observed===revision)return current;
+    // Moving traffic to a different revision or pinning a LATEST target changes
+    // the desired service spec. An unchanged generation cannot attest that write.
+    if(currentGeneration!==null&&currentGeneration>initialGeneration&&desired===revision&&observed===revision)return current;
     if(Date.now()>=deadline)fail('TRAFFIC_PROMOTION_UNRESOLVED');
     await pause(pollIntervalMs);
   }

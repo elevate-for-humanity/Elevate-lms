@@ -454,14 +454,14 @@ function generationGuardSnapshot(revision, generation, observedGeneration = gene
   };
 }
 
-async function generationGuardRun(first, last) {
+async function generationGuardRun(first, last, {previousRevision=oldRevision, allowLatestCurrent=false}={}) {
   let writes = 0;
   const request = async (_url, options) => {
     if (options.method === 'PATCH') { writes += 1; return {}; }
     return writes ? last : first;
   };
   const outcome = await promotePrivateCpuRevision({
-    revision: candidate, previousRevision: oldRevision, request,
+    revision: candidate, previousRevision, allowLatestCurrent, request,
     reconciliationTimeoutMs: 0, pollIntervalMs: 0,
   }).then(() => 'ok', error => error.message);
   return {outcome, writes};
@@ -488,6 +488,27 @@ for (const [label, generation, observedGeneration] of invalidGenerationPairs) {
     const last = {...generationGuardSnapshot(candidate, generation), observedGeneration};
     assert.deepEqual(await generationGuardRun(first, last),
       {outcome: 'PRIVATE_CPU_RELEASE_TRAFFIC_PROMOTION_UNRESOLVED', writes: 1});
+  });
+}
+
+test('rejects unchanged generation after changing the traffic revision', async () => {
+  assert.deepEqual(await generationGuardRun(
+    generationGuardSnapshot(oldRevision, '50'), generationGuardSnapshot(candidate, '50')),
+  {outcome: 'PRIVATE_CPU_RELEASE_TRAFFIC_PROMOTION_UNRESOLVED', writes: 1});
+});
+
+for (const [after, outcome] of [
+  ['50', 'PRIVATE_CPU_RELEASE_TRAFFIC_PROMOTION_UNRESOLVED'],
+  ['51', 'ok'],
+]) {
+  test('LATEST pin requires a newer generation: ' + after, async () => {
+    const first = {
+      ...generationGuardSnapshot(candidate, '50'),
+      traffic: [{type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST', percent: 100}],
+    };
+    assert.deepEqual(await generationGuardRun(first, generationGuardSnapshot(candidate, after),
+      {previousRevision: candidate, allowLatestCurrent: true}),
+    {outcome, writes: 1});
   });
 }
 

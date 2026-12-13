@@ -99,6 +99,7 @@ test.describe('Critical User Journeys', () => {
       const form = page.locator('#contact-form');
       await expect(form).toBeVisible();
       await expect(form.getByRole('textbox', { name: 'Email Address', exact: true })).toBeVisible();
+      await expect(form.getByRole('checkbox', { name: /Optional: email me program/i })).toBeVisible();
     });
 
     test('about page loads correctly', async ({ page }) => {

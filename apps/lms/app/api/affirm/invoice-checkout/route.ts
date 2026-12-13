@@ -12,6 +12,8 @@ import { hydrateProcessEnv } from '@/lib/secrets';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -77,9 +79,13 @@ export async function POST(request: NextRequest) {
     }
 
     const orderId = affirmInvoiceOrderId(invoice.data.id, current.amountCents);
-    const confirmation = new URL('/api/affirm/invoice-capture', request.nextUrl.origin);
+    // Affirm confirmation/cancel URLs go to the buyer's browser, so they
+    // must use the public origin — request.nextUrl.origin is the internal
+    // bind origin (0.0.0.0:3000) behind the proxy hop.
+    const publicOrigin = getPublicOrigin(request, siteUrls.app);
+    const confirmation = new URL('/api/affirm/invoice-capture', publicOrigin);
     confirmation.searchParams.set('billingInvoiceId', invoice.data.id);
-    const cancel = new URL('/account/payment-methods', request.nextUrl.origin);
+    const cancel = new URL('/account/payment-methods', publicOrigin);
     cancel.searchParams.set('affirm', 'canceled');
     const checkoutConfig = getAffirmCheckoutConfig({
       amount: current.amountCents,

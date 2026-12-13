@@ -1,12 +1,19 @@
+import { isInternalOrigin } from './internal-origin';
+
 export const LEGACY_LMS_ORIGIN = 'https://app.elevateforhumanity.org';
+
+export const CANONICAL_LMS_ORIGIN = 'https://lms.elevateforhumanity.org';
 
 /** Keep deployed LMS navigation on its current owner while allowing custom environments. */
 export function resolveLmsHost(lmsUrl?: string, legacyAppUrl?: string): string {
-  const host = (lmsUrl?.trim() || legacyAppUrl?.trim() || 'https://lms.elevateforhumanity.org')
-    .replace(/\/+$/, '');
-  return host === LEGACY_LMS_ORIGIN
-    ? 'https://lms.elevateforhumanity.org'
-    : host;
+  // An internal bind origin (0.0.0.0 / localhost) configured by mistake must
+  // never become the LMS origin: every redirect derived from it strands the
+  // learner on an unreachable address. Reject it and use the canonical host.
+  const candidate = [lmsUrl, legacyAppUrl]
+    .map((value) => value?.trim().replace(/\/+$/, ''))
+    .find((value) => value && !isInternalOrigin(value));
+  const host = candidate || CANONICAL_LMS_ORIGIN;
+  return host === LEGACY_LMS_ORIGIN ? CANONICAL_LMS_ORIGIN : host;
 }
 
 export function isLmsCoursePath(pathname: string): boolean {

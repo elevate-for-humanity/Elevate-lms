@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { sessionCookieOptions } from '@/lib/auth/session-cookie-options';
 import { studioHostRedirect } from '@/lib/pwa/studio-host';
+import { publicUrl } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { checkAdminIP } from '@/lib/api/admin-ip-guard';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
 import { PRIVILEGED_MFA_ROLES, privilegedMfaEnforcementEnabled } from '@/lib/auth/privileged-mfa';
@@ -157,7 +159,7 @@ function unauthenticatedRedirect(req: NextRequest, pathname: string, search: str
       { status: 401, headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } },
     );
   }
-  const loginUrl = new URL('/login', req.url);
+  const loginUrl = publicUrl(req, '/login', siteUrls.admin);
   loginUrl.searchParams.set('redirect', `${pathname}${search}`);
   const response = NextResponse.redirect(loginUrl);
   response.headers.set('Cache-Control', 'private, no-store, max-age=0');
@@ -374,7 +376,7 @@ export async function middleware(req: NextRequest) {
             { error: 'FORBIDDEN', message: 'Administrator access is required.' },
             { status: 403 },
           )
-        : NextResponse.redirect(new URL('/unauthorized', req.url)),
+        : NextResponse.redirect(publicUrl(req, '/unauthorized', siteUrls.admin)),
     );
   }
 
@@ -397,7 +399,7 @@ export async function middleware(req: NextRequest) {
         );
       }
 
-      const mfaUrl = new URL('/mfa', req.url);
+      const mfaUrl = publicUrl(req, '/mfa', siteUrls.admin);
       mfaUrl.searchParams.set('redirect', `${pathname}${search}`);
       return withCookies(NextResponse.redirect(mfaUrl));
     }

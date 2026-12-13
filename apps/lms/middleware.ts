@@ -8,6 +8,7 @@ import { verifyPortalPreviewHandoff } from '@/lib/admin/portal-preview-handoff';
 import { isLmsCoursePath, isLmsWorkbookPath, LEGACY_LMS_ORIGIN } from '@/lib/routing/lms-host';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { LMS_HOST } from '@/lib/routing/portal-map';
+import { publicUrl } from '@/lib/routing/public-origin';
 
 /**
  * Authenticated LMS namespaces. This is a defense-in-depth request boundary;
@@ -145,7 +146,11 @@ function authCookieOptions(
 }
 
 function redirectToLogin(req: NextRequest, pathname: string) {
-  const loginUrl = new URL(loginPathFor(pathname), req.url);
+  // Base the login redirect on the request's public origin (which keeps a
+  // legacy-host course preview on its original host), never on req.url
+  // directly: behind the proxy hop req.url carries the internal bind
+  // origin, so the shared derivation falls back to the canonical LMS host.
+  const loginUrl = publicUrl(req, loginPathFor(pathname), LMS_HOST);
   loginUrl.searchParams.set('redirect', `${pathname}${req.nextUrl.search}`);
   const response = NextResponse.redirect(loginUrl);
   response.headers.set('Cache-Control', 'private, no-store, max-age=0');

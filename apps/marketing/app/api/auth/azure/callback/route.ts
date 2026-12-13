@@ -26,6 +26,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { publicUrl } from '@/lib/routing/public-origin';
 
 export const runtime = 'nodejs';
 
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
 
   if (error || !data.url) {
     logger.error('[azure/callback] OAuth initiation failed', { error: error?.message });
-    return NextResponse.redirect(new URL('/login?error=azure_oauth_failed', req.url));
+    return NextResponse.redirect(publicUrl(req, '/login?error=azure_oauth_failed', PLATFORM_DEFAULTS.siteUrl));
   }
 
   return NextResponse.redirect(data.url);

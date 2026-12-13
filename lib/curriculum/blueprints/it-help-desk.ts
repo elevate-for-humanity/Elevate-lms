@@ -19,7 +19,7 @@ export const itHelpDeskBlueprint: CredentialBlueprint = {
   externalCourses: [
     {
       title: 'Google IT Support Certificate',
-      provider: 'Google / Coursera',
+      provider: 'Google',
       url: 'https://grow.google/certificates/it-support/',
       required: true,
     },

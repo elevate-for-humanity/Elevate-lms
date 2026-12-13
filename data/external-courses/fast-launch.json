@@ -1,6 +1,6 @@
 [
   {
-    "partner_name": "Google / Coursera",
+    "partner_name": "Google",
     "title": "Google IT Support Certificate",
     "description": "Prepare for a career in IT support. Learn troubleshooting, networking, operating systems, system administration, and security. Earn a Google Career Certificate recognized by 150+ employers.",
     "external_url": "https://grow.google/certificates/it-support/",
@@ -27,7 +27,7 @@
     "payer_rule": "always_student"
   },
   {
-    "partner_name": "Google / Coursera",
+    "partner_name": "Google",
     "title": "Google Cybersecurity Certificate",
     "description": "Build job-ready skills for an entry-level cybersecurity role. Learn to identify threats, risks, and vulnerabilities, and apply NIST frameworks. Earn a Google Career Certificate recognized by 150+ employers.",
     "external_url": "https://grow.google/certificates/cybersecurity/",
@@ -54,7 +54,7 @@
     "payer_rule": "always_student"
   },
   {
-    "partner_name": "Google / Coursera",
+    "partner_name": "Google",
     "title": "Google Data Analytics Certificate",
     "description": "Learn the foundations of data analytics \u2014 data cleaning, analysis, and visualization using spreadsheets, SQL, R, and Tableau. Earn a Google Career Certificate recognized by 150+ employers.",
     "external_url": "https://grow.google/certificates/data-analytics/",
@@ -80,7 +80,7 @@
     "payer_rule": "always_student"
   },
   {
-    "partner_name": "Google / Coursera",
+    "partner_name": "Google",
     "title": "Google Project Management Certificate",
     "description": "Learn project management fundamentals \u2014 initiating, planning, executing, and closing projects. Covers Agile and Scrum. Earn a Google Career Certificate recognized by 150+ employers.",
     "external_url": "https://grow.google/certificates/project-management/",
@@ -107,7 +107,7 @@
     "payer_rule": "always_student"
   },
   {
-    "partner_name": "Google / Coursera",
+    "partner_name": "Google",
     "title": "Google AI Essentials",
     "description": "Learn to use AI tools to boost productivity and solve real workplace problems. Covers generative AI, prompt engineering, and responsible AI use. No prior AI experience required.",
     "external_url": "https://grow.google/certificates/ai-essentials/",
@@ -260,31 +260,6 @@
       "Checkpoint support",
       "Practice review",
       "Credential guidance"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
-    "partner_name": "IBM SkillsBuild / Coursera",
-    "title": "IBM Cybersecurity Analyst Professional Certificate",
-    "description": "Build job-ready cybersecurity skills. Learn security tools, network defense, incident response, and threat intelligence.",
-    "external_url": "https://www.coursera.org/professional-certificates/ibm-cybersecurity-analyst",
-    "credential_type": "Professional Certificate",
-    "credential_name": "IBM Cybersecurity Analyst",
-    "duration_display": "3\u20136 months",
-    "is_required": false,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 22,
-    "program_slugs": [
-      "cybersecurity-analyst"
-    ],
-    "elevate_fee_cents": 39900,
-    "fee_label": "Elevate Guided Support Fee",
-    "support_included": [
-      "Enrollment support",
-      "Weekly coaching",
-      "Certificate upload review",
-      "Employer pathway support"
     ],
     "payer_rule": "always_student"
   },
@@ -816,7 +791,7 @@
     "payer_rule": "always_student"
   },
   {
-    "partner_name": "Google / Coursera",
+    "partner_name": "Google",
     "title": "Google UX Design Certificate",
     "description": "Learn the foundations of UX design including empathizing with users, building wireframes and prototypes, and conducting usability studies.",
     "external_url": "https://grow.google/certificates/ux-design/",

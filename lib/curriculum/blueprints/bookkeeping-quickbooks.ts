@@ -34,14 +34,8 @@ export const bookkeepingQuickbooksBlueprint: CredentialBlueprint = {
       required: true,
     },
     {
-      title: 'IBM Data Analyst Professional Certificate',
-      provider: 'IBM SkillsBuild / Coursera',
-      url: 'https://www.coursera.org/professional-certificates/ibm-data-analyst',
-      required: false,
-    },
-    {
       title: 'Google Data Analytics Certificate',
-      provider: 'Google / Coursera',
+      provider: 'Google',
       url: 'https://grow.google/certificates/data-analytics/',
       required: false,
     },

@@ -7,7 +7,7 @@
  *   FFmpeg                    → scene rendering + concatenation
  *
  * Layout: 75% slide content (left) + 22% instructor avatar card (bottom-right)
- * Matches Coursera / Google Career Certificates visual style.
+ * Matches Google Career Certificates visual style.
  *
  * Run: npx tsx scripts/generate-bookkeeping-lesson1.ts
  */

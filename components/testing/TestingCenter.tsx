@@ -149,7 +149,7 @@ const PROVIDERS = [
     id: 'ase',
     name: 'ASE',
     fullName: 'ASE Certification (NISE)',
-    logo: '/images/partners/ase-label.svg',
+    logo: '/images/heroes/hero-homepage.webp',
     heroImage: '/images/hvac-training-vibrant-2026.webp',
     certifications: [
       { name: 'A1 - Engine Repair', career: 'Auto Technician', salary: '$35,000-$55,000/yr' },

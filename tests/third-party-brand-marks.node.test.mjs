@@ -12,7 +12,10 @@ import { fileURLToPath } from 'node:url';
 // This test fails if "coursera" (any case) reappears in any site source,
 // seed data, or display surface outside the enforcement modules that block
 // it, and if the removed unauthorized Microsoft logo assets or references
-// come back.
+// come back. It also fails if the hand-drawn ASE label removed on
+// Dec 13, 2026 (owner-approved follow-up) is re-created or referenced:
+// ASE exam preparation is program content, but no ASE logo asset may be
+// displayed without authorization evidence.
 //
 // Out of scope by design: internal-docs/ and docs/ are internal archives,
 // not site source; scripts/download-partner-logos.mjs is a dormant,
@@ -25,9 +28,10 @@ const TEXT_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.json', '.md', '
 const SKIP_DIRS = new Set(['node_modules', '.next', '.git', '.turbo', 'dist', 'out']);
 
 // Files that are allowed to name Coursera because they ENFORCE the ban
-// (blocklist filters), plus one legacy editorial blog mention that names
-// course platforms in prose — it carries no logo and no endorsement slot,
-// and is tracked as an owner decision, not a display surface.
+// (blocklist filters). There are no other exceptions: the one legacy
+// editorial blog mention that previously appeared here was removed on
+// Dec 13, 2026 by owner decision, so "coursera" is blocked in content/
+// and everywhere else outside these enforcement modules.
 const COURSERA_ALLOWLIST = new Map([
   [
     'apps/admin/app/api/admin/programs/[programId]/external-courses/route.ts',
@@ -48,10 +52,6 @@ const COURSERA_ALLOWLIST = new Map([
   [
     'apps/marketing/app/programs/[program]/training/page.tsx',
     'enforcement: filters Coursera-linked external courses before rendering partner cards',
-  ],
-  [
-    'content/blog/durable-posts.ts',
-    'legacy editorial blog prose (no logo, no endorsement slot) — owner decision tracked separately',
   ],
 ]);
 
@@ -135,7 +135,18 @@ test('the unauthorized Microsoft logo assets and references stay removed', () =>
   assert.deepEqual(offenders, [], `microsoft-logo referenced again in: ${offenders.join(', ')}`);
 });
 
+test('the unauthorized hand-drawn ASE label asset and references stay removed', () => {
+  assert.equal(existsSync(join(repoRoot, 'public/images/partners/ase-label.svg')), false);
+  const offenders = [];
+  for (const file of scannedTextFiles()) {
+    if (/ase-label/i.test(readFileSync(file, 'utf8'))) {
+      offenders.push(relative(repoRoot, file));
+    }
+  }
+  assert.deepEqual(offenders, [], `ase-label referenced again in: ${offenders.join(', ')}`);
+});
+
 test('no public asset filename carries a blocked third-party mark', () => {
-  const offenders = publicAssetFiles().filter((rel) => /coursera|microsoft-logo/i.test(rel));
+  const offenders = publicAssetFiles().filter((rel) => /coursera|microsoft-logo|ase-label|ase-logo/i.test(rel));
   assert.deepEqual(offenders, [], `Blocked brand asset filenames: ${offenders.join(', ')}`);
 });

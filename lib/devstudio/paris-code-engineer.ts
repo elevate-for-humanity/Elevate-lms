@@ -411,6 +411,7 @@ export type ParisRepairCheckpoint = {
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
+  zeroWriteCorrectionUsed?: boolean;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number;
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
@@ -520,6 +521,11 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // rotation feedback and escalation.
   const goalParts = extractGoalParts(task);
   let lastIncompleteGoal = saved?.lastIncompleteGoal;
+  // Zero-write completion correction (2026-12-13): whether the planner
+  // has already spent the one corrective turn granted after it completed
+  // with no recorded change. Persisted in the checkpoint, like
+  // lastIncompleteGoal, so a continuation cannot re-earn the turn.
+  let zeroWriteCorrectionUsed = saved?.zeroWriteCorrectionUsed === true;
   let goalPartsAddressed = new Set<number>(Array.isArray(saved?.goalPartsAddressed)
     ? saved.goalPartsAddressed.filter(index => Number.isInteger(index) && index >= 0 && index < goalParts.length)
     : []);
@@ -565,7 +571,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,goalPartsAddressed:[...goalPartsAddressed],
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };
 
@@ -1081,11 +1087,38 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         complete = true;
         break;
       }
-      // Do not spend another inference turn after an unsupported "complete".
-      // Final evidence checks below return 422 and preserve all checkpoints.
-      // In continuation mode, returning 202 here would misrepresent a
-      // terminal no-change proposal as a pending repair.
+      // An unsupported "complete" settles here instead of spending the
+      // planner's remaining turns: final evidence checks below return 422
+      // and preserve all checkpoints, and in continuation mode returning
+      // 202 would misrepresent a terminal no-change proposal as pending.
+      // The single exception is a ZERO-WRITE completion (2026-12-13):
+      // three production repairs planned in full, then emitted "complete"
+      // with no writes at all, and this settle discarded the planner's
+      // summary and recorded the generic no-verifiable-change string —
+      // a code no resume class admits, so each repair dead-ended. Like
+      // the goal-parts gate above, a zero-write completion earns ONE
+      // corrective turn: the planner is told no change has been recorded
+      // and must either commit the correction or state why none is
+      // needed. A second zero-write completion settles under the named
+      // code below, with the planner's stated reason preserved in the
+      // recorded error instead of discarded.
       if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
+        if (!changedFiles.size && !zeroWriteCorrectionUsed) {
+          zeroWriteCorrectionUsed = true;
+          observations.push('COMPLETE REJECTED: no repository change has been recorded in this repair, so there is nothing to validate. Commit the correction the task requires; if you conclude no change is needed, complete again and state exactly why in the completion summary.');
+          continue;
+        }
+        if (!changedFiles.size) {
+          const reason = String(action.summary ?? '').replace(/\s+/g, ' ').trim().slice(0, 240);
+          return NextResponse.json({
+            error: 'PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE' + (reason ? ': ' + reason : ''),
+            repository: REPOSITORY,
+            branch: { name: branch },
+            base_sha: baseSha,
+            changed_files: [],
+            observations: observations.slice(-6),
+          }, { status: 422 });
+        }
         observations.push('COMPLETE REJECTED: no source correction and regression test were both committed.');
         complete = true;
         break;

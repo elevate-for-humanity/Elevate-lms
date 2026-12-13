@@ -118,7 +118,7 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
     name: 'EPA Section 608 (ESCO Institute)',
     capability: 'IN_PERSON_ONLY',
     description:
-      'Federal refrigerant handling certification required by the EPA Clean Air Act. Elevate has documented ESCO proctor approval. Mainstream Engineering approval is still being verified. Required for HVAC technicians whose work involves regulated refrigerants.',
+      'Federal refrigerant handling certification required by the EPA Clean Air Act. Elevate has documented ESCO proctor approval and confirmed Mainstream Engineering (EPATest) testing-center approval (February 2026). Required for HVAC technicians whose work involves regulated refrigerants.',
     exams: [
       {
         name: 'Universal (All Sections)',
@@ -694,6 +694,19 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
   // ServSafe removed from testing center — NRA administers its own exam delivery.
   // ServSafe credentials are earned through Elevate's culinary/food service programs,
   // not through the testing center. See /programs/culinary-apprenticeship.
+  // CareerSafe excluded from public sale Dec 13, 2026 (price/authorization
+  // reconciliation): no reseller authorization and no confirmed provider cost
+  // exists in any record searched (mailboxes, repo, agreements). The platform's
+  // own integration layer records the same position — see
+  // lib/partners/link-based-integration.ts ("CareerSafe removed — no reseller
+  // authorization"). An internal catalog entry and estimated pricing are not
+  // an authorization record (same rule as Midland below): publicVisible false
+  // hides the provider page and blocks public checkout, and 'careersafe' was
+  // removed from VERIFIED_PUBLIC_PRICING in lib/testing/public-pricing.ts.
+  // The entry's fee rows now derive from the single pricing module
+  // (CAREERSAFE_FEES) — the previous hard-coded $65/$185 rows conflicted with
+  // the module's $76/$167 amounts in the same file. Restore public sale only
+  // with a provider agreement and a confirmed per-student cost on record.
   careersafe: {
     key: 'careersafe',
     name: 'OSHA Outreach Training',
@@ -732,11 +745,8 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
     ],
     verifyUrl: 'https://www.osha.gov/training/outreach',
     status: 'active',
-    publicVisible: true,
-    fees: [
-      { label: 'OSHA 10-Hour', amount: 65, note: 'Includes course + DOL card' },
-      { label: 'OSHA 30-Hour', amount: 185, note: 'Includes course + DOL card' },
-    ],
+    publicVisible: false,
+    fees: [...CAREERSAFE_FEES],
     ncrcJobProfiles: [
       {
         level: 'OSHA 10',

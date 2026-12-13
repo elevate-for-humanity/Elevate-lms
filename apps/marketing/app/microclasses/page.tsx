@@ -49,7 +49,9 @@ function CourseCard({ course }: { course: PartnerCourse }) {
             Free / WIOA
           </span>
         ) : (
-          <span className="shrink-0 text-sm font-bold text-slate-900">${course.retailPrice}</span>
+          <span className="shrink-0 text-xs font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-full">
+            Self-pay
+          </span>
         )}
       </div>
       <p className="text-xs text-slate-500 mb-4 flex-1">{course.description}</p>
@@ -76,19 +78,26 @@ function CourseCard({ course }: { course: PartnerCourse }) {
         </Link>
       ) : (
         <div className="space-y-2">
-          <a
-            href={course.paymentLink}
-            target="_blank"
-            rel="noopener noreferrer"
+          {/*
+            Paid enrollment runs through the application/intake flow.
+            This page previously sent buyers to Stripe Payment Links with
+            prices stated in code; those links belong to a closed Stripe
+            account, no enrollment webhook records the purchase, and the
+            Food Handler price in the repo contradicts itself ($21 in
+            lib/partners/link-based-integration.ts vs $29 in
+            lib/testing/servsafe-programs.ts). Until a price is confirmed
+            from provider records, no price or payment link is shown here
+            (Dec 13, 2026 stabilization).
+          */}
+          <Link
+            href="/apply/student"
             className="block text-center bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl hover:bg-slate-800 transition-colors"
           >
-            Enroll Now — ${course.retailPrice}
-          </a>
+            Apply to Enroll
+          </Link>
           <p className="text-center text-xs text-slate-400">
-            Free with WIOA?{' '}
-            <Link href="/apply/student" className="underline text-slate-600">
-              Apply here
-            </Link>
+            Self-pay pricing is confirmed during enrollment. No payment is
+            taken on this page.
           </p>
         </div>
       )}
@@ -134,7 +143,7 @@ export default function MicroclassesPage() {
             </div>
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4" />
-              Start immediately after payment
+              Start right after enrollment
             </div>
           </div>
         </div>

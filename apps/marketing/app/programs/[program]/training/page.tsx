@@ -87,6 +87,20 @@ const COVER_MAP: Record<string, string> = {
 
 const DEFAULT_COVER = '/images/pages/about-career-training.webp';
 
+// Platform policy: Coursera-linked training is not permitted on the Elevate
+// platform. Every other surface that renders program_external_courses rows
+// (LMS dashboard, marketing external-courses API, admin program API) already
+// applies this filter; this page must apply it too so a blocked partner can
+// never render here from a seeded or legacy database row.
+function isBlockedExternalTraining(course: {
+  partner_name?: string | null;
+  external_url?: string | null;
+}): boolean {
+  const provider = String(course.partner_name ?? '').toLowerCase();
+  const url = String(course.external_url ?? '').toLowerCase();
+  return provider.includes('coursera') || url.includes('coursera.org');
+}
+
 function getCoverImage(category: string | null, title: string | null): string {
   const text = `${category ?? ''} ${title ?? ''}`.toLowerCase();
   for (const [keyword, img] of Object.entries(COVER_MAP)) {
@@ -226,7 +240,9 @@ export default async function ProgramTrainingPage({
         enrolled: enrolledSet.has(l.course?.id),
       }),
     ),
-    ...(externalRows ?? []).map(
+    ...(externalRows ?? [])
+      .filter((e: any) => !isBlockedExternalTraining(e))
+      .map(
       (e: any): ExternalItem => ({
         kind: 'external',
         sort_order: e.sort_order ?? 0,

@@ -68,8 +68,12 @@ export const EPA608_FEES = [
 // platform delivers EPA 608 online with vendor-level unlimited retakes.
 // Elevate sells enrollment bundles; candidate takes the exam via EPATest.
 //
-// Partner status: PENDING — do not show online enrollment publicly until
-// getActiveEpaPartner() returns non-null (proctor ID issued).
+// Partner status: ACTIVE — confirmed Feb 2026. Mainstream Engineering
+// approved Elevate as a testing center (Feb 20, 2026) and issued the proctor
+// ID; the vendor bases below ($26.51 online / $31.82 paper, unlimited
+// retests) match Mainstream's own proctor correspondence of Feb 2026 and
+// lib/testing/epa-partners.ts records status 'active', so
+// getActiveEpaPartner() returns non-null.
 //
 // Retail targets are explicit — the formula multipliers in the prompt produce
 // wrong numbers. Margins verified below.

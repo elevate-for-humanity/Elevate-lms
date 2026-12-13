@@ -288,6 +288,7 @@ jobs:
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
       - name: Install Chromium and WebKit
         id: install-browsers
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
         run: pnpm exec playwright install chromium webkit --with-deps
       - name: Verify identity validation contracts
         id: identity-contract

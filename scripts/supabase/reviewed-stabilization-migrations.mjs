@@ -36,6 +36,9 @@ const storeGuestRefundMigrations = Object.freeze([
   { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
   { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
+const programOutboxMigration = Object.freeze({
+  version: '20261213113053', name: 'atomic_paid_program_outbox', sha256: '18cc996c29966a4fcc83177a86d8b5d9af40afc1c3e61e63f467e26b45358e82',
+});
 const documentPolicyMigration = Object.freeze({
   version: '20261207100023',
   name: 'paris_chat_document_namespace_server_only',
@@ -232,6 +235,7 @@ export const reviewedMigrations = Object.freeze([
   holderProgramCourseReadMigration,
   cnaCdlWiringMigration,
   ...storeGuestRefundMigrations,
+  programOutboxMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -444,6 +448,15 @@ where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type 
   and not has_function_privilege('authenticated',p.oid,'execute')
   and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
 export const storeSchemaQuery = `select jsonb_build_object(
+  'program_outbox',exists (
+    select 1 from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+    where t.tgrelid=to_regclass('public.billing_invoices') and t.tgname='queue_confirmed_program_payment'
+      and t.tgenabled in ('O','A') and t.tgtype=21 and not t.tgisinternal
+      and p.oid=to_regprocedure('public.queue_confirmed_program_payment()') and not p.prosecdef
+      and not has_function_privilege('anon',p.oid,'execute')
+      and not has_function_privilege('authenticated',p.oid,'execute')
+      and has_table_privilege('service_role','public.billing_fulfillment_jobs','insert')
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a3132bbf7db1d6a58b53a0113dae19419d501875b4c3a16865c78d7c6cbd5489'),
   'rpc_contracts', (select count(*)=5 and bool_and(
       not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
       and not has_function_privilege('anon',p.oid,'execute')
@@ -650,7 +663,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,programOutboxMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
@@ -943,7 +956,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);
-      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
+      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity','program_outbox'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       await verifyStudioReview();

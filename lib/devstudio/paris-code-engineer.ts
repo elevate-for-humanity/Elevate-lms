@@ -702,7 +702,20 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
 
       let action: AgentAction;
       try { action = parseAction(jsonObject(result.content)); }
-      catch { observations.push('ACTION_REJECTED: return one valid JSON action from the allowed schema; no write occurred.'); continue; }
+      catch {
+        // A repeated parse failure used to consume the remaining turns and
+        // evict the original workflow evidence from the bounded checkpoint.
+        const rejected = 'ACTION_REJECTED: return one valid JSON action from the allowed schema; no write occurred.';
+        if (observations.at(-1) === rejected) {
+          return NextResponse.json({
+            error: 'PARIS_PLANNER_REPEATED_INVALID_ACTION',
+            repository: REPOSITORY, branch: { name: branch },
+            base_sha: baseSha, changed_files: [...changedFiles], observations: observations.slice(-6),
+          }, { status: 422 });
+        }
+        observations.push(rejected);
+        continue;
+      }
       // Do not conceal upstream authorization failures as malformed planner JSON.
       // Verified run/job lookup is operational evidence, not a model action.
       action = await bindVerifiedFailedWorkflowInspection(task, action, inspectionHistory,
@@ -1103,6 +1116,12 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // code below, with the planner's stated reason preserved in the
       // recorded error instead of discarded.
       if (missingRepairDeliverables(changedFiles, newRegressionTests)) {
+        // An unlinked inspection has no durable repair to resume. Do not
+        // initiate another paid turn or ask it to turn inspection into edits.
+        if (!changedFiles.size && !repairId) {
+          complete = true;
+          break;
+        }
         if (!changedFiles.size && !zeroWriteCorrectionUsed) {
           zeroWriteCorrectionUsed = true;
           observations.push('COMPLETE REJECTED: no repository change has been recorded in this repair, so there is nothing to validate. Commit the correction the task requires; if you conclude no change is needed, complete again and state exactly why in the completion summary.');

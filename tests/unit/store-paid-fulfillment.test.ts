@@ -4,6 +4,9 @@ const state = vi.hoisted(() => ({
   status: 'paid',
   type: 'platform_subscription',
   completeError: false,
+  completionLost: false,
+  confirmedByRead: false,
+  filters: [] as any[],
   claimed: true,
   ledgerError: false,
   scheduleError: false,
@@ -41,8 +44,8 @@ vi.mock('@/lib/supabase/admin', () => ({
       };
       const q: any = {
         select: () => q,
-        eq: () => q,
-        in: () => q,
+        eq: (column:string,value:unknown) => { state.filters.push([update?.status,column,value]); return q; },
+        in: (column:string,value:unknown) => { state.filters.push([update?.status,column,value]); return q; },
         lt: () => q,
         order: () => q,
         limit: async () => ({ data: [job], error: null }),
@@ -62,7 +65,10 @@ vi.mock('@/lib/supabase/admin', () => ({
                   fulfillment_payload: { organization_id: 'authorized' },
                 },
               }
-            : { data: state.claimed ? { id: 'job' } : null },
+            : update?.status === 'completed' && (state.completeError || state.completionLost)
+              ? { data: null, error: state.completeError ? new Error('database failed') : null }
+              : !update ? { data: state.confirmedByRead ? { id:'job',status:'completed',attempts:1 } : null }
+              : { data: state.claimed ? { id: 'job' } : null },
         then: (resolve: any) =>
           Promise.resolve({
             error:
@@ -87,6 +93,10 @@ beforeEach(() => {
   state.status = 'paid';
   state.type = 'platform_subscription';
   state.completeError = false;
+  state.filters = [];
+  state.recordFailure.mockClear();
+  state.completionLost = false;
+  state.confirmedByRead = false;
   state.claimed = true;
   state.calls.length = 0;
   state.ledgerCalls.length = 0;
@@ -137,6 +147,30 @@ describe('Paid subscription delivery', () => {
     const response = await POST(request());
     expect(response.status).toBe(207);
     expect(await response.json()).toMatchObject({ ok: false, completed: 0, failed: 1 });
+  });
+  it('does not requeue a delivered invoice on a stale completion update', async () => {
+    state.completionLost = true;
+    const response = await POST(request());
+    expect(response.status).toBe(207);
+    expect(state.recordFailure).not.toHaveBeenCalled();
+    expect(state.filters).toContainEqual(['processing', 'attempts', 0]);
+    expect(state.filters).toContainEqual(['completed', 'attempts', 1]);
+    expect(state.filters).toContainEqual(['completed', 'status', 'processing']);
+  });
+  it('reconciles an ambiguous acknowledgement with a durable receipt without repeating delivery', async () => {
+    state.completeError = state.confirmedByRead = true;
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(state.calls).toHaveLength(1);
+    expect(state.recordFailure).not.toHaveBeenCalled();
+  });
+  it('restricts inline dispatch to the requested pending invoice', async () => {
+    const {processBillingFulfillmentJobs} = await import('@/lib/billing/handlers/process-billing-fulfillment');
+    const {requireAdminClient} = await import('@/lib/supabase/admin');
+    await processBillingFulfillmentJobs(await requireAdminClient(), 1, ['invoice']);
+    expect(state.filters).toContainEqual([undefined,'billing_invoice_id',['invoice']]);
+    expect(state.filters).toContainEqual([undefined,'status',['pending']]);
+    expect(state.filters).toContainEqual(['processing','status',['pending']]);
   });
   it('skips a job claimed by another worker', async () => {
     state.claimed = false;

@@ -149,10 +149,11 @@ describe('grantPaidEnrollmentAccess', () => {
     const builder: any = {
       select: () => builder,
       eq: () => builder,
-      maybeSingle: async () => ({ data: row, error: null }),
+      is: () => builder,
+      maybeSingle: async () => ({ data: row ? { id: 'enr-1', ...row, ...updates.at(-1) } : null, error: null }),
       update: (values: Record<string, unknown>) => {
         updates.push(values);
-        return { eq: async () => ({ error: null }) };
+        return builder;
       },
     };
     return { db: { from: () => builder }, updates };

@@ -1,12 +1,21 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export function ContactRequestForm({ children }: { children: ReactNode }) {
   const [invalid, setInvalid] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  // Native validation can fire while the client bundle is still loading.
+  // Only recover a user's rejected submission, never untouched empty fields.
+  useEffect(() => {
+    if (window.CSS?.supports?.('selector(:user-invalid)') &&
+        form.current?.querySelector(':user-invalid')) setInvalid(true);
+  }, []);
 
   return (
     <form
+      ref={form}
       id="contact-form"
       className="space-y-6 scroll-mt-24"
       action="/api/contact"

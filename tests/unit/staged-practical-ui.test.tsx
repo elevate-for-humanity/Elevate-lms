@@ -67,3 +67,17 @@ it('uploads an actual chosen artifact before submitting the explicit QA attestat
   expect(button).toBeDisabled();
   expect(screen.getByText(/No real competency or credential is awarded/)).toBeTruthy();
 });
+
+it.each(['offline', 'invalid JSON', 'missing progress'])('keeps saved progress and displays unconfirmed saves for %s', async mode => {
+  vi.stubGlobal('fetch', vi.fn(async () => {
+    if (mode === 'offline') throw new TypeError('Failed to fetch');
+    return new Response(mode === 'invalid JSON' ? '<html/>' : '{}', {status: 200});
+  }));
+  render(<StagedLessonExperience runId="run" snapshot={{
+    title:'QA', render:{}, blueprint:{stages:[], activities:[], assessment:{questions:[]}},
+  }} initialProgress={{position:14}}/>);
+  fireEvent.click(screen.getByRole('button', {name:'Complete lesson'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/could not confirm/i);
+  expect(screen.getByTestId('saved-position')).toHaveTextContent('14.0');
+  expect(screen.queryByTestId('lesson-completed')).not.toBeInTheDocument();
+});

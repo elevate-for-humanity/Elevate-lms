@@ -1,6 +1,7 @@
 /**
  * Simplified market entry: base plans + add-on marketplace.
- * Stripe checkout: POST /api/store/platform-checkout
+ * QuickBooks invoice checkout: POST /api/store/platform-checkout
+ * (Stripe is retired as a billing provider — see lib/billing/config.ts.)
  */
 
 import type { PlatformFeatureKey } from '@/lib/platform/features';

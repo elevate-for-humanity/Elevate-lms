@@ -3,6 +3,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { sendStoreOrderReceipt } from './order-receipt';
+import { recordStoreUsageEvent } from './usage-tracking';
 import type { PayPalCaptureSummary } from './paypal-checkout';
 
 type OrderSnapshotItem = {
@@ -23,6 +24,68 @@ export type FinalizePayPalResult = {
   declined?: boolean;
   error?: string;
 };
+
+type PaidOrderRow = {
+  id: string;
+  user_id: string | null;
+  items: OrderSnapshotItem[];
+};
+
+/**
+ * Grant (or re-grant) the digital entitlements a paid order bought and
+ * record the access events. Idempotent: an existing entitlement row is
+ * refreshed, never duplicated. Returns the list of grant failures — a
+ * payment that records without granting is a defect, so callers must
+ * surface a non-empty result instead of reporting success.
+ */
+async function grantPayPalStoreEntitlements(
+  db: SupabaseClient,
+  order: PaidOrderRow,
+  captureId: string,
+  now: string,
+): Promise<string[]> {
+  if (!order.user_id) return [];
+  const failures: string[] = [];
+  for (const item of order.items.filter((row) => !row.requires_shipping)) {
+    const values = {
+      name: item.name,
+      description: `Store purchase: ${item.name}`,
+      status: 'active',
+      entitlement_type: item.type || 'store_product',
+      granted_at: now,
+      billing_provider: 'paypal',
+      provider_payment_id: captureId,
+      updated_at: now,
+    };
+    const { data: existing } = await db
+      .from('user_entitlements')
+      .select('id')
+      .eq('user_id', order.user_id)
+      .eq('product_id', item.product_id)
+      .limit(1)
+      .maybeSingle();
+    const result = existing?.id
+      ? await db.from('user_entitlements').update(values).eq('id', existing.id)
+      : await db.from('user_entitlements').insert({ user_id: order.user_id, product_id: item.product_id, ...values });
+    if (result.error) {
+      failures.push(`${item.product_id}: ${result.error.message}`);
+      logger.error('[store/paypal-finalize] entitlement grant failed', undefined, {
+        orderId: order.id,
+        productId: item.product_id,
+        error: result.error.message,
+      });
+      continue;
+    }
+    await recordStoreUsageEvent(db, {
+      userId: order.user_id,
+      productKey: item.slug,
+      eventType: 'access',
+      source: 'paypal_store_order',
+      metadata: { order_id: order.id, product_id: item.product_id },
+    });
+  }
+  return failures;
+}
 
 /**
  * Settle a store order from a verified PayPal capture.
@@ -55,6 +118,22 @@ export async function finalizePayPalStoreOrder(
     return { success: false, orderId, error: 'PayPal order does not match this store order.' };
   }
   if (order.status === 'paid' && capture.captureId && order.provider_payment_id === capture.captureId) {
+    // A retry of an already-paid order must re-verify the grants, not just
+    // the payment: if the first pass recorded the payment but a grant
+    // failed, this idempotent re-grant is the only path that heals it.
+    const failures = await grantPayPalStoreEntitlements(
+      db,
+      { id: order.id, user_id: order.user_id, items: (Array.isArray(order.items) ? order.items : []) as OrderSnapshotItem[] },
+      capture.captureId,
+      new Date().toISOString(),
+    );
+    if (failures.length) {
+      return {
+        success: false,
+        orderId,
+        error: `Payment is confirmed but access could not be granted for: ${failures.join('; ')}`,
+      };
+    }
     return { success: true, orderId, alreadyFinalized: true };
   }
 
@@ -128,6 +207,19 @@ export async function finalizePayPalStoreOrder(
       .eq('id', orderId)
       .maybeSingle();
     if (recheck?.status === 'paid' && recheck.provider_payment_id === capture.captureId) {
+      const failures = await grantPayPalStoreEntitlements(
+        db,
+        { id: order.id, user_id: order.user_id, items },
+        capture.captureId,
+        now,
+      );
+      if (failures.length) {
+        return {
+          success: false,
+          orderId,
+          error: `Payment is confirmed but access could not be granted for: ${failures.join('; ')}`,
+        };
+      }
       return { success: true, orderId, alreadyFinalized: true };
     }
     return { success: false, orderId, error: 'Payment is confirmed but the order could not be finalized.' };
@@ -135,36 +227,13 @@ export async function finalizePayPalStoreOrder(
 
   // Account buyers get digital access; guests keep the receipt link and can
   // claim access by creating an account with the same email / contacting support.
+  const grantFailures = await grantPayPalStoreEntitlements(
+    db,
+    { id: order.id, user_id: order.user_id, items },
+    capture.captureId,
+    now,
+  );
   if (order.user_id) {
-    for (const item of items.filter((row) => !row.requires_shipping)) {
-      const values = {
-        name: item.name,
-        description: `Store purchase: ${item.name}`,
-        status: 'active',
-        entitlement_type: item.type || 'store_product',
-        granted_at: now,
-        billing_provider: 'paypal',
-        provider_payment_id: capture.captureId,
-        updated_at: now,
-      };
-      const { data: existing } = await db
-        .from('user_entitlements')
-        .select('id')
-        .eq('user_id', order.user_id)
-        .eq('product_id', item.product_id)
-        .limit(1)
-        .maybeSingle();
-      const result = existing?.id
-        ? await db.from('user_entitlements').update(values).eq('id', existing.id)
-        : await db.from('user_entitlements').insert({ user_id: order.user_id, product_id: item.product_id, ...values });
-      if (result.error) {
-        logger.error('[store/paypal-finalize] entitlement grant failed', undefined, {
-          orderId,
-          productId: item.product_id,
-          error: result.error.message,
-        });
-      }
-    }
     const productIds = items.map((item) => item.product_id).filter(Boolean);
     if (productIds.length) {
       await db.from('cart_items').delete().eq('user_id', order.user_id).in('product_id', productIds);
@@ -187,6 +256,16 @@ export async function finalizePayPalStoreOrder(
   const receipt = await sendStoreOrderReceipt(db, orderId);
   if (!receipt.sent && !receipt.alreadySent) {
     logger.warn('[store/paypal-finalize] receipt not sent', { orderId, error: receipt.error });
+  }
+  if (grantFailures.length) {
+    // The payment and receipt stand, but the buyer does not yet have what
+    // they bought. Report failure so the caller retries; the retry takes
+    // the already-paid path above and re-runs the idempotent grants.
+    return {
+      success: false,
+      orderId,
+      error: `Payment is confirmed but access could not be granted for: ${grantFailures.join('; ')}`,
+    };
   }
   return { success: true, orderId };
 }

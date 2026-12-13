@@ -14,14 +14,15 @@ const PROOF_ITEMS = [
   { label: 'ACT WorkKeys Assessment Partner', href: '/testing' },
 ];
 
+// Only genuine, institution-supplied logo assets may render here. The one
+// verified asset on file is ACT's official WorkKeys mark (supplied by ACT
+// marketing, March 2026 — see data/vendors/approved-logos.ts). The other
+// entries previously rendered a generic hero photo or a placeholder
+// graphic under partner names (US DOL, Indiana DWD, WorkOne, Certiport,
+// HSI); those were removed Dec 13, 2026. Institutional relationships are
+// stated as text in PROOF_ITEMS above, never as borrowed logo imagery.
 const PARTNER_LOGOS = [
-  { src: '/images/heroes/hero-homepage.webp', alt: 'US Department of Labor', href: '/federal-compliance' },
-  { src: '/images/heroes/hero-homepage.webp', alt: 'Indiana DWD', href: '/workforce-partners' },
-  { src: '/images/heroes/hero-homepage.webp', alt: 'WorkOne Indiana', href: '/workforce-partners' },
-  { src: '/images/heroes/hero-homepage.webp', alt: 'Next Level Jobs', href: '/eligibility' },
-  { src: '/images/heroes/hero-homepage.webp', alt: 'OSHA Authorized', href: '/compliance' },
-  { src: '/images/partners/certiport.svg', alt: 'Certiport authorized testing', href: '/programs/technology' },
-  { src: '/images/partners/act-workkeys.svg', alt: 'ACT WorkKeys assessment partner', href: '/testing' },
+  { src: '/images/partners/act-official-provided-2026.png', alt: 'ACT WorkKeys assessment partner', href: '/testing' },
 ];
 
 export function HomeWhyChoose() {

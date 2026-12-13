@@ -9,13 +9,12 @@ export const metadata: Metadata = {
 
 const integrations = [
   { name: 'Stripe', category: 'Payments', desc: 'Process payments, manage subscriptions, and handle billing seamlessly.' },
-  { name: 'Workday', category: 'HRIS', desc: 'Sync student data and credentials with your HR systems.' },
-  { name: 'Salesforce', category: 'CRM', desc: 'Integrate with Salesforce for complete student lifecycle management.' },
+  { name: 'Salesforce', category: 'CRM', desc: 'Create leads, contacts, and opportunities in Salesforce through the Salesforce API.' },
   { name: 'Adzuna', category: 'Job Boards', desc: 'Publish graduates directly to job boards for career placement.' },
   { name: 'Canvas LMS', category: 'Education', desc: 'Import courses and sync grades with Canvas.' },
-  { name: 'Zoom', category: 'Video', desc: 'Schedule and host virtual training sessions and advisor meetings.' },
+  { name: 'Zoom', category: 'Video', desc: 'Create and manage Zoom meetings through the Zoom API.' },
   { name: 'QuickBooks', category: 'Accounting', desc: 'Sync invoices and payments with QuickBooks.' },
-  { name: 'Google Workspace', category: 'Productivity', desc: 'Use Google Classroom, Drive, and Calendar integration.' },
+  { name: 'Google Workspace', category: 'Productivity', desc: 'Use Google Classroom and Calendar integration.' },
 ];
 
 export default function Page() {

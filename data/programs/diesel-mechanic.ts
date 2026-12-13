@@ -363,6 +363,14 @@ export const DIESEL_MECHANIC: ProgramSchema = {
     'Diesel engine repair and maintenance training. 12-week program with OSHA 10 and ASE prep. Diesel mechanics earn $55,000/year. Indianapolis. WIOA funding available for eligible Indiana residents.',
 
 
+  // ─── Content model ──────────────────────────────────────────────
+  // Partner-delivered like CDL: enrollment runs through Elevate's own
+  // intake (program-registry: diesel-mechanic, active, formType 'apply'),
+  // training is delivered by the partner. No lmsCourseSlug: no diesel LMS
+  // course content exists yet, so no LMS access is promised.
+  deliveryModel: 'partner',
+  enrollmentType: 'internal',
+
   funding: {
     wioa_eligible: true,
     fssa_eligible: true,

@@ -19,24 +19,38 @@ export function VerifiedVendorLogos() {
         </p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {APPROVED_VENDOR_LOGOS.map((logo) => (
-            <Link
-              href={logo.href}
+            <div
               key={logo.name}
-              className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
+              className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-blue-700"
             >
-              <div className="flex h-24 items-center">
-                <Image
-                  src={logo.src}
-                  alt={logo.name}
-                  width={logo.width}
-                  height={logo.height}
-                  sizes="(max-width: 640px) 80vw, 340px"
-                  className="h-auto max-h-20 w-full object-contain object-left"
-                />
-              </div>
-              <p className="mt-4 font-black text-slate-950">{logo.name}</p>
-              <p className="mt-1 text-sm text-slate-600">{logo.description}</p>
-            </Link>
+              <Link
+                href={logo.href}
+                className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
+              >
+                <div className="flex h-24 items-center">
+                  <Image
+                    src={logo.src}
+                    alt={logo.name}
+                    width={logo.width}
+                    height={logo.height}
+                    sizes="(max-width: 640px) 80vw, 340px"
+                    className="h-auto max-h-20 w-full object-contain object-left"
+                  />
+                </div>
+                <p className="mt-4 font-black text-slate-950">{logo.name}</p>
+                <p className="mt-1 text-sm text-slate-600">{logo.description}</p>
+              </Link>
+              {'verifyHref' in logo && logo.verifyHref ? (
+                <a
+                  href={logo.verifyHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block text-sm font-semibold text-blue-700 underline hover:text-blue-900"
+                >
+                  {logo.verifyLabel} →
+                </a>
+              ) : null}
+            </div>
           ))}
         </div>
       </div>

@@ -15,10 +15,15 @@ import { getInitialProgramInvoiceCents } from './deposit-policy';
 export interface ProgramPricing {
   slug: string;
   name: string;
-  fullPrice: number;
+  /**
+   * Tuition charged to the student. Null only when no evidenced price
+   * exists in any record — the table records the absence rather than
+   * inventing a figure (see automotive-technician, Dec 13, 2026).
+   */
+  fullPrice: number | null;
   fundingEligible: boolean;
-  /** Deposit amount for payment plan (typically 35% of full price) */
-  depositAmount: number;
+  /** Deposit amount for payment plan (typically 35% of full price). Null when fullPrice is null. */
+  depositAmount: number | null;
   /** Duration in weeks */
   durationWeeks: number;
   /** Number of credentials earned */
@@ -114,6 +119,42 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     credentialCount: 2,
     fundingSources: ['Workforce Ready Grant', 'WIOA', 'Next Level Jobs'],
     bnplEnabled: true,
+  },
+  // Dec 13, 2026 (Elizabeth Greene): Diesel Mechanic's canonical record —
+  // $5,500 tuition, partner-delivered, ASE T-Series exam prep, 12 weeks
+  // (data/programs/diesel-mechanic.ts). Funding follows the verified
+  // funding registry, which carries no Diesel record, so the program
+  // presents as self-pay until a funding record is verified.
+  'diesel-mechanic': {
+    slug: 'diesel-mechanic',
+    name: 'Diesel Mechanic',
+    fullPrice: 5500,
+    fundingEligible: false,
+    depositAmount: 1925,
+    durationWeeks: 12,
+    credentialCount: 3,
+    fundingSources: [],
+  },
+  // Dec 13, 2026 (Elizabeth Greene): Automotive Technician is its own
+  // program in production data (one submitted application) and belongs in
+  // this table, but NO evidenced price exists for it in any record — the
+  // $9,500 on its live page is uncorrected production-row copy, and the
+  // approved-course mapping records no Automotive price, credential, or
+  // delivery model. fullPrice is therefore null (no invented figure) and
+  // credentialCount 0 until the record is corrected and verified; the
+  // correction itself is recorded in PRICE_CHANGE_LOG
+  // (lib/store/platform-pricing.ts). durationWeeks carries the production
+  // program record's 32 weeks, flagged here as unverified against any
+  // approved record.
+  'automotive-technician': {
+    slug: 'automotive-technician',
+    name: 'Automotive Technician',
+    fullPrice: null,
+    fundingEligible: false,
+    depositAmount: null,
+    durationWeeks: 32,
+    credentialCount: 0,
+    fundingSources: [],
   },
 };
 

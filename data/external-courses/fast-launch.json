@@ -685,14 +685,14 @@
       "hvac-technician",
       "cna"
     ],
-    "elevate_fee_cents": 9900,
-    "fee_label": "Elevate Safety Credential Support Fee",
+    "elevate_fee_cents": null,
+    "fee_label": null,
     "support_included": [
       "Enrollment support",
       "Completion tracking",
       "DOL card upload review"
     ],
-    "payer_rule": "always_student"
+    "payer_rule": null
   },
   {
     "partner_name": "CareerSafe / OSHA",
@@ -710,14 +710,14 @@
       "electrical",
       "plumbing"
     ],
-    "elevate_fee_cents": 9900,
-    "fee_label": "Elevate Safety Credential Support Fee",
+    "elevate_fee_cents": null,
+    "fee_label": null,
     "support_included": [
       "Enrollment support",
       "Completion tracking",
       "DOL card upload review"
     ],
-    "payer_rule": "always_student"
+    "payer_rule": null
   },
   {
     "partner_name": "FMCSA",

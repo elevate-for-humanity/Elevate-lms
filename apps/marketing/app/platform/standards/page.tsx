@@ -176,10 +176,6 @@ const integrationPartners = [
   { name: 'Microsoft Teams', category: 'Collaboration' },
   { name: 'Google Workspace', category: 'Productivity' },
   { name: 'Salesforce', category: 'CRM' },
-  { name: 'Workday', category: 'HRIS' },
-  { name: 'ADP', category: 'Payroll' },
-  { name: 'LinkedIn Learning', category: 'Content' },
-  { name: 'Articulate', category: 'Authoring' },
 ];
 
 export default function PlatformStandardsPage() {

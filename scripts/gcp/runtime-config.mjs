@@ -15,8 +15,10 @@ export function googleFailureCode(stderr = '') {
   if (/RESOURCE_EXHAUSTED|quota exceeded/i.test(stderr)) return 'quota_exceeded';
   return 'command_failed';
 }
-export function google(args, input, { timeoutMs = 300000 } = {}) {
-  const result = spawnSync('gcloud', args, { input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs });
+export function google(args, input, { timeoutMs } = {}) {
+  const options = { input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
+  if (Number.isFinite(timeoutMs) && timeoutMs > 0) options.timeout = timeoutMs;
+  const result = spawnSync('gcloud', args, options);
   // CLI errors may include credential values. Never emit stdout/stderr on failure.
   if (result.status !== 0) {
     const error = new Error(`Google operation failed: ${args.slice(0, 3).join(' ')}`);

@@ -19,7 +19,7 @@ const MODEL_IMAGE_REPOSITORY=`us-central1-docker.pkg.dev/${PROJECT}/elevate/owne
 const fail=code=>{throw Error('PRIVATE_CPU_RELEASE_'+code);};
 export const releaseRevisionSuffix=()=>`r${Date.now().toString(36).slice(-8)}${randomBytes(2).toString('hex')}`;
 
-export function privateCpuDeploymentArguments(digest,revisionSuffix=releaseRevisionSuffix()) {
+export function privateCpuDeploymentArguments(digest,revisionSuffix=releaseRevisionSuffix(),stageWithoutTraffic=false) {
   if(!/^sha256:[a-f0-9]{64}$/.test(digest))fail('IMMUTABLE_IMAGE_REQUIRED');
   if(!/^[a-z0-9][a-z0-9-]{4,20}$/.test(revisionSuffix))fail('REVISION_SUFFIX_UNVERIFIED');
   // PARIS chat is user-facing: one instance stays warm. Scale-to-zero made the
@@ -41,6 +41,7 @@ export function privateCpuDeploymentArguments(digest,revisionSuffix=releaseRevis
   // past its token budget. Continuous CPU lets an overrun burn through its
   // budget at full speed until the watchdog's bound recycles the instance.
   return ['run','deploy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,
+    ...(stageWithoutTraffic?['--no-traffic']:[]),
     '--image',`${MODEL_IMAGE_REPOSITORY}@${digest}`,'--revision-suffix',revisionSuffix,
     '--service-account',MODEL_IDENTITY,'--port','8080','--cpu',CPU_CAPACITY.cpu,'--memory',CPU_CAPACITY.memory,
     '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost','--no-cpu-throttling',
@@ -86,23 +87,54 @@ function singleServingRevision(traffic,revisionField) {
   return routed.length===1&&routed[0]?.percent===100?routed[0]?.[revisionField]??null:null;
 }
 
-export async function promotePrivateCpuRevision({revision,previousRevision,run=google,timeoutMs=30000,request=cloudRunJson}={}) {
+export async function promotePrivateCpuRevision({
+  revision,
+  previousRevision,
+  allowLatestCurrent=false,
+  run=google,
+  timeoutMs=30000,
+  reconciliationTimeoutMs=120000,
+  pollIntervalMs=2000,
+  request=cloudRunJson,
+}={}) {
   if(!/^elevate-owned-cpu-llm-[a-z0-9-]+$/.test(revision??''))fail('PROMOTION_REVISION_UNVERIFIED');
   if(!/^elevate-owned-cpu-llm-[a-z0-9-]+$/.test(previousRevision??''))fail('PREVIOUS_REVISION_UNVERIFIED');
   const snapshot=await request(cloudRunServiceUrl,{run,timeoutMs});
+  const desiredTargets=(snapshot.traffic??[]).filter(item=>item.percent>0);
   const desiredRevision=singleServingRevision(snapshot.traffic,'revision');
   const observedRevision=singleServingRevision(snapshot.trafficStatuses,'revision');
+  const latestDesired=desiredTargets.length===1&&desiredTargets[0]?.percent===100&&String(desiredTargets[0]?.type??'').endsWith('_LATEST')&&!desiredTargets[0]?.revision;
   if(snapshot.reconciling!==false||!snapshot.etag||String(snapshot.generation)!==String(snapshot.observedGeneration))fail('TRAFFIC_STATE_UNRECONCILED');
-  if(desiredRevision!==previousRevision||observedRevision!==previousRevision)fail('TRAFFIC_CHANGED_DURING_DEPLOY');
+  if((desiredRevision!==previousRevision&&!(allowLatestCurrent&&latestDesired))||observedRevision!==previousRevision)fail('TRAFFIC_CHANGED_DURING_DEPLOY');
   const tags=(snapshot.traffic??[]).filter(target=>target.tag).map(target=>({
     type:target.type??'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION',
     revision:target.revision,
     tag:target.tag,
   }));
-  return request(`${cloudRunServiceUrl}?updateMask=traffic`,{
+  const patchOptions={
     method:'PATCH',run,timeoutMs,
     body:{name:snapshot.name??`projects/${PROJECT}/locations/${CPU_REGION}/services/${CPU_SERVICE}`,etag:snapshot.etag,traffic:[{type:'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION',revision,percent:100},...tags]},
-  });
+  };
+  try{
+    await request(`${cloudRunServiceUrl}?updateMask=traffic`,patchOptions);
+  }catch(error){
+    if(!['timeout','transport_failed'].includes(error?.code))throw error;
+  }
+
+  const deadline=Date.now()+reconciliationTimeoutMs;
+  for(;;){
+    const current=await request(cloudRunServiceUrl,{run,timeoutMs});
+    const desiredEntries=(current.traffic??[]).filter(item=>item.percent>0);
+    const observedEntries=(current.trafficStatuses??[]).filter(item=>item.percent>0);
+    const desired=singleServingRevision(current.traffic,'revision');
+    const observed=singleServingRevision(current.trafficStatuses,'revision');
+    const allowed=new Set([previousRevision,revision]);
+    const hasForeign=[...desiredEntries,...observedEntries].some(item=>item.revision&&!allowed.has(item.revision));
+    if(hasForeign||desiredEntries.length>1||observedEntries.length>1)fail('TRAFFIC_CHANGED_DURING_PROMOTION');
+    if(current.reconciling===false&&String(current.generation)===String(current.observedGeneration)&&desired===revision&&observed===revision)return current;
+    if(Date.now()>=deadline)fail('TRAFFIC_PROMOTION_UNRESOLVED');
+    await pause(pollIntervalMs);
+  }
 }
 
 export function reviewPrivateModelPolicy(policy,adminIdentity) {
@@ -113,22 +145,23 @@ export function reviewPrivateModelPolicy(policy,adminIdentity) {
   return {private:true,requiredInvokers:required,principalsWithoutServiceBinding:required.filter(identity=>!invokers.includes('serviceAccount:'+identity))};
 }
 
-export async function preflightPrivateCpuRelease({run=google,capacity=inspectRegionalCapacity}={}) {
-  const config=loadGoogleConfig('admin',run);
+export async function preflightPrivateCpuRelease({run=google,capacity=inspectRegionalCapacity,commandTimeoutMs=30000}={}) {
+  const boundedRun=(args,input,options={})=>run(args,input,{...options,timeoutMs:options.timeoutMs??commandTimeoutMs});
+  const config=loadGoogleConfig('admin',boundedRun);
   const token=modelCredential(config);
-  run(['iam','service-accounts','describe',MODEL_IDENTITY,'--project',PROJECT,'--format=value(email)']);
-  const policy=JSON.parse(run(['secrets','get-iam-policy',SECRET,'--project',PROJECT,'--format=json']));
-  const admin=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+  boundedRun(['iam','service-accounts','describe',MODEL_IDENTITY,'--project',PROJECT,'--format=value(email)']);
+  const policy=JSON.parse(boundedRun(['secrets','get-iam-policy',SECRET,'--project',PROJECT,'--format=json']));
+  const admin=JSON.parse(boundedRun(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
   const adminIdentity=admin.spec?.template?.spec?.serviceAccountName;
   reviewPrivateModelPolicy({bindings:[]},adminIdentity);
   for(const identity of [MODEL_IDENTITY,adminIdentity]) {
     if(!policy.bindings?.some(binding=>binding.role==='roles/secretmanager.secretAccessor'&&!binding.condition&&binding.members?.includes('serviceAccount:'+identity)))fail('EXISTING_SECRET_READER_REQUIRED');
   }
-  if(run(['secrets','versions','access','latest','--secret',SECRET,'--project',PROJECT])!==token)fail('EXISTING_TOKEN_MISMATCH');
+  if(boundedRun(['secrets','versions','access','latest','--secret',SECRET,'--project',PROJECT])!==token)fail('EXISTING_TOKEN_MISMATCH');
   // Retain all serving/tagged old revisions and active executions in the bound,
   // plus the full new revision envelope. This conservative overlap bound also
   // covers post-cutover demand; one candidate instance cannot prove capacity.
-  const allocation=await capacity({region:CPU_REGION,task:{containers:[{resources:{limits:{cpu:CPU_CAPACITY.cpu,memory:CPU_CAPACITY.memory}}}]},taskCount:CPU_CAPACITY.maxInstances,run});
+  const allocation=await capacity({region:CPU_REGION,task:{containers:[{resources:{limits:{cpu:CPU_CAPACITY.cpu,memory:CPU_CAPACITY.memory}}}]},taskCount:CPU_CAPACITY.maxInstances,run:boundedRun});
   if(!allocation.fits)fail('REGIONAL_CAPACITY_REQUIRED');
   return {region:CPU_REGION,adminIdentity,existingIdentityAndSecretVerified:true,capacity:allocation};
 }
@@ -170,11 +203,13 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
       const beforeTraffic=(before.status?.traffic??[]).filter(item=>item.percent>0);
       if(beforeTraffic.length!==1||beforeTraffic[0]?.percent!==100||!beforeTraffic[0]?.revisionName)fail('PREVIOUS_TRAFFIC_UNVERIFIED');
       previousServingRevision=beforeTraffic[0].revisionName;
+      const desiredBefore=(before.spec?.traffic??[]).filter(item=>item.percent>0);
+      if(desiredBefore.length!==1||desiredBefore[0]?.percent!==100||desiredBefore[0]?.latestRevision===true||desiredBefore[0]?.revisionName!==previousServingRevision)fail('PREVIOUS_TRAFFIC_UNPINNED');
     }
     trace.previousRevision=previousServingRevision;
     // A new Cloud Run service is IAM-private by default. Never add allUsers,
     // disable invocation IAM, create credentials, or grant access automatically.
-    tracedRun(privateCpuDeploymentArguments(digest,revisionSuffix),deployCommandTimeoutMs);
+    tracedRun(privateCpuDeploymentArguments(digest,revisionSuffix,Boolean(before)),deployCommandTimeoutMs);
     let resource=describe();
     const base=resource.status?.url;
     if(!/^https:\/\/elevate-owned-cpu-llm-[a-z0-9.-]+\.run\.app$/.test(base??''))fail('SERVICE_URL_UNVERIFIED');
@@ -241,11 +276,13 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
       }
     }
     let promotionApplied=false;
-    if(createdRevision&&createdRevision!==previousServingRevision&&createdReady&&!alreadyServing){
+    const firstDeploymentNeedsPin=!previousServingRevision&&alreadyServing;
+    const promotionRequired=firstDeploymentNeedsPin||!alreadyServing;
+    if(createdRevision&&createdReady&&promotionRequired){
       trace.promotionArguments={method:'PATCH',service:CPU_SERVICE,revision:createdRevision,updateMask:'traffic'};
       trace.promotionIssued=true;
       try{
-        await trafficPromoter({revision:createdRevision,previousRevision:previousServingRevision,run:tracedRun,timeoutMs:commandTimeoutMs});
+        await trafficPromoter({revision:createdRevision,previousRevision:previousServingRevision??createdRevision,allowLatestCurrent:firstDeploymentNeedsPin,run:tracedRun,timeoutMs:commandTimeoutMs,reconciliationTimeoutMs:servingTimeoutMs,pollIntervalMs});
       }catch(error){
         trace.lastCommandFailure={command:'run.googleapis.com services patch',code:error.code??null,httpStatus:error.httpStatus??null,processFailure:error.processFailure??null,quotaIds:Array.isArray(error.quotaIds)?error.quotaIds:[]};
         throw error;
@@ -256,8 +293,10 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
       // service-level latestReady pointer can lag behind a successful traffic
       // change, so final activation evidence comes from the exact traffic
       // entry below rather than that pointer.
-      resource=describe();
     }
+    // Always refresh service traffic after candidate validation. The initial
+    // snapshot may become stale while the exact revision readiness is polled.
+    resource=describe();
     const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
     const servingRevision=routed.length===1&&routed[0]?.percent===100?routed[0]?.revisionName:null;
     trace.servingRevision=servingRevision??null;
@@ -268,8 +307,10 @@ export async function deployPrivateCpuCandidate({digest,run=google,preflight=pre
     // pre-fix revision, so the "redeployed" fix never served a single request.
     // Refuse success unless the revision this deploy created is the ready
     // revision receiving all production traffic.
-    if(!createdRevision||!createdReady||servingRevision!==createdRevision||(previousServingRevision&&createdRevision===previousServingRevision))fail('REVISION_NOT_SERVING');
-    return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousServingRevision,imageDigest:digest,promotionRequired:!alreadyServing,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,productionEndpointChanged:false};
+    const desiredRouted=(resource.spec?.traffic??[]).filter(item=>item.percent>0);
+    const desiredServingRevision=desiredRouted.length===1&&desiredRouted[0]?.percent===100&&!desiredRouted[0]?.latestRevision?desiredRouted[0]?.revisionName:null;
+    if(!createdRevision||!createdReady||servingRevision!==createdRevision||desiredServingRevision!==createdRevision||(previousServingRevision&&createdRevision===previousServingRevision))fail('REVISION_NOT_SERVING');
+    return {service:CPU_SERVICE,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousServingRevision,imageDigest:digest,promotionRequired,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,productionEndpointChanged:false};
   }catch(error){
     if(!error.promotionTrace)error.promotionTrace=trace;
     throw error;

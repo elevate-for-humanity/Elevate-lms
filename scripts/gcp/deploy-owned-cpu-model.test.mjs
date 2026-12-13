@@ -22,6 +22,7 @@ function serviceResource({
   latestReady = oldRevision,
   latestCreated = oldRevision,
   traffic = [{revisionName: oldRevision, percent: 100}],
+  desiredTraffic = traffic.map(({revisionName, percent}) => ({revisionName, percent})),
 } = {}) {
   return {
     status: {
@@ -31,6 +32,7 @@ function serviceResource({
       traffic,
     },
     spec: {
+      traffic: desiredTraffic,
       template: {
         spec: {
           serviceAccountName: modelIdentity,
@@ -59,7 +61,10 @@ function releaseHarness({
   promotionMovesTraffic = true,
   readyPointerFollowsTraffic = false,
   promotionError = null,
+  desiredTrafficAfterDeploy = trafficAfterDeploy.map(({revisionName, percent}) => ({revisionName, percent})),
+  trafficDuringRevisionRead = null,
 } = {}) {
+  const wasExisting = serviceExists;
   let exists = serviceExists;
   let state = initial;
   let readyReads = 0;
@@ -68,7 +73,7 @@ function releaseHarness({
   const trafficPromoter = async ({revision, previousRevision, timeoutMs}) => {
     calls.push({args: ['api', 'services', 'patch'], options: {timeoutMs}});
     assert.equal(revision, candidate);
-    assert.equal(previousRevision, oldRevision);
+    assert.equal(previousRevision, wasExisting ? oldRevision : candidate);
     if (promotionError) throw promotionError;
     if (promotionMovesTraffic) {
       state = serviceResource({
@@ -92,11 +97,13 @@ function releaseHarness({
         latestReady: oldRevision,
         latestCreated: latestCreatedAfter,
         traffic: trafficAfterDeploy,
+        desiredTraffic: desiredTrafficAfterDeploy,
       });
       return '';
     }
     if (args[1] === 'revisions' && args[2] === 'describe') {
       assert.equal(args[3], candidate);
+      if (trafficDuringRevisionRead) state = serviceResource({latestCreated: candidate, traffic: trafficDuringRevisionRead});
       const status = readySequence[Math.min(readyReads++, readySequence.length - 1)];
       return JSON.stringify(revisionResource({status, reason: readyReason, image: revisionImage}));
     }
@@ -128,13 +135,14 @@ const release = (probe, overrides = {}) => deployPrivateCpuCandidate({
 });
 
 test('CPU release is immutable, bounded, private, GPU-free and names its exact revision', () => {
-  const args = privateCpuDeploymentArguments(`sha256:${'a'.repeat(64)}`, revisionSuffix);
+  const args = privateCpuDeploymentArguments(`sha256:${'a'.repeat(64)}`, revisionSuffix, true);
   for (const pair of [
     ['--region', 'us-east1'], ['--cpu', '8'], ['--memory', '16Gi'],
     ['--concurrency', '2'], ['--max-instances', '3'], ['--min', '1'],
     ['--min-instances', '1'], ['--revision-suffix', revisionSuffix],
   ]) assert.equal(args[args.indexOf(pair[0]) + 1], pair[1]);
   assert.ok(!args.some(arg => /allow-unauthenticated|invoker-iam|--gpu|allUsers/.test(arg)));
+  assert.ok(args.includes('--no-traffic'));
   assert.ok(args.includes('--cpu-boost'));
   assert.ok(args.includes('--no-cpu-throttling'));
   assert.ok(args.includes('--update-env-vars=LLAMA_ARG_CACHE_RAM=0,LLAMA_ARG_CTX_CHECKPOINTS=0'));
@@ -211,6 +219,18 @@ test('blocks existing split traffic before deploy', async () => {
   assert.equal(probe.calls.filter(({args}) => args[1] === 'deploy').length, 0);
 });
 
+test('rejects an existing LATEST route before deploy and stages pinned services without traffic', async () => {
+  const latest = serviceResource({desiredTraffic: [{latestRevision: true, percent: 100}]});
+  const blocked = releaseHarness({initial: latest});
+  await assert.rejects(release(blocked), /PREVIOUS_TRAFFIC_UNPINNED/);
+  assert.equal(blocked.calls.filter(({args}) => args[1] === 'deploy').length, 0);
+
+  const pinned = releaseHarness();
+  await release(pinned);
+  const deployCall = pinned.calls.find(({args}) => args[1] === 'deploy');
+  assert.ok(deployCall.args.includes('--no-traffic'));
+});
+
 test('does not overwrite traffic that changes while the candidate deploys', async () => {
   const probe = releaseHarness({trafficAfterDeploy: [
     {revisionName: oldRevision, percent: 90},
@@ -241,8 +261,57 @@ test('confirmed absence permits a first deployment when the exact candidate alre
   const report = await release(probe);
   assert.equal(report.previousRevision, null);
   assert.equal(report.revision, candidate);
-  assert.equal(report.promotionApplied, false);
+  assert.equal(report.promotionApplied, true);
+  const deployCall = probe.calls.find(({args}) => args[1] === 'deploy');
+  assert.ok(!deployCall.args.includes('--no-traffic'));
   assert.equal(report.promotionTrace.lastCommandFailure, null);
+});
+
+
+test('fresh final read rejects traffic that changes while candidate readiness is checked', async () => {
+  const probe = releaseHarness({
+    trafficAfterDeploy: [{revisionName: candidate, percent: 100}],
+    desiredTrafficAfterDeploy: [{revisionName: candidate, percent: 100}],
+    trafficDuringRevisionRead: [{revisionName: oldRevision, percent: 100}],
+  });
+  await assert.rejects(release(probe), /REVISION_NOT_SERVING/);
+});
+
+test('promotion timeout reconciles an accepted traffic mutation without retrying the write', async () => {
+  let state = {
+    name: 'projects/elegant-racer-299721/locations/us-east1/services/elevate-owned-cpu-llm',
+    generation: '50',
+    observedGeneration: '50',
+    reconciling: false,
+    etag: 'etag-50',
+    traffic: [{type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION', revision: oldRevision, percent: 100}],
+    trafficStatuses: [{revision: oldRevision, percent: 100}],
+  };
+  let patchCalls = 0;
+  const request = async (url, options = {}) => {
+    if (options.method === 'PATCH') {
+      patchCalls += 1;
+      state = {
+        ...state,
+        generation: '51',
+        observedGeneration: '51',
+        etag: 'etag-51',
+        traffic: [{type: 'TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION', revision: candidate, percent: 100}],
+        trafficStatuses: [{revision: candidate, percent: 100}],
+      };
+      throw Object.assign(Error('local deadline'), {code: 'timeout'});
+    }
+    return state;
+  };
+  const result = await promotePrivateCpuRevision({
+    revision: candidate,
+    previousRevision: oldRevision,
+    request,
+    reconciliationTimeoutMs: 0,
+    pollIntervalMs: 0,
+  });
+  assert.equal(result.trafficStatuses[0].revision, candidate);
+  assert.equal(patchCalls, 1);
 });
 
 test('conditional traffic promotion rejects a pending desired split before the write', async () => {

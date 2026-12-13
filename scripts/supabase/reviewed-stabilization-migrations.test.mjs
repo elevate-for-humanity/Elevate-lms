@@ -234,8 +234,8 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,30);
  assert.deepEqual(s.applyBatches.slice(-27),[
-  ['20261206010000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'],
+  ['20261206010000','20261213120000'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -429,7 +429,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const result=await s.run();assert.equal(result.baselineVerified,true);
  const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,60);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,50);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,54);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

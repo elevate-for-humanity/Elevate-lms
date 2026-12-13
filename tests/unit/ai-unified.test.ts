@@ -59,11 +59,16 @@ describe('role-routing table (Line 7)', () => {
     }
   });
 
-  it('marks label-only agents as engine seams (Lizzy, Zora on current main)', () => {
+  it('no agent is label-only once the Items 1-4 engines are wired (2026-12-13)', () => {
+    // Before the executors wiring, Lizzy and Zora were pinned here as
+    // engine seams. Their engines exist and are registered on the shared
+    // surface by lib/ai/unified/executors.ts, so no delegation reports a
+    // seam any longer.
     const router = new DelegationRouter();
-    expect(router.delegate('produce').engineSeam).toBe(true);
-    expect(router.delegate('verify').engineSeam).toBe(true);
+    expect(router.delegate('produce').engineSeam).toBe(false);
+    expect(router.delegate('verify').engineSeam).toBe(false);
     expect(router.delegate('repair').engineSeam).toBe(false);
+    expect(router.delegate('check').engineSeam).toBe(false);
   });
 });
 

@@ -8,11 +8,15 @@
  *
  * Resolution goes through the existing AgentRegistry
  * (lib/ai/agent-registry.ts): the router looks up the registry entry for
- * the role's agent, so when Items 1-4 plug real engines in behind those
- * registry entries, delegation reaches them with no change here.
- * SEAM: on current main, LIZZY/ZORA registry entries are labels without
- * live engines; the router still routes to the entry and reports
- * `engineSeam: true` for those agents so callers/footnotes stay honest.
+ * the role's agent, and delegation reaches the engines registered behind
+ * those entries with no change here.
+ * ENGINES (Items 1-4, wired 2026-12-13): every unified agent has a live
+ * engine — PARIS repairs through the canonical runtime, ELLIE checks
+ * through lib/ellie, LIZZY produces through lib/ai/lizzy/engine.ts, ZORA
+ * verifies through lib/ai/runtime/zora-verification.mjs — registered on
+ * the shared surface by lib/ai/unified/executors.ts. No registry entry
+ * is label-only; `engineSeam` remains in the delegation shape for
+ * honesty reporting and is false for every agent.
  */
 import { getAgentRegistry, type AgentRegistry } from '../agent-registry';
 import { AIAgent, AgentStatus } from '../types';
@@ -40,8 +44,13 @@ export interface Delegation {
   engineSeam: boolean;
 }
 
-/** Agents whose registry entry is a label, not a running engine, on origin/main a595bff1bc. */
-export const LABEL_ONLY_AGENTS: ReadonlySet<AIAgent> = new Set([AIAgent.LIZZY, AIAgent.ZORA]);
+/**
+ * Agents whose registry entry is a label, not a running engine. Empty
+ * since the Items 1-4 wiring (2026-12-13, lib/ai/unified/executors.ts):
+ * all four engines exist and are registered on the shared surface. Kept
+ * as the honest-reporting hook should an engine ever be withdrawn.
+ */
+export const LABEL_ONLY_AGENTS: ReadonlySet<AIAgent> = new Set([]);
 
 export class DelegationRouter {
   constructor(private registry: AgentRegistry = getAgentRegistry()) {}

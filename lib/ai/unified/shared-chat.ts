@@ -7,11 +7,9 @@
  * ConsolidatedResult.
  *
  * EXECUTOR SEAM (Items 1-4): an `AgentExecutor` is the plug-in point for
- * a real agent engine. Register one per agent as Items 1-4 land:
- *   surface.registerExecutor(AIAgent.PARIS, parisEngineExecutor) // Item 1
- *   surface.registerExecutor(AIAgent.ELLIE, ellieStudentExecutor) // Item 2
- *   surface.registerExecutor(AIAgent.LIZZY, lizzyEngineExecutor)  // Item 4
- *   surface.registerExecutor(AIAgent.ZORA,  zoraGateExecutor)    // Item 3/5
+ * a real agent engine. The production executors for all four agents are
+ * registered by lib/ai/unified/executors.ts (`createUnifiedSurface`),
+ * which the platform autopilot tick drives via `drainUnifiedTasks`.
  * With no executor registered, the role's contribution is recorded as
  * `seam-pending` and the consolidated result stays incomplete — the
  * surface never fabricates an agent's contribution.

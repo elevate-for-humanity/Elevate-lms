@@ -730,3 +730,72 @@ test.describe('pricing and testing integrity', () => {
     await expect(bookLinks.first()).toHaveAttribute('href', /provider=workkeys.*exam=/);
   });
 });
+
+// The native form must work while the React bundle is delayed or unavailable.
+// This reproduces the lost pre-hydration invalid event without weakening the
+// existing production browser assertion or posting any real inquiry.
+//
+// JavaScript stays ENABLED: the layout streams the real page in behind a
+// Suspense fallback using inline scripts, so disabling JavaScript entirely
+// would leave the "Loading page…" fallback on screen forever and the form
+// would never render — a failure unrelated to the contact form. Instead the
+// client chunks are held at the network layer, which is the true
+// pre-hydration condition the fix addresses: the server-rendered form is in
+// the document and interactive natively, but no React handler can run, so
+// only the always-rendered alert plus the :user-invalid CSS can expose the
+// feedback. Releasing the chunks then proves hydration restores the
+// React-driven path (the form's data-invalid state) on the same page.
+test.describe('contact validation before hydration', () => {
+  test('empty submission exposes persistent native validation feedback', async ({ page }) => {
+    const posts: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/contact') posts.push(request.url());
+    });
+
+    let releaseBundle!: () => void;
+    const bundleHeld = new Promise<void>((resolve) => {
+      releaseBundle = resolve;
+    });
+    await page.route('**/_next/static/chunks/**/*.js', async (route) => {
+      await bundleHeld;
+      await route.continue();
+    });
+
+    await page.goto('/contact', { waitUntil: 'commit' });
+    const form = page.locator('#contact-form');
+    const feedback = form.locator('[role="alert"]');
+    // The streamed content must replace the Suspense fallback even though the
+    // bundle never arrived: the form on screen is the server-rendered one.
+    await expect(form).toBeVisible();
+    await expect(feedback).toBeHidden();
+    await form.getByRole('button', { name: 'Send Message', exact: true }).click();
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('Please complete each required field');
+    await form.getByLabel('Your Name', { exact: true }).fill('QA Contact');
+    await form.getByLabel('Email Address', { exact: true }).fill('audit@example.test');
+    await form.getByLabel('I am a...', { exact: true }).selectOption('job-seeker');
+    await form.getByLabel('How Can We Help?', { exact: true }).selectOption('enrollment');
+    await form.getByLabel('Your Message', { exact: true }).fill('Native validation regression only.');
+    await expect(form.getByRole('checkbox')).not.toBeChecked();
+    await expect(feedback).toBeHidden();
+    expect(posts).toEqual([]);
+    await expect(page).toHaveURL(/\/contact$/);
+
+    // Release the held chunks: React hydrates and the same feedback is now
+    // driven by component state. Only React can move data-invalid, so its
+    // transitions prove the hydrated path took over on this page.
+    releaseBundle();
+    await page.waitForLoadState('networkidle');
+    await expect(form).toHaveAttribute('data-invalid', 'false');
+    await form.getByLabel('Your Name', { exact: true }).fill('');
+    await form.getByRole('button', { name: 'Send Message', exact: true }).click();
+    await expect(form).toHaveAttribute('data-invalid', 'true');
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('Please complete each required field');
+    await form.getByLabel('Your Name', { exact: true }).fill('QA Contact');
+    await expect(form).toHaveAttribute('data-invalid', 'false');
+    await expect(feedback).toBeHidden();
+    expect(posts).toEqual([]);
+    await expect(page).toHaveURL(/\/contact$/);
+  });
+});

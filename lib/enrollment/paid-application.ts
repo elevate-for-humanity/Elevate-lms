@@ -16,10 +16,13 @@ const PAID_APPLICATION_ENROLLMENT_STATUSES = ['checkout_pending', 'pending', 'pe
 
 /** A URL parameter is a locator, never evidence of payment or ownership. */
 export async function verifyPaidApplication(programSlug: string, invoiceId?: string) {
+  // An unpaid entry has no invoice to verify. Do not make checkout navigation
+  // depend on the authentication provider when payment proof is absent.
+  if (!invoiceId) return null;
   const client = await createClient();
   const verified = await getVerifiedUser(client);
   const user = verified.user;
-  if (!user || !invoiceId) return null;
+  if (!user) return null;
   const db = await requireAdminClient();
   const [invoice, program] = await Promise.all([
     db.from('billing_invoices').select('*').eq('id', invoiceId).maybeSingle(),

@@ -39,7 +39,7 @@ test('unavailable persistence refuses terminal creation before starting a proces
 });
 test('tampered ciphertext fails closed and does not start a replacement process',async t=>{
  const f=await fixture(t),m=f.manager();const session=await m.create('owner');await m.shutdown();
- const file=m.filename('owner',session.id);const data=JSON.parse(await fs.readFile(file,'utf8'));data.data='AAAA'+data.data.slice(4);await fs.writeFile(file,JSON.stringify(data));
+ const file=m.filename('owner',session.id);const data=JSON.parse(await fs.readFile(file,'utf8'));const corrupted=Buffer.from(data.data,'base64');corrupted[0]^=1;data.data=corrupted.toString('base64');await fs.writeFile(file,JSON.stringify(data));
  const recovered=f.manager();await assert.rejects(recovered.output('owner',session.id),/terminal_restore_failed/);assert.equal(recovered.activeCount(),0);
 });
 test('capacity is bounded and explicit stop survives reload without resurrecting commands',async t=>{
@@ -165,4 +165,22 @@ test('an interrupted input cannot write to the replacement process after persist
   assert.ok(!out.output.some(event => /stale output/.test(event.data)));
   await manager.shutdown();
   newer.shell.emit('close', 0);
+});
+
+test('delayed child close after shutdown cannot mutate or rewrite the final checkpoint', async t=>{
+ const f=await fixture(t),{shell}=fakeTerminal(),m=f.manager({spawnShell:()=>shell});
+ const {id}=await m.create('owner');
+ shell.stdout.emit('data',Buffer.from('checkpoint proof'));
+ await m.shutdown();
+ const s=m.sessions.get(id),file=m.filename('owner',id),checkpoint=await fs.readFile(file,'utf8'),version=s.version;
+ assert.equal(s.state,'interrupted');
+ assert.equal(s.savedVersion,version);
+ assert.equal(s.timer,null);
+ shell.emit('close',0);
+ assert.equal(s.version,version);
+ assert.equal(s.timer,null);
+ assert.equal(await fs.readFile(file,'utf8'),checkpoint);
+ const restored=await f.manager().output('owner',id);
+ assert.equal(restored.state,'interrupted');
+ assert.equal(restored.output.filter(event=>event.data.includes('commands were not replayed')).length,1);
 });

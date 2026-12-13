@@ -6,8 +6,14 @@ const read = (path: string) => readFileSync(path, 'utf8');
 describe('2026-12-12 technical evaluation fixes', () => {
   it('contact form redirects to the public origin and only subscribes with consent', () => {
     const route = read('apps/marketing/app/api/contact/route.ts');
-    expect(route).toContain('publicRedirectOrigin');
-    expect(route).toContain('x-forwarded-host');
+    // The Dec-12 route-local publicRedirectOrigin helper was consolidated
+    // into the shared F-13 origin resolver (lib/routing/public-origin.ts);
+    // the contract is unchanged: redirects are built from the validated
+    // public origin — which reads x-forwarded-host only when it is the
+    // canonical domain or a subdomain — never from the request's own URL.
+    expect(route).toContain('getPublicOrigin(req');
+    const originHelper = read('lib/routing/public-origin.ts');
+    expect(originHelper).toContain('x-forwarded-host');
     expect(route).not.toContain('new URL(getContactFormReturnPath(status, submittedProgram), req.url)');
     expect(route).toContain('subscribed: marketingConsent');
     expect(route).toContain("from('contact_submissions')");

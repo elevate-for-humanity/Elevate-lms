@@ -5,13 +5,13 @@ import { ArrowRight } from 'lucide-react';
 
 const PATHWAYS = [
   {
-    slug: 'all-programs',
-    title: 'Find your next pathway',
-    description: 'Discover hands-on programs and the support to take your next step.',
-    image: '/images/programs/hvac/training-20261029/career.webp',
-    imageAlt: 'Illustrative HVAC technician prepared for hands-on work',
-    ctaHref: '/programs',
-    cta: 'View all programs',
+    slug: 'cna',
+    title: 'Certified Nursing Assistant (CNA)',
+    description: 'Prepare for patient care through classroom learning, skills practice, and supervised clinical experience.',
+    image: '/images/pages/cna-nursing-real.webp',
+    imageAlt: 'Illustrative nursing assistant providing supervised patient care',
+    ctaHref: '/programs/cna',
+    cta: 'View CNA Program',
   },
   {
     slug: 'cdl-training',
@@ -31,6 +31,15 @@ const PATHWAYS = [
     imageAlt: 'Illustrative business planning collaboration',
     ctaHref: '/programs/business-administration',
     cta: 'View Business Program',
+  },
+  {
+    slug: 'web-development',
+    title: 'Web Design & Development',
+    description: 'Build responsive websites with HTML, CSS, JavaScript, and WordPress.',
+    image: '/images/pexels/webdev.webp',
+    imageAlt: 'Web development student coding on a laptop',
+    ctaHref: '/programs/web-development',
+    cta: 'View Web Design Program',
   },
 ] as const;
 
@@ -60,7 +69,7 @@ export function HomeCareerPathways() {
           </p>
         </div>
         <HomeSectionNarration section="pathways" />
-        <div className="mt-6 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid auto-rows-fr items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {PATHWAYS.map((p) => (
             <article
               key={p.slug}
@@ -76,7 +85,7 @@ export function HomeCareerPathways() {
                     alt={p.imageAlt}
                     fill
                     className={
-                      p.slug === 'all-programs'
+                      p.slug === 'cna'
                         ? 'object-contain object-center'
                         : 'object-cover object-center transition duration-500'
                     }

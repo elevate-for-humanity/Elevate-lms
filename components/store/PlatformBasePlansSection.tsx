@@ -7,11 +7,10 @@ import Link from 'next/link';
 import { Check, Loader2, Building2, CreditCard } from 'lucide-react';
 import {
   BASE_PLANS,
-  addonPriceCents,
   getAddOn,
   isAddonIncludedInPlan,
   overlappingAiTeamAddons,
-  priceCents,
+  platformQuote,
   type BasePlanId,
   type BillingInterval,
 } from '@/lib/store/platform-pricing';
@@ -20,16 +19,19 @@ interface Props {
   selectedAddonSlugs?: string[];
   headline?: string;
   subheadline?: string;
-  initialInterval?: BillingInterval;
+  initialPlan?: BasePlanId;
+  interval: BillingInterval;
+  onIntervalChange: (interval: BillingInterval) => void;
 }
 
 export function PlatformBasePlansSection({
   selectedAddonSlugs = [],
-  initialInterval = 'monthly',
+  initialPlan,
+  interval,
+  onIntervalChange: setBillingInterval,
   headline = 'Base plans',
   subheadline = 'Start simple. Add workforce, LMS, and apprenticeship modules when you are ready.',
 }: Props) {
-  const [interval, setBillingInterval] = useState<BillingInterval>(initialInterval);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signInUrl, setSignInUrl] = useState<string | null>(null);
@@ -109,7 +111,7 @@ export function PlatformBasePlansSection({
               onClick={() => setBillingInterval('annual')}
               className={`rounded-md px-5 py-2 text-sm font-semibold ${interval === 'annual' ? 'bg-white text-slate-900 shadow' : 'text-slate-600'}`}
             >
-              Annual <span className="ml-1 text-xs text-brand-green-600">save ~17%</span>
+              Annual <span className="ml-1 text-xs text-brand-green-600">save ~17% on the base plan</span>
             </button>
           </div>
         </div>
@@ -138,13 +140,13 @@ export function PlatformBasePlansSection({
         <div className="grid gap-8 md:grid-cols-3">
           {plans.map((plan) => {
             const popular = plan.popular;
-            const price = interval === 'annual' ? plan.priceAnnual : plan.priceMonthly;
             const priceLabel = interval === 'annual' ? '/yr' : '/mo';
-            const monthlyEquivalent = interval === 'annual' ? Math.round(price / 12) : price;
             const paidAddons = selectedAddons.filter((addon) => !isAddonIncludedInPlan(addon, plan));
             const includedAddons = selectedAddons.filter((addon) => isAddonIncludedInPlan(addon, plan));
-            const total = (priceCents(plan, interval) +
-              paidAddons.reduce((sum, addon) => sum + addonPriceCents(addon, interval), 0)) / 100;
+            const { baseCents, totalCents } = platformQuote(plan, paidAddons, interval);
+            const price = baseCents / 100;
+            const monthlyEquivalent = (price / 12).toFixed(2);
+            const total = totalCents / 100;
             return (
               <div
                 key={plan.id}
@@ -158,6 +160,7 @@ export function PlatformBasePlansSection({
                 <h3 className={`text-2xl font-bold ${popular ? 'text-white' : 'text-slate-900'}`}>
                   {plan.name}
                 </h3>
+                {initialPlan === plan.id && <p className="font-semibold">Your saved plan</p>}
                 <div className="mb-2 mt-4">
                   <span className="text-4xl font-bold">${price}</span>
                   <span className={popular ? 'text-brand-blue-100' : 'text-slate-600'}>

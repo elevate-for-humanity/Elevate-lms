@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paidProgramCoverage, repairCoverage } from './production-receipts.mjs';
+import { paidProgramCoverage, repairCoverage, trainingLinkCoverage } from './production-receipts.mjs';
 
 test('zero blocked or a verified label cannot certify the repair queue', () => {
   assert.equal(repairCoverage([]).ok, false);
@@ -25,4 +25,19 @@ test('require a completed delivery, matching ledger, eligible access and the rig
   assert.equal(coverage({}).ok,false);
   assert.equal(paidProgramCoverage([invoice],[job],[{...enrollment,status:'pending'}],
     [{...invoice.fulfillment_payload,billing_invoice_id:'i'}]).ok,true);
+});
+
+test('production acceptance catches stale program links, empty lesson catalogs and reactivated training', () => {
+  const active = [{id:'p'}];
+  const links = [{program_id:'p', course_id:'c',is_required:true},{program_id:'archived',course_id:'gone'}];
+  const courses = [{id:'c'}];
+  const lessons = [{course_id:'c',is_published:true}];
+  const permitted = {partner_name:'Cisco Networking Academy',is_active:true};
+  const retired = {partner_name:'Google / Coursera',is_active:false};
+  const verify = (catalog, content, partners) => trainingLinkCoverage(active, links, catalog, content, partners);
+  assert.equal(verify(courses,lessons,[permitted,retired]).ok,true);
+  assert.equal(verify([],lessons,[permitted]).requiredUnresolved,1);
+  assert.equal(verify(courses,[],[permitted]).ok,false);
+  assert.equal(verify(courses,lessons,[]).ok,false);
+  assert.equal(verify(courses,lessons,[{...retired,is_active:true}]).restrictedActive,1);
 });

@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '../../lib/curriculum/external-training-policy.mjs';
 import { hasCertifiedRepair } from '../../lib/ai/runtime/repair-certification.server.mjs';
 import { isApprovedPaidEnrollment } from '../../lib/learner/approved-paid-admission.mjs';
 
@@ -43,4 +44,22 @@ export function paidProgramCoverage(invoices, jobs, enrollments, schoolOrders) {
     } else if (enrollment.paused_at || !isApprovedPaidEnrollment(enrollment)) counts.unconfirmedAccess++;
   }
   return { ...counts, ok: invoices.length > 0 && !counts.missingDelivery && !counts.unmatched && !counts.unconfirmedAccess };
+}
+
+// Read back the same catalog the learner can open. An old training_courses
+// row alone cannot prove that /lms/courses/[courseId] resolves.
+export function trainingLinkCoverage(activePrograms, links, publishedCourses, lessons, offerings) {
+  const programs = new Set(activePrograms.map(p => p.id));
+  const catalog = new Set(publishedCourses.map(c => c.id));
+  const playable = new Set(lessons.filter(row => row.is_published === true).map(row => row.course_id));
+  const active = links.filter(link => programs.has(link.program_id));
+  const unresolved = active.filter(link => !catalog.has(link.course_id) || !playable.has(link.course_id));
+  const restricted = offerings.filter(row => row.is_active && isBlockedExternalTraining(row));
+  const counts = {
+    activeLinks: active.length,
+    unresolved: unresolved.length,
+    requiredUnresolved: unresolved.filter(link => link.is_required).length,
+    restrictedActive: restricted.length,
+  };
+  return { ...counts, ok: active.length > 0 && offerings.length > 0 && !unresolved.length && !restricted.length };
 }

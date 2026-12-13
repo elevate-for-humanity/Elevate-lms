@@ -246,6 +246,21 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     expect(Buffer.from(pdf).subarray(0, 5).toString()).toBe('%PDF-');
   });
 
+  it('recovers the original sealed receipt after losing the runner checkpoint without further writes', async () => {
+    const fixture = fixtureHarness();
+    await fixture.run();
+    const original = fixture.state();
+    const env = { QA_SEALED_RECOVERY_OWNER: original.runId };
+    await fixture.run('cleanup');
+    fixture.files.set('.qa-apprenticeship-e2e-state.json', JSON.stringify(original));
+    const writes = fixture.writes.length;
+    await expect(fixture.run('cleanup')).rejects.toThrow('could not attest');
+    await fixture.run('cleanup', env);
+    fixture.tables.program_enrollments.push({ id: original.enrollmentId });
+    await expect(fixture.run('cleanup', env)).rejects.toThrow('cleanup incomplete: program_enrollments');
+    expect(fixture.writes).toHaveLength(writes);
+  });
+
   it('can re-verify an exact cleanup without deleting anything twice', async () => {
     const fixture = fixtureHarness(); await fixture.run();
     await fixture.run('cleanup');

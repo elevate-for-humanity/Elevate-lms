@@ -168,8 +168,14 @@ class QaSubject {
     if (path) this.storage.push({ bucket, path });
   }
 
-  private async sweep(client: Db): Promise<QaCleanupRow[]> {
-    const found: QaCleanupRow[] = [...this.rows];
+  private async sweep(client: Db, verifyPlan?: QaCleanupRow[]): Promise<QaCleanupRow[]> {
+    // A registered ID is evidence of creation, not evidence it survived deletion.
+    const found: QaCleanupRow[] = verifyPlan ? [] : [...this.rows];
+    for (const row of verifyPlan ?? []) {
+      const { data, error } = await client.from(row.table).select('id').eq('id', row.id).maybeSingle();
+      if (error) throw new Error(`Cleanup verification ${row.table}/${row.id} failed: ${error.message}`);
+      if (data) found.push(row);
+    }
     const collect = async (table: string, column: string, value: string, ownerEmail: string | null) => {
       const { data, error } = await client.from(table).select('id').eq(column, value).limit(50);
       if (error) {
@@ -257,7 +263,7 @@ class QaSubject {
         if (error) throw new Error(`Cleanup Auth delete ${userId} failed: ${error.message}`);
       }
     }
-    const residue = planQaCleanup(await this.sweep(client), this.email);
+    const residue = planQaCleanup(await this.sweep(client, plan), this.email);
     expect(
       residue,
       `Zero-residue cleanup failed for ${this.email}: ${residue.map((r) => `${r.table}/${r.id}`).join(', ')}`,
@@ -328,7 +334,8 @@ async function submitStudentApplication(
   await page.getByLabel(/How do you plan to pay/).selectOption(funding);
   const requiresWorkOne = funding === 'wioa' || funding === 'wrg';
   if (requiresWorkOne) {
-    await page.getByLabel('WorkOne Status', { exact: true }).selectOption('approved');
+    // Exercise the pending WorkOne path before the admin confirms funding.
+    await page.getByLabel('WorkOne Status', { exact: true }).selectOption('needs_appointment');
     await page
       .getByRole('checkbox', { name: /I have scheduled the WorkOne intake/ })
       .check();
@@ -390,6 +397,7 @@ test.describe('Application snags synthetic acceptance', () => {
       const application = await submitStudentApplication(page, subject.email, 'hvac-technician', 'wioa');
       subject.register('applications', application.id, subject.email);
 
+      expect(application.status).toBe('pending_workone');
       const admin = await adminPage(browser);
       const confirm = await admin.request.post(
         `${ADMIN}/api/admin/applications/${application.id}/confirm-workone`,

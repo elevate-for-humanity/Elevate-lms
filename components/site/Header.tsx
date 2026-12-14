@@ -21,7 +21,7 @@ export default function Header() {
       data-site-header
       data-header-owner="marketing-root"
     >
-      <div className="flex h-full w-full items-center justify-start gap-2 px-3 xl:gap-3 xl:px-4 2xl:px-5">
+      <div className="flex h-full w-full items-center justify-start gap-2 px-3 xl:px-4 2xl:px-5 min-[1680px]:gap-3">
         <Link
           href="/"
           className="flex min-w-0 flex-shrink-0 items-center gap-2"

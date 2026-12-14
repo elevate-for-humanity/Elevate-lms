@@ -199,3 +199,60 @@ it('does not submit a visible self-check draft through the ordinary save action'
   expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Independent draft');
   expect(await screen.findByText('Submit this draft to save it to your account.')).toBeVisible();
 });
+
+const fullChapters = sections.map(s => ({ ...s, prompts: ['First', 'Second', 'Third'] }));
+it.each(['notes', 'selfCheck', 'practice1', 'practice2', 'practice3', 'nextGoal'])(
+  'opens a copied %s link on its own chapter and focuses the intended box after recovery', async field => {
+    const path = '/workbooks/' + workbook.slug + '?section=ch-2&answer=' + field;
+    window.history.replaceState(null, '', path);
+    sessionStorage.setItem('workbook-screen:owner:ch-2', '5');
+    const send = vi.fn();
+    vi.stubGlobal('fetch', send);
+    render(<DigitalWorkbook {...props} sections={fullChapters} responses={[]} showTimeclock={false} />);
+    expect(screen.getByLabelText('Choose a workbook section')).toHaveValue('ch-2');
+    const id = 'ch-2-' + (field === 'selfCheck' ? 'self-check' : field);
+    await waitFor(() => expect(document.activeElement?.id).toBe(id));
+    expect(document.activeElement).toBeVisible();
+    expect(send).not.toHaveBeenCalled();
+    expect(await workbookLoginHref(workbook.slug, Promise.resolve({ section: 'ch-2', answer: field })))
+      .toBe('/login?redirect=' + encodeURIComponent(path));
+  },
+);
+
+it('opens each embedded answer box in place, preserves a self-check draft and saves before switching', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json({ section_id: 'ch-1', version: 1 }));
+  vi.stubGlobal('fetch', send);
+  render(<LessonWorkbook {...props} section={fullChapters[0]} />);
+  fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: 'Draft only' } });
+  for (const [label, id] of [['Practice 2', 'practice2'], ['Practice 3', 'practice3'],
+    ['Practice 1', 'practice1'], ['Next goal', 'nextGoal'], ['Notes', 'notes'], ['Self-check', 'self-check']]) {
+    const link = screen.getByRole('link', { name: label });
+    expect(link).toHaveAttribute('href', '/workbooks/' + workbook.slug + '?section=ch-1&answer=' +
+      (id === 'self-check' ? 'selfCheck' : id));
+    fireEvent.click(link);
+    await waitFor(() => expect(document.activeElement?.id).toBe('ch-1-' + id));
+    if (id === 'practice2') fireEvent.change(document.activeElement!, { target: { value: 'My second entry' } });
+  }
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(send.mock.calls[0][1].body).answers).toMatchObject({ practice2: 'My second entry' });
+  expect(JSON.parse(send.mock.calls[0][1].body).answers).not.toHaveProperty('selfCheck');
+  expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Draft only');
+  expect(location.pathname).toBe('/');
+});
+
+it('never moves off an unsaved answer when saving fails', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Cannot save' }, { status: 503 })));
+  render(<LessonWorkbook {...props} section={fullChapters[0]} />);
+  fireEvent.change(screen.getByLabelText(/My key ideas/), { target: { value: 'Keep my answer' } });
+  fireEvent.click(screen.getByRole('link', { name: 'Practice 3' }));
+  await screen.findByText('Cannot save');
+  expect(screen.getByLabelText(/My key ideas/)).toHaveValue('Keep my answer');
+  expect(screen.queryByLabelText(/My answer for practice 3/i)).toBeNull();
+});
+
+it('does not create links to missing activities or accept a field from another chapter', () => {
+  window.history.replaceState(null, '', '?section=ch-2&answer=practice3');
+  render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
+  expect(screen.queryByRole('link', { name: 'Practice 3' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Study and notice' })).toBeVisible();
+});

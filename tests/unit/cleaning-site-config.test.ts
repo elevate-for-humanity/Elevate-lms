@@ -41,3 +41,12 @@ describe('cleaning launch configuration', () => {
     expect(() => prepareCleaningProviderOnboardingConfig(fullForm, true)).toThrow(/field limit/);
   });
 });
+it('keeps a full existing contractor form with rate and consent fields intact', () => {
+  const source = structuredClone(existing);
+  const fields = [...Array.from({ length: 18 }, (_, i) => ({ name: 'custom_'+i })),
+    {name:'rate_estimate'}, {name:'opportunity_email'}];
+  source.pages![0].sections[0].content.fields = fields;
+  const config = prepareCleaningProviderOnboardingConfig(source, true);
+  expect(config.pages![0].sections[0].content.fields).toEqual(fields);
+  expect(config.pages?.find(p => p.slug === '/provider')).toBeTruthy();
+});

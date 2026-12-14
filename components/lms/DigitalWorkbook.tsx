@@ -1,12 +1,16 @@
 'use client';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BARBER_WORKBOOK_SLUG, workbookLessonHref } from '@/lib/lms/workbook-lesson-links';
 import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
 import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import LearningWorkspace from './LearningWorkspace';
+import LinkedLearningText from './LinkedLearningText';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
 import WorkbookPdfPage from './WorkbookPdfPage';
 import { workbookVisualAssignments, type WorkbookVisual } from '@/lib/lms/workbook-visuals';
+import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
+import { requestedWorkbookAnswer, workbookAnswerHref, workbookAnswerTargets, type AnswerTarget } from '@/lib/lms/workbook-answer-links';
 import { workbookSlides } from '@/lib/lms/workbook-slides';
 import { workbookCover } from '@/lib/store/workbook-products';
 import TheoryTimeclock from './TheoryTimeclock';
@@ -37,7 +41,7 @@ const HvacTroubleshootingLab = lazy(() => import('./HvacTroubleshootingLab'));
 function PromptText({ text, id }: { text: string; id?: string }) {
   const parts = text.split(/\s+(?=Guided:|Independent:|Expected |Reviewer rubric:)/);
   return <div id={id} className="mt-4 max-w-prose space-y-3 text-base leading-relaxed sm:text-lg">
-    {parts.map((part, index) => <p key={index}>{part}</p>)}
+    {parts.map((part, index) => <p key={index}><LinkedLearningText text={part} /></p>)}
   </div>;
 }
 
@@ -53,6 +57,7 @@ export function SectionEditor({
   onReviewSaved,
   sectionPicker,
   embedded = false,
+  sharedLesson = false,
   showTimeclock = true,
 }: {
   section: WorkbookSection;
@@ -66,6 +71,7 @@ export function SectionEditor({
   onReviewSaved?: (sectionId: string, reviewed: boolean) => void;
   sectionPicker: ReactNode;
   embedded?: boolean;
+  sharedLesson?: boolean;
   showTimeclock?: boolean;
 }) {
   const { draft, edit, save, submitSelfCheck, status, error, recoveryText } = useWorkbookSave(
@@ -91,22 +97,25 @@ export function SectionEditor({
   const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
   const selfCheckText = selfCheckInput ?? savedSelfCheck;
   const [linkMessage, setLinkMessage] = useState('');
+  // The two Business workbooks share lessons even where each has only one chapter.
+  const targetSection = sharedLesson || workbookSlug === BARBER_WORKBOOK_SLUG ||
+    workbookSlug === BUSINESS_RETAIL_WORKBOOK_SLUG || workbookSlug === 'business-esb-retail-projects-startup';
   const linkedPage = embedded
     ? `/workbooks/${encodeURIComponent(workbookSlug)}?section=${encodeURIComponent(section.id)}`
-    : section.course_id && section.lesson_id
-      ? `/lms/courses/${encodeURIComponent(section.course_id)}/lessons/${encodeURIComponent(section.lesson_id)}`
-      : null;
+    : workbookLessonHref(section, workbookSlug, targetSection);
   const screenHeading = useRef<HTMLHeadingElement>(null);
   const focusAfterMove = useRef(false);
   const slide = slides[step];
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
   const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
+  const answerTargets = workbookAnswerTargets(slides, bookkeeping && slides[1]?.field === 'practice1' &&
+    Boolean(getWorkbookTeachingChapter(workbookSlug, section.section_number)));
+  const [answerFocus, setAnswerFocus] = useState<AnswerTarget | null>(null);
   const pendingCheck = bookkeeping && !readOnly && Boolean(selfCheckInput?.trim()) &&
     selfCheckText.trim() !== savedSelfCheck.trim();
   // Only a visible answer and an explicit action can submit a self-check.
   // Autosave, navigation and practice saves must leave other drafts alone.
-  const includeCheck = pendingCheck && showNotesGuidance;
   const saveStatus = pendingCheck && !error && !submittingSelfCheck
     ? status === 'Saved to your account' && !showNotesGuidance
       ? 'Practice work saved. Your self-check is still a draft.'
@@ -148,6 +157,16 @@ export function SectionEditor({
   }, [bookkeeping, readOnly, accountId, selfCheckKey, selfCheckRecoveryKey, initialSelfCheck]);
   useEffect(() => {
     try {
+      // Resolve explicit links before restoring an older browser position.
+      // Keep embedded lessons on their own route and ignore unrelated hashes.
+      if (!embedded && !window.location.hash.startsWith('#section-')) {
+        const link = requestedWorkbookAnswer(new URLSearchParams(window.location.search), section, answerTargets);
+        if (link) {
+          setStep(link.step);
+          setAnswerFocus(link);
+          return;
+        }
+      }
       if (readOnly) return;
       // A different section is a different lesson. Never infer its completion
       // from training hours or from a previous browser session.
@@ -163,7 +182,25 @@ export function SectionEditor({
       // and screen recovery effects have run. Pre-hydration edits are lost.
       setEditorReady(true);
     }
-  }, [positionKey, readOnly, slides.length]);
+    // The editor is keyed by account and section. Replaying this effect on
+    // every edit would reset the active screen and steal keyboard focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [positionKey, readOnly, slides.length, embedded]);
+  useEffect(() => {
+    if (!answerFocus || hidden || !editorReady || answerFocus.step !== step) return;
+    // Wait for the chapter picker and the correct answer screen to mount.
+    const frame = requestAnimationFrame(() => {
+      const suffix = answerFocus.field === 'selfCheck' ? 'self-check' : answerFocus.field;
+      const field = document.getElementById(section.id + '-' + suffix);
+      if (field instanceof HTMLTextAreaElement) {
+        field.scrollIntoView?.({ block: 'center' });
+        if (field.disabled) screenHeading.current?.focus({ preventScroll: true });
+        else field.focus({ preventScroll: true });
+      }
+      setAnswerFocus(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [answerFocus, hidden, editorReady, section.id, step]);
   useEffect(() => {
     if (!focusAfterMove.current) return;
     focusAfterMove.current = false;
@@ -210,13 +247,25 @@ export function SectionEditor({
       setSubmittingSelfCheck(false);
     }
   }
-  async function move(next: number, focusHeading = false) {
+  async function move(next: number, focusHeading = false, target?: AnswerTarget) {
     if (moving || submittingSelfCheck) return;
     setMoving(true);
     try {
       if (!(await save())) return;
       focusAfterMove.current = focusHeading;
       setStep(next);
+      setAnswerFocus(target ?? null);
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        if (target) {
+          url.hash = '';
+          url.searchParams.set('section', section.id);
+          url.searchParams.set('answer', target.field);
+        } else if (url.searchParams.has('answer')) {
+          url.searchParams.delete('answer');
+        }
+        if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+      }
       if (!readOnly) {
         try {
           sessionStorage.setItem(positionKey, String(next));
@@ -273,7 +322,7 @@ export function SectionEditor({
                   if (readOnly || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   if (pendingCheck) {
-                    setLinkMessage('Use Save answers and submit self-check on the first screen to save that draft before leaving.');
+                    setLinkMessage('Use Submit self-check on the first screen to save that draft before leaving.');
                     return;
                   }
                   setLinkMessage('');
@@ -288,7 +337,29 @@ export function SectionEditor({
                 {'Open the matching course lesson'}
               </a>
             ) : null}
+            <nav aria-label={`Chapter ${section.section_number} answer boxes`} className="my-4 flex flex-wrap gap-2">
+              {answerTargets.map(target => (
+                <a key={target.field}
+                  href={workbookAnswerHref(workbookSlug, section.id, target.field)}
+                  aria-disabled={!editorReady || moving || submittingSelfCheck}
+                  className="inline-flex min-h-12 items-center rounded-lg border border-teal-700 bg-white px-3 py-2 font-semibold text-teal-900 underline underline-offset-4"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    if (editorReady) void move(target.step, false, target);
+                  }}>
+                  {target.label}
+                </a>
+              ))}
+            </nav>
             {linkMessage && <p role="alert" className="mb-3 font-semibold text-red-900">{linkMessage}</p>}
+            {!embedded && section.lesson_published === false && (
+              <p role="status" className="my-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                The matching course lesson is not available to learners yet. Your workbook remains here.
+                {' '}<a href={`/lms/support?topic=lesson-access&section=${encodeURIComponent(section.id)}`}
+                  className="inline-flex min-h-12 items-center font-semibold underline">Get help with this lesson</a>
+              </p>
+            )}
             <div className="my-6 overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-sm">
               <div className="bg-teal-50 p-5 text-slate-950 sm:p-8">
                 <p className="text-sm font-semibold text-teal-800">
@@ -432,9 +503,14 @@ export function SectionEditor({
                             </button>
                           </div>
                         ))}
-{/* The section save action below is the single self-check submit:
-                            it includes a visible self-check draft and is labelled
-                            'Save answers and submit self-check' while one is pending. */}
+{!readOnly && (
+                          <button type="button"
+                            disabled={!editorReady || moving || submittingSelfCheck || !pendingCheck}
+                            onClick={() => { void submitCheckAnswer(); }}
+                            className="min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50">
+                            Submit self-check
+                          </button>
+                        )}
                         {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
                         {pendingCheck &&
                           <p className="text-sm">Submit this draft to save it to your account.</p>}
@@ -592,13 +668,10 @@ export function SectionEditor({
             <button
               type="button"
               disabled={!editorReady || readOnly || moving || submittingSelfCheck}
-              onClick={() => {
-                if (includeCheck) void submitCheckAnswer();
-                else void save();
-              }}
+              onClick={() => { void save(); }}
               className="min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50"
             >
-              {includeCheck ? 'Save answers and submit self-check' : 'Save answers'}
+              Save answers
             </button>
             {pendingCheck && !showNotesGuidance && (
               <button type="button" disabled={!editorReady || moving || submittingSelfCheck}
@@ -713,6 +786,7 @@ export default function DigitalWorkbook({
   function selectChapter(id: string) {
     setActive(id);
     const url = new URL(window.location.href);
+    url.searchParams.delete('answer');
     url.hash = 'section-' + id;
     window.history.replaceState(window.history.state, '', url);
   }
@@ -728,6 +802,10 @@ export default function DigitalWorkbook({
   const chapterIndex = sections.findIndex((section) => section.id === active);
   const courseId = sections.find((section) => section.course_id)?.course_id;
   const visuals = workbookVisualAssignments(workbook.slug, sections);
+  const lessonCounts = new Map<string, number>();
+  for (const { lesson_id } of sections) {
+    if (lesson_id) lessonCounts.set(lesson_id, (lessonCounts.get(lesson_id) ?? 0) + 1);
+  }
   return (
     <div className="min-h-screen bg-stone-50 px-4 py-8 text-slate-900">
       <div className="mx-auto max-w-[1600px]">
@@ -835,6 +913,7 @@ export default function DigitalWorkbook({
               <SectionEditor
                 key={accountId + ":" + section.id}
                 section={section}
+                sharedLesson={(lessonCounts.get(section.lesson_id ?? '') ?? 0) > 1}
                 workbookSlug={workbook.slug}
                 pdfUrl={pdfUrl}
                 visual={visuals[section.id]}

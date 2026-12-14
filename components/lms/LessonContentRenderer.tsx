@@ -10,7 +10,7 @@
 import React from 'react';
 import { ClipboardList } from 'lucide-react';
 import { getLessonRenderMode } from '@/lib/lms/get-lesson-render-mode';
-import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
+import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
 import { logger } from '@/lib/logger';
 import QuizPlayer from '@/components/lms/QuizPlayer';
 import InteractiveVideoPlayer from '@/components/lms/InteractiveVideoPlayer';
@@ -116,7 +116,7 @@ export default function LessonContentRenderer({
               <div className="mt-6 bg-white rounded-xl p-8 shadow-sm">
                 <div
                   className="prose max-w-none"
-                  dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content.instructionalContent) }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(content.instructionalContent) }}
                 />
               </div>
             )}
@@ -156,7 +156,7 @@ export default function LessonContentRenderer({
           )}
           {content.instructionalContent && (
             <div className="mt-6 bg-white rounded-xl p-8 shadow-sm">
-              <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content.instructionalContent) }} />
+              <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(content.instructionalContent) }} />
             </div>
           )}
           <CommercialLessonExperience experience={learningExperience} />
@@ -237,7 +237,7 @@ export default function LessonContentRenderer({
         <div className="bg-white py-8">
           <div className="max-w-4xl mx-auto px-4">
             <div className="bg-white rounded-xl p-8 shadow-sm">
-              <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(rawContent) }} />
+              <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(rawContent) }} />
               <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap gap-3">
                 <ExplainSimply content={rawContent} />
                 <TranslateToggle content={rawContent} />

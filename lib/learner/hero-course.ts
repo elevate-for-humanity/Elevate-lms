@@ -1,3 +1,5 @@
+import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
+
 /**
  * Deterministic "current course" selection for learner surfaces.
  *
@@ -102,5 +104,16 @@ export function selectHeroEnrollment<T extends HeroEnrollmentLike>(
     (row) => Boolean(row.course_id) && isHeroActiveStatus(row.status),
   );
   if (!candidates.length) return null;
-  return [...candidates].sort(compareHeroEnrollments)[0] ?? null;
+  // The Intuit replacement and historical QuickBooks course may both remain
+  // enrolled to preserve saved work. Resume the enrolled replacement rather
+  // than sending the dashboard back into the historical curriculum. Never
+  // infer replacement access from program membership alone.
+  const hasBookkeepingReplacement = candidates.some(
+    (row) => row.course_id === BOOKKEEPING_COURSE_ID && !row.course_inferred,
+  );
+  const currentCandidates = hasBookkeepingReplacement
+    ? candidates.filter((row) => row.course_id !== '2cffc43f-b90f-4c6d-a5d1-1fd2a5e14285' ||
+        row.source_table === 'partner_lms_enrollments')
+    : candidates;
+  return [...currentCandidates].sort(compareHeroEnrollments)[0] ?? null;
 }

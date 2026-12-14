@@ -17,10 +17,14 @@ export function workbookLessonHref(section: {
   id: string;
   course_id?: string | null;
   lesson_id: string | null;
-}, slug: string): string | null {
+  lesson_published?: boolean;
+}, slug: string, targetSection = false): string | null {
+  if (section.lesson_published === false) return null;
   if (!section.course_id || !section.lesson_id) return null;
   const path = `/lms/courses/${encodeURIComponent(section.course_id)}/lessons/${encodeURIComponent(section.lesson_id)}`;
-  return slug === BARBER_WORKBOOK_SLUG ? `${path}#${workbookInstructionAnchor(section.id)}` : path;
+  const query = targetSection ? `?section=${encodeURIComponent(section.id)}` : '';
+  if (slug === BARBER_WORKBOOK_SLUG) return `${path}${query}#${workbookInstructionAnchor(section.id)}`;
+  return targetSection ? `${path}${query}#lesson-workbook` : path;
 }
 
 export type WorkbookInstruction = {

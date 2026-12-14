@@ -28,7 +28,7 @@ import {
   Award,
 } from 'lucide-react';
 import type { LessonRenderConfig } from '@/lib/lms/get-lesson-render-mode';
-import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
+import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
 import { LESSON_TYPE_META } from '@/lib/curriculum/lesson-types';
 
 interface EvidenceSubmission {
@@ -217,7 +217,7 @@ export default function PracticalLessonShell({
           <div
             className="prose max-w-none mt-4"
             dangerouslySetInnerHTML={{
-              __html: sanitizeRichHtml(
+              __html: sanitizeLessonHtml(
                 content.activityInstructions || practicalReq?.instructions || '',
               ),
             }}

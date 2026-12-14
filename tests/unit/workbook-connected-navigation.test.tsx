@@ -19,6 +19,13 @@ const sections = [1, 2].map(n => ({
 const props = { workbook, accountId: 'owner', readOnly: false };
 const linkName = 'Open the matching course lesson';
 
+it('offers help instead of a dead course link for an unpublished workbook lesson', () => {
+  render(<DigitalWorkbook {...props} readOnly sections={[{ ...sections[0], lesson_published: false }]} responses={[]} showTimeclock={false} />);
+  expect(screen.queryByRole('link', { name: linkName })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Get help with this lesson' })).toHaveAttribute('href', '/lms/support?topic=lesson-access&section=ch-1');
+  expect(screen.getByText(/matching course lesson is not available to learners yet/)).toBeInTheDocument();
+});
+
 afterEach(async () => {
   cleanup();
   // Let a failed unmount flush finish before resetting the storage fixture.

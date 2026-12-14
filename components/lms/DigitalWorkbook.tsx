@@ -293,6 +293,13 @@ export function SectionEditor({
               </a>
             ) : null}
             {linkMessage && <p role="alert" className="mb-3 font-semibold text-red-900">{linkMessage}</p>}
+            {!embedded && section.lesson_published === false && (
+              <p role="status" className="my-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                The matching course lesson is not available to learners yet. Your workbook remains here.
+                {' '}<a href={`/lms/support?topic=lesson-access&section=${encodeURIComponent(section.id)}`}
+                  className="inline-flex min-h-12 items-center font-semibold underline">Get help with this lesson</a>
+              </p>
+            )}
             <div className="my-6 overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-sm">
               <div className="bg-teal-50 p-5 text-slate-950 sm:p-8">
                 <p className="text-sm font-semibold text-teal-800">

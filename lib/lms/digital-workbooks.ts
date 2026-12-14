@@ -30,6 +30,7 @@ export type WorkbookSection = {
   prompts: string[];
   lesson_id: string | null;
   course_id?: string | null;
+  lesson_published?: boolean;
 };
 export type WorkbookResponse = {
   section_id: string;
@@ -174,12 +175,13 @@ export async function loadMyDigitalWorkbook(slug: string) {
   const lessonIds = [...new Set(typedSections.map(section => section.lesson_id).filter(Boolean))] as string[];
   if (lessonIds.length) {
     const routeReader = await requireAdminClient();
-    const lessons = await routeReader.from('course_lessons').select('id,course_id').in('id', lessonIds);
+    const lessons = await routeReader.from('course_lessons').select('id,course_id,is_published').in('id', lessonIds);
     if (lessons.error) throw new Error('Workbook theory links could not be loaded.');
-    const courses = new Map((lessons.data || []).map((lesson) => [lesson.id, lesson.course_id]));
+    const routes = new Map((lessons.data || []).map((lesson) => [lesson.id, lesson]));
     typedSections = typedSections.map((section) => ({
       ...section,
-      course_id: section.lesson_id ? courses.get(section.lesson_id) || null : null,
+      course_id: section.lesson_id ? routes.get(section.lesson_id)?.course_id || null : null,
+      lesson_published: section.lesson_id ? routes.get(section.lesson_id)?.is_published === true : false,
     }));
   }
   const ids = typedSections.map((section) => section.id);

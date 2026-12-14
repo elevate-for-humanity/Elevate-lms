@@ -349,7 +349,7 @@ export const coursesTour: TourStep[] = [
     target: 'enroll',
     title: 'Enroll in Courses',
     description:
-      'Click on any course to see details and enroll. Most courses are free with WIOA funding!',
+      'Click on any course to see details and enroll.',
     action: {
       label: 'Browse Programs',
       href: '/programs',
@@ -382,7 +382,7 @@ export const enrollmentTour: TourStep[] = [
     target: 'eligibility',
     title: 'Check Your Eligibility',
     description:
-      "First, we'll check if you qualify for free training through WIOA, JRI, or other funding programs.",
+      "First, we'll confirm your eligibility for your chosen program.",
   },
   {
     target: 'program-selection',

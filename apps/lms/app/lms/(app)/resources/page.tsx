@@ -104,18 +104,8 @@ const resourceCategories = [
     icon: DollarSign,
     color: 'green',
     resources: [
-      {
-        title: 'Funding Options',
-        description: 'WIOA, employer sponsorship, and more',
-        href: '/tuition',
-        type: 'guide',
-      },
-      {
-        title: 'Financial Aid FAQ',
-        description: 'Common funding questions',
-        href: '/faq',
-        type: 'faq',
-      },
+      // No funding resource cards on student surfaces (owner directive,
+      // Dec 14, 2026): funding is handled between Elevate and the funder.
       {
         title: 'Emergency Assistance',
         description: 'Support for transportation and supplies',

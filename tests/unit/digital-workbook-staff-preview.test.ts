@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { workbookLessonHref } from '@/lib/lms/workbook-lesson-links';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Behavior: a signed course preview is a staff member's read-only window.
@@ -131,7 +132,7 @@ describe('loadMyDigitalWorkbook staff course preview', () => {
     expect(mocks.adminRpc).not.toHaveBeenCalled();
   });
 
-  it('resolves only route IDs for authorized chapters when pacing hides the lesson row', async () => {
+  it.each([true, false, null])('limits paced lesson lookup to route keys and publication status (%s)', async (published) => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'learner-1' } }, error: null });
     mocks.previewSubject.mockResolvedValue({ userId: 'learner-1', previewing: false });
     mocks.sessionFrom.mockImplementation(table({
@@ -139,14 +140,19 @@ describe('loadMyDigitalWorkbook staff course preview', () => {
       digital_workbook_sections: chain({ data: [{ ...SECTION, lesson_id: 'paced' }], error: null }),
       digital_workbook_responses: chain({ data: [RESPONSE], error: null }),
     }));
-    const ids = vi.fn().mockResolvedValue({ data: [{ id: 'paced', course_id: 'course' }], error: null });
+    const ids = vi.fn().mockResolvedValue({ data: [{ id: 'paced', course_id: 'course', is_published: published }], error: null });
     const select = vi.fn().mockReturnValue({ in: ids });
     mocks.adminFrom.mockImplementation(table({ course_lessons: { select } }));
     const { loadMyDigitalWorkbook } = await loadLoader();
     const result = await loadMyDigitalWorkbook('bookkeeping-guided-practice');
     if (result.status !== 'ready') throw new Error('expected ready');
     expect(result.sections[0].course_id).toBe('course');
-    expect(select).toHaveBeenCalledWith('id,course_id');
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(select).toHaveBeenCalledWith('id,course_id,is_published');
+    expect(result.sections[0].lesson_published).toBe(published === true);
+    expect(workbookLessonHref(result.sections[0], WORKBOOK.slug)).toBe(
+      published === true ? '/lms/courses/course/lessons/paced' : null,
+    );
     expect(ids).toHaveBeenCalledWith('id', ['paced']);
     expect(result.responses).toEqual([RESPONSE]);
     expect(mocks.adminRpc).not.toHaveBeenCalled();

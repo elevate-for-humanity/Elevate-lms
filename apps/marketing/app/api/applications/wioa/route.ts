@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
@@ -50,8 +49,9 @@ function buildWioaNotes(body: Record<string, any>, fingerprint: string): string 
 
 async function _POST(req: Request) {
   try {
-    const rateLimited = await applyRateLimit(req, 'contact');
-    if (rateLimited) return rateLimited;
+    // Deliberately NO rate limit: this adapter is part of the application
+    // flow and must never be able to 429 an applicant (Dec 14 2026). See
+    // the note in apps/marketing/app/api/applications/route.ts.
 
     const body = (await req.json()) as Record<string, any>;
     const firstName = String(body.firstName || '').trim();

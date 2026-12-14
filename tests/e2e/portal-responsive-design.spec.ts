@@ -135,6 +135,30 @@ async function waitForAppReady(request: APIRequestContext, origin: string): Prom
   return false;
 }
 
+// The LMS root error boundary (apps/lms/app/error.tsx) is a content-level
+// transient the transport classifier below cannot see: the navigation
+// commits, the response is under 500, and no request fails at the
+// transport layer, yet the page is the boundary instead of the dashboard
+// shell. Run 49354858769 (Dec 14, PR #3333 head 8ca0714b, shard 4/4):
+// after the LMS dev server's memory-threshold restart (19:35:22Z), a
+// Supabase query was aborted under the post-restart load and requireRole
+// threw ROLE_LOOKUP_UNAVAILABLE (lib/auth/require-role.ts:154); the
+// browser held the boundary page — the shard artifact's error-context.md
+// carries the same digest 4104426909 as the server-side throw — and the
+// shell assertion timed out with no retry, because nothing transport-level
+// had failed. Landing on the boundary once earns the same wait-and-retry
+// as a dropped connection; landing on it twice fails exactly as before.
+async function isLmsErrorBoundary(page: Page): Promise<boolean> {
+  try {
+    const heading = page
+      .locator('section[role="alert"] h1')
+      .filter({ hasText: 'We could not load this portal screen.' });
+    return (await heading.count()) > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function navigateDashboard(page: Page, target: string) {
   let response: Awaited<ReturnType<Page['goto']>> = null;
   let lastNavigationError: unknown;
@@ -164,9 +188,15 @@ async function navigateDashboard(page: Page, target: string) {
       // Only a transient navigation failure earns a second attempt, and
       // only once the target server demonstrably answers again; anything
       // else (or a server that never answers) fails exactly as before.
+      // A transient is either transport-level (dropped connection, or a
+      // navigation/commit timeout in the message) or content-level: the
+      // navigation committed but the page is the LMS root error boundary
+      // (see isLmsErrorBoundary above).
       const transportError = response?.request().failure()?.errorText ?? '';
-      if (!NAVIGATION_TRANSIENT_MESSAGE.test(message) &&
-          !/ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError)) throw error;
+      const transportTransient =
+        NAVIGATION_TRANSIENT_MESSAGE.test(message) ||
+        /ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError);
+      if (!transportTransient && !(await isLmsErrorBoundary(page))) throw error;
       const ready = await waitForAppReady(page.request, new URL(target).origin);
       if (!ready) throw error;
     }

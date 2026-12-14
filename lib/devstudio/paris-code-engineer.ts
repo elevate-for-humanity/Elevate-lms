@@ -10,7 +10,7 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -415,6 +415,7 @@ export type ParisRepairCheckpoint = {
   surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number;
+  verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -549,6 +550,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     (saved?.observations ?? []).some(value => typeof value === 'string' && value.startsWith('READ '));
   let discoveredFiles: string[] = rememberSourcePaths(saved?.discoveredFiles ?? []);
   let verifiedSourceExcerpts = Array.isArray(saved?.verifiedSourceExcerpts) ? saved.verifiedSourceExcerpts : [];
+  let verifiedReadPaths = rememberApplicationReads(saved?.verifiedReadPaths, verifiedSourceExcerpts);
   let surfaceDiscoverySha = saved?.surfaceDiscoverySha;
   const refreshSurfaces = saved && saved.writes === 0 && surfaceDiscoverySha !== headSha &&
     needsSurfaceDiscovery(task, discoveredFiles, inspectionHistory);
@@ -578,7 +580,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
-      newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
+      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };
 
   try {
@@ -740,7 +742,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // planner must propose a write (or complete with a limitation);
       // spending the forced turns still inspecting settles the repair
       // blocked instead of burning MAX_TURNS reading files.
-      const progressGate = plannerProgressGate({writes, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
+      const progressGate = plannerProgressGate({writes, verifiedReadPaths, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
       if (progressGate.decision === 'settle') {
         observations.push(`NO_WRITE_PROGRESS: ${progressGate.verifiedReads} verified source files read, zero writes, forced write turns exhausted. Settling blocked instead of inspecting further.`);
         await checkpoint();
@@ -844,6 +846,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         }
         if(!response.ok)throw Error('PARIS_WORKFLOW_LOG_READ_HTTP_'+response.status);
         const body=await response.text();
+        if (!historical && !writes && failedLearnerPreflight(job.steps, body)) {
+          observations.push('Protected scripts/qa/paris-workspace-fixture.mjs preflight failed learner attestation before application execution. Review the fixture and repeat acceptance on the serving revision.');
+          return NextResponse.json({
+            error: 'PARIS_PROTECTED_QA_LEARNER_ATTESTATION_FAILED',
+            branch: {name: branch}, changed_files: [], observations: observations.slice(-6),
+          }, {status: 422});
+        }
         const excerpt=failedWorkflowLogExcerpt(body);
         observations.push((historical?'HISTORICAL_WORKFLOW_LOG (verify current source before proposing a patch) ':'WORKFLOW_LOG ')+'run '+action.runId+' failed job '+action.jobId+
           ' ('+String(job.name??'job').slice(0,120)+'): '+excerpt+
@@ -889,6 +898,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             const file = await readFile(action.path, branch, task + JSON.stringify(sourceEvidence ?? {}));
             verifiedSourceRead = true;
             verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
+            verifiedReadPaths = rememberApplicationReads(verifiedReadPaths, verifiedSourceExcerpts);
             observations.push(`READ ${file.path} (sha ${file.sha}):\n${file.excerpt}`);
           }
         } catch (error) {

@@ -85,6 +85,38 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
     });
   }
 
+  test('desktop header keeps the store menu and account links unobstructed', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chrome', 'Desktop navigation only');
+    await page.goto('/');
+    const header = page.locator('header[data-site-header]');
+    const menu = header.getByRole('button', { name: 'Store & Businesses menu', exact: true });
+    const signIn = header.getByRole('link', { name: 'Sign In', exact: true });
+    const apply = header.getByRole('link', { name: 'Apply', exact: true });
+    for (const width of [1440, 1679, 1680, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(menu).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      let previousRight = 0;
+      for (const target of [menu, signIn, apply]) {
+        await expect(target).toBeVisible();
+        const box = await target.boundingBox();
+        if (!box) throw new Error(`Missing desktop target at ${width}px`);
+        expect(box.width).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+        expect(box.x).toBeGreaterThanOrEqual(previousRight);
+        previousRight = box.x + box.width;
+        expect(previousRight).toBeLessThanOrEqual(width);
+        await expect(target.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          ));
+        })).resolves.toBe(true);
+      }
+    }
+  });
+
   test('homepage supports keyboard navigation and skip navigation', async ({ page }, testInfo) => {
     await page.goto('/');
     // Wait for hydration to finish before focusing the client-rendered link.

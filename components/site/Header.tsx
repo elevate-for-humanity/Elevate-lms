@@ -50,16 +50,16 @@ export default function Header() {
         </div>
 
         <div className="flex min-w-0 flex-shrink-0 flex-nowrap items-center justify-end gap-1.5">
-          <div className="hidden flex-nowrap items-center gap-1 min-[1440px]:flex">
+          <div className="hidden flex-nowrap items-center gap-2 min-[1440px]:flex">
             <Link
               href={ROUTES.login}
-              className="inline-flex whitespace-nowrap px-1.5 py-2 text-[13px] font-semibold text-slate-800 hover:text-slate-950 xl:px-2 xl:text-sm"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-1.5 py-2 text-[13px] font-semibold text-slate-800 hover:text-slate-950 xl:px-2 xl:text-sm"
             >
               Sign In
             </Link>
             <Link
               href={ROUTES.applicationOptions}
-              className="inline-flex whitespace-nowrap rounded-lg bg-brand-red-600 px-2.5 py-2 text-[13px] font-bold text-white hover:bg-brand-red-700 xl:px-3 xl:text-sm"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-brand-red-600 px-2.5 py-2 text-[13px] font-bold text-white hover:bg-brand-red-700 xl:px-3 xl:text-sm"
             >
               Apply
             </Link>

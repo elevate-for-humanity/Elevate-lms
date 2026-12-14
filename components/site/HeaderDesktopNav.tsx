@@ -31,7 +31,7 @@ function DropdownContent({ subItems, onNavigate }: { subItems: NavSubItem[]; onN
   );
 }
 
-const topLevelClass = 'rounded-md px-1.5 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red-500 xl:px-2.5 xl:text-sm';
+const topLevelClass = 'rounded-md px-1.5 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red-500 xl:text-sm';
 
 export default function HeaderDesktopNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export default function HeaderDesktopNav({ items }: { items: NavItem[] }) {
   const close = () => { setOpen(null); setPinned(false); };
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   return (
-    <nav aria-label="Main navigation" className="flex w-full min-w-0 flex-row flex-nowrap items-center justify-center gap-1 overflow-visible whitespace-nowrap xl:gap-2">
+    <nav aria-label="Main navigation" className="flex w-full min-w-0 flex-row flex-nowrap items-center justify-center gap-1 overflow-visible whitespace-nowrap">
       {items.map((item) => {
         const key = item.id ?? item.name;
         if (!item.subItems?.length) return item.href ? <Link key={key} href={item.href} prefetch={false} className={topLevelClass}>{item.name}</Link> : null;
@@ -60,7 +60,7 @@ export default function HeaderDesktopNav({ items }: { items: NavItem[] }) {
               {item.href ? <Link href={item.href} prefetch={false} onClick={close} className={topLevelClass}>{item.name}</Link> : null}
               <button type="button" disabled={!interactive} onClick={() => { if (expanded && pinned) close(); else { setOpen(key); setPinned(true); } }}
                 ref={(node) => { triggers.current[key] = node; }}
-                className={`${topLevelClass} inline-flex min-h-11 items-center gap-1 px-1`}
+                className={`${topLevelClass} inline-flex min-h-11 min-w-8 items-center justify-center gap-1`}
                 aria-label={item.href ? `${item.name} menu` : item.name}
                 aria-expanded={expanded} aria-controls={panelId}>
                 {!item.href ? item.name : null}

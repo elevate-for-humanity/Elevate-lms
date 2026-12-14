@@ -441,13 +441,18 @@ test.describe('Application snags synthetic acceptance', () => {
       const userId = [...subject.userIds][0];
       const { data: enrollments, error: enrollmentError } = await client
         .from('program_enrollments')
-        .select('id,user_id,email,status,program_slug')
+        .select('id,user_id,email,status,program_slug,enrollment_state,funding_verified,access_granted_at')
         .eq('user_id', userId);
       expect(enrollmentError).toBeFalsy();
       expect(enrollments?.length, 'Learner must have exactly their own enrollment').toBe(1);
       const enrollment = enrollments![0];
       expect(approveBody).toMatchObject({ user_id: userId, enrollment_id: enrollment.id });
       subject.register('program_enrollments', enrollment.id, subject.email);
+      expect(enrollment).toMatchObject({
+        enrollment_state: 'pending_funding_verification',
+        funding_verified: false,
+        access_granted_at: null,
+      });
 
       const learner = await (await browser.newContext()).newPage();
       await login(learner, LMS, subject.email, password);
@@ -505,6 +510,26 @@ test.describe('Application snags synthetic acceptance', () => {
         .maybeSingle();
       expect(progress?.orientation_completed, 'Orientation did not persist').toBe(true);
 
+      // Only the exact disposable application gets the distinct staff decision.
+      // The real admission gate must reject access before verification.
+      await learner.goto(`${LMS}/lms/dashboard`, { waitUntil: 'domcontentloaded' });
+      await expect(learner).toHaveURL(/\/lms\/access-pending(?:[/?#]|$)/);
+      await admin.goto(`${ADMIN}/funding-verification`, { waitUntil: 'domcontentloaded' });
+      const row = admin.getByRole('row').filter({
+        has: admin.getByText(subject.email, { exact: true }),
+      });
+      await expect(row).toHaveCount(1);
+      await row.getByRole('button', { name: 'Verify', exact: true }).click();
+      await expect.poll(async () => {
+        const { data, error } = await client.from('program_enrollments')
+          .select('funding_verified,approved_by,approved_at,access_status,access_granted_at')
+          .eq('id', enrollment.id).eq('user_id', userId).single();
+        if (error) throw error;
+        return data;
+      }, { timeout: 30_000 }).toMatchObject({
+        funding_verified: true, approved_by: expect.any(String), approved_at: expect.any(String),
+        access_status: 'active', access_granted_at: expect.any(String),
+      });
       await learner.goto(`${LMS}/lms/dashboard`, { waitUntil: 'domcontentloaded' });
       await expect(learner.getByText('My Dashboard', { exact: true }).first()).toBeVisible({
         timeout: 60_000,

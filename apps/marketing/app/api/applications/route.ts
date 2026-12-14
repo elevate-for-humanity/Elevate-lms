@@ -13,7 +13,6 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getProgramEnrollmentState } from '@/lib/programs/program-state';
 import { isWithdrawnProgram } from '@/lib/programs/withdrawn-programs.mjs';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getRedisClient } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application-submission';
@@ -192,8 +191,11 @@ async function _POST(req: Request) {
       );
     }
 
-    const rateLimited = await applyRateLimit(req, 'contact');
-    if (rateLimited) return rateLimited;
+    // Deliberately NO rate limit on the application flow (owner direction,
+    // Dec 14 2026): the shared 'contact' bucket (3 requests/minute per IP)
+    // was spent by an applicant's own identity-document uploads, so the
+    // final submission itself was rejected with 429 "Too many requests".
+    // Do not re-add a per-IP limiter to this flow or its upload endpoints.
 
     const body = await req.json();
 

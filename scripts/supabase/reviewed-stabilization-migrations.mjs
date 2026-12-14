@@ -275,6 +275,8 @@ export const reviewedMigrations = Object.freeze([
   microcourseQuickBooksActivationMigration,
   tradeTuitionMigration,
   Object.freeze({version:'20261214014700',name:'employee_pay_rate_receipt',sha256:'59a9570141038cc9a7b4af53e5d33ec9156f6aa75254f5179e0a653ea456d5c6'}),
+  Object.freeze({version:'20261214051500',name:'host_shop_staff_review',sha256:'2cfe7c77dd52e9cc9124d081c98df35df1eb35adec44d7e298137a30d435e978'}),
+  Object.freeze({version:'20261214051600',name:'host_shop_approval_authority',sha256:'16bc4e15607e5c0725f273b03846e045970856ed0b8018e61fa534cad519a286'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

@@ -122,20 +122,24 @@ begin
       and pu.role='partner_admin' and pu.status='active' for update of hp,s,pu;
 
   if q.status='resolved' and q.resolved_by=p_actor and
-     ((p_action='approve' and a.status='approved' and a.approved_by=p_actor::text and p.approval_status='approved')
+     ((p_action='approve' and p_checked is true and p_reason is null
+       and a.status='approved' and a.approved_by=p_actor::text
+       and p.approval_status='approved' and p.approved_by=p_actor
+       and p.account_status='active' and h.status='active')
      or (p_action='reject' and a.status='rejected' and p_reason=a.rejected_reason)) then
     return a.id;
   end if;
-  if q.status not in ('open','in_progress','escalated') or coalesce(a.status,'') not in ('submitted','reviewed')
+  if coalesce(q.status,'') not in ('open','in_progress','escalated') or coalesce(a.status,'') not in ('submitted','reviewed')
     or p.status is distinct from 'active' or p.account_status is distinct from 'conditional_access'
     or p.approval_status is distinct from 'pending' or h.status is distinct from 'pending' then
     raise exception 'Host shop review changed';
   end if;
-  if p_action='approve' and p_checked is true then
+  if p_action='approve' and p_checked is true and p_reason is null then
     if coalesce(a.application_fee_status,'') not in ('not_required','paid')
        or (a.intake->'acknowledgements') is distinct from
           '{"mou":true,"verificationConsent":true,"signatureCertification":true}'::jsonb
        or nullif(trim(a.intake#>>'{authorizedSigner,name}'),'') is null
+       or nullif(trim(a.intake#>>'{authorizedSigner,signedAt}'),'') is null
        or public.evaluate_host_shop_verification(p.id) is not true then
       raise exception 'Incomplete host shop evidence';
     end if;

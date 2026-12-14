@@ -5,10 +5,10 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
-  const limited = await applyRateLimit(request, 'strict');
-  if (limited) return limited;
   const auth = await apiRequireAdmin(request);
   if (auth.error) return auth.error;
+  const limited = await applyRateLimit(request, 'strict', { key: 'host-shop-review:' + auth.id });
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const reason = typeof body?.reject_reason === 'string' ? body.reject_reason.trim() : '';

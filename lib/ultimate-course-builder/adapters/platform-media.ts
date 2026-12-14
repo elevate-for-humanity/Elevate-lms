@@ -253,6 +253,7 @@ export class UltimatePlatformMedia implements UltimateMediaPort {
       ).workspaceId;
       const acquisition = await requestMediaDependency(this.db, {
         courseId, competencyId: input.competency.id, lessonTitle: input.competency.title,
+        lessonId: input.profile?.canonicalLessonIds?.[input.competency.id],
         gaps, ownerId: input.profile?.mediaAcquisitionOwnerId, workspaceUrl: typeof workspaceId === 'string' && /^[a-zA-Z0-9-]+$/.test(workspaceId)
           ? `https://app.envato.com/workspaces/${workspaceId}` : undefined,
       });

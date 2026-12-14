@@ -767,6 +767,11 @@ test.describe('Application snags synthetic acceptance', () => {
       const denied = await request.post(url, { data, maxRedirects: 0 });
       expect([401, 403]).toContain(denied.status());
       const admin = await adminPage(browser);
+      const unchecked = await admin.request.post(url, { data: { ...data, evidence_checked: false } });
+      expect(unchecked.status()).toBe(400);
+      const pending = await client.from('review_queue').select('status,resolved_by').eq('id', queue.id).single();
+      expect(pending.error).toBeNull();
+      expect(pending.data).toEqual({ status: 'open', resolved_by: null });
       const approve = await admin.request.post(url, { data });
       const decision = await approve.json().catch(() => ({}));
       expect(approve.ok(), `Host Shop review HTTP ${approve.status()}: ${decision.error || ''}`).toBe(true);
@@ -781,6 +786,21 @@ test.describe('Application snags synthetic acceptance', () => {
       const { data: approved } = await client.from('partners').select('approval_status,account_status,approved_by')
         .eq('id', partner.id).single();
       expect(approved).toEqual({ approval_status: 'approved', account_status: 'active', approved_by: reviewer.id });
+      async function decisionRows() {
+        const results = await Promise.all([
+          client.from('review_queue').select('id,status,resolved_by,resolved_at,updated_at').eq('subject_id', applied.applicationId).single(),
+          client.from('host_shop_applications').select('id,status,approved_by,approved_at,updated_at').eq('id', applied.applicationId).single(),
+          client.from('partners').select('id,account_status,approval_status,approved_by,approved_at,updated_at').eq('partner_application_id', applied.applicationId).single(),
+          client.from('host_shop_partnerships').select('id,status,updated_at').eq('application_id', applied.applicationId).single(),
+        ]);
+        for (const result of results) expect(result.error).toBeNull();
+        return results.map(result => result.data);
+      }
+      const beforeRetry = await decisionRows();
+      const retry = await admin.request.post(url, { data });
+      expect(retry.status()).toBe(200);
+      expect(await retry.json()).toEqual(decision);
+      expect(await decisionRows()).toEqual(beforeRetry);
       const hostPassword = await claimSubjectAccount(client, subject);
       const { data: links } = await client
         .from('partner_users')

@@ -39,7 +39,18 @@ BEGIN
     UNION ALL SELECT 4,'workers_compensation_or_exemption' WHERE NOT types && ARRAY['workers_comp','workers_comp_exemption']
     UNION ALL SELECT 5,'supervisor_license' WHERE NOT 'supervisor_license'=ANY(types)
     UNION ALL SELECT 6,'ein_or_w9' WHERE NOT types && ARRAY['ein_letter','w9','w_9']
-    UNION ALL SELECT 7,'authorized_signature_and_acknowledgements' WHERE NOT COALESCE(p.mou_signed,false) OR NOT COALESCE(p.mou_acknowledged,false)
+    -- A signed application is separate from a countersigned MOU.
+    UNION ALL SELECT 7,'authorized_signature_and_acknowledgements'
+    WHERE NOT COALESCE(p.mou_acknowledged,false) OR (
+      NOT COALESCE(p.mou_signed,false) AND NOT EXISTS (
+        SELECT 1 FROM public.host_shop_applications a
+        WHERE a.id=p.partner_application_id AND lower(a.email)=lower(p.contact_email)
+          AND a.intake->>'source'='universal-host-site-multipart-application'
+          AND a.intake->'acknowledgements'='{"mou":true,"verificationConsent":true,"signatureCertification":true}'::jsonb
+          AND nullif(btrim(a.intake#>>'{authorizedSigner,name}'),'') IS NOT NULL
+          AND nullif(btrim(a.intake#>>'{authorizedSigner,signedAt}'),'') IS NOT NULL
+      )
+    )
   ) x;
   UPDATE public.host_shop_applications a SET
     intake=COALESCE(a.intake,'{}'::jsonb) || jsonb_build_object(

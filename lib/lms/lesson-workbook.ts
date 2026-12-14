@@ -18,6 +18,7 @@ export async function loadLessonWorkbook(
   lessonId: string,
   userId: string | undefined,
   preview = false,
+  requestedSection?: string,
 ) {
   const bookkeeping = courseId === BOOKKEEPING_COURSE_ID;
   const manufacturing = courseId === MANUFACTURING_COURSE_ID;
@@ -51,6 +52,13 @@ export async function loadLessonWorkbook(
       .eq('is_active', true);
     if (books.error) throw new Error('Matching workbook could not be loaded.');
     let candidates = (books.data ?? []) as Workbook[];
+    // Only disambiguate among active books returned by the learner's own
+    // access policies and chapters linked to this exact lesson.
+    if (candidates.length > 1 && !preview && userId && requestedSection) {
+      const chapter = linkedSections.find(section => section.id === requestedSection);
+      const requestedBook = candidates.find(book => book.id === chapter?.workbook_id);
+      if (requestedBook) candidates = [requestedBook];
+    }
     if (candidates.length > 1) {
       const course = await db.from('courses').select('program_id').eq('id', courseId).maybeSingle();
       if (course.error) throw new Error('Workbook program could not be verified.');

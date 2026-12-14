@@ -28,7 +28,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { sanitizeRichHtml } from '@/lib/security/sanitize-html';
+import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -195,7 +195,7 @@ export default function TrainingLessonFlow({
         <section aria-label="Lesson content">
           <div
             className="prose prose-slate max-w-none"
-            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(content) }}
           />
         </section>
       )}

@@ -104,39 +104,48 @@ async function loginAndWarm(
 async function warmLms(origin: string) {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {
-    for (const warmup of LMS_ROLE_WARMUPS) {
-      const identity = firstProvisionedIdentity(warmup.envPairs);
-      if (!identity) {
-        console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
-        continue;
-      }
-      try {
-        const page = await (await browser.newContext()).newPage();
-        await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
-      } catch (error) {
-        // Warm-up is an optimisation; specs report real authentication failures.
-        console.warn(
-          `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
-        );
-      }
-    }
+    // The three role warm-ups use separate contexts and identities, so
+    // they run concurrently; each role's own route order stays sequential
+    // because it depends on that role's session state.
+    await Promise.all(
+      LMS_ROLE_WARMUPS.map(async (warmup) => {
+        const identity = firstProvisionedIdentity(warmup.envPairs);
+        if (!identity) {
+          console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
+          return;
+        }
+        try {
+          const page = await (await browser.newContext()).newPage();
+          await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
+        } catch (error) {
+          // Warm-up is an optimisation; specs report real authentication failures.
+          console.warn(
+            `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
+          );
+        }
+      }),
+    );
   } finally {
     await browser.close();
   }
 }
 
 async function warmMarketing(origin: string) {
-  for (const route of MARKETING_WARM_ROUTES) {
-    try {
-      await fetch(`${origin}${route}`, {
-        redirect: 'manual',
-        signal: AbortSignal.timeout(180_000),
-      });
-      process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
-    } catch {
-      console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
-    }
-  }
+  // The five public routes are independent fetches; warming them serially
+  // summed each route's dev-compile latency under runner starvation.
+  await Promise.all(
+    MARKETING_WARM_ROUTES.map(async (route) => {
+      try {
+        await fetch(`${origin}${route}`, {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(180_000),
+        });
+        process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
+      } catch {
+        console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
+      }
+    }),
+  );
 }
 
 function originsInRun(config: FullConfig): Map<E2EApp, string> {
@@ -151,7 +160,10 @@ function originsInRun(config: FullConfig): Map<E2EApp, string> {
 
 async function reachable(url: string): Promise<boolean> {
   try {
-    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(180_000) });
+    // Playwright's webServer already waits up to 300s for readiness; this
+    // pre-check only decides whether warm-up is worth attempting, so a
+    // 30s bound keeps a hung server from stalling setup for 180s per app.
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
     return response.status < 500;
   } catch {
     return false;

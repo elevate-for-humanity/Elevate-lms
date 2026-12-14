@@ -1,5 +1,6 @@
 'use client';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BARBER_WORKBOOK_SLUG, workbookLessonHref } from '@/lib/lms/workbook-lesson-links';
 import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
 import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
@@ -53,6 +54,7 @@ export function SectionEditor({
   onReviewSaved,
   sectionPicker,
   embedded = false,
+  sharedLesson = false,
   showTimeclock = true,
 }: {
   section: WorkbookSection;
@@ -66,6 +68,7 @@ export function SectionEditor({
   onReviewSaved?: (sectionId: string, reviewed: boolean) => void;
   sectionPicker: ReactNode;
   embedded?: boolean;
+  sharedLesson?: boolean;
   showTimeclock?: boolean;
 }) {
   const { draft, edit, save, submitSelfCheck, status, error, recoveryText } = useWorkbookSave(
@@ -91,11 +94,12 @@ export function SectionEditor({
   const [submittedSelfCheck, setSubmittedSelfCheck] = useState(false);
   const selfCheckText = selfCheckInput ?? savedSelfCheck;
   const [linkMessage, setLinkMessage] = useState('');
+  // The two Business workbooks share lessons even where each has only one chapter.
+  const targetSection = sharedLesson || workbookSlug === BARBER_WORKBOOK_SLUG ||
+    workbookSlug === BUSINESS_RETAIL_WORKBOOK_SLUG || workbookSlug === 'business-esb-retail-projects-startup';
   const linkedPage = embedded
     ? `/workbooks/${encodeURIComponent(workbookSlug)}?section=${encodeURIComponent(section.id)}`
-    : section.course_id && section.lesson_id
-      ? `/lms/courses/${encodeURIComponent(section.course_id)}/lessons/${encodeURIComponent(section.lesson_id)}`
-      : null;
+    : workbookLessonHref(section, workbookSlug, targetSection);
   const screenHeading = useRef<HTMLHeadingElement>(null);
   const focusAfterMove = useRef(false);
   const slide = slides[step];
@@ -729,6 +733,10 @@ export default function DigitalWorkbook({
   const chapterIndex = sections.findIndex((section) => section.id === active);
   const courseId = sections.find((section) => section.course_id)?.course_id;
   const visuals = workbookVisualAssignments(workbook.slug, sections);
+  const lessonCounts = new Map<string, number>();
+  for (const { lesson_id } of sections) {
+    if (lesson_id) lessonCounts.set(lesson_id, (lessonCounts.get(lesson_id) ?? 0) + 1);
+  }
   return (
     <div className="min-h-screen bg-stone-50 px-4 py-8 text-slate-900">
       <div className="mx-auto max-w-[1600px]">
@@ -836,6 +844,7 @@ export default function DigitalWorkbook({
               <SectionEditor
                 key={accountId + ":" + section.id}
                 section={section}
+                sharedLesson={(lessonCounts.get(section.lesson_id ?? '') ?? 0) > 1}
                 workbookSlug={workbook.slug}
                 pdfUrl={pdfUrl}
                 visual={visuals[section.id]}

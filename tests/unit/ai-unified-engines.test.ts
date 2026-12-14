@@ -403,6 +403,42 @@ describe('drainUnifiedTasks (autopilot tick path)', () => {
     expect(lizzyRow?.result_json?.engine).toBe(LIZZY_ENGINE_ID);
   });
 
+  it('stored result and shared memory agree on the canonical agent names (the Dec 14 ELLA/ELLIE proof wrinkle)', async () => {
+    const { db, table } = makeFakeDb({
+      ...ellieSeed,
+      ai_tasks: [{
+        id: 'unified-1', agent_type: 'UNIFIED', status: 'queued',
+        title: 'Prepare the orientation packet', description: null,
+        tenant_id: 'tenant-1', user_id: 'user-a', requested_by: 'user-a',
+        attempts: 0, max_attempts: 3, studio_run_id: null, studio_run_step_id: null, tool_input: {},
+      }],
+    });
+    const deps = wiredDeps({ db });
+    const summary = await drainUnifiedTasks(db, deps, 5);
+    expect(summary.completed).toBe(1);
+    const row = table('ai_tasks').find((r) => r.id === 'unified-1')!;
+    const contributions = row.result_json.consolidated.contributions;
+    // Every contribution carries its role's canonical agent — in the
+    // contribution field AND in any identity embedded in its output.
+    expect(contributions.repair.agent).toBe('PARIS');
+    expect(contributions.check.agent).toBe('ELLIE');
+    expect(contributions.check.output.agent).toBe('ELLIE');
+    expect(contributions.produce.agent).toBe('LIZZY');
+    expect(contributions.produce.output.agent).toBe('LIZZY');
+    expect(contributions.verify.agent).toBe('ZORA');
+    expect(contributions.verify.output.agent).toBe('ZORA');
+    expect(JSON.stringify(row.result_json)).not.toContain('ELLA');
+    // The memory side of the same run: provenance and the value's own
+    // embedded identity agree with the result above.
+    const checkEntry = await deps.memory.read(scope, 'check:unified-1');
+    expect(checkEntry?.writtenBy).toBe(AIAgent.ELLIE);
+    expect((checkEntry?.value as any).agent).toBe('ELLIE');
+    const verifyEntry = await deps.memory.read(scope, 'verify:unified-1');
+    expect(verifyEntry?.writtenBy).toBe(AIAgent.ZORA);
+    expect(JSON.stringify(checkEntry)).not.toContain('ELLA');
+    expect(JSON.stringify(verifyEntry)).not.toContain('ELLA');
+  });
+
   it('records an unscoped row as blocked instead of stranding it, and never claims Studio-bound rows', async () => {
     const { db, table } = makeFakeDb({
       ai_tasks: [

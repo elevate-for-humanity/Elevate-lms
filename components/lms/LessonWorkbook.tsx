@@ -10,6 +10,7 @@ export default function LessonWorkbook({
   section,
   response,
   additionalChapters = [],
+  requestedSection,
   accountId,
   readOnly,
   pdfUrl,
@@ -19,13 +20,16 @@ export default function LessonWorkbook({
   section: WorkbookSection;
   response?: WorkbookResponse;
   additionalChapters?: Array<{ section: WorkbookSection; response?: WorkbookResponse }>;
+  requestedSection?: string;
   accountId: string;
   readOnly: boolean;
   pdfUrl?: string | null;
   requiredForCompletion?: boolean;
 }) {
   const chooserId = useId();
-  const [activeChapter, setActiveChapter] = useState(section.id);
+  const [activeChapter, setActiveChapter] = useState(() =>
+    additionalChapters.find(chapter => chapter.section.id === requestedSection)?.section.id ?? section.id,
+  );
   const [reviewed, setReviewed] = useState(response?.reviewed === true);
   const chapters = [{ section, response }, ...additionalChapters];
   const visuals = workbookVisualAssignments(workbook.slug, chapters.map((chapter) => chapter.section));

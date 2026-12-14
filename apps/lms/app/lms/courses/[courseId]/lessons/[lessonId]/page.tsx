@@ -30,6 +30,7 @@ import { managedLessonPlaybackUrl } from '@/lib/storage/lesson-playback';
 import { measuredLessonCues } from '@/lib/video/measured-lesson-assets';
 import { TheoryWindowNotice } from '@/components/apprenticeship/TheoryWindowNotice';
 import { TheoryWindowBoundary } from '@/components/apprenticeship/TheoryWindowBoundary';
+import { BARBER_WORKBOOK_SLUG, workbookInstructionAnchor } from '@/lib/lms/workbook-lesson-links';
 import WorkbookLessonInstruction from '@/components/lms/WorkbookLessonInstruction';
 import { lessonKeyTerms } from '@/lib/lms/lesson-key-terms';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
@@ -182,10 +183,15 @@ function checkpointsFromTimeline(
 
 export default async function LessonPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ courseId: string; lessonId: string }>;
+  searchParams?: Promise<{ section?: string | string[] }>;
 }) {
   const { courseId, lessonId } = await params;
+  const sectionParam = (await searchParams)?.section;
+  const requestedSection = typeof sectionParam === 'string' && /^[a-z0-9_-]{1,128}$/i.test(sectionParam)
+    ? sectionParam : undefined;
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
@@ -200,10 +206,11 @@ export default async function LessonPage({
   // defeats the preview flow and causes the redirect loop.
   const preview = await resolveCoursePreview(courseId);
   if (!preview.active) throwIfAuthVerificationUnavailable(authError);
-  if (!user && !preview.active)
-    redirect(
-      `/login?redirect=${encodeURIComponent(`/lms/courses/${courseId}/lessons/${lessonId}`)}`,
-    );
+  if (!user && !preview.active) {
+    const path = `/lms/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`;
+    const destination = requestedSection ? `${path}?section=${requestedSection}` : path;
+    redirect(`/login?redirect=${encodeURIComponent(destination)}`);
+  }
   const db = preview.active ? preview.db : supabase;
 
   // Dec 7, 2026 (X1): same direct-URL resolution rule as the course
@@ -442,11 +449,13 @@ export default async function LessonPage({
   );
 
   let workbookUnavailable = false;
-  const lessonWorkbook = await loadLessonWorkbook(db, course.id, lesson.id, user?.id, preview.active)
+  const lessonWorkbook = await loadLessonWorkbook(db, course.id, lesson.id, user?.id, preview.active, requestedSection)
     .catch(() => {
       workbookUnavailable = true;
       return null;
     });
+  const workbookTarget = lessonWorkbook?.workbook.slug === BARBER_WORKBOOK_SLUG && requestedSection
+    ? workbookInstructionAnchor(requestedSection) : 'lesson-workbook';
   const [savedAssessment, savedCompletion] =
     !preview.active && user
       ? await Promise.all([
@@ -514,9 +523,10 @@ export default async function LessonPage({
           )}
           <LearningWorkspace
             completionFragment={hvacLearner ? 'lesson-completion' : undefined}
-            activityFragment={hasHvacSimulation ? 'hvac-simulation' : undefined}
+            activityFragment={hasHvacSimulation ? 'hvac-simulation' : lessonWorkbook ? workbookTarget : undefined}
             videoFirst={course.id === HVAC_COURSE_ID && Boolean(lesson.video_url)}
             initialView={
+              requestedSection && lessonWorkbook ? 'instructions' :
               handsOnClockOnly || course.id === BOOKKEEPING_COURSE_ID ||
               (course.id === HVAC_COURSE_ID && lesson.video_url) ? 'preview' : 'split'
             }
@@ -599,7 +609,13 @@ export default async function LessonPage({
                     The workbook could not be loaded. You can continue studying this lesson. Reload to try the workbook again.
                   </p>
                 )}
-                {lessonWorkbook && <LessonWorkbook {...lessonWorkbook} />}
+                {lessonWorkbook && (
+                  <LessonWorkbook
+                    key={`${lesson.id}:${lessonWorkbook.workbook.id}`}
+                    {...lessonWorkbook}
+                    requestedSection={requestedSection}
+                  />
+                )}
                 {previewManufacturingSimulation ? (
                   <ManufacturingSimulation
                     simulation={publicManufacturingSimulation(previewManufacturingSimulation)}
@@ -609,7 +625,7 @@ export default async function LessonPage({
                     interactionId={`${lesson.slug}-manufacturing`}
                   />
                 ) : null}
-                <WorkbookLessonInstruction resources={lesson.resources} />
+                <WorkbookLessonInstruction resources={lesson.resources} courseId={course.id} lessonId={lesson.id} />
                 {keyTerms.length ? (
                   <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 className="text-xl font-extrabold">Key terms</h2>

@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import plan from '@/data/curriculum/barber-workbook-alignment.json';
+import WorkbookLessonInstruction from '@/components/lms/WorkbookLessonInstruction';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
 import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
@@ -42,6 +44,34 @@ it('links an embedded editor back to the same chapter across sign-in, without a 
   expect(screen.getByRole('link', { name: 'Open the matching course lesson' })).toHaveAttribute(
     'href', '/lms/courses/' + BOOKKEEPING_COURSE_ID + '/lessons/lesson-2',
   );
+});
+
+it('opens the selected chapter when several chapters share a lesson', async () => {
+  const second = { ...sections[1], lesson_id: sections[0].lesson_id };
+  window.history.replaceState(null, '', '/workbooks/book?section=ch-2');
+  const book = render(<DigitalWorkbook {...props} sections={[sections[0], second]} responses={[]} showTimeclock={false} />);
+  await waitFor(() => expect(screen.getByLabelText('Choose a workbook section')).toHaveValue(second.id));
+  const href = screen.getByRole('link', {name: linkName}).getAttribute('href')!;
+  expect(href).toBe('/lms/courses/' + BOOKKEEPING_COURSE_ID + '/lessons/lesson-1?section=ch-2#lesson-workbook');
+  book.unmount();
+  const requestedSection = new URL(href, window.location.origin).searchParams.get('section')!;
+  render(<LessonWorkbook {...props} section={sections[0]} additionalChapters={[{section: second}]} requestedSection={requestedSection} />);
+  expect(screen.getByLabelText('Workbook chapter')).toHaveValue(second.id);
+});
+
+it('opens authored barber instruction, keeps staff updates and returns to the same chapter', () => {
+  const chapter = plan.sections[7];
+  const lesson = plan.sections.filter(item => item.lesson_id === chapter.lesson_id);
+  const edited = { ...lesson[1], teaching: 'Updated by the instructor.' };
+  const view = render(<WorkbookLessonInstruction courseId={plan.course_id} lessonId={chapter.lesson_id} resources={[edited]} />);
+  expect(screen.getByText(edited.teaching)).toBeVisible();
+  expect(document.querySelectorAll('article')).toHaveLength(lesson.length);
+  expect(document.getElementById('workbook-instruction-' + chapter.section_id)).toHaveTextContent(chapter.title);
+  expect(screen.getByRole('link', { name: 'Return to workbook section 8' })).toHaveAttribute(
+    'href', '/workbooks/' + plan.workbook_slug + '?section=' + chapter.section_id + '#section-' + chapter.section_id,
+  );
+  view.rerender(<WorkbookLessonInstruction courseId="unrelated" lessonId={chapter.lesson_id} resources={[]} />);
+  expect(screen.queryByRole('article')).toBeNull();
 });
 
 it('retains work and refuses cross-page navigation unless the same owner save is acknowledged', async () => {

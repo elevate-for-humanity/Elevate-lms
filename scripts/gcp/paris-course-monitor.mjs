@@ -129,6 +129,8 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
     if(typeof prerequisiteId==='string') {
       const prior=jobsById.get(prerequisiteId);
       job.prerequisiteStatus=prior && prior.build_id===job.build_id ? prior.status : null;
+      if(job.prerequisiteStatus==='failed' && prior.repairStatus==='blocked' && !prior.repairSourceMismatch)
+        job.blockedPrerequisiteRepair=prior.monitor.repairId;
     }
   }
   // Pool state only advances when a lesson job completes. An 'active' pool
@@ -199,7 +201,9 @@ export async function monitorCourseQueue({request=fetch,env=process.env,now=new 
     if(job.status==='queued' && job.payload?.autopilot && job.available_at != null &&
        observation.state==='awaiting_assignment' && !readyRoleIds.has(job.id))
       observation={state:'prerequisite_wait',action:'observe',
-        reason:'Canonical prerequisite, active pool or worker-lease readiness is not satisfied'};
+        reason:job.blockedPrerequisiteRepair
+          ? 'Prerequisite job '+job.payload.autopilot.prerequisiteJobId+' failed. PARIS repair '+job.blockedPrerequisiteRepair+' is blocked. Resume the producer before this stage.'
+          : 'Canonical prerequisite, active pool or worker-lease readiness is not satisfied'};
     // Never spend another failed-stage attempt while its predecessor or pool
     // remains unavailable. Keep the failed record and original attempt history.
     if(job.status==='failed' && job.payload?.autopilot &&

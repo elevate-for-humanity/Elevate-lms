@@ -24,7 +24,7 @@ import {
   addContribution, createConsolidatedResult,
   type ConsolidatedResult,
 } from './consolidated-result';
-import { ROLE_AGENT, UNIFIED_ROLES, roleForAgent, type UnifiedRole } from './roles';
+import { ROLE_AGENT, UNIFIED_ROLES, roleForAgent, withCanonicalAgentIdentity, type UnifiedRole } from './roles';
 
 export interface AgentExecutorInput {
   taskId: string;
@@ -52,7 +52,11 @@ function executorMemory(store: SharedMemoryStore, owner: MemoryScope, agent: AIA
     async forget(scope, key) { return store.forget(owned(scope), key); },
     async write(scope, key, value, writtenBy) {
       if (writtenBy !== agent) throw new MemoryScopeError('An executor must record its own writer identity.');
-      return store.write(owned(scope), key, value, writtenBy);
+      // Identity is assigned by the surface, not self-declared: an
+      // identity field embedded in the written value is corrected to
+      // the executor's canonical agent, so the stored value can never
+      // contradict the entry's writtenBy provenance.
+      return store.write(owned(scope), key, withCanonicalAgentIdentity(value, agent), writtenBy);
     },
   };
 }

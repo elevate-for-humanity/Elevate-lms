@@ -168,12 +168,13 @@ export async function loadMyDigitalWorkbook(slug: string) {
     .order('section_number');
   if (error) throw new Error('Workbook sections could not be loaded. Please try again.');
   let typedSections = (sections ?? []) as WorkbookSection[];
-  // Active workbook publication is independent of linked video publication.
-  // Both real accounts and scoped administrator previews receive the complete
-  // authorized book; lesson queries retain their own access policies below.
-  const lessonIds = typedSections.map((section) => section.lesson_id).filter(Boolean) as string[];
+  // The learner's authorized chapter rows already expose lesson IDs. Resolve
+  // only their route keys here. Pacing may hide the lesson row until its
+  // release week, but the lesson page must still open the learner's schedule.
+  const lessonIds = [...new Set(typedSections.map(section => section.lesson_id).filter(Boolean))] as string[];
   if (lessonIds.length) {
-    const lessons = await db.from('course_lessons').select('id,course_id').in('id', lessonIds);
+    const routeReader = await requireAdminClient();
+    const lessons = await routeReader.from('course_lessons').select('id,course_id').in('id', lessonIds);
     if (lessons.error) throw new Error('Workbook theory links could not be loaded.');
     const courses = new Map((lessons.data || []).map((lesson) => [lesson.id, lesson.course_id]));
     typedSections = typedSections.map((section) => ({

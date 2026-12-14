@@ -627,6 +627,16 @@ test('repair receipt recovery ignores fingerprint conflicts and reads existing r
 });
 
 
+test('a blocked repair cannot be retried through a separate worker budget',()=>{
+ for(const last_error of ['REPAIR_PRODUCER_UNCHANGED:synchronization','fetch failed','ULTIMATE_AUTOPILOT_STAGE_NOT_COMPLETE']){
+  const result=inspectCourseAutopilot(job({status:'failed',attempts:1,max_attempts:8,
+   monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'blocked',
+   repairErrorCode:'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',last_error}),{},+now);
+  assert.equal(result.state,'repair_blocked');
+  assert.equal(result.action,'none');
+ }
+});
+
 test('a terminal blocked repair is named repair_blocked, not observed forever',()=>{
  const blocked=inspectCourseAutopilot(job({status:'failed',attempts:5,
   monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'blocked',

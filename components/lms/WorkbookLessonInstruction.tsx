@@ -1,10 +1,22 @@
+import plan from '@/data/curriculum/barber-workbook-alignment.json';
 import {
   workbookInstructions,
   workbookInstructionAnchor,
 } from '@/lib/lms/workbook-lesson-links';
 
-export default function WorkbookLessonInstruction({ resources }: { resources: unknown }) {
+export default function WorkbookLessonInstruction({ resources, lessonId, courseId }: {
+  resources: unknown;
+  lessonId: string;
+  courseId: string;
+}) {
   const sections = workbookInstructions(resources);
+  // Fill missing instruction from the authored crosswalk without replacing staff edits.
+  if (courseId === plan.course_id) {
+    const existing = new Set(sections.map(section => section.section_id));
+    const missing = plan.sections.filter(item => item.lesson_id === lessonId && !existing.has(item.section_id));
+    sections.push(...workbookInstructions(missing));
+    sections.sort((a, b) => a.section_number - b.section_number);
+  }
   if (!sections.length) return null;
   return (
     <section aria-label="Matching workbook instruction" className="space-y-6">
@@ -20,7 +32,7 @@ export default function WorkbookLessonInstruction({ resources }: { resources: un
           <ol className="mt-2 list-decimal space-y-3 pl-6 leading-relaxed">{section.prompts.map((prompt) => <li key={prompt}>{prompt}</li>)}</ol>
           <p className="mt-5 leading-relaxed"><strong>Recap:</strong> {section.recap}</p>
           {section.sources?.filter((source) => typeof source.title === 'string' && typeof source.url === 'string' && /^https:\/\/(www\.)?(in\.gov|fda\.gov|epa\.gov)\//.test(source.url)).map((source) => <p key={source.url} className="mt-3"><a href={source.url} className="underline">{source.title}</a></p>)}
-          <a className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-slate-900 px-4 py-3 font-bold text-white" href={`/workbooks/${section.workbook_slug}#section-${section.section_id}`}>Return to workbook section {section.section_number}</a>
+          <a className="mt-5 inline-flex min-h-12 items-center rounded-lg bg-slate-900 px-4 py-3 font-bold text-white" href={`/workbooks/${section.workbook_slug}?section=${section.section_id}#section-${section.section_id}`}>Return to workbook section {section.section_number}</a>
         </article>
       ))}
     </section>

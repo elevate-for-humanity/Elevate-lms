@@ -88,12 +88,9 @@ async function _POST(request: Request) {
     if (!enrollment) {
       return NextResponse.json({ error: 'Enrollment not found' }, { status: 404 });
     }
-    if (enrollment.status === 'pending_funding_verification') {
-      return NextResponse.json(
-        { error: 'Certificate issuance is blocked while funding verification is pending.' },
-        { status: 403 },
-      );
-    }
+    // No funding gate on certificates (owner directive, Dec 14, 2026):
+    // funding verification is a staff/agency back-office process and never
+    // blocks a student's credential.
 
     if (!program && enrollment.program_id) {
       const { data: programRow, error: programError } = await db

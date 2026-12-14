@@ -47,7 +47,6 @@ import { requireRole } from '@/lib/auth/require-role';
 import { logger } from '@/lib/logger';
 import { NotificationBell } from '@/components/lms/NotificationBell';
 import { GlobalSearch } from '@/components/lms/GlobalSearch';
-import WorkOneChecklistSection from '@/components/workone/WorkOneChecklist';
 import { getProgramCardImage } from '@/lib/images/programImages';
 import { loadLearnerWorkspace } from '@/lib/learner/workspace';
 import { selectHeroEnrollment } from '@/lib/learner/hero-course';
@@ -222,7 +221,6 @@ export default async function StudentDashboard() {
     certificationsRes,
     earnedCredentialsRes,
     reportedCredentialsRes,
-    workoneAppRes,
     quizAttemptsRes,
     paymentLogsRes,
     externalCoursesRes,
@@ -240,14 +238,6 @@ export default async function StudentDashboard() {
       .select('id, credential_name, issue_date, verification_status')
       .eq('student_id', subjectId)
       .order('issue_date', { ascending: false }),
-    supabase
-      .from('applications')
-      .select('id, status, requested_funding_source')
-      .eq('user_id', subjectId)
-      .eq('status', 'pending_workone')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
     loadRecentQuizAttempts(supabase, subjectId),
     showBilling
       ? supabase
@@ -319,9 +309,6 @@ export default async function StudentDashboard() {
   const personalCourseAccess = personalCourseAccessRes.data ?? [];
   const recentQuizAttempts = quizAttemptsRes.data ?? [];
   const recentPayments = paymentLogsRes.data ?? [];
-  const workoneApp = workoneAppRes.data;
-  const isPendingWorkone = Boolean(workoneApp);
-
   const courseIds = Array.from(
     new Set(
       courseEnrollments
@@ -831,12 +818,10 @@ export default async function StudentDashboard() {
             More: programs, meetings, progress, and career tools
           </summary>
           <div className="mt-4 space-y-6">
-            {isPendingWorkone && (
-              <WorkOneChecklistSection
-                pendingWorkone={isPendingWorkone}
-                fundingSource={workoneApp?.requested_funding_source ?? undefined}
-              />
-            )}
+            {/* No funding checklist on the student dashboard (owner
+                directive, Dec 14, 2026): funding paperwork and WorkOne
+                funding steps are handled between Elevate and the funder,
+                never assigned to the student here. */}
 
             {videoMeetings.length > 0 ? (
               <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm sm:p-6">

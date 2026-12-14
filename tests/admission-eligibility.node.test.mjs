@@ -36,17 +36,25 @@ const assembleApplicationIdentity = new Function('logger', 'isValidSSN', 'prepar
   { info() {}, warn() {}, error() {} }, isValidSSN, prepareSSNForStorage,
 );
 
+// Execute the real tenant resolver after it was extracted from approve.ts.
+// Keep the server environment boundary deterministic, not the ownership logic.
+const tenantSource = readFileSync(new URL('../lib/enrollment/primary-tenant.ts', import.meta.url), 'utf8');
+const tenantExecutable = stripTypeScriptTypes(tenantSource.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
+const primaryProfileTenant = new Function('resolveServerSupabaseRawEnv',
+  `${tenantExecutable}\nreturn primaryProfileTenant;`)(
+  () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
+);
+
 const source = readFileSync(new URL('../lib/enrollment/approve.ts', import.meta.url), 'utf8');
 const executable = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
 const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeForEnrollment',
-  'ensureDigitalBinder', 'randomBytes', 'PLATFORM_DEFAULTS', 'resolveServerSupabaseRawEnv',
+  'ensureDigitalBinder', 'randomBytes', 'primaryProfileTenant',
   'generateEnrollmentPasswordSetupLink', 'assembleApplicationIdentity', 'isStateFunded',
   `${executable}\nreturn approveApplication;`)(
   { info() {}, warn() {}, error() {} }, async () => {}, async () => {},
   async () => ({ binderId: 'binder' }),
   () => Buffer.from('0123456789abcdef'),
-  { siteUrl: 'https://example.test' },
-  () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
+  primaryProfileTenant,
   async () => 'https://app.elevateforhumanity.org/reset-password',
   assembleApplicationIdentity, isStateFunded,
 );
@@ -247,7 +255,10 @@ test('nonstudent approval without a program uses the authorized primary tenant',
       let operation;
       const query = {
         select() { return query; },
-        eq() { return query; },
+        eq(column, value) {
+          if (table === 'tenants') assert.deepEqual([column, value], ['slug', 'elevate-for-humanity']);
+          return query;
+        },
         in() { return query; },
         is() { return query; },
         order() { return query; },

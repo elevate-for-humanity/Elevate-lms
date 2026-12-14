@@ -142,6 +142,30 @@ async function createPendingApproval(
   });
 }
 
+/**
+ * Wake the agent queue drain after a task insert (the event trigger,
+ * lib/autopilot/agent-queue-trigger.ts): queued agent work runs when
+ * it arrives instead of waiting for a schedule. Lazy import — the
+ * drain runner imports recoverStaleAiTasks from this module, so a
+ * static import would close a cycle. Fire-and-forget: creation never
+ * waits on the drain and never fails because of it. The database
+ * insert trigger (migration 20261213180000) is the guaranteed
+ * wake-up behind every ai_tasks insert; this is the in-process fast
+ * path for the app's own creations.
+ */
+function fireAgentQueueDrainAfterCreate(db: SupabaseClient): void {
+  void (async () => {
+    try {
+      const { fireAgentQueueDrain } = await import('@/lib/autopilot/agent-queue-trigger');
+      fireAgentQueueDrain(db);
+    } catch (error) {
+      console.error('[task-runner] agent queue trigger failed to fire after task create', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  })();
+}
+
 export async function createAiTask(
   db: SupabaseClient,
   input: CreateTaskInput,
@@ -246,6 +270,7 @@ export async function createAiTask(
     });
     if (bindError || !original) throw new Error(bindError?.message ?? 'Original task binding failed');
     await ensureOriginalStudioTaskAudit(db, original);
+    fireAgentQueueDrainAfterCreate(db);
     // The caller persists the original ID and validates dispatch readiness.
     return original;
   }
@@ -322,6 +347,7 @@ export async function createAiTask(
     },
   });
 
+  fireAgentQueueDrainAfterCreate(db);
   return task;
 }
 

@@ -111,11 +111,12 @@ export async function runPlatformAutopilotTick(): Promise<AutopilotTickResult> {
 
     // Agent queue drain: Lizzy's production queue, the unified
     // four-agent surface, and stale Studio task recovery, through the
-    // shared runner (lib/autopilot/agent-queue-drain.ts). The same
-    // runner is invoked every 5 minutes by /api/cron/agent-queue-drain
-    // so queued agent work is claimed on a queue cadence; this daily
-    // tick remains a backstop and keeps reporting the drain's results
-    // in its own checks/actions/errors shape.
+    // shared runner (lib/autopilot/agent-queue-drain.ts). The queue
+    // itself is event-driven — task inserts fire the same runner
+    // immediately (lib/autopilot/agent-queue-trigger.ts and the
+    // ai_tasks database trigger) — so this daily tick is only a
+    // backstop here, and keeps reporting the drain's results in its
+    // own checks/actions/errors shape.
     const drain = await runAgentQueueDrain(db);
     if (drain.lizzy) {
       checks.push(`lizzy_tasks_claimed:${drain.lizzy.claimed}`);

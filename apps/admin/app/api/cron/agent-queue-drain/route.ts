@@ -9,15 +9,19 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * Agent queue drain — the every-5-minutes trigger for the ai_tasks
- * queue drains (Lizzy's production queue, the unified four-agent
- * surface, stale Studio recovery). Called by the GitHub cron
- * scheduler's queue-processors job, on the same cadence as every
- * other queue processor. The daily platform autopilot tick runs the
- * same runner as a backstop; this route exists so queued agent work
- * is claimed in minutes instead of waiting for the daily tick (the
- * Dec 13, 2026 engines proof failure: a queued UNIFIED row was never
- * claimed because the daily tick was its only trigger).
+ * Agent queue drain — the HTTP entry to the ai_tasks queue drains
+ * (Lizzy's production queue, the unified four-agent surface, stale
+ * Studio recovery). The queue is event-driven: task inserts fire
+ * the drain immediately (in-process via
+ * lib/autopilot/agent-queue-trigger.ts, and from the database via
+ * the ai_tasks insert trigger in migration 20261213180000, which
+ * calls this route through pg_net). This route is also the manual
+ * fire-anytime trigger (cron-scheduler workflow_dispatch job
+ * 'agent-queue-drain'). It is deliberately NOT on any schedule —
+ * the Dec 13, 2026 engines proof failure was a queued UNIFIED row
+ * waiting on the daily tick, and the fix after that (a 5-minute
+ * cron step) still made work wait for a clock; this route's
+ * callers are events and people, not cadences.
  */
 async function _GET(request: Request) {
   const authHeader = request.headers.get('authorization');

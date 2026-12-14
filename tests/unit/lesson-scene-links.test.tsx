@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import InstructionalTimelineOverview from '@/components/lms/InstructionalTimelineOverview';
+import LessonSceneReview from '@/components/lms/LessonSceneReview';
 import LearningWorkspace from '@/components/lms/LearningWorkspace';
 import InteractiveVideoPlayer from '@/components/lms/InteractiveVideoPlayer';
 import { LESSON_SCENE_EVENT, requestLessonScene } from '@/lib/lms/lesson-video-navigation';
@@ -123,4 +124,36 @@ it('reveals the video panel from Reading & workbook, including repeat scene clic
     'aria-pressed',
     'true',
   );
+});
+
+it('lets an administrator inspect the real scene links without saving learner records', () => {
+  const requests = vi.spyOn(globalThis, 'fetch');
+  const view = render(
+    <LearningWorkspace initialView="instructions" instructionLabel="Reading & workbook" previewLabel="Instructor video"
+      instructions={<>
+        <textarea aria-label="Existing workbook answer" readOnly value="Existing learner work" />
+        <LessonSceneReview lessonId="review-lesson" timeline={{ ...timeline, preventSeekPastRequiredEvents: true }} hasVideo />
+      </>}
+      preview={<InteractiveVideoPlayer lessonId="review-lesson" videoUrl="/lesson.mp4" title="Review lesson"
+        readOnly adminReview checkpoints={[{ type: 'reflection', timestamp: 10, prompt: 'Required learner reflection' }]} />}
+    />,
+  );
+  const video = view.container.querySelector('video')!;
+  Object.defineProperty(video, 'readyState', { configurable: true, value: 1 });
+  Object.defineProperty(video, 'duration', { configurable: true, value: 60 });
+  const link = screen.getByRole('link', { name: 'Open Scene 2 · example' });
+  expect(link).toHaveAttribute('href', '#lesson-video-review-lesson');
+  expect(screen.getByText(/Administrator playback review only/)).toBeInTheDocument();
+  fireEvent.click(link);
+  fireEvent.timeUpdate(video);
+  expect(screen.getByRole('button', { name: 'Instructor video' })).toHaveAttribute('aria-pressed', 'true');
+  expect(video.currentTime).toBe(30);
+  expect(screen.getByRole('textbox', { name: 'Existing workbook answer' })).toHaveValue('Existing learner work');
+  expect(requests).not.toHaveBeenCalled();
+});
+
+it('does not create dead administrator playback links when only a scene outline exists', () => {
+  render(<LessonSceneReview lessonId="without-video" timeline={timeline} hasVideo={false} />);
+  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.getByRole('status')).toHaveTextContent('no attached scene video');
 });

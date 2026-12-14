@@ -5,9 +5,11 @@ import { lessonVideoTargetId, requestLessonScene } from '@/lib/lms/lesson-video-
 export default function InstructionalTimelineOverview({
   timeline,
   lessonId,
+  readOnly = false,
 }: {
   timeline: any;
   lessonId: string;
+  readOnly?: boolean;
 }) {
   const scenes = Array.isArray(timeline?.scenes) ? timeline.scenes : [];
   const events = Array.isArray(timeline?.events) ? timeline.events : [];
@@ -53,8 +55,9 @@ export default function InstructionalTimelineOverview({
       </ol>
       {timeline.preventSeekPastRequiredEvents ? (
         <p className="mt-4 text-sm font-semibold text-slate-700">
-          Required checkpoints must be completed in order; seeking cannot bypass them. Resume
-          position is saved.
+          {readOnly
+            ? 'Administrator playback review only. Scene navigation does not save learner progress or checkpoint results.'
+            : 'Required checkpoints must be completed in order; seeking cannot bypass them. Resume position is saved.'}
         </p>
       ) : null}
     </div>

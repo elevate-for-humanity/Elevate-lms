@@ -7,6 +7,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, BookOpen, CheckCircle2, Clock3, Video } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import InteractiveLessonExperience from '@/components/lms/InteractiveLessonExperience';
+import LessonSceneReview from '@/components/lms/LessonSceneReview';
 import LessonResources from '@/components/lms/LessonResources';
 import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
 import { lessonActivityView, requestedLessonActivity } from '@/lib/lms/lesson-activity-view';
@@ -655,6 +656,8 @@ export default async function LessonPage({
                   </section>
                 ) : null}
                 {preview.active ? (
+                  <>
+                  <LessonSceneReview lessonId={lesson.id} timeline={instructionalTimeline} hasVideo={Boolean(lesson.video_url)} />
                   <section
                     id="lesson-completion"
                     className="rounded-2xl border border-amber-300 bg-amber-50 p-6"
@@ -739,6 +742,7 @@ export default async function LessonPage({
                       Edit and manage this course in Studio
                     </a>
                   </section>
+                  </>
                 ) : (
                   <>
                     <InteractiveLessonExperience

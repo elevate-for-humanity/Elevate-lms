@@ -59,6 +59,7 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
   await video.scrollIntoViewIfNeeded();
   await video.click();
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.5);
+  await expect(page).toHaveURL(/#hvac-program-film$/);
   try {
     await expect.poll(() => video.evaluate((element: HTMLVideoElement) => {
       if (element.error) throw Error('Native media error ' + element.error.code);

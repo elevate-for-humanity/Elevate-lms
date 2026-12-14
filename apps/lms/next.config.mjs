@@ -164,6 +164,11 @@ const nextConfig = {
       config.plugins = config.plugins || [];
       config.plugins.push(new webpack.ProvidePlugin({ Buffer: ['buffer', 'Buffer'], buffer: 'buffer' }));
     }
+    // The CI dev server visits many different workspaces in one process.
+    // Evict unused webpack generations instead of retaining every cold route.
+    if (dev && process.env.CI) {
+      config.cache = { type: 'memory', maxGenerations: 1 };
+    }
     if (!dev) config.cache = false;
     return config;
   },

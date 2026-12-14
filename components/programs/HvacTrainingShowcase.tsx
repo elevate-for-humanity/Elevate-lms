@@ -70,9 +70,9 @@ export function HvacLabHero() {
       <figcaption className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
         <p className="text-sm font-bold tracking-wide text-orange-800">Sponsored by Elevate for Humanity</p>
         <p className="mt-3 text-3xl font-black sm:text-5xl">Build your future in HVAC.</p>
-        <Link href="#hvac-program-film" prefetch={false} className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-orange-500 px-6 py-3 font-bold text-slate-950 hover:bg-orange-400">
+        <a href="#hvac-program-film" className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-orange-500 px-6 py-3 font-bold text-slate-950 hover:bg-orange-400">
           Watch the program introduction
-        </Link>
+        </a>
       </figcaption>
     </figure>
   );

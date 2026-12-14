@@ -49,10 +49,12 @@ function withCanonicalProgramMedia(program: ProgramSchema, slug: string): Progra
 }
 
 async function fetchPublishedDbProgram(slug: string): Promise<PublishedProgramLookup> {
-  const db = createPublicClient();
-  if (!db) return { status: 'unavailable' };
-
   try {
+    // Client initialization can fail before a query exists. Use the same
+    // governed outage rules as a failed read, including withdrawn slugs.
+    const db = createPublicClient();
+    if (!db) return { status: 'unavailable' };
+
     const { data: row, error } = await db
       .from('programs')
       .select('slug,title,description,short_description,credential,duration_weeks,estimated_weeks,tuition,price,total_cost,image_url,category,published,is_active,status')

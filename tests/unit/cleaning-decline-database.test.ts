@@ -28,7 +28,7 @@ it('runs the cleaning payment and assignment ledger with isolated provider decli
     `);
     for (const file of [
       'supabase/migrations/20261123072641_cleaning_membership_jobs_ledger.sql',
-      'supabase/migrations/20261214162500_cleaning_offer_decline.sql',
+      'supabase/migrations/20261214162830_cleaning_offer_decline.sql',
       'tests/integration/cleaning-ledger.sql',
     ]) await db.exec(readFileSync(file, 'utf8'));
     const result = await db.query('select count(*)::int as n from cleaning_offers where declined_at is not null');

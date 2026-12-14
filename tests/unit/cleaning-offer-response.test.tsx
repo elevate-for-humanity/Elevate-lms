@@ -28,7 +28,7 @@ it('requires a separate confirmation to decline and never submits acceptance', a
   await screen.findByText(/You declined this job/);
   expect(screen.queryByText('Accept this job')).toBeNull();
   expect(fetchMock).toHaveBeenCalledTimes(2);
-  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({action:'decline',confirm:true});
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({action:'decline',confirmDecline:true});
 });
 it('keeps the original acceptance flow and shows private details only on success', async () => {
   render(<TenantCleaningOffer/>);

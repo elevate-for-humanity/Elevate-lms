@@ -19,13 +19,13 @@ describe('cleaning offer capability',()=>{
 
 it('declines only by confirmed POST and returns no customer information', async () => {
   mocks.rpc.mockResolvedValue(true);
-  const response = await POST(request(true, undefined, {action:'decline', confirm:true}));
+  const response = await POST(request(true, undefined, {action:'decline', confirmDecline:true}));
   expect(await response.json()).toEqual({declined:true});
   expect(mocks.rpc).toHaveBeenCalledWith(expect.anything(),'cleaning_decline_offer',
     expect.objectContaining({p_offer_id:id, p_token_hash:expect.stringMatching(/^[a-f0-9]{64}$/)}));
 });
 it('never accepts malformed or unconfirmed decisions', async () => {
-  for (const body of [{action:'decline'}, {action:'deny',confirm:true}, {action:'decline',confirm:false}])
+  for (const body of [{action:'decline'}, {action:'decline',confirm:true}, {action:'decline',confirm:true,confirmDecline:true}, {action:'deny',confirm:true}, {action:'decline',confirm:false}])
     expect((await POST(request(true, undefined, body))).status).toBe(400);
   expect(mocks.rpc).not.toHaveBeenCalled();
 });

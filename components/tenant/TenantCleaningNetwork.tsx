@@ -333,7 +333,8 @@ export function TenantCleaningOffer(){
   setBusy(true);
   setNotice('');
   try{
-   const result=await api(`offers?id=${encodeURIComponent(credentials.id)}`,{action,confirm:true},credentials.token);
+   const payload=action==='decline'?{action,confirmDecline:true}:{action,confirm:true};
+   const result=await api(`offers?id=${encodeURIComponent(credentials.id)}`,payload,credentials.token);
    if(action==='decline'){
     if(result.declined!==true)throw new Error('The decline was not confirmed. Refresh this offer to check its status.');
     setJob(null);

@@ -6,10 +6,12 @@ import type { LizzyExecutor } from '@/lib/ai/lizzy/engine';
 
 /**
  * Agent queue drain proofs (2026-12-13): the runner behind
- * /api/cron/agent-queue-drain — the every-5-minutes trigger added
- * after the engines production proof failed because the drains were
- * reachable only inside the daily autopilot tick. These tests prove
- * the production invocation path itself: a queued UNIFIED row is
+ * /api/cron/agent-queue-drain — extracted after the engines
+ * production proof failed because the drains were reachable only
+ * inside the daily autopilot tick, and now fired by insert events
+ * (lib/autopilot/agent-queue-trigger.ts + the ai_tasks database
+ * trigger) rather than by any schedule. These tests prove the
+ * production invocation path itself: a queued UNIFIED row is
  * claimed and drained by runAgentQueueDrain (not just by calling
  * drainUnifiedTasks directly), all four engines contribute through
  * the production Supabase shared-memory adapter, and one stage's

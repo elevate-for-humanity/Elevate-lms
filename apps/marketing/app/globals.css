@@ -1390,8 +1390,9 @@ header[role='banner'] nav[aria-label='Main navigation'] > div {
   flex-shrink: 0 !important;
 }
 
-header[role='banner'] a,
-header[role='banner'] button {
+/* The marketing header sets its own target sizes for links and menu buttons. */
+header[role='banner']:not([data-header-owner='marketing-root']) a,
+header[role='banner']:not([data-header-owner='marketing-root']) button {
   min-height: unset !important;
   min-width: unset !important;
 }

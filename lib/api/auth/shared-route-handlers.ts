@@ -11,6 +11,8 @@ import { verify2FAToken, verifyBackupCode } from '@/lib/auth/two-factor';
 import { resolvePortalForUser } from '@/lib/portal/router';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 import { getRoleDestinationUrl } from '@/lib/auth/role-destinations';
 import { logger } from '@/lib/logger';
 import { linkOrphanedApplications, linkOrphanedEnrollments } from '@/lib/enrollment-service';
@@ -21,18 +23,21 @@ export async function handleOAuthCallback(request: Request, fallbackPath: string
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const next = validateRedirect(requestUrl.searchParams.get('next'), fallbackPath);
+  // Redirect from the public origin, never requestUrl.origin: behind the
+  // proxy hop that is the internal bind origin (0.0.0.0:3000).
+  const origin = getPublicOrigin(request, siteUrls.site);
 
   if (!code) {
-    return NextResponse.redirect(new URL('/login?error=missing_oauth_code', requestUrl.origin));
+    return NextResponse.redirect(new URL('/login?error=missing_oauth_code', origin));
   }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
-    return NextResponse.redirect(new URL('/login?error=oauth_failed', requestUrl.origin));
+    return NextResponse.redirect(new URL('/login?error=oauth_failed', origin));
   }
 
-  return NextResponse.redirect(new URL(next, requestUrl.origin));
+  return NextResponse.redirect(new URL(next, origin));
 }
 
 export async function getAuthLanding(request: NextRequest) {

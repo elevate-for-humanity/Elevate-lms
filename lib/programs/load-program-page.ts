@@ -5,8 +5,16 @@
  * published, active `programs` row. Static ProgramSchema files may enrich that
  * same exact slug and provide a bounded availability fallback when Supabase
  * cannot be reached, but never override a confirmed unpublished/missing row.
+ *
+ * Legacy slugs in PROGRAM_SLUG_ALIASES resolve to their canonical program
+ * before lookup (Dec 7, 2026 registry dedupe). The loaded program then
+ * carries the canonical slug, and the [program] page permanent-redirects
+ * the legacy URL to the canonical one. 'automotive-technician' is not an
+ * alias: it is its own program (Dec 13, 2026 correction) and loads its own
+ * record.
  */
 import { getStaticProgram, normalizePublicProgram } from '@/data/programs/index';
+import { PROGRAM_SLUG_ALIASES } from '@/lib/program-registry';
 import { createPublicClient } from '@/lib/supabase/public';
 import { buildProgramSchemaFromDb, type DbProgramRow } from '@/lib/programs/build-program-schema';
 import type { ProgramSchema } from '@/lib/programs/program-schema';
@@ -71,8 +79,9 @@ async function fetchPublishedDbProgram(slug: string): Promise<PublishedProgramLo
 }
 
 export async function loadProgramForPage(rawSlug: string): Promise<LoadedProgramPage | null> {
-  const slug = rawSlug.toLowerCase().trim();
-  if (!slug) return null;
+  const requested = rawSlug.toLowerCase().trim();
+  if (!requested) return null;
+  const slug = PROGRAM_SLUG_ALIASES[requested] ?? requested;
 
   const lookup = await fetchPublishedDbProgram(slug);
   const staticProgram = getStaticProgram(slug);

@@ -58,21 +58,32 @@ async function _POST(req: Request) {
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
 
-    supabase
-      .from('analytics_events')
-      .insert([
-        {
-          event_type: 'newsletter_signup',
-          event_data: {
-            email_domain: normalized.split('@')[1],
-            source: source ?? 'website',
-            duplicate,
-            ip_hash: ipHash,
-            ua: ua.slice(0, 120),
+    // Fire-and-forget, but not fire-and-forget-to-log: the result used to
+    // be discarded entirely, so a failing analytics insert was invisible.
+    void Promise.resolve(
+      supabase
+        .from('analytics_events')
+        .insert([
+          {
+            event_type: 'newsletter_signup',
+            event_data: {
+              email_domain: normalized.split('@')[1],
+              source: source ?? 'website',
+              duplicate,
+              ip_hash: ipHash,
+              ua: ua.slice(0, 120),
+            },
           },
-        },
-      ])
-      .then(() => {});
+        ]),
+    ).then(({ error: analyticsError }) => {
+      if (analyticsError) {
+        console.error('[newsletter] analytics_events insert failed', { error: analyticsError.message });
+      }
+    }).catch((analyticsError: unknown) => {
+      console.error('[newsletter] analytics_events insert failed', {
+        error: analyticsError instanceof Error ? analyticsError.message : String(analyticsError),
+      });
+    });
 
     return NextResponse.json({ ok: true, duplicate });
   } catch {

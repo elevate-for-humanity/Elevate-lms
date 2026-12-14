@@ -3,9 +3,9 @@
  * the CareerOneStop logo must be displayed on all pages containing
  * CareerOneStop Web API tools, available to the public at no cost
  * and with no log-in requirements. The logo is the official asset from
- * careeronestop.org (Developers > Link to Us), vendored into each app's
- * public assets: careeronestop.org's CDN refuses hotlinked requests
- * (HTTP 403), so a remote <img> never renders for real visitors.
+ * careeronestop.org (Developers > Link to Us), vendored into the canonical root public assets used by the
+ * production containers: careeronestop.org's CDN refuses hotlinked requests
+ * (HTTP 403), so a hotlinked image never renders for real visitors.
  */
 export default function CareerOneStopAttribution() {
   return (

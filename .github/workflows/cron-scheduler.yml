@@ -26,6 +26,7 @@ on:
           - dropout-score
           - lesson-pace-check
           - ai-operator
+          - agent-queue-drain
           - enrollment-automation
           - stale-applications
           - program-holder-payouts
@@ -98,6 +99,7 @@ jobs:
         || github.event.inputs.job == 'expire-credentials'
         || github.event.inputs.job == 'qa-scan'
         || github.event.inputs.job == 'process-application-submissions'
+        || github.event.inputs.job == 'application-snags-reconcile'
       )
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -109,7 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$SELECTED_JOB" in
-            morning-reminders|missed-checkins|expire-credentials|qa-scan|process-application-submissions) ;;
+            morning-reminders|missed-checkins|expire-credentials|qa-scan|process-application-submissions|application-snags-reconcile) ;;
             *) echo "::error::Unsupported stabilization cron"; exit 1 ;;
           esac
           test -n "$CRON_SECRET" || { echo "::error::CRON_SECRET is missing"; exit 1; }
@@ -127,6 +129,12 @@ jobs:
           expected_status=200
           if [ "$SELECTED_JOB" = qa-scan ]; then expected_status=202; fi
           test "$status" = "$expected_status"
+          if [ "$SELECTED_JOB" = application-snags-reconcile ]; then
+            if ! jq -se 'length == 1 and .[0].success == true and .[0].snagStoreSynced == true' "$response_file" >/dev/null 2>&1; then
+              echo "::error::application-snags-reconcile incomplete"
+              exit 1
+            fi
+          fi
 
   portal-completion-reminders:
     name: Portal completion reminders (twice daily)
@@ -152,6 +160,7 @@ jobs:
             github.event.inputs.job == 'workflow-event-processor'
          || github.event.inputs.job == 'workflow-schedule-processor'
          || github.event.inputs.job == 'ai-operator'
+         || github.event.inputs.job == 'agent-queue-drain'
          || github.event.inputs.job == 'video-render-queue'
          || github.event.inputs.job == 'course-builder-queue'
          || github.event.inputs.job == 'program-holder-payouts'
@@ -268,6 +277,20 @@ jobs:
             -H "Content-Type: application/json" \
             --max-time 55 || { echo "::error::ai-operator HTTP request failed"; exit 1; }
 
+      # Agent queue drain: claims queued LIZZY + UNIFIED (four-agent
+      # surface) tasks and recovers stale Studio tasks. This is the
+      # engines' working cadence — before it existed, the drains ran
+      # only inside the daily autopilot tick, so queued agent work
+      # could wait a day or more for a claim (Dec 13, 2026 proof).
+      - name: Agent queue drain (Lizzy + unified engines)
+        id: agent_queue_drain
+        continue-on-error: true
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 55 || { echo "::error::agent-queue-drain HTTP request failed"; exit 1; }
+
       - name: Continue canonical lesson video renders
         run: |
           curl -sf -X POST "$ADMIN_URL/api/internal/videos/process-queue" \
@@ -282,9 +305,10 @@ jobs:
           SCHEDULE_RESULT: ${{ steps.workflow_schedules.outcome }}
           AI_RESULT: ${{ steps.ai_operator.outcome }}
           APPLICATION_RESULT: ${{ steps.application_submissions.outcome }}
+          AGENT_QUEUE_RESULT: ${{ steps.agent_queue_drain.outcome }}
         run: |
           set -euo pipefail
-          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT"; do
+          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT" "$AGENT_QUEUE_RESULT"; do
             if [ "$outcome" != success ]; then
               echo "::error::Critical queue processor failed; see individual step results"
               exit 1
@@ -307,7 +331,6 @@ jobs:
          || github.event.inputs.job == 'expire-exam-authorizations'
          || github.event.inputs.job == 'expire-licenses'
          || github.event.inputs.job == 'check-stuck-approvals'
-         || github.event.inputs.job == 'application-snags-reconcile'
          || github.event.inputs.job == 'funding-escalation'
          || github.event.inputs.job == 'compliance-expiration'
          || github.event.inputs.job == 'check-expiring-documents'
@@ -396,10 +419,18 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::check-stuck-approvals failed"
       - name: Application snags reconcile
-        run: |      
-          curl -sf -X GET "$ADMIN_URL/api/cron/application-snags-reconcile" \        
-            -H "Authorization: Bearer $CRON_SECRET" --max-time 180 \          
-            || echo "::warning::application-snags-reconcile failed"            
+        if: github.event_name == 'schedule' || github.event.inputs.job == 'all-daily'
+        shell: bash
+        run: |
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          if ! test -n "$CRON_SECRET" ||
+             ! status="$(curl --silent --max-time 180 -X GET "$ADMIN_URL/api/cron/application-snags-reconcile" \
+               -H "Authorization: Bearer $CRON_SECRET" --output "$response_file" --write-out '%{http_code}')" ||
+             [ "$status" != 200 ] ||
+             ! jq -se 'length == 1 and .[0].success == true and .[0].snagStoreSynced == true' "$response_file" >/dev/null 2>&1; then
+            echo "::warning::application-snags-reconcile failed or incomplete"
+          fi
 
       - name: Funding escalation
         run: |

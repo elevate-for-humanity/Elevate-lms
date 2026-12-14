@@ -10,6 +10,9 @@ test('Employer setup saves company and hiring needs, opens private files and ack
   page,
   browserName,
 }) => {
+  // This journey spans setup, two saves and reloads, a PDF and orientation.
+  // Give the full flow its own budget while retaining each action deadline.
+  test.setTimeout(180_000);
   test.skip(!email || !password, 'Provision the isolated QA employer identity first');
   const runtimeErrors: CapturedBrowserError[] = [];
   const cancelledRequests: CancelledBrowserRequest[] = [];

@@ -131,13 +131,21 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('visible images expose alt attributes across key public routes', async ({ page }) => {
-    for (const route of PUBLIC_ROUTES.slice(0, 8)) {
-      await page.goto(route);
+  // Each route owns its page/context lifetime. The previous shared-page loop
+  // retained browser state across eight image-heavy routes and one WebKit crash
+  // prevented all later routes from being checked.
+  for (const route of PUBLIC_ROUTES.slice(0, 8)) {
+    test(`${route} images expose alt attributes`, async ({ page }) => {
+      const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      expect(response?.status(), `navigation failed on ${route}`).toBeDefined();
+      expect(response!.status(), `navigation failed on ${route}`).toBeLessThan(400);
+      await expect(page.locator('main').first()).toBeVisible();
+      await expect(page.locator('h1').first()).toBeVisible();
+      await waitForDomSettled(page);
       const imagesWithoutAlt = await page.locator('img:not([alt])').count();
       expect(imagesWithoutAlt, `missing alt attributes on ${route}`).toBe(0);
-    }
-  });
+    });
+  }
 
   test('visible buttons and links have accessible names', async ({ page }) => {
     await page.goto('/');
@@ -245,6 +253,11 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
     const violations = await page.locator('body *').evaluateAll((elements) =>
       elements
         .filter((element) => {
+          // Playwright pierces the Next.js dev toolbar's shadow DOM. Its
+          // badge is absent from deployed pages and cannot inherit site CSS.
+          // Keep every application element, including our own shadow roots.
+          const root = element.getRootNode();
+          if (root instanceof ShadowRoot && root.host.localName === 'nextjs-portal') return false;
           const style = window.getComputedStyle(element);
           const duration = style.animationDuration
             .split(',')

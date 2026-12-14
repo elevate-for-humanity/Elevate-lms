@@ -4,6 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { calendarOAuth, calendarConfigured, GOOGLE_CALENDAR_SCOPE, googleBusyEvents, storeCalendarTokens, verifyGoogleCalendarToken } from './google-calendar';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
+
+function publicOrigin(request: NextRequest): string {
+  return getPublicOrigin(request, siteUrls.app);
+}
 
 const cookieName = 'elevate_google_calendar_state';
 const cookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/api/calendar/google', maxAge: 600 };
@@ -14,7 +20,7 @@ function returnPath(value: string | null) { return typeof value === 'string' && 
 export async function googleCalendarConnect(request: NextRequest) {
   const account = await user();
   if (!account) {
-    const login = new URL('/login', request.nextUrl.origin);
+    const login = new URL('/login', publicOrigin(request));
     const target = returnPath(request.nextUrl.searchParams.get('returnTo'));
     // Reopen the portal page after sign-in. The user starts a new OAuth grant there.
     login.searchParams.set('redirect', target);
@@ -23,7 +29,7 @@ export async function googleCalendarConnect(request: NextRequest) {
     return response;
   }
   try {
-    const client = await calendarOAuth(request.nextUrl.origin);
+    const client = await calendarOAuth(publicOrigin(request));
     const nonce = randomBytes(32).toString('base64url');
     const verifier = randomBytes(48).toString('base64url');
     const state = { nonce, verifier, userId: account.id, returnTo: returnPath(request.nextUrl.searchParams.get('returnTo')), expires: Date.now() + 600000 };
@@ -38,7 +44,7 @@ export async function googleCalendarCallback(request: NextRequest) {
   const account = await user();
   let state: any;
   try { state = JSON.parse(request.cookies.get(cookieName)?.value || '{}'); if (!state || typeof state !== 'object') state = {}; } catch { state = {}; }
-  const target = new URL(returnPath(state.returnTo), request.nextUrl.origin);
+  const target = new URL(returnPath(state.returnTo), publicOrigin(request));
   target.searchParams.set('calendarConnection', 'failed');
   const finish = () => { const response = NextResponse.redirect(target); response.cookies.set(cookieName, '', { ...cookieOptions, maxAge: 0 }); response.headers.set('Cache-Control', 'no-store'); return response; };
   const supplied = request.nextUrl.searchParams.get('state') || '';
@@ -46,7 +52,7 @@ export async function googleCalendarCallback(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code');
   if (!code || request.nextUrl.searchParams.has('error')) return finish();
   try {
-    const client = await calendarOAuth(request.nextUrl.origin);
+    const client = await calendarOAuth(publicOrigin(request));
     const { tokens } = await client.getToken({ code, codeVerifier: state.verifier });
     if (!tokens.access_token || !tokens.refresh_token || !tokens.scope?.split(' ').some(scope => scope === GOOGLE_CALENDAR_SCOPE || scope === 'https://www.googleapis.com/auth/calendar')) throw new Error('Calendar access was not granted');
     await verifyGoogleCalendarToken(tokens.access_token);
@@ -83,7 +89,7 @@ export async function googleCalendarGet(request: NextRequest) {
 export async function googleCalendarDisconnect(request: NextRequest) {
   const account = await user();
   if (!account) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
-  if (request.headers.get('origin') !== request.nextUrl.origin) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
+  if (request.headers.get('origin') !== publicOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   const db = await requireAdminClient();
   const { error } = await db.from('google_calendar_connections').delete().eq('user_id', account.id);
   return error ? NextResponse.json({ error: 'Calendar could not be disconnected.' }, { status: 503 }) : NextResponse.json({ connected: false }, { headers: noStore });

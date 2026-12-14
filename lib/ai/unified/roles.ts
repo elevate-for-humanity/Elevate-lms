@@ -11,12 +11,13 @@
  * delegation router (./delegation-router.ts) refuses any assignment
  * that contradicts it.
  *
- * SEAM (Items 1-4): agents are resolved through lib/ai/agent-registry.ts.
- * On current main some registry entries are labels without a live engine
- * behind them (Lizzy = label, Zora = not running). This layer never
- * rebuilds an agent; it only routes to the registry entry. When Items
- * 1-4 land their engines on their own branches, they plug in behind the
- * registry entry / executor seam in ./shared-chat.ts with no change here.
+ * ENGINES (Items 1-4, wired 2026-12-13): agents are resolved through
+ * lib/ai/agent-registry.ts, and every registry entry has a live engine
+ * behind it — PARIS, ELLIE, LIZZY and ZORA all run as engines, none is
+ * a label. The engines plug in behind the executor seam in
+ * ./shared-chat.ts via lib/ai/unified/executors.ts, with no change here.
+ * This layer never rebuilds an agent; it only routes to the registry
+ * entry.
  */
 import { AIAgent } from '../types';
 

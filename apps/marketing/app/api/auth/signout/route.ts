@@ -9,6 +9,8 @@ import { withErrorHandling, APIErrors } from '@/lib/api';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { publicUrl } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 const _POST = withErrorHandling(async (request: NextRequest) => {
   const rateLimited = await applyRateLimit(request, 'auth');
@@ -41,11 +43,13 @@ const _POST = withErrorHandling(async (request: NextRequest) => {
     }
   }
 
+  // Redirect from the public origin, never request.url: behind the proxy
+  // hop request.url carries the internal bind origin (0.0.0.0:3000).
   if (error) {
-    return NextResponse.redirect(new URL('/login?error=signout-failed', request.url), 303);
+    return NextResponse.redirect(publicUrl(request, '/login?error=signout-failed', siteUrls.site), 303);
   }
 
-  return NextResponse.redirect(new URL('/', request.url), 303);
+  return NextResponse.redirect(publicUrl(request, '/', siteUrls.site), 303);
 });
 
 export const runtime = 'nodejs';

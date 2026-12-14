@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { isAllowedIntakeEmail } from '@/lib/admissions/fixture-email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -71,6 +72,9 @@ async function handlePost(request: Request) {
       );
     }
 
+    if (!isAllowedIntakeEmail(parsed.data.email, request.url)) {
+      return NextResponse.json({ error: 'Invalid applicant email' }, { status: 400 });
+    }
     const data = await createApplication(parsed.data);
 
     await auth.supabase.from('audit_logs').insert({

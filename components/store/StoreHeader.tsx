@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import LogoImage from '@/components/site/LogoImage';
-import { storeSignInHref } from '@/lib/store/sign-in-return.mjs';
+import StoreAccountControl from './StoreAccountControl.client';
 
 export default function StoreHeader() {
   return (
@@ -11,9 +11,7 @@ export default function StoreHeader() {
             <LogoImage alt="Elevate" width={32} height={40} sizes="32px" priority className="h-10 w-8 shrink-0 object-contain" />
             <span className="whitespace-nowrap text-sm font-extrabold text-slate-950">Elevate Store</span>
           </Link>
-          <Link href={storeSignInHref('/store')} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-            Sign In
-          </Link>
+          <StoreAccountControl />
         </div>
         <nav aria-label="Store navigation" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-slate-800 sm:mt-0">
           <Link href="/store" className="inline-flex min-h-11 items-center whitespace-nowrap hover:underline">Catalog</Link>

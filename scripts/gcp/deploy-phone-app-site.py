@@ -7,8 +7,14 @@ Adds exactly two handlers to the existing TLS gateway site block:
   the app surface -> reverse-proxied to the Admin app, which already serves
                     the Elevate Phone PWA. Serving it from this origin is
                     what makes Elevate Phone installable as its own
-                    standalone app. /ws (SIP) and /internal/pbx/*
-                    (provisioner) are not matched and stay local.
+                    standalone app. The proxy pins the upstream Host to
+                    admin.elevateforhumanity.org: that name is a CNAME to
+                    the shared Google HTTPS load balancer, which routes
+                    by Host, so forwarding this origin's Host would hand
+                    the request to the load balancer's default backend
+                    (a sibling app) instead of the Admin app. /ws (SIP)
+                    and /internal/pbx/* (provisioner) are not matched and
+                    stay local.
 
 Guarded exactly like repair-pbx-device-proxy.py: config ownership check,
 gateway container check, zero-active-calls check, byte backup, in-place
@@ -40,10 +46,17 @@ CONTAINER_LANDING_FILE = f'{CONTAINER_LANDING_DIR}/index.html'
 # sha256 of infra/pbx/phone-app/index.html in this repository. The workflow
 # stages that exact file; a different page is never installed.
 LANDING_SHA256 = '1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5'
-MARKER = '# elevate-phone-app-site v2'
-LEGACY_MARKER = '# elevate-phone-app-site v1'
+MARKER = '# elevate-phone-app-site v3'
+LEGACY_MARKER = '# elevate-phone-app-site v2'
+LEGACY_V1_MARKER = '# elevate-phone-app-site v1'
 SITE = 'phone.elevateforhumanity.org {'
-BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at this origin.
+# v2 routed identically but did not pin the upstream Host: Caddy passed
+# this origin's Host through to the HTTPS upstream, and the load balancer
+# behind admin.elevateforhumanity.org (a CNAME to the shared Google HTTPS
+# load balancer) routed by that Host to its default backend, so the app
+# surface never reached the Admin app. Kept verbatim as the newest legacy
+# generation so a gateway still carrying it is upgraded, not refused.
+LEGACY_BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at this origin.
   @phoneAppLanding path /
   handle @phoneAppLanding {
     root * /config/elevate-phone-app
@@ -55,10 +68,16 @@ BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at this o
     reverse_proxy https://admin.elevateforhumanity.org
   }
 '''
-LEGACY_BLOCK = BLOCK.replace(MARKER, LEGACY_MARKER).replace(
+LEGACY_V1_BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, LEGACY_V1_MARKER).replace(
     CONTAINER_LANDING_DIR, '/opt/elevate-pbx/phone-app')
+LEGACY_BLOCKS = ((LEGACY_BLOCK, LEGACY_MARKER), (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))
+BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, MARKER).replace(
+    '    reverse_proxy https://admin.elevateforhumanity.org\n',
+    '    reverse_proxy https://admin.elevateforhumanity.org {\n'
+    '      header_up Host admin.elevateforhumanity.org\n'
+    '    }\n')
 ANCHOR = '  respond /healthz "ok" 200'
-ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v2.original')
+ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v3.original')
 
 
 def _structural_rows(lines):
@@ -168,15 +187,23 @@ def apply_block(original):
 
     if MARKER in body:
         managed_span(BLOCK, MARKER)
-        if LEGACY_MARKER in body:
+        if any(marker in body for _, marker in LEGACY_BLOCKS):
             raise ValueError('phone_app_block_requires_review')
         return original, False
-    if LEGACY_MARKER in body:
-        lower, upper = managed_span(LEGACY_BLOCK, LEGACY_MARKER)
-        replacement = ''.join(new + old[len(old.rstrip('\r\n')):]
-                              for new, old in zip(BLOCK.splitlines(), body_lines[lower:upper]))
-        return (''.join(lines[:start + 1 + lower]) + replacement
-                + ''.join(lines[start + 1 + upper:])), True
+    for legacy_block, legacy_marker in LEGACY_BLOCKS:
+        if legacy_marker in body:
+            if any(other in body for _, other in LEGACY_BLOCKS
+                   if other != legacy_marker):
+                raise ValueError('phone_app_block_requires_review')
+            lower, upper = managed_span(legacy_block, legacy_marker)
+            # The current block may have more lines than the generation it
+            # replaces (v3's proxy block is longer than v2's), so rebuild
+            # it in the replaced span's own line endings instead of
+            # zipping line by line, which truncates at the shorter span.
+            ending = '\r\n' if body_lines[lower].endswith('\r\n') else '\n'
+            replacement = BLOCK.replace('\n', ending)
+            return (''.join(lines[:start + 1 + lower]) + replacement
+                    + ''.join(lines[start + 1 + upper:])), True
     if unreviewed(body):
         raise ValueError('existing_root_route_requires_review')
     ending = '\r\n' if body_lines[anchor_rows[0]].endswith('\r\n') else '\n'

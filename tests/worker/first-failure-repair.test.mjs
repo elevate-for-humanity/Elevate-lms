@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {isTransientCourseFailure,requestFirstFailureRepair} from '../../lib/ultimate-course-builder/worker/first-failure-repair.mjs';
+import {isTransientCourseFailure,isUpstreamCheckpointWait,requestFirstFailureRepair} from '../../lib/ultimate-course-builder/worker/first-failure-repair.mjs';
+
+test('an upstream checkpoint boundary is a prerequisite wait, not a stage defect',()=>{
+ const upstream={severity:'error',code:'AUTOPILOT_UPSTREAM_CHECKPOINT_REQUIRED',step:'storyboard',message:'AUTOPILOT_UPSTREAM_CHECKPOINT_REQUIRED:storyboard'};
+ assert.equal(isUpstreamCheckpointWait([upstream]),true);
+ // Warnings recorded alongside the boundary do not change the classification.
+ assert.equal(isUpstreamCheckpointWait([upstream,{severity:'warning',code:'OTHER'}]),true);
+ // Any genuine stage error alongside the boundary keeps the repair path.
+ assert.equal(isUpstreamCheckpointWait([upstream,{severity:'error',code:'ULTIMATE_VIDEO_RENDER_FAILED',message:'ULTIMATE_VIDEO_RENDER_FAILED:x'}]),false);
+ assert.equal(isUpstreamCheckpointWait([{severity:'error',code:'ULTIMATE_VIDEO_RENDER_FAILED',message:'x'}]),false);
+ assert.equal(isUpstreamCheckpointWait([]),false);
+ assert.equal(isUpstreamCheckpointWait([{severity:'warning',code:'AUTOPILOT_UPSTREAM_CHECKPOINT_REQUIRED'}]),false);
+});
 
 test('caption, narration and learner failures require repair on the first occurrence',()=>{
  for(const message of ['captions do not cover rendered narration','MEDIA_SCENE_NARRATION_MISMATCH:scene:0.741','Authenticated learner check failed: resume'])

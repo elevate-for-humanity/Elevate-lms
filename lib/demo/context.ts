@@ -64,7 +64,7 @@ export type DemoRole =
  */
 export const DEMO_USERS = {
   demo_admin: {
-    email: 'demo-elevate4humanityedu@gmail.com',
+    email: 'demo-admin@elevateforhumanity.org',
     name: 'Demo Admin',
     role: 'demo_admin' as DemoRole,
     description: 'Full administrative access to manage programs, students, and settings',

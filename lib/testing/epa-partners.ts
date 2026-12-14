@@ -27,7 +27,7 @@ export const EPA_PARTNERS: EpaPartner[] = [
       'To start an exam: locate candidate by last name or confirmation code, verify ID, launch session.',
       'Course materials: log in → EDUCATION → "start here" next to QV5210 (QwikProducts 15-week course). Download full course or by section. Includes syllabus, test bank, and weekly slides.',
       'Free student study kits available — contact Missy to order for each semester.',
-      'Optional: 200+ page Reference Manual available at cost ($31.82 vendor / $98 retail).',
+      'Optional: 200+ page Reference Manual available at cost ($31.82 vendor / $72 retail per EPA608_ONLINE_PRODUCTS).',
       'Online exam vendor base: $26.51 (unlimited retakes included at vendor level).',
       'Paper exam vendor base: $31.82.',
       'Additional self-paced certifications available: R-410a, PMTech, Indoor Air Quality, Green, 609, HC/HFO.',

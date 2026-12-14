@@ -9,6 +9,8 @@ const EMAIL = learnerIdentity?.email || '';
 const PASSWORD = learnerIdentity?.password || '';
 
 test('student can access Career Services, save, reopen, preview and download resume', async ({ page }) => {
+  // Include cold login, editor hydration, persistence, reload and PDF download.
+  test.setTimeout(180_000);
   expect(EMAIL, 'Disposable learner account must be provisioned').toBeTruthy();
   expect(PASSWORD, 'Disposable learner password must be provisioned').toBeTruthy();
   await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });

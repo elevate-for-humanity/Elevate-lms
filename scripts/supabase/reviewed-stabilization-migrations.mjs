@@ -1,10 +1,11 @@
 import {checkTrainingReplacements, trainingColumns} from './training-replacements.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inspectExactMainCI } from '../gcp/require-exact-lms-ci.mjs';
 
 import { holderMouProjectionMigration, holderMouProjectionQuery, holderMouReceiptMigration, holderMouReceiptSchemaQuery, verifyServingHolderWriters } from './holder-mou-receipt-schema.mjs';
@@ -45,6 +46,23 @@ const externalTrainingMigration = Object.freeze({
 });
 const programOutboxMigration = Object.freeze({
   version: '20261213113053', name: 'atomic_paid_program_outbox', sha256: '18cc996c29966a4fcc83177a86d8b5d9af40afc1c3e61e63f467e26b45358e82',
+});
+// Registered Dec 13, 2026 for the store checkout-paths work (EPA 608 bundle
+// activation, the checkout-attempts ledger, per-product usage events). They
+// carry higher versions than the guest-refund pair, so the flat
+// reviewedMigrations list appends them after it; storeVersions below unions
+// all three store arrays so they apply in the store phase.
+const storeCheckout20261213Migrations = Object.freeze([
+  { version: '20261213090000', name: 'activate_epa608_store_bundle', sha256: '422e5e96f441dc4a8937bbfac09852f4ed79533436f2a66c088428b36bbb1cc3' },
+  { version: '20261213093000', name: 'store_checkout_attempts', sha256: 'c45de8c1cf9b358212ee032d141ba64ae12d2ded108f2d3d43867caa40477819' },
+  { version: '20261213094500', name: 'store_product_usage_events', sha256: 'eae09491742b34056c048aa297981cb3fe3f76e92cc27064a2d268c607b3d222' },
+]);
+// Registered Dec 13, 2026 for the stabilization work: microcourse paid
+// activation moves off the retired Stripe gate onto QuickBooks fulfillment.
+// Applies in the after-merge-fence phase.
+const microcourseQuickBooksActivationMigration = Object.freeze({
+  version: '20261213120000', name: 'microcourse_paid_activation_quickbooks',
+  sha256: 'f02cf8e9759ea142ebf4ede511bf36f6c5a83c44463cbe8dcb55cecafa780326',
 });
 const documentPolicyMigration = Object.freeze({
   version: '20261207100023',
@@ -204,6 +222,14 @@ export const terminalClaimQuery = allowOriginal => `select exists (
     and not has_function_privilege('authenticated',p.oid,'EXECUTE')
     and has_function_privilege('service_role',p.oid,'EXECUTE')
   ) as terminal_claim_ready`;
+const qaSubmissionGuardMigration = {
+  version: '20261212234131', name: 'skip_qa_application_submission',
+  sha256: 'c0122fdf3c0448e8b2bf9b113536f73ef871492e508a2c57a9671ce9b43fdf5d',
+};
+export const qaSubmissionGuardQuery = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), 'qa-submission-guard-readback.sql'),
+  'utf8',
+).trim();
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -242,8 +268,11 @@ export const reviewedMigrations = Object.freeze([
   holderProgramCourseReadMigration,
   cnaCdlWiringMigration,
   ...storeGuestRefundMigrations,
+  qaSubmissionGuardMigration,
+  ...storeCheckout20261213Migrations,
   programOutboxMigration,
   externalTrainingMigration,
+  microcourseQuickBooksActivationMigration,
   tradeTuitionMigration,
 ]);
 export const hvacWrittenQuery = `select (
@@ -687,7 +716,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
@@ -712,6 +741,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
   const holderCourseReadPending = pending.filter(item=>item.version===holderProgramCourseReadMigration.version);
   const cnaCdlWiringPending = pending.filter(item=>item.version===cnaCdlWiringMigration.version);
+  const qaGuardPending = pending.filter(item => item.version === qaSubmissionGuardMigration.version);
   const documentPolicyPending = pending.filter(item=>item.version===documentPolicyMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
@@ -810,6 +840,11 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(cnaCdlWiringQuery);
     if (row?.cna_cdl_wiring_ready !== true) throw Error('REVIEWED_MIGRATION_CNA_CDL_WIRING_READBACK_FAILED');
   };
+  const verifyQaSubmissionGuard = async () => {
+    const [row] = await query(qaSubmissionGuardQuery);
+    if (row?.qa_submission_guard_ready !== true) throw Error('REVIEWED_MIGRATION_QA_GUARD_READBACK_FAILED');
+  };
+  if (!qaGuardPending.length) await verifyQaSubmissionGuard();
   const verifyTerminalClaim = async (allowOriginal = false) => {
     const [row] = await query(terminalClaimQuery(allowOriginal));
     if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
@@ -902,7 +937,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [other,{before:installedProfile}],
       [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
-      [afterMergeFence.filter(item=>item.version!==recoveryDispositionMigration.version && item.version!==terminalClaimMigration.version),{before:parisMergeFenceSchemaQuery}],
+      [afterMergeFence.filter(item => item.version !== recoveryDispositionMigration.version &&
+        item.version !== terminalClaimMigration.version && item.version !== qaSubmissionGuardMigration.version),
+        {before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
       [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
@@ -930,6 +967,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [terminalClaimPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyTerminalClaim(true),verifyApplied:verifyTerminalClaim}],
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
+      [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
     ];
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
@@ -954,6 +992,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyRecoveryDisposition();
       await verifyTerminalClaim();
       await verifyCnaCdlWiring();
+      await verifyQaSubmissionGuard();
       const [documentPolicy] = await query(documentPolicyQuery);
       if (documentPolicy?.paris_document_policy_ready !== true) {
         throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');

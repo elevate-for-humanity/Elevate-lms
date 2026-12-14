@@ -293,6 +293,21 @@ test.describe('Host Shop production workspace', () => {
     await waitForHydratedControl(launcher);
     await launcher.click();
     const panel = page.getByRole('region', { name: 'Conversation documents' });
+    // ParisDocuments mounts only after the chat verifies the conversation:
+    // ParisChat renders it under `verifiedConversationId`, because the
+    // documents are private to a verified conversation. That verification
+    // round-trip runs against the dev server, whose first-hit route
+    // compiles can outlast the default 5s expect window (failures on the
+    // original #3305 head, job 151031957504, and on #3299's head, job
+    // 151064954170 — the panel mounted on every warm run). Gate on the
+    // mount precondition itself, with the same readiness-poll pattern as
+    // waitForHydratedControl, then assert visibility exactly as before.
+    await expect
+      .poll(() => panel.count(), {
+        message: 'Conversation documents did not mount after conversation verification',
+        timeout: 60_000,
+      })
+      .toBe(1);
     await expect(panel).toBeVisible();
     await panel.getByRole('button', { name: 'Documents', exact: true }).click();
     await panel.getByRole('button', { name: 'New document' }).click();

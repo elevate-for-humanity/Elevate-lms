@@ -16,6 +16,11 @@ export const nextBuildMemoryDefaults = Object.freeze({
 export function withBuildMemoryDefaults(config = {}) {
   return {
     ...config,
+    // Browser suites compile many cold routes on one runner. Release inactive
+    // entries earlier to bound the number of compilations retained between tests.
+    ...(process.env.ELEVATE_PLAYWRIGHT_DEV === '1' && process.env.NODE_ENV === 'development'
+      ? { onDemandEntries: { maxInactiveAge: 15_000, pagesBufferLength: 2 } }
+      : {}),
     experimental: { ...config.experimental, ...nextBuildMemoryDefaults },
     // The canonical build command runs tsc in a fresh process AFTER Next exits.
     // Direct Next invocations still validate types. No production build can

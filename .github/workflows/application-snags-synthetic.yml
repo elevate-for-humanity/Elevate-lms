@@ -100,7 +100,7 @@ jobs:
           --project=desktop-chrome --retries=0 --max-failures=0
           --output=test-results-application-snags --reporter=line,json
       - name: Require all four roles ran with no skips
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (steps.synthetic.outcome == 'success' || steps.synthetic.outcome == 'failure') }}
         run: |
           node -e '
             const s = require("./application-snags-synthetic.json").stats;

@@ -113,7 +113,7 @@ export default function HvacTrainingShowcase({ compact = false }: { compact?: bo
   const Heading = 'h2';
   const headingId = compact ? 'hvac-home-showcase' : 'hvac-training-gallery';
   // Keep homepage previews distinct from the full program gallery.
-  const selectedScenes = compact ? scenes.slice(0, 3) : [
+  const selectedScenes = compact ? scenes.slice(0, 1) : [
     { image: '/images/hvac-hero.webp', title: 'Air-conditioning systems', description: 'Prepare for HVAC work with system inspection, safety and maintenance fundamentals.', alt: 'Technician inspecting an outdoor air-conditioning unit' },
     { image: '/images/pexels/hvac.webp', title: 'Tools and diagnostics', description: 'Connect coursework with the tools used to inspect and service HVAC equipment.', alt: 'HVAC technician checking an outdoor condenser with service tools' },
   ];
@@ -157,7 +157,7 @@ export default function HvacTrainingShowcase({ compact = false }: { compact?: bo
         <p className="mt-5 text-sm leading-6 text-slate-600">
           {compact ? 'Illustrative training scenes.' : 'HVAC service photos illustrate the equipment and skills covered; they are not photos of the Elevate training site.'}
         </p>
-        <div className={`mt-7 grid gap-6 sm:grid-cols-2 ${compact ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+        <div className={`mt-7 grid gap-6 ${compact ? "max-w-xl" : "sm:grid-cols-2 lg:grid-cols-2"}`}>
           {selectedScenes.map((scene) => (
             <figure
               key={scene.image}

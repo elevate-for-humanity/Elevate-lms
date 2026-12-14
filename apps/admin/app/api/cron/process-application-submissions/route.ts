@@ -147,10 +147,14 @@ async function _GET(req: NextRequest) {
         }
 
         jobStage = 'COMPLETE';
+        const fixture = result.skippedFixture === true;
         const { data: completed, error: completeError } = await db.from('job_queue')
           .update({
+            // The queue's four-state contract tracks job completion. Preserve
+            // the distinct skip receipt without claiming applicant processing.
             status: 'completed',
-            processed_at: new Date().toISOString(),
+            ...(fixture ? { payload: { ...payload, processingOutcome: 'skipped_fixture' } } : {}),
+            processed_at: fixture ? null : new Date().toISOString(),
             completed_at: new Date().toISOString(),
             error: null,
             last_error: null,
@@ -159,7 +163,8 @@ async function _GET(req: NextRequest) {
           .select('id').maybeSingle();
         if (completeError) throw completeError;
         if (!completed) throw new Error('Application job completion lease lost');
-        processed++;
+        if (fixture) skipped++;
+        else processed++;
       } catch (jobError) {
         const code = processorFailure?.code || (jobStage === 'PAYLOAD'
           ? 'ADMISSIONS_QUEUE_PAYLOAD_INVALID' : queueFailureCode(jobStage, jobError));

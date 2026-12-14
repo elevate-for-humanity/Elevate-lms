@@ -72,6 +72,7 @@ export type SelfRepairIntent =
       toStatus: 'approved_pending_mou' | 'active';
       /** Optimistic guard: the holder status observed at classify time. */
       fromStatus: string | null;
+      signedAt: string | null;
     }
   | { kind: 'project_holder_mou'; holderId: string; signedAt: string; activate: boolean };
 
@@ -214,6 +215,7 @@ export interface ProgramHolderFacts {
   holderApprovedAt?: string | null;
   mouHolderSignedAt?: string | null;
   mouStatus?: string | null;
+  mouTerminated?: boolean | null;
   mouSigned?: boolean | null;
   /**
    * False when the MOU evidence needs its scoped receipt check before it
@@ -556,6 +558,12 @@ function classifyHostShop(facts: HostShopFacts, now: Date): ApplicationSnag[] {
   ];
 }
 
+export function isClosedHolderMou(status: string | null | undefined, terminated?: boolean | null): boolean {
+  return terminated === true || ['expired', 'terminated', 'revoked'].includes(
+    String(status ?? '').trim().toLowerCase(),
+  );
+}
+
 function classifyProgramHolder(facts: ProgramHolderFacts, now: Date): ApplicationSnag[] {
   const applicationStatus = String(facts.applicationStatus ?? '').toLowerCase();
   const snags: ApplicationSnag[] = [];
@@ -597,6 +605,19 @@ function classifyProgramHolder(facts: ProgramHolderFacts, now: Date): Applicatio
   }
 
   const holderStatus = String(facts.holderStatus ?? '').toLowerCase();
+  // A historical signature cannot override a later administrative decision.
+  if (isClosedHolderMou(facts.mouStatus, facts.mouTerminated)) {
+    return [
+      snag(
+        facts,
+        'holder_enforcement_status',
+        'staff',
+        'Staff reviews the expired or terminated agreement before any holder activation.',
+        approvedAge,
+        'attention',
+      ),
+    ];
+  }
   const mouSignedEvidence = Boolean(facts.mouHolderSignedAt);
   const mouProjected =
     SIGNED_MOU_STATUSES.has(String(facts.mouStatus ?? '').toLowerCase()) &&
@@ -633,10 +654,11 @@ function classifyProgramHolder(facts: ProgramHolderFacts, now: Date): Applicatio
             approvedAt: facts.applicationApprovedAt,
             // Never downgrade an already-active holder.
             toStatus:
-              holderStatus === 'active' || mouSignedEvidence
+              holderStatus === 'active' || (mouSignedEvidence && facts.mouProjectionSafe !== false)
                 ? 'active'
                 : 'approved_pending_mou',
             fromStatus: facts.holderStatus ?? null,
+            signedAt: facts.mouHolderSignedAt ?? null,
           },
         ),
       );

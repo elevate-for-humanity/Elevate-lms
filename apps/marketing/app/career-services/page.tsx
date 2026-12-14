@@ -172,15 +172,6 @@ export default function CareerServicesPage() {
 
           <div className="grid md:grid-cols-2 gap-8 mt-10">
             <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
-              <div className="relative h-48 bg-slate-200">
-                <Image
-                  src="/images/pages/career-coaching.webp"
-                  alt="Learner planning a job search with a career advisor"
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 767px) 92vw, 560px"
-                />
-              </div>
               <div className="p-8">
                 <h3 className="text-xl font-bold text-slate-900 mb-3">Live job search</h3>
                 <p className="text-slate-600 leading-relaxed mb-5">
@@ -199,15 +190,6 @@ export default function CareerServicesPage() {
             </div>
 
             <div className="bg-white rounded-2xl overflow-hidden shadow-lg">
-              <div className="relative h-48 bg-slate-200">
-                <Image
-                  src="/images/pages/resume-building-hero.webp"
-                  alt="Learner writing a resume"
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 767px) 92vw, 560px"
-                />
-              </div>
               <div className="p-8">
                 <h3 className="text-xl font-bold text-slate-900 mb-3">Resume writing help</h3>
                 <p className="text-slate-600 leading-relaxed mb-5">

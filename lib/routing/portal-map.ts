@@ -1,4 +1,5 @@
 import { resolveLmsHost } from './lms-host';
+import { isInternalOrigin } from './internal-origin';
 import {
   ADMIN_ROLES,
   ALL_AUTHENTICATED_ROLES,
@@ -22,8 +23,10 @@ import {
  */
 
 function normalizeHost(value: string | undefined, fallback: string): string {
-  const candidate = value?.trim() || fallback;
-  return candidate.replace(/\/+$/, '');
+  const candidate = value?.trim().replace(/\/+$/, '');
+  // Never let an internal bind origin (0.0.0.0/localhost) become a portal host.
+  if (!candidate || isInternalOrigin(candidate)) return fallback;
+  return candidate;
 }
 
 export const MARKETING_HOST = normalizeHost(

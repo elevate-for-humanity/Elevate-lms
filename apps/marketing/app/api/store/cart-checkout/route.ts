@@ -14,6 +14,9 @@ import { randomUUID } from 'node:crypto';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
 import { createPayPalStoreOrder, isPayPalDecline } from '@/lib/store/paypal-checkout';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
+
+const STORE_ORIGIN = 'https://store.elevateforhumanity.org';
 import { recordStoreOrderFailure } from '@/lib/store/finalize-paypal-store-order';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 
@@ -341,8 +344,13 @@ export async function POST(request: NextRequest) {
       quantity,
     };
   });
+  // Provider return/cancel URLs and the buyer-facing confirmation URL must
+  // be built from the public origin, never request.nextUrl.origin: behind
+  // the proxy hop that is the container's internal bind origin
+  // (https://0.0.0.0:3000), which stranded buyers on PayPal cancel.
+  const publicOrigin = getPublicOrigin(request, STORE_ORIGIN);
   const confirmationUrl =
-    `${request.nextUrl.origin}/store/checkout/confirmation?order_id=${encodeURIComponent(pendingOrder.id)}` +
+    `${publicOrigin}/store/checkout/confirmation?order_id=${encodeURIComponent(pendingOrder.id)}` +
     `&token=${encodeURIComponent(confirmationToken)}`;
 
   try {
@@ -357,7 +365,7 @@ export async function POST(request: NextRequest) {
           unitAmountCents: line.unitAmountCents,
         })),
         returnUrl: `${confirmationUrl}&paypal=return`,
-        cancelUrl: `${request.nextUrl.origin}/store/cart?error=payment-cancelled`,
+        cancelUrl: `${publicOrigin}/store/cart?error=payment-cancelled`,
       });
       const { error: sessionUpdateError } = await db
         .from('store_orders')

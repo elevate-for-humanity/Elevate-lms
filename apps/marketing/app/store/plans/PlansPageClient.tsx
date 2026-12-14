@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ADD_ON_MARKETPLACE, type BasePlanId, type BillingInterval } from '@/lib/store/platform-pricing';
+import { ADD_ON_MARKETPLACE, PRICE_CHANGE_LOG, PRICING_VERSION, type BasePlanId, type BillingInterval } from '@/lib/store/platform-pricing';
 import { PlatformBasePlansSection } from '@/components/store/PlatformBasePlansSection';
 import { AddOnMarketplaceSection } from '@/components/store/AddOnMarketplaceSection';
 
@@ -57,6 +57,32 @@ export function PlansPageClient({
         subheadline="Start with the essentials. Add AI assistants and business, education, workforce or testing modules as you grow."
       />
       <AddOnMarketplaceSection interval={interval} selectedSlugs={selectedAddons} onToggle={toggleAddon} />
+      <section className="py-12 px-4 border-t border-slate-200">
+        <div className="max-w-3xl mx-auto text-sm text-slate-600">
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Pricing change log</h2>
+          <p className="mb-4">
+            Pricing version {PRICING_VERSION}. Every price on this page comes from one canonical
+            pricing table. When a price is corrected, the change is recorded here — the previous
+            value, the corrected value, and the record it was verified against — so the price you
+            see is always the price in effect.
+          </p>
+          <ul className="space-y-2 text-left">
+            {PRICE_CHANGE_LOG.map((entry) => (
+              <li key={`${entry.item}-${entry.field}-${entry.oldValue}-${entry.surface ?? ''}`}>
+                <span className="font-semibold text-slate-800">{entry.item}</span>
+                {' — '}
+                {entry.oldValue === null ? 'no published price' : `$${entry.oldValue}`}
+                {' → '}
+                {entry.newValue === null ? 'no published price' : `$${entry.newValue}`}
+                {entry.field === 'priceMonthly' ? '/mo' : ''}
+                {` (effective ${entry.effectiveDate}`}
+                {entry.surface ? `; corrected on: ${entry.surface}` : ''}
+                {`) — verified against: ${entry.source}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
       <section className="py-12 px-4 border-t border-slate-200">
         <div className="max-w-3xl mx-auto text-center text-sm text-slate-600">
           <div className="mb-5 flex flex-col items-center gap-2">

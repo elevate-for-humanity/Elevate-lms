@@ -263,10 +263,14 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     await expect(selfCheck(olderTab)).toHaveValue('');
     await selfCheck(olderTab).fill(olderSelfCheck);
     await expect(olderTab.getByText('Submit this draft to save it to your account.')).toBeVisible();
-    const checkSaved = page.waitForResponse(r => r.url() === origin + '/api/workbooks/sections/' + section &&
-      r.request().method() === 'POST' && r.request().postDataJSON()?.answers?.selfCheck === selfCheckMarker);
-    await activate(page.getByRole('button', { name: 'Submit self-check' }));
-    const checkReceipt = await checkSaved;
+    // The dedicated self-check action and the combined save action are distinct.
+    const submitSelfCheck = page.getByRole('button', { name: 'Submit self-check', exact: true });
+    await expect(submitSelfCheck).toHaveCount(1);
+    const [checkReceipt] = await Promise.all([
+      page.waitForResponse(r => r.url() === origin + '/api/workbooks/sections/' + section &&
+        r.request().method() === 'POST' && r.request().postDataJSON()?.answers?.selfCheck === selfCheckMarker),
+      activate(submitSelfCheck),
+    ]);
     expect(checkReceipt.status()).toBe(200);
     expect(await checkReceipt.json()).toMatchObject({ section_id: section, version: 2 });
     await expect(page.getByText('Self-check submitted and saved to your account.')).toBeVisible();

@@ -68,7 +68,7 @@ export default async function IntegrationsPage() {
                 </div>
               </div>
               <p className="text-slate-700 mb-6">
-                Bi-directional sync with Salesforce. Automatically create leads, update opportunities, and track student outcomes in your CRM.
+                Salesforce API integration. Create leads, contacts, accounts, and opportunities in Salesforce from your workforce platform.
               </p>
               <ul className="space-y-3 mb-6">
                 <li className="flex items-start gap-2">

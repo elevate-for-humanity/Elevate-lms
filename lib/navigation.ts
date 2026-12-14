@@ -22,6 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
     { name: 'Technology', href: ROUTES.programsTechnology },
     { name: 'All Microcourses', href: '/microcourses' },
   ] },
+  { id: 'micro-courses', name: 'Micro Courses', href: '/microcourses' },
   { id: 'apprenticeships', name: 'Apprenticeships', href: ROUTES.apprenticeships, subItems: [
     { name: 'All Apprenticeships', href: ROUTES.apprenticeships },
     { name: 'Host Shop Directory', href: ROUTES.apprenticeshipsHostShop },

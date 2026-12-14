@@ -28,7 +28,14 @@ const PREFIX_ROUTES: Array<[RegExp, UltimateBuildStep]> = [
   [/^NARRATION_DUPLICATION$/, 'learning_objectives'],
   [/^MEDIA_TEXT_UNREADABLE/, 'scene_construction'],
   [/^MEDIA_TEACHING_STATE_NOT_VISIBLE/, 'scene_construction'],
-  [/^MEDIA_SCENE_NARRATION_MISMATCH/, 'finished_media_qa'],
+  // A narration-coverage mismatch is a defect in the delivered narration,
+  // not in the inspector that measured it. Routing it to finished_media_qa
+  // makes the runner re-inspect the unchanged film: the same measurement
+  // reproduces the same score and burns the step's attempts with no producer
+  // ever re-running (the seg-05-example 0.713 failure, attempts 10/10).
+  // Route to the narration producer so the flagged scene is re-narrated;
+  // synchronization, render and QA then rebuild and re-inspect downstream.
+  [/^MEDIA_SCENE_NARRATION_MISMATCH/, 'natural_narration'],
   [/^(ULTIMATE_APPROVED_AUDIO_DURATION_CHANGED|ULTIMATE_RENDER_APPROVED_AUDIO_REQUIRED)/, 'natural_narration'],
   [/^(PACE_OUT_OF_RANGE|ROBOTIC_CADENCE|MONOTONE|CLIPPED_WORDS|UNNATURAL_PAUSES|PRONUNCIATION_FAILURE|REPEATED_AUDIO|NARRATION_MEASUREMENT_INCOMPLETE)/, 'natural_narration'],
   [/^(LOOP_DETECTED|DUPLICATE_VISUAL|EXCESSIVE_VISUAL_DUPLICATION|MEDIA_RELEVANCE_LOW|MEDIA_QUALITY_LOW|MEDIA_TOO_DARK|WATERMARK|SCENES_MISSING|INSUFFICIENT_DISTINCT_SHOTS|ULTIMATE_ENVATO_VISUALS_REQUIRED|ULTIMATE_SCENE_LICENSE_RELEVANCE_ASSIGNMENT_REQUIRED|ULTIMATE_RENDER_VISUAL_ASSETS_MISSING|ULTIMATE_RENDER_SAVED_ASSIGNMENT_REQUIRED|ULTIMATE_RENDER_DISTINCT_VISUALS_REQUIRED)/, 'visual_assignment'],

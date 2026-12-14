@@ -1,3 +1,4 @@
+import { narrationCoverage } from '../../lib/video/narration-coverage.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {independentSpeechWindows} from '../../lib/video/independent-speech-windows.mjs';
@@ -17,4 +18,56 @@ test('already passing actual speech does not spend additional decode attempts',a
 });
 test('missing actual speech cannot be replaced with expected teaching',async()=>{
  await assert.rejects(independentSpeechWindows({read:async()=>'',coverage:()=>0,minimumCoverage:.75}),/INDEPENDENT_DECODE_REQUIRED/);
+});
+
+
+const script = 'Measure the liquid carefully before pouring into the clean container';
+const vtt = 'WEBVTT\n\n1\n00:00:00.000 --> 00:00:04.000\n' + script;
+const recognition = (read, captions = vtt, transcript = script) =>
+  independentSpeechWindows({
+    read, coverage: text => narrationCoverage(script, text), minimumCoverage: 0.75,
+    delivery: { captions, transcript, expectedScript: script },
+  });
+
+test('a high script score cannot stop decoding before both delivered files agree', async () => {
+  const calls = [];
+  const result = await recognition(async (...args) => {
+    calls.push(args);
+    return args[0] === 'default' ? script + ' extra repeated words' : script;
+  });
+  assert.deepEqual(calls, [['default'], ['wide']]);
+  assert.equal(result.profile, 'wide');
+  assert.equal(result.transcript, script);
+});
+
+test('do not stitch together incomplete evidence or replace decoded words with authored text', async () => {
+  const disagreement = script + ' unexpected extra spoken words';
+  const result = await recognition(async profile => profile === 'wide' ? 'measure the liquid' : disagreement);
+  assert.equal(result.attempts.length, 3);
+  assert.equal(result.transcript, disagreement);
+  assert.ok(narrationCoverage(result.transcript, vtt) < 0.9);
+});
+
+test('truncated captions or transcript cannot be rescued by a shorter recognition', async () => {
+  const short = script.split(' ').slice(0, 8).join(' ');
+  for (const [captions, transcript] of [[short, script], [vtt, short]]) {
+    const result = await recognition(async profile => profile === 'default' ? script : short, captions, transcript);
+    assert.equal(result.transcript, script);
+    assert.equal(result.attempts.length, 1);
+    assert.ok(Math.min(narrationCoverage(script, captions), narrationCoverage(script, transcript)) < 0.9);
+  }
+});
+
+test('an accepted decode with complete captions and transcript needs only one read', async () => {
+  const result = await recognition(async () => script);
+  assert.equal(result.profile, 'default');
+  assert.equal(result.attempts.length, 1);
+});
+
+test('an otherwise admissible lower-coverage decode cannot displace a fuller reading', async () => {
+  const full = script + ' unexpected extra words';
+  const result = await recognition(async profile =>
+    profile === 'default' ? full : script.split(' ').slice(0, 9).join(' '));
+  assert.equal(result.transcript, full);
+  assert.equal(result.attempts.length, 3);
 });

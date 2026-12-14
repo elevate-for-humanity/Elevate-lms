@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import type { MediaQualityEvidence } from './media-quality-gate';
 import { evaluatePersistedCredentialLesson } from '@/lib/course-factory/canonical-course-gate';
+import { protectedLessonSource } from './existing-media-source.mjs';
 
 export type VideoJobStatus = 'draft' | 'queued' | 'rendering' | 'complete' | 'failed';
 export type VideoAssetKind = 'lesson' | 'microclip';
@@ -68,6 +69,7 @@ export function classifyVideoFailure(message: string): VideoFailureClass {
   // retrying a 401/403 cannot succeed and only burns render attempts.
   if (/unauthorized|authorization(?:_| )required|forbidden|access ?denied|invalid api key|\bprivate_checkpoint_(?:read|write)_http_40[13]\b|(?<![\w-])40[13](?![\w-])/.test(text))
     return 'authorization';
+  if (/media_existing_candidate_(?:source_evidence|narration_provenance|not_current_primary|hash_changed)|media_locked_narration_source_repair_required|media_source_version_mismatch|credential_lesson_media_not_approved/.test(text)) return 'content';
   if (/413|request entity too large|upload|storage|bucket|tus/.test(text)) return 'storage';
   if (/not configured|missing .*key|missing .*url|configuration/.test(text)) return 'configuration';
   if (/lesson not found|course not found|not found/.test(text)) return 'not_found';
@@ -422,6 +424,8 @@ export async function markComplete(
     provider?: string;
     provider_model?: string;
     quality_evidence?: MediaQualityEvidence;
+    inspectionOnly?: boolean;
+    expectedSourceFingerprint?: string;
   },
   leaseToken?: string | null,
 ): Promise<void> {
@@ -494,11 +498,19 @@ export async function markComplete(
   }
 
   if (job?.lesson_id && job.asset_kind === 'lesson') {
-    const { data: lesson } = await supabase
+    const { data: lesson, error: lessonReadError } = await supabase
       .from('course_lessons')
-      .select('video_url,content_json')
-      .eq('id', job.lesson_id)
+      .select('video_url,content_json,video_job_id,video_config,generation_status,status,approved,is_published')
+      .eq('id', job.lesson_id).eq('course_id', job.course_id)
       .maybeSingle();
+    if (lessonReadError) throw lessonReadError;
+    if (!lesson) throw new Error('Lesson not found for media promotion');
+    const preserveSource = protectedLessonSource(lesson);
+    const preserveGeneration = lesson.approved === true || lesson.is_published === true || lesson.status === 'published' ||
+      ['generated','verification_ready','certificate_ready','approved','complete','completed','published'].includes(lesson.generation_status ?? '');
+    if (result.inspectionOnly && (!result.expectedSourceFingerprint || lesson.video_job_id !== jobId ||
+      lesson.video_config?.source_fingerprint !== result.expectedSourceFingerprint ||
+      lesson.video_config?.narration_locked !== true)) throw new Error('MEDIA_SOURCE_VERSION_MISMATCH');
     await supabase
       .from('video_jobs')
       .update({ previous_video_url: lesson?.video_url ?? null })
@@ -557,7 +569,7 @@ export async function markComplete(
     };
     currentContentJson.experience = currentExperience;
 
-    const { error: lessonPromotionError } = await supabase
+    let promotionQuery = supabase
       .from('course_lessons')
       .update({
         content_json: currentContentJson,
@@ -572,16 +584,21 @@ export async function markComplete(
         // Media completion is necessary but not sufficient for credential
         // lesson completion. The strict persisted lesson contract runs below
         // before generation_status may advance to generated.
-        generation_status: 'generating',
-        scene_data: result.scene_data ?? null,
+        ...(preserveGeneration ? {} : { generation_status: 'generating' }),
+        ...(preserveSource || result.inspectionOnly ? {} : { scene_data: result.scene_data ?? null }),
         duration_seconds: result.duration_seconds ?? null,
         updated_at: now,
       })
-      .eq('id', job.lesson_id);
+      .eq('id', job.lesson_id).eq('course_id', job.course_id);
+    if (result.inspectionOnly) promotionQuery = promotionQuery.eq('video_job_id', jobId)
+      .eq('video_config->>source_fingerprint', result.expectedSourceFingerprint!)
+      .eq('video_config->>narration_locked', 'true');
+    const { data: promoted, error: lessonPromotionError } = await promotionQuery.select('id').maybeSingle();
     if (lessonPromotionError) throw lessonPromotionError;
+    if (!promoted) throw new Error('MEDIA_SOURCE_VERSION_MISMATCH');
 
     const lessonContract = await evaluatePersistedCredentialLesson(job.lesson_id);
-    if (lessonContract.pass) {
+    if (lessonContract.pass && !preserveGeneration) {
       const { error: lessonCompletionError } = await supabase
         .from('course_lessons')
         .update({
@@ -590,7 +607,7 @@ export async function markComplete(
         })
         .eq('id', job.lesson_id);
       if (lessonCompletionError) throw lessonCompletionError;
-    } else {
+    } else if (!lessonContract.pass) {
       logger.warn('[VideoJob] Media approved but credential lesson contract remains incomplete', {
         jobId,
         lessonId: job.lesson_id,

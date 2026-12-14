@@ -13,7 +13,10 @@ import { fileURLToPath } from 'node:url';
 // This test fails if "coursera" (any case) reappears in any site source,
 // seed data, or display surface outside the enforcement modules that block
 // it, and if the removed unauthorized Microsoft logo assets or references
-// come back.
+// come back. It also fails if the hand-drawn ASE label removed on
+// Dec 13, 2026 (owner-approved follow-up) is re-created or referenced:
+// ASE exam preparation is program content, but no ASE logo asset may be
+// displayed without authorization evidence.
 //
 // Out of scope by design: internal-docs/ and docs/ are internal archives,
 // not site source; scripts/download-partner-logos.mjs is a dormant,
@@ -117,8 +120,19 @@ test('the unauthorized Microsoft logo assets and references stay removed', () =>
   assert.deepEqual(offenders, [], `microsoft-logo referenced again in: ${offenders.join(', ')}`);
 });
 
+test('the unauthorized hand-drawn ASE label asset and references stay removed', () => {
+  assert.equal(existsSync(join(repoRoot, 'public/images/partners/ase-label.svg')), false);
+  const offenders = [];
+  for (const file of scannedTextFiles()) {
+    if (/ase-label/i.test(readFileSync(file, 'utf8'))) {
+      offenders.push(relative(repoRoot, file));
+    }
+  }
+  assert.deepEqual(offenders, [], `ase-label referenced again in: ${offenders.join(', ')}`);
+});
+
 test('no public asset filename carries a blocked third-party mark', () => {
-  const offenders = publicAssetFiles().filter((rel) => /coursera|microsoft-logo/i.test(rel));
+  const offenders = publicAssetFiles().filter((rel) => /coursera|microsoft-logo|ase-label|ase-logo/i.test(rel));
   assert.deepEqual(offenders, [], `Blocked brand asset filenames: ${offenders.join(', ')}`);
 });
 
@@ -136,4 +150,57 @@ test('blocked training is caught in course records, nested links, seeds and logi
     assert.ok(catalog.some(row=>row.partner_name===provider),provider);
   }
   assert.equal(isBlockedExternalTraining({description:'Course ratings and course rankings',provider:'Google Workspace'}),false);
+});
+
+test('the genuine Mainstream Engineering EPA proctor mark is the registered one', () => {
+  // Approved Feb 20, 2026 and supplied Feb 24, 2026 by Mainstream
+  // Engineering (EDU mailbox message 19c8fef8a2adee9b). Only the
+  // vendor-supplied files may be published — never a re-created seal.
+  const registry = readFileSync(join(repoRoot, 'data/vendors/approved-logos.ts'), 'utf8');
+  assert.match(registry, /mainstream-epa-proctor-official-provided-2026\.png/);
+  assert.equal(
+    existsSync(
+      join(repoRoot, 'public/images/partners/mainstream-epa-proctor-official-provided-2026.png'),
+    ),
+    true,
+  );
+  assert.equal(
+    existsSync(
+      join(repoRoot, 'public/images/partners/mainstream-epa-proctor-official-provided-2026.jpg'),
+    ),
+    true,
+  );
+});
+
+test('placeholder partner graphics stay removed and unreferenced', () => {
+  // certiport.svg, act-workkeys.svg, and hsi.svg were generic
+  // "IMAGE PLACEHOLDER" graphics that the homepage rendered as if they
+  // were those institutions' logos. Removed Dec 13, 2026: no genuine
+  // institution-supplied asset exists for them in the repo, and a
+  // placeholder must never stand in for a partner mark. The one genuine
+  // supplied asset (ACT WorkKeys) renders from
+  // act-official-provided-2026.png instead.
+  for (const rel of [
+    'public/images/partners/certiport.svg',
+    'public/images/partners/act-workkeys.svg',
+    'public/images/partners/hsi.svg',
+  ]) {
+    assert.equal(existsSync(join(repoRoot, rel)), false, `${rel} was re-created`);
+  }
+  const offenders = [];
+  for (const file of scannedTextFiles()) {
+    if (/certiport\.svg|act-workkeys\.svg|hsi\.svg/.test(readFileSync(file, 'utf8'))) {
+      offenders.push(relative(repoRoot, file));
+    }
+  }
+  assert.deepEqual(offenders, [], `placeholder partner graphic referenced again in: ${offenders.join(', ')}`);
+  const partnersDir = join(repoRoot, 'public/images/partners');
+  for (const name of readdirSync(partnersDir)) {
+    if (!name.endsWith('.svg')) continue;
+    const content = readFileSync(join(partnersDir, name), 'utf8');
+    assert.ok(
+      !/IMAGE PLACEHOLDER/i.test(content),
+      `public/images/partners/${name} is a placeholder graphic presented as a partner asset`,
+    );
+  }
 });

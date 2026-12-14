@@ -1,11 +1,78 @@
 /**
  * Simplified market entry: base plans + add-on marketplace.
- * QuickBooks checkout: POST /api/store/platform-checkout
+ * QuickBooks invoice checkout: POST /api/store/platform-checkout
+ * (Stripe is retired as a billing provider — see lib/billing/config.ts.)
+ *
+ * CANONICAL PRICING TABLE — the single source of truth for store plan and
+ * add-on prices. The plans page, the demos, the commerce catalog, and
+ * checkout amounts all read from this module; no other file may define
+ * these prices (pinned by tests/platform-pricing-source-of-truth.node.test.mjs).
+ *
+ * Pricing is version-controlled: PRICING_VERSION identifies the current
+ * table, and every correction is recorded in PRICE_CHANGE_LOG with the old
+ * value, the new value, the source of truth, and the effective date. The
+ * log is rendered on the plans page so applicants are never misled by a
+ * silently changed price. Program tuition lives in the canonical program
+ * pricing table (lib/programs/program-pricing.ts); corrections to program
+ * prices are recorded in the same log below.
  */
 
 import type { PlatformFeatureKey } from '@/lib/platform/features';
 import { PlatformFeature } from '@/lib/platform/features';
 import { COURSE_BUILDER_MONTHLY_PRICE } from '@/lib/course-builder/offer';
+
+export const PRICING_VERSION = '2026.12.13.1';
+
+export interface PriceChangeEntry {
+  /** Plan id, add-on slug, or program slug whose price changed. */
+  item: string;
+  field: string;
+  oldValue: number | null;
+  newValue: number | null;
+  /** ISO date the corrected value took effect. */
+  effectiveDate: string;
+  /** The record the corrected value was verified against. */
+  source: string;
+  /** Where the wrong value appeared, when known. */
+  surface?: string;
+}
+
+export const PRICE_CHANGE_LOG: PriceChangeEntry[] = [
+  // Dec 13, 2026: the live store displayed prices that matched neither this
+  // canonical table nor the morning's verified walk. Each drifted value was
+  // corrected back to the canonical table — prices are corrected, never
+  // removed. Drifted values are as observed live Dec 13, 2026 (desktop
+  // verification pass; integrity sweep §S1).
+  { item: 'business', field: 'priceMonthly', oldValue: 79, newValue: 59, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'professional', field: 'priceMonthly', oldValue: 199, newValue: 99, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'paris-assistant', field: 'priceMonthly', oldValue: 49, newValue: 19, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'ellie-assistant', field: 'priceMonthly', oldValue: 39, newValue: 19, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'lizzy-assistant', field: 'priceMonthly', oldValue: 39, newValue: 29, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'zora-assistant', field: 'priceMonthly', oldValue: 39, newValue: 29, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'ai-addon', field: 'priceMonthly', oldValue: 29, newValue: 19, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'ai-voice', field: 'priceMonthly', oldValue: 39, newValue: 15, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'text-messaging', field: 'priceMonthly', oldValue: 19, newValue: 15, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'student-management', field: 'priceMonthly', oldValue: 99, newValue: 49, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'workforce-development', field: 'priceMonthly', oldValue: 149, newValue: 99, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'apprenticeship-management', field: 'priceMonthly', oldValue: 149, newValue: 99, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'employer-portal', field: 'priceMonthly', oldValue: 99, newValue: 49, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'credential-testing-center', field: 'priceMonthly', oldValue: 99, newValue: 49, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  { item: 'additional-location', field: 'priceMonthly', oldValue: 29, newValue: 25, effectiveDate: '2026-12-13', source: 'Canonical pricing table (lib/store/platform-pricing.ts), verified Dec 13, 2026', surface: 'live store plans display' },
+  // Dec 13, 2026: Diesel Mechanic's canonical tuition is $5,500
+  // (Elizabeth Greene, Dec 13, 2026; program record: partner-delivered,
+  // ASE T-Series exam prep, 12 weeks). Two surfaces carried superseded
+  // figures; both are corrected, and the TPP overview's credential line
+  // was corrected in the same pass ('ASE Student Certification' ->
+  // 'ASE T-Series Exam Prep').
+  { item: 'diesel-mechanic', field: 'fullPrice', oldValue: 9500, newValue: 5500, effectiveDate: '2026-12-13', source: 'Canonical Diesel Mechanic program record (Elizabeth Greene, Dec 13, 2026)', surface: 'admin AI assistant program list' },
+  { item: 'diesel-mechanic', field: 'fullPrice', oldValue: 4500, newValue: 5500, effectiveDate: '2026-12-13', source: 'Canonical Diesel Mechanic program record (Elizabeth Greene, Dec 13, 2026)', surface: 'TPP overview document' },
+  // Dec 13, 2026: Automotive Technician was added to the canonical program
+  // pricing table with NO price: no evidenced price exists in any record
+  // (the $9,500 on its live page is uncorrected production-row copy, not a
+  // verified price). The table records the absence rather than inventing
+  // a figure; the production row correction runs through the parent route.
+  { item: 'automotive-technician', field: 'fullPrice', oldValue: 9500, newValue: null, effectiveDate: '2026-12-13', source: 'No evidenced Automotive Technician price in any record (approved-course mapping, Dec 13, 2026)', surface: 'canonical program pricing table' },
+];
 
 export type BasePlanId = 'solo' | 'business' | 'professional';
 export type BillingInterval = 'monthly' | 'annual';

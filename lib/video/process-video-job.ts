@@ -13,6 +13,7 @@ import {
 } from './job-queue';
 import { enforceMediaQuality } from './media-quality-gate';
 import { needsExistingMediaInspection } from './existing-media-inspection';
+import { resolveExistingMediaInspectionSource, protectedLessonSource } from './existing-media-source.mjs';
 import { enforceInstructionalQuality } from './instructional-quality-gate';
 import { repairInstructionalScript } from './instructional-script-repair';
 import {
@@ -307,7 +308,8 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
     // Validate the canonical media route before scene planning or any GPU
     // request. A missing route must never consume rendering capacity or spend
     // GPU time only to fail later at narration.
-    assertNarrationProviderConfigured();
+    const inspectExisting = needsExistingMediaInspection(job);
+    if (!inspectExisting) assertNarrationProviderConfigured();
     const db = createAdminClient();
     const { data: course } = await db
       .from('courses')
@@ -327,6 +329,81 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
       tenantId = typeof organization?.tenant_id === 'string' ? organization.tenant_id : null;
     }
     const bulletPoints = Array.isArray(job.bullet_points) ? job.bullet_points : [];
+    const { data: lesson, error: lessonError } = await db
+      .from('course_lessons')
+      .select(
+        'id,course_id,video_job_id,status,approved,is_published,generation_status,content,content_json,domain_key,compliance_profile_key,lesson_type,evidence_type,video_config,script,script_text,learning_objectives',
+      )
+      .eq('id', job.lesson_id)
+      .eq('course_id', job.course_id)
+      .maybeSingle();
+    if (lessonError) throw lessonError;
+    if (!lesson) throw new Error('Lesson not found for video job');
+    const videoConfig =
+      lesson?.video_config && typeof lesson.video_config === 'object'
+        ? (lesson.video_config as Record<string, unknown>)
+        : {};
+    const configuredInstructorId =
+      [videoConfig.instructorId, videoConfig.instructor_id]
+        .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+        ?.trim() ?? '';
+    const instructor = configuredInstructorId
+      ? getInstructorById(configuredInstructorId)
+      : getInstructorForCourse(courseTitle);
+    // Inspect immutable rendered media BEFORE any canonical source repair,
+    // scene compaction, scene generation, or rendering. Published lessons
+    // must never be downgraded merely to inspect their existing file.
+    if (needsExistingMediaInspection(job)) {
+      if (job.asset_kind === 'lesson' && lesson.video_job_id !== job.id)
+        throw new Error('MEDIA_EXISTING_CANDIDATE_NOT_CURRENT_PRIMARY');
+      const source = resolveExistingMediaInspectionSource(job, videoConfig);
+      const storyboard = source.storyboard as unknown as MediaStoryboard;
+      const inspectionInstruction = enforceInstructionalQuality({
+        courseTitle, lessonTitle: job.lesson_title, lessonType: lesson.lesson_type,
+        evidenceType: lesson.evidence_type, script: source.script,
+        learningObjectives: Array.isArray(lesson.learning_objectives)
+          ? lesson.learning_objectives.filter((value): value is string => typeof value === 'string')
+          : bulletPoints,
+        instructor, storyboard,
+      });
+      const existingVideoUrl = job.video_url as string;
+      const inspectionEvidence = await enforceMediaQuality({
+        videoUrl: existingVideoUrl,
+        expectedDurationSeconds: job.duration_seconds ??
+          storyboard.scenes.reduce((total, scene) => total + scene.durationSeconds, 0),
+        expectedSceneCount: storyboard.scenes.length,
+        sceneData: storyboard,
+        provider: job.last_provider ?? REMOTION_PROVIDER,
+        providerModel: job.last_provider_model ?? REMOTION_MODEL,
+        expectedScript: storyboard.scenes.map(scene => scene.dialogue?.trim() || scene.action.trim()).join(' '),
+        instructionalQuality: inspectionInstruction,
+        narrationProviderClass: source.narrationProviderClass as 'professional',
+      });
+      if (source.mediaSha256 && inspectionEvidence.mediaSha256?.toLowerCase() !== source.mediaSha256)
+        throw new Error('MEDIA_EXISTING_CANDIDATE_HASH_CHANGED');
+      const { data: current, error: currentError } = await db
+        .from('course_lessons').select('video_config,video_job_id')
+        .eq('id', job.lesson_id).eq('course_id', job.course_id).maybeSingle();
+      const currentConfig = current?.video_config as Record<string, unknown> | null;
+      if (currentError || currentConfig?.source_fingerprint !== source.fingerprint ||
+          currentConfig?.narration_locked !== true ||
+          (job.asset_kind === 'lesson' && current?.video_job_id !== job.id))
+        throw new Error('MEDIA_SOURCE_VERSION_MISMATCH');
+      await markComplete(job.id, {
+        video_url: existingVideoUrl,
+        ...(job.audio_url ? { audio_url: job.audio_url } : {}),
+        ...(job.duration_seconds != null ? { duration_seconds: job.duration_seconds } : {}),
+        provider: job.last_provider ?? REMOTION_PROVIDER,
+        provider_model: job.last_provider_model ?? REMOTION_MODEL,
+        scene_count: storyboard.scenes.length,
+        scene_data: source.storyboard,
+        quality_evidence: inspectionEvidence,
+        inspectionOnly: true,
+        expectedSourceFingerprint: source.fingerprint,
+      }, job.lease_token);
+      logger.info('[video-worker] Existing media candidate inspected and completed', {jobId: job.id});
+      return;
+    }
     const rawPersistedSceneData =
       job.scene_data && typeof job.scene_data === 'object'
         ? (job.scene_data as Record<string, unknown>)
@@ -357,13 +434,6 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
           : 0,
       });
     }
-    const { data: lesson } = await db
-      .from('course_lessons')
-      .select(
-        'content,content_json,domain_key,compliance_profile_key,lesson_type,evidence_type,video_config,script,script_text,learning_objectives',
-      )
-      .eq('id', job.lesson_id)
-      .maybeSingle();
     const { data: licensedLessonVideos, error: licensedVideoError } = await db
       .from('course_videos')
       .select('id,storage_path,title,created_at,asset_role,sequence_index,entitlement_id,media_asset_id')
@@ -448,10 +518,6 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
       }
       postRollUrl = signedPostRoll.signedUrl;
     }
-    const videoConfig =
-      lesson?.video_config && typeof lesson.video_config === 'object'
-        ? (lesson.video_config as Record<string, unknown>)
-        : {};
     // The lesson is the canonical source of truth. Jobs can survive course
     // repairs and deployments, so their persisted script may contain stale
     // trade or instructor identity. Prefer the current governed narration and
@@ -470,13 +536,6 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
       ]
         .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
         ?.trim() ?? job.lesson_title;
-    const configuredInstructorId =
-      [videoConfig.instructorId, videoConfig.instructor_id]
-        .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
-        ?.trim() ?? '';
-    const instructor = configuredInstructorId
-      ? getInstructorById(configuredInstructorId)
-      : getInstructorForCourse(courseTitle);
     const { data: program } = course?.program_id
       ? await db
           .from('programs')
@@ -513,6 +572,9 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
     });
     const script = repairedScript.script;
     if (repairedScript.repaired) {
+      // Locked or already published teaching source can only be changed by
+      // the canonical curriculum producer, not by a media worker retry.
+      if (protectedLessonSource(lesson)) throw new Error('MEDIA_LOCKED_NARRATION_SOURCE_REPAIR_REQUIRED');
       const now = new Date().toISOString();
       const [{ error: lessonRepairError }, { error: jobRepairError }] = await Promise.all([
         db
@@ -710,83 +772,6 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
     const primaryScene = storyboard.scenes[0];
     if (!primaryScene) throw new Error('MEDIA_STORYBOARD_EMPTY');
 
-    if (needsExistingMediaInspection(job)) {
-      // Inspection branch: the claimed job already carries a durable video
-      // candidate (markCandidate persisted the URL) that only lacks current
-      // quality evidence. Run the same canonical gate against the EXISTING
-      // file and complete through the same markComplete path as a fresh
-      // render, so evidence is only ever minted by a real gate run over the
-      // delivered media — never re-render a candidate to manufacture it.
-      const existingVideoUrl = job.video_url as string;
-      const inspectionEvidence = await enforceMediaQuality({
-        videoUrl: existingVideoUrl,
-        expectedDurationSeconds:
-          job.duration_seconds ??
-          storyboard.scenes.reduce((total, scene) => total + (scene.durationSeconds ?? 0), 0),
-        expectedSceneCount: storyboard.scenes.length,
-        sceneData: storyboard,
-        provider: job.last_provider ?? REMOTION_PROVIDER,
-        providerModel: job.last_provider_model ?? REMOTION_MODEL,
-        // Match the render path: ASR is compared with the exact words the
-        // storyboard speaks, not the aggregate lesson script.
-        expectedScript: storyboard.scenes
-          .map((scene) => scene.dialogue?.trim() || scene.action.trim())
-          .filter(Boolean)
-          .join(' '),
-        instructionalQuality,
-        narrationProviderClass: ['cloudflare', 'elevenlabs', 'gemini', 'openai', 'kokoro'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
-          ? 'professional'
-          : ['edge', 'local'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
-            ? 'diagnostic'
-            : 'unknown',
-      });
-      // The inspected file must belong to the lesson's current locked source,
-      // exactly as the render path requires before completing.
-      const inspectionSourceContract =
-        persistedSceneData.source_contract && typeof persistedSceneData.source_contract === 'object'
-          ? (persistedSceneData.source_contract as Record<string, unknown>)
-          : {};
-      const inspectionFingerprint =
-        typeof inspectionSourceContract.fingerprint === 'string'
-          ? inspectionSourceContract.fingerprint
-          : '';
-      const { data: inspectionLessonSource, error: inspectionLessonSourceError } = await db
-        .from('course_lessons')
-        .select('video_config')
-        .eq('id', job.lesson_id)
-        .maybeSingle();
-      const inspectionVideoConfig =
-        inspectionLessonSource?.video_config && typeof inspectionLessonSource.video_config === 'object'
-          ? (inspectionLessonSource.video_config as Record<string, unknown>)
-          : {};
-      if (
-        inspectionLessonSourceError ||
-        !inspectionFingerprint ||
-        inspectionVideoConfig.source_fingerprint !== inspectionFingerprint ||
-        inspectionVideoConfig.narration_locked !== true
-      ) {
-        throw new Error('MEDIA_SOURCE_VERSION_MISMATCH');
-      }
-      await markComplete(
-        job.id,
-        {
-          video_url: existingVideoUrl,
-          ...(job.audio_url ? { audio_url: job.audio_url } : {}),
-          ...(job.duration_seconds != null ? { duration_seconds: job.duration_seconds } : {}),
-          provider: job.last_provider ?? REMOTION_PROVIDER,
-          provider_model: job.last_provider_model ?? REMOTION_MODEL,
-          scene_count: storyboard.scenes.length,
-          scene_data: storyboard,
-          quality_evidence: inspectionEvidence,
-        },
-        job.lease_token,
-      );
-      logger.info('[video-worker] Existing media candidate inspected and completed', {
-        jobId: job.id,
-      });
-      return;
-    }
-
     // Paid GPU generation is archived from the active Course Builder route.
     // Licensed/downloaded Envato assets and deterministic repository rendering
     // remain the production media path. GPU code is retained in its dedicated
@@ -818,7 +803,10 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
     // layouts even when an older authored storyboard still carries a Pexels
     // lookup URL. Persist what was actually rendered so the quality gate audits
     // delivered media instead of stale planning metadata.
-    const completedStoryboard: MediaStoryboard & { source_contract: unknown } = {
+    const narrationProviderClass = ['cloudflare', 'elevenlabs', 'gemini', 'openai', 'kokoro'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
+      ? 'professional' as const : ['edge', 'local'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
+        ? 'diagnostic' as const : 'unknown' as const;
+    const completedStoryboard: MediaStoryboard & { source_contract: unknown; narrationProviderClass: typeof narrationProviderClass } = {
       ...renderedStoryboard,
       scenes: renderedStoryboard.scenes.map((scene) =>
         scene.sceneType &&
@@ -833,6 +821,7 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
           : scene,
       ),
       source_contract: persistedSceneData.source_contract ?? null,
+      narrationProviderClass,
     };
     await markCandidate(
       job.id,
@@ -862,11 +851,7 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
         .filter(Boolean)
         .join(' '),
       instructionalQuality,
-      narrationProviderClass: ['cloudflare', 'elevenlabs', 'gemini', 'openai', 'kokoro'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
-        ? 'professional'
-        : ['edge', 'local'].includes(String(process.env.AI_NARRATION_PROVIDER || '').trim().toLowerCase())
-          ? 'diagnostic'
-          : 'unknown',
+      narrationProviderClass,
     });
     const sourceContract =
       persistedSceneData.source_contract && typeof persistedSceneData.source_contract === 'object'

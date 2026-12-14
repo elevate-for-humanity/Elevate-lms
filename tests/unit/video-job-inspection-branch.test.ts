@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { needsExistingMediaInspection } from '@/lib/video/existing-media-inspection';
+import { resolveExistingMediaInspectionSource, protectedLessonSource } from '@/lib/video/existing-media-source.mjs';
 import { MEDIA_QUALITY_GATE_VERSION, type MediaQualityEvidence } from '@/lib/video/media-quality-gate';
 
 const completeEvidence = {
@@ -70,6 +71,8 @@ describe('process-video-job inspection branch wiring', () => {
     expect(branch).toBeGreaterThan(-1);
     expect(render).toBeGreaterThan(-1);
     expect(branch).toBeLessThan(render);
+    expect(branch).toBeLessThan(source.indexOf('const repairedScript = repairInstructionalScript'));
+    expect(branch).toBeLessThan(source.indexOf('const legacyCompaction = compactLegacySceneData'));
   });
 
   it('runs the quality gate against the existing URL and completes through markComplete', () => {
@@ -79,5 +82,43 @@ describe('process-video-job inspection branch wiring', () => {
     expect(branch).toContain('quality_evidence: inspectionEvidence');
     expect(branch).toContain('await markComplete(');
     expect(branch).not.toContain('renderStoryboardVideo');
+  });
+});
+
+
+describe('immutable existing media source recovery', () => {
+  const fingerprint = 'f'.repeat(64);
+  const config = { source_fingerprint: fingerprint, narration_locked: true };
+  const storyboard = {
+    version: '1.0', promptHash: 'recorded-render',
+    source_contract: { fingerprint },
+    scenes: [{ id: 's1', subject: 'Lesson title', action: 'Explain the topic', dialogue: 'Actual narration', durationSeconds: 20 }],
+    captionUrl: 'https://example.test/c.vtt', transcriptUrl: 'https://example.test/t.txt',
+    narrationProviderClass: 'professional',
+  };
+  const job = { script: 'Actual narration', procedure_schema: storyboard, scene_data: null, quality_evidence: null };
+  it('accepts the actual persisted render without re-planning', () => {
+    expect(resolveExistingMediaInspectionSource(job, config).storyboard).toBe(storyboard);
+  });
+  it('does not manufacture source evidence for a legacy URL', () => {
+    expect(() => resolveExistingMediaInspectionSource({...job, procedure_schema: null}, config))
+      .toThrow('MEDIA_EXISTING_CANDIDATE_SOURCE_EVIDENCE_REQUIRED');
+    expect(() => resolveExistingMediaInspectionSource(job, {...config, source_fingerprint: 'new-source'}))
+      .toThrow('MEDIA_EXISTING_CANDIDATE_SOURCE_EVIDENCE_REQUIRED');
+  });
+  it('does not infer historical voice from the current environment', () => {
+    expect(() => resolveExistingMediaInspectionSource({...job, procedure_schema: {...storyboard, narrationProviderClass: undefined}}, config))
+      .toThrow('MEDIA_EXISTING_CANDIDATE_NARRATION_PROVENANCE_REQUIRED');
+  });
+  it('protects published or locked lesson sources without disabling draft repair', () => {
+    expect(protectedLessonSource({is_published: true})).toBe(true);
+    expect(protectedLessonSource({video_config: config})).toBe(true);
+    expect(protectedLessonSource({status: 'draft', video_config: {}})).toBe(false);
+  });
+  it('does not downgrade published generation or overwrite locked source on promotion', () => {
+    const queue = fs.readFileSync(path.join(process.cwd(), 'lib/video/job-queue.ts'), 'utf8');
+    expect(queue).toContain("...(preserveGeneration ? {} : { generation_status: 'generating' })");
+    expect(queue).toContain('...(preserveSource || result.inspectionOnly ? {} : { scene_data: result.scene_data ?? null })');
+    expect(queue).toContain(".eq('video_config->>source_fingerprint', result.expectedSourceFingerprint!)");
   });
 });

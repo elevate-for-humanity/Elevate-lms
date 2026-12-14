@@ -5,8 +5,7 @@ import { logger } from '@/lib/logger';
 import { getPlatformHealth } from '@/lib/platform/platform-health';
 import { emitEvent } from '@/lib/platform/events';
 import { reconcileApplicationRemediations } from '@/lib/automation/reconcile-application-remediations';
-import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
-import { createSupabaseLizzyStore, drainLizzyQueue } from '@/lib/ai/lizzy/engine';
+import { runAgentQueueDrain } from '@/lib/autopilot/agent-queue-drain';
 
 export type AutopilotTickResult = {
   ok: boolean;
@@ -110,30 +109,42 @@ export async function runPlatformAutopilotTick(): Promise<AutopilotTickResult> {
       logger.warn('[autopilot] application remediation reconciliation failed', { error: message });
     }
 
-    try {
-      // Lizzy engine drain (Item 3): claim and execute queued/planning
-      // LIZZY production tasks so the label is backed by a real runner.
-      const lizzy = await drainLizzyQueue(createSupabaseLizzyStore(db), {}, 10);
-      checks.push(`lizzy_tasks_claimed:${lizzy.claimed}`);
-      if (lizzy.completed) actions.push(`lizzy_tasks_completed:${lizzy.completed}`);
-      if (lizzy.failed) errors.push(`lizzy_tasks_failed:${lizzy.failed}`);
-      if (lizzy.blocked) errors.push(`lizzy_tasks_blocked:${lizzy.blocked}`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'lizzy_drain_failed';
-      errors.push(`lizzy_drain_failed:${message}`);
-      logger.warn('[autopilot] Lizzy engine drain failed', { error: message });
+    // Agent queue drain: Lizzy's production queue, the unified
+    // four-agent surface, and stale Studio task recovery, through the
+    // shared runner (lib/autopilot/agent-queue-drain.ts). The same
+    // runner is invoked every 5 minutes by /api/cron/agent-queue-drain
+    // so queued agent work is claimed on a queue cadence; this daily
+    // tick remains a backstop and keeps reporting the drain's results
+    // in its own checks/actions/errors shape.
+    const drain = await runAgentQueueDrain(db);
+    if (drain.lizzy) {
+      checks.push(`lizzy_tasks_claimed:${drain.lizzy.claimed}`);
+      if (drain.lizzy.completed) actions.push(`lizzy_tasks_completed:${drain.lizzy.completed}`);
+      if (drain.lizzy.failed) errors.push(`lizzy_tasks_failed:${drain.lizzy.failed}`);
+      if (drain.lizzy.blocked) errors.push(`lizzy_tasks_blocked:${drain.lizzy.blocked}`);
     }
-
-    try {
-      const recoveredTasks = await recoverStaleAiTasks(db);
-      checks.push(`stale_studio_tasks_recovered:${recoveredTasks}`);
-      if (recoveredTasks) actions.push(`closed_stale_studio_tasks:${recoveredTasks}`);
-
+    if (drain.unified) {
+      checks.push(`unified_tasks_claimed:${drain.unified.claimed}`);
+      if (drain.unified.completed) actions.push(`unified_tasks_completed:${drain.unified.completed}`);
+      if (drain.unified.incomplete) errors.push(`unified_tasks_incomplete:${drain.unified.incomplete}`);
+      if (drain.unified.failed) errors.push(`unified_tasks_failed:${drain.unified.failed}`);
+    }
+    if (drain.staleRecovered !== null) {
+      checks.push(`stale_studio_tasks_recovered:${drain.staleRecovered}`);
+      if (drain.staleRecovered) actions.push(`closed_stale_studio_tasks:${drain.staleRecovered}`);
       // Retired provider tasks are historical evidence, not scheduler work.
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'engineering_reconcile_failed';
-      errors.push(`engineering_reconcile_failed:${message}`);
-      logger.warn('[autopilot] engineering reconciliation failed', { error: message });
+    }
+    for (const stageError of drain.errors) {
+      if (stageError.stage === 'lizzy') {
+        errors.push(`lizzy_drain_failed:${stageError.message}`);
+        logger.warn('[autopilot] Lizzy engine drain failed', { error: stageError.message });
+      } else if (stageError.stage === 'unified') {
+        errors.push(`unified_drain_failed:${stageError.message}`);
+        logger.warn('[autopilot] unified task drain failed', { error: stageError.message });
+      } else {
+        errors.push(`engineering_reconcile_failed:${stageError.message}`);
+        logger.warn('[autopilot] engineering reconciliation failed', { error: stageError.message });
+      }
     }
 
     await emitEvent('autopilot.tick_complete', 'system', {

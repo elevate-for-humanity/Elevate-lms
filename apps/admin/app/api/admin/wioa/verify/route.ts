@@ -6,6 +6,8 @@ import { logger } from '@/lib/logger';
 import { logAdminAudit, AdminAction } from '@/lib/admin/audit-log';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { publicUrl } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -69,7 +71,7 @@ async function _POST(request: NextRequest) {
       req: request,
     });
 
-    return NextResponse.redirect(new URL('/wioa/verify', request.url));
+    return NextResponse.redirect(publicUrl(request, '/wioa/verify', siteUrls.admin));
   } catch (error) {
     logger.error('WIOA verification failed', error as Error);
     return NextResponse.json({ error: 'Verification failed' }, { status: 500 });

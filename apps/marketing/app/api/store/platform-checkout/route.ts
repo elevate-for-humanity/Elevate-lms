@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import { quickBooksFailureReason } from '@/lib/integrations/quickbooks-client';
 import {
   getBasePlan,
   getAddOn,
@@ -17,6 +18,10 @@ import { resolveBillingOrganizationId } from '@/lib/platform/organization-featur
 import { storeBillingKeys } from '@/lib/store/customer-billing';
 import { normalizeAddonCode } from '@/lib/platform/feature-catalog';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import {
+  recordCheckoutAttemptOutcome,
+  recordCheckoutAttemptStart,
+} from '@/lib/store/checkout-attempts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -73,6 +78,16 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = await requireAdminClient();
+  // From here the attempt is on record: every exit below (readiness,
+  // workspace setup, billing authority, provider failure, success) writes
+  // its outcome, so a Subscribe click can no longer vanish without a trace.
+  const attemptRowId = await recordCheckoutAttemptStart(admin, {
+    surface: 'platform_plan',
+    userId: user.id,
+    selection: { planId: plan.id, interval, addonSlugs },
+  });
+  const blocked = async (failureReason: string) =>
+    recordCheckoutAttemptOutcome(admin, attemptRowId, 'blocked', { failureReason });
   // Verify delivery can resolve the selected catalog before taking payment.
   const deliveryPlan = await admin
     .from('subscription_plans')
@@ -80,11 +95,13 @@ export async function POST(request: NextRequest) {
     .eq('slug', plan.id)
     .eq('active', true)
     .maybeSingle();
-  if (deliveryPlan.error || !deliveryPlan.data?.id)
+  if (deliveryPlan.error || !deliveryPlan.data?.id) {
+    await blocked('plan_not_ready_for_activation');
     return NextResponse.json(
       { error: 'This plan is not ready for access activation.' },
       { status: 503 },
     );
+  }
   const addonCodes = addonSlugs.map(normalizeAddonCode);
   if (addonCodes.length) {
     const deliveryAddons = await admin
@@ -95,14 +112,17 @@ export async function POST(request: NextRequest) {
     if (
       deliveryAddons.error ||
       addonCodes.some((code) => !deliveryAddons.data?.some((row) => row.code === code))
-    )
+    ) {
+      await blocked('addon_not_ready_for_activation');
       return NextResponse.json(
         { error: 'A selected add-on is not ready for access activation.' },
         { status: 503 },
       );
+    }
   }
   const tenantId = await resolveTenantIdForUser(user.id);
-  if (!tenantId)
+  if (!tenantId) {
+    await blocked('organization_workspace_not_set_up');
     return NextResponse.json(
       {
         error: 'Set up the organization workspace before purchasing a subscription.',
@@ -110,16 +130,21 @@ export async function POST(request: NextRequest) {
       },
       { status: 409 },
     );
+  }
   const billingOrganizationId = await resolveBillingOrganizationId(tenantId, admin);
-  if (!billingOrganizationId)
+  if (!billingOrganizationId) {
+    await blocked('organization_billing_not_set_up');
     return NextResponse.json(
       { error: 'Complete organization billing setup before payment.' },
       { status: 409 },
     );
+  }
 
   const billingKeys = await storeBillingKeys(admin, user.id);
-  if (!billingKeys.includes(`organization:${billingOrganizationId}`))
+  if (!billingKeys.includes(`organization:${billingOrganizationId}`)) {
+    await blocked('workspace_billing_administration_required');
     return NextResponse.json({ error: 'Workspace billing administration is required.' }, { status: 403 });
+  }
 
   const { data: existing, error: existingError } = await admin
     .from('organization_subscriptions')
@@ -138,6 +163,7 @@ export async function POST(request: NextRequest) {
       activeProvider: existing.billing_provider,
       currentPeriodEnd: existing.current_period_end,
     });
+    await blocked('active_subscription_with_another_provider');
     return NextResponse.json(
       {
         error:
@@ -162,7 +188,13 @@ export async function POST(request: NextRequest) {
     .digest('hex')
     .slice(0, 16);
   const invoiceKey = `platform:${billingOrganizationId}:${plan.id}:${interval}:${new Date().toISOString().slice(0, 7)}:${configurationKey}`;
-  const invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
+  // The provider call must never escape as an unhandled 500: the plans page
+  // could only render a generic failure for a non-JSON response, which read
+  // to buyers as a dead Subscribe button. Return a truthful JSON error with
+  // the provider's non-sensitive failure reason instead.
+  let invoice;
+  try {
+    invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
     idempotencyKey: invoiceKey,
     customer: {
       externalKey: `organization:${billingOrganizationId}`,
@@ -196,9 +228,37 @@ export async function POST(request: NextRequest) {
         amount_cents: totalCents,
       },
     },
-  });
+    });
+  } catch (error) {
+    const reason = quickBooksFailureReason(error);
+    await recordCheckoutAttemptOutcome(admin, attemptRowId, 'failed', {
+      failureReason: reason,
+      organizationId: billingOrganizationId,
+    });
+    logger.error('[platform-checkout] QuickBooks invoice creation failed', error, {
+      organizationId: billingOrganizationId,
+      planId: plan.id,
+      interval,
+      reason,
+    });
+    return NextResponse.json(
+      {
+        error:
+          'Secure checkout could not be started because the QuickBooks billing connection is unavailable. No charge was made. Please try again shortly.',
+        code: 'quickbooks_unavailable',
+        reason,
+        retryable: true,
+      },
+      { status: 503 },
+    );
+  }
 
-  if (!invoice.paymentUrl)
+  if (!invoice.paymentUrl) {
+    await recordCheckoutAttemptOutcome(admin, attemptRowId, 'failed', {
+      failureReason: 'quickbooks_invoice_without_payment_link',
+      providerInvoiceId: invoice.providerInvoiceId,
+      organizationId: billingOrganizationId,
+    });
     return NextResponse.json(
       {
         error: 'QuickBooks created the invoice, but no Pay Now link was returned.',
@@ -206,7 +266,12 @@ export async function POST(request: NextRequest) {
       },
       { status: 503 },
     );
+  }
 
+  await recordCheckoutAttemptOutcome(admin, attemptRowId, 'invoice_created', {
+    providerInvoiceId: invoice.providerInvoiceId,
+    organizationId: billingOrganizationId,
+  });
   return NextResponse.json({
     checkoutUrl: invoice.paymentUrl,
     invoiceId: invoice.providerInvoiceId,

@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { getAdminClient } from '@/lib/supabase/admin';
+import { requireRole } from '@/lib/auth/require-role';
 import { resolveBarberLessonVideoUrl } from '@/lib/barber/resolve-lesson-video-url';
 import { BARBER_COURSE_ID } from '@/lib/barber/constants';
 
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// PUBLIC ROUTE: internal QA — lists barber RTI videos with native HTML5 player
+// INTERNAL QA ONLY — admin/staff gated (same requireRole boundary as the
+// partners admin pages). This page reads production course lessons through
+// the service-role client and renders their playback URLs, so it must never
+// be reachable unauthenticated (audit finding PF-4, Dec 13, 2026).
 export default async function BarberVideosPreviewPage() {
+  await requireRole(['admin', 'super_admin', 'staff']);
+
   const db = await getAdminClient();
   if (!db) {
     return (

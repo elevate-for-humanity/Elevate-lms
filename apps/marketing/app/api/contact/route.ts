@@ -9,6 +9,7 @@ import { hydrateProcessEnv } from '@/lib/secrets';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -53,27 +54,6 @@ const DemoScheduleSchema = z.object({
   timestamp: z.string().optional(),
 });
 
-// Behind the production proxy req.url carries the internal bind origin
-// (https://0.0.0.0:3000), so a redirect built from it strands the visitor.
-// Prefer the forwarded public host (allowlisted), then the request origin,
-// and never redirect to an internal bind address.
-function publicRedirectOrigin(req: Request): string {
-  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase();
-  if (
-    forwardedHost &&
-    (forwardedHost === PLATFORM_DEFAULTS.canonicalDomain ||
-      forwardedHost.endsWith(`.${PLATFORM_DEFAULTS.canonicalDomain}`))
-  ) {
-    const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
-    return `${proto}://${forwardedHost}`;
-  }
-  try {
-    const url = new URL(req.url);
-    if (!['0.0.0.0', '127.0.0.1', '::1'].includes(url.hostname)) return url.origin;
-  } catch { /* fall through to canonical */ }
-  return PLATFORM_DEFAULTS.siteUrl;
-}
-
 async function _POST(req: Request) {
   const contentType = req.headers.get('content-type') || '';
   const isNativeForm =
@@ -82,7 +62,7 @@ async function _POST(req: Request) {
 
   let submittedProgram: unknown;
   const redirectToContact = (status: 'submitted' | 'invalid' | 'error') =>
-    NextResponse.redirect(new URL(getContactFormReturnPath(status, submittedProgram), publicRedirectOrigin(req)), 303);
+    NextResponse.redirect(new URL(getContactFormReturnPath(status, submittedProgram), getPublicOrigin(req, PLATFORM_DEFAULTS.siteUrl)), 303);
 
   try {
     const rateLimited = await applyRateLimit(req, 'contact');

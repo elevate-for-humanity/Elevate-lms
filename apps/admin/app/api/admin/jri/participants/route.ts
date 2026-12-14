@@ -11,13 +11,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { publicUrl } from '@/lib/routing/public-origin';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   const back = (qs: string) =>
-    NextResponse.redirect(new URL(`/jri/participants/new?${qs}`, request.url), 303);
+    NextResponse.redirect(publicUrl(request, `/jri/participants/new?${qs}`, siteUrls.admin), 303);
 
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
@@ -52,5 +54,5 @@ export async function POST(request: NextRequest) {
   });
   if (error) return back('error=save-failed');
 
-  return NextResponse.redirect(new URL('/jri/participants', request.url), 303);
+  return NextResponse.redirect(publicUrl(request, '/jri/participants', siteUrls.admin), 303);
 }

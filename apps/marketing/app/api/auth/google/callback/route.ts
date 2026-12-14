@@ -4,13 +4,14 @@ import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { validateRedirect } from '@/lib/auth/validate-redirect';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { publicUrl } from '@/lib/routing/public-origin';
 
 export async function GET(req: NextRequest) {
   const rateLimited = await applyRateLimit(req, 'auth');
   if (rateLimited) return rateLimited;
 
   if (process.env.GOOGLE_OAUTH_ENABLED !== 'true') {
-    return NextResponse.redirect(new URL('/login?error=google_sso_disabled', req.url));
+    return NextResponse.redirect(publicUrl(req, '/login?error=google_sso_disabled', PLATFORM_DEFAULTS.siteUrl));
   }
 
   const rawNext = req.nextUrl.searchParams.get('next') ?? '';
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
   });
 
   if (error || !data.url) {
-    return NextResponse.redirect(new URL('/login?error=google_oauth_failed', req.url));
+    return NextResponse.redirect(publicUrl(req, '/login?error=google_oauth_failed', PLATFORM_DEFAULTS.siteUrl));
   }
 
   return NextResponse.redirect(data.url);

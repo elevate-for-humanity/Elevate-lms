@@ -81,11 +81,10 @@ function isInternalHref(href: string | null): href is string {
 // failure: a pass that leaves failures behind waits until the server answers
 // again and retries only the failed links once. A link that fails twice —
 // once warm, once after a restart — is a real failure.
-const LINK_REQUEST_TIMEOUT_MS = 15_000;
+const LINK_REQUEST_TIMEOUT_MS = 30_000;
 // After a restart every route is cold and must recompile, so the retry pass
-// gets a longer per-request timeout and fewer concurrent compilations.
-const LINK_RETRY_REQUEST_TIMEOUT_MS = 30_000;
-const LINK_CHECK_CONCURRENCY = 5;
+// uses fewer concurrent compilations.
+const LINK_CHECK_CONCURRENCY = 3;
 const LINK_RETRY_CONCURRENCY = 2;
 // A `next dev` restart cycle (exit 77, CLI relaunch, first route compile)
 // takes tens of seconds; poll until the server answers again.
@@ -170,7 +169,9 @@ async function waitForServerReady(request: APIRequestContext): Promise<boolean> 
   while (Date.now() < deadline) {
     try {
       const response = await request.get('/', { maxRedirects: 5, timeout: 5_000 });
-      if (response.status() < 400) return true;
+      const ready = response.status() < 400;
+      await response.dispose();
+      if (ready) return true;
     } catch {
       // Server is down or still restarting; keep polling until the deadline.
     }
@@ -180,42 +181,30 @@ async function waitForServerReady(request: APIRequestContext): Promise<boolean> 
 }
 
 async function assertAllLinksResolve(request: APIRequestContext, hrefs: string[], context: string) {
-  const first = await checkLinks(request, hrefs, context, {
-    timeoutMs: LINK_REQUEST_TIMEOUT_MS,
-    concurrency: LINK_CHECK_CONCURRENCY,
-  });
-  let failures = first.failures;
-  if (failures.length > 0 || first.unattempted.length > 0) {
-    // Do not report restart-aborted requests as broken links: the dev server
-    // may have restarted under the first pass. Wait for it to answer again,
-    // then retry the links that failed — and any the stall short-circuit
-    // never attempted.
-    const ready = await waitForServerReady(request);
-    if (ready) {
-      const retryHrefs = [
-        ...first.unattempted,
-        ...failures.map((failure) => failure.href),
-      ];
-      const second = await checkLinks(request, retryHrefs, context, {
-        timeoutMs: LINK_RETRY_REQUEST_TIMEOUT_MS,
-        concurrency: LINK_RETRY_CONCURRENCY,
-      });
-      failures = [
-        ...second.failures,
-        ...second.unattempted.map((href) => ({
-          href,
-          message: 'not attempted: the server stalled again during the retry pass',
-        })),
-      ];
-    } else if (first.unattempted.length > 0) {
-      failures = [
-        ...failures,
-        ...first.unattempted.map((href) => ({
-          href,
-          message: 'not attempted: the server never answered again within the ready window',
-        })),
-      ];
+  // A stalled pass leaves some URLs completely untested. Give each URL
+  // its own retry budget so a restart on its first GET can still recover.
+  const failures: LinkFailure[] = [];
+  const attempted = new Set<string>();
+  let pending = [...new Set(hrefs)];
+  for (let pass = 0; pending.length && pass < 3; pass++) {
+    if (pass && !(await waitForServerReady(request))) break;
+    const result = await checkLinks(request, pending, context, {
+      timeoutMs: LINK_REQUEST_TIMEOUT_MS,
+      concurrency: pass ? LINK_RETRY_CONCURRENCY : LINK_CHECK_CONCURRENCY,
+    });
+    pending = [];
+    for (const failure of result.failures) {
+      if (attempted.has(failure.href) || !RESTART_TRANSIENT_MESSAGE.test(failure.message)) {
+        failures.push(failure);
+      } else {
+        attempted.add(failure.href);
+        pending.push(failure.href);
+      }
     }
+    pending.push(...result.unattempted);
+  }
+  for (const href of pending) {
+    failures.push({ href, message: 'Server did not recover in time to verify this link' });
   }
   expect(
     failures,
@@ -287,7 +276,7 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 // stays fail-closed: after the ready-wait the route is re-checked once,
 // and a route that genuinely hangs fails that second pass.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
+  /503|empty body|did not return a response|ERR_ABORTED|apiRequestContext\\.get: aborted|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];
@@ -620,6 +609,7 @@ test.describe('application entry audit', () => {
   test('Barber enrollment retains the selected program and paid enrollment intent', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
@@ -627,7 +617,9 @@ test.describe('application entry audit', () => {
       '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
     );
     await enrollment.click();
-    await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/);
+    await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /Full Enrollment Application.*Barber/i }))
+      .toBeVisible({ timeout: 20_000 });
   });
 
   test('student application has a submission control', async ({ page }) => {
@@ -728,5 +720,74 @@ test.describe('pricing and testing integrity', () => {
     );
     await expect(workkeys.getByRole('button', { name: /add to cart/i }).first()).toBeVisible();
     await expect(bookLinks.first()).toHaveAttribute('href', /provider=workkeys.*exam=/);
+  });
+});
+
+// The native form must work while the React bundle is delayed or unavailable.
+// This reproduces the lost pre-hydration invalid event without weakening the
+// existing production browser assertion or posting any real inquiry.
+//
+// JavaScript stays ENABLED: the layout streams the real page in behind a
+// Suspense fallback using inline scripts, so disabling JavaScript entirely
+// would leave the "Loading page…" fallback on screen forever and the form
+// would never render — a failure unrelated to the contact form. Instead the
+// client chunks are held at the network layer, which is the true
+// pre-hydration condition the fix addresses: the server-rendered form is in
+// the document and interactive natively, but no React handler can run, so
+// only the always-rendered alert plus the :user-invalid CSS can expose the
+// feedback. Releasing the chunks then proves hydration restores the
+// React-driven path (the form's data-invalid state) on the same page.
+test.describe('contact validation before hydration', () => {
+  test('empty submission exposes persistent native validation feedback', async ({ page }) => {
+    const posts: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/contact') posts.push(request.url());
+    });
+
+    let releaseBundle!: () => void;
+    const bundleHeld = new Promise<void>((resolve) => {
+      releaseBundle = resolve;
+    });
+    await page.route('**/_next/static/chunks/**/*.js', async (route) => {
+      await bundleHeld;
+      await route.continue();
+    });
+
+    await page.goto('/contact', { waitUntil: 'commit' });
+    const form = page.locator('#contact-form');
+    const feedback = form.locator('[role="alert"]');
+    // The streamed content must replace the Suspense fallback even though the
+    // bundle never arrived: the form on screen is the server-rendered one.
+    await expect(form).toBeVisible();
+    await expect(feedback).toBeHidden();
+    await form.getByRole('button', { name: 'Send Message', exact: true }).click();
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('Please complete each required field');
+    await form.getByLabel('Your Name', { exact: true }).fill('QA Contact');
+    await form.getByLabel('Email Address', { exact: true }).fill('audit@example.test');
+    await form.getByLabel('I am a...', { exact: true }).selectOption('job-seeker');
+    await form.getByLabel('How Can We Help?', { exact: true }).selectOption('enrollment');
+    await form.getByLabel('Your Message', { exact: true }).fill('Native validation regression only.');
+    await expect(form.getByRole('checkbox')).not.toBeChecked();
+    await expect(feedback).toBeHidden();
+    expect(posts).toEqual([]);
+    await expect(page).toHaveURL(/\/contact$/);
+
+    // Release the held chunks: React hydrates and the same feedback is now
+    // driven by component state. Only React can move data-invalid, so its
+    // transitions prove the hydrated path took over on this page.
+    releaseBundle();
+    await page.waitForLoadState('networkidle');
+    await expect(form).toHaveAttribute('data-invalid', 'false');
+    await form.getByLabel('Your Name', { exact: true }).fill('');
+    await form.getByRole('button', { name: 'Send Message', exact: true }).click();
+    await expect(form).toHaveAttribute('data-invalid', 'true');
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('Please complete each required field');
+    await form.getByLabel('Your Name', { exact: true }).fill('QA Contact');
+    await expect(form).toHaveAttribute('data-invalid', 'false');
+    await expect(feedback).toBeHidden();
+    expect(posts).toEqual([]);
+    await expect(page).toHaveURL(/\/contact$/);
   });
 });

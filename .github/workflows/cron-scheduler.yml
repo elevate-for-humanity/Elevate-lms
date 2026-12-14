@@ -318,7 +318,7 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             --max-time 55 || { echo "::error::agent-queue-drain HTTP request failed"; exit 1; }
-                                              
+
   # ── Daily 8 AM: follow-ups, reminders, compliance ─────────────────────────
   daily-morning:
     name: Daily morning jobs (8 AM UTC)

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './LearningWorkspace.module.css';
+import { LESSON_SCENE_EVENT, lessonVideoTargetId } from '@/lib/lms/lesson-video-navigation';
 
 const PreviewTarget = createContext<HTMLElement | null | undefined>(undefined);
 
@@ -54,6 +55,28 @@ export default function LearningWorkspace({
       document.getElementById(fragment)?.scrollIntoView?.({ block: 'start' });
     }
   }, [activityFragment, completionFragment, view]);
+  useEffect(() => {
+    const openScene = (event: Event) => {
+      const lessonId = (event as CustomEvent).detail?.lessonId;
+      if (typeof lessonId !== 'string') return;
+      const target = document.getElementById(lessonVideoTargetId(lessonId));
+      // Reveal only this workspace's player, including repeated clicks on
+      // the same fragment after returning to the workbook panel.
+      if (target && document.getElementById(`${id}-preview`)?.contains(target)) {
+        setView('preview');
+      }
+    };
+    window.addEventListener(LESSON_SCENE_EVENT, openScene);
+    return () => window.removeEventListener(LESSON_SCENE_EVENT, openScene);
+  }, [id]);
+  useEffect(() => {
+    const fragment = window.location.hash.slice(1);
+    const target = fragment.startsWith('lesson-video-') ? document.getElementById(fragment) : null;
+    if (view === 'preview' && target && document.getElementById(`${id}-preview`)?.contains(target)) {
+      target.scrollIntoView?.({ block: 'start' });
+      target.focus();
+    }
+  }, [id, view]);
   useEffect(() => {
     if (!expanded) return;
     const close = (event: KeyboardEvent) => {

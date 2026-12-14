@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import InstructionalTimelineOverview from '@/components/lms/InstructionalTimelineOverview';
+import LearningWorkspace from '@/components/lms/LearningWorkspace';
 import InteractiveVideoPlayer from '@/components/lms/InteractiveVideoPlayer';
 import { LESSON_SCENE_EVENT, requestLessonScene } from '@/lib/lms/lesson-video-navigation';
 
@@ -87,4 +88,39 @@ it('ignores invalid scene requests and preserves modified native link clicks', (
   );
   fireEvent.click(screen.getByRole('link', { name: 'Open Scene 2 · example' }), { ctrlKey: true });
   expect(videos[0].currentTime).toBe(0);
+});
+
+it('reveals the video panel from Reading & workbook, including repeat scene clicks', () => {
+  const view = render(
+    <LearningWorkspace
+      initialView="instructions"
+      instructionLabel="Reading & workbook"
+      previewLabel="Instructor video"
+      instructions={<InstructionalTimelineOverview timeline={timeline} lessonId="panel-lesson" />}
+      preview={
+        <InteractiveVideoPlayer
+          lessonId="panel-lesson"
+          videoUrl="/lesson.mp4"
+          title="Panel lesson"
+          readOnly
+        />
+      }
+    />,
+  );
+  const video = view.container.querySelector('video')!;
+  Object.defineProperty(video, 'readyState', { configurable: true, value: 1 });
+  Object.defineProperty(video, 'duration', { configurable: true, value: 60 });
+  const link = screen.getByRole('link', { name: 'Open Scene 2 · example' });
+  fireEvent.click(link);
+  expect(screen.getByRole('button', { name: 'Instructor video' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(video.currentTime).toBe(30);
+  fireEvent.click(screen.getByRole('button', { name: 'Reading & workbook' }));
+  fireEvent.click(link);
+  expect(screen.getByRole('button', { name: 'Instructor video' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });

@@ -54,6 +54,8 @@ const isProductionDisposable = qaHostname === 'cuxzzpsyufcewtmicszk.supabase.co'
 // does not set QA_PORTAL_E2E_RUN_ID and keeps the GITHUB_RUN_ID marker.
 const runId = requireApprenticeshipQaRunId(process.env);
 const marker = `qa-e2e-${runId}`;
+// Scope the clock fixture to the dedicated four-role QA run, including recovery.
+const clockFixture = qaHostname === 'isdgjcdabhxxozarmxta.supabase.co' && runId.endsWith('-snags');
 
 function password() {
   return `Qa!${randomBytes(18).toString('base64url')}7z`;
@@ -224,6 +226,7 @@ async function provision() {
       db.from('shops').insert({
         name: `[QA E2E] Host Shop ${runId}`,
         address1: '100 QA Test Way',
+        ...(clockFixture ? { latitude: 39.7684, longitude: -86.1581 } : {}),
         city: 'Indianapolis',
         state: 'IN',
         zip: '46201',
@@ -360,7 +363,19 @@ async function provision() {
     // Persist every completed resource immediately so interrupted QA can clean it.
     await writePrivateQaState(statePath, state);
 
-    await writePrivateQaState(statePath, state);
+    // A placement supplies the roster. The timeclock looks up a separate
+    // active apprentice by user_id and provisions its site from the shop.
+    if (clockFixture) {
+      await must(db.from('apprentices').insert({
+        id: placement.id,
+        user_id: apprentice.id,
+        enrollment_id: enrollment.id,
+        program_id: program.id,
+        shop_id: shop.id,
+        host_shop_id: hostShop.id,
+        status: 'active',
+      }), 'create isolated timeclock apprentice');
+    }
 
     if (process.env.GITHUB_ENV) {
       const lines = [
@@ -517,6 +532,23 @@ async function cleanup() {
     // Recheck liveness after dependency inspection and before the first delete.
     await attestOwnership();
 
+    if (clockFixture && placementId && shopId && apprenticeId && enrollmentId && partnerId) {
+      // Recover an interrupted clock-in even if the browser never received
+      // the response. Retain reviewed shifts and anything linked to hours.
+      await checked(db.from('progress_entries').delete()
+        .eq('apprentice_id', placementId).eq('submitted_by', apprenticeId)
+        .eq('site_id', shopId).eq('partner_id', partnerId).eq('status', 'submitted')
+        .is('hour_entry_id', null).is('verified_by', null), 'remove synthetic clock entries');
+      const remaining = await checked(db.from('progress_entries').select('id')
+        .eq('apprentice_id', placementId).limit(1), 'verify synthetic clock entries');
+      if (remaining.length) throw new Error('QA cleanup retention review required: progress_entries');
+      await checked(db.from('apprentice_sites').delete().eq('id', shopId)
+        .eq('shop_id', shopId).eq('partner_id', partnerId), 'remove synthetic site');
+      await checked(db.from('apprentices').delete().eq('id', placementId)
+        .eq('user_id', apprenticeId).eq('shop_id', shopId)
+        .eq('enrollment_id', enrollmentId), 'remove synthetic timeclock apprentice');
+    }
+
     // Derived rows created by database triggers on the active enrollment
     // insert. program_holder_students and course_enrollments reference the
     // enrollment and are removed BEFORE it; the outbox/queue/event rows
@@ -567,6 +599,7 @@ async function cleanup() {
   // Before an auth-only resume can write, independently verify that the
   // dependency deletes already finished. A local checkpoint is not proof.
   for (const [table, id] of [
+    ...(clockFixture ? [['apprentices', placementId], ['apprentice_sites', shopId]] : []),
     ['apprentice_placements', placementId],
     ['program_enrollments', enrollmentId],
     ['shops', shopId],

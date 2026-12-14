@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireRoles } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { sendEmail } from '@/lib/email/sendgrid';
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { isActiveProgramHolderScopeProgram, programHolderApplicationScope, programHolderProgramSlugs, programHolderScopeReview, unresolvedProgramHolderInterest, PROGRAM_HOLDER_SCOPE_INTAKE_FIELDS } from '@/lib/program-holder/program-interest';
@@ -389,6 +390,13 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       .eq('id', id);
     if (appUpdateError) throw appUpdateError;
 
+    if (shouldSuppressIsolatedQaApprovalNotifications(email)) {
+      return NextResponse.json({
+        success: true, applicationId: id, programHolderId: holderId, userId: identity.userId,
+        mouSigned: alreadySigned, emailStatus: 'suppressed',
+        quickbooksContractor: { linked: false, reason: 'Isolated QA account' },
+      });
+    }
     const contractorSync = await ensureProgramHolderQuickBooksContractor(db, holderId).catch(
       () => ({ linked: false, reason: 'QuickBooks contractor setup is pending reconciliation.' }),
     );

@@ -228,6 +228,24 @@ class QaSubject {
     const plan = planQaCleanup(await this.sweep(client), this.email);
     const ids = (table: string) => plan.filter(row => row.table === table).map(row => row.id);
     const storage = new Set<string>();
+    // Host intake stores its five uploads in license_info, outside documents.
+    // Match both the owner and the exact generated object name before removal.
+    if (ids('host_shop_applications').length) {
+      const { data, error } = await client.from('host_shop_applications')
+        .select('license_info').in('id', ids('host_shop_applications')).eq('email', this.email);
+      if (error) throw new Error(`Host document lookup failed: ${error.message}`);
+      const suffix = '-' + this.email.replace(/[^a-z0-9]/gi, '_') + '.png';
+      for (const { license_info: info } of data ?? []) {
+        for (const path of [info.shopLicenseDocument, info.liabilityInsuranceDocument,
+          info.supervisor?.licenseDocument, info.workersCompDocument, info.einDocument]) {
+          if (typeof path !== 'string' || !path.endsWith(suffix) ||
+              !/^host-shop-(license|insurance-coi|supervisor-license|workers-comp|ein)-documents\/\d+$/.test(path.slice(0, -suffix.length))) {
+            throw new Error('Refusing to remove an unverified host-shop upload');
+          }
+          storage.add(path);
+        }
+      }
+    }
     // Staged ID photos exist before Auth provisioning. Resolve storage from
     // the exact cleanup plan and independently require a subject-owned path.
     for (const table of ['documents', 'program_holder_documents']) {
@@ -401,7 +419,8 @@ async function submitStudentApplication(
 }
 
 test.describe('Application snags synthetic acceptance', () => {
-  test.describe.configure({ timeout: 300_000, mode: 'serial' });
+  // Independent subjects must all report results even if an earlier role fails.
+  test.describe.configure({ timeout: 300_000, mode: 'default' });
 
   test('learner: apply → enroll → document auto-approve → requirements verified → orientation → own dashboard only', async ({
     page,
@@ -560,7 +579,6 @@ test.describe('Application snags synthetic acceptance', () => {
     const subject = new QaSubject(freshEmail('apprentice'));
     assertIsolated(subject.email);
     const client = db();
-    let shiftId: string | null = null;
     try {
       // Fresh public application leg (barber apprenticeship).
       const application = await submitStudentApplication(
@@ -580,7 +598,7 @@ test.describe('Application snags synthetic acceptance', () => {
       expect(profile?.id, 'Provisioned apprentice profile missing').toBeTruthy();
       const { data: placements } = await client
         .from('apprentice_placements')
-        .select('id,student_id,status')
+        .select('id,student_id,status,shop_id')
         .eq('student_id', profile.id)
         .eq('status', 'active');
       expect(placements?.length, 'Provisioned apprentice has no active placement').toBeGreaterThan(0);
@@ -624,21 +642,32 @@ test.describe('Application snags synthetic acceptance', () => {
       });
       expect(contextResponse.status(), 'Timeclock context failed').toBe(200);
       const context = await contextResponse.json();
-      const site = context.sites?.[0] || context.allowedSites?.[0];
+      expect(context.userId).toBe(profile.id);
+      const site = context.allowedSites?.find((candidate: { shopId: string }) =>
+        placements?.some(placement => placement.shop_id === candidate.shopId),
+      );
       expect(site?.id, 'No assigned timeclock site for the placed apprentice').toBeTruthy();
-      const clock = (action: string) =>
+      expect(context.canClock, context.configurationMessage ?? 'Clock unavailable').toBe(true);
+      const clock = (action: 'clock_in' | 'clock_out', entryId?: string) =>
         apprentice.request.post(`${LMS}/api/timeclock/action`, {
-          data: { action, site_id: site.id, latitude: site.lat, longitude: site.lng },
+          data: { action, site_id: site.id, lat: site.lat, lng: site.lng, progress_entry_id: entryId },
           failOnStatusCode: false,
         });
       const clockIn = await clock('clock_in');
       expect(clockIn.ok(), `Clock-in HTTP ${clockIn.status()}: ${await clockIn.text()}`).toBe(true);
-      const afterIn = await (await apprentice.request.get(`${LMS}/api/timeclock/context`)).json();
-      shiftId = afterIn.activeShift?.id || afterIn.currentShift?.id || null;
+      const shiftId = (await clockIn.json()).progress_entry_id;
       expect(shiftId, 'Clock-in created no active shift').toBeTruthy();
-      subject.register('progress_entries', shiftId);
-      const clockOut = await clock('clock_out');
+      // The provisioned apprentice owns this shift, not the public applicant.
+      // Its fixture teardown verifies and removes the exact run's clock data.
+      const afterIn = await (await apprentice.request.get(`${LMS}/api/timeclock/context`)).json();
+      expect(afterIn.activeShift).toMatchObject({ entryId: shiftId, siteId: site.id });
+      const clockOut = await clock('clock_out', shiftId);
       expect(clockOut.ok(), `Clock-out HTTP ${clockOut.status()}: ${await clockOut.text()}`).toBe(true);
+      const afterOut = await (await apprentice.request.get(`${LMS}/api/timeclock/context`)).json();
+      expect(afterOut.activeShift).toBeNull();
+      expect(afterOut.recentShifts).toContainEqual(expect.objectContaining({
+        id: shiftId, site_id: site.id, clock_out_at: expect.any(String),
+      }));
     } finally {
       await subject.cleanup(client);
     }

@@ -29,16 +29,30 @@ type DomSettleState = { __axeLastMutation: number; __axeObserver?: MutationObser
 // employer-onboarding.spec.ts uses for client reads. If the page never
 // settles, the poll fails the test loudly instead of scanning a moving
 // page and flaking on whichever nodes happened to be present.
-async function waitForDomSettled(page: Page) {
-  await page.evaluate(() => {
+async function waitForDomSettled(page: Page, scope: 'page' | 'images' = 'page') {
+  await page.evaluate((scope) => {
     const state = window as unknown as DomSettleState;
     state.__axeLastMutation = performance.now();
     state.__axeObserver?.disconnect();
-    state.__axeObserver = new MutationObserver(() => {
+    // A playing video or other live text can change continuously. For the
+    // alt check, track every image across the document, including late
+    // subtree mounts, removals and changes to the alt attribute itself.
+    const containsImage = (node: Node) =>
+      node instanceof Element && (node.matches('img') || !!node.querySelector('img'));
+    state.__axeObserver = new MutationObserver((records) => {
+      if (scope === 'images' && !records.some(record =>
+        record.type === 'attributes'
+          ? record.target instanceof HTMLImageElement
+          : Array.from(record.addedNodes).some(containsImage) ||
+            Array.from(record.removedNodes).some(containsImage)
+      )) return;
       state.__axeLastMutation = performance.now();
     });
-    state.__axeObserver.observe(document.documentElement, { childList: true, subtree: true });
-  });
+    state.__axeObserver.observe(document.documentElement, {
+      childList: true, subtree: true,
+      ...(scope === 'images' ? { attributeFilter: ['alt'] } : {}),
+    });
+  }, scope);
   await expect
     .poll(
       () =>
@@ -173,7 +187,8 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
       expect(response!.status(), `navigation failed on ${route}`).toBeLessThan(400);
       await expect(page.locator('main').first()).toBeVisible();
       await expect(page.locator('h1').first()).toBeVisible();
-      await waitForDomSettled(page);
+      await page.waitForLoadState('load');
+      await waitForDomSettled(page, 'images');
       const imagesWithoutAlt = await page.locator('img:not([alt])').count();
       expect(imagesWithoutAlt, `missing alt attributes on ${route}`).toBe(0);
     });

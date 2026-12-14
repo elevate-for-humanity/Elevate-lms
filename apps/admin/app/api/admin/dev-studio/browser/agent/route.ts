@@ -6,6 +6,7 @@ import { createAiTask } from '@/lib/devstudio/os/task-runner';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
 import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import { findAcquisitionBrowserCheckpoint } from '@/lib/devstudio/browser-acquisition-checkpoint';
+import { currentMediaRequest, SceneReviewError } from '@/lib/ultimate-course-builder/worker/scene-media-review';
 import {
   browserActionRecords,
   browserTurnRequiresAuthentication,
@@ -90,23 +91,12 @@ export async function POST(req: NextRequest) {
 
   const db = await requireAdminClient();
   if (acquisitionRunId) {
-    const { data: acquisition, error: acquisitionError } = await db
-      .from('studio_runs')
-      .select('id,command,context')
-      .eq('id', acquisitionRunId)
-      .eq('user_id', auth.id)
-      .maybeSingle();
-    if (acquisitionError)
+    try {
+      await currentMediaRequest(db, auth.id, acquisitionRunId, command);
+    } catch (error) {
+      if (error instanceof SceneReviewError)
+        return NextResponse.json({ error: error.message }, { status: error.status });
       return NextResponse.json({ error: 'Media request lookup failed' }, { status: 503 });
-    if (
-      !acquisition ||
-      acquisition.command !== command ||
-      acquisition.context?.acquisition_mode !== 'envato-workspace-batch'
-    ) {
-      return NextResponse.json(
-        { error: 'Media request does not match this owner or exact command' },
-        { status: 403 },
-      );
     }
   }
   const tenantId = await resolveTenantIdForUser(auth.id).catch(() => null);
@@ -127,6 +117,8 @@ export async function POST(req: NextRequest) {
       .eq('tool_name', 'browser.execute')
       .maybeSingle();
     task = data;
+    if ((task?.studio_run_id ?? '') !== acquisitionRunId)
+      return NextResponse.json({ error: 'Browser task belongs to another request' }, { status: 403 });
     runningRecently = task?.status === 'running' &&
       Date.now() - Date.parse(String(task.updated_at ?? '')) < 150_000;
     // A restarted worker has a new ephemeral session ID. Rebind only after
@@ -136,8 +128,7 @@ export async function POST(req: NextRequest) {
     if (
       task &&
       priorSessionId !== sessionId &&
-      browserTaskMatches(task, { command, sessionId: priorSessionId }) &&
-      (!acquisitionRunId || task.studio_run_id === acquisitionRunId)
+      browserTaskMatches(task, { command, sessionId: priorSessionId })
     ) {
       const toolInput = { ...task.tool_input, sessionId };
       const { data: rebound, error: rebindError } = await db

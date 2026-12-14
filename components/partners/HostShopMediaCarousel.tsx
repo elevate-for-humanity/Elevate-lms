@@ -56,6 +56,19 @@ export default function HostShopMediaCarousel({
   const [lastLoadedUrl, setLastLoadedUrl] = useState<string>();
   const [playing, setPlaying] = useState(true);
   const [hydrated, setHydrated] = useState(false);
+  const [tourReady, setTourReady] = useState(false);
+  // WebKit can request media even with preload="none". Keep optional tours
+  // outside the document load path unless the visitor requests one early.
+  useEffect(() => {
+    if (!videoUrl) return;
+    const showPlayer = () => setTourReady(true);
+    if (document.readyState === 'complete') {
+      showPlayer();
+      return;
+    }
+    window.addEventListener('load', showPlayer, { once: true });
+    return () => window.removeEventListener('load', showPlayer);
+  }, [videoUrl]);
   // The initial action depends on motion preferences. Until those are known,
   // presenting "Pause" can turn an early pause request into a play request.
   const playbackLabel = !hydrated ? 'Loading slideshow' : playing ? 'Pause slideshow' : 'Play slideshow';
@@ -265,7 +278,11 @@ export default function HostShopMediaCarousel({
       {videoUrl ? (
         <div className="border-t border-slate-200 bg-slate-950 p-4">
           <p className="mb-3 flex items-center gap-2 text-base font-black text-white"><PlayCircle aria-hidden="true" className="h-6 w-6 shrink-0" />Watch the {shopName} shop tour</p>
-          {videoScript ? (
+          {!tourReady ? (
+            <button type="button" onClick={() => setTourReady(true)} className="inline-block py-3 text-white underline">
+              Open {shopName} tour video
+            </button>
+          ) : videoScript ? (
             <NarratedShopTour
               src={videoUrl}
               script={videoScript}

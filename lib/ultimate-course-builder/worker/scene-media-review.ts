@@ -57,14 +57,19 @@ async function courseFootage(db: SupabaseClient, courseId: string) {
   return candidates;
 }
 
-async function reviewState(db: SupabaseClient, actorId: string, runId: string) {
+export async function currentMediaRequest(db: SupabaseClient, actorId: string, runId: string, command?: string) {
   if (!actorId || !runId) throw new SceneReviewError('Missing acquisition request.', 400);
   const { data: run, error } = await db.from('studio_runs')
-    .select('id,course_id,context').eq('id', runId).eq('user_id', actorId)
+    .select('id,course_id,context,command,status').eq('id', runId).eq('user_id', actorId)
     .eq('context->>acquisition_mode', 'envato-workspace-batch').maybeSingle();
   if (error) throw error;
   if (!run || run.context?.ultimate_course_id !== run.course_id)
     throw new SceneReviewError('Media acquisition request not found.', 404);
+  if (command !== undefined) {
+    if (run.command !== command) throw new SceneReviewError('Media request command has changed.', 403);
+    if (!['planning', 'running'].includes(run.status))
+      throw new SceneReviewError('This media request is no longer active.');
+  }
   const { data: build, error: buildError } = await db.from('ultimate_course_builds')
     .select('id,status,updated_at,profile').eq('course_id', run.course_id)
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
@@ -86,6 +91,11 @@ async function reviewState(db: SupabaseClient, actorId: string, runId: string) {
     storyboard.some(saved =>
       saved?.id === scene.sceneId && saved.visualRequirement?.trim() === scene.visualRequirement)))
     throw new SceneReviewError('The current storyboard differs from this request. Refresh the lesson.');
+  return { run, build, profile, competency, scenes };
+}
+
+async function reviewState(db: SupabaseClient, actorId: string, runId: string) {
+  const { run, build, profile, competency, scenes } = await currentMediaRequest(db, actorId, runId);
   const candidates = await courseFootage(db, run.course_id);
   const assignments = profile.sceneAssignments?.[competency] ?? [];
   const reviews = assignments.filter(row =>

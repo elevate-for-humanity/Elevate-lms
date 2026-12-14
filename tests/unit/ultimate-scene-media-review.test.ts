@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest';
 import { sceneMediaIntake } from '@/lib/ultimate-course-builder/worker/scene-media-intake';
-import { loadSceneReview, saveSceneReview } from '@/lib/ultimate-course-builder/worker/scene-media-review';
+import { currentMediaRequest, loadSceneReview, saveSceneReview } from '@/lib/ultimate-course-builder/worker/scene-media-review';
 import { buildSceneAssignments } from '@/lib/ultimate-course-builder/instructional/scene-assignments';
 
 const sceneId = 'scene:seg-07-demo';
@@ -71,6 +71,23 @@ function database() {
   };
   return { db: db as any, rows, sign, write, scene };
 }
+
+it('validates the live draft before browser work without signing or changing media', async () => {
+  const { db, rows, sign, write } = database();
+  Object.assign(rows.studio_runs, { status: 'planning', command: 'Acquire clip' });
+  const check = () => currentMediaRequest(db, 'admin', 'run', 'Acquire clip');
+  await expect(check()).resolves.toMatchObject({ competency: 'barber-a' });
+  await expect(currentMediaRequest(db, 'admin', 'run', 'Changed')).rejects.toMatchObject({ status: 403 });
+  rows.ultimate_course_builds.profile.ownerPaused = true;
+  await expect(check()).rejects.toMatchObject({ status: 409 });
+  rows.ultimate_course_builds.profile.ownerPaused = false;
+  rows.ultimate_course_builds.status = 'archived';
+  await expect(check()).rejects.toMatchObject({ status: 409 });
+  delete rows.ultimate_course_builds;
+  await expect(check()).rejects.toMatchObject({ status: 409 });
+  expect(sign).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+});
 
 it('routes legacy stages by course and lesson, rejecting ambiguous duplicates', () => {
   const names = ['seg-07-demo', 'seg-guided-practice', 'seg-10-indep', 'segment-mistake-and-correction'];

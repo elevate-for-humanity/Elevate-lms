@@ -4,7 +4,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 const repairRequestDeadline = new AsyncLocalStorage<number>();
 import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
-import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
+import {needsSurfaceDiscovery,rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
 import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective,outstandingGoalTurn} from './paris-goal-parts.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
@@ -412,6 +412,7 @@ export type ParisRepairCheckpoint = {
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   zeroWriteCorrectionUsed?: boolean;
+  surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number;
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
@@ -548,11 +549,16 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     (saved?.observations ?? []).some(value => typeof value === 'string' && value.startsWith('READ '));
   let discoveredFiles: string[] = rememberSourcePaths(saved?.discoveredFiles ?? []);
   let verifiedSourceExcerpts = Array.isArray(saved?.verifiedSourceExcerpts) ? saved.verifiedSourceExcerpts : [];
-  if ((!saved || evidenceChanged) &&
+  let surfaceDiscoverySha = saved?.surfaceDiscoverySha;
+  const refreshSurfaces = saved && saved.writes === 0 && surfaceDiscoverySha !== headSha &&
+    needsSurfaceDiscovery(task, discoveredFiles, inspectionHistory);
+  if ((!saved || evidenceChanged || refreshSurfaces) &&
       (/REPAIR_PRODUCER_UNCHANGED/.test(task) || Boolean(sourceEvidence?.blockedStep) ||
        /(?:failed production release|failed check|workflow)/i.test(task))) {
     const tree = await githubJson(`/git/trees/${headSha}?recursive=1`);
-    discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(courseDiagnosticQuery(task,sourceEvidence), tree.tree, task));
+    const query = refreshSurfaces ? task : courseDiagnosticQuery(task,sourceEvidence);
+    discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(query, tree.tree, task));
+    if (query === task) surfaceDiscoverySha = headSha;
   }
   const commits: string[] = saved?.commits ?? [];
   let writes = saved?.writes ?? 0;
@@ -570,7 +576,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     const ref = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
-    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
+    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
       newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };

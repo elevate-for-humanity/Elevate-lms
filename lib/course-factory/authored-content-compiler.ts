@@ -430,7 +430,16 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
     endTime: (index + 1) * 60,
   }));
 
+  // A partial authored experience may contain the only copy of the practical
+  // activity. Preserve its grading keys, while rebuilding the teaching timeline.
+  const authoredActivities = Object.fromEntries(
+    ['simulation', 'manufacturingSimulation', 'hotspots', 'dragDrop', 'matching',
+      'decisionTree', 'plannedMinutes', 'actualHoursAwardedByContent']
+      .filter((key) => Object.hasOwn(existingRecord, key))
+      .map((key) => [key, existingRecord[key]]),
+  );
   const experience = CourseExperienceSchema.parse({
+    ...authoredActivities,
     readingGuide: {
       title: `${input.lessonTitle} learning guide`,
       summary,

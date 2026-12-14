@@ -90,6 +90,28 @@ describe('authored content compiler', () => {
     expect(generatedAudit.errors.every((error) => error.field === 'quizQuestions')).toBe(true);
   });
 
+  it('retains authored practice and grading keys when repairing a partial experience', () => {
+    const activities = {
+      simulation: { simId: 'practice', steps: [{ id: 'one', points: 12 }] },
+      manufacturingSimulation: { key: 'quality-check' },
+      plannedMinutes: 25,
+      actualHoursAwardedByContent: false,
+    };
+    const repaired = compileAuthoredLessonExperience({
+      courseTitle: 'Training',
+      moduleTitle: 'Safety',
+      lessonTitle: 'Cleaning and Disinfecting Implements',
+      lessonSlug: 'cleaning-disinfecting-implements',
+      domainKey: 'infection_control',
+      html,
+      learningObjectives: ['Demonstrate protected storage and single-use disposal controls.'],
+      quizQuestions: questions,
+      existingExperience: { ...activities, approved: true },
+    });
+    expect(repaired.experience).toMatchObject(activities);
+    expect(repaired.experience).not.toHaveProperty('approved');
+  });
+
   it('builds the complete interactive contract from substantive authored lesson evidence', () => {
     const result = compileAuthoredLessonExperience({
       courseTitle: 'Prestige Elevation Barber Curriculum',

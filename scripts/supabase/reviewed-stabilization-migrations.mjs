@@ -277,6 +277,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261214014700',name:'employee_pay_rate_receipt',sha256:'59a9570141038cc9a7b4af53e5d33ec9156f6aa75254f5179e0a653ea456d5c6'}),
   Object.freeze({version:'20261214051500',name:'host_shop_staff_review',sha256:'2cfe7c77dd52e9cc9124d081c98df35df1eb35adec44d7e298137a30d435e978'}),
   Object.freeze({version:'20261214051600',name:'host_shop_approval_authority',sha256:'16bc4e15607e5c0725f273b03846e045970856ed0b8018e61fa534cad519a286'}),
+  Object.freeze({version:'20261214122000',name:'workbook_editor_release',sha256:'81ff5fa51ce909fa69e1d16915d42e44f98b7e4a39a5748a693cecbbf78205b5'}),
   Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
 ]);
 export const hvacWrittenQuery = `select (

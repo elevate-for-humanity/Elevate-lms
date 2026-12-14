@@ -15,13 +15,57 @@ import { appOrigin, peerOrigin } from './helpers/app-origins';
  *   pnpm exec playwright test tests/e2e/student-login-flow.spec.ts
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 const BASE = appOrigin('lms');
 const MARKETING = appOrigin('marketing');
 const STUDENT_EMAIL = process.env.TEST_STUDENT_EMAIL || '';
 const STUDENT_PASSWORD = process.env.TEST_STUDENT_PASSWORD || '';
 const HAS_CREDENTIALS = !!STUDENT_EMAIL && !!STUDENT_PASSWORD;
+
+// A navigation failure that a dev-server restart or a cold-route compile
+// under load can produce: the connection drops, or the server does not
+// commit/respond before the navigation timeout. Mirrors the transient
+// classification in tests/e2e/portal-responsive-design.spec.ts, which
+// mirrors tests/e2e/public-site.spec.ts.
+const NAVIGATION_TRANSIENT_MESSAGE =
+  /ERR_ABORTED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
+
+// Poll an app origin until it answers again (bounded). This is the
+// condition a navigation retry actually needs after a dev-server
+// restart — the server accepting requests again.
+async function waitForAppReady(request: APIRequestContext, origin: string): Promise<boolean> {
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await request.get(`${origin}/`, { maxRedirects: 5, timeout: 5_000 });
+      if (response.status() < 400) return true;
+    } catch {
+      // Server is down or still restarting; keep polling until the deadline.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return false;
+}
+
+// One navigation with the sibling-standard restart tolerance: a transient
+// failure waits until the origin answers again and re-navigates once; a
+// second transient failure (or any non-transient failure) throws.
+// Run 49354858769 (Dec 14, PR #3333 head 8ca0714b, shard 4/4): the LMS dev
+// server logged its memory-threshold restart at 19:45:07.279Z and the
+// profile_missing test's bare goto was refused 0.85s later
+// (ERR_CONNECTION_REFUSED at 19:45:08.127Z), while the listener was down.
+async function gotoWithRestartTolerance(page: Page, url: string) {
+  try {
+    return await page.goto(url, { waitUntil: 'domcontentloaded' });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+    const ready = await waitForAppReady(page.request, new URL(url).origin);
+    if (!ready) throw error;
+    return page.goto(url, { waitUntil: 'domcontentloaded' });
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Public route checks — always run
@@ -126,9 +170,9 @@ test.describe('Authenticated student flow', () => {
     // /onboarding/learner on the LMS origin, where the learner onboarding bridge
     // (apps/lms/app/onboarding/learner) hands off to the Marketing-owned checklist.
     // /lms/onboarding is the separate role-gated LMS checklist and never bridges.
-    await page.goto(`${BASE}/onboarding/learner?reason=profile_missing`, {
-      waitUntil: 'domcontentloaded',
-    });
+    // The opening navigation carries the standard one-time dev-server restart
+    // tolerance (see gotoWithRestartTolerance above).
+    await gotoWithRestartTolerance(page, `${BASE}/onboarding/learner?reason=profile_missing`);
     // toHaveURL(predicate) also waits for the load event, which the image-heavy
     // Marketing checklist can miss within the expect timeout on a dev server;
     // the URL contract only needs the committed navigation.

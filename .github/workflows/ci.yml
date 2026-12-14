@@ -136,6 +136,9 @@ jobs:
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node
+      - name: Lesson scene links and guarded video navigation
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: pnpm exec vitest run tests/unit/lesson-scene-links.test.tsx tests/unit/interactive-video-pause-resume.test.tsx tests/unit/interactive-video-runtime.test.ts
       - name: Apprentice workspace, submissions and server scoring regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-

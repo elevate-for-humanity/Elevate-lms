@@ -9,6 +9,8 @@ import LinkedLearningText from './LinkedLearningText';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
 import WorkbookPdfPage from './WorkbookPdfPage';
 import { workbookVisualAssignments, type WorkbookVisual } from '@/lib/lms/workbook-visuals';
+import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
+import { requestedWorkbookAnswer, workbookAnswerHref, workbookAnswerTargets, type AnswerTarget } from '@/lib/lms/workbook-answer-links';
 import { workbookSlides } from '@/lib/lms/workbook-slides';
 import { workbookCover } from '@/lib/store/workbook-products';
 import TheoryTimeclock from './TheoryTimeclock';
@@ -107,6 +109,9 @@ export function SectionEditor({
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
   const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
+  const answerTargets = workbookAnswerTargets(slides, bookkeeping && slides[1]?.field === 'practice1' &&
+    Boolean(getWorkbookTeachingChapter(workbookSlug, section.section_number)));
+  const [answerFocus, setAnswerFocus] = useState<AnswerTarget | null>(null);
   const pendingCheck = bookkeeping && !readOnly && Boolean(selfCheckInput?.trim()) &&
     selfCheckText.trim() !== savedSelfCheck.trim();
   // Only a visible answer and an explicit action can submit a self-check.
@@ -152,6 +157,16 @@ export function SectionEditor({
   }, [bookkeeping, readOnly, accountId, selfCheckKey, selfCheckRecoveryKey, initialSelfCheck]);
   useEffect(() => {
     try {
+      // Resolve explicit links before restoring an older browser position.
+      // Keep embedded lessons on their own route and ignore unrelated hashes.
+      if (!embedded && !window.location.hash.startsWith('#section-')) {
+        const link = requestedWorkbookAnswer(new URLSearchParams(window.location.search), section, answerTargets);
+        if (link) {
+          setStep(link.step);
+          setAnswerFocus(link);
+          return;
+        }
+      }
       if (readOnly) return;
       // A different section is a different lesson. Never infer its completion
       // from training hours or from a previous browser session.
@@ -167,7 +182,26 @@ export function SectionEditor({
       // and screen recovery effects have run. Pre-hydration edits are lost.
       setEditorReady(true);
     }
-  }, [positionKey, readOnly, slides.length]);
+    // The editor is keyed by account and section. Replaying this effect on
+    // every edit would reset the active screen and steal keyboard focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [positionKey, readOnly, slides.length, embedded]);
+  useEffect(() => {
+    if (!answerFocus || hidden || !editorReady || answerFocus.step !== step) return;
+    // Wait for the chapter picker and the correct answer screen to mount.
+    const frame = requestAnimationFrame(() => {
+      const suffix = answerFocus.field === 'selfCheck' ? 'self-check' : answerFocus.field;
+      const field = document.getElementById(section.id + '-' + suffix);
+      if (field instanceof HTMLTextAreaElement) {
+        field.scrollIntoView?.({ block: 'center' });
+        if (field.disabled) screenHeading.current?.focus({ preventScroll: true });
+        else field.focus({ preventScroll: true });
+      }
+      // A newer link can be selected before this frame finishes, even on the same slide.
+      setAnswerFocus(current => current === answerFocus ? null : current);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [answerFocus, hidden, editorReady, section.id, step]);
   useEffect(() => {
     if (!focusAfterMove.current) return;
     focusAfterMove.current = false;
@@ -214,13 +248,25 @@ export function SectionEditor({
       setSubmittingSelfCheck(false);
     }
   }
-  async function move(next: number, focusHeading = false) {
+  async function move(next: number, focusHeading = false, target?: AnswerTarget) {
     if (moving || submittingSelfCheck) return;
     setMoving(true);
     try {
       if (!(await save())) return;
       focusAfterMove.current = focusHeading;
       setStep(next);
+      setAnswerFocus(target ?? null);
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        if (target) {
+          url.hash = '';
+          url.searchParams.set('section', section.id);
+          url.searchParams.set('answer', target.field);
+        } else if (url.searchParams.has('answer')) {
+          url.searchParams.delete('answer');
+        }
+        if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+      }
       if (!readOnly) {
         try {
           sessionStorage.setItem(positionKey, String(next));
@@ -292,6 +338,21 @@ export function SectionEditor({
                 {'Open the matching course lesson'}
               </a>
             ) : null}
+            <nav aria-label={`Chapter ${section.section_number} answer boxes`} className="my-4 flex flex-wrap gap-2">
+              {answerTargets.map(target => (
+                <a key={target.field}
+                  href={workbookAnswerHref(workbookSlug, section.id, target.field)}
+                  aria-disabled={!editorReady || moving || submittingSelfCheck}
+                  className="inline-flex min-h-12 items-center rounded-lg border border-teal-700 bg-white px-3 py-2 font-semibold text-teal-900 underline underline-offset-4"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    if (editorReady) void move(target.step, false, target);
+                  }}>
+                  {target.label}
+                </a>
+              ))}
+            </nav>
             {linkMessage && <p role="alert" className="mb-3 font-semibold text-red-900">{linkMessage}</p>}
             {!embedded && section.lesson_published === false && (
               <p role="status" className="my-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
@@ -726,6 +787,7 @@ export default function DigitalWorkbook({
   function selectChapter(id: string) {
     setActive(id);
     const url = new URL(window.location.href);
+    url.searchParams.delete('answer');
     url.hash = 'section-' + id;
     window.history.replaceState(window.history.state, '', url);
   }

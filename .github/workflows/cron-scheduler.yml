@@ -299,25 +299,25 @@ jobs:
             fi
           done
 
-  # ── Manual only: agent queue drain ────────────────────────────────────────
-# The agent queue is event-driven now: an insert into ai_tasks fires
-# the drain immediately (in-process trigger + database trigger), so
-# queued work no longer waits for this workflow at all. This job is
-# only the by-hand trigger — run the drain whenever we want — and is
-# intentionally NOT on any schedule.
+  # ── Manual only: agent queue drain ──────────────────────────────────
+  # The agent queue is event-driven now: an insert into ai_tasks fires
+  # the drain immediately (in-process trigger + database trigger), so
+  # queued work no longer waits for this workflow at all. This job is
+  # only the by-hand trigger — run the drain whenever we want — and is
+  # intentionally NOT on any schedule.
   agent-queue-drain:
     name: Agent queue drain (manual)
-  runs-on: ubuntu-latest
+    runs-on: ubuntu-latest
     if: >-
       github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'agent-queue-drain'
-  timeout-minutes: 5
-          steps:
+    timeout-minutes: 5
+    steps:
       - name: Agent queue drain (Lizzy + unified engines)
-            run: |
-        curl -sf -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
-                    -H "Authorization: Bearer $CRON_SECRET" \
-                              -H "Content-Type: application/json" \
-                                        --max-time 55 || { echo "::error::agent-queue-drain HTTP request failed"; exit 1; }
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 55 || { echo "::error::agent-queue-drain HTTP request failed"; exit 1; }
                                               
   # ── Daily 8 AM: follow-ups, reminders, compliance ─────────────────────────
   daily-morning:

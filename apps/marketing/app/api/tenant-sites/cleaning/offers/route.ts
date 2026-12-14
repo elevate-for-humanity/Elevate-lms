@@ -21,6 +21,11 @@ export async function GET(request:NextRequest){return cleaningHandler(async()=>{
 });}
 export async function POST(request:NextRequest){return cleaningHandler(async()=>{
  sameOrigin(request);const {db,offer,hash}=await requireCleaningOffer(request);
- const body=z.object({confirm:z.literal(true)}).parse(await request.json());void body;
+ const body=z.object({confirm:z.literal(true),action:z.enum(['accept','decline']).default('accept')}).strict().parse(await request.json());
+ if(body.action==='decline'){
+  const declined=await rpc(db,'cleaning_decline_offer',{p_offer_id:offer.id,p_website_id:CLEANING_SITE,p_token_hash:hash});
+  if(declined!==true)throw new CleaningError('Unable to decline this offer.',409);
+  return reply({declined:true});
+ }
  return reply({accepted:true,job:await rpc(db,'cleaning_accept_offer',{p_offer_id:offer.id,p_website_id:CLEANING_SITE,p_token_hash:hash})});
 });}

@@ -20,13 +20,18 @@ export async function processCleaningOutbox(db:any){
    const {data:job,error:je}=await db.from('cleaning_jobs').select('*').eq('id',row.job_id).eq('website_id',CLEANING_SITE).single();if(je)throw je;
    const operator=published.site_config?.contact?.email;if(!operator)throw new Error('Operator email missing.');
    let recipient=operator,subject='2Exclusive cleaning request update';let text=`A cleaning request needs review. Status: ${job.status}. Service: ${job.service}. ZIP: ${job.zip}. Start: ${job.starts_at}. Open the cleaning network dashboard. Job reference: ${job.id}.`;
+   if(row.kind==='request' && row.dedupe_key===`offers-declined:${job.id}`){
+    if(job.status!=='offered'){const stopped=await db.from('cleaning_outbox').update({status:'suppressed'}).eq('id',row.id);if(stopped.error)throw stopped.error;continue;}
+    subject='Cleaning job needs another provider';
+    text='No open offers remained after a provider declined. Review coverage and follow up with the customer. '+text;
+   }
    if(row.kind==='offer'){
     const {data:offer,error:oe}=await db.from('cleaning_offers').select('*').eq('id',row.offer_id).eq('website_id',CLEANING_SITE).single();if(oe)throw oe;
     const {data:provider,error:pe}=await db.from('cleaning_providers').select('email,eligibility,opted_in').eq('id',offer.provider_id).eq('website_id',CLEANING_SITE).single();if(pe)throw pe;
     if(job.status!=='offered'||offer.status!=='open'||Date.parse(offer.expires_at)<=Date.now()||provider.eligibility!=='eligible'||!provider.opted_in){const stopped=await db.from('cleaning_outbox').update({status:'suppressed',capability:null}).eq('id',row.id);if(stopped.error)throw stopped.error;continue;}
     if(!/^[a-f0-9]{64}$/.test(row.capability||''))throw new Error('Offer capability unavailable.');
-    recipient=provider.email;subject='Cleaning opportunity — review scope and accept';
-    text=`Service: ${job.service}\nZIP: ${job.zip}\nStart: ${job.starts_at}\nScope: ${job.summary}\nTotal cleaner-hours: ${job.cleaner_hours}\nYour business receives: ${money(job.provider_pay_cents)} before your own expenses and taxes.\nReview and accept before ${offer.expires_at}:\n${CLEANING_URL}/accept-job?offer=${offer.id}#token=${row.capability}\nThe first eligible provider to confirm acceptance receives the assignment. Customer contact and access details are shared after acceptance.`;
+    recipient=provider.email;subject='Cleaning opportunity — review and respond';
+    text=`Service: ${job.service}\nZIP: ${job.zip}\nStart: ${job.starts_at}\nScope: ${job.summary}\nTotal cleaner-hours: ${job.cleaner_hours}\nYour business receives: ${money(job.provider_pay_cents)} before your own expenses and taxes.\nAccept or decline before ${offer.expires_at}:\n${CLEANING_URL}/accept-job?offer=${offer.id}#token=${row.capability}\nThe first eligible provider to confirm acceptance receives the assignment. Customer contact and access details are shared after acceptance.`;
    }else if(row.kind==='quote'){
     if(job.status!=='quoted'){const stopped=await db.from('cleaning_outbox').update({status:'suppressed'}).eq('id',row.id);if(stopped.error)throw stopped.error;continue;}
     recipient=job.customer_email;subject='Your 2Exclusive cleaning quote is ready';text=`Your cleaning quote is ${money(job.customer_cents)}, including ${money(job.discount_cents)} in membership savings. Review the scope, schedule and quote expiry before paying:\n${CLEANING_URL}/book-cleaning\nSign in with the email used for your request. Job reference: ${job.id}.`;

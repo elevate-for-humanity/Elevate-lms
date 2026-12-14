@@ -270,7 +270,7 @@ export function TenantCleaningProvider() {
       <p className="mt-6 font-bold">{identity.name}</p>
       <p className="mt-2 leading-7">Review status: {provider?.eligibility === 'eligible' ? 'Approved' : provider?.eligibility === 'suspended' ? 'Paused' : 'Pending review'}.</p>
       {pending ? <p className="mt-3 leading-7">Tell us your requested rate, service area, and services. The network team reviews your qualifications before approving job offers.</p>
-        : provider?.eligibility === 'eligible' ? <p className="mt-3 leading-7">When the network is open, opted-in providers receive matching opportunities by email. Review the scope, payment, and stated time before choosing to accept a job.</p>
+        : provider?.eligibility === 'eligible' ? <p className="mt-3 leading-7">When the network is open, opted-in providers receive matching opportunities by email. Review the scope, payment, and stated time before choosing to accept or decline a job.</p>
           : <p className="mt-3 leading-7">Contact the network team to review your paused status. Updating your rate does not restore eligibility.</p>}
       {!jobOffersEnabled ? <p className="mt-3 rounded-xl bg-slate-100 p-4 leading-7">Provider profiles are being prepared for review. Online job offers are not open yet; saving your profile does not confirm work.</p> : null}
       <form onSubmit={save} className="mt-6 space-y-6">
@@ -327,7 +327,31 @@ export function TenantCleaningProvider() {
 export function TenantCleaningOffer(){
  const api=useCleaningApi();const [job,setJob]=useState<any>(null);const [credentials,setCredentials]=useState({id:'',token:''});const [accepted,setAccepted]=useState(false);const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get('offer')||'';const token=new URLSearchParams(window.location.hash.slice(1)).get('token')||'';setCredentials({id,token});if(!id||!token){setNotice('Open the private offer link from your email.');return;}void api(`offers?id=${encodeURIComponent(id)}`,undefined,token).then(r=>{setJob(r.job);setAccepted(r.accepted===true);}).catch(e=>setNotice(e.message));},[]); // eslint-disable-line react-hooks/exhaustive-deps
- async function accept(event:FormEvent){event.preventDefault();if(busy)return;setBusy(true);try{const result=await api(`offers?id=${encodeURIComponent(credentials.id)}`,{confirm:true},credentials.token);setJob({...job,...result.job});setAccepted(true);setNotice('You accepted this cleaning assignment. Customer details are below.');}catch(e){setNotice(e instanceof Error?e.message:'Unable to accept this offer.');}finally{setBusy(false);}}
+ const [confirmDecline,setConfirmDecline]=useState(false);
+ async function decide(action:'accept'|'decline'){
+  if(busy)return;
+  setBusy(true);
+  setNotice('');
+  try{
+   const result=await api(`offers?id=${encodeURIComponent(credentials.id)}`,{action,confirm:true},credentials.token);
+   if(action==='decline'){
+    if(result.declined!==true)throw new Error('The decline was not confirmed. Refresh this offer to check its status.');
+    setJob(null);
+    setNotice('You declined this job. You can still receive other offers.');
+   }else{
+    if(result.accepted!==true)throw new Error('The assignment was not confirmed. Refresh this offer to check its status.');
+    setJob({...job,...result.job});
+    setAccepted(true);
+    setNotice('You accepted this cleaning assignment. Customer details are below.');
+   }
+  }catch(e){setNotice(e instanceof Error?e.message:'Unable to update this offer.');}
+  finally{setBusy(false);}
+ }
  return <section className="mx-auto max-w-3xl px-5 py-14"><h2 className="text-3xl font-black">{accepted?'Your cleaning assignment':'Review cleaning opportunity'}</h2>{job?<article className="mt-6 space-y-4 rounded-2xl border bg-white p-6"><p className="text-xl font-bold">{job.service} · ZIP {job.zip}</p><p>{new Date(job.starts_at).toLocaleString()}</p><p className="whitespace-pre-wrap leading-7">{job.summary}</p><p className="font-bold">Your business receives {money(job.provider_pay_cents)} before your own expenses and taxes.</p>
-  {accepted?<><p>{job.customer_name} · {job.customer_email}</p><p className="whitespace-pre-wrap leading-7">{job.private_details}</p></>:<form onSubmit={accept} className="space-y-5"><p>{job.cleaner_hours} total cleaner-hours. The first eligible provider to confirm receives the assignment.</p><label className="flex gap-3 leading-7"><input type="checkbox" required className="mt-2"/><span>I can perform this scope at the stated time and accept the displayed total business payment.</span></label><button disabled={busy} className={button}>{busy?'Confirming…':'Accept this job'}</button></form>}</article>:null}{notice?<p role="status" className="mt-5 leading-7">{notice}</p>:null}</section>;
+  {accepted?<><p>{job.customer_name} · {job.customer_email}</p><p className="whitespace-pre-wrap leading-7">{job.private_details}</p></>:confirmDecline?<div className="space-y-4">
+    <p>Decline this job? You cannot accept it later. Your other offers will stay open.</p>
+    <button type="button" disabled={busy} className={button} onClick={()=>void decide('decline')}>{busy?'Saving…':'Confirm decline'}</button>
+    <button type="button" disabled={busy} className="ml-4 font-bold underline" onClick={()=>setConfirmDecline(false)}>Keep reviewing</button>
+  </div>:<form onSubmit={event=>{event.preventDefault();void decide('accept');}} className="space-y-5"><p>{job.cleaner_hours} total cleaner-hours. The first eligible provider to confirm receives the assignment.</p><label className="flex gap-3 leading-7"><input type="checkbox" required className="mt-2"/><span>I can perform this scope at the stated time and accept the displayed total business payment.</span></label><button disabled={busy} className={button}>{busy?'Confirming…':'Accept this job'}</button>
+    <button type="button" disabled={busy} className="ml-4 font-bold underline" onClick={()=>setConfirmDecline(true)}>Decline this job</button></form>}</article>:null}{notice?<p role="status" className="mt-5 leading-7">{notice}</p>:null}</section>;
 }

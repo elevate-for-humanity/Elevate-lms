@@ -309,7 +309,7 @@ async function submitStudentApplication(
   page: Page,
   email: string,
   program: string,
-  funding: string,
+  funding: 'wioa' | 'wrg' | 'not_sure',
 ): Promise<{ id: string; status: string }> {
   await page.goto(`${MARKETING}/apply/student/form?intent=inquiry`);
   await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Synthetic');
@@ -326,7 +326,8 @@ async function submitStudentApplication(
   await page.getByLabel(/Program of Interest/).selectOption(program);
   await next.click();
   await page.getByLabel(/How do you plan to pay/).selectOption(funding);
-  if (funding === 'wioa' || funding === 'wrg') {
+  const requiresWorkOne = funding === 'wioa' || funding === 'wrg';
+  if (requiresWorkOne) {
     await page.getByLabel('WorkOne Status', { exact: true }).selectOption('approved');
     await page
       .getByRole('checkbox', { name: /I have scheduled the WorkOne intake/ })
@@ -351,13 +352,20 @@ async function submitStudentApplication(
   await next.click();
   await expect(page.getByRole('heading', { name: 'Review and certify' })).toBeVisible();
   await page.getByRole('checkbox', { name: /I certify that the information provided is accurate/ }).check();
-  const submission = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === '/api/applications' &&
-      response.request().method() === 'POST',
-  );
-  await page.getByRole('button', { name: 'Submit Intake Application' }).click();
-  const receipt = await submission;
+  const submit = page.getByRole('button', {
+    name: requiresWorkOne ? 'Submit Application for Review' : 'Submit Intake Application',
+    exact: true,
+  });
+  await expect(submit).toBeVisible();
+  await expect(submit).toBeEnabled();
+  const [receipt] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/applications' &&
+        response.request().method() === 'POST',
+    ),
+    submit.click(),
+  ]);
   const result = await receipt.json().catch(() => ({}));
   expect(
     receipt.ok(),

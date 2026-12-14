@@ -100,7 +100,7 @@ jobs:
           # set at this point, so checkout, install and provisioning ate
           # the test body's clock before a single test ran. It is now
           # computed when the broad shard run actually starts (see the
-          # "Run all cases in this desktop-chrome shard" step).
+          # broad run step further down in this job).
           echo "QA_JOB_START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - name: Verify runner network reachability before installs

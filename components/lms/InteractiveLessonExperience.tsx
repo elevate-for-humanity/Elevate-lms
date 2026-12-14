@@ -63,10 +63,14 @@ export default function InteractiveLessonExperience({
   courseId,
   lessonSlug,
   lessonId,
+  showResources = true,
+  workbookHref,
 }: {
   courseId: string;
   lessonSlug: string;
   lessonId: string;
+  showResources?: boolean;
+  workbookHref?: string;
 }) {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -164,7 +168,7 @@ export default function InteractiveLessonExperience({
       ) : null}
 
       {payload?.visualPrompt ? <VisualBrief text={payload.visualPrompt} /> : null}
-      {payload?.experience ? <CommercialLessonExperience experience={payload.experience} /> : null}
+      {payload?.experience ? <CommercialLessonExperience experience={payload.experience} showResources={showResources} workbookHref={workbookHref} /> : null}
       {flashcards.length && !payload?.experience ? <Flashcards cards={flashcards} /> : null}
 
       {interactions.map((interaction) => {

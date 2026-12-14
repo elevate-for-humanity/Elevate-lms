@@ -7,6 +7,9 @@ import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, BookOpen, CheckCircle2, Clock3, Video } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import InteractiveLessonExperience from '@/components/lms/InteractiveLessonExperience';
+import LessonResources from '@/components/lms/LessonResources';
+import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
+import { lessonActivityView, requestedLessonActivity } from '@/lib/lms/lesson-activity-view';
 import HvacCourseSimulation from '@/components/lms/HvacCourseSimulation';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
@@ -186,10 +189,12 @@ export default async function LessonPage({
   searchParams,
 }: {
   params: Promise<{ courseId: string; lessonId: string }>;
-  searchParams?: Promise<{ section?: string | string[] }>;
+  searchParams?: Promise<{ section?: string | string[]; activity?: string | string[] }>;
 }) {
   const { courseId, lessonId } = await params;
-  const sectionParam = (await searchParams)?.section;
+  const requested = await searchParams;
+  const sectionParam = requested?.section;
+  const requestedActivity = requestedLessonActivity(requested?.activity);
   const requestedSection = typeof sectionParam === 'string' && /^[a-z0-9_-]{1,128}$/i.test(sectionParam)
     ? sectionParam : undefined;
   const supabase = await createClient();
@@ -208,7 +213,10 @@ export default async function LessonPage({
   if (!preview.active) throwIfAuthVerificationUnavailable(authError);
   if (!user && !preview.active) {
     const path = `/lms/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`;
-    const destination = requestedSection ? `${path}?section=${requestedSection}` : path;
+    const query = new URLSearchParams();
+    if (requestedSection) query.set('section', requestedSection);
+    if (requestedActivity) query.set('activity', requestedActivity);
+    const destination = query.size ? `${path}?${query}` : path;
     redirect(`/login?redirect=${encodeURIComponent(destination)}`);
   }
   const db = preview.active ? preview.db : supabase;
@@ -527,8 +535,9 @@ export default async function LessonPage({
             videoFirst={course.id === HVAC_COURSE_ID && Boolean(lesson.video_url)}
             initialView={
               requestedSection && lessonWorkbook ? 'instructions' :
+              lessonActivityView(requestedActivity) ?? (
               handsOnClockOnly || course.id === BOOKKEEPING_COURSE_ID ||
-              (course.id === HVAC_COURSE_ID && lesson.video_url) ? 'preview' : 'split'
+              (course.id === HVAC_COURSE_ID && lesson.video_url) ? 'preview' : 'split')
             }
             instructionLabel={
               course.id === BOOKKEEPING_COURSE_ID
@@ -592,7 +601,7 @@ export default async function LessonPage({
                       aria-label="Lesson reading text"
                       tabIndex={0}
                       className="prose prose-slate mt-4 max-w-none prose-headings:font-extrabold prose-p:font-medium prose-p:leading-7 prose-li:font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                      dangerouslySetInnerHTML={{ __html: lessonHtml }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(lessonHtml) }}
                     />
                   </section>
                 ) : (
@@ -626,6 +635,10 @@ export default async function LessonPage({
                   />
                 ) : null}
                 <WorkbookLessonInstruction resources={lesson.resources} courseId={course.id} lessonId={lesson.id} />
+                <LessonResources resources={[
+                  ...(Array.isArray(lesson.resources) ? lesson.resources : []),
+                  ...(Array.isArray(experience?.resources) ? experience.resources : []),
+                ]} />
                 {keyTerms.length ? (
                   <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 className="text-xl font-extrabold">Key terms</h2>
@@ -732,6 +745,8 @@ export default async function LessonPage({
                       courseId={course.id}
                       lessonSlug={lesson.slug}
                       lessonId={lesson.id}
+                      showResources={false}
+                      workbookHref={lessonWorkbook ? `#${workbookTarget}` : undefined}
                     />
                     {instructorDemoRef ? null : (
                       <LessonProgressClient

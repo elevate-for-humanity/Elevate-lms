@@ -3,7 +3,6 @@
 import {
   BookOpen,
   CheckCircle2,
-  FileText,
   Film,
   Gauge,
   Layers3,
@@ -11,9 +10,13 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import TextToSpeech from '@/components/TextToSpeech';
+import LinkedLearningText from './LinkedLearningText';
+import LessonResources from './LessonResources';
 
 interface Props {
   experience?: Record<string, unknown> | null;
+  showResources?: boolean;
+  workbookHref?: string;
 }
 
 function asRecord(value: unknown): Record<string, any> | null {
@@ -28,7 +31,7 @@ function asArray(value: unknown): Array<Record<string, any>> {
     : [];
 }
 
-export default function CommercialLessonExperience({ experience }: Props) {
+export default function CommercialLessonExperience({ experience, showResources = true, workbookHref }: Props) {
   const exp = asRecord(experience);
   if (!exp) return null;
 
@@ -52,7 +55,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
           <h3 className="font-semibold text-slate-900">
             {String(readingGuide.title ?? 'Lesson Reading')}
           </h3>
-          <p className="mt-2 text-slate-700">{String(readingGuide.summary ?? '')}</p>
+          <p className="mt-2 text-slate-700"><LinkedLearningText text={String(readingGuide.summary ?? '')} /></p>
           <div className="mt-5 space-y-4">
             {asArray(readingGuide.sections).map((section, index) => (
               <article
@@ -63,7 +66,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
                   {String(section.heading ?? `Section ${index + 1}`)}
                 </h4>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                  {String(section.body ?? '')}
+                  <LinkedLearningText text={String(section.body ?? '')} />
                 </p>
               </article>
             ))}
@@ -75,7 +78,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
                 {readingGuide.keyTakeaways.map((item: unknown, index: number) => (
                   <li key={index} className="flex gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    {String(item)}
+                    <LinkedLearningText text={String(item)} />
                   </li>
                 ))}
               </ul>
@@ -155,7 +158,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
                 <summary className="cursor-pointer font-semibold text-slate-900">
                   {String(card.front ?? `Card ${index + 1}`)}
                 </summary>
-                <p className="mt-3 text-sm leading-6 text-slate-700">{String(card.back ?? '')}</p>
+                <p className="mt-3 text-sm leading-6 text-slate-700"><LinkedLearningText text={String(card.back ?? '')} /></p>
               </details>
             ))}
           </div>
@@ -169,6 +172,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
             <h2 className="text-xl font-bold text-slate-900">Learn by Doing</h2>
           </div>
           <div className="space-y-5">
+            {workbookHref && <a href={workbookHref} className="inline-flex min-h-12 items-center font-semibold text-blue-800 underline">Open this lesson’s workbook answer boxes</a>}
             {exercises.map((exercise, index) => (
               <article key={String(exercise.id ?? index)}>
                 <h3 className="font-semibold text-slate-900">
@@ -177,13 +181,13 @@ export default function CommercialLessonExperience({ experience }: Props) {
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
                   {(Array.isArray(exercise.instructions) ? exercise.instructions : []).map(
                     (step: unknown, stepIndex: number) => (
-                      <li key={stepIndex}>{String(step)}</li>
+                      <li key={stepIndex}><LinkedLearningText text={String(step)} /></li>
                     ),
                   )}
                 </ol>
                 <p className="mt-3 text-sm">
                   <span className="font-semibold">Deliverable:</span>{' '}
-                  {String(exercise.expectedArtifact ?? '')}
+                  <LinkedLearningText text={String(exercise.expectedArtifact ?? '')} />
                 </p>
               </article>
             ))}
@@ -191,30 +195,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
         </section>
       )}
 
-      {resources.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-center gap-2">
-            <FileText className="h-5 w-5" aria-hidden="true" />
-            <h2 className="text-xl font-bold text-slate-900">Lesson Resources</h2>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {resources.map((resource, index) => (
-              <details
-                key={`${resource.title}-${index}`}
-                className="rounded-xl border border-slate-200 bg-white p-4"
-              >
-                <summary className="cursor-pointer font-semibold text-slate-900">
-                  {String(resource.title ?? `Resource ${index + 1}`)}
-                </summary>
-                <p className="mt-2 text-sm text-slate-600">{String(resource.description ?? '')}</p>
-                <div className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700">
-                  {String(resource.content ?? '')}
-                </div>
-              </details>
-            ))}
-          </div>
-        </section>
-      )}
+      {showResources && <LessonResources resources={resources} />}
 
       {glossary.length > 0 && (
         <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 md:p-6">
@@ -224,7 +205,7 @@ export default function CommercialLessonExperience({ experience }: Props) {
               <div key={`${entry.term}-${index}`}>
                 <dt className="font-semibold text-slate-900">{String(entry.term ?? '')}</dt>
                 <dd className="mt-1 text-sm leading-6 text-slate-700">
-                  {String(entry.definition ?? '')}
+                  <LinkedLearningText text={String(entry.definition ?? '')} />
                 </dd>
               </div>
             ))}
@@ -259,14 +240,14 @@ export default function CommercialLessonExperience({ experience }: Props) {
                 <h2 className="font-bold text-slate-900">Targeted Review</h2>
               </div>
               <p className="mt-3 text-sm leading-6 text-slate-700">
-                {String(remediation.reviewMessage ?? '')}
+                <LinkedLearningText text={String(remediation.reviewMessage ?? '')} />
               </p>
               {asArray(remediation.targetedActions).map((action, index) => (
                 <div key={index} className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
                   <div className="font-semibold text-slate-900">
                     {String(action.objective ?? 'Review objective')}
                   </div>
-                  <div className="mt-1 text-slate-700">{String(action.action ?? '')}</div>
+                  <div className="mt-1 text-slate-700"><LinkedLearningText text={String(action.action ?? '')} /></div>
                 </div>
               ))}
             </div>

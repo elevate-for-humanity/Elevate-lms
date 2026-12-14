@@ -97,6 +97,23 @@ export default function LearningWorkspace({
         data-view={view}
         data-video-first={videoFirst || undefined}
         data-expanded={expanded ? 'true' : 'false'}
+        onClickCapture={(event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          const anchor = (event.target as Element).closest?.('a');
+          const href = anchor?.getAttribute('href');
+          if (!href?.startsWith('#') || href.length < 2) return;
+          let target: HTMLElement | null;
+          try { target = document.getElementById(decodeURIComponent(href.slice(1))); } catch { return; }
+          if (!target || !event.currentTarget.contains(target)) return;
+          const instructionsPanel = document.getElementById(`${id}-instructions`);
+          const previewPanel = document.getElementById(`${id}-preview`);
+          if (instructionsPanel?.contains(target)) { setView('instructions'); setExpanded(false); }
+          else if (previewPanel?.contains(target)) setView('preview');
+          // A repeat click on the same hash does not emit hashchange. Wait for
+          // the panel to be visible, then move to the real target without
+          // unmounting workbook drafts or the video.
+          requestAnimationFrame(() => target?.scrollIntoView?.({ block: 'start' }));
+        }}
       >
         <div
           className={`${styles.views} mb-4 gap-2`}

@@ -5,6 +5,7 @@ import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
 import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import LearningWorkspace from './LearningWorkspace';
+import LinkedLearningText from './LinkedLearningText';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
 import WorkbookPdfPage from './WorkbookPdfPage';
 import { workbookVisualAssignments, type WorkbookVisual } from '@/lib/lms/workbook-visuals';
@@ -38,7 +39,7 @@ const HvacTroubleshootingLab = lazy(() => import('./HvacTroubleshootingLab'));
 function PromptText({ text, id }: { text: string; id?: string }) {
   const parts = text.split(/\s+(?=Guided:|Independent:|Expected |Reviewer rubric:)/);
   return <div id={id} className="mt-4 max-w-prose space-y-3 text-base leading-relaxed sm:text-lg">
-    {parts.map((part, index) => <p key={index}>{part}</p>)}
+    {parts.map((part, index) => <p key={index}><LinkedLearningText text={part} /></p>)}
   </div>;
 }
 

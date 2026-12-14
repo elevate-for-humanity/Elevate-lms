@@ -10,14 +10,18 @@ import { withBuildMemoryDefaults } from '../../scripts/build-memory-policy.mjs';
 const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+// Trace fonts in the real package directory. Creating node_modules/pdfkit
+// as a directory in standalone collides with pnpm's link in the runner.
+const pdfFonts = path.relative(__dirname, path.dirname(require.resolve('pdfkit')))
+  .split(path.sep).join('/') + '/data/*.afm';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
   outputFileTracingIncludes: {
-    '/api/workone/handoff': ['../../node_modules/pdfkit/js/data/*.afm'],
-    '/apply/success': ['../../node_modules/pdfkit/js/data/*.afm'],
+    '/api/workone/handoff': [pdfFonts],
+    '/apply/success': [pdfFonts],
   },
   poweredByHeader: false,
   reactStrictMode: true,

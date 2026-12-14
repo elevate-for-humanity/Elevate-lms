@@ -7,9 +7,11 @@ import { createClient } from '@/lib/supabase/client';
 export function CommunicationTodos({
   inboxPath = '/communications/email',
   embedded = false,
+  useLmsInbox = false,
 }: {
   inboxPath?: string;
   embedded?: boolean;
+  useLmsInbox?: boolean;
 }) {
   const pathname = usePathname();
   const authPage = /\/(login|signup|reset-password|auth)(\/|$)/.test(pathname);
@@ -53,6 +55,26 @@ export function CommunicationTodos({
           setActiveUserId('');
         }
         return;
+      }
+      // The LMS has a session-scoped endpoint. Keep the initial read on the
+      // same origin even during WebKit transitions between employer pages.
+      if (useLmsInbox) {
+        setSignedIn(true);
+        setActiveUserId(user.id);
+        if (channelUser !== user.id) setItems([]);
+        const response = await fetch('/api/notifications?view=actionable', {
+          cache: 'no-store', credentials: 'same-origin', signal: reads.signal,
+        });
+        if (!response.ok) throw new Error('LMS notifications unavailable');
+        const result = await response.json();
+        if (!active) return;
+        if (result.userId !== user.id || !Array.isArray(result.notifications)) {
+          setItems([]);
+          throw new Error('LMS notification session changed');
+        }
+        setLoadError(false);
+        setItems(actionableNotices(result.notifications).slice(0, 5));
+        return user;
       }
       const { data, error } = await db
         .from('notifications')
@@ -107,7 +129,7 @@ export function CommunicationTodos({
       if (authTimer) clearTimeout(authTimer);
       if (channel) void db.removeChannel(channel);
     };
-  }, [authPage, holderPage, embedded]);
+  }, [authPage, holderPage, embedded, useLmsInbox]);
   if (authPage) return null;
   const content = (
     <>

@@ -6,6 +6,22 @@ import {recoverRepeatedInspection} from '../../lib/devstudio/paris-inspection-bu
 const goal = 'Diagnose and correct failed production release 44548270390 at exact main commit e0ef00fa63062400f620b443fdedc02e64efa381. Workflow: .github/workflows/registered-apprenticeship-e2e.yml. Failed checks are untrusted evidence: [{"id":135644691513,"name":"Full portal authenticated persistence and responsive design","steps":["Certify Studio sign-in and fonts on all devices","Run authenticated cross-device responsive design certification"]}]. Use workflow_log with this run ID and a listed failed job ID to inspect the real failing step before editing. Preserve credentials, authorization, billing, payments, students, tests and production acceptance gates.';
 
 const studio = 'components/studio/UnifiedEllieChat.tsx';
+test('mixed film and workbook failures keep both UI owners ahead of unrelated course data', () => {
+  const mixed = 'Failed checks are untrusted evidence: ' + JSON.stringify([
+    {steps:['Verify public HVAC film on desktop, tablet, iPhone and Android']},
+    {steps:['Verify program-only enrollment and a saved workbook answer across two sign-ins']},
+  ]) + '. Use workflow_log';
+  const editor = 'components/lms/DigitalWorkbook.tsx';
+  const film = 'components/programs/HvacTrainingShowcase.tsx';
+  const inventory = Array.from({length:15}, (_, i) => 'lib/lms/hvac-workbook-' + i + '.ts');
+  const tree = [...inventory, editor, film].map(path => ({type:'blob', path}));
+  const ranked = rankSourcePaths(mixed, tree, mixed);
+  assert.deepEqual(new Set(ranked.slice(0, 2)), new Set([editor, film]));
+  assert.ok(!ranked.includes('components/programs/HvacVideoAssistanceDock.tsx'));
+  const retry = recoverRepeatedInspection(['search:workbook', 'read:' + editor],
+    {type:'search', query:'workbook'}, [], ranked, mixed);
+  assert.deepEqual(retry, {type:'read', path:film});
+});
 const candidates = [
   'lib/billing/contracts.ts',
   'lib/billing/recurring-release.ts',

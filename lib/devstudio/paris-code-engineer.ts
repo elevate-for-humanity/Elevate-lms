@@ -721,6 +721,14 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       action = await bindVerifiedFailedWorkflowInspection(task, action, inspectionHistory,
         async runId => githubJson('/actions/runs/'+runId),
         async runId => githubJson('/actions/runs/'+runId+'/jobs?per_page=100')) as AgentAction;
+      // A path identified as a file on this branch can be read directly.
+      // Listing it as a directory or searching its literal name wastes a turn.
+      const requestedFile = action.type === 'list' ? action.path :
+        action.type === 'search' ? action.query : null;
+      if (requestedFile && discoveredFiles.includes(requestedFile) && !blockedPath(requestedFile) &&
+          checkInspectionBudget(inspectionHistory, {type:'read',path:requestedFile}).decision === 'inspect') {
+        action = {type:'read',path:requestedFile};
+      }
       // Write-progress gate (2026-12-11): after enough verified source
       // reads with zero writes, inspection actions stop executing. The
       // planner must propose a write (or complete with a limitation);

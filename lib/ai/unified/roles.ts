@@ -38,6 +38,42 @@ export const ROLE_AGENT: Readonly<Record<UnifiedRole, AIAgent>> = {
   verify: AIAgent.ZORA,
 };
 
+/** The only agent identities the unified surface may emit. */
+export const CANONICAL_AGENT_NAMES: readonly AIAgent[] = UNIFIED_ROLES.map((role) => ROLE_AGENT[role]);
+
+/**
+ * Identity on the unified surface is ASSIGNED by the surface (the role
+ * split above), never self-declared by an engine's payload. A value
+ * that carries its own `agent` / `writtenBy` identity field is
+ * corrected to the canonical agent for the role it was produced
+ * under, so a stored consolidated result can never disagree with the
+ * shared-memory provenance recorded for the same work.
+ *
+ * Why this exists (Dec 14, 2026): the engines production proof row's
+ * result_json labeled the check contribution's agent "ELLA" while
+ * public.agent_memory recorded the same check's written_by as
+ * "ELLIE". No code path in this layer ever held the string "ELLA" —
+ * the wrong label arrived inside free-form payload content, and the
+ * surface had no guard that would catch a non-canonical identity at
+ * its emission boundaries. This helper is that guard; it is applied
+ * where contributions are recorded (consolidated-result.ts) and where
+ * executor memory writes land (shared-chat.ts). Non-object values and
+ * objects without identity fields pass through untouched, and the
+ * input is never mutated.
+ */
+export function withCanonicalAgentIdentity(value: unknown, agent: AIAgent): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const record = value as Record<string, unknown>;
+  let corrected: Record<string, unknown> | null = null;
+  for (const field of ['agent', 'writtenBy'] as const) {
+    if (typeof record[field] === 'string' && record[field] !== agent) {
+      corrected ??= { ...record };
+      corrected[field] = agent;
+    }
+  }
+  return corrected ?? value;
+}
+
 /** Reverse lookup: agent -> its one permitted unified role (ROUTER has none). */
 export function roleForAgent(agent: AIAgent): UnifiedRole | null {
   const canonical = agent === AIAgent.PARS ? AIAgent.PARIS : agent;

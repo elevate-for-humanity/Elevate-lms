@@ -13,7 +13,15 @@ import {
   applyHvacSimulationAction,
   buildHvacSimulationView,
 } from '@/lib/lms/hvac-course-simulations';
+import {
+  applyHvac3dAction,
+  buildHvac3dLabView,
+  getHvac3dLabDefinition,
+  replayHvac3dLab,
+  type Hvac3dLabDefinition,
+} from '@/lib/lms/hvac-3d-lab';
 import type {
+  Hvac3dLabResponse,
   HvacSimulationAction,
   HvacSimulationResponse,
   HvacSimulationView,
@@ -46,6 +54,27 @@ const ActionSchema = z.discriminatedUnion('type', [
       type: z.literal('choose'),
       stageId: z.string().min(1).max(100),
       optionId: z.string().min(1).max(100),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('hotspot'),
+      hotspotId: z.string().min(1).max(100),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('attach-gauge'),
+      hoseId: z.string().min(1).max(100),
+      valveId: z.string().min(1).max(100),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('measure'),
+      componentId: z.string().min(1).max(100),
+      step: z.string().min(1).max(100),
+      verdict: z.string().min(1).max(100).optional(),
     })
     .strict(),
   z.object({ type: z.literal('reset') }).strict(),
@@ -93,9 +122,18 @@ type SimulatorContext = {
   courseId: string;
   lessonId: string;
   lessonSlug: string;
-  definition: Definition;
+  /** Chapter panel simulation for this lesson, when one is configured. */
+  definition: Definition | null;
+  /** Tier-2 3D lab for this lesson, when one is configured. */
+  labDefinition: Hvac3dLabDefinition | null;
   learner: boolean;
 };
+
+function interactionIdOf(context: SimulatorContext): string {
+  const id = context.definition?.id ?? context.labDefinition?.id;
+  if (!id) throw new Error('Simulation context has no configured interaction');
+  return id;
+}
 
 function engineAction(
   action: Exclude<z.infer<typeof ActionSchema>, { type: 'reset' }>,
@@ -226,8 +264,9 @@ async function authorizedContext(
       'The published lesson was not found in this course.',
     );
   }
-  const definition = getHvacSimulationDefinition(identity.lessonId);
-  if (!definition)
+  const definition = getHvacSimulationDefinition(identity.lessonId) ?? null;
+  const labDefinition = definition ? null : (getHvac3dLabDefinition(identity.lessonId) ?? null);
+  if (!definition && !labDefinition)
     throw new SimulatorError(
       404,
       'SIMULATION_NOT_CONFIGURED',
@@ -239,6 +278,7 @@ async function authorizedContext(
     ...identity,
     lessonSlug: lesson.data.slug,
     definition,
+    labDefinition,
     learner: capacity.mode === 'learner',
   };
 }
@@ -250,7 +290,7 @@ async function readProgress(context: SimulatorContext): Promise<ProgressRow | nu
     .eq('learner_id', context.userId)
     .eq('course_id', context.courseId)
     .eq('lesson_id', context.lessonId)
-    .eq('interaction_id', context.definition.id)
+    .eq('interaction_id', interactionIdOf(context))
     .eq('interaction_type', 'simulation')
     .maybeSingle();
   if (result.error) throw result.error;
@@ -265,7 +305,10 @@ async function readProgress(context: SimulatorContext): Promise<ProgressRow | nu
   return parsed.data;
 }
 
-function parseHistory(definition: Definition, row: ProgressRow | null): SavedHistory | null {
+function parseHistory(
+  definition: { id: string; version: string },
+  row: ProgressRow | null,
+): SavedHistory | null {
   if (!row) return null;
   const parsed = HistorySchema.safeParse(row.answers);
   if (!parsed.success)
@@ -378,6 +421,198 @@ async function concurrentResult(context: SimulatorContext, input: SimulatorReque
     'REVISION_CONFLICT',
     'Progress changed in another request or tab. Reload the saved simulation before continuing.',
   );
+}
+
+function restoreLab(definition: Hvac3dLabDefinition, history: SavedHistory | null) {
+  let currentActions: HvacSimulationAction[] = [];
+  let attemptCount = history ? 1 : 0;
+  let bestScore: number | null = null;
+  let mastered = false;
+  const includeResult = (view: ReturnType<typeof buildHvac3dLabView>) => {
+    if (view.score !== null)
+      bestScore = bestScore === null ? view.score : Math.max(bestScore, view.score);
+    mastered ||= view.passed;
+  };
+  try {
+    for (const event of history?.events ?? []) {
+      if (event.action.type === 'reset') {
+        if (!currentActions.length) throw new Error('Empty attempt reset');
+        includeResult(buildHvac3dLabView(definition, replayHvac3dLab(definition, currentActions)));
+        currentActions = [];
+        attemptCount++;
+      } else {
+        currentActions.push(engineAction(event.action));
+      }
+    }
+    const state = replayHvac3dLab(definition, currentActions);
+    const view = buildHvac3dLabView(definition, state);
+    includeResult(view);
+    return { state, view, currentActions, attemptCount, mastered, bestScore };
+  } catch {
+    throw new SimulatorError(
+      409,
+      'INVALID_SAVED_STATE',
+      'Saved 3D lab actions could not be replayed. No progress was changed.',
+    );
+  }
+}
+
+function responseForLab(definition: Hvac3dLabDefinition, row: ProgressRow | null): Hvac3dLabResponse {
+  const history = parseHistory(definition, row);
+  const restored = restoreLab(definition, history);
+  return {
+    success: true,
+    lab: restored.view,
+    progress: {
+      revision: history?.revision ?? 0,
+      attemptCount: restored.attemptCount,
+      mastered: restored.mastered,
+      bestScore: restored.bestScore,
+      lastSavedAt: row?.updated_at ?? null,
+    },
+  };
+}
+
+function duplicateLabResponse(
+  context: SimulatorContext,
+  row: ProgressRow | null,
+  input: SimulatorRequest,
+) {
+  const definition = context.labDefinition;
+  if (!definition) return null;
+  const history = parseHistory(definition, row);
+  const previous = history?.events.find((event) => event.requestId === input.requestId);
+  if (!previous) return null;
+  if (
+    previous.expectedRevision !== input.expectedRevision ||
+    JSON.stringify(previous.action) !== JSON.stringify(input.action)
+  ) {
+    throw new SimulatorError(
+      409,
+      'REQUEST_ID_REUSED',
+      'This request ID was already used for a different action. Reload the 3D lab.',
+    );
+  }
+  return responseForLab(definition, row);
+}
+
+async function concurrentLabResult(context: SimulatorContext, input: SimulatorRequest) {
+  const latest = await readProgress(context);
+  const duplicate = duplicateLabResponse(context, latest, input);
+  if (duplicate) return privateJson(duplicate);
+  throw new SimulatorError(
+    409,
+    'REVISION_CONFLICT',
+    'Progress changed in another request or tab. Reload the saved 3D lab before continuing.',
+  );
+}
+
+async function labPost(context: SimulatorContext, input: SimulatorRequest) {
+  const definition = context.labDefinition;
+  if (!definition)
+    throw new SimulatorError(404, 'SIMULATION_NOT_CONFIGURED', 'This lesson has no 3D lab.');
+  if (input.simulationId !== definition.id)
+    throw new SimulatorError(
+      400,
+      'SIMULATION_MISMATCH',
+      'The 3D lab does not belong to this lesson.',
+    );
+  const current = await readProgress(context);
+  const duplicate = duplicateLabResponse(context, current, input);
+  if (duplicate) return privateJson(duplicate);
+  const history = parseHistory(definition, current);
+  if (input.expectedRevision !== (history?.revision ?? 0)) {
+    throw new SimulatorError(
+      409,
+      'REVISION_CONFLICT',
+      'Progress changed in another request or tab. Reload the saved 3D lab before continuing.',
+    );
+  }
+  if ((history?.revision ?? 0) >= MAX_SAVED_EVENTS) {
+    throw new SimulatorError(
+      409,
+      'HISTORY_LIMIT',
+      'This 3D lab has reached its saved practice-history limit. Ask your instructor to review the retained attempts.',
+    );
+  }
+  const restored = restoreLab(definition, history);
+  try {
+    if (input.action.type === 'reset') {
+      if (!restored.currentActions.length)
+        throw new Error('There is no practice attempt to restart.');
+    } else {
+      applyHvac3dAction(definition, restored.state, engineAction(input.action));
+    }
+  } catch {
+    throw new SimulatorError(
+      400,
+      'INVALID_ACTION',
+      'This action is not valid for the current state of the 3D lab. Check the current task and try again.',
+    );
+  }
+  const nextHistory: SavedHistory = {
+    schemaVersion: 1,
+    simulationId: definition.id,
+    contentVersion: definition.version,
+    revision: (history?.revision ?? 0) + 1,
+    events: [
+      ...(history?.events ?? []),
+      {
+        requestId: input.requestId,
+        expectedRevision: input.expectedRevision,
+        action: input.action,
+      },
+    ],
+  };
+  const nextState = restoreLab(definition, nextHistory);
+  const now = new Date().toISOString();
+  const values = {
+    learner_id: context.userId,
+    course_id: context.courseId,
+    lesson_id: context.lessonId,
+    lesson_slug: context.lessonSlug,
+    interaction_id: definition.id,
+    interaction_type: 'simulation',
+    answers: nextHistory,
+    score: nextState.bestScore,
+    completed: nextState.mastered,
+    attempts: nextState.attemptCount,
+    weak_objectives:
+      nextState.view.finished && !nextState.view.passed ? [nextState.view.objective] : [],
+    feedback: nextState.view.feedback ?? {},
+    completed_at: nextState.mastered ? (current?.completed_at ?? now) : null,
+    updated_at: now,
+  };
+  // Only this narrowly scoped, server-scored row is written with privilege.
+  // Enrollment, lesson completion, exam scores and hours are never mutated.
+  const writer = await requireAdminClient();
+  if (!writer)
+    throw new SimulatorError(503, 'PERSISTENCE_ERROR', 'Simulation saving is not available yet.');
+  const save = current
+    ? await writer
+        .from('interaction_progress')
+        .update(values)
+        .eq('id', current.id)
+        .eq('learner_id', context.userId)
+        .eq('course_id', context.courseId)
+        .eq('lesson_id', context.lessonId)
+        .eq('interaction_id', definition.id)
+        .eq('interaction_type', 'simulation')
+        .eq('answers->>revision', String(input.expectedRevision))
+        .eq('answers->>contentVersion', definition.version)
+        .select('id,answers,updated_at,completed_at')
+        .maybeSingle()
+    : await writer
+        .from('interaction_progress')
+        .insert(values)
+        .select('id,answers,updated_at,completed_at')
+        .maybeSingle();
+  if (save.error?.code === '23505') return await concurrentLabResult(context, input);
+  if (save.error) throw save.error;
+  if (!save.data) return await concurrentLabResult(context, input);
+  const saved = ProgressRowSchema.safeParse(save.data);
+  if (!saved.success) throw new Error('Saved 3D lab response could not be verified');
+  return privateJson(responseForLab(definition, saved.data));
 }
 
 const callBody = IdentitySchema.extend({ serviceCall: callSchema }).strict();
@@ -518,6 +753,8 @@ export async function GET(request: NextRequest) {
       if (!system.success) throw new SimulatorError(400, 'INVALID_REQUEST', 'Unknown equipment.');
       return await serviceCall(context, system.data);
     }
+    if (context.labDefinition)
+      return privateJson(responseForLab(context.labDefinition, await readProgress(context)));
     return privateJson(responseFor(context.definition, await readProgress(context)));
   } catch (error) {
     return failure(error);
@@ -563,6 +800,7 @@ export async function POST(request: NextRequest) {
       courseId: input.courseId,
       lessonId: input.lessonId,
     });
+    if (context.labDefinition) return await labPost(context, input);
     if (input.simulationId !== context.definition.id)
       throw new SimulatorError(
         400,

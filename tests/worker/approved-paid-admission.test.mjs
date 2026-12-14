@@ -93,11 +93,16 @@ test('verified self-pay and manually approved state funding grant access indepen
   assert.equal(isApprovedPaidEnrollment(selfPay), true);
   assert.equal(isApprovedPaidEnrollment({ ...selfPay, self_pay_application_verified_at: null }), false);
   assert.equal(isApprovedPaidEnrollment({ ...selfPay, payment_reference: null }), false);
-  assert.equal(isApprovedPaidEnrollment({ ...selfPay, funding_source: 'wioa' }), false);
+  // Self-pay verification fields admit only a self_pay row; on any other
+  // non-state-funded source they do not substitute for approval.
+  assert.equal(isApprovedPaidEnrollment({ ...selfPay, funding_source: 'employer_sponsorship' }), false);
   assert.equal(isApprovedPaidEnrollment({ ...selfPay, refunded_at: valid.access_granted_at }), false);
   const stateFunded = { ...valid, funding_source: 'wioa', funding_verified: true, eligibility_status: 'eligible', payment_status: 'pending' };
   assert.equal(isApprovedPaidEnrollment(stateFunded), true);
-  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, approved_by: null }), false);
+  // A manual approval is NOT an admission condition for state-funded rows
+  // (owner funding rule, Dec 14, 2026): funding is back-office only.
+  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, approved_by: null }), true);
+  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, approved_at: null, approved_by: null }), true);
   for (const funding_source of ['wioa', 'wrg', 'workone', 'jri']) {
     const paidFunded = { ...stateFunded, funding_source, payment_status: 'paid' };
     assert.equal(hasAdmissionPaymentOrFunding(paidFunded), true);
@@ -109,7 +114,11 @@ test('verified self-pay and manually approved state funding grant access indepen
     assert.equal(hasAdmissionPaymentOrFunding({ ...paidFunded, eligibility_status: null }), true);
     assert.equal(hasAdmissionPaymentOrFunding({ ...paidFunded, eligibility_status: 'ineligible' }), false);
   }
-  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, funding_verified: false, payment_status: 'paid' }), false);
+  // funding_verified is likewise not an admission condition for
+  // state-funded rows — an unverified WIOA row with the access prongs met
+  // is admitted (Paul McIntosh's shape; see the dedicated test below).
+  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, funding_verified: false, payment_status: 'paid' }), true);
+  assert.equal(isApprovedPaidEnrollment({ ...stateFunded, eligibility_status: 'ineligible' }), true);
 });
 
 test('state funding matches recorded funding-source spellings', () => {
@@ -131,8 +140,14 @@ test('diagnoseEnrollmentAdmission names each failing gate condition', () => {
   assert.deepEqual(diagnoseEnrollmentAdmission({ ...valid, payment_status: 'pending' }), ['payment_not_settled']);
   const wioa = { ...valid, id: 'enrollment-1', funding_source: 'wioa', funding_verified: true, eligibility_status: 'eligible', payment_status: 'pending' };
   assert.deepEqual(diagnoseEnrollmentAdmission(wioa), []);
-  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, funding_verified: false }), ['funding_not_verified']);
-  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, eligibility_status: 'ineligible' }), ['funding_eligibility_not_eligible']);
+  // State-funded rows never emit funding or approval codes (owner funding
+  // rule, Dec 14, 2026) — unverified funding, a non-'eligible' eligibility
+  // value, and a missing manual approval are not admission failures.
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, funding_verified: false }), []);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, eligibility_status: 'ineligible' }), []);
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, approved_at: null, approved_by: null }), []);
+  // Non-funding prongs are still diagnosed for state-funded rows.
+  assert.deepEqual(diagnoseEnrollmentAdmission({ ...wioa, access_granted_at: null }), ['access_granted_at_missing']);
   assert.deepEqual(diagnoseEnrollmentAdmission(null), ['enrollment_missing']);
 });
 
@@ -164,7 +179,10 @@ test('a gate bounce logs the specific failing conditions', async () => {
   const originalError = console.error;
   console.error = (line) => logged.push(String(line));
   try {
-    const wioa = { ...valid, id: 'enrollment-1', funding_source: 'wioa', funding_verified: false, payment_status: 'paid' };
+    // A state-funded row now bounces only on a non-funding prong: this one
+    // has no access grant recorded, so the bounce is still logged — with
+    // the access code, never a funding code.
+    const wioa = { ...valid, id: 'enrollment-1', funding_source: 'wioa', funding_verified: false, payment_status: 'paid', access_granted_at: null };
     assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([wioa]), 'student-1'), false);
   } finally {
     console.error = originalError;
@@ -173,5 +191,79 @@ test('a gate bounce logs the specific failing conditions', async () => {
   const entry = JSON.parse(logged[0]);
   assert.equal(entry.event, 'LEARNER_ADMISSION_GATE_BOUNCE');
   assert.equal(entry.userId, 'student-1');
-  assert.deepEqual(entry.enrollments, [{ id: 'enrollment-1', failing: ['funding_not_verified'] }]);
+  assert.deepEqual(entry.enrollments, [{ id: 'enrollment-1', failing: ['access_granted_at_missing'] }]);
+});
+
+// Owner funding rule (Dec 14, 2026): funding paperwork is never a
+// student-dashboard requirement or access gate. For state-funded rows
+// (wioa/wrg/workone/jri), neither funding_verified nor a manual approval
+// may block admission; the status/access/revocation prongs still do.
+test('state-funded rows are admitted on funding source alone (Paul McIntosh shape)', async () => {
+  // (a) WIOA row, funding_verified absent, no approved_at/approved_by,
+  // active status + access fields present -> ADMITTED.
+  const paulShape = {
+    user_id: 'student-1', student_id: null, status: 'active',
+    funding_source: 'wioa', payment_status: 'pending',
+    approved_at: null, approved_by: null,
+    access_granted_at: '2026-11-18T01:00:00Z', access_status: 'active',
+    revoked_at: null, cancelled_at: null, suspended_at: null, refunded_at: null,
+  };
+  assert.equal('funding_verified' in paulShape, false);
+  assert.equal(isApprovedPaidEnrollment(paulShape), true);
+  assert.deepEqual(diagnoseEnrollmentAdmission(paulShape), []);
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([paulShape]), 'student-1'), true);
+  // Recorded source spellings behave the same.
+  assert.equal(isApprovedPaidEnrollment({ ...paulShape, funding_source: 'WIOA ITA', funding_verified: false }), true);
+  assert.equal(isApprovedPaidEnrollment({ ...paulShape, funding_source: 'WRG', funding_verified: false }), true);
+  // (b) WIOA row with funding_verified true and no manual approval -> ADMITTED.
+  assert.equal(isApprovedPaidEnrollment({ ...paulShape, funding_verified: true }), true);
+  // The non-funding prongs still bind state-funded rows.
+  assert.equal(isApprovedPaidEnrollment({ ...paulShape, status: 'pending' }), false);
+  assert.equal(isApprovedPaidEnrollment({ ...paulShape, access_status: 'pending' }), false);
+  assert.equal(isApprovedPaidEnrollment({ ...paulShape, access_granted_at: null }), false);
+});
+
+test('self-pay and revoked rows are unchanged by the funding rule', async () => {
+  // (c) Self-pay unpaid row -> still BOUNCED (the tuition payment gate
+  // Elizabeth protects is a payment gate, not funding paperwork).
+  const selfPayUnpaid = {
+    ...valid, funding_source: 'self_pay', payment_status: 'pending',
+    approved_at: null, approved_by: null,
+    payment_reference: null, self_pay_application_verified_at: null,
+  };
+  assert.equal(isApprovedPaidEnrollment(selfPayUnpaid), false);
+  assert.deepEqual(diagnoseEnrollmentAdmission(selfPayUnpaid), ['payment_not_settled', 'approval_missing']);
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([selfPayUnpaid]), 'student-1'), false);
+  // (d) Revoked/suspended state-funded rows -> still BOUNCED.
+  const wioa = {
+    ...valid, funding_source: 'wioa', funding_verified: false, payment_status: 'pending',
+    approved_at: null, approved_by: null,
+  };
+  assert.equal(isApprovedPaidEnrollment(wioa), true);
+  for (const field of ['revoked_at', 'cancelled_at', 'suspended_at', 'refunded_at']) {
+    assert.equal(isApprovedPaidEnrollment({ ...wioa, [field]: '2026-11-18T02:00:00Z' }), false, field);
+  }
+  assert.deepEqual(
+    diagnoseEnrollmentAdmission({ ...wioa, suspended_at: '2026-11-18T02:00:00Z' }),
+    ['access_revoked_cancelled_suspended_or_refunded'],
+  );
+});
+
+test('direct-course fallback stays suppressed for non-funded program failures', async () => {
+  // (e) A learner WITH a program enrollment that fails on non-funding
+  // grounds is not rescued by a mirrored direct course enrollment.
+  const selfPayUnpaid = {
+    ...valid, funding_source: 'self_pay', payment_status: 'pending',
+    approved_at: null, approved_by: null,
+    payment_reference: null, self_pay_application_verified_at: null,
+  };
+  const direct = [{ id: 'ce-1', student_id: 'student-1', status: 'active', revoked_at: null }];
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([selfPayUnpaid], direct), 'student-1'), false);
+  // And a state-funded row that fails a non-funding prong is not rescued
+  // either — the program gate governs whenever a program row exists.
+  const wioaNoAccess = {
+    ...valid, funding_source: 'wioa', funding_verified: false, payment_status: 'pending',
+    approved_at: null, approved_by: null, access_granted_at: null,
+  };
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([wioaNoAccess], direct), 'student-1'), false);
 });

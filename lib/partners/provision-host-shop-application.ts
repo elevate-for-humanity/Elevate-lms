@@ -342,6 +342,7 @@ export async function provisionHostShopApplication(
     db,
     partnerId,
     ownerId: identity.userId,
+    pendingReview: !alreadyApproved,
     businessName: input.businessName,
     businessType: input.businessType,
     contactName: input.contactName,

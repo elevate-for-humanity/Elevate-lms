@@ -25,9 +25,7 @@ import {
  *   manual review (`pending_review`); the owner rule is documents
  *   auto-approve when present, so the requirements-verified assertion
  *   fails until learner uploads auto-approve like apprentice uploads do.
- * - Host-shop approval/linkage: there is no admin approve route for
- *   host_shop_applications in this base; approval must arrive via the
- *   auto-approval/projection path and link a user, or this fails.
+ * - Host-shop approval requires an authenticated staff decision on the submitted evidence.
  * - Fresh apprentice enrollment needs a payment/funding decision, so the
  *   enrolled leg (placement, documents, clock) uses the disposable
  *   provisioned apprentice identity, exactly like
@@ -218,6 +216,13 @@ class QaSubject {
     await childOf('program_holders', 'program_holder_programs', 'program_holder_id');
     await childOf('program_holders', 'program_holder_students', 'program_holder_id');
     await childOf('partners', 'partner_users', 'partner_id');
+    await childOf('partners', 'partner_documents', 'partner_id');
+    await childOf('partners', 'partner_program_access', 'partner_id');
+    await childOf('partners', 'host_shop_partnerships', 'partner_id');
+    for (const application of found.filter(row => row.table === 'host_shop_applications')) {
+      await collect('review_queue', 'subject_id', application.id, null);
+      await collect('staff_notifications', 'metadata->>application_id', application.id, null);
+    }
     await childOf('shops', 'shop_staff', 'shop_id');
     await childOf('shops', 'shop_supervisors', 'shop_id');
     return found;
@@ -261,7 +266,7 @@ class QaSubject {
         for (const path of [info.shopLicenseDocument, info.liabilityInsuranceDocument,
           info.supervisor?.licenseDocument, info.workersCompDocument, info.einDocument]) {
           if (typeof path !== 'string' || !path.endsWith(suffix) ||
-              !/^host-shop-(license|insurance-coi|supervisor-license|workers-comp|ein)-documents\/\d+$/.test(path.slice(0, -suffix.length))) {
+              !/^host-shop-(license|insurance-coi|supervisor-license|workers-comp|ein)-documents\/\d+(?:-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(path.slice(0, -suffix.length))) {
             throw new Error('Refusing to remove an unverified host-shop upload');
           }
           storage.add(path);
@@ -698,25 +703,16 @@ test.describe('Application snags synthetic acceptance', () => {
     }
   });
 
-  test('host shop: apply → approve → user linked → dashboard', async ({ page, browser, request }) => {
-    const hostEmail = process.env.E2E_HOST_SHOP_EMAIL || '';
-    const hostPassword = process.env.E2E_HOST_SHOP_PASSWORD || '';
-    if (
-      skipLoudly(
-        'host shop',
-        missingSecrets({ E2E_HOST_SHOP_EMAIL: hostEmail, E2E_HOST_SHOP_PASSWORD: hostPassword }),
-      )
-    )
-      return;
+  test('host shop: apply → approve → user linked → dashboard', async ({ browser, request }) => {
+    if (skipLoudly('host shop', missingSecrets({}))) return;
     const subject = new QaSubject(freshEmail('host-shop'));
     assertIsolated(subject.email);
     const client = db();
     const businessName = `[QA E2E] Synthetic Host Shop ${RUN_ID}-${randomUUID().slice(0, 8)}`;
     try {
-      const fileData = `data:image/png;base64,${PNG.toString('base64')}`;
-      const apply = await request.post(`${MARKETING}/api/host-shop/apply`, {
-        data: {
-          businessName,
+      const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG });
+      const apply = await request.post(`${MARKETING}/api/host-shop/apply-multipart`, {
+        multipart: {
           legalBusinessName: businessName,
           ownerName: 'Synthetic Owner',
           contactName: 'Synthetic Owner',
@@ -737,22 +733,16 @@ test.describe('Application snags synthetic acceptance', () => {
           hasInsurance: 'yes',
           signerName: 'Synthetic Owner',
           signerTitle: 'Owner',
-          programs: ['barber-apprenticeship'],
+          programs: 'barber',
           industryType: 'barbershop',
-          shopLicenseFileData: fileData,
-          shopLicenseFileName: 'shop-license.png',
-          insuranceFileData: fileData,
-          insuranceFileName: 'insurance.png',
-          supervisorLicenseFileData: fileData,
-          supervisorLicenseFileName: 'supervisor-license.png',
-          workersCompFileData: fileData,
-          workersCompFileName: 'workers-comp.png',
-          einFileData: fileData,
-          einFileName: 'ein.png',
-          signatureAcknowledged: true,
-          mouAcknowledged: true,
-          consentAcknowledged: true,
-          source: 'qa-synthetic-acceptance',
+          shopLicense: file('shop-license.png'),
+          insurance: file('insurance.png'),
+          supervisorLicense: file('supervisor-license.png'),
+          workersComp: file('workers-comp.png'),
+          ein: file('ein.png'),
+          signatureAcknowledged: 'yes',
+          mouAcknowledged: 'yes',
+          consentAcknowledged: 'yes',
         },
         failOnStatusCode: false,
       });
@@ -760,29 +750,38 @@ test.describe('Application snags synthetic acceptance', () => {
       expect(apply.ok(), `Host-shop apply HTTP ${apply.status()}: ${applied.error || ''}`).toBe(true);
       subject.register('host_shop_applications', applied.applicationId, subject.email);
 
-      // Approval + user linkage must arrive via the platform path (there is
-      // no admin approve route for host_shop_applications in this base).
-      let partner: any = null;
-      await expect
-        .poll(
-          async () => {
-            const { data } = await client
-              .from('partners')
-              .select('id,contact_email,status,approval_status')
-              .eq('contact_email', subject.email)
-              .maybeSingle();
-            partner = data;
-            return data?.approval_status || data?.status || null;
-          },
-          {
-            timeout: 60_000,
-            message:
-              'Host-shop application was never approved/projected to a partner record ' +
-              '(approved_pending_user class snag)',
-          },
-        )
-        .toBe('approved');
+      expect(applied).toMatchObject({ portalProvisioned: true, notificationStatus: 'suppressed' });
+      const { data: partner } = await client.from('partners')
+        .select('id,approval_status,verification_status').eq('contact_email', subject.email)
+        .eq('partner_application_id', applied.applicationId).single();
+      expect(partner).toMatchObject({
+        id: applied.partnerId, approval_status: 'pending', verification_status: 'ready_for_review',
+      });
+      if (!partner) throw new Error('Missing provisional Host Shop');
       subject.register('partners', partner.id, subject.email);
+      const { data: queue } = await client.from('review_queue').select('id')
+        .eq('subject_id', applied.applicationId).eq('queue_type', 'host_shop_review').eq('status', 'open').single();
+      if (!queue) throw new Error('Missing open review for this Host Shop');
+      const url = `${ADMIN}/api/admin/review-queue/host-shop`;
+      const data = { queue_item_id: queue.id, action: 'approve', evidence_checked: true };
+      const denied = await request.post(url, { data, maxRedirects: 0 });
+      expect([401, 403]).toContain(denied.status());
+      const admin = await adminPage(browser);
+      const approve = await admin.request.post(url, { data });
+      const decision = await approve.json().catch(() => ({}));
+      expect(approve.ok(), `Host Shop review HTTP ${approve.status()}: ${decision.error || ''}`).toBe(true);
+      expect(decision.applicationId).toBe(applied.applicationId);
+      const { data: reviewer } = await client.from('profiles').select('id').eq('email', ADMIN_EMAIL).single();
+      if (!reviewer) throw new Error('Missing QA staff profile');
+      const { data: reviewed } = await client.from('host_shop_applications').select('status,approved_by')
+        .eq('id', applied.applicationId).single();
+      expect(reviewed).toEqual({ status: 'approved', approved_by: reviewer.id });
+      const { data: resolved } = await client.from('review_queue').select('status,resolved_by').eq('id', queue.id).single();
+      expect(resolved).toEqual({ status: 'resolved', resolved_by: reviewer.id });
+      const { data: approved } = await client.from('partners').select('approval_status,account_status,approved_by')
+        .eq('id', partner.id).single();
+      expect(approved).toEqual({ approval_status: 'approved', account_status: 'active', approved_by: reviewer.id });
+      const hostPassword = await claimSubjectAccount(client, subject);
       const { data: links } = await client
         .from('partner_users')
         .select('id,partner_id,user_id,status')
@@ -793,16 +792,16 @@ test.describe('Application snags synthetic acceptance', () => {
       ).toBeGreaterThan(0);
       for (const link of links ?? []) {
         subject.register('partner_users', link.id);
-        if (link.user_id) subject.userIds.add(link.user_id);
+        expect(subject.userIds.has(link.user_id)).toBe(true);
+        expect(link.status).toBe('active');
       }
 
       // Dashboard leg: disposable provisioned host-shop identity.
       const host = await (await browser.newContext()).newPage();
-      await login(host, LMS, hostEmail, hostPassword);
+      await login(host, LMS, subject.email, hostPassword);
       await host.goto(`${LMS}/host-shop/dashboard`, { waitUntil: 'domcontentloaded' });
       expect(host.url(), 'Host-shop dashboard redirected away').toContain('/host-shop/dashboard');
-      await expect(host.locator('body')).toContainText(/host shop/i);
-      void page;
+      await expect(host.locator('body')).toContainText(businessName);
     } finally {
       await subject.cleanup(client);
     }
@@ -859,16 +858,43 @@ test.describe('Application snags synthetic acceptance', () => {
         `${ADMIN}/api/program-holder/applications/${application.id}/approve`,
         { data: {}, failOnStatusCode: false },
       );
-      expect(approve.ok(), `Holder approve HTTP ${approve.status()}: ${await approve.text()}`).toBe(true);
+      const receipt = await approve.json().catch(() => ({}));
+      expect(approve.ok(), `Holder approve HTTP ${approve.status()}: ${receipt.error || ''}`).toBe(true);
+      expect(receipt).toMatchObject({
+        success: true, applicationId: application.id, emailStatus: 'suppressed',
+        mouSigned: false, quickbooksContractor: { linked: false },
+      });
 
       const password = await claimSubjectAccount(client, subject);
-      const { data: holder } = await client
+      expect(subject.userIds.has(receipt.userId)).toBe(true);
+      const { data: holder, error: holderError } = await client
         .from('program_holders')
-        .select('id,contact_email,status,mou_signed,mou_status')
+        .select('id,user_id,contact_email,status,mou_signed,mou_status,primary_program_id')
         .eq('contact_email', subject.email)
-        .maybeSingle();
-      expect(holder?.id, 'Approval created no program_holders row').toBeTruthy();
+        .single();
+      expect(holderError).toBeNull();
+      expect(holder).toMatchObject({
+        id: receipt.programHolderId, user_id: receipt.userId,
+        status: 'approved_pending_mou', mou_signed: false, mou_status: 'pending_signature',
+      });
       subject.register('program_holders', holder.id, subject.email);
+      const [approved, profile, assignment, program] = await Promise.all([
+        client.from('program_holder_applications').select('status,user_id').eq('id', application.id).single(),
+        client.from('profiles').select('tenant_id,program_holder_id,role').eq('id', receipt.userId).single(),
+        client.from('program_holder_programs').select('program_id,program_slug,status,is_primary')
+          .eq('program_holder_id', holder.id).single(),
+        client.from('programs').select('id,tenant_id').eq('slug', 'hvac-technician').single(),
+      ]);
+      for (const result of [approved, profile, assignment, program]) expect(result.error).toBeNull();
+      expect(approved.data).toMatchObject({ status: 'approved', user_id: receipt.userId });
+      expect(program.data?.tenant_id).toBeTruthy();
+      expect(profile.data).toMatchObject({
+        role: 'program_holder', program_holder_id: holder.id, tenant_id: program.data?.tenant_id,
+      });
+      expect(assignment.data).toMatchObject({
+        program_slug: 'hvac-technician', program_id: program.data?.id, status: 'active', is_primary: true,
+      });
+      expect(holder.primary_program_id).toBe(program.data?.id);
 
       const holderPage = await (await browser.newContext()).newPage();
       await login(holderPage, LMS, subject.email, password);
@@ -907,7 +933,12 @@ test.describe('Application snags synthetic acceptance', () => {
       });
       const uploaded = await upload.json().catch(() => ({}));
       expect(upload.ok(), `Holder document upload HTTP ${upload.status()}: ${uploaded.error || ''}`).toBe(true);
+      expect(uploaded.document?.id).toBeTruthy();
       subject.register('program_holder_documents', uploaded.document?.id);
+      const document = await client.from('program_holder_documents').select('user_id,document_type')
+        .eq('id', uploaded.document.id).single();
+      expect(document.error).toBeNull();
+      expect(document.data).toMatchObject({ user_id: receipt.userId, document_type: 'government_id' });
 
       await holderPage.goto(`${LMS}/program-holder/dashboard`, { waitUntil: 'domcontentloaded' });
       expect(holderPage.url()).toContain('/program-holder/dashboard');
@@ -916,10 +947,11 @@ test.describe('Application snags synthetic acceptance', () => {
 
       // Own students only: every enrollment assigned to this fresh holder
       // (expected: none) must belong to the QA subject, never a real student.
-      const { data: assigned } = await client
+      const { data: assigned, error: assignedError } = await client
         .from('program_enrollments')
         .select('id,email,program_holder_id')
         .eq('program_holder_id', holder.id);
+      expect(assignedError).toBeNull();
       for (const row of assigned ?? []) {
         expect(row.email?.toLowerCase()).toBe(subject.email);
       }

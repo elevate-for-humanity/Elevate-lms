@@ -18,19 +18,38 @@ function firstRecord(value: unknown): RecordLike {
   return row && typeof row === 'object' ? (row as RecordLike) : {};
 }
 
+function evidenceUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !URL.canParse(value)) return undefined;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password) return undefined;
+  return value.trim();
+}
+
 /** A terms page alone is not proof that a particular item was licensed. */
 export function observedLicenseEvidence(entitlement: RecordLike): string | undefined {
   const metadata = firstRecord(entitlement.metadata);
-  const document = entitlement.license_document_url ?? metadata.license_evidence_url ?? metadata.licenseEvidenceUrl;
-  if (typeof document === 'string' && document.trim()) return document.trim();
+  const terms = evidenceUrl(metadata.licenseTermsUrl);
+  for (const value of [entitlement.license_document_url, metadata.license_evidence_url, metadata.licenseEvidenceUrl]) {
+    const document = evidenceUrl(value);
+    if (!document || document === terms || document === entitlement.item_url || document === metadata.source_url) continue;
+    const url = new URL(document);
+    if (/(^|\.)envato\.com$/i.test(url.hostname) && /^\/license-terms\/?$/i.test(url.pathname)) continue;
+    return document;
+  }
   const observed = metadata.licenseObserved === true ||
     String(metadata.licenseVerificationStatus ?? '').startsWith('license_observed') ||
     metadata.licenseVerificationStatus === 'verified_item_detail_banner';
   // Keep the observed item, capture time and workspace in the ready asset too;
   // the shared terms URL must never manufacture a license observation.
-  if (observed && metadata.licenseObservedAt && entitlement.provider_item_id && metadata.licenseTermsUrl)
-    return String(metadata.licenseTermsUrl);
+  if (observed && String(entitlement.provider_item_id ?? '').trim() &&
+      typeof metadata.licenseObservedAt === 'string' && Date.parse(metadata.licenseObservedAt) <= Date.now())
+    return terms;
   return undefined;
+}
+
+export function hasCourseLicense(entitlement: RecordLike, courseId: string): boolean {
+  return entitlement.provider === 'envato' && Boolean(String(entitlement.provider_item_id ?? '').trim()) &&
+    licensedMediaBelongsToCourse(entitlement.metadata, courseId) && Boolean(observedLicenseEvidence(entitlement));
 }
 
 export function canAutoApproveLicensedMediaMatch(match: RecordLike, courseId: string): boolean {
@@ -38,13 +57,8 @@ export function canAutoApproveLicensedMediaMatch(match: RecordLike, courseId: st
   if (!(Number(match.match_score ?? 0) > 0)) return false;
   if (!Array.isArray(match.match_reasons) || match.match_reasons.length === 0) return false;
   const entitlement = firstRecord(match.licensed_media_entitlements);
-  if (String(entitlement.provider ?? '') !== 'envato') return false;
+  if (!hasCourseLicense(entitlement, courseId)) return false;
   const metadata = firstRecord(entitlement.metadata);
-  if (!licensedMediaBelongsToCourse(metadata, courseId)) return false;
-  // A stored object is NOT itself proof of its licensed entitlement.
-  // Auto-approval needs observed item-level license evidence, independent of
-  // whether an object was already copied into the private library.
-  if (!observedLicenseEvidence(entitlement)) return false;
   // A stored school-controlled file plus its Envato entitlement and course
   // scope is sufficient production provenance. A separate per-scene license
   // URL is advisory and must not stop an otherwise approved course asset.
@@ -123,8 +137,7 @@ export class UltimatePlatformMedia implements UltimateMediaPort {
           mime_type: mimeType,
           file_size: bytes.byteLength,
           source_url: String(entitlement.item_url ?? ''),
-          license_evidence_url:
-            String(metadata.licenseTermsUrl ?? metadata.license_evidence_url ?? entitlement.item_url ?? ''),
+          license_evidence_url: observedLicenseEvidence(entitlement),
           acquired_at: new Date().toISOString(),
           storageState: 'stored_secure_library',
           downloadState: 'stored',
@@ -167,7 +180,7 @@ export class UltimatePlatformMedia implements UltimateMediaPort {
 
     const courseScopedData = (data ?? []).filter((asset: RecordLike) => {
       const entitlement = firstRecord(asset.licensed_media_entitlements);
-      return licensedMediaBelongsToCourse(firstRecord(entitlement.metadata), courseId);
+      return hasCourseLicense(entitlement, courseId);
     });
 
     const readyAssets = await Promise.all(
@@ -280,9 +293,8 @@ export class UltimatePlatformMedia implements UltimateMediaPort {
     // records are evidence of intent, not usable media.
     const usableMatches = (matches ?? []).filter((match: RecordLike) => {
       const entitlement = firstRecord(match.licensed_media_entitlements);
-      if (entitlement.provider !== 'envato') return false;
+      if (!hasCourseLicense(entitlement, courseId)) return false;
       const metadata = firstRecord(entitlement.metadata);
-      if (!licensedMediaBelongsToCourse(metadata, courseId)) return false;
       const stored = Boolean(storedLicensedMediaMetadata(metadata));
       const retrievableWorkspaceAsset =
         (typeof metadata.assetUrl === 'string' || typeof metadata.asset_url === 'string') &&

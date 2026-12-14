@@ -37,6 +37,8 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
   const video = page.locator(selector);
   await expect(video).toBeVisible();
   await page.getByRole('link', { name: 'Watch the program introduction' }).click();
+  await expect(page.locator('[data-hvac-video-assistance="ready"]')).toBeAttached();
+  await expect(page.locator('#hvac-program-film')).toBeInViewport();
   await expect(page).toHaveURL(/#hvac-program-film$/);
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
   const initial = await video.evaluate((element: HTMLVideoElement) => {

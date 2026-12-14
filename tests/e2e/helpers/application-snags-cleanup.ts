@@ -49,6 +49,7 @@ export const QA_CLEANUP_TABLE_ORDER: readonly string[] = [
   'program_holder_programs',
   'apprentices',
   'program_enrollments',
+  'workone_survey_responses',
   'applications',
   'host_shop_applications',
   'barbershop_partner_applications',

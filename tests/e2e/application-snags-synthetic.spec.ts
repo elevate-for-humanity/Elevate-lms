@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { appOrigin, peerOrigin } from './helpers/app-origins';
@@ -113,6 +113,8 @@ const isMissingColumn = (error: any) =>
 
 /** Tables swept by owner email / user id during cleanup + residue check. */
 const EMAIL_SWEEPS: Array<[string, string]> = [
+  ['workone_survey_responses', 'applicant_email'],
+  ['documents', 'metadata->>normalized_email'],
   ['applications', 'email'],
   ['program_enrollments', 'email'],
   ['host_shop_applications', 'contact_email'],
@@ -154,7 +156,7 @@ class QaSubject {
   readonly email: string;
   userIds = new Set<string>();
   private rows: QaCleanupRow[] = [];
-  private storage: Array<{ bucket: string; path: string }> = [];
+  private documentOwners = new Set<string>();
 
   constructor(email: string) {
     this.email = assertQaCleanupSubject(email);
@@ -164,8 +166,9 @@ class QaSubject {
     if (id) this.rows.push({ table, id, ownerEmail: ownerEmail ?? null, registeredById: true });
   }
 
-  registerStorage(bucket: string, path: string | null | undefined) {
-    if (path) this.storage.push({ bucket, path });
+  registerApprenticeDocument(id: string, userId: string) {
+    this.register('documents', id);
+    this.documentOwners.add(userId);
   }
 
   private async sweep(client: Db, verifyPlan?: QaCleanupRow[]): Promise<QaCleanupRow[]> {
@@ -222,30 +225,46 @@ class QaSubject {
 
   /** Delete storage + rows (FK order) + Auth users, then assert zero residue. */
   async cleanup(client: Db) {
-    // Capture document storage paths before rows disappear.
+    const plan = planQaCleanup(await this.sweep(client), this.email);
+    const ids = (table: string) => plan.filter(row => row.table === table).map(row => row.id);
+    const storage = new Set<string>();
+    // Staged ID photos exist before Auth provisioning. Resolve storage from
+    // the exact cleanup plan and independently require a subject-owned path.
     for (const table of ['documents', 'program_holder_documents']) {
-      const query = client.from(table).select('id,storage_path,file_path,file_url,storage_bucket');
-      const scoped = this.userIds.size
-        ? query.in('user_id', [...this.userIds])
-        : query.eq('id', '00000000-0000-0000-0000-000000000000');
-      const { data, error } = await scoped.limit(50);
-      if (!error) {
-        for (const row of data ?? []) {
-          const path = row.storage_path || row.file_path || row.file_url;
-          if (typeof path === 'string' && path && !/^https?:\/\//.test(path)) {
-            this.registerStorage(row.storage_bucket || 'documents', path);
-          }
+      const documentIds = ids(table);
+      if (!documentIds.length) continue;
+      const fields = table === 'documents' ? 'storage_path,file_path,metadata' : 'file_url,storage_bucket';
+      const { data, error } = await client.from(table).select(fields).in('id', documentIds)
+        .overrideTypes<Array<{
+          storage_path?: string | null;
+          file_path?: string | null;
+          metadata?: { storage_path?: string; program_slug?: string } | null;
+          file_url?: string | null;
+          storage_bucket?: string | null;
+        }>, { merge: false }>();
+      if (error) throw new Error(`Cleanup storage sweep ${table} failed: ${error.message}`);
+      for (const row of data ?? []) {
+        const path = row.storage_path || row.file_path || row.metadata?.storage_path || row.file_url;
+        if (!path) continue;
+        const key = createHash('sha256').update(this.email + '|' + row.metadata?.program_slug).digest('hex').slice(0, 24);
+        const allowed = [
+          ...[...this.userIds, ...this.documentOwners].map(id => id + '/'),
+          ...ids('program_holders').map(id => 'program-holders/' + id + '/'),
+          ...ids('applications').map(id => 'applications/' + id + '/identity/'),
+          'pending-applications/' + key + '/identity/',
+        ];
+        if (typeof path !== 'string' || path.includes('..') || !allowed.some(prefix => path.startsWith(prefix)) ||
+            (row.storage_bucket && row.storage_bucket !== 'documents')) {
+          throw new Error('Refusing storage cleanup outside the synthetic subject');
         }
-      } else if (!isMissingTable(error) && !/column .* does not exist/i.test(error.message)) {
-        throw new Error(`Cleanup storage sweep ${table} failed: ${error.message}`);
+        storage.add(path);
       }
     }
-    for (const { bucket, path } of this.storage) {
-      const { error } = await client.storage.from(bucket).remove([path]);
-      if (error) throw new Error(`Cleanup storage ${bucket}/${path} failed: ${error.message}`);
+    if (storage.size) {
+      const { error } = await client.storage.from('documents').remove([...storage]);
+      if (error) throw new Error(`Cleanup storage failed: ${error.message}`);
     }
 
-    const plan = planQaCleanup(await this.sweep(client), this.email);
     for (const row of plan) {
       const { error } = await client.from(row.table).delete().eq('id', row.id);
       if (error && !isMissingTable(error)) {
@@ -334,8 +353,7 @@ async function submitStudentApplication(
   await page.getByLabel(/How do you plan to pay/).selectOption(funding);
   const requiresWorkOne = funding === 'wioa' || funding === 'wrg';
   if (requiresWorkOne) {
-    // Exercise the pending WorkOne path before the admin confirms funding.
-    await page.getByLabel('WorkOne Status', { exact: true }).selectOption('needs_appointment');
+    await page.getByLabel('WorkOne Status', { exact: true }).selectOption('approved');
     await page
       .getByRole('checkbox', { name: /I have scheduled the WorkOne intake/ })
       .check();
@@ -397,7 +415,12 @@ test.describe('Application snags synthetic acceptance', () => {
       const application = await submitStudentApplication(page, subject.email, 'hvac-technician', 'wioa');
       subject.register('applications', application.id, subject.email);
 
-      expect(application.status).toBe('pending_workone');
+      expect(application.status).toBe('pending_admin_review');
+      const packet = await page.request.post(`${MARKETING}/api/workone/handoff`, {
+        data: { reference: application.id },
+      });
+      expect(packet.status(), 'WorkOne program sheet preparation failed').toBe(200);
+      expect(await packet.json()).toMatchObject({ required: true, packetPrepared: true, sent: false });
       const admin = await adminPage(browser);
       const confirm = await admin.request.post(
         `${ADMIN}/api/admin/applications/${application.id}/confirm-workone`,
@@ -405,13 +428,13 @@ test.describe('Application snags synthetic acceptance', () => {
       );
       expect(confirm.ok(), `WorkOne confirm failed HTTP ${confirm.status()}: ${await confirm.text()}`).toBe(true);
       const approve = await admin.request.post(
-        `${ADMIN}/api/admin/applications/${application.id}/approve-and-grant`,
+        `${ADMIN}/api/admin/applications/${application.id}/approve`,
         { data: {}, failOnStatusCode: false },
       );
       const approveBody = await approve.json().catch(() => ({}));
       expect(
-        approve.ok() && ['enrolled', 'already_processed'].includes(approveBody.status),
-        `Approve-and-grant did not enroll the synthetic learner: HTTP ${approve.status()} ${JSON.stringify(approveBody)}`,
+        approve.ok(),
+        `Admin approval failed: HTTP ${approve.status()} ${approveBody.error ?? ''}`,
       ).toBe(true);
 
       const password = await claimSubjectAccount(client, subject);
@@ -423,6 +446,7 @@ test.describe('Application snags synthetic acceptance', () => {
       expect(enrollmentError).toBeFalsy();
       expect(enrollments?.length, 'Learner must have exactly their own enrollment').toBe(1);
       const enrollment = enrollments![0];
+      expect(approveBody).toMatchObject({ user_id: userId, enrollment_id: enrollment.id });
       subject.register('program_enrollments', enrollment.id, subject.email);
 
       const learner = await (await browser.newContext()).newPage();
@@ -566,10 +590,7 @@ test.describe('Application snags synthetic acceptance', () => {
         expect(upload.ok(), `Apprentice document upload HTTP ${upload.status()}`).toBe(true);
         expect(uploaded.document?.status, 'Apprentice document was not auto-approved').toBe('approved');
         // Registered for deletion: only the row this run created.
-        subject.register('documents', uploaded.document.id);
-        if (uploaded.document.storage_path) {
-          subject.registerStorage('documents', uploaded.document.storage_path);
-        }
+        subject.registerApprenticeDocument(uploaded.document.id, profile.id);
       }
 
       // Clock in/out at the assigned site (context provisions/returns it).

@@ -15,6 +15,10 @@ const __dirname = path.dirname(__filename);
 const nextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
+  outputFileTracingIncludes: {
+    '/api/workone/handoff': ['../../node_modules/pdfkit/js/data/*.afm'],
+    '/apply/success': ['../../node_modules/pdfkit/js/data/*.afm'],
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   generateBuildId: async () => {
@@ -101,6 +105,7 @@ const nextConfig = {
   // these packages makes webpack inspect require-in-the-middle's intentional
   // dynamic require calls and emits noisy critical-dependency warnings.
   serverExternalPackages: [
+    'pdfkit',
     '@lmnr-ai/lmnr',
     '@sentry/nextjs',
     '@sentry/node',

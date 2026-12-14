@@ -47,3 +47,14 @@ describe('cleaning outbox publication boundary',()=>{
   expect(await processCleaningOutbox(db)).toEqual({sent:0,held:0});expect(mocks.send).not.toHaveBeenCalled();
  });
 });
+it('notifies the operator once when the last provider declines',async()=>{
+  const {db,tables}=database();
+  tables.cleaning_outbox[0]={id:'notify',website_id:CLEANING_SITE,job_id:'job',kind:'request',dedupe_key:'offers-declined:job',status:'pending'};
+  mocks.send.mockResolvedValue({success:true});
+  await processCleaningOutbox(db);
+  await processCleaningOutbox(db);
+  expect(mocks.send).toHaveBeenCalledTimes(1);
+  expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({
+    to:'operator@example.invalid', subject:'Cleaning job needs another provider',
+  }));
+});

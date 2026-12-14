@@ -26,6 +26,9 @@ const state = vi.hoisted(() => ({
   createInvoice: vi.fn(),
   adminClient: vi.fn(),
   applicationRead: vi.fn(),
+  enrollmentLookupError: null as null | { message: string },
+  existingEnrollment: null as null | { id: string; status: string },
+  enrollmentInsert: vi.fn(),
   schedule: vi.fn(),
 }));
 
@@ -39,8 +42,8 @@ vi.mock('@/lib/supabase/server', () => ({
         eq: () => q,
         in: () => q,
         maybeSingle: async () => ({
-          data: table === 'profiles' ? state.profile : null,
-          error: null,
+          data: table === 'profiles' ? state.profile : table === 'program_enrollments' ? state.existingEnrollment : null,
+          error: table === 'program_enrollments' ? state.enrollmentLookupError : null,
         }),
       };
       return q;
@@ -57,7 +60,10 @@ vi.mock('@/lib/supabase/admin', () => ({
         eq: () => q,
         in: () => q,
         update: () => q,
-        insert: () => q,
+        insert: (row: unknown) => {
+          if (table === 'program_enrollments') state.enrollmentInsert(row);
+          return q;
+        },
         upsert: (row: unknown) => {
           state.schedule(row);
           return Promise.resolve({ error: null });
@@ -115,6 +121,9 @@ describe('enroll checkout payer identity', () => {
     state.profile = { email: 'student@example.test', full_name: 'Session Student' };
     state.program = 'cna';
     state.application = null;
+    state.enrollmentLookupError = null;
+    state.existingEnrollment = null;
+    state.enrollmentInsert.mockClear();
     state.schedule.mockClear();
     state.adminClient.mockClear();
     state.applicationRead.mockClear();
@@ -127,6 +136,25 @@ describe('enroll checkout payer identity', () => {
           totalCents: input.lines.reduce((sum, line) => sum + line.unitAmountCents, 0),
         }),
       );
+  });
+
+  it('fails closed on an enrollment lookup error before creating records or invoices', async () => {
+    state.enrollmentLookupError = { message: 'synthetic database outage' };
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(state.enrollmentInsert).not.toHaveBeenCalled();
+    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
+  });
+
+  it('does not reuse an unpaid checkout as an employer-funded enrollment', async () => {
+    state.program = 'nail';
+    state.existingEnrollment = { id: 'pending-payment', status: 'checkout_pending' };
+    const response = await POST(request({ program_id: 'nails', funding_source: 'employer' }));
+    expect(response.status).toBe(409);
+    expect(state.enrollmentInsert).not.toHaveBeenCalled();
+    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
   });
 
   it('pay in full: uses the account email even when the profile email is stale', async () => {

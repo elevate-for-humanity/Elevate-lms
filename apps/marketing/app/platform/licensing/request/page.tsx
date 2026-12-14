@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
 export default function LicensingRequestPage() {
+  const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -16,24 +17,21 @@ export default function LicensingRequestPage() {
     const formData = new FormData(e.currentTarget);
     
     try {
-      await fetch('/api/licensing/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      setError('');
+      const response = await fetch('/api/contact', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          organization: formData.get('organization'),
-          name: formData.get('name'),
-          email: formData.get('email'),
-          phone: formData.get('phone'),
-          type: formData.get('type'),
-          students: formData.get('students'),
-          timeline: formData.get('timeline'),
-          details: formData.get('details'),
+          name: formData.get('name'), email: formData.get('email'), phone: formData.get('phone') || '',
+          subject: 'Platform licensing request',
+          message: ['organization','type','students','timeline','details']
+            .map(key => key + ': ' + (formData.get(key) || '')).join('\n'),
         }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.ok || (!result.dbSaved && !result.emailAccepted)) throw new Error('Unconfirmed');
       setIsSubmitted(true);
     } catch {
-      // Still show success - form data captured
-      setIsSubmitted(true);
+      setError('Your licensing request could not be confirmed. Please retry or contact support.');
     } finally {
       setIsSubmitting(false);
     }
@@ -197,6 +195,7 @@ export default function LicensingRequestPage() {
               />
             </div>
 
+            {error && <p role="alert">{error}</p>}
             <button
               type="submit"
               disabled={isSubmitting}

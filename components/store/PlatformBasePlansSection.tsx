@@ -41,7 +41,7 @@ export function PlatformBasePlansSection({
   // above the plan grid, away from the clicked button, so bring it to the
   // shopper instead of leaving it off-screen.
   useEffect(() => {
-    if (error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (error) errorRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [error]);
 
   const plans = Object.values(BASE_PLANS);

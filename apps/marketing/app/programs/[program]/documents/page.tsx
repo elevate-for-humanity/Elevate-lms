@@ -1,10 +1,9 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Upload, FileText, AlertCircle, X, Loader2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { getBeautyProgram, colorClasses } from '@/lib/programs/beauty-programs';
 import DocumentAIPrefillPanel from '@/components/documents/DocumentAIPrefillPanel';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
@@ -26,23 +25,8 @@ export default function BeautyDocumentsPage() {
   const [additionalDocs, setAdditionalDocs] = useState<UploadedFile[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [enrollmentId, setEnrollmentId] = useState<string | null>(null);
+  const [documentId, setDocumentId] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<{ documentId: string; documentType: string } | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      supabase
-        .from('program_enrollments')
-        .select('id')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single()
-        .then(({ data }) => { if (data) setEnrollmentId(data.id); });
-    });
-  }, []);
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -59,16 +43,16 @@ export default function BeautyDocumentsPage() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', docType);
-      if (enrollmentId) formData.append('enrollmentId', enrollmentId);
-
+      formData.append('program', cfg?.slug ?? '');
       const res = await fetch('/api/enrollment/upload-document', { method: 'POST', body: formData });
       const result = await res.json();
 
-      if (res.ok && result.success) {
+      if (res.ok && result.success && result.document?.id) {
         const done = { ...uploadedFile, status: 'complete' as const, url: result.document?.file_url };
         if (docType === 'government-id') {
           setGovernmentId(done);
           if (result.document?.id) {
+            setDocumentId(result.document.id);
             setPrefill({ documentId: result.document.id, documentType: 'government_id' });
           }
         } else {
@@ -92,10 +76,10 @@ export default function BeautyDocumentsPage() {
       const res = await fetch('/api/enrollment/submit-documents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ program: cfg.slug }),
+        body: JSON.stringify({ documentId, program: cfg.slug }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || !data.enrollmentId) {
         setSubmitError(data.error || `Submission failed. Please try again or call ${PLATFORM_DEFAULTS.mainPhone}.`);
         setSubmitting(false);
         return;

@@ -21,6 +21,7 @@ interface ProfileFormProps {
 
 export function ProfileForm({ profile }: ProfileFormProps) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState({
     firstName: profile?.first_name || '',
@@ -37,18 +38,22 @@ export function ProfileForm({ profile }: ProfileFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setSaved(false);
+    setError('');
     try {
       const res = await fetch('/api/profile', {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          first_name: form.firstName, last_name: form.lastName, zip_code: form.zipCode,
+          city: form.city, state: form.state, address: form.address, phone: form.phone, bio: form.bio,
+        }),
       });
-      if (res.ok) {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 3000);
-      }
-    } catch (err) {
-      console.error('Failed:', err);
+      if (!res.ok || !(await res.json()).profile?.id) throw new Error('Save failed');
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      setError('Profile changes could not be saved. Please try again.');
     }
     setLoading(false);
   };
@@ -93,7 +98,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
             <input
               type="email"
               value={form.email}
-              onChange={(e) => updateForm('email', e.target.value)}
+              readOnly
               className="w-full pl-10 pr-4 py-2 border rounded-lg"
             />
           </div>
@@ -176,6 +181,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
           className="px-6 py-2 bg-blue-600 text-white rounded-lg flex items-center gap-2 hover:bg-blue-700 disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {error && <span role="alert">{error}</span>}
           {saved ? 'Saved!' : 'Save Changes'}
         </button>
       </div>

@@ -249,8 +249,7 @@ describe('ELLIE executor (check)', () => {
 describe('LIZZY executor (produce)', () => {
   it('executes through her real queue engine: the ai_tasks row is claimed, run, and recorded completed', async () => {
     const deps = wiredDeps();
-    const surface = new SharedChatSurface(new InMemorySharedMemory());
-    surface.registerExecutor(AIAgent.LIZZY, lizzyProduceExecutor(deps));
+    const surface = createUnifiedSurface(deps);
     expect(new DelegationRouter().delegate('produce').agent).toBe(AIAgent.LIZZY);
 
     const result = await surface.runUnifiedTask('task-lizzy', scope, 'Prepare the orientation packet');
@@ -277,8 +276,7 @@ describe('LIZZY executor (produce)', () => {
 describe('ZORA executor (verify)', () => {
   it('issues a signed verdict over the produced artifact and records it in shared memory', async () => {
     const deps = wiredDeps();
-    const surface = new SharedChatSurface(new InMemorySharedMemory());
-    surface.registerExecutor(AIAgent.ZORA, zoraVerifyExecutor(deps));
+    const surface = createUnifiedSurface(deps);
     expect(new DelegationRouter().delegate('verify').agent).toBe(AIAgent.ZORA);
 
     const result = await surface.runUnifiedTask('task-zora', scope, 'Prepare the orientation packet');
@@ -338,6 +336,18 @@ describe('ZORA executor (verify)', () => {
 // ---------------------------------------------------------------------------
 
 describe('the four engines working together', () => {
+  it('does not enqueue production or sign a success if upstream work is missing', async () => {
+    const deps = wiredDeps();
+    const surface = new SharedChatSurface(new InMemorySharedMemory());
+    surface.registerExecutor(AIAgent.LIZZY, lizzyProduceExecutor(deps));
+    surface.registerExecutor(AIAgent.ZORA, zoraVerifyExecutor(deps));
+    const result = await surface.runUnifiedTask('absent',scope,'Create a report');
+    expect(result.contributions.produce?.status).toBe('failed');
+    expect(result.contributions.verify?.verdict).toBe('fail');
+    expect(deps.table('ai_tasks')).toHaveLength(0);
+    expect(isComplete(result)).toBe(false);
+  });
+
   it('one task, one consolidated result: repair -> check -> produce -> verify, complete', async () => {
     const deps = wiredDeps();
     const surface = createUnifiedSurface(deps);

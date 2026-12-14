@@ -183,6 +183,7 @@ const adminConfig = {
   outputFileTracingRoot: ROOT,
   outputFileTracingExcludes: { '*': sharedStandaloneTraceExcludes },
   outputFileTracingIncludes: {
+    '/api/admin/site-audit': ['app/**/*.ts','app/**/*.tsx'],
     '/api/**': ['lib/logger.ts', 'lib/video/kokoro-narration-worker.mjs'],
     '/studio/**': ['lib/logger.ts'],
   },

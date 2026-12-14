@@ -274,6 +274,7 @@ export const reviewedMigrations = Object.freeze([
   externalTrainingMigration,
   microcourseQuickBooksActivationMigration,
   tradeTuitionMigration,
+  Object.freeze({version:'20261214014700',name:'employee_pay_rate_receipt',sha256:'59a9570141038cc9a7b4af53e5d33ec9156f6aa75254f5179e0a653ea456d5c6'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

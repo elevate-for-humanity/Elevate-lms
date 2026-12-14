@@ -37,14 +37,16 @@ async function _GET(request: Request) {
     errors: result.errors,
   });
 
+  const success = result.errors.length === 0 && result.lizzy != null && result.unified != null &&
+    !result.lizzy.failed && !result.lizzy.blocked && !result.unified.failed && !result.unified.incomplete;
   return NextResponse.json({
-    success: result.errors.length === 0,
+    success,
     lizzy: result.lizzy,
     unified: result.unified,
     staleRecovered: result.staleRecovered,
     errors: result.errors,
     timestamp: new Date().toISOString(),
-  });
+  }, { status: success ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export const GET = withRuntime(_GET);

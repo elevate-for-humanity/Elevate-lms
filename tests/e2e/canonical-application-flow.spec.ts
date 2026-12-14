@@ -1,4 +1,84 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+// This fault injection is installed before any application script executes,
+// including after the /apply/student redirect. WebKit's page-level route
+// interception escaped to production in run 49292616141: a real GET and
+// a real POST returned 200, ending the loading state during the assertion.
+// Mock only this same-origin fetch boundary; keep every other request real.
+// Acknowledgment from the shim, not a passive request event, proves the
+// intended failure scenario was actually exercised.
+type InterviewFault = {
+  gets: number;
+  writes: number;
+  release: () => void;
+};
+
+async function installInterviewFault(page: Page, hold: boolean) {
+  await page.addInitScript(({ hold }) => {
+    const nativeFetch = window.fetch.bind(window);
+    let released = !hold;
+    const pending = new Set<() => void>();
+    const state: InterviewFault = {
+      gets: 0,
+      writes: 0,
+      release() {
+        released = true;
+        for (const finish of pending) finish();
+      },
+    };
+    (window as Window & { __qaInterviewFault?: InterviewFault }).__qaInterviewFault = state;
+    window.fetch = (input, init) => {
+      const request = input instanceof Request ? input : null;
+      const url = new URL(request ? request.url : String(input), location.href);
+      if (url.origin !== location.origin || url.pathname !== '/api/paris/application-interview') {
+        return nativeFetch(input, init);
+      }
+      const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
+      if (method !== 'GET') {
+        state.writes++;
+        return Promise.reject(new Error('Unexpected write in interview failure fixture'));
+      }
+      state.gets++;
+      const unavailable = () => new Response(JSON.stringify({ error: 'Temporarily unavailable' }), {
+        status: 503, headers: { 'Content-Type': 'application/json' },
+      });
+      const signal = init?.signal ?? request?.signal;
+      if (signal?.aborted) return Promise.reject(signal.reason);
+      if (released) return Promise.resolve(unavailable());
+      return new Promise<Response>((resolve, reject) => {
+        const finish = () => {
+          pending.delete(finish);
+          signal?.removeEventListener('abort', abort);
+          resolve(unavailable());
+        };
+        const abort = () => {
+          pending.delete(finish);
+          reject(signal?.reason);
+        };
+        pending.add(finish);
+        signal?.addEventListener('abort', abort, { once: true });
+      });
+    };
+  }, { hold });
+}
+
+async function waitForInterviewFault(page: Page) {
+  await page.waitForFunction(() =>
+    ((window as Window & { __qaInterviewFault?: InterviewFault }).__qaInterviewFault?.gets ?? 0) > 0,
+    undefined, { timeout: 45_000 });
+}
+
+async function releaseInterviewFault(page: Page) {
+  await page.evaluate(() =>
+    (window as Window & { __qaInterviewFault?: InterviewFault }).__qaInterviewFault?.release());
+}
+
+async function expectNoInterviewWrites(page: Page) {
+  expect(await page.evaluate(() => {
+    const state = (window as Window & { __qaInterviewFault?: InterviewFault }).__qaInterviewFault;
+    return state ? { gets: state.gets, writes: state.writes } : null;
+  })).toEqual({ gets: expect.any(Number), writes: 0 });
+}
 import { siteUrls } from '../../lib/utils/site-urls';
 import { peerOrigin, usesLocalDevServer } from './helpers/app-origins';
 
@@ -163,30 +243,15 @@ test.describe('Canonical application flow', () => {
   });
 
   test('standard intake remains available while PARIS is preparing', async ({ page }) => {
-    let releaseResume!: () => void;
-    const pendingResume = new Promise<void>(resolve => { releaseResume = resolve; });
-    const interview = '**/api/paris/application-interview';
-    await page.route(interview, async route => {
-      if (route.request().method() !== 'GET') {
-        await route.abort();
-        return;
-      }
-      await pendingResume;
-      await route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } });
-    });
+    await installInterviewFault(page, true);
     const query = 'program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone';
     const destination = `/apply/student/form?${query}`;
     const preparing = page.getByRole('status').filter({ hasText: /^\s*Preparing PARIS…\s*$/ });
     try {
-      // DOMContentLoaded can precede the streamed interview and hydration.
-      // Observe the actual resume GET, then keep it pending through both checks.
-      await Promise.all([
-        page.waitForRequest(request =>
-          request.method() === 'GET' && new URL(request.url()).pathname === '/api/paris/application-interview',
-          { timeout: 45_000 },
-        ),
-        page.goto(`/apply/student?${query}`, { waitUntil: 'domcontentloaded' }),
-      ]);
+      // A live request event alone cannot prove interception. Wait for
+      // the injected fetch boundary to acknowledge the held resume.
+      await page.goto(`/apply/student?${query}`, { waitUntil: 'domcontentloaded' });
+      await waitForInterviewFault(page);
       await expect(preparing).toBeVisible();
       for (const name of ['Use standard form instead', 'Continue with the standard application']) {
         const link = page.getByRole('link', { name, exact: true });
@@ -195,21 +260,19 @@ test.describe('Canonical application flow', () => {
       }
       await expect(preparing).toBeVisible();
     } finally {
-      releaseResume();
+      await releaseInterviewFault(page);
     }
     await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible();
     await expect(preparing).toHaveCount(0);
+    await expectNoInterviewWrites(page);
   });
 
   test('unavailable PARIS session offers standard intake recovery', async ({ page }) => {
-    let startRequests = 0;
-    await page.route('**/api/paris/application-interview', route => {
-      if (route.request().method() === 'POST') startRequests++;
-      return route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } });
-    });
+    await installInterviewFault(page, false);
     await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry');
+    await waitForInterviewFault(page);
     await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible({ timeout: 20_000 });
-    expect(startRequests).toBe(0);
+    await expectNoInterviewWrites(page);
     const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
     await expect(fallback).toBeVisible();
     await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');

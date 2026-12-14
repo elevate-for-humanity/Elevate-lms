@@ -5,6 +5,7 @@ import { apiRequireRoles } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { sendEmail } from '@/lib/email/sendgrid';
 import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { isActiveProgramHolderScopeProgram, programHolderApplicationScope, programHolderProgramSlugs, programHolderScopeReview, unresolvedProgramHolderInterest, PROGRAM_HOLDER_SCOPE_INTAKE_FIELDS } from '@/lib/program-holder/program-interest';
@@ -238,6 +239,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       }
     }
 
+    const profileTenantId = application.tenant_id || await primaryProfileTenant(db);
     const identity = await findOrCreateUser(db, email, contactName, accountRole);
     const holderSelect = 'id,user_id,status,approved_at,mou_signed,mou_signed_at,mou_status,mou_holder_signed_at,mou_admin_signed_at,mou_type,features,updated_at';
     const [users, emails] = await Promise.all([
@@ -343,7 +345,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
         phone: application.phone || null,
         role: accountRole,
         program_holder_id: holderId,
-        tenant_id: application.tenant_id || null,
+        tenant_id: profileTenantId,
       });
       if (error) throw error;
     }

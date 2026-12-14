@@ -16,7 +16,7 @@ import type { SupabaseClient } from '@/lib/supabase';
 import { attachPartnerRouting } from '@/lib/enrollment/partner-routing';
 import { cachePortalTypeForEnrollment } from '@/lib/portal/router';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
-import { resolveServerSupabaseRawEnv } from '@/lib/supabase/public-config';
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
 import { isStateFunded } from '@/lib/learner/approved-paid-admission.mjs';
 import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
@@ -137,29 +137,16 @@ export async function approveApplication(
     canonicalProgramSlug = programRow.slug;
     profileTenantId = programRow.tenant_id;
   } else if (assignedRole !== 'student') {
-    const serverUrl = resolveServerSupabaseRawEnv().url;
-    let primaryTenantSlug = 'elevate-for-humanity';
     try {
-      if (new URL(serverUrl ?? '').hostname === 'isdgjcdabhxxozarmxta.supabase.co') {
-        primaryTenantSlug = 'elevate-lms-qa';
-      }
-    } catch {
-      // A missing or malformed URL cannot authorize an alternate tenant.
-    }
-    const { data: primaryTenant, error: primaryTenantError } = await db
-      .from('tenants')
-      .select('id')
-      .eq('slug', primaryTenantSlug)
-      .maybeSingle();
-    if (primaryTenantError || !primaryTenant?.id) {
+      profileTenantId = await primaryProfileTenant(db);
+    } catch (error) {
       logger.error(
         '[approve] primary tenant resolution failed for nonstudent approval',
-        primaryTenantError ? new Error(primaryTenantError.message) : undefined,
-        { applicationId, assignedRole, primaryTenantSlug },
+        error instanceof Error ? error : undefined,
+        { applicationId, assignedRole },
       );
       return { success: false, error: 'Failed to resolve authorized tenant assignment' };
     }
-    profileTenantId = primaryTenant.id;
   }
 
   let userId: string | null = null;

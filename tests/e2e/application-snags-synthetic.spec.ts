@@ -225,6 +225,28 @@ class QaSubject {
 
   /** Delete storage + rows (FK order) + Auth users, then assert zero residue. */
   async cleanup(client: Db) {
+    // Approval can fail after Auth creation but before any profile or
+    // application contains the user ID. Match only this run's exact address.
+    if (!this.userIds.size) {
+      const perPage = 100;
+      for (let page = 1; ; page++) {
+        const { data, error } = await client.auth.admin.listUsers({ page, perPage });
+        if (error) throw new Error('Could not check isolated Auth for a partial account');
+        const users: { id: string; email?: string }[] = data.users;
+        const match = users.find(user => user.email?.toLowerCase() === this.email);
+        if (match) {
+          this.userIds.add(match.id);
+          break;
+        }
+        if (data.users.length < perPage) break;
+      }
+    }
+    for (const userId of this.userIds) {
+      const auth = await client.auth.admin.getUserById(userId);
+      if (auth.error || auth.data.user?.email?.toLowerCase() !== this.email) {
+        throw new Error('Cleanup identity did not match the synthetic subject');
+      }
+    }
     const plan = planQaCleanup(await this.sweep(client), this.email);
     const ids = (table: string) => plan.filter(row => row.table === table).map(row => row.id);
     const storage = new Set<string>();
@@ -290,7 +312,8 @@ class QaSubject {
       }
     }
     for (const userId of this.userIds) {
-      const { data } = await client.auth.admin.getUserById(userId);
+      const { data, error: authError } = await client.auth.admin.getUserById(userId);
+      if (authError && authError.status !== 404) throw authError;
       const authEmail = data?.user?.email?.toLowerCase();
       if (authEmail && authEmail !== this.email) {
         throw new Error(`Refusing to delete Auth user ${userId}: email is not the QA subject`);
@@ -298,6 +321,8 @@ class QaSubject {
       if (data?.user) {
         const { error } = await client.auth.admin.deleteUser(userId);
         if (error) throw new Error(`Cleanup Auth delete ${userId} failed: ${error.message}`);
+        const after = await client.auth.admin.getUserById(userId);
+        if (after.data.user || after.error?.status !== 404) throw new Error('Auth cleanup could not be verified');
       }
     }
     const residue = planQaCleanup(await this.sweep(client, plan), this.email);

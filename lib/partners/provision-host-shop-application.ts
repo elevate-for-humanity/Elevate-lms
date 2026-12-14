@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import { normalizeHostShopProgram } from '@/lib/partners/host-shop-onboarding';
 import { ensureCanonicalHostShopInfrastructure } from '@/lib/partners/ensure-canonical-host-shop';
 
@@ -146,6 +147,7 @@ export async function ensureHostShopOwnerAccess(input: {
     .eq('email', email)
     .maybeSingle();
   if (profileByEmailError) throw profileByEmailError;
+  const tenantId = profileByEmail?.id ? null : await primaryProfileTenant(input.db);
   let identity: { userId: string | null; isNewUser: boolean; error?: string };
   if (profileByEmail?.id) {
     identity = { userId: profileByEmail.id as string, isNewUser: false };
@@ -164,13 +166,15 @@ export async function ensureHostShopOwnerAccess(input: {
   const parts = input.contactName.trim().split(/\s+/);
   const firstName = parts.shift() || input.contactName;
   const lastName = parts.join(' ') || null;
-  const { data: existingProfile } = await input.db
+  const { data: existingProfile, error: lookupError } = await input.db
     .from('profiles')
     .select('id, role')
     .eq('id', identity.userId)
     .maybeSingle();
+  if (lookupError) throw lookupError;
 
   if (!existingProfile) {
+    if (!tenantId) throw new Error('Host shop owner profile changed during provisioning');
     const { error } = await input.db.from('profiles').insert({
       id: identity.userId,
       email,
@@ -179,6 +183,7 @@ export async function ensureHostShopOwnerAccess(input: {
       last_name: lastName,
       phone: input.phone || null,
       role: 'partner',
+      tenant_id: tenantId,
     });
     if (error) throw error;
   }
@@ -296,7 +301,12 @@ export async function provisionHostShopApplication(
   } else {
     const { data, error } = await db
       .from('partners')
-      .insert({ ...partnerPayload, onboarding_completed: false, applied_at: now })
+      .insert({
+        ...partnerPayload,
+        partner_application_id: input.applicationId,
+        onboarding_completed: false,
+        applied_at: now,
+      })
       .select('id')
       .single();
     if (error || !data?.id) throw error || new Error('Host Shop partner insert returned no id.');

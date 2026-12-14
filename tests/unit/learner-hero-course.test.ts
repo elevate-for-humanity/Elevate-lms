@@ -177,4 +177,18 @@ describe('dashboard hero course selection', () => {
     expect(selectHeroEnrollment(rows)?.course_id).toBe(ICBP);
     expect(rows[0]).toBe(programInferredSibling);
   });
+  it('keeps Continue Learning on the enrolled Intuit replacement when the legacy enrollment is fresher', () => {
+    const legacy = { ...kimberlyCourseEnrollment, enrollment_id: 'legacy', course_id: QBCU,
+      updated_at: '2026-12-14T15:00:00Z' };
+    const replacement = { ...kimberlyCourseEnrollment, enrollment_id: 'replacement' };
+    for (const order of permutations([legacy, replacement])) {
+      expect(selectHeroEnrollment(order)?.course_id).toBe(ICBP);
+    }
+  });
+  it('does not open the replacement when its enrollment is inactive or merely inferred', () => {
+    const legacy = { ...kimberlyCourseEnrollment, course_id: QBCU };
+    expect(selectHeroEnrollment([legacy, { ...kimberlyProgramEnrollment, status: 'withdrawn' }])?.course_id).toBe(QBCU);
+    expect(selectHeroEnrollment([legacy, { ...kimberlyProgramEnrollment, course_inferred: true }])?.course_id).toBe(QBCU);
+  });
+
 });

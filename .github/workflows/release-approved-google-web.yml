@@ -59,7 +59,10 @@ jobs:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
           set -euo pipefail
-          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          if ! [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]; then
+            echo "::error::RELEASE_REVISION_MISMATCH: main differs from the requested revision. Admission stopped before any lock claim."
+            exit 1
+          fi
           test "$GOOGLE_RELEASE_HOLD" = 'false'
           node --input-type=module -e '
             import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
@@ -410,9 +413,11 @@ jobs:
   release-lock-release:
     # Always release the environment lock this run claimed, whatever the
     # outcome, so a failed or superseded release cannot deadlock the next one.
-    # The script no-ops when this run does not hold the lock.
+    # A dispatch that landed on a different revision cannot have claimed
+    # the lock. Keep cleanup on matching revisions even after a failed claim
+    # response, since the lock may already exist. The script checks ownership.
     needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
-    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

@@ -215,6 +215,13 @@ test('the Marketing reader must verify before native writer jobs can run',()=>{
  assert.match(root,/release-coordination\.mjs claim-lock/);
  assert.match(root,/release-coordination\.mjs release-lock/);
 });
+test('stale dispatches fail admission before claiming a lock and cannot run lock cleanup',()=>{
+ const admission=root.split('  schema-admission:\n')[1].split(/\n  [a-z][a-z-]*:/)[0];
+ assert.match(admission,/REQUESTED_SHA.*GITHUB_SHA[\s\S]*RELEASE_REVISION_MISMATCH[\s\S]*exit 1[\s\S]*claim-approved-release\.mjs/);
+ const cleanup=root.split('  release-lock-release:\n')[1];
+ assert.match(cleanup,/if: .*always\(\).*github\.event_name == 'workflow_dispatch'.*github\.ref == 'refs\/heads\/main'.*inputs\.requested_sha == github\.sha/);
+ assert.match(cleanup,/release-coordination\.mjs release-lock/);
+});
 test('service submission is native even when resuming the original job after interruption',()=>{
  assert.doesNotMatch(impl,/actions\/workflows\/\$\{workflow\}\/dispatches/);
  assert.equal([...root.matchAll(/uses: \.\/\.github\/workflows\/deploy-(?:admin|google-(?:lms-trigger|marketing-trigger|store-runtime))\.yml/g)].length,4);

@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SOURCE_SHA: 32ef7ea02a6ffefdf9e76d83a20c82884e679408
+      SOURCE_SHA: 5df6a823e19228b9a75cb9a7380102935bf3afda
       NEXT_PUBLIC_SUPABASE_URL: https://vhulnzcfmlnsmoxixjco.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lb8-f5trWyOLdTY-ElpX9A_ImDp8eGe
       PROJECT: elegant-racer-299721
@@ -59,8 +59,8 @@ jobs:
           import {decryptLegacy83Runtime,verifyLegacy83Runtime} from './scripts/gcp/legacy83-runtime-config.mjs';
           import {createHash,privateDecrypt,createDecipheriv,constants} from 'node:crypto';
           const manifest=JSON.parse(readFileSync('.deploy/legacy83-source/manifest.json','utf8'));
-          const expected="32ef7ea02a6ffefdf9e76d83a20c82884e679408";
-          if(manifest.sourceSha!==expected || manifest.sha256!=="d6ed3033f72a87a7ef1208cd1d02a86211a377e661a97f155183c04846a57faf")throw Error('Unexpected source revision');
+          const expected="5df6a823e19228b9a75cb9a7380102935bf3afda";
+          if(manifest.sourceSha!==expected || manifest.sha256!=="c8eccb79892da66ab7485bed011565d21caf3c203b61fc78249af91a6f5edad3")throw Error('Unexpected source revision');
           const envelopeText=manifest.chunks.map(name=>{
            if(!/^part-[0-9]{3}[.]txt$/.test(name))throw Error('Invalid encrypted chunk path');
            return readFileSync('.deploy/legacy83-source/'+name,'utf8');

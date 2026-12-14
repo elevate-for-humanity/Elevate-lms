@@ -106,7 +106,6 @@ export function SectionEditor({
     selfCheckText.trim() !== savedSelfCheck.trim();
   // Only a visible answer and an explicit action can submit a self-check.
   // Autosave, navigation and practice saves must leave other drafts alone.
-  const includeCheck = pendingCheck && showNotesGuidance;
   const saveStatus = pendingCheck && !error && !submittingSelfCheck
     ? status === 'Saved to your account' && !showNotesGuidance
       ? 'Practice work saved. Your self-check is still a draft.'
@@ -273,7 +272,7 @@ export function SectionEditor({
                   if (readOnly || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   if (pendingCheck) {
-                    setLinkMessage('Use Save answers and submit self-check on the first screen to save that draft before leaving.');
+                    setLinkMessage('Use Submit self-check on the first screen to save that draft before leaving.');
                     return;
                   }
                   setLinkMessage('');
@@ -432,9 +431,14 @@ export function SectionEditor({
                             </button>
                           </div>
                         ))}
-{/* The section save action below is the single self-check submit:
-                            it includes a visible self-check draft and is labelled
-                            'Save answers and submit self-check' while one is pending. */}
+{!readOnly && (
+                          <button type="button"
+                            disabled={!editorReady || moving || submittingSelfCheck || !pendingCheck}
+                            onClick={() => { void submitCheckAnswer(); }}
+                            className="min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50">
+                            Submit self-check
+                          </button>
+                        )}
                         {submittedSelfCheck && <p role="status">Self-check submitted and saved to your account.</p>}
                         {pendingCheck &&
                           <p className="text-sm">Submit this draft to save it to your account.</p>}
@@ -592,13 +596,10 @@ export function SectionEditor({
             <button
               type="button"
               disabled={!editorReady || readOnly || moving || submittingSelfCheck}
-              onClick={() => {
-                if (includeCheck) void submitCheckAnswer();
-                else void save();
-              }}
+              onClick={() => { void save(); }}
               className="min-h-12 rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white disabled:opacity-50"
             >
-              {includeCheck ? 'Save answers and submit self-check' : 'Save answers'}
+              Save answers
             </button>
             {pendingCheck && !showNotesGuidance && (
               <button type="button" disabled={!editorReady || moving || submittingSelfCheck}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanupParisFixture, fixtureScope } from './paris-workspace-fixture.mjs';
+import { cleanupParisFixture, fixtureScope, provisionParisLearner, removeParisLearner } from './paris-workspace-fixture.mjs';
 
 const env = {
   GITHUB_RUN_ID: '123',
@@ -140,4 +140,90 @@ test('cleans marked revisions independently and preserves a mismatched exchange'
   assert.equal(rows.length, 2);
   assert.equal(objects.size, 0);
   assert.deepEqual(exchangeOperations, ['read']);
+});
+
+function learnerFixture() {
+  const { db, account, rows, objects } = fixture();
+  const query = db.from.bind(db);
+  const saved = [];
+  let deleted = false;
+  db.auth.admin.createUser = async ({ email, email_confirm, app_metadata }) => {
+    assert.match(email, /^paris-123-2-[a-f0-9]{24}@qa\.invalid$/);
+    assert.equal(email_confirm, true);
+    Object.assign(account, { email, app_metadata });
+    return { data: { user: account } };
+  };
+  db.auth.admin.deleteUser = async id => {
+    assert.equal(id, state.actor);
+    deleted = true;
+    db.auth.admin.getUserById = async () => ({ error: { status: 404 } });
+    return { error: null };
+  };
+  db.from = table => table !== 'profiles' ? query(table) : {
+    select: () => ({
+      eq: (key, value) => ({
+        single: async () => {
+          assert.deepEqual([key, value], ['email', account.email]);
+          return { data: { id: account.id, role: 'learner' } };
+        },
+        maybeSingle: async () => {
+          assert.deepEqual([key, value], ['id', account.id]);
+          return { data: deleted ? null : { id: account.id } };
+        },
+      }),
+    }),
+  };
+  return { db, account, saved, rows, objects, deleted: () => deleted,
+    create: () => provisionParisLearner(db, env, value => saved.push(value)) };
+}
+
+test('one new attempt owns its Auth account, chat and document, with no saved password', async () => {
+  const f = learnerFixture();
+  const credentials = await f.create();
+  assert.equal(credentials.actor, state.actor);
+  assert.equal(credentials.email, f.account.email);
+  assert.ok(credentials.password.length > 40);
+  assert.deepEqual(f.saved.map(Object.keys), [['nonce'], ['nonce', 'actor']]);
+  assert.notEqual(credentials.email, (await learnerFixture().create()).email);
+  await removeParisLearner(f.db, env, f.saved.at(-1), state);
+  assert.equal(f.rows.length + f.objects.size, 0);
+  assert.equal(f.deleted(), true);
+});
+
+test('pre-browser failure cleans only an attested account, including a lost create response', async () => {
+  const f = learnerFixture();
+  const create = f.db.auth.admin.createUser;
+  f.db.auth.admin.createUser = async request => {
+    await create(request);
+    throw new Error('lost response');
+  };
+  await assert.rejects(f.create(), /lost response/);
+  await removeParisLearner(f.db, env, f.saved[0], undefined);
+  assert.equal(f.deleted(), true);
+});
+
+test('no account deletion for mismatched ownership or failed content checks', async () => {
+  for (const fault of ['nonce', 'run', 'attempt', 'marker', 'actor', 'role', 'qa']) {
+    const f = learnerFixture();
+    await f.create();
+    const metadata = f.account.app_metadata;
+    const recorded = { ...state };
+    if (fault === 'nonce') metadata.paris_nonce = 'x';
+    if (fault === 'run') metadata.qa_run_id = '99';
+    if (fault === 'attempt') metadata.paris_attempt = '1';
+    if (fault === 'role') metadata.role = 'admin';
+    if (fault === 'qa') metadata.qa_e2e = false;
+    if (fault === 'marker') f.rows[0].content = 'unowned';
+    if (fault === 'actor') recorded.actor = state.exchangeId;
+    await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1), recorded), /PARIS_QA_/);
+    assert.equal(f.deleted(), false);
+    assert.equal(f.rows.length, 2);
+  }
+});
+
+test('a missing Auth deletion receipt cannot certify cleanup', async () => {
+  const f = learnerFixture();
+  await f.create();
+  f.db.auth.admin.deleteUser = async () => ({ error: null });
+  await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1)), /DELETE_UNVERIFIED/);
 });

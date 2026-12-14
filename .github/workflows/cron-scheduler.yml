@@ -160,7 +160,6 @@ jobs:
             github.event.inputs.job == 'workflow-event-processor'
          || github.event.inputs.job == 'workflow-schedule-processor'
          || github.event.inputs.job == 'ai-operator'
-         || github.event.inputs.job == 'agent-queue-drain'
          || github.event.inputs.job == 'video-render-queue'
          || github.event.inputs.job == 'course-builder-queue'
          || github.event.inputs.job == 'program-holder-payouts'
@@ -277,20 +276,6 @@ jobs:
             -H "Content-Type: application/json" \
             --max-time 55 || { echo "::error::ai-operator HTTP request failed"; exit 1; }
 
-      # Agent queue drain: claims queued LIZZY + UNIFIED (four-agent
-      # surface) tasks and recovers stale Studio tasks. This is the
-      # engines' working cadence — before it existed, the drains ran
-      # only inside the daily autopilot tick, so queued agent work
-      # could wait a day or more for a claim (Dec 13, 2026 proof).
-      - name: Agent queue drain (Lizzy + unified engines)
-        id: agent_queue_drain
-        continue-on-error: true
-        run: |
-          curl -sf -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            -H "Content-Type: application/json" \
-            --max-time 55 || { echo "::error::agent-queue-drain HTTP request failed"; exit 1; }
-
       - name: Continue canonical lesson video renders
         run: |
           curl -sf -X POST "$ADMIN_URL/api/internal/videos/process-queue" \
@@ -305,16 +290,35 @@ jobs:
           SCHEDULE_RESULT: ${{ steps.workflow_schedules.outcome }}
           AI_RESULT: ${{ steps.ai_operator.outcome }}
           APPLICATION_RESULT: ${{ steps.application_submissions.outcome }}
-          AGENT_QUEUE_RESULT: ${{ steps.agent_queue_drain.outcome }}
         run: |
           set -euo pipefail
-          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT" "$AGENT_QUEUE_RESULT"; do
+          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT"; do
             if [ "$outcome" != success ]; then
               echo "::error::Critical queue processor failed; see individual step results"
               exit 1
             fi
           done
 
+  # ── Manual only: agent queue drain ────────────────────────────────────────
+# The agent queue is event-driven now: an insert into ai_tasks fires
+# the drain immediately (in-process trigger + database trigger), so
+# queued work no longer waits for this workflow at all. This job is
+# only the by-hand trigger — run the drain whenever we want — and is
+# intentionally NOT on any schedule.
+  agent-queue-drain:
+    name: Agent queue drain (manual)
+  runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'agent-queue-drain'
+  timeout-minutes: 5
+          steps:
+      - name: Agent queue drain (Lizzy + unified engines)
+            run: |
+        curl -sf -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
+                    -H "Authorization: Bearer $CRON_SECRET" \
+                              -H "Content-Type: application/json" \
+                                        --max-time 55 || { echo "::error::agent-queue-drain HTTP request failed"; exit 1; }
+                                              
   # ── Daily 8 AM: follow-ups, reminders, compliance ─────────────────────────
   daily-morning:
     name: Daily morning jobs (8 AM UTC)

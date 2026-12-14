@@ -50,6 +50,17 @@ jobs:
       NODE_OPTIONS: '--max-old-space-size=6144'
       EXPECTED_LMS_SHA: ${{ github.sha }}
       QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+      # Pin every app origin to this job's local servers for EVERY process
+      # in the job. Playwright's webServer spawn pins them only for its own
+      # children; global setup, provisioning helpers and any other server
+      # process otherwise fall back to the production hosts baked into
+      # lib/routing and lib/utils/site-urls, and test redirects silently
+      # target the live site.
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
       # Isolated QA only: the full local-dev suite includes service-role
       # writes. Never use the production learner database or its service key.
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
@@ -83,15 +94,14 @@ jobs:
       E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}
       TEST_MODE: 'true'
     steps:
-      - name: Reserve time for browser evidence and fixture teardown
-        env:
-          SHARD: ${{ matrix.shard }}
+      - name: Record job start for the shard execution budget
         run: |
-          minutes=95
-          # This lane twice ended externally after roughly an hour, before
-          # GitHub retained reports or ran its teardown steps.
-          if [[ "$SHARD" == 2 ]]; then minutes=52; fi
-          echo "QA_DESKTOP_BODY_DEADLINE=$(( $(date +%s) + minutes * 60 ))" >> "$GITHUB_ENV"
+          # Record only the job start here. The body deadline used to be
+          # set at this point, so checkout, install and provisioning ate
+          # the test body's clock before a single test ran. It is now
+          # computed when the broad shard run actually starts (see the
+          # "Run all cases in this desktop-chrome shard" step).
+          echo "QA_JOB_START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - name: Verify runner network reachability before installs
         run: node scripts/verify-runner-network.mjs
@@ -208,6 +218,19 @@ jobs:
           # Stop broad execution before the job timeout so failed or stalled tests
           # cannot consume the time reserved for reports and exact-run teardown.
           manifest="$RUNNER_TEMP/desktop-browser-cases-${{ matrix.shard }}.txt"
+          # Compute the body budget now, at test start: the shard cap
+          # (95 minutes; 52 for shard 2, whose lane twice ended externally
+          # after roughly an hour), but never past 118 minutes from job
+          # start minus a 120-second reserve for reports and teardown
+          # (the job timeout is 120 minutes). Setup time above can no
+          # longer consume the test body's clock.
+          cap_seconds=$(( 95 * 60 ))
+          if [[ "${{ matrix.shard }}" == 2 ]]; then cap_seconds=$(( 52 * 60 )); fi
+          now_epoch=$(date +%s)
+          job_window=$(( QA_JOB_START_EPOCH + 118 * 60 - now_epoch - 120 ))
+          body_seconds=$(( cap_seconds < job_window ? cap_seconds : job_window ))
+          export QA_DESKTOP_BODY_DEADLINE=$(( now_epoch + body_seconds ))
+          echo "QA_DESKTOP_BODY_DEADLINE=$QA_DESKTOP_BODY_DEADLINE" >> "$GITHUB_ENV"
           node scripts/qa/balance-desktop-browser-shard.mjs "${{ matrix.shard }}" "$manifest"
           remaining=$(( QA_DESKTOP_BODY_DEADLINE - $(date +%s) ))
           if (( remaining <= 0 )); then
@@ -291,6 +314,13 @@ jobs:
       NODE_OPTIONS: '--max-old-space-size=6144'
       EXPECTED_LMS_SHA: ${{ github.sha }}
       QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-apprenticeship-authenticated
+      # Pin every app origin to this job's local servers for EVERY process
+      # in the job (see desktop-chrome-shard above).
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
       # Isolated QA only: the full local-dev suite includes service-role
       # writes. Never use the production learner database or its service key.
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}

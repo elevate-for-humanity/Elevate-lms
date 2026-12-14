@@ -54,6 +54,27 @@ export function auditE2EServiceConfiguration(env = process.env, { infrastructure
       failures.push('E2E_LOCAL_SERVER_ORIGIN_OVERRIDE_UNEXPECTED: ' + key);
     }
   }
+  // In CI, the workflows that run the local three-server suite must pin
+  // every app origin to the job's localhost servers at the job level.
+  // Playwright's webServer spawn pins them only for its own children; any
+  // other process (global setup, provisioning helpers, a server started
+  // outside that spawn) otherwise falls back to the production hosts
+  // baked into lib/routing and lib/utils/site-urls, and test redirects
+  // silently target the live site. Fail here, before browsers start.
+  if (String(env.CI ?? '').trim()) {
+    const localOriginPins = {
+      NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+      NEXT_PUBLIC_MARKETING_URL: 'http://localhost:3000',
+      NEXT_PUBLIC_ADMIN_URL: 'http://localhost:3001',
+      NEXT_PUBLIC_LMS_URL: 'http://localhost:3002',
+      NEXT_PUBLIC_APP_URL: 'http://localhost:3002',
+    };
+    for (const [key, expected] of Object.entries(localOriginPins)) {
+      if (String(env[key] ?? '').trim() !== expected) {
+        failures.push('E2E_LOCAL_SERVER_ORIGIN_PIN_MISSING: ' + key);
+      }
+    }
+  }
   return {ok:failures.length===0,missing,failures};
 }
 

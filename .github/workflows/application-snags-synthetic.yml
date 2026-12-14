@@ -40,6 +40,14 @@ jobs:
       EXPECTED_LMS_SHA: ${{ github.sha }}
       QA_APPLICATION_SNAGS_ACCEPTANCE: '1'
       QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-snags
+      # Pin every app origin to this job's local servers for EVERY process
+      # in the job (same production-origin leak as e2e-desktop-chrome.yml;
+      # the CI preflight in verify-e2e-service-config.mjs requires them).
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
       # Isolated QA only: the spec creates/deletes disposable subjects with
       # the service role. Never use the production database or its key.
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}

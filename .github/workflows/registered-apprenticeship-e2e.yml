@@ -7,6 +7,7 @@ on:
       - 'components/programs/HvacTrainingShowcase.tsx'
       - 'components/pwa/PwaInstallBanner.tsx'
       - 'public/videos/hvac-recruitment-20261029.mp4'
+      - 'tests/e2e/canonical-application-flow.spec.ts'
       - 'tests/e2e/hvac-hero-playback.spec.ts'
       - 'tests/e2e/hvac-live-lesson-playback.spec.ts'
       - 'tests/browser/lesson-player-pause-resume.mjs'

@@ -165,20 +165,40 @@ test.describe('Canonical application flow', () => {
   test('standard intake remains available while PARIS is preparing', async ({ page }) => {
     let releaseResume!: () => void;
     const pendingResume = new Promise<void>(resolve => { releaseResume = resolve; });
-    await page.route('**/api/paris/application-interview', async route => {
+    const interview = '**/api/paris/application-interview';
+    await page.route(interview, async route => {
+      if (route.request().method() !== 'GET') {
+        await route.abort();
+        return;
+      }
       await pendingResume;
       await route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } });
     });
+    const query = 'program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone';
+    const destination = `/apply/student/form?${query}`;
+    const preparing = page.getByRole('status').filter({ hasText: /^\s*Preparing PARIS…\s*$/ });
     try {
-      await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByText('Preparing PARIS…', { exact: true })).toBeVisible();
-      const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
-      await expect(fallback).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Use standard form instead', exact: true })).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone');
-      await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone');
+      // DOMContentLoaded can precede the streamed interview and hydration.
+      // Observe the actual resume GET, then keep it pending through both checks.
+      await Promise.all([
+        page.waitForRequest(request =>
+          request.method() === 'GET' && new URL(request.url()).pathname === '/api/paris/application-interview',
+          { timeout: 45_000 },
+        ),
+        page.goto(`/apply/student?${query}`, { waitUntil: 'domcontentloaded' }),
+      ]);
+      await expect(preparing).toBeVisible();
+      for (const name of ['Use standard form instead', 'Continue with the standard application']) {
+        const link = page.getByRole('link', { name, exact: true });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', destination);
+      }
+      await expect(preparing).toBeVisible();
     } finally {
       releaseResume();
     }
+    await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible();
+    await expect(preparing).toHaveCount(0);
   });
 
   test('unavailable PARIS session offers standard intake recovery', async ({ page }) => {

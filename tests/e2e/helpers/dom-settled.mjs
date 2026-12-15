@@ -90,23 +90,30 @@ export function observeDomQuiescence({ scope, quietMs, timeoutMs, expectedUrl })
   });
 }
 
-/** One bounded browser operation, rather than repeated host-side evaluate calls. */
+/** One bounded evaluation in the document whose quiescence is being measured. */
 export async function waitForDomSettled(page, scope = 'page') {
   if (!['page', 'images'].includes(scope)) throw new Error('Unknown DOM settling scope');
-  const frame = page.mainFrame();
-  let navigated = false;
-  const onNavigation = changedFrame => { if (changedFrame === frame) navigated = true; };
-  page.on('framenavigated', onNavigation);
+  const timeoutMs = 10_000;
+  let deadlineTimer;
+  const deadline = new Promise((_resolve, reject) => {
+    deadlineTimer = setTimeout(() => reject(new Error(
+      `Page DOM did not settle within ${timeoutMs}ms: browser evaluation did not complete`,
+    )), timeoutMs);
+  });
   try {
-    // The predicate returns a Promise that resolves true only after measured
-    // quiescence. The browser owns both timers and cleans up before it resolves.
-    // Playwright supplies the outer deadline if the evaluation channel stalls.
-    const handle = await page.waitForFunction(observeDomQuiescence, {
-      scope, quietMs: 300, timeoutMs: 10_000, expectedUrl: page.url(),
-    }, { timeout: 10_000 });
-    await handle.dispose();
-    if (navigated) throw new Error('DOM settling document changed');
+    // evaluate rejects if its execution context is destroyed; waitForFunction
+    // can restart in a replacement document. Same-document history updates
+    // also emit framenavigated, so that event cannot identify document loss.
+    // The browser owns observer cleanup; no later cleanup RPC can extend this
+    // transport deadline or turn a lost context into a second observation.
+    const settled = await Promise.race([
+      page.evaluate(observeDomQuiescence, {
+        scope, quietMs: 300, timeoutMs, expectedUrl: page.url(),
+      }),
+      deadline,
+    ]);
+    if (settled !== true) throw new Error('DOM settling observation was lost');
   } finally {
-    page.off('framenavigated', onNavigation);
+    clearTimeout(deadlineTimer);
   }
 }

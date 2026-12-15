@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gotoWithRestartTolerance, waitForAppReady } from './verified-navigation.mjs';
+import { EventEmitter } from 'node:events';
+import { gotoWithRestartTolerance, requireLocalAppReady, waitForAppReady } from './verified-navigation.mjs';
 
 function browser(outcomes) {
   let index = 0;
   const calls = [];
-  const page = {
+  const frame = {};
+  const page = Object.assign(new EventEmitter(), {
     request: {},
+    mainFrame: () => frame,
     async goto(url, options) {
       calls.push({ url, options });
       const outcome = outcomes[index++];
+      outcome.emit?.(page, url);
       if (outcome.error) throw outcome.error;
       return {
         status: () => outcome.status ?? 200,
@@ -28,9 +32,92 @@ function browser(outcomes) {
       if (outcome.readinessError) throw outcome.readinessError;
       return { async jsonValue() { return outcome.document ?? 'http://localhost:3002/login'; }, async dispose() {} };
     },
-  };
+  });
   return { page, calls };
 }
+
+function interruptedNavigation({ status = 200, method = 'GET', navigation = true, mainFrame = true,
+  differentUrl = false, foreignHeaders = false, foreignFailure = false } = {}) {
+  return (page, url) => {
+    const request = {
+      url: () => differentUrl ? `${new URL(url).origin}/another-route` : url,
+      method: () => method,
+      isNavigationRequest: () => navigation,
+      frame: () => mainFrame ? page.mainFrame() : {},
+      failure: () => ({ errorText: 'net::ERR_INCOMPLETE_CHUNKED_ENCODING' }),
+    };
+    const anotherRequest = { ...request };
+    page.emit('request', request);
+    page.emit('request', anotherRequest);
+    if (status !== null) page.emit('response', { request: () => foreignHeaders ? anotherRequest : request, status: () => status });
+    page.emit('requestfailed', foreignFailure ? anotherRequest : request);
+  };
+}
+
+test('a goto timeout masked by the same successful GET losing its response earns one local recovery', async () => {
+  const failure = new Error('page.goto: Timeout 30000ms exceeded.');
+  const b = browser([{ error: failure, emit: interruptedNavigation() }, {}]);
+  let probes = 0;
+  const response = await gotoWithRestartTolerance(b.page, 'http://localhost:3002/login', {
+    timeoutMs: 30_000,
+    waitForReady: async () => {
+      probes++;
+      for (const event of ['request', 'response', 'requestfailed']) assert.equal(b.page.listenerCount(event), 0);
+      return true;
+    },
+  });
+  assert.equal(response.status(), 200);
+  assert.equal(probes, 1);
+  assert.equal(b.calls.length, 2);
+  assert.ok(b.calls.every(call => call.options.timeout === 30_000));
+  for (const event of ['request', 'response', 'requestfailed']) assert.equal(b.page.listenerCount(event), 0);
+});
+
+test('unrelated requests and missing successful headers cannot convert a timeout into recovery', async () => {
+  for (const evidence of [{ method: 'POST' }, { navigation: false }, { mainFrame: false },
+    { differentUrl: true }, { foreignHeaders: true }, { foreignFailure: true }, { status: null }]) {
+    const failure = new Error('page.goto: Timeout 30000ms exceeded.');
+    const b = browser([{ error: failure, emit: interruptedNavigation(evidence) }]);
+    await assert.rejects(gotoWithRestartTolerance(b.page, 'http://localhost:3002/login', {
+      waitForReady: async () => { throw new Error('unrelated evidence must not trigger recovery'); },
+    }), error => error === failure);
+    assert.equal(b.calls.length, 1);
+    for (const event of ['request', 'response', 'requestfailed']) assert.equal(b.page.listenerCount(event), 0);
+  }
+});
+
+test('an observed HTTP error stays final even when its body is interrupted or goto masks it as timeout', async () => {
+  for (const status of [401, 403, 500]) {
+    for (const message of ['page.goto: Timeout 30000ms exceeded.', 'net::ERR_INCOMPLETE_CHUNKED_ENCODING']) {
+      const failure = new Error(message);
+      const b = browser([{ error: failure, emit: interruptedNavigation({ status }) }]);
+      await assert.rejects(gotoWithRestartTolerance(b.page, 'http://localhost:3002/login', {
+        waitForReady: async () => { throw new Error('HTTP failures must not trigger recovery'); },
+      }), error => error.message === `LOCAL_DEV_HTTP_RESPONSE_INTERRUPTED: HTTP ${status}` && error.cause === failure);
+      assert.equal(b.calls.length, 1);
+      for (const event of ['request', 'response', 'requestfailed']) assert.equal(b.page.listenerCount(event), 0);
+    }
+  }
+});
+
+test('correlated evidence never permits a third navigation or recovery on a remote origin', async () => {
+  const failure = new Error('page.goto: Timeout 30000ms exceeded.');
+  const outcome = { error: failure, emit: interruptedNavigation() };
+  const repeated = browser([outcome, outcome, {}]);
+  await assert.rejects(gotoWithRestartTolerance(repeated.page, 'http://localhost:3002/login', {
+    waitForReady: async () => true,
+  }), error => /LOCAL_DEV_NAVIGATION_TRANSPORT_FAILURE/.test(error.message) && error.cause === failure);
+  assert.equal(repeated.calls.length, 2);
+  const remote = browser([outcome]);
+  await assert.rejects(gotoWithRestartTolerance(remote.page, 'https://app.elevateforhumanity.org/login', {
+    waitForReady: async () => { throw new Error('remote origins must not receive recovery'); },
+  }), error => error === failure);
+  assert.equal(remote.calls.length, 1);
+  for (const event of ['request', 'response', 'requestfailed']) {
+    assert.equal(repeated.page.listenerCount(event), 0);
+    assert.equal(remote.page.listenerCount(event), 0);
+  }
+});
 
 test('recovers the observed 200 response followed by a Chromium transport error document', async () => {
   const b = browser([{ document: 'chrome-error://chromewebdata/' }, {}]);
@@ -108,6 +195,43 @@ test('readiness waits for an actual successful response and disposes probe bodie
     now: () => clock, wait: async ms => { clock += ms; },
   }), false);
   assert.ok(clock <= 15_250);
+});
+
+test('local login navigation remains blocked until the selected app is ready', async () => {
+  for (const origin of ['http://localhost:3002', 'http://127.0.0.1:3001', 'http://[::1]:3000']) {
+    const request = {};
+    let ready, navigations = 0;
+    const readiness = new Promise(resolve => { ready = resolve; });
+    const navigation = (async () => {
+      await requireLocalAppReady(request, `${origin}/login`, async (actualRequest, actualOrigin) => {
+        assert.equal(actualRequest, request);
+        assert.equal(actualOrigin, origin);
+        return readiness;
+      });
+      navigations++;
+    })();
+    await Promise.resolve();
+    assert.equal(navigations, 0);
+    ready(true);
+    await navigation;
+    assert.equal(navigations, 1);
+  }
+});
+
+test('failed local readiness refuses navigation and never grants an authentication retry', async () => {
+  let navigations = 0, probes = 0;
+  await assert.rejects(async () => {
+    await requireLocalAppReady({}, 'http://localhost:3002/login', async () => { probes++; return false; });
+    navigations++;
+  }, /LOCAL_DEV_APP_NOT_READY/);
+  assert.equal(probes, 1);
+  assert.equal(navigations, 0);
+});
+
+test('production and lookalike origins do not receive a local startup grace period', async () => {
+  for (const url of ['https://app.elevateforhumanity.org/login', 'https://localhost.example.org/login']) {
+    await requireLocalAppReady({}, url, async () => { throw new Error('must not probe a remote origin'); });
+  }
 });
 
 test('a client navigation destroying the observation context is re-observed, not replayed', async () => {

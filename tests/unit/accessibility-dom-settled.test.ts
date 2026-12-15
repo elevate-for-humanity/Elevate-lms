@@ -24,7 +24,11 @@ function browserPage() {
   page.url = () => location.href;
   // The browser can keep processing mutations/timers while additional
   // host-side evaluate requests never return, as in the failed CI trace.
-  page.evaluate = vi.fn(() => new Promise(() => {}));
+  let evaluations = 0;
+  page.evaluate = vi.fn(async (predicate, args) => {
+    if (++evaluations > 1) return new Promise(() => {});
+    return predicate(args);
+  });
   page.waitForFunction = vi.fn(async (predicate, args) => {
     await predicate(args);
     return { dispose };
@@ -190,9 +194,39 @@ describe('accessibility DOM quiescence', () => {
       document.replaceChild(original, document.documentElement);
     }
   });
+
+  it('still rejects a same-document history change to a different URL', async () => {
+    const originalUrl = location.href;
+    const waiting = observe();
+    history.replaceState(null, '', originalUrl + '#different-target');
+    try {
+      await vi.advanceTimersByTimeAsync(300);
+      expect((await waiting.outcome).error.message).toBe('DOM settling document changed');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      history.replaceState(null, '', originalUrl);
+    }
+  });
 });
 
 describe('accessibility browser transport boundary', () => {
+  it.each(['page', 'images'])('accepts same-document history replacement after the %s observer starts', async scope => {
+    const { page, frame } = browserPage();
+    const originalDocument = document;
+    const originalUrl = location.href;
+    const outcome = waitForDomSettled(page, scope).then(() => ({ settled: true }), error => ({ error }));
+    await vi.advanceTimersByTimeAsync(180);
+    history.replaceState({ hydrationComplete: true }, '', originalUrl);
+    page.emit('framenavigated', frame);
+    await vi.advanceTimersByTimeAsync(120);
+    expect(document).toBe(originalDocument);
+    expect(location.href).toBe(originalUrl);
+    expect(await outcome).toEqual({ settled: true });
+    expect(performance.now()).toBe(300);
+    expect(browserState()).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('completes one browser-owned quiet wait when subsequent host evaluate calls stall', async () => {
     const { page, dispose } = browserPage();
     let finished = false;
@@ -206,11 +240,11 @@ describe('accessibility browser transport boundary', () => {
     await vi.advanceTimersByTimeAsync(1);
     await waiting;
     expect(finished).toBe(true);
-    expect(page.evaluate).not.toHaveBeenCalled();
-    expect(page.waitForFunction).toHaveBeenCalledExactlyOnceWith(observeDomQuiescence, {
+    expect(page.evaluate).toHaveBeenCalledExactlyOnceWith(observeDomQuiescence, {
       scope: 'images', quietMs: 300, timeoutMs: 10_000, expectedUrl: location.href,
-    }, { timeout: 10_000 });
-    expect(dispose).toHaveBeenCalledTimes(1);
+    });
+    expect(page.waitForFunction).not.toHaveBeenCalled();
+    expect(dispose).not.toHaveBeenCalled();
     expect(page.listenerCount('framenavigated')).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -218,11 +252,16 @@ describe('accessibility browser transport boundary', () => {
   it('does not accept a new document even when navigation keeps the same URL', async () => {
     const { page, frame, dispose } = browserPage();
     const outcome = waitForDomSettled(page).catch(error => error);
+    await vi.advanceTimersByTimeAsync(150);
+    window.dispatchEvent(new Event('pagehide'));
     page.emit('framenavigated', frame);
-    await vi.advanceTimersByTimeAsync(300);
     expect((await outcome).message).toBe('DOM settling document changed');
-    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(page.evaluate).toHaveBeenCalledTimes(1);
+    expect(page.waitForFunction).not.toHaveBeenCalled();
+    expect(dispose).not.toHaveBeenCalled();
     expect(page.listenerCount('framenavigated')).toBe(0);
+    expect(browserState()).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('does not confuse child frame navigation with replacement of the observed page', async () => {
@@ -233,33 +272,60 @@ describe('accessibility browser transport boundary', () => {
     await expect(waiting).resolves.toBeUndefined();
   });
 
-  it('rejects main-frame navigation while disposing the browser result', async () => {
-    const { page, frame, dispose } = browserPage();
-    dispose.mockImplementation(async () => { page.emit('framenavigated', frame); });
-    const outcome = waitForDomSettled(page).catch(error => error);
+  it('does not wait on a cleanup RPC after the browser has settled', async () => {
+    const { page, dispose } = browserPage();
+    dispose.mockImplementation(() => new Promise(() => {}));
+    const waiting = waitForDomSettled(page);
     await vi.advanceTimersByTimeAsync(300);
-    expect((await outcome).message).toBe('DOM settling document changed');
+    await expect(waiting).resolves.toBeUndefined();
+    expect(dispose).not.toHaveBeenCalled();
+    expect(page.evaluate).toHaveBeenCalledTimes(1);
+    expect(page.waitForFunction).not.toHaveBeenCalled();
     expect(page.listenerCount('framenavigated')).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('preserves browser transport failures instead of reporting stale mutation ages', async () => {
+  it('preserves context-destruction failure without starting another observation', async () => {
     const { page } = browserPage();
     const failure = new Error('Execution context was destroyed');
-    page.waitForFunction.mockRejectedValueOnce(failure);
+    page.evaluate.mockRejectedValueOnce(failure).mockResolvedValueOnce(true);
     await expect(waitForDomSettled(page)).rejects.toBe(failure);
     expect(page.listenerCount('framenavigated')).toBe(0);
-    expect(page.evaluate).not.toHaveBeenCalled();
+    expect(page.evaluate).toHaveBeenCalledTimes(1);
+    expect(page.waitForFunction).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('bounds a stalled evaluation channel at the original host deadline', async () => {
+    const { page } = browserPage();
+    page.evaluate.mockImplementationOnce(() => new Promise(() => {}));
+    let finished = false;
+    const outcome = waitForDomSettled(page).catch(error => error).finally(() => { finished = true; });
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(finished).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await outcome).message).toBe('Page DOM did not settle within 10000ms: browser evaluation did not complete');
+    expect(performance.now()).toBe(10_000);
+    expect(page.evaluate).toHaveBeenCalledTimes(1);
+    expect(page.waitForFunction).not.toHaveBeenCalled();
+    expect(browserState()).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('does not accept a result without the measured browser quiet proof', async () => {
+    const { page } = browserPage();
+    page.evaluate.mockResolvedValueOnce(undefined);
+    await expect(waitForDomSettled(page)).rejects.toThrow('DOM settling observation was lost');
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('cleans up by the browser deadline even after the outer transport wait times out', async () => {
     const { page } = browserPage();
-    const failure = new Error('page.waitForFunction: Timeout 10000ms exceeded');
     let browserFailure: Error | undefined;
-    page.waitForFunction.mockImplementation((predicate, args, options) => new Promise((_resolve, reject) => {
-      setTimeout(() => reject(failure), options.timeout);
+    page.evaluate.mockImplementation((predicate, args) => new Promise((resolve, reject) => {
       // The browser starts its own deadline once the request arrives.
       setTimeout(() => {
-        predicate(args).catch(error => { browserFailure = error; });
+        predicate(args).then(resolve, error => { browserFailure = error; reject(error); });
       }, 50);
     }));
     const outcome = waitForDomSettled(page, 'images').catch(error => error);
@@ -269,7 +335,7 @@ describe('accessibility browser transport boundary', () => {
       await Promise.resolve();
     }
     await vi.advanceTimersByTimeAsync(250);
-    expect(await outcome).toBe(failure);
+    expect((await outcome).message).toBe('Page DOM did not settle within 10000ms: browser evaluation did not complete');
     expect(browserState()).toBeDefined();
     await vi.advanceTimersByTimeAsync(50);
     expect(browserFailure?.message).toMatch(/did not settle within 10000ms/);

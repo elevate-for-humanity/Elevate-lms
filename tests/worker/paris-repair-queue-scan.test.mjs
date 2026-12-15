@@ -7,7 +7,9 @@ import {courseDefectDisposition} from '../../lib/ai/runtime/code-repair-policy.m
 const source=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
 
 test('PARIS dispatch scans beyond the first 100 queued repairs',()=>{
-  assert.match(source,/\.eq\('status','queued'\)\.order\('created_at',\{ascending:true\}\)\.limit\(1000\)/);
+  assert.match(source,/\.order\('created_at',\{ascending:true\}\)\.limit\(1000\)/);
+  assert.match(source,/queuedQuery=admission\?queuedQuery\.eq\('id',admission\.repair_id\)\.in\('status',\['queued','blocked'\]\):queuedQuery\.eq\('status','queued'\)\.eq\('actor_id',policy\.actor_id\)/);
+  assert.match(source,/const queued=await queuedQuery/);
   assert.match(source,/queued\.data\?\.length===1000\)throw Error\('PARIS_QUEUED_REPAIR_SCAN_LIMIT'\)/);
   assert.match(source,/for\(const candidate of dispatchOrder\(queued\.data\?\?\[\]\)\)/);
 });
@@ -15,7 +17,12 @@ test('PARIS dispatch scans beyond the first 100 queued repairs',()=>{
 test('PARIS retains guarded dispatch and source-job eligibility',()=>{
   assert.match(source,/canDispatchParisRepairAttempt\(candidate\)/);
   assert.match(source,/courseDefectDisposition\(\{source:source\.data,latest:latest\.data,build:build\.data\}\)/);
-  assert.match(source,/\.eq\('status','queued'\)\.eq\('attempt_count',pending\.attempt_count\)/);
+  assert.match(source,/claimRepairDispatch\(db,pending,\{admission,identity:workflowIdentity,sourceEvidence\}\)/);
+  const claim=readFileSync(new URL('../../lib/ai/runtime/single-repair-admission.mjs',import.meta.url),'utf8');
+  assert.match(claim,/p_repair_id:repair\.id,p_expected_revision:repair\.ledger_revision,p_expected_attempt:repair\.attempt_count/);
+  const sql=readFileSync(new URL('../../supabase/migrations/20261215190000_paris_single_repair_admission.sql',import.meta.url),'utf8');
+  assert.match(sql,/r\.status <> 'queued' and not \(p_admission_id is not null and r\.status='blocked'\)/);
+  assert.match(sql,/r\.ledger_revision is distinct from p_expected_revision\s+or r\.attempt_count is distinct from p_expected_attempt/);
 });
 
 test('PARIS does not enqueue failed sources belonging to archived or superseded builds',()=>{

@@ -1,5 +1,6 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
 import { waitForHydratedForm } from './helpers/form-hydration';
+import { gotoWithRestartTolerance, requireLocalAppReady } from './helpers/verified-navigation.mjs';
 import { test, expect, type APIRequestContext, type Page, type Request } from '@playwright/test';
 
 const BASE = appOrigin('lms');
@@ -31,9 +32,13 @@ async function login(page: Page, loginBase: string, email: string, password: str
   // A dev-server Fast Refresh full reload can remount the form after it was
   // filled, so the submit posts empty fields. Reload and retry the sign-in.
   for (let attempt = 1; ; attempt += 1) {
-    const response = await page.goto(`${loginBase}/login`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 30_000,
+    // A previous role's routes can trigger a local dev-server memory restart.
+    // Use the existing readiness bound before opening its login document; the
+    // navigation and authentication assertions retain their original limits.
+    await requireLocalAppReady(page.request, `${loginBase}/login`, waitForAppReady);
+    const response = await gotoWithRestartTolerance(page, `${loginBase}/login`, {
+      waitForReady: waitForAppReady,
+      timeoutMs: 30_000,
     });
     expect(response?.status() ?? 200, `${loginBase}/login returned a server error`).toBeLessThan(500);
     // A slow earlier attempt may already have established the session.
@@ -126,7 +131,9 @@ async function waitForAppReady(request: APIRequestContext, origin: string): Prom
   while (Date.now() < deadline) {
     try {
       const response = await request.get(`${origin}/`, { maxRedirects: 5, timeout: 5_000 });
-      if (response.status() < 400) return true;
+      const ready = response.status() < 400;
+      await response.dispose();
+      if (ready) return true;
     } catch {
       // Server is down or still restarting; keep polling until the deadline.
     }

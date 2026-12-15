@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SELF_FILE_BASE_PRICE, SELF_FILE_FORM_CHARGES } from '@/lib/tax-software/self-file-pricing';
+import { FreePreparationOffers } from '../_components/FreePreparationOffers';
 import { TaxSiteShell, taxButton } from '../_components/TaxSiteShell';
 export const metadata: Metadata = {
   title: 'Tax Preparation Pricing | Supersonic Fast Cash',
@@ -30,6 +31,7 @@ export default function Pricing() {
             Start my return →
           </Link>
         </section>
+        <FreePreparationOffers />
         <section className="px-6 pt-14 sm:px-10 lg:px-14" aria-labelledby="service-options">
           <h2 id="service-options" className="text-3xl font-bold">
             Choose how much help you want.

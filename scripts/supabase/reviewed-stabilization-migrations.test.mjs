@@ -686,3 +686,71 @@ test('missing course equivalence blocks all production migrations before the fir
    assert.deepEqual(job.commands,[]);
  }
 });
+
+test('transient reviewed metadata transport failure retries the same read-only query once',async()=>{
+ const s=setup({initial:canonical});
+ let historyAttempts=0;
+ const request=async(url,options)=>{
+  if(url.includes('/database/query') && JSON.parse(options.body).query.includes('select version,name')){
+   assert.equal(JSON.parse(options.body).read_only,true);
+   if(++historyAttempts===1)throw new TypeError('synthetic private transport failure');
+  }
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(result.schemaVerified,true);
+ assert.ok(historyAttempts>=2);
+});
+
+test('transient gateway response retries only once and preserves the exact redacted status',async()=>{
+ const s=setup();
+ let attempts=0;
+ const request=async(url,options)=>{
+  if(url.includes('/database/query')){
+   assert.equal(JSON.parse(options.body).read_only,true);
+   attempts++;
+   return new Response('synthetic private SQL',{status:503});
+  }
+  return s.request(url,options);
+ };
+ await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
+  assert.equal(error.message,'REVIEWED_MIGRATION_METADATA_HTTP_503');
+  assert.ok(reviewedErrorPattern.test(error.message));
+  return true;
+ });
+ assert.equal(attempts,2);
+ assert.equal(s.commands.length,0);
+});
+
+test('permission and invalid metadata failures never retry or start the migration CLI',async()=>{
+ for(const [response,expected] of [
+  [()=>new Response('synthetic private SQL',{status:403}),'REVIEWED_MIGRATION_METADATA_HTTP_403'],
+  [()=>new Response('not JSON',{status:200}),'REVIEWED_MIGRATION_METADATA_INVALID'],
+  [()=>Response.json({unexpected:true}),'REVIEWED_MIGRATION_METADATA_INVALID'],
+ ]){
+  const s=setup();let attempts=0;
+  const request=async(url,options)=>{
+   if(url.includes('/database/query')){attempts++;return response();}
+   return s.request(url,options);
+  };
+  await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
+   assert.equal(error.message,expected);assert.ok(reviewedErrorPattern.test(error.message));return true;
+  });
+  assert.equal(attempts,1);assert.equal(s.commands.length,0);
+ }
+});
+
+test('exhausted transport failure cannot leak provider data into the release log',async()=>{
+ const s=setup();let attempts=0;
+ const request=async(url,options)=>{
+  if(url.includes('/database/query')){attempts++;throw new TypeError(env.SUPABASE_ACCESS_TOKEN);}
+  return s.request(url,options);
+ };
+ await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
+  assert.equal(error.message,'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
+  assert.ok(reviewedErrorPattern.test(error.message));
+  assert.ok(!error.message.includes(env.SUPABASE_ACCESS_TOKEN));return true;
+ });
+ assert.equal(attempts,2);assert.equal(s.commands.length,0);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_METADATA_HTTP_403:'+env.SUPABASE_ACCESS_TOKEN),false);
+});

@@ -599,6 +599,14 @@ export function formatCliFailure(args, result = {}, env = {}) {
 // hypothetically poisoned tag) degrades to REVIEWED_MIGRATION_FAILED.
 export const reviewedErrorPattern = /^(?:REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?(?::[A-Z_]+)?|REVIEWED_MIGRATION_METADATA_HTTP_[1-5][0-9]{2})$/;
 
+// Only fixed stage labels and classified codes can reach the release log.
+export function formatReviewedFailure(error, stage) {
+  const message = error?.message;
+  if (typeof message === 'string' && reviewedErrorPattern.test(message)) return message;
+  const allowed = ['startup','verify_ci','verify_ci__github_ci','source_files','remote_history','installed_schema','release_preflight','cli_link_fetch','migration_phases','final_verification','final_verification__github_ci'];
+  return `REVIEWED_MIGRATION_FAILED:${allowed.includes(stage) ? stage : 'unknown'}`;
+}
+
 export function validateReviewedIdentity(env, head) {
   // A dry run must never change historical migration bookkeeping.
   if (env.MIGRATION_CONFIRM === 'REPAIR_MISSING_581') throw Error('REVIEWED_MIGRATION_HISTORY_REPAIR_FORBIDDEN');
@@ -678,51 +686,78 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
   return result.stdout + '\n' + result.stderr;
 }
 
+// One transient Management API or GitHub failure must not kill a release:
+// bounded retries with backoff absorb 429/5xx responses and network errors,
+// and the stage tag names where an unclassified failure stopped the run.
+export const reviewedRetryDelaysMs = [1000, 3000, 9000];
+export const isRetryableReviewedHttpStatus = (status) => status === 429 || status >= 500;
+let reviewedStage = 'startup';
+const markReviewedStage = (stage) => { reviewedStage = stage; };
+const reviewedStageOf = (error) => {
+  const stage = String(error?.reviewedStage || reviewedStage || 'unknown').toLowerCase().replace(/[^a-z_]/g, '_');
+  return stage || 'unknown';
+};
+
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
   readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   runCLI = runReviewedCLI,
 } = {}) {
   validateReviewedIdentity(env,readHead());
   const verifyCI = async () => {
-    const result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    let result;
+    try {
+      result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    } catch (error) {
+      if (error && typeof error === 'object' && !error.reviewedStage) error.reviewedStage = `${reviewedStage}__github_ci`;
+      throw error;
+    }
     if (result.status !== 'verified') throw Error('REVIEWED_MIGRATION_EXACT_MAIN_CI_REQUIRED');
   };
+  markReviewedStage('verify_ci');
   await verifyCI();
+  markReviewedStage('source_files');
   const sources = new Map();
   for (const item of reviewedMigrations) {
     const sql = await readFile(join(root,'supabase','migrations',filename(item)));
     if (digest(sql) !== item.sha256) throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
     sources.set(item.version,sql);
   }
-  async function query(sql) {
-    // These are strictly read-only catalog requests. Retry one transient
-    // transport failure or upstream gateway outage, never a migration write,
-    // permission denial, SQL error, or invalid response.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let response;
-      try {
-        response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
-          method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
-          body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
-        });
-      } catch (error) {
-        const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-        if (attempt === 0) continue;
-        throw Error(timeout ? 'REVIEWED_MIGRATION_METADATA_TIMEOUT' : 'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
+  async function query(sql, attempt = 0) {
+    let response;
+    try {
+      response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
+        method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
+        body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
+      });
+    } catch (error) {
+      if (attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
       }
-      if (!response.ok) {
-        if (attempt === 0 && [502,503,504].includes(response.status)) continue;
-        // Do not log provider response bodies: they may contain private SQL.
-        throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
-      }
-      let rows;
-      try { rows = await response.json(); }
-      catch { throw Error('REVIEWED_MIGRATION_METADATA_INVALID'); }
-      if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
-      return rows;
+      throw Error(error?.name === 'TimeoutError' || error?.name === 'AbortError'
+        ? 'REVIEWED_MIGRATION_METADATA_TIMEOUT' : 'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
     }
-    throw Error('REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
+    if (!response.ok) {
+      if (isRetryableReviewedHttpStatus(response.status) && attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
+      }
+      throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
+    }
+    let rows;
+    try {
+      rows = await response.json();
+    } catch (error) {
+      if (attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
+      }
+      throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
+    }
+    if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
+    return rows;
   }
+  markReviewedStage('remote_history');
   let history = await query(historyQuery);
   const lateVersion = holderMouReceiptMigration.version;
   const phase = env.HOLDER_MOU_PHASE || 'before-web';
@@ -810,6 +845,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     requireParisPolicyBaseline(expectedPolicies,current?.paris_policy_state??null);
   };
   const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisMergeFenceSchemaQuery;
+  markReviewedStage('installed_schema');
   if (!missingBaseline.length) await assertInstalledPhase(installedProfile);
   const verifyMergeFenceQuiescence=async()=>{
     const [gate]=await query(`select jsonb_build_object(
@@ -873,6 +909,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(terminalClaimQuery(allowOriginal));
     if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
   };
+  markReviewedStage('release_preflight');
   await verifyTerminalClaim(terminalClaimPending.length > 0);
   await verifyRecoveryPrerequisites();
   if (!recoveryPending.length) await verifyRecoveryDisposition();
@@ -887,6 +924,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const migrationDir = join(temporary,'supabase','migrations');
     await mkdir(migrationDir,{recursive:true});
     await writeFile(join(temporary,'supabase','config.toml'),`project_id = "${productionProject}"\n`);
+    markReviewedStage('cli_link_fetch');
     await cli(['link','--project-ref',productionProject]);
     await cli(['migration','fetch','--remote']);
     const fetched = await readdir(migrationDir);
@@ -993,11 +1031,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
       [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
     ];
+    markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
       await runPhase(batch,checks);
       if (!apply) break;
     }
+    markReviewedStage('final_verification');
     if (apply || !pending.length) {
       if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
       const [orientation] = await query(hostShopOrientationSchemaQuery);
@@ -1059,6 +1099,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',
       migrations:pending.map(item=>item.version),dryRunMigrations,receiptPhase:phase,
       deferredMigrations:deferred?[lateVersion]:[],baselineVerified:apply || !pending.length,schemaVerified:!deferred && (apply || !pending.length)};
+  } catch (error) {
+    if (error && typeof error === 'object' && !error.reviewedStage) error.reviewedStage = reviewedStage;
+    throw error;
   } finally {
     // Fetched historical SQL can include sensitive literals. Never upload it.
     await rm(temporary,{recursive:true,force:true});
@@ -1066,7 +1109,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
-    console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
+    console.error(formatReviewedFailure(error, reviewedStageOf(error)));process.exitCode=1;
   });
 }
 

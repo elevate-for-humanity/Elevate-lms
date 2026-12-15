@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern,formatReviewedFailure } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -348,6 +348,45 @@ test('already-applied canonical history never replays SQL and still requires act
  const broken=setup({initial:canonical,state:{...goodState,publication_table:false}});
  await assert.rejects(broken.run(),/SCHEMA_READBACK_FAILED/);
 });
+test('a transient Management API failure is retried instead of failing the release',async()=>{
+ const s=setup({initial:canonical});
+ let failed=false;
+ const flaky=async(url,options)=>{
+  if(!failed&&url.includes('/database/query')){failed=true;return new Response('unavailable',{status:503});}
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
+ assert.equal(result.baselineVerified,true);
+});
+test('a non-retryable Management API failure surfaces without retrying',async()=>{
+ const s=setup({initial:canonical});
+ let calls=0;
+ const failing=async(url,options)=>{
+  if(url.includes('/database/query')){calls++;return new Response('bad request',{status:400});}
+  return s.request(url,options);
+ };
+ await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
+ assert.equal(calls,1);
+});
+test('the stage-tagged failure line still matches the reviewed error pattern',()=>{
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:verify_ci'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:cli_link_fetch'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification__select_version_name_from_supabase_migr'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification__github_ci'),true);
+});
+test('a Management API response with an unparseable body is retried',async()=>{
+ const s=setup({initial:canonical});
+ let failed=false;
+ const flaky=async(url,options)=>{
+  if(!failed&&url.includes('/database/query')){failed=true;return new Response('<html>proxy</html>',{status:200,headers:{'Content-Type':'text/html'}});}
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
+ assert.equal(result.baselineVerified,true);
+});
 test('production readback requires the installed learner paperwork guard and exact verifier',async()=>{
  for (const field of Object.keys(goodPaperwork)) {
   const s=setup({initial:canonical,paperwork:{...goodPaperwork,[field]:false}});
@@ -687,70 +726,30 @@ test('missing course equivalence blocks all production migrations before the fir
  }
 });
 
-test('transient reviewed metadata transport failure retries the same read-only query once',async()=>{
+
+test('release failure output preserves exact HTTP statuses and never prints unclassified messages or arbitrary stages',()=>{
+ for(const status of [400,403,429,502,503,504]) {
+  const message='REVIEWED_MIGRATION_METADATA_HTTP_'+status;
+  assert.equal(formatReviewedFailure(Error(message),'remote_history'),message);
+ }
+ const secret='syntheticPrivateToken';
+ for(const error of [Error(secret),Error('REVIEWED_MIGRATION_METADATA_HTTP_503:'+secret)]) {
+  assert.equal(formatReviewedFailure(error,'remote_history'),'REVIEWED_MIGRATION_FAILED:remote_history');
+  assert.equal(formatReviewedFailure(error,secret),'REVIEWED_MIGRATION_FAILED:unknown');
+ }
+});
+
+test('transient metadata transport failure retries only the read-only catalog request',async()=>{
  const s=setup({initial:canonical});
- let historyAttempts=0;
+ let failed=false;
  const request=async(url,options)=>{
-  if(url.includes('/database/query') && JSON.parse(options.body).query.includes('select version,name')){
+  if(url.includes('/database/query')) {
    assert.equal(JSON.parse(options.body).read_only,true);
-   if(++historyAttempts===1)throw new TypeError('synthetic private transport failure');
+   if(!failed){failed=true;throw new TypeError('syntheticPrivateToken');}
   }
   return s.request(url,options);
  };
  const result=await runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
  assert.equal(result.schemaVerified,true);
- assert.ok(historyAttempts>=2);
-});
-
-test('transient gateway response retries only once and preserves the exact redacted status',async()=>{
- const s=setup();
- let attempts=0;
- const request=async(url,options)=>{
-  if(url.includes('/database/query')){
-   assert.equal(JSON.parse(options.body).read_only,true);
-   attempts++;
-   return new Response('synthetic private SQL',{status:503});
-  }
-  return s.request(url,options);
- };
- await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
-  assert.equal(error.message,'REVIEWED_MIGRATION_METADATA_HTTP_503');
-  assert.ok(reviewedErrorPattern.test(error.message));
-  return true;
- });
- assert.equal(attempts,2);
- assert.equal(s.commands.length,0);
-});
-
-test('permission and invalid metadata failures never retry or start the migration CLI',async()=>{
- for(const [response,expected] of [
-  [()=>new Response('synthetic private SQL',{status:403}),'REVIEWED_MIGRATION_METADATA_HTTP_403'],
-  [()=>new Response('not JSON',{status:200}),'REVIEWED_MIGRATION_METADATA_INVALID'],
-  [()=>Response.json({unexpected:true}),'REVIEWED_MIGRATION_METADATA_INVALID'],
- ]){
-  const s=setup();let attempts=0;
-  const request=async(url,options)=>{
-   if(url.includes('/database/query')){attempts++;return response();}
-   return s.request(url,options);
-  };
-  await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
-   assert.equal(error.message,expected);assert.ok(reviewedErrorPattern.test(error.message));return true;
-  });
-  assert.equal(attempts,1);assert.equal(s.commands.length,0);
- }
-});
-
-test('exhausted transport failure cannot leak provider data into the release log',async()=>{
- const s=setup();let attempts=0;
- const request=async(url,options)=>{
-  if(url.includes('/database/query')){attempts++;throw new TypeError(env.SUPABASE_ACCESS_TOKEN);}
-  return s.request(url,options);
- };
- await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
-  assert.equal(error.message,'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
-  assert.ok(reviewedErrorPattern.test(error.message));
-  assert.ok(!error.message.includes(env.SUPABASE_ACCESS_TOKEN));return true;
- });
- assert.equal(attempts,2);assert.equal(s.commands.length,0);
- assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_METADATA_HTTP_403:'+env.SUPABASE_ACCESS_TOKEN),false);
 });

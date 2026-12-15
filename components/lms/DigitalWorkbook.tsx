@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { BARBER_WORKBOOK_SLUG, workbookLessonHref } from '@/lib/lms/workbook-lesson-links';
 import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
-import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
+import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG, isBookkeepingLabSection } from '@/lib/lms/bookkeeping-workbook-contract';
 import LearningWorkspace from './LearningWorkspace';
 import LinkedLearningText from './LinkedLearningText';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
@@ -461,7 +461,7 @@ export function SectionEditor({
                   <BeautyWorkbookSimulator slug={workbookSlug} />
                 ) : null}
 
-                {!hidden && workbookSlug === BOOKKEEPING_WORKBOOK_SLUG && section.section_number === 17 && section.course_id && section.lesson_id ? (
+                {!hidden && workbookSlug === BOOKKEEPING_WORKBOOK_SLUG && isBookkeepingLabSection(section.section_number) && section.course_id && section.lesson_id ? (
                   <WorkbookLessonSimulation courseId={section.course_id} lessonId={section.lesson_id} readOnly={readOnly} />
                 ) : null}
                 {!hidden && workbookSlug === HVAC_WORKBOOK_SLUG ? (

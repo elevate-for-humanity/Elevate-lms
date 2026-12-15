@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { TaxHero } from './_components/TaxHero';
 import { TaxSiteShell, taxButton } from './_components/TaxSiteShell';
 export const metadata: Metadata = {
-  title: { absolute: 'Indianapolis Tax Preparation & Tax Business Classes | Supersonic Fast Cash' },
+  title: { absolute: 'Prepare Your Own Taxes Online & Professional Tax Help | Supersonic Fast Cash' },
   description:
-    'Get professional tax help, prepare your own return information, explore tax training or apply for office and remote tax work with Supersonic Fast Cash.',
+    'Prepare your own 2026 U.S. federal tax information online, review estimated taxes, or request professional tax help in Indianapolis. Electronic self-service filing is not yet available.',
   alternates: { canonical: '/tax' },
   openGraph: {
     title: 'Supersonic Fast Cash',
@@ -42,7 +42,7 @@ export default function TaxSoftwarePage() {
             Hire a professional →
           </Link>
           <Link
-            href="/tax-software/self-file"
+            href="/tax-software/prepare-online"
             className={taxButton + ' border border-white/50 bg-white !text-[#082b66]'}
           >
             Prepare my taxes →
@@ -99,7 +99,7 @@ export default function TaxSoftwarePage() {
                 <li>Save your progress in your account</li>
               </ul>
               <Link
-                href="/tax-software/self-file"
+                href="/tax-software/prepare-online"
                 className={taxButton + ' mt-auto self-start bg-[#082b66] !text-white'}
               >
                 Open my tax workspace →

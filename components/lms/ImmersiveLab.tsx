@@ -1,24 +1,65 @@
 'use client';
-import dynamic from 'next/dynamic';
-import { Component, useState, type ReactNode } from 'react';
-import { environmentTitles, type LabEnvironment } from '@/lib/lms/immersive-lab.mjs';
+
+import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { environmentTitles, selectedStation, type LabEnvironment } from '@/lib/lms/immersive-lab.mjs';
 import type { LabStation } from './ImmersiveLabScene';
-const Scene = dynamic(()=>import('./ImmersiveLabScene'), {ssr:false,loading:()=> <p role="status">Loading virtual workspace…</p>});
-class SceneBoundary extends Component<{children: ReactNode},{failed:boolean}> {
-  state={failed:false};
-  static getDerivedStateFromError(){return {failed:true};}
-  render(){return this.state.failed?<p role="status">3D is unavailable on this device. Continue using the task controls.</p>:this.props.children;}
+
+// Shared LMS components use React.lazy rather than next/dynamic. The scene
+// remains unmounted during server rendering and until the learner opts in.
+const Scene = lazy(() => import('./ImmersiveLabScene'));
+
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed
+      ? <p role="status">3D is unavailable on this device. Continue using the task controls.</p>
+      : this.props.children;
+  }
 }
-export default function ImmersiveLab({environment,stations,onSelect}: {environment:LabEnvironment;stations:LabStation[];onSelect:(id:string)=>void}) {
-  const [open,setOpen]=useState(false);
-  const [active,setActive]=useState<string|null>(null);
-  function select(id:string){if(!stations.some(station=>station.id===id))return;setActive(id);onSelect(id);}
-  return <section className="my-5 rounded-xl border border-slate-300 bg-white p-4" aria-label={environmentTitles[environment]}>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className="font-bold text-slate-900">{environmentTitles[environment]}</h3>
-      <button type="button" aria-expanded={open} onClick={()=>setOpen(value=>!value)} className="min-h-12 rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">{open?'Close 3D workspace':'Explore in 3D'}</button>
-    </div>
-    {open&&<div className="mt-3 space-y-3"><p className="text-sm text-slate-700">Rotate or zoom the workspace and choose a station. The task opens below; your existing answers stay in place.</p><SceneBoundary><Scene environment={environment} stations={stations} active={active} onSelect={select}/></SceneBoundary></div>}
-    <div className="mt-3 flex flex-wrap gap-2" aria-label="Task stations">{stations.map((station,index)=><button key={station.id} type="button" aria-pressed={active===station.id} onClick={()=>select(station.id)} className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-semibold ${active===station.id?'border-slate-900 bg-slate-100':'border-slate-300'}`}>{index+1}. {station.title}{station.complete?' — answered':''}</button>)}</div>
-  </section>;
+
+type Props = {
+  environment: LabEnvironment;
+  stations: LabStation[];
+  onSelect: (id: string, evidenceId?: string) => void;
+  // The caller owns the original task components and answers. Render the same
+  // fields once, with the selected station visible in 3D mode.
+  children?: (active: string | null) => ReactNode;
+};
+
+export default function ImmersiveLab({ environment, stations, onSelect, children }: Props) {
+  const [open, setOpen] = useState(false);
+  const [requested, setRequested] = useState<string | null>(null);
+  const active = selectedStation(stations, requested);
+  const station = stations.find(item => item.id === active);
+  function select(id: string, evidenceId?: string) {
+    const target = stations.find(item => item.id === id);
+    if (!target || (evidenceId && !target.evidence?.some(item => item.id === evidenceId))) return;
+    setRequested(id);
+    // Wait until the target becomes visible before moving keyboard focus.
+    requestAnimationFrame(() => onSelect(id, evidenceId));
+  }
+  return <>
+    <section className="my-5 rounded-xl border border-slate-300 bg-white p-4" aria-label={environmentTitles[environment]}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-bold text-slate-900">{environmentTitles[environment]}</h3>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)} className="min-h-12 rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">{open ? 'Close 3D workspace' : 'Explore in 3D'}</button>
+      </div>
+      {open && <div className="mt-3 space-y-3">
+        <p className="text-sm text-slate-700">Rotate or zoom the workspace and select a station or its evidence. Work the selected task below, or close the workspace to view every task together. Answers stay in place.</p>
+        <SceneBoundary>
+          <Suspense fallback={<p role="status">Loading virtual workspace…</p>}>
+            <Scene environment={environment} stations={stations} active={active} onSelect={select}/>
+          </Suspense>
+        </SceneBoundary>
+      </div>}
+      <div className="mt-3 flex flex-wrap gap-2" aria-label="Task stations">
+        {stations.map((item, index) => <button key={item.id} type="button" aria-pressed={open && active === item.id} onClick={() => select(item.id)} className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-semibold ${open && active === item.id ? 'border-slate-900 bg-slate-100' : 'border-slate-300'}`}>{index + 1}. {item.title}{item.complete ? ' — answered' : ''}</button>)}
+      </div>
+      {open && !!station?.evidence?.length && <div className="mt-3 flex flex-wrap gap-2" aria-label="Station evidence">
+        {station.evidence.map(item => <button key={item.id} type="button" onClick={() => select(station.id, item.id)} className="min-h-12 rounded-lg border border-slate-400 bg-slate-50 px-3 py-2 text-sm font-semibold">{item.title}</button>)}
+      </div>}
+    </section>
+    {children?.(open ? active : null)}
+  </>;
 }

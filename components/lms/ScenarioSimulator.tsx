@@ -1,8 +1,8 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import ImmersiveLab from './ImmersiveLab';
-import { scenarioEnvironment } from '@/lib/lms/immersive-lab.mjs';
+import { scenarioEnvironment, scenarioStationModel } from '@/lib/lms/immersive-lab.mjs';
 import {
   AlertTriangle,
   Ban,
@@ -142,6 +142,26 @@ export default function ScenarioSimulator({
     }
   }
 
+  function renderWorkspace(renderTasks: (active: string | null) => ReactNode) {
+    if (!environment) return renderTasks(null);
+    return <ImmersiveLab
+      key={config.simId}
+      environment={environment}
+      stations={config.steps.map((step, index) => ({
+        id: step.id,
+        title: step.title,
+        model: scenarioStationModel(step.id),
+        complete: stepComplete(step, index),
+        evidence: step.kind === 'inspect' ? step.items.map(item => ({ id: item.id, title: item.label })) : undefined,
+      }))}
+      onSelect={(id, evidenceId) => {
+        const target = document.getElementById(`${targetPrefix}-${id}${evidenceId ? '-' + evidenceId : ''}`);
+        target?.focus();
+        target?.scrollIntoView?.({ block: 'nearest' });
+      }}
+    >{renderTasks}</ImmersiveLab>;
+  }
+
   return (
     <div className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
       <div className="mb-1 flex items-center gap-2">
@@ -184,10 +204,9 @@ export default function ScenarioSimulator({
         </div>
       ) : null}
 
-      {environment && <ImmersiveLab environment={environment} stations={config.steps.map((step,index)=>({id: step.id,title:step.title,complete:stepComplete(step,index)}))} onSelect={id=>{ const target=document.getElementById(`${targetPrefix}-${id}`); target?.focus(); target?.scrollIntoView({block:'nearest'}); }} />}
-      <div className="mt-5 space-y-6">
+      {renderWorkspace((active) => <div className="mt-5 space-y-6">
         {config.steps.map((step, index) => (
-          <fieldset key={step.id} id={`${targetPrefix}-${step.id}`} tabIndex={-1} className="rounded-xl border border-slate-200 p-4">
+          <fieldset key={step.id} hidden={active !== null && active !== step.id} id={`${targetPrefix}-${step.id}`} tabIndex={-1} className="rounded-xl border border-slate-200 p-4">
             <legend className="px-1 text-sm font-extrabold text-slate-900">
               Step {index + 1} — {step.title}
             </legend>
@@ -196,7 +215,7 @@ export default function ScenarioSimulator({
             {step.kind === 'inspect' ? (
               <div className="mt-3 space-y-3">
                 {step.items.map((item, itemIndex) => (
-                  <div key={item.id} className="rounded-lg bg-slate-50 p-3">
+                  <div key={item.id} id={`${targetPrefix}-${step.id}-${item.id}`} tabIndex={-1} className="rounded-lg bg-slate-50 p-3">
                     <p className="text-sm font-bold text-slate-900">{item.label}</p>
                     <p className="mt-0.5 text-sm text-slate-700">{item.observation}</p>
                     <div className="mt-2 flex gap-2">
@@ -209,6 +228,7 @@ export default function ScenarioSimulator({
                           <button
                             key={choice.label}
                             type="button"
+                            aria-pressed={selected}
                             onClick={() =>
                               setInspectState((prev) => {
                                 const next = { ...prev };
@@ -242,6 +262,7 @@ export default function ScenarioSimulator({
                     <button
                       key={option}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => setDecideState((prev) => ({ ...prev, [index]: optionIndex }))}
                       className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold ${
                         selected
@@ -274,7 +295,7 @@ export default function ScenarioSimulator({
             ) : null}
           </fieldset>
         ))}
-      </div>
+      </div>)}
 
       {saveError ? (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-900">{saveError}</p>

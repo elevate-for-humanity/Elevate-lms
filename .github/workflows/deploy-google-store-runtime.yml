@@ -230,36 +230,7 @@ jobs:
           EXPECTED_REVISION: ${{ steps.deploy.outputs.revision }}
         run: |
           set -euo pipefail
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import {execFileSync} from 'node:child_process';
-          const base='https://elevate-store-migration-aabnh2y32a-uc.a.run.app';
-          for(let sample=0;sample<3;sample++) {
-            for(const path of ['/api/ping','/api/ready','/api/health','/api/version']) {
-              const r=await fetch(base+path,{signal:AbortSignal.timeout(20000)});
-              const b=await r.json();
-              console.log(JSON.stringify({path,status:r.status,service:b.service,commit:b.commit||b.commitSha,healthy:b.healthy,ready:b.ready}));
-              assert.equal(r.status,200);assert.equal(b.service,'store');
-              assert.equal(b.commit||b.commitSha,process.env.GITHUB_SHA);
-              if(path==='/api/health') assert.ok(b.healthy&&b.dependencies?.supabase?.ok);
-              if(path==='/api/ready') assert.ok(b.ready);
-            }
-          }
-          const page=await fetch(base+'/store',{signal:AbortSignal.timeout(30000)});
-          assert.equal(page.status,200);
-          const service=JSON.parse(execFileSync('gcloud',['run','services','describe','elevate-store-migration','--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',timeout:20000}));
-          const latest=service.status.latestReadyRevisionName;
-          assert.ok(process.env.EXPECTED_REVISION, 'Expected Store candidate revision is missing');
-          assert.equal(latest, process.env.EXPECTED_REVISION);
-          assert.equal((service.status.traffic||[]).filter(x=>x.revisionName===latest).reduce((n,x)=>n+Number(x.percent||0),0),100);
-          console.log(JSON.stringify({revision:latest,traffic:service.status.traffic,storefrontStatus:page.status}));
-          const marketing=await fetch('https://www.elevateforhumanity.org/api/health',{signal:AbortSignal.timeout(20000)});
-          const health=await marketing.json();assert.equal(marketing.status,200);assert.equal(health.service,'marketing');assert.ok(health.healthy);
-          const publicStore=await fetch('https://store.elevateforhumanity.org/api/health',{signal:AbortSignal.timeout(30000)});
-          const publicBody=await publicStore.json();
-          console.log(JSON.stringify({publicStoreStatus:publicStore.status,service:publicBody.service,commit:publicBody.commit}));
-          assert.equal(publicStore.status,200);assert.equal(publicBody.service,'store');assert.equal(publicBody.commit,process.env.GITHUB_SHA);
-          NODE
+          node scripts/gcp/verify-store-release.mjs
       - name: Collect exact failed Store revision logs
         if: ${{ failure() && steps.deploy.outputs.revision != '' }}
         timeout-minutes: 3

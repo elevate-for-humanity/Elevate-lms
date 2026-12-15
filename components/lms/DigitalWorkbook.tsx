@@ -21,7 +21,7 @@ import BarberWorkbookSimulator from './BarberWorkbookSimulator';
 import BeautyWorkbookSimulator from './BeautyWorkbookSimulator';
 import BusinessRetailWorkbookLab from './BusinessRetailWorkbookLab';
 import BookkeepingPayrollWorkbookLab from './BookkeepingPayrollWorkbookLab';
-import { BUSINESS_RETAIL_WORKBOOK_SLUG } from '@/lib/lms/business-retail-workbook.mjs';
+import { appendBusinessRetailAttempt, BUSINESS_RETAIL_WORKBOOK_SLUG } from '@/lib/lms/business-retail-workbook.mjs';
 import HvacCompletionReview from './HvacCompletionReview';
 import {
   HVAC_COURSE_ID,
@@ -578,8 +578,13 @@ export function SectionEditor({
                     sectionNumber={section.section_number}
                     readOnly={readOnly}
                     onRecord={async (record) => {
-                      const next = [draft.answers.practice3, record].filter(Boolean).join('\n\n');
-                      if (next.length > 6000) return false;
+                      if (readOnly || moving) return false;
+                      const previous = draft.answers.practice3;
+                      const next = appendBusinessRetailAttempt(previous, record);
+                      if (next === null) return false;
+                      // A rejected save preserves the local draft. Retry that
+                      // exact record through the same version-checked writer.
+                      if (next === previous) return save();
                       edit({ answers: { ...draft.answers, practice3: next }, reviewed: false });
                       onReviewSaved?.(section.id, false);
                       return save();

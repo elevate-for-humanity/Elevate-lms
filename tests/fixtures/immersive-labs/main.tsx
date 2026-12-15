@@ -15,8 +15,8 @@ function Fixture() {
   const onRecord = async (record: string) => { setReceipt(record); return true; };
   const config = lab === 'business' ? BUSINESS_OPERATIONS_SIMULATION : BOOKKEEPING_MONTH_END_SIMULATION;
   return <main className="mx-auto min-w-0 max-w-5xl p-2 sm:p-6">
-    {lab === 'retail'
-      ? <BusinessRetailWorkbookLab sectionNumber={13} readOnly={false} onRecord={onRecord}/>
+    {lab === 'retail' || lab === 'business-workbook'
+      ? <BusinessRetailWorkbookLab sectionNumber={lab === 'retail' ? 13 : 15} readOnly={false} onRecord={onRecord}/>
       : lab === 'payroll'
         ? <BookkeepingPayrollWorkbookLab readOnly={false} onRecord={onRecord}/>
         : <ScenarioSimulator courseId="synthetic-course" lessonId="synthetic-lesson" interaction={{

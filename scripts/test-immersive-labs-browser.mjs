@@ -194,7 +194,35 @@ async function business(page,mobile) {
   await expect(rent.getByRole('button',{name:'Defect — act on it'})).toHaveAttribute('aria-pressed','true');
 }
 
-async function payroll(page,mobile) {
+// The published Business & Entrepreneurship chapter is a formative workbook,
+// not the separately authored scored operations simulation. Exercise both.
+async function businessWorkbook(page,mobile,posts) {
+  await page.getByLabel('Practice case').selectOption('2');
+  await openRoom(page,mobile);
+  await activate(page,page.getByRole('button',{name:/Make a decision/}),mobile);
+  await focusStation(page,mobile);
+  await raycast(page,'[data-immersive-choice="1"]',mobile);
+  await expect(page.getByLabel('Revise the plan or verified capacity and recalculate')).toBeChecked();
+  await activate(page,page.getByRole('button',{name:/Work the calculations/}),mobile);
+  await raycast(page,'[data-immersive-evidence="0"]',mobile);
+  const contribution=page.getByLabel('Contribution per unit ($)');
+  await expect(contribution).toBeFocused();
+  await contribution.fill('30');
+  await page.getByLabel('Whole units to break even').fill('84');
+  await activate(page,page.getByRole('button',{name:'Close 3D workspace'}),mobile);
+  await expect(page.getByLabel('Practice case')).toHaveValue('2');
+  await expect(contribution).toHaveValue('30');
+  await page.getByLabel('Explain your decision and show your working').fill('Check the 84-unit break-even against verified staff capacity before promising the forecast.');
+  await activate(page,page.getByRole('button',{name:'Check this case'}),mobile);
+  await expect(page.getByText('This case meets the self-check.')).toBeVisible();
+  await activate(page,page.getByRole('button',{name:'Add this attempt to Practice 3'}),mobile);
+  await expect(page.getByTestId('fixture-record')).toContainText('Case C');
+  await expect(page.getByTestId('fixture-record')).toContainText('Whole units to break even: 84');
+  await expect(page.getByTestId('fixture-record')).toContainText('Formative practice only; instructor project review is separate.');
+  assert.deepEqual(posts,[],'The published formative project must not submit a scored interaction');
+}
+
+async function payroll(page,mobile,posts) {
   await openRoom(page,mobile);
   await focusStation(page,mobile);
   await raycast(page,'[data-immersive-evidence="net"]',mobile);
@@ -204,6 +232,15 @@ async function payroll(page,mobile) {
   await activate(page,page.getByRole('button',{name:'Close 3D workspace'}),mobile);
   await expect(net).toHaveValue('2880');
   await expect(page.getByRole('button',{name:'Add workpaper to Practice 1'})).toBeDisabled();
+  for(const [i,value] of [2880,3888,3600,720,2880,288,288,2880,2880,720,288,1008].entries())
+    await page.getByRole('spinbutton').nth(i).fill(String(value));
+  await activate(page,page.getByRole('button',{name:'Check payroll workpaper'}),mobile);
+  await expect(page.getByText('The figures reconcile to the source register.')).toBeVisible();
+  await activate(page,page.getByRole('button',{name:'Add workpaper to Practice 1'}),mobile);
+  await expect(page.getByTestId('fixture-record')).toContainText('Payroll workpaper — Independent practice');
+  await expect(page.getByTestId('fixture-record')).toContainText('Net pay: $2880.00');
+  await expect(page.getByTestId('fixture-record')).toContainText('Formative workpaper; instructor review is separate.');
+  assert.deepEqual(posts,[],'Payroll practice must not manufacture a grade');
 }
 
 try {
@@ -224,7 +261,7 @@ try {
   const base=server.resolvedUrls.local[0];
   browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
-  for (const mobile of [false,true]) for (const [lab,test] of Object.entries({retail,accounting,business,payroll})) {
+  for (const mobile of [false,true]) for (const [lab,test] of Object.entries({retail,accounting,business,payroll,'business-workbook':businessWorkbook})) {
     const {context,page,errors,blocked,posts}=await setup(base,lab,mobile);
     const name=lab+'-'+(mobile?'mobile-touch':'desktop-keyboard');
     try {

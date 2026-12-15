@@ -74,6 +74,45 @@ describe('immersive workspaces share original task state',()=>{
     expect(record).toHaveBeenCalledWith(expect.stringContaining('Receipt total including tax ($): 38.52'));
   });
 
+  it('locks an authored business workpaper during save, handles rejection, and retries the exact attempt',async()=>{
+    let rejectSave!: (reason:Error)=>void;
+    const first=new Promise<boolean>((_resolve,reject)=>{rejectSave=reject;});
+    const record=vi.fn().mockReturnValueOnce(first).mockResolvedValueOnce(true);
+    render(<BusinessRetailWorkbookLab sectionNumber={15} readOnly={false} onRecord={record}/>);
+    expect(screen.getByRole('region',{name:'Business operations office'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button',{name:'Explore in 3D'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Scene: Make a decision'}));
+    fireEvent.click(screen.getByRole('button',{name:'Scene choice: decision 1'}));
+    fireEvent.click(screen.getByRole('button',{name:'Scene evidence: Contribution per unit ($)'}));
+    const contribution=screen.getByLabelText('Contribution per unit ($)');
+    await waitFor(()=>expect(contribution).toHaveFocus());
+    fireEvent.change(contribution,{target:{value:'20'}});
+    fireEvent.change(screen.getByLabelText('Whole units to break even'),{target:{value:'125'}});
+    fireEvent.click(screen.getByRole('button',{name:'Close 3D workspace'}));
+    const reason=screen.getByLabelText('Explain your decision and show your working');
+    fireEvent.change(reason,{target:{value:'Reconcile the break-even point with verified staffing and capacity.'}});
+    fireEvent.click(screen.getByRole('button',{name:'Check this case'}));
+    expect(screen.getByText('This case meets the self-check.')).toBeVisible();
+    const save=screen.getByRole('button',{name:'Add this attempt to Practice 3'});
+    fireEvent.click(save);
+    fireEvent.click(save);
+    expect(save).toBeDisabled();
+    expect(reason).toBeDisabled();
+    expect(screen.getByLabelText('Practice case')).toBeDisabled();
+    expect(record).toHaveBeenCalledTimes(1);
+    rejectSave(new Error('Temporary write failure'));
+    expect(await screen.findByText(/Attempt could not be saved/)).toBeVisible();
+    expect(reason).toBeEnabled();
+    expect(reason).toHaveValue('Reconcile the break-even point with verified staffing and capacity.');
+    fireEvent.click(save);
+    await screen.findByText('Attempt saved in Practice 3.');
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record.mock.calls[1][0]).toBe(record.mock.calls[0][0]);
+    expect(record.mock.calls[1][0]).toContain('Formative practice only; instructor project review is separate.');
+    fireEvent.change(reason,{target:{value:'Revise the staffing plan before promising the forecast.'}});
+    expect(screen.queryByText('Attempt saved in Practice 3.')).not.toBeInTheDocument();
+  });
+
   it('routes accounting evidence into the authored response and sends the original scoring payload',async()=>{
     const score=vi.fn().mockImplementation(async (_url:string,init:RequestInit)=>{
       const submission=JSON.parse(init.body as string);

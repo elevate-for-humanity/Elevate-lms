@@ -16,7 +16,7 @@ import { appOrigin, peerOrigin } from './helpers/app-origins';
  */
 
 import { test, expect } from '@playwright/test';
-import { gotoWithRestartTolerance } from './helpers/verified-navigation.mjs';
+import { gotoWithRestartTolerance, submitLoginWithRestartTolerance } from './helpers/verified-navigation.mjs';
 
 const BASE = appOrigin('lms');
 const MARKETING = appOrigin('marketing');
@@ -86,9 +86,10 @@ test.describe('Authenticated student flow', () => {
     await gotoWithRestartTolerance(page, `${BASE}/login`);
     await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
     await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
-    await page.locator('button[type="submit"]').first().click();
-    // Wait for navigation away from /login
-    await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 15000 });
+    await submitLoginWithRestartTolerance(page, `${BASE}/login`,
+      () => page.locator('button[type="submit"]').first().click(), {
+        expectedDestination: url => !url.pathname.includes('/login'),
+      });
   });
 
   test('student lands on /learner/dashboard or /onboarding after login', async ({ page }) => {
@@ -154,8 +155,10 @@ test.describe('Enrollment gate redirects', () => {
     await gotoWithRestartTolerance(page, `${BASE}/login`);
     await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
     await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
-    await page.locator('button[type="submit"]').first().click();
-    await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 15000 });
+    await submitLoginWithRestartTolerance(page, `${BASE}/login`,
+      () => page.locator('button[type="submit"]').first().click(), {
+        expectedDestination: url => !url.pathname.includes('/login'),
+      });
   });
 
   test('/lms/courses does not return 5xx for authenticated student', async ({ page }) => {

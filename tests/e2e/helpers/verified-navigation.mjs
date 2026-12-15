@@ -133,3 +133,147 @@ export async function gotoWithRestartTolerance(page, url, {
     return navigateOnce(page, url, timeoutMs);
   }
 }
+
+function authenticatedBody(response, portal = false) {
+  const proof = { settled: false, userId: '', pending: Promise.resolve() };
+  proof.pending = (async () => {
+    try {
+      const body = await response.json();
+      if (body?.success === true && typeof body.user?.id === 'string' && body.user.id &&
+          (!portal || (Object.hasOwn(body, 'profile') && Array.isArray(body.secondaryRoles)))) {
+        proof.userId = body.user.id;
+      }
+    } catch { /* Missing or interrupted authentication bodies are not proof. */ }
+    finally { proof.settled = true; }
+  })();
+  return proof;
+}
+
+async function confirmedAuthentication(signIn, portal, deadline, now) {
+  if (!signIn || !portal) return false;
+  if (!signIn.settled || !portal.settled) {
+    const remaining = deadline - now();
+    if (remaining <= 0) return false;
+    let timer;
+    try {
+      await Promise.race([
+        Promise.all([signIn.pending, portal.pending]),
+        new Promise(resolve => { timer = setTimeout(resolve, remaining); }),
+      ]);
+    } finally { clearTimeout(timer); }
+  }
+  return signIn.settled && portal.settled && Boolean(signIn.userId) && signIn.userId === portal.userId;
+}
+
+/** Submit once. A proven local destination GET can recover without replaying authentication. */
+export async function submitLoginWithRestartTolerance(page, loginUrl, submit, {
+  expectedDestination = url => !url.pathname.includes('/login'),
+  waitForReady = waitForAppReady,
+  now = Date.now,
+} = {}) {
+  const login = new URL(loginUrl);
+  const timeout = 15_000;
+  if (!localHost.has(login.hostname)) {
+    await submit();
+    await page.waitForURL(expectedDestination, { timeout });
+    return;
+  }
+  const proofDeadline = now() + timeout;
+  const signInUrl = new URL('/api/auth/signin', login.origin).href;
+  const portalUrl = new URL('/api/auth/me?include=portal', login.origin).href;
+  const acceptable = url => url.origin === login.origin &&
+    !/^\/(?:login|unauthorized)(?:\/|$)/.test(url.pathname) && expectedDestination(url);
+  let signInRequest, portalRequest, destinationRequest;
+  let signInResponse, portalResponse, signInProof, portalProof;
+  let destinationUrl = '', interruptedTransport = '', ambiguous = false;
+  const onRequest = request => {
+    try {
+      if (request.frame() !== page.mainFrame()) return;
+      if (request.url() === signInUrl && request.method() === 'POST') {
+        if (signInRequest) ambiguous = true;
+        else signInRequest = request;
+        return;
+      }
+      if (request.url() === portalUrl && request.method() === 'GET' && signInResponse) {
+        if (portalRequest) ambiguous = true;
+        else portalRequest = request;
+        return;
+      }
+      if (!portalResponse || !request.isNavigationRequest()) return;
+      const target = new URL(request.url());
+      if (destinationRequest || request.method() !== 'GET' || !acceptable(target)) {
+        ambiguous = true;
+        return;
+      }
+      destinationRequest = request;
+      destinationUrl = target.href;
+    } catch { /* A request without its original frame cannot authorize recovery. */ }
+  };
+  const onResponse = response => {
+    const request = response.request();
+    if (signInRequest && request === signInRequest) {
+      if (signInResponse || response.status() !== 200) ambiguous = true;
+      signInResponse = response;
+      signInProof = authenticatedBody(response);
+    } else if (portalRequest && request === portalRequest) {
+      if (portalResponse || response.status() !== 200) ambiguous = true;
+      portalResponse = response;
+      portalProof = authenticatedBody(response, true);
+    } else if (request === destinationRequest && response.status() >= 400) ambiguous = true;
+  };
+  const onFailure = request => {
+    if (request === signInRequest || request === portalRequest) ambiguous = true;
+    if (request !== destinationRequest) return;
+    const failure = request.failure()?.errorText ?? '';
+    if (transportFailure.test(failure)) interruptedTransport = failure;
+  };
+  page.on('request', onRequest);
+  page.on('response', onResponse);
+  page.on('requestfailed', onFailure);
+  let failure, failed = false;
+  try {
+    await submit();
+    await page.waitForURL(expectedDestination, { timeout });
+    if (interruptedTransport) throw new Error(interruptedTransport);
+  } catch (error) { failed = true; failure = error; }
+  finally {
+    page.off('request', onRequest);
+    page.off('response', onResponse);
+    page.off('requestfailed', onFailure);
+  }
+  if (!failed) return;
+  if (ambiguous || !destinationRequest || !interruptedTransport || !(failure instanceof Error) ||
+      !(transportFailure.test(failure.message) || (failure.name === 'TimeoutError' &&
+        /^(?:locator\.click|page\.waitForURL): Timeout \d+ms exceeded\b/.test(failure.message))) ||
+      !await confirmedAuthentication(signInProof, portalProof, proofDeadline, now)) throw failure;
+  if (!await waitForReady(page.request, login.origin)) throw failure;
+
+  // One recovery GET and the existing URL predicate share one 15-second bound.
+  // navigateOnce deliberately cannot authorize a second GET or another submit.
+  const recoveryDeadline = now() + timeout;
+  let timer, expired = false;
+  const deadlineFailure = () => new Error('LOCAL_AUTHENTICATED_NAVIGATION_RECOVERY_DEADLINE');
+  const remainingTime = () => {
+    const remaining = recoveryDeadline - now();
+    if (expired || remaining <= 0) throw deadlineFailure();
+    return remaining;
+  };
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => { expired = true; reject(deadlineFailure()); }, timeout);
+  });
+  const recover = async () => {
+    const response = await navigateOnce(page, destinationUrl, remainingTime());
+    remainingTime();
+    if (!response || response.status() < 200 || response.status() >= 400) {
+      throw new Error('LOCAL_AUTHENTICATED_NAVIGATION_HTTP_FAILED');
+    }
+    if (!acceptable(new URL(page.url()))) throw new Error('LOCAL_AUTHENTICATED_NAVIGATION_DESTINATION_INVALID');
+    await page.waitForURL(expectedDestination, { timeout: remainingTime() });
+    remainingTime();
+    if (!acceptable(new URL(page.url()))) throw new Error('LOCAL_AUTHENTICATED_NAVIGATION_DESTINATION_INVALID');
+  };
+  // Promise.race observes any late read rejection; expiry cannot start another
+  // navigation or a URL wait after a slow response/document read eventually ends.
+  try { await Promise.race([recover(), deadline]); }
+  finally { clearTimeout(timer); }
+}

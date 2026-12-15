@@ -44,6 +44,14 @@ const tradeTuitionMigration = Object.freeze({
 const externalTrainingMigration = Object.freeze({
   version: '20261213115438', name: 'restrict_external_training', sha256: 'da5e6e4e8a8a7bf515f594f55587927b579a8f026124295d76630d8eeac245e5',
 });
+// The restrict_external_training predicate is read back through the
+// Management API during release verification; read-only API queries run
+// as supabase_read_only_user, which the original grant list omitted, so
+// every verification failed with permission denied. This migration
+// grants that role execute on the predicate.
+const restrictedSourceAdminGrantMigration = Object.freeze({
+  version: '20261215030000', name: 'grant_restricted_training_source_api_read', sha256: 'd83dcafb5390894a66321637601af2fa0ff00d5f85e6a6ce19c3fb415b247ac7',
+});
 const programOutboxMigration = Object.freeze({
   version: '20261213113053', name: 'atomic_paid_program_outbox', sha256: '18cc996c29966a4fcc83177a86d8b5d9af40afc1c3e61e63f467e26b45358e82',
 });
@@ -279,6 +287,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261214051600',name:'host_shop_approval_authority',sha256:'16bc4e15607e5c0725f273b03846e045970856ed0b8018e61fa534cad519a286'}),
   Object.freeze({version:'20261214122000',name:'workbook_editor_release',sha256:'81ff5fa51ce909fa69e1d16915d42e44f98b7e4a39a5748a693cecbbf78205b5'}),
   Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
+  restrictedSourceAdminGrantMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -799,7 +808,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration,restrictedSourceAdminGrantMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));

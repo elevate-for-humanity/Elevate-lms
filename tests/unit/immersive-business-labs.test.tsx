@@ -10,11 +10,12 @@ import { scoreScenarioAttempt } from '@/lib/lms/scenario-simulation';
 // surface. These are UI/state tests, not WebGL rendering or live API tests.
 const scene = vi.hoisted(()=>({unavailable:false}));
 vi.mock('@/components/lms/ImmersiveLabScene', () => ({
-  default: ({stations,onSelect}: {stations:LabStation[];onSelect:(id:string,evidenceId?:string)=>void}) => {
+  default: ({stations,active,onSelect,onAction}: {stations:LabStation[];active:string;onSelect:(id:string,evidenceId?:string)=>void;onAction:(id:string,actionId:string)=>void}) => {
     if(scene.unavailable) throw new Error('Synthetic renderer unavailable');
     return <div aria-label="Synthetic scene">
       {stations.map(station=><div key={station.id}>
         <button onClick={()=>onSelect(station.id)}>Scene: {station.title}</button>
+        {station.id===active && station.actions?.map(action=><button key={action.id} onClick={()=>onAction(station.id,action.id)}>Scene choice: {station.id} {action.id}</button>)}
         {station.evidence?.map(item=><button key={item.id} onClick={()=>onSelect(station.id,item.id)}>Scene evidence: {item.title}</button>)}
       </div>)}
     </div>;
@@ -48,7 +49,9 @@ describe('immersive workspaces share original task state',()=>{
     fireEvent.change(screen.getByLabelText('Practice case'),{target:{value:'1'}});
     fireEvent.click(screen.getByRole('button',{name:'Explore in 3D'}));
     fireEvent.click(await screen.findByRole('button',{name:'Scene: Make a decision'}));
-    fireEvent.click(screen.getByLabelText('Selling price, excluding tax'));
+    fireEvent.click(screen.getByRole('button',{name:'Scene choice: decision 0'}));
+    fireEvent.click(screen.getByRole('button',{name:'Scene choice: decision 1'}));
+    expect(screen.getByLabelText('Selling price, excluding tax')).toBeChecked();
     fireEvent.click(screen.getByRole('button',{name:'Scene evidence: Regular gross margin (%)'}));
     expect(screen.getAllByText(/^List price \$40, unit cost \$24/)[0]).toBeVisible();
     const margin=screen.getByLabelText('Regular gross margin (%)');
@@ -79,7 +82,11 @@ describe('immersive workspaces share original task state',()=>{
     vi.stubGlobal('fetch',score);
     render(<ScenarioSimulator interaction={{id:'fake-month-end-simulation',type:'simulation',title:config.title,position:'end',completed:false,attempts:0,data:config}} courseId="synthetic-course" lessonId="synthetic-lesson"/>);
     fireEvent.click(screen.getByRole('button',{name:'Explore in 3D'}));
-    fireEvent.click(await screen.findByRole('button',{name:'Scene evidence: Deposit in transit'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Scene choice: equipment-entry 1'}));
+    expect(screen.getByRole('button',{name:'Debit Cash $1,200; Credit Equipment $1,200'})).toHaveAttribute('aria-pressed','true');
+    fireEvent.click(screen.getByRole('button',{name:'Scene choice: equipment-entry 0'}));
+    expect(screen.getByRole('button',{name:'Debit Equipment $1,200; Credit Cash $1,200'})).toHaveAttribute('aria-pressed','true');
+    fireEvent.click(screen.getByRole('button',{name:'Scene evidence: Deposit in transit'}));
     const entry=screen.getByText(config.steps[5].kind==='inspect'?config.steps[5].items[1].observation:'invalid test fixture').parentElement!;
     await waitFor(()=>expect(entry).toHaveFocus());
     fireEvent.click(within(entry).getByRole('button',{name:'Defect — act on it'}));

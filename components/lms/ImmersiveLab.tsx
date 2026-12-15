@@ -22,12 +22,13 @@ type Props = {
   environment: LabEnvironment;
   stations: LabStation[];
   onSelect: (id: string, evidenceId?: string) => void;
+  onAction?: (stationId: string, actionId: string) => void;
   // The caller owns the original task components and answers. Render the same
   // fields once, with the selected station visible in 3D mode.
   children?: (active: string | null) => ReactNode;
 };
 
-export default function ImmersiveLab({ environment, stations, onSelect, children }: Props) {
+export default function ImmersiveLab({ environment, stations, onSelect, onAction, children }: Props) {
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState<string | null>(null);
   const active = selectedStation(stations, requested);
@@ -39,6 +40,10 @@ export default function ImmersiveLab({ environment, stations, onSelect, children
     // Wait until the target becomes visible before moving keyboard focus.
     requestAnimationFrame(() => onSelect(id, evidenceId));
   }
+  function act(stationId: string, actionId: string) {
+    if (stationId !== active || !station?.actions?.some(action => action.id === actionId)) return;
+    onAction?.(stationId, actionId);
+  }
   return <>
     <section className="my-5 rounded-xl border border-slate-300 bg-white p-4" aria-label={environmentTitles[environment]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -47,9 +52,10 @@ export default function ImmersiveLab({ environment, stations, onSelect, children
       </div>
       {open && <div className="mt-3 space-y-3">
         <p className="text-sm text-slate-700">Rotate or zoom the workspace and select a station or its evidence. Work the selected task below, or close the workspace to view every task together. Answers stay in place.</p>
+        {!!station?.actions?.length && <p role="status" className="text-sm text-slate-700">Choose a numbered tile in the room or the corresponding option below (counted from the top). {station.actions.some(action=>action.selected) ? `Choice ${station.actions.findIndex(action=>action.selected)+1} selected. Change it before checking your work.` : 'No choice selected.'}</p>}
         <SceneBoundary>
           <Suspense fallback={<p role="status">Loading virtual workspace…</p>}>
-            <Scene environment={environment} stations={stations} active={active} onSelect={select}/>
+            <Scene environment={environment} stations={stations} active={active} onSelect={select} onAction={act}/>
           </Suspense>
         </SceneBoundary>
       </div>}
@@ -57,7 +63,7 @@ export default function ImmersiveLab({ environment, stations, onSelect, children
         {stations.map((item, index) => <button key={item.id} type="button" aria-pressed={open && active === item.id} onClick={() => select(item.id)} className={`min-h-12 rounded-lg border px-3 py-2 text-sm font-semibold ${open && active === item.id ? 'border-slate-900 bg-slate-100' : 'border-slate-300'}`}>{index + 1}. {item.title}{item.complete ? ' — answered' : ''}</button>)}
       </div>
       {open && !!station?.evidence?.length && <div className="mt-3 flex flex-wrap gap-2" aria-label="Station evidence">
-        {station.evidence.map(item => <button key={item.id} type="button" onClick={() => select(station.id, item.id)} className="min-h-12 rounded-lg border border-slate-400 bg-slate-50 px-3 py-2 text-sm font-semibold">{item.title}</button>)}
+        {station.evidence.map((item,index) => <button key={item.id} type="button" onClick={() => select(station.id, item.id)} className="min-h-12 rounded-lg border border-slate-400 bg-slate-50 px-3 py-2 text-sm font-semibold">{index+1}. {item.title}</button>)}
       </div>}
     </section>
     {children?.(open ? active : null)}

@@ -23,10 +23,13 @@ export default function BusinessRetailWorkbookLab({sectionNumber,readOnly,onReco
   <WorkbookNarration text={`${p.title}. ${p.teaching} Case. ${p.scenario} ${scenario.facts} ${p.decision}`} />
   <ImmersiveLab key={p.id} environment={projectEnvironment(p.id)} stations={[
     {id:'case',title:'Review case',model:projectStationModel(p.id,'case')},
-    {id:'decision',title:'Make a decision',model:projectStationModel(p.id,'decision'),complete:choice!==null},
+    {id:'decision',title:'Make a decision',model:projectStationModel(p.id,'decision'),complete:choice!==null,actions:p.choices.map((_,i)=>({id:String(i),selected:choice===i}))},
     ...(scenario.checks.length ? [{id:'calculations',title:'Work the calculations',model:projectStationModel(p.id,'calculations'),complete:scenario.checks.every((_,i)=>!!(numbers[i]??'').trim()),evidence:scenario.checks.map((c,i)=>({id:String(i),title:c[0]}))}] : []),
     {id:'reason',title:'Record your reasoning',model:projectStationModel(p.id,'reason'),complete:reason.trim().length>=20}
-  ]} onSelect={(id,evidenceId)=>{
+  ]} onAction={(id,actionId)=>{
+    const i=Number(actionId);
+    if(id==='decision'&&Number.isInteger(i)&&i>=0&&i<p.choices.length){setChoice(i);setChecked(false);}
+  }} onSelect={(id,evidenceId)=>{
     const target=document.getElementById(`${targetPrefix}-${id}${evidenceId ? '-' + evidenceId : ''}`);
     target?.focus();target?.scrollIntoView?.({block:'nearest'});
   }}>{active=><div className="space-y-4">

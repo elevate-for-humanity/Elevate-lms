@@ -12,8 +12,9 @@ export type LabStation = {
   complete?: boolean;
   model: StationModel;
   evidence?: { id: string; title: string }[];
+  actions?: { id: string; selected: boolean }[];
 };
-type Props = { environment: LabEnvironment; stations: LabStation[]; active: string | null; onSelect: (id: string, evidenceId?: string) => void };
+type Props = { environment: LabEnvironment; stations: LabStation[]; active: string | null; onSelect: (id: string, evidenceId?: string) => void; onAction?: (stationId: string, actionId: string) => void };
 const wood = '#b68e64', graphite = '#344654', paper = '#f4f1e8', teal = '#3c8186';
 
 function Block({ position, size, color }: { position: Vec; size: Vec; color: string }) {
@@ -86,6 +87,7 @@ function Furniture({ model }: { model: StationModel }) {
     case 'invoice': return <Desk><Monitor x={-0.66}/><Document x={0.58}/><Document x={1.04} z={-0.24}/></Desk>;
     case 'bank': return <Desk><Monitor/><Document x={-0.91}/><Document x={0.87}/></Desk>;
     case 'ledger': return <Desk><Monitor/><Document x={0.87}/><Block position={[-0.92,0.89,0]} size={[0.35,0.1,0.43]} color={graphite}/></Desk>;
+    case 'payroll': return <Desk><Monitor x={-0.82}/><Document x={0.45} color="#d4e5df"/><Document x={1.04} z={-0.24}/><Block position={[0.88,0.88,0.25]} size={[0.32,0.09,0.38]} color={graphite}/></Desk>;
     case 'staff': return <Desk><Board/><Document x={-0.72}/><Document x={0.72}/></Desk>;
     case 'marketing': return <Desk><Board color="#dce8df"/><Document x={0.7}/></Desk>;
     case 'budget': return <Desk><Board/><Block position={[0.82,0.89,0.05]} size={[0.36,0.1,0.45]} color={graphite}/><Document x={-0.8}/></Desk>;
@@ -102,7 +104,7 @@ function ContextGuard({ onLost }: { onLost: () => void }) {
   return null;
 }
 
-export default function ImmersiveLabScene({ environment, stations, active, onSelect }: Props) {
+export default function ImmersiveLabScene({ environment, stations, active, onSelect, onAction }: Props) {
   const [lost, setLost] = useState(false);
   const depth = Math.max(8, Math.ceil(stations.length / 3) * 3.8 + 1.5);
   const width = Math.max(6, Math.min(stations.length, 3) * 3.8);
@@ -121,6 +123,10 @@ export default function ImmersiveLabScene({ environment, stations, active, onSel
         <Furniture model={station.model}/>
         <mesh position={[0,1.95,0]}><sphereGeometry args={[0.18,12,8]}/><meshStandardMaterial color={active===station.id?'#f3b743':station.complete?'#238754':'#29668c'}/></mesh>
         <Html position={[0,2.4,0]} center style={{pointerEvents:'none'}}><span aria-hidden="true" className="max-w-48 rounded bg-slate-900 px-2 py-1 text-center text-xs font-medium text-white">{index+1}. {station.title}</span></Html>
+        {active===station.id && station.actions?.map((action,i,actions)=><group key={action.id} position={[(i-(actions.length-1)/2)*0.68,1.9,0.98]} onClick={event=>{event.stopPropagation();if(event.delta<5)onAction?.(station.id,action.id);}}>
+          <Block position={[0,0,0]} size={[0.62,0.38,0.36]} color={action.selected?'#286879':'#f2ead7'}/>
+          <Html position={[0,0.26,0]} center style={{pointerEvents:'none'}}><span aria-hidden="true" className="whitespace-nowrap rounded bg-slate-900 px-1 text-xs text-white">{action.selected?'Selected ': 'Choice '}{i+1}</span></Html>
+        </group>)}
         {active===station.id && station.evidence?.map((item,i,items)=><group key={item.id} position={[(i-(items.length-1)/2)*0.5,0.23,1.13]} onClick={event=>{event.stopPropagation();if(event.delta<5)onSelect(station.id,item.id);}}>
           <Block position={[0,0,0]} size={[0.38,0.28,0.38]} color={paper}/>
           <Html position={[0,0.23,0]} center style={{pointerEvents:'none'}}><span aria-hidden="true" className="rounded bg-slate-900 px-1 text-xs text-white">{i+1}</span></Html>

@@ -153,7 +153,17 @@ export default function ScenarioSimulator({
         model: scenarioStationModel(step.id),
         complete: stepComplete(step, index),
         evidence: step.kind === 'inspect' ? step.items.map(item => ({ id: item.id, title: item.label })) : undefined,
+        actions: step.kind === 'decide' ? step.options.map((_, optionIndex) => ({
+          id: String(optionIndex), selected: decideState[index] === optionIndex,
+        })) : undefined,
       }))}
+      onAction={(id, actionId) => {
+        const index = config.steps.findIndex(step => step.id === id);
+        const step = config.steps[index];
+        const optionIndex = Number(actionId);
+        if (step?.kind !== 'decide' || !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= step.options.length) return;
+        setDecideState(prev => ({ ...prev, [index]: optionIndex }));
+      }}
       onSelect={(id, evidenceId) => {
         const target = document.getElementById(`${targetPrefix}-${id}${evidenceId ? '-' + evidenceId : ''}`);
         target?.focus();

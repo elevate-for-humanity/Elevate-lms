@@ -13,6 +13,11 @@ export function isBookkeepingLabSection(sectionNumber: number): boolean {
   return sectionNumber === 17 || sectionNumber === 117;
 }
 
+/** The original payroll practice chapter and its main-course copy. */
+export function isBookkeepingPayrollSection(sectionNumber: number): boolean {
+  return sectionNumber === 11 || sectionNumber === 111;
+}
+
 export const BOOKKEEPING_INSTRUCTOR = {
   id: 'angela-thompson',
   name: 'Angela Thompson',

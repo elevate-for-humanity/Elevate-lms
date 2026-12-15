@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { waitForDomSettled } from './helpers/dom-settled.mjs';
 
 const PUBLIC_ROUTES = [
   '/',
@@ -17,90 +18,6 @@ const PUBLIC_ROUTES = [
   '/partners/host-shop/apply',
   '/contact',
 ] as const;
-
-type DomSettleState = {
-  __efhLastDomMutationAt: number;
-  __efhDomMutationCount: number;
-  __efhDomSettleObserver?: MutationObserver;
-};
-
-// The scan used to sleep a fixed 300ms after the heading appeared and
-// then run axe. Late-mounting DOM (cookie banners, the chat widget) can
-// land after any fixed sleep on a slow load, so the scan measured a
-// different page from run to run. Wait for the actual condition instead:
-// no DOM node has been added or removed for a full 300ms window, tracked
-// by a MutationObserver — the same activity-quiescence shape
-// employer-onboarding.spec.ts uses for client reads. If the page never
-// settles, the poll fails the test loudly instead of scanning a moving
-// page and flaking on whichever nodes happened to be present.
-//
-// The mutation clock lives IN the page: the observer stamps the
-// wall-clock time of the last counted mutation plus a running count on
-// window, and each poll check is a single lightweight evaluate that
-// reads both stamps and computes the quiet age from those in-page
-// timestamps. The earlier shape recomputed the age inside the very
-// renderer being measured on every poll; under CI load that channel
-// wedged (one evaluate stayed pending ~19.6s in run 49298391760), so
-// the poll never observed the >=300ms quiet window even though the
-// mutation-age readings (42ms -> 224ms) showed the DOM had already
-// gone quiet. With in-page stamps, a slow or late evaluate can no
-// longer fake a young mutation age: whenever it returns, its
-// timestamps tell the truth about how long the DOM has been quiet.
-async function waitForDomSettled(page: Page, scope: 'page' | 'images' = 'page') {
-  await page.evaluate((scope) => {
-    const state = window as unknown as DomSettleState;
-    state.__efhDomSettleObserver?.disconnect();
-    state.__efhLastDomMutationAt = Date.now();
-    state.__efhDomMutationCount = 0;
-    // A playing video or other live text can change continuously. For the
-    // alt check, track every image across the document, including late
-    // subtree mounts, removals and changes to the alt attribute itself.
-    const containsImage = (node: Node) =>
-      node instanceof Element && (node.matches('img') || !!node.querySelector('img'));
-    state.__efhDomSettleObserver = new MutationObserver((records) => {
-      if (scope === 'images' && !records.some(record =>
-        record.type === 'attributes'
-          ? record.target instanceof HTMLImageElement
-          : Array.from(record.addedNodes).some(containsImage) ||
-            Array.from(record.removedNodes).some(containsImage)
-      )) return;
-      state.__efhLastDomMutationAt = Date.now();
-      state.__efhDomMutationCount += 1;
-    });
-    state.__efhDomSettleObserver.observe(document.documentElement, {
-      childList: true, subtree: true,
-      ...(scope === 'images' ? { attributeFilter: ['alt'] } : {}),
-    });
-  }, scope);
-  let lastReading = { quietForMs: 0, mutationCount: 0 };
-  try {
-    await expect
-      .poll(
-        async () => {
-          lastReading = await page.evaluate(() => {
-            const state = window as unknown as DomSettleState;
-            return {
-              quietForMs: Date.now() - state.__efhLastDomMutationAt,
-              mutationCount: state.__efhDomMutationCount,
-            };
-          });
-          return lastReading.quietForMs;
-        },
-        { message: 'Page DOM did not settle before the accessibility scan', timeout: 10_000 },
-      )
-      .toBeGreaterThanOrEqual(300);
-  } catch {
-    throw new Error(
-      'Page DOM did not settle before the accessibility scan: ' +
-      `based on the last completed reading, the last counted mutation was ` +
-      `${lastReading.quietForMs}ms old and ${lastReading.mutationCount} counted ` +
-      'mutations occurred in the 10s window',
-    );
-  }
-  await page.evaluate(() => {
-    (window as unknown as DomSettleState).__efhDomSettleObserver?.disconnect();
-  });
-}
 
 async function scan(page: Page, route: string) {
   const response = await page.goto(route);

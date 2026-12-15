@@ -373,6 +373,19 @@ test('the stage-tagged failure line still matches the reviewed error pattern',()
  assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:verify_ci'),true);
  assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:cli_link_fetch'),true);
  assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification__select_version_name_from_supabase_migr'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification__github_ci'),true);
+});
+test('a Management API response with an unparseable body is retried',async()=>{
+ const s=setup({initial:canonical});
+ let failed=false;
+ const flaky=async(url,options)=>{
+  if(!failed&&url.includes('/database/query')){failed=true;return new Response('<html>proxy</html>',{status:200,headers:{'Content-Type':'text/html'}});}
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
+ assert.equal(result.baselineVerified,true);
 });
 test('production readback requires the installed learner paperwork guard and exact verifier',async()=>{
  for (const field of Object.keys(goodPaperwork)) {

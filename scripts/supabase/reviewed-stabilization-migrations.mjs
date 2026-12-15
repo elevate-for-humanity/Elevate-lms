@@ -696,7 +696,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 } = {}) {
   validateReviewedIdentity(env,readHead());
   const verifyCI = async () => {
-    const result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    let result;
+    try {
+      result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    } catch (error) {
+      if (error && typeof error === 'object' && !error.reviewedStage) error.reviewedStage = `${reviewedStage}__github_ci`;
+      throw error;
+    }
     if (result.status !== 'verified') throw Error('REVIEWED_MIGRATION_EXACT_MAIN_CI_REQUIRED');
   };
   markReviewedStage('verify_ci');
@@ -708,6 +714,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     if (digest(sql) !== item.sha256) throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
     sources.set(item.version,sql);
   }
+  const tagQueryError = (error, sql) => {
+    if (error && typeof error === 'object' && !error.reviewedStage) {
+      error.reviewedStage = `${reviewedStage}__${String(sql).toLowerCase().replace(/[^a-z]+/g, '_').slice(0, 48)}`;
+    }
+    return error;
+  };
   async function query(sql, attempt = 0) {
     let response;
     try {
@@ -720,7 +732,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
         return query(sql, attempt + 1);
       }
-      throw error;
+      throw tagQueryError(error, sql);
     }
     if (!response.ok) {
       if (isRetryableReviewedHttpStatus(response.status) && attempt < reviewedRetryDelaysMs.length) {
@@ -729,7 +741,16 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       }
       throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
     }
-    const rows = await response.json();
+    let rows;
+    try {
+      rows = await response.json();
+    } catch (error) {
+      if (attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
+      }
+      throw tagQueryError(error, sql);
+    }
     if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
     return rows;
   }

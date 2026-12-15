@@ -47,7 +47,15 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
       }
       throw new Error('LMS_RELEASE_GITHUB_HTTP_' + response.status);
     }
-    return response.json();
+    try {
+      return await response.json();
+    } catch (error) {
+      if (attempt < retryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelaysMs[attempt]));
+        return api(path, attempt + 1);
+      }
+      throw error;
+    }
   }
   const head = await api('git/ref/heads/main');
   // Main moving before admission means this candidate is superseded, not

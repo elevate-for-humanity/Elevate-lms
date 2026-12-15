@@ -3,13 +3,16 @@
 
 import argparse
 import json
+import hashlib
+from io import BytesIO
 from pathlib import Path
 from lxml import etree
 
 
 def validate(xml_path, xsd_path):
     parser = etree.XMLParser(resolve_entities=False, load_dtd=False, no_network=True)
-    document = etree.parse(str(xml_path), parser)
+    xml_bytes = xml_path.read_bytes()
+    document = etree.parse(BytesIO(xml_bytes), parser, base_url=xml_path.resolve().as_uri())
     if document.docinfo.doctype:
         raise ValueError("DTD declarations are not permitted")
     schema_document = etree.parse(str(xsd_path), parser)
@@ -19,6 +22,7 @@ def validate(xml_path, xsd_path):
     valid = schema.validate(document)
     return {
         "schemaValid": valid,
+        "xmlSha256": hashlib.sha256(xml_bytes).hexdigest(),
         "atsAccepted": False,
         "issues": [
             {"line": e.line, "column": e.column, "type": e.type_name}

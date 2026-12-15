@@ -123,6 +123,17 @@ jobs:
           PGPASSWORD: disposable-paris-ci
         run: node scripts/supabase/verify-paris-schema-qa.mjs
 
+      - name: Verify byte-pinned single-repair admission catalog in a separate disposable database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGDATABASE: paris_admission_schema_qa
+          PGPASSWORD: disposable-paris-ci
+        run: |
+          psql -X --no-password -v ON_ERROR_STOP=1 --dbname paris_schema_qa -c 'CREATE DATABASE paris_admission_schema_qa'
+          node scripts/supabase/verify-paris-admission-schema-qa.mjs
+
   supabase-migrations:
     needs: [verify-trusted-source, paris-schema-qa]
     if: github.repository == 'elevate-for-humanity/Elevate-lms' && github.ref == 'refs/heads/main'

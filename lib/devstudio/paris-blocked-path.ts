@@ -18,11 +18,11 @@ export type BlockedPathReason =
   | 'DENIED_PROTECTED';
 
 const PROTECTED_PATH =
-  /^(?:apps\/admin\/app\/api\/(?:cron\/paris-code-repair|dev-studio|internal)(?:\/|$)|lib\/ai\/paid-inference[^/]*|\.github(?:\/|$)|scripts(?:\/|$)|lib\/(?:devstudio|ai\/runtime|auth|rbac|supabase|secrets)(?:\/|\.|$)|lib\/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(?:\.|$)|(?:package(?:-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)/;
+  /^(?:apps\/admin\/app\/api\/(?:cron\/paris-code-repair|(?:admin\/)?dev-studio|internal)(?:\/|$)|supabase\/migrations(?:\/|$)|lib\/ai\/paid-inference[^/]*|\.github(?:\/|$)|scripts(?:\/|$)|lib\/(?:devstudio|ai\/runtime|auth|rbac|supabase|secrets)(?:\/|\.|$)|lib\/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(?:\.|$)|(?:package(?:-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)/;
 const PROTECTED_FILENAME =
   /(?:^|\/)(?:tsconfig[^/]*\.json|vitest\.config\.[^/]+|eslint\.config\.[^/]+|\.npmrc|AGENTS\.md)$/;
 const PROTECTED_TEST =
-  /^(?:tests\/unit\/(?:course-builder-live-preview|course-builder-assessment-preview|paris-course-integration)\.test\.tsx?|tests\/worker\/approved-picture-timeline\.test\.mjs)$/;
+  /^(?:tests\/unit\/(?:course-builder-live-preview|course-builder-assessment-preview|paris-course-integration)\.test\.tsx?$|tests\/worker\/approved-picture-timeline\.test\.mjs$|tests\/helpers\/paris-monitor-harness\.mjs$|tests\/(?:unit|database|worker)\/(?:fixtures\/)?paris-(?:single-repair|own-engine-admission|workflow-identity)(?:[-.]|\/))/;
 const SECRET_PATH =
   /(?:^|\/)(?:\.env(?:\.[^/]*)?|[^/]*\.(?:pem|key|p12|pfx)|id_(?:rsa|ed25519)[^/]*)$/i;
 

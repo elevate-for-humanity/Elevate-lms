@@ -1,5 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-import {applyParisFixtureOr} from './paris-fixture-query';
+import {applyParisFixtureOr,ordinaryParisFixtureRpc} from './paris-fixture-query';
 const h=vi.hoisted(()=>({verified:false,claimWon:true,candidate:null as any,updates:[] as any[],probe:vi.fn(),openhands:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=> 'signed-workflow-fixture'}));
@@ -8,7 +8,7 @@ vi.mock('@/lib/ai/providers/owned-model-health.mjs',()=>({probeOwnedModel:h.prob
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:h.openhands}));
 vi.mock('@/lib/ai/runtime/repair-events',()=>({readRecentRepairEvents:async()=>[]}));
 vi.mock('@/lib/ai/runtime/repair-reconciliation',()=>({reconcileRecoveredRepairs:async()=>({retired:0})}));
-vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
+vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:ordinaryParisFixtureRpc,from:(table:string)=>{
  let values:any;const filters:any[]=[];const disjunctions:string[]=[];
  const read=()=>{
   if(values&&table==='paris_autopilot_policy')return {data:null,error:null};

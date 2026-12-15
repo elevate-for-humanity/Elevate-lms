@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   sha: 'a'.repeat(40),
   baseSha: 'a'.repeat(40),
   denyReads: false,
+  afterInference: null as null | (() => void),
+  afterCommitRead: null as null | (() => void),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
@@ -22,6 +24,7 @@ vi.mock('@/lib/ai/paid-inference-gateway', () => ({
 }));
 vi.mock('@/lib/ai/ai-service', () => ({ aiChat: async (options: any) => {
   h.prompts.push(options);
+  h.afterInference?.();
   return { content: JSON.stringify(h.actions.shift() ?? { type: 'complete', summary: 'No further changes.' }), provider: 'openai' };
 } }));
 
@@ -29,13 +32,17 @@ import { stageParisCodeRepair } from '@/lib/devstudio/paris-code-engineer';
 
 beforeEach(() => {
   h.actions = []; h.prompts = []; h.writes = []; h.sha = 'a'.repeat(40); h.denyReads = false;
+  h.afterInference = null; h.afterCommitRead = null;
   h.baseFiles = { 'lib/example.ts': 'export const retries = 0;\n' };
   h.files = { ...h.baseFiles };
   vi.stubEnv('AI_PROVIDER', 'openai');
   vi.stubGlobal('fetch', vi.fn(async (input: string, init: RequestInit = {}) => {
     const url = new URL(input);
     if (url.pathname.includes('/git/ref/heads/main')) return Response.json({ object: { sha: 'a'.repeat(40) } });
-    if (url.pathname.includes('/git/ref/heads/')) return Response.json({ object: { sha: h.sha } });
+    if (url.pathname.includes('/git/ref/heads/')) {
+      if(h.writes.length)h.afterCommitRead?.();
+      return Response.json({ object: { sha: h.sha } });
+    }
     if (url.pathname.endsWith('/git/refs')) return Response.json({ ref: 'refs/heads/studio/task' }, { status: 201 });
     if (url.pathname === '/search/code') return Response.json({ message: 'API rate limit exceeded' }, { status: 429 });
     const path = decodeURIComponent(url.pathname.split('/contents/')[1] ?? '');
@@ -71,6 +78,38 @@ const patch = [
   { type: 'create', path: 'tests/unit/example-regression.test.ts', content: "import { it, expect } from 'vitest';\nimport { retries } from '../../lib/example';\nit('allows the authorized retry', () => expect(retries).toBe(1));\n" },
   { type: 'complete', summary: 'Candidate requires independent validation.' },
 ];
+
+it('rechecks current authority after inference before executing the proposed GitHub write',async()=>{
+  let allowed=true;
+  const authorize=vi.fn(async()=>{if(!allowed)throw Error('PARIS_ADMISSION_NOT_AUTHORIZED');});
+  let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
+  const save=async(state:NonNullable<typeof checkpoint>)=>{checkpoint=structuredClone(state);};
+  h.actions=[{type:'read',path:'lib/example.ts'},patch[0]];
+  await stageParisCodeRepair('Fix retry','repair','owner',{authorize,save});
+  h.afterInference=()=>{allowed=false;};
+  const result=await stageParisCodeRepair('Fix retry','repair','owner',{authorize,checkpoint,save});
+  expect(result.status).toBe(500);expect(await result.json()).toMatchObject({error:'PARIS_ADMISSION_NOT_AUTHORIZED'});
+  expect(h.writes).toEqual([]);expect(h.files['lib/example.ts']).toBe(h.baseFiles['lib/example.ts']);
+  expect(checkpoint).toMatchObject({writes:0,nextTurn:2,changedFiles:[],commits:[]});
+  await expect(stageParisCodeRepair('Fix retry','repair','owner',{authorize,checkpoint,save})).rejects.toThrow('PARIS_ADMISSION_NOT_AUTHORIZED');
+  expect(h.prompts).toHaveLength(2);
+});
+
+it('saves the actual committed checkpoint when authority is revoked after GitHub readback',async()=>{
+  let allowed=true;
+  const authorize=async()=>{if(!allowed)throw Error('PARIS_ADMISSION_NOT_AUTHORIZED');};
+  let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
+  const save=vi.fn(async state=>{checkpoint=structuredClone(state);});
+  h.actions=[{type:'read',path:'lib/example.ts'},patch[0]];
+  await stageParisCodeRepair('Fix retry','repair','owner',{authorize,save});
+  h.afterCommitRead=()=>{allowed=false;};
+  const result=await stageParisCodeRepair('Fix retry','repair','owner',{authorize,checkpoint,save});
+  expect(result.status).toBe(202);expect(allowed).toBe(false);
+  expect(checkpoint).toMatchObject({writes:1,nextTurn:2,headSha:'b'.repeat(40),commits:['b'.repeat(40)],changedFiles:['lib/example.ts']});
+  expect(h.writes).toEqual(['lib/example.ts']);
+  await expect(stageParisCodeRepair('Fix retry','repair','owner',{authorize,checkpoint,save})).rejects.toThrow('PARIS_ADMISSION_NOT_AUTHORIZED');
+  expect(h.prompts).toHaveLength(2);expect(h.writes).toHaveLength(1);
+});
 
 it('applies an inherited rejected anchor only after the current branch now contains its unique span', async () => {
   const {replaceActionKey,barredEditsForAdmittedRebase}=await import('../../lib/devstudio/paris-edit-recovery.mjs');

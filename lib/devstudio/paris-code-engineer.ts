@@ -2,6 +2,7 @@ import {applyExactRepairEdit} from './paris-exact-edit.mjs';
 import {githubApiFetch} from './github-api-transport.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 const repairRequestDeadline = new AsyncLocalStorage<number>();
+const repairWriteAuthority = new AsyncLocalStorage<(()=>Promise<unknown>)|undefined>();
 import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
 import {needsSurfaceDiscovery,rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
@@ -111,9 +112,9 @@ export function blockedPathReason(path: string): BlockedPathReason {
   }
   if (/(?:^|\/)(?:\.env(?:\.[^/]*)?|[^/]*\.(?:pem|key|p12|pfx)|id_(?:rsa|ed25519)[^/]*)$/i.test(path)) return 'DENIED_SECRET';
   if (
-    /^(?:apps\/admin\/app\/api\/(?:cron\/paris-code-repair|dev-studio|internal)(?:\/|$)|lib\/ai\/paid-inference[^/]*|\.github(?:\/|$)|scripts(?:\/|$)|lib\/(?:devstudio|ai\/runtime|auth|rbac|supabase|secrets)(?:\/|\.|$)|lib\/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(?:\.|$)|(?:package(?:-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)/.test(path) ||
+    /^(?:apps\/admin\/app\/api\/(?:cron\/paris-code-repair|(?:admin\/)?dev-studio|internal)(?:\/|$)|supabase\/migrations(?:\/|$)|lib\/ai\/paid-inference[^/]*|\.github(?:\/|$)|scripts(?:\/|$)|lib\/(?:devstudio|ai\/runtime|auth|rbac|supabase|secrets)(?:\/|\.|$)|lib\/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(?:\.|$)|(?:package(?:-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)/.test(path) ||
     /(?:^|\/)(?:tsconfig[^/]*\.json|vitest\.config\.[^/]+|eslint\.config\.[^/]+|\.npmrc|AGENTS\.md)$/.test(path) ||
-    /^(?:tests\/unit\/(?:course-builder-live-preview|course-builder-assessment-preview|paris-course-integration)\.test\.tsx?|tests\/worker\/approved-picture-timeline\.test\.mjs)$/.test(path)
+    /^(?:tests\/unit\/(?:course-builder-live-preview|course-builder-assessment-preview|paris-course-integration)\.test\.tsx?$|tests\/worker\/approved-picture-timeline\.test\.mjs$|tests\/helpers\/paris-monitor-harness\.mjs$|tests\/(?:unit|database|worker)\/(?:fixtures\/)?paris-(?:single-repair|own-engine-admission|workflow-identity)(?:[-.]|\/))/.test(path)
   ) {
     return 'DENIED_PROTECTED';
   }
@@ -131,6 +132,7 @@ async function githubHeaders(): Promise<HeadersInit> {
 }
 
 async function githubJson(path: string, init: RequestInit = {}) {
+  if (!['GET','HEAD'].includes((init.method ?? 'GET').toUpperCase())) await repairWriteAuthority.getStore()?.();
   // Every GitHub call goes through the retrying transport: a transient
   // GitHub stall on a read no longer kills the request as an unattributed
   // timeout (or discards a completed turn via the checkpoint finally), and
@@ -163,7 +165,7 @@ async function githubJson(path: string, init: RequestInit = {}) {
   return text ? JSON.parse(text) : {};
 }
 
-async function createTaskBranch(taskId: string) {
+async function createTaskBranch(taskId: string, expectedBaseSha?: string) {
   // Pre-flight branch authority (PR1, #2070): fail with GITHUB_APP_403_BRANCH
   // before attempting POST /git/refs, instead of after a failed create.
   const branchToken = await getGitHubToken();
@@ -172,6 +174,7 @@ async function createTaskBranch(taskId: string) {
   const base = await githubJson(`/git/ref/heads/${encodeURIComponent(BASE_BRANCH)}`);
   const baseSha = String(base?.object?.sha ?? '');
   if (!baseSha) throw new Error('Could not resolve the canonical main branch SHA.');
+  if (expectedBaseSha && baseSha !== expectedBaseSha) throw new Error('PARIS_ADMISSION_SOURCE_CHANGED');
   const branch = `studio/${taskId.slice(0, 8)}-${Date.now().toString(36)}`;
   await githubJson('/git/refs', {
     method: 'POST',
@@ -425,6 +428,8 @@ export type ParisRepairCheckpoint = {
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
 type RepairContinuation = {
+  authorize?: () => Promise<unknown>;
+  expectedBaseSha?: string;
   checkpoint?: ParisRepairCheckpoint;
   getRebasedBarredEdits?: (baseSha: string) => ParisRepairCheckpoint['barredEdits'];
   sourceEvidence?: Record<string, unknown>;
@@ -433,11 +438,12 @@ type RepairContinuation = {
 
 export async function stageParisCodeRepair(task: string, repairId?: string, actorId?: string, continuation?: RepairContinuation) {
   // Reserve 15 seconds for the durable checkpoint write and route response.
-  return repairRequestDeadline.run(Date.now() + 285_000,
-    () => stageParisCodeRepairWithinRequest(task, repairId, actorId, continuation));
+  return repairWriteAuthority.run(continuation?.authorize, () => repairRequestDeadline.run(Date.now() + 285_000,
+    () => stageParisCodeRepairWithinRequest(task, repairId, actorId, continuation)));
 }
 
 async function stageParisCodeRepairWithinRequest(task: string, repairId?: string, actorId?: string, continuation?: RepairContinuation) {
+  await repairWriteAuthority.getStore()?.();
   await hydrateProcessEnv().catch(() => undefined);
 
   if(!actorId)return NextResponse.json({error:'PARIS repair actor is required.'},{status:403});
@@ -476,7 +482,9 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     !Number.isInteger(saved.nextTurn) || saved.nextTurn < 0 || saved.nextTurn > MAX_TURNS)) {
     throw Error('PARIS_REPAIR_CHECKPOINT_INVALID');
   }
-  const { branch, baseSha } = saved ?? await createTaskBranch(taskId);
+  const { branch, baseSha } = saved ?? await createTaskBranch(taskId, continuation?.expectedBaseSha);
+  if (continuation?.expectedBaseSha && baseSha !== continuation.expectedBaseSha)
+    throw new Error('PARIS_ADMISSION_SOURCE_CHANGED');
   let headSha = saved?.headSha ?? baseSha;
   if (saved) {
     const current = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
@@ -616,6 +624,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     if (continuation && !saved) await checkpoint();
     const stopTurn = continuation ? Math.min(MAX_TURNS, nextTurn + 1) : MAX_TURNS;
     for (let turn = nextTurn; !complete && turn < stopTurn; turn += 1) {
+      await repairWriteAuthority.getStore()?.();
       // Never start an inference turn that could outlive this workflow's budget.
       if (Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
         await checkpoint();
@@ -706,6 +715,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       let result: Awaited<ReturnType<typeof aiChat>>;
       try {
         result = await retryRepairInference(async (signal: AbortSignal) => {
+          await repairWriteAuthority.getStore()?.();
           const dispatch=()=>infer(signal);
           const paid=provider==='elevate'?null:await executePaidInference({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch});
           if(paid&&paid.decision!=='approved')throw Error('PARIS_INFERENCE_'+paid.decision.toUpperCase());

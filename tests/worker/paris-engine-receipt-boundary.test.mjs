@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import {AsyncLocalStorage} from 'node:async_hooks';
 
 const source = readFileSync(new URL('../../lib/ai/runtime/code-repair.ts', import.meta.url), 'utf8');
 const start = source.indexOf('export async function prepareParisRepair(');
@@ -27,9 +28,11 @@ for (const candidate of [null, {kind: 'openhands-checkpoint', checkpoint: {taskI
       return Response.json({pending: true, turn: 7}, {status: 202});
     };
     const run = new Function('gh', 'requireAdminClient', 'REPAIR_WORKFLOW',
-      'untouchedPlannerNeedsFreshGeneration', 'stage', 'updateOwnedRepair', compiled + ';return prepareParisRepair;')(
+      'untouchedPlannerNeedsFreshGeneration', 'stage', 'updateOwnedRepair',
+      'assertSingleRepairAuthority','assertParisRepairSideEffectAuthority','repairSideEffectAuthority',compiled + ';return prepareParisRepair;')(
       async () => ({path: '.github/workflows/paris-code-repair.yml', event: 'workflow_dispatch', head_branch: 'main', status: 'in_progress'}),
-      async () => db, 'paris-code-repair.yml', () => false, stage, async () => {});
+      async () => db, 'paris-code-repair.yml', () => false, stage, async () => {},
+      async()=>null,async()=>{},new AsyncLocalStorage());
     assert.deepEqual(await run('repair', 123), {pending: true, provider: 'internal', turn: 7});
     assert.equal(stages, 1);
   });

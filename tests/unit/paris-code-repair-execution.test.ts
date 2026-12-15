@@ -1,9 +1,13 @@
+import {ordinaryParisFixtureRpc} from './paris-fixture-query';
 import {beforeEach,expect,it,vi} from 'vitest';
 const h=vi.hoisted(()=>({row:null as any,updates:[] as any[],validation:'success',branchSha:'b'.repeat(40),infrastructure:false,ownerRole:'admin' as string|null,ownerError:null as any,onOwnedWrite:null as null|(()=>void)}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer test-only'})}));
 vi.mock('@/lib/devstudio/github-app-token',()=>({getGitHubAppToken:async()=> 'app-only-fixture'}));
-vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
+vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:ordinaryParisFixtureRpc,from:(table:string)=>{
+ if(table==='paris_autopilot_policy'){
+  const policy:any={select:()=>policy,eq:()=>policy,maybeSingle:async()=>({data:{enabled:true,actor_id:'owner'},error:null})};return policy;
+ }
  if(table==='profiles'){
   const profile:any={select:()=>profile,eq:()=>profile,maybeSingle:async()=>({data:h.ownerRole?{role:h.ownerRole}:null,error:h.ownerError})};return profile;
  }
@@ -22,7 +26,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
 }})}));
 import {publishParisRepair,prepareParisRepair} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
- h.row={id:'repair',status:'validating',workflow_run_id:7,candidate:{base_sha:'a'.repeat(40),branch:{name:'studio/task',sha:'b'.repeat(40)}}};h.updates=[];h.validation='success';h.branchSha='b'.repeat(40);h.infrastructure=false;h.onOwnedWrite=null;
+ h.row={id:'repair',actor_id:'owner',status:'validating',workflow_run_id:7,candidate:{base_sha:'a'.repeat(40),branch:{name:'studio/task',sha:'b'.repeat(40)}}};h.updates=[];h.validation='success';h.branchSha='b'.repeat(40);h.infrastructure=false;h.onOwnedWrite=null;
  h.ownerRole='admin';h.ownerError=null;vi.unstubAllEnvs();
  vi.stubGlobal('fetch',vi.fn(async(url:string,init:any={})=>{
   if(url.includes('/artifacts?'))return new Response(JSON.stringify({artifacts:[{name:'paris-validated-repair-'+'b'.repeat(40),expired:false}]}));
@@ -72,8 +76,10 @@ it.each([
  if(forced)vi.stubEnv('PARIS_REPAIR_ENGINE','internal');
  vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress'}));
  await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
- expect(h.row.status).toBe('blocked');
- expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+ // Live authority now stops before claiming or touching GitHub. The exact
+ // signed failure callback owns any subsequent terminal receipt.
+ expect(h.row.status).toBe('patching');
+ expect(vi.mocked(fetch)).not.toHaveBeenCalled();
 });
 it('never publishes a failed independent validation',async()=>{
  h.validation='failure';await expect(publishParisRepair('repair',7)).rejects.toThrow('INDEPENDENT_REPAIR_VALIDATION_REQUIRED');

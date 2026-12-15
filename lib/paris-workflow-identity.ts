@@ -27,6 +27,21 @@ export async function authorizeParisWorkflow(header:string|null):Promise<boolean
  return Boolean(await readParisWorkflowIdentity(header,WORKFLOWS));
 }
 
+/** Admission and worker ownership come from signed claims, never request
+ * fields. Other PARIS diagnostic/merge workflows cannot start a repair. */
+export async function readParisRepairWorkflow(header:string|null){
+ const path='.github/workflows/paris-code-repair.yml';
+ const claims=await readParisWorkflowIdentity(header,new Set([path]));
+ const workflowRef=`elevate-for-humanity/Elevate-lms/${path}@refs/heads/main`;
+ if(!claims||claims.workflow_ref!==workflowRef||
+   (claims.job_workflow_ref!==undefined&&claims.job_workflow_ref!==workflowRef)||
+   !['schedule','push','workflow_run','workflow_dispatch'].includes(String(claims.event_name)))return null;
+ const exactPositive=(v:unknown)=>/^[1-9]\d{0,14}$/.test(String(v??''))&&Number.isSafeInteger(Number(v))?Number(v):null;
+ const runId=exactPositive(claims.run_id),runAttempt=exactPositive(claims.run_attempt);
+ const sha=typeof claims.sha==='string'&&/^[a-f0-9]{40}$/.test(claims.sha)?claims.sha:null;
+ return runId&&runAttempt&&sha?{runId,runAttempt,sha,event:String(claims.event_name)}:null;
+}
+
 /** Deployment may ONLY inspect App credentials on a zero-traffic candidate. */
 export async function authorizeParisDeploymentAppDiagnostic(header:string|null):Promise<boolean> {
  return Boolean(await readParisWorkflowIdentity(header,new Set(['.github/workflows/deploy-admin.yml'])));

@@ -1,3 +1,4 @@
+import {ordinaryParisFixtureRpc} from './paris-fixture-query';
 import {beforeEach,expect,it,vi} from 'vitest';
 const h=vi.hoisted(()=>({repair:null as any,updates:[] as any[],heartbeats:[] as any[],observations:0,mode:'pending',lose:false,enabled:true,role:'super_admin',source:null as any,latest:null as any,build:null as any,terminal:false,reads:[] as any[],taskReconciliations:[] as any[],actionReconciliations:[] as any[]}));
 vi.mock('@/lib/control-plane/workflow-repairs',()=>({reconcileWorkflowRepairActions:async(_db:any,repair:any)=>{h.actionReconciliations.push(repair);}}));
@@ -9,7 +10,7 @@ vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authori
 vi.mock('@/lib/devstudio/paris-openhands-adapter',()=>({observeParisOpenHandsRepair:async()=>{
  h.observations++;return h.mode==='ready'?{state:'ready',candidate:{provider:'openhands',branch:{name:'studio/assigned',sha:'b'.repeat(40)},base_sha:'a'.repeat(40)}}:{state:'pending',taskId:'same-task'};
 }}));
-vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
+vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:ordinaryParisFixtureRpc,from:(table:string)=>{
  let values:any;const eqs:any[]=[];let statuses:any;let exact=false;let countOnly=false;let ranged=false;
  const result=()=>{
   if(values&&table==='paris_autopilot_policy'){h.heartbeats.push(values);return {data:null,error:null};}

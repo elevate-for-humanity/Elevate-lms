@@ -1,3 +1,4 @@
+import { parisAdmissionMigration } from './paris-admission-schema.mjs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
@@ -54,7 +55,7 @@ const productionCatalog=[
  extRow('70fcfe50-4031-4edf-ba57-4835fb9f530d','020c2916-b8c1-4496-8c41-869d8219bf83',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/fd4cca2d-4b25-4be5-a4e4-19fcec3349c0','Elevate UX Design Foundations',29900),
  {id:'existing',partner_name:'Cisco'},
 ];
-function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},admissionSchema={table:true,functions:true,columns:true,constraints:true,indexes:true,dependencies:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -85,6 +86,7 @@ function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforeP
   }
   if(query.includes('as studio_review_schema'))return Response.json([{studio_review_schema:studio}]);
   if(query.includes('as paris_merge_fence_preflight'))return Response.json([{paris_merge_fence_preflight:{paused:fencePaused,active_intents:0}}]);
+  if(query.includes('as paris_admission_schema_state'))return Response.json([{paris_admission_schema_state:admissionSchema}]);
   if(query.includes('as paris_schema_state')){
    assert.notEqual(query.includes(oldBody),query.includes(newBody));
    const phase=query.includes(mergeFenceBody)?'merge-fence':query.includes(newBody)?'checkpoint':'baseline';
@@ -266,8 +268,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,30);
- assert.deepEqual(s.applyBatches.slice(-27),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,31);
+ assert.deepEqual(s.applyBatches.slice(-28),[
   ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
@@ -295,6 +297,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261212070000'],
   ['20261212080000'],
   ['20261212234131'],
+  [parisAdmissionMigration.version],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -504,7 +507,7 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,60);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,62);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  assert.equal(pushes.filter(args=>args.includes('--include-all')).length,54);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
@@ -729,4 +732,19 @@ test('missing course equivalence blocks all production migrations before the fir
    await assert.rejects(job.run(),/REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED/);
    assert.deepEqual(job.commands,[]);
  }
+});
+
+
+test('a recorded admission migration still requires exact live catalog readback before any migration CLI work',async()=>{
+ const s=setup({initial:canonical,admissionSchema:{table:true,functions:false,columns:true,constraints:true,indexes:true,dependencies:true}});
+ await assert.rejects(s.run(),/PARIS_ADMISSION_SCHEMA_READBACK_FAILED/);
+ assert.equal(s.commands.length,0);
+});
+
+test('the separate admission phase applies only its missing reviewed version and verifies readback',async()=>{
+ const s=setup({initial:canonical.filter(item=>item.version!==parisAdmissionMigration.version)});
+ const result=await s.run();
+ assert.deepEqual(s.applyBatches,[[parisAdmissionMigration.version]]);
+ assert.deepEqual(result.migrations,[parisAdmissionMigration.version]);
+ assert.equal(result.schemaVerified,true);
 });

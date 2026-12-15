@@ -2,9 +2,9 @@ import {withWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {describeParisPhaseFailure} from '@/lib/devstudio/paris-phase-error.mjs';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
-import {authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
+import {authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow,readParisRepairWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
-import {prepareParisRepair,publishParisRepair,reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
+import {prepareParisRepair,publishParisRepair,reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,observeParisSingleRepairDispatch} from '@/lib/ai/runtime/code-repair';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -35,6 +35,23 @@ export async function POST(request:NextRequest){
    const token=request.headers.get('x-paris-github-token');
    return token?await withWorkflowGitHubToken(token,diagnostic):await diagnostic();
   }
+  const workerPhase=['prepare','publish','failure'].includes(body.phase);
+  const repairIdentity=['tick','dispatch-failure','dispatch-observe'].includes(body.phase)||workerPhase
+   ?await readParisRepairWorkflow(authorization):null;
+  if((['tick','dispatch-failure','dispatch-observe'].includes(body.phase)||workerPhase)&&!repairIdentity)
+   return NextResponse.json({error:'Unauthorized repair workflow identity'},{status:401});
+  if(workerPhase&&(repairIdentity?.event!=='workflow_dispatch'||repairIdentity.runId!==body.runId))
+   return NextResponse.json({error:'Unauthorized repair workflow identity'},{status:401});
+  const hasScope=body.admissionId!==undefined||body.dispatchNonce!==undefined;
+  if(hasScope&&(!repairIdPattern.test(body.admissionId??'')||!repairIdPattern.test(body.dispatchNonce??'')))
+   return NextResponse.json({error:'Complete admission identity required'},{status:400});
+  const worker=hasScope&&repairIdentity?{...repairIdentity,admissionId:body.admissionId as string,dispatchNonce:body.dispatchNonce as string}:undefined;
+  if(body.phase==='dispatch-observe'){
+   const token=request.headers.get('x-paris-github-token');
+   if(!token||!hasScope||!repairIdPattern.test(body.repairId??''))
+    return NextResponse.json({error:'Exact dispatch receipt and temporary workflow authorization required'},{status:400});
+   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await observeParisSingleRepairDispatch(body.repairId,body.admissionId,body.dispatchNonce)));
+  }
   if(body.phase==='dispatch-failure'){
    // Only the signed workflow monitor can report an unconfirmed dispatch.
    // No attempt counters are reset, and no replacement dispatch is issued.
@@ -45,16 +62,16 @@ export async function POST(request:NextRequest){
   }
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');
-   const tick=async()=>NextResponse.json(await tickParisCodeRepairs({workflowOwnedDispatch:true}));
+   const tick=async()=>NextResponse.json(await tickParisCodeRepairs({workflowOwnedDispatch:true,workflowIdentity:repairIdentity!}));
    return token?await withWorkflowGitHubToken(token,tick):await tick();
   }
   if((typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId))||(!Number.isSafeInteger(body.runId)||body.runId<1))return NextResponse.json({error:'Repair and workflow run required'},{status:400});
   if(body.phase==='prepare'||body.phase==='publish'){
    const token=request.headers.get('x-paris-github-token');
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
-   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await (body.phase==='prepare'?prepareParisRepair:publishParisRepair)(body.repairId,body.runId)));
+   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await (body.phase==='prepare'?prepareParisRepair:publishParisRepair)(body.repairId,body.runId,worker)));
   }
-  if(body.phase==='failure'){return NextResponse.json(await reportParisRepairFailure(body.repairId,body.runId));}
+  if(body.phase==='failure'){return NextResponse.json(await reportParisRepairFailure(body.repairId,body.runId,worker));}
   const mergeIdentity=body.phase==='merge-authorize'||body.phase==='merge-result'
    ?await readParisProtectedMergeWorkflow(authorization):null;
   if((body.phase==='merge-authorize'||body.phase==='merge-result')&&mergeIdentity?.runId!==body.runId)

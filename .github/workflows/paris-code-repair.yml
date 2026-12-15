@@ -1,5 +1,5 @@
 name: PARIS verified code repair
-run-name: ${{ inputs.repair_id != '' && format('PARIS repair {0}', inputs.repair_id) || 'PARIS monitor tick — no repair attempted' }}
+run-name: ${{ inputs.admission_id != '' && format('PARIS repair {0} admission {1} dispatch {2}', inputs.repair_id, inputs.admission_id, inputs.dispatch_nonce) || inputs.repair_id != '' && format('PARIS repair {0}', inputs.repair_id) || 'PARIS monitor tick — no repair attempted' }}
 on:
   push:
     branches: [main]
@@ -10,6 +10,7 @@ on:
       - 'lib/devstudio/paris-openhands-*'
       - 'lib/ai/runtime/supervision.ts'
       - 'lib/ai/runtime/code-repair-policy.mjs'
+      - 'lib/ai/runtime/single-repair-admission.mjs'
       - 'lib/ai/providers/**'
       - 'lib/devstudio/paris-inspection-budget.mjs'
       - 'lib/devstudio/repair-inference-budget.mjs'
@@ -27,6 +28,14 @@ on:
     inputs:
       repair_id:
         description: Durable owner-authorized PARIS repair ID
+        required: false
+        type: string
+      admission_id:
+        description: Exact service-issued single-repair authorization (not an approval by itself)
+        required: false
+        type: string
+      dispatch_nonce:
+        description: Durable one-dispatch receipt nonce (independently verified by the server)
         required: false
         type: string
 permissions:
@@ -265,14 +274,36 @@ jobs:
             if result.get('dispatchRequired'):
               repair_id=result['repairId']
               import subprocess
+              scoped=result.get('scope')=='single-repair'
+              scope={key:result.get(key) for key in ('admissionId','dispatchNonce')}
+              args=['gh','api','--method','POST','repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/workflows/paris-code-repair.yml/dispatches','-f','ref=main','-f','inputs[repair_id]='+repair_id]
+              if scoped:
+                if not all(isinstance(value,str) and re.fullmatch(r'[a-f0-9-]{36}',value) for value in scope.values()) or not re.fullmatch(r'[a-f0-9]{40}',result.get('expectedMainSha','')):
+                  raise SystemExit('PARIS_ADMISSION_RECEIPT_INVALID')
+                # The claim pins source evidence and the worker's eventual SHA.
+                # A moved main never authorizes a replacement dispatch.
+                main_req=urllib.request.Request('https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/git/ref/heads/main',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+                main=json.load(urllib.request.urlopen(main_req,timeout=positive('PARIS_GITHUB_TIMEOUT_SECONDS')))
+                if main.get('object',{}).get('sha')!=result['expectedMainSha']:
+                  raise SystemExit('PARIS_ADMISSION_SOURCE_CHANGED')
+                args+=['-f','inputs[admission_id]='+scope['admissionId'],'-f','inputs[dispatch_nonce]='+scope['dispatchNonce']]
+              def observe_dispatch():
+                observation=urllib.request.Request(endpoint,data=json.dumps({'phase':'dispatch-observe','repairId':repair_id,**scope}).encode(),headers=headers)
+                print(json.dumps(json.load(urllib.request.urlopen(observation,timeout=positive('PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS')))))
               try:
-                subprocess.run(['gh','api','--method','POST','repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/workflows/paris-code-repair.yml/dispatches','-f','ref=main','-f','inputs[repair_id]='+repair_id],check=True)
+                subprocess.run(args,check=True)
               except subprocess.CalledProcessError:
                 # A failed API call may still have reached GitHub. Block with a
                 # durable unconfirmed receipt; do not retry an ambiguous POST.
-                failure_req=urllib.request.Request(endpoint,data=json.dumps({'phase':'dispatch-failure','repairId':repair_id}).encode(),headers=headers)
-                urllib.request.urlopen(failure_req,timeout=positive('PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS')).read()
+                if scoped:
+                  # The same nonce remains reserved; independent observation
+                  # may later prove the original POST succeeded.
+                  observe_dispatch()
+                else:
+                  failure_req=urllib.request.Request(endpoint,data=json.dumps({'phase':'dispatch-failure','repairId':repair_id}).encode(),headers=headers)
+                  urllib.request.urlopen(failure_req,timeout=positive('PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS')).read()
                 raise
+              if scoped: observe_dispatch()
           except urllib.error.HTTPError as error:
             print(error.read().decode()[:1000])
             raise
@@ -321,6 +352,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ADMIN_URL: ${{ vars.PARIS_ADMIN_ORIGIN }}
           REPAIR_ID: ${{ inputs.repair_id }}
+          ADMISSION_ID: ${{ inputs.admission_id }}
+          DISPATCH_NONCE: ${{ inputs.dispatch_nonce }}
         run: |
           python - <<'PY'
           import json,os,re,time,urllib.request,urllib.parse,urllib.error
@@ -332,7 +365,11 @@ jobs:
           parsed=urlsplit(os.environ.get('ADMIN_URL',''))
           if parsed.scheme!='https' or not parsed.hostname or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password: raise SystemExit('PARIS_ADMIN_ORIGIN_INVALID')
           if not re.fullmatch(r'[a-f0-9-]{36}',os.environ['REPAIR_ID']): raise SystemExit('Invalid repair ID')
-          body=json.dumps({'phase':'prepare','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
+          scope={}
+          if os.environ.get('ADMISSION_ID') or os.environ.get('DISPATCH_NONCE'):
+            if not all(re.fullmatch(r'[a-f0-9-]{36}',os.environ.get(key,'')) for key in ('ADMISSION_ID','DISPATCH_NONCE')): raise SystemExit('PARIS_ADMISSION_WORKFLOW_MISMATCH')
+            scope={'admissionId':os.environ['ADMISSION_ID'],'dispatchNonce':os.environ['DISPATCH_NONCE']}
+          body=json.dumps({'phase':'prepare','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID']),**scope}).encode()
           def fresh_identity():
             parts=urllib.parse.urlsplit(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'])
             query=[(key,value) for key,value in urllib.parse.parse_qsl(parts.query,keep_blank_values=True) if key!='audience']
@@ -373,6 +410,7 @@ jobs:
           # PARIS_REPAIR_MAX_GENERATIONS still bounds the total continuations
           # one prepare may consume, so a replan loop terminates.
           deadline=time.monotonic()+required_int('PARIS_REPAIR_BUDGET_MINUTES',1440)*60
+          binding_deadline=min(deadline,time.monotonic()+120)
           max_turns=required_int('PARIS_REPAIR_MAX_TURNS',1000)
           max_total_turns=max_turns*required_int('PARIS_REPAIR_MAX_GENERATIONS',10)
           generation=1
@@ -405,6 +443,12 @@ jobs:
             if result.get('pending') is True:
               if result.get('provider') not in [None,'internal']:
                 raise SystemExit('PARIS_RETIRED_OR_UNSUPPORTED_PROVIDER_RECEIPT')
+              if result.get('phase')=='admission-binding':
+                # This repeats only server-owned provider observation, never
+                # dispatch or inference. OIDC refresh occurs on every request.
+                if not scope or time.monotonic()>=binding_deadline: raise SystemExit('PARIS_ADMISSION_BINDING_DEADLINE')
+                time.sleep(min(5,max(0,binding_deadline-time.monotonic())))
+                continue
               turn=result.get('turn')
               if isinstance(turn,int) and not isinstance(turn,bool) and last_turn is not None and turn<=last_turn:
                 generation+=1
@@ -454,8 +498,8 @@ jobs:
           for line in changes:
             status,path=line.split('\t',1)
             if status not in ['A','M']: raise SystemExit('Repair must add or modify files')
-            if re.search(r'^(apps/admin/app/api/(cron/paris-code-repair|dev-studio|internal)(/|$)|lib/ai/paid-inference[^/]*|\.github(/|$)|scripts(/|$)|lib/(devstudio|ai/runtime|auth|rbac|supabase|secrets)(/|\.|$)|lib/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(\.|$)|(package(-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)',path) or re.search(r'(^|/)(tsconfig[^/]*\.json|vitest\.config\.[^/]+|eslint\.config\.[^/]+|\.npmrc|AGENTS\.md)$',path): raise SystemExit('Independent repair controls require separate review')
-            if re.search(r'^(tests/unit/(course-builder-live-preview|course-builder-assessment-preview|paris-course-integration)\.test\.tsx?|tests/worker/approved-picture-timeline\.test\.mjs)$',path): raise SystemExit('Independent repair checks require separate review')
+            if re.search(r'^(apps/admin/app/api/(cron/paris-code-repair|(admin/)?dev-studio|internal)(/|$)|supabase/migrations(/|$)|lib/ai/paid-inference[^/]*|\.github(/|$)|scripts(/|$)|lib/(devstudio|ai/runtime|auth|rbac|supabase|secrets)(/|\.|$)|lib/paris-workflow-identity\.ts$|AGENTS\.md$|Dockerfile(\.|$)|(package(-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$)',path) or re.search(r'(^|/)(tsconfig[^/]*\.json|vitest\.config\.[^/]+|eslint\.config\.[^/]+|\.npmrc|AGENTS\.md)$',path): raise SystemExit('Independent repair controls require separate review')
+            if re.search(r'^(tests/unit/(course-builder-live-preview|course-builder-assessment-preview|paris-course-integration)\.test\.tsx?$|tests/worker/approved-picture-timeline\.test\.mjs$|tests/helpers/paris-monitor-harness\.mjs$|tests/(unit|database|worker)/(fixtures/)?paris-(single-repair|own-engine-admission|workflow-identity)([-.]|/))',path): raise SystemExit('Independent repair checks require separate review')
             if '..' in path or path.startswith(('/','.git/')) or re.search(r'(^|/)(node_modules|\.next)(/|$)',path) or re.search(r'(^|/)(\.env(\.[^/]*)?|[^/]*\.(pem|key|p12|pfx)|id_(rsa|ed25519)[^/]*)$',path,re.I): raise SystemExit('Protected repair boundary')
             if path.startswith('tests/') and re.search(r'\.test\.(tsx?|mjs)$',path): tests.append(path)
           if not tests: raise SystemExit('A new or updated regression test is required')
@@ -526,10 +570,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPAIR_ID: ${{ inputs.repair_id }}
+          ADMISSION_ID: ${{ inputs.admission_id }}
+          DISPATCH_NONCE: ${{ inputs.dispatch_nonce }}
         run: |
           python - <<'PY'
           import os,json,urllib.request
-          data=json.dumps({'phase':'publish','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
+          scope={'admissionId':os.environ['ADMISSION_ID'],'dispatchNonce':os.environ['DISPATCH_NONCE']} if os.environ.get('ADMISSION_ID') or os.environ.get('DISPATCH_NONCE') else {}
+          data=json.dumps({'phase':'publish','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID']),**scope}).encode()
           req=urllib.request.Request(os.environ['PARIS_ADMIN_ORIGIN'].rstrip('/')+'/api/cron/paris-code-repair',data=data,headers={'Authorization':'Bearer '+os.environ['PARIS_ID_TOKEN'],'X-Paris-GitHub-Token':os.environ['GH_TOKEN'],'Content-Type':'application/json'})
           result=json.load(urllib.request.urlopen(req,timeout=int(os.environ['PARIS_TICK_TIMEOUT_SECONDS'])))
           print(json.dumps({'status':result.get('status'),'sha':result.get('sha'),'verifiedLive':False}))
@@ -546,10 +593,13 @@ jobs:
         run: *obtain_workflow_identity
       - env:
           REPAIR_ID: ${{ inputs.repair_id }}
+          ADMISSION_ID: ${{ inputs.admission_id }}
+          DISPATCH_NONCE: ${{ inputs.dispatch_nonce }}
         run: |
           python - <<'PY'
           import os,json,urllib.request
-          data=json.dumps({'phase':'failure','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
+          scope={'admissionId':os.environ['ADMISSION_ID'],'dispatchNonce':os.environ['DISPATCH_NONCE']} if os.environ.get('ADMISSION_ID') or os.environ.get('DISPATCH_NONCE') else {}
+          data=json.dumps({'phase':'failure','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID']),**scope}).encode()
           req=urllib.request.Request(os.environ['PARIS_ADMIN_ORIGIN'].rstrip('/')+'/api/cron/paris-code-repair',data=data,headers={'Authorization':'Bearer '+os.environ['PARIS_ID_TOKEN'],'Content-Type':'application/json'})
           urllib.request.urlopen(req,timeout=int(os.environ['PARIS_DISPATCH_FAILURE_TIMEOUT_SECONDS'])).read()
           PY

@@ -14,6 +14,7 @@ import { capstoneRecoveryMigration, capstoneRecoverySchemaQuery } from './icbp-c
 import { icbpEmptyMediaMigration, icbpEmptyMediaSchemaQuery } from './icbp-empty-media-schema.mjs';
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
+import { parisAdmissionMigration, parisAdmissionSchemaQuery, requireParisAdmissionSchema } from './paris-admission-schema.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
@@ -288,6 +289,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261214122000',name:'workbook_editor_release',sha256:'81ff5fa51ce909fa69e1d16915d42e44f98b7e4a39a5748a693cecbbf78205b5'}),
   Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
   restrictedSourceAdminGrantMigration,
+  parisAdmissionMigration,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -808,6 +810,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
+  const admissionPending = pending.filter(item=>item.version===parisAdmissionMigration.version);
   const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration,restrictedSourceAdminGrantMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
@@ -850,6 +853,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [paris] = await query(sql);
     requireParisSchema(paris?.paris_schema_state);
   };
+  const verifyParisAdmission = async () => {
+    const [row] = await query(parisAdmissionSchemaQuery);
+    requireParisAdmissionSchema(row?.paris_admission_schema_state);
+  };
   const [policyBaseline] = await query(parisPolicyQuery);
   requireParisPolicyBaseline(policyBaseline?.paris_policy_state);
   let expectedPolicies = policyBaseline.paris_policy_state;
@@ -880,6 +887,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisMergeFenceSchemaQuery;
   markReviewedStage('installed_schema');
   if (!missingBaseline.length) await assertInstalledPhase(installedProfile);
+  if (enrolled.has(parisAdmissionMigration.version)) await verifyParisAdmission();
   const verifyMergeFenceQuiescence=async()=>{
     const [gate]=await query(`select jsonb_build_object(
       'paused', (select not enabled from public.paris_autopilot_policy where id=true),
@@ -1033,7 +1041,8 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [checkpoint,{before:parisSchemaQuery,after:parisCheckpointSchemaQuery}],
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
       [afterMergeFence.filter(item => item.version !== recoveryDispositionMigration.version &&
-        item.version !== terminalClaimMigration.version && item.version !== qaSubmissionGuardMigration.version),
+        item.version !== terminalClaimMigration.version && item.version !== qaSubmissionGuardMigration.version &&
+        item.version !== parisAdmissionMigration.version),
         {before:parisMergeFenceSchemaQuery}],
       [storePending,{before:parisMergeFenceSchemaQuery}],
       [projectionPending,{before:parisMergeFenceSchemaQuery}],
@@ -1063,6 +1072,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
       [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
+      [admissionPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyParisAdmission}],
     ];
     markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {
@@ -1129,6 +1139,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity','program_outbox','external_training'].some(
         key => storeState[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
+      await verifyParisAdmission();
       await verifyStudioReview();
       await verifyPolicies();
       await verifyCI();

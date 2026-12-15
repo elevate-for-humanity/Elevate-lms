@@ -64,8 +64,8 @@ function callbackFixture({row,runPatch={},receiptRevision=9,claimRevision=8,prSh
  };
  const start=source.indexOf('type MergeWorkflowIdentity='),end=source.indexOf('export async function publishParisRepair',start);
  const methods=compile(source.slice(start,end)+'\nreturn {authorizeParisProtectedMerge,recordParisMergeResult};',
-  'gh','REPAIR_REPOSITORY','requireAdminClient','protectedMergeObservationTitle','infrastructureMergeEvidence'
- )(gh,repository,async()=>db,title,infrastructureMergeEvidence);
+  'gh','REPAIR_REPOSITORY','requireAdminClient','protectedMergeObservationTitle','infrastructureMergeEvidence','assertParisRepairSideEffectAuthority'
+ )(gh,repository,async()=>db,title,infrastructureMergeEvidence,async(_db,repairId)=>assert.equal(repairId,id));
  return {calls,...methods};
 }
 

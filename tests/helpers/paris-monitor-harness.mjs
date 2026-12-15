@@ -16,6 +16,7 @@ def respond(req,timeout=None):
  url=req.full_url; urls.append(url); timeouts.append(timeout)
  if url.endswith('/api/ready'): data=case['health']
  elif '/compare/' in url: data=case.get('comparison',{})
+ elif url.endswith('/git/ref/heads/main'): data={'object':{'sha':case.get('main_sha',case['expected'])}}
  elif '/actions/runs?' in url:
   if case.get('receipt_error'): raise urllib.error.HTTPError(url,403,'Forbidden',{},None)
   data={'workflow_runs':case.get('runs',[]),'total_count':case.get('runs_count',len(case.get('runs',[])))}
@@ -40,8 +41,9 @@ def respond(req,timeout=None):
   if phase=='auth-diagnostic':
    data={'workflowAuthorization':'temporary-job-v1','diagnosticVersion':2,'plannerContinuation':'durable-turn-v1',
     'repository':{'ok':True},'contents':{'ok':True},'workflow':{'ok':True}}
-  elif phase=='tick': data={'dispatchRequired':case.get('dispatch_required',False),'repairId':'fixture-repair'}
+  elif phase=='tick': data={'dispatchRequired':case.get('dispatch_required',False),'repairId':'fixture-repair',**case.get('tick_receipt',{})}
   elif phase=='dispatch-failure': data={'recorded':True}
+  elif phase=='dispatch-observe': data={'workerBound':False,'retryAuthorized':False}
   else: raise AssertionError('Unexpected phase: '+phase)
  else: raise AssertionError('Unexpected HTTP request: '+url)
  return io.BytesIO(json.dumps(data).encode())

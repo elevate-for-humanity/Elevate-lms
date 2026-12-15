@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { applyParisFixtureOr } from './paris-fixture-query';
+import { applyParisFixtureOr,ordinaryParisFixtureRpc } from './paris-fixture-query';
 import { markerWitnessFixture } from '../../scripts/gcp/release-marker-origin-fixture.mjs';
 const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], concurrentOwner:false, writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null }));
 vi.mock('server-only', () => ({}));
@@ -9,7 +9,7 @@ vi.mock('@/lib/ai/runtime/repair-reconciliation', () => ({ reconcileRecoveredRep
 vi.mock('@/lib/ai/runtime/repair-events', () => ({ readRecentRepairEvents: async () => [] }));
 vi.mock('@/lib/devstudio/workflow-github-context', () => ({ currentWorkflowGitHubToken: () => h.token ? 'workflow-only-test' : null }));
 vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubHeaders: async () => ({}) }));
-vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from(table: string) {
+vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ rpc:ordinaryParisFixtureRpc, from(table: string) {
   const filters: Record<string, any> = {};
   let values: any;
   let exact=false, projection='';
@@ -31,7 +31,7 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
       if (table === 'profiles') data = { role: 'admin' };
       if (table === 'paris_code_repairs') {
         const rows=()=>[...h.queue.map(row=>({status:'queued',ledger_revision:0,...row})),...h.active,...h.persisted.values()]
-          .map(row=>({...row,...h.transitions.get(row.id)}));
+          .map(row=>({actor_id:'owner',...row,...h.transitions.get(row.id)}));
         if(insertion) {
           const {value,options}=insertion;
           expect(options).toMatchObject({onConflict:'fingerprint',ignoreDuplicates:true});
@@ -54,7 +54,8 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
             data={id:updated.id,ledger_revision:updated.ledger_revision};
           }else data=null;
         } else if (filters.fingerprint) data = rows().find(row=>row.fingerprint===filters.fingerprint)??null;
-        else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status);
+        else if (filters.id) data = rows().find(row=>row.id===filters.id)??null;
+        else if (filters.status === 'queued' || filters.status === 'blocked') data = rows().filter(row=>row.status===filters.status&&(!filters.actor_id||row.actor_id===filters.actor_id));
         else if (Array.isArray(filters.status) && filters.status.includes('patching')) {
           data = h.active.filter(row=>filters.status.includes(row.status));
           if(projection==='id' && h.concurrentOwner) data=[{id:'33333333-3333-4333-8333-333333333333'}];
@@ -125,6 +126,13 @@ it('advances past a paused source to the next eligible repair without dispatchin
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
   expect(h.writes[0]).toMatchObject({ values: { status: 'blocked', error_code: 'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE' }, filters: { id: 'paused-repair', status: 'queued', attempt_count: 0 } });
   expect(h.writes[1]).toMatchObject({ values: { status: 'dispatched', attempt_count: 2 }, filters: { id: 'eligible', status: 'queued', attempt_count: 1 } });
+});
+it('normal dispatch leaves another admin queue row untouched and claims only the current policy owner',async()=>{
+ h.queue=[{id:'foreign-owner',actor_id:'another-admin',attempt_count:0,source_job_id:'paused'},
+  {id:'current-owner',actor_id:'owner',attempt_count:0,source_job_id:null}];
+ expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'current-owner'});
+ expect(h.writes).toHaveLength(1);expect(h.writes[0].filters.id).toBe('current-owner');
+ expect(h.stageLookups).toEqual([]);expect(h.queue[0]).toMatchObject({actor_id:'another-admin',attempt_count:0});
 });
 it('returns without dispatch when every scanned source is paused', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }];

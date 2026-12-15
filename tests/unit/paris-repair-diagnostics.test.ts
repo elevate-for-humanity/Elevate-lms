@@ -5,7 +5,8 @@ const authorized=vi.hoisted(()=>vi.fn(async()=>true));
 const deployDiagnostic=vi.hoisted(()=>vi.fn(async()=>false));
 const openhands=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:openhands}));
-vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic}));
+vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic,
+ readParisRepairWorkflow:async()=>({runId:7,runAttempt:1,sha:'a'.repeat(40),event:'workflow_dispatch'})}));
 vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn()}));
 import {POST} from '@/apps/admin/app/api/cron/paris-code-repair/route';
 afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();tick.mockReset();openhands.mockReset();authorized.mockReset();authorized.mockResolvedValue(true);deployDiagnostic.mockReset();deployDiagnostic.mockResolvedValue(false);});

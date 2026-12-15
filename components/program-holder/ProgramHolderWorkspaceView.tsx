@@ -77,6 +77,15 @@ type Section =
   | 'payouts'
   | 'settings';
 
+type ComplianceItem = {
+  label: string;
+  complete: boolean;
+  required: boolean;
+  owner: 'Program Holder' | 'Elevate' | 'Shared';
+  detail?: string;
+  pendingReview?: boolean;
+};
+
 export async function ProgramHolderWorkspaceView({
   section,
   workspace,
@@ -142,7 +151,11 @@ export async function ProgramHolderWorkspaceView({
         ['nda', 'non_disclosure', 'confidentiality'].includes(item.document_type),
       );
   const requiredDocuments = requiredProgramHolderDocuments(isHvac, holderFeatures);
-  const requiredDocumentTypes = requiredDocuments.map((item) => item.type);
+  const outstandingDocuments = requiredDocuments
+    .map((item) => ({ ...item, status: programHolderRequirementStatus(data.documents, item.type) }))
+    .filter((item) => item.status !== 'approved');
+  const awaitingDocumentReview = outstandingDocuments.length > 0 &&
+    outstandingDocuments.every((item) => item.status === 'pending');
   const regionalAssignment =
     holderFeatures.regional_assignment && typeof holderFeatures.regional_assignment === 'object'
       ? (holderFeatures.regional_assignment as Record<string, unknown>)
@@ -174,12 +187,11 @@ export async function ProgramHolderWorkspaceView({
       !row.practical_skills_verified ? 'practical-skills verification' : null,
     ].filter(Boolean) as string[],
   }));
-  const complianceItems: Array<{
-    label: string;
-    complete: boolean;
-    required: boolean;
-    owner: 'Program Holder' | 'Elevate' | 'Shared';
-  }> = [
+  const paypalReady = data.payoutProfile?.payout_provider === 'paypal' &&
+    Boolean(data.payoutProfile.payouts_enabled && data.payoutProfile.transfers_enabled);
+  const paypalPending = !paypalReady && data.payoutProfile?.payout_provider === 'paypal' &&
+    data.payoutProfile?.verification_status === 'pending';
+  const complianceItems: ComplianceItem[] = [
     {
       label: 'Program-holder approval',
       complete: isApprovedProgramHolderStatus(data.holder?.status, data.holder?.approved_at),
@@ -214,9 +226,15 @@ export async function ProgramHolderWorkspaceView({
         ]
       : []),
     {
-      label: 'Program Holder handbook signature',
+      label: 'Program Holder handbook acknowledgement',
       complete: data.acknowledgements.some((item) =>
         ['handbook_signature_v1', 'handbook'].includes(item.document_type)),
+      required: true,
+      owner: 'Program Holder',
+    },
+    {
+      label: 'Rights and responsibilities acknowledgement',
+      complete: data.acknowledgements.some((item) => item.document_type === 'rights'),
       required: true,
       owner: 'Program Holder',
     },
@@ -252,9 +270,14 @@ export async function ProgramHolderWorkspaceView({
       : []),
     {
       label: 'Approved required onboarding documents',
-      complete: requiredDocumentTypes.every((type) => approvedDocumentTypes.has(type)),
+      complete: outstandingDocuments.length === 0,
+      detail: outstandingDocuments.map(({ label, status }) => {
+        if (status === 'pending') return `${label} is under review.`;
+        return status === 'rejected' ? `Replace: ${label}.` : `Upload: ${label}.`;
+      }).join(' '),
+      pendingReview: awaitingDocumentReview,
       required: true,
-      owner: 'Shared',
+      owner: awaitingDocumentReview ? 'Elevate' : 'Shared',
     },
     {
       label: 'Profile picture',
@@ -296,12 +319,10 @@ export async function ProgramHolderWorkspaceView({
       ? [
           {
             label: 'PayPal payout connection',
-            complete:
-              data.payoutProfile?.payout_provider === 'paypal' &&
-              Boolean(data.payoutProfile?.payouts_enabled) &&
-              Boolean(data.payoutProfile?.transfers_enabled),
+            complete: paypalReady,
+            pendingReview: paypalPending,
             required: true,
-            owner: 'Shared' as const,
+            owner: paypalPending ? 'Elevate' as const : 'Shared' as const,
           },
         ]
       : []),
@@ -339,7 +360,8 @@ export async function ProgramHolderWorkspaceView({
       100,
   );
   const completedRequirements = requiredComplianceItems.filter((item) => item.complete).length;
-  const missingRequirements = requiredComplianceItems.length - completedRequirements;
+  const missingRequirements = requiredComplianceItems.filter((item) => !item.complete && !item.pendingReview).length;
+  const pendingReviews = requiredComplianceItems.length - completedRequirements - missingRequirements;
   const primaryProgramLabel =
     data.programs.length === 1
       ? data.programs[0].title || data.programs[0].name || 'Assigned program'
@@ -347,11 +369,6 @@ export async function ProgramHolderWorkspaceView({
   const recruitingEnabled = hasRecruitingAssignment(data.holder?.features);
   const callQueue = (recruitingEnabled ? data.applicants : []).filter(
     (row) => !row.call_date || !row.call_outcome,
-  );
-  const payoutReady = Boolean(
-    data.payoutProfile?.payouts_enabled &&
-    data.payoutProfile?.transfers_enabled &&
-    data.payoutProfile?.verification_status === 'active',
   );
 
   if (section === 'students')
@@ -600,11 +617,13 @@ export async function ProgramHolderWorkspaceView({
           },
         ]
       : []),
-    ...(missingRequirements
+    ...(missingRequirements || pendingReviews
       ? [
           {
-            title: `Resolve ${missingRequirements} compliance requirement${missingRequirements === 1 ? '' : 's'}`,
-            detail: 'Read the missing-item or correction notes.',
+            title: missingRequirements
+              ? `Resolve ${missingRequirements} compliance requirement${missingRequirements === 1 ? '' : 's'}`
+              : 'Compliance review pending with Elevate',
+            detail: 'Check what needs your attention and what Elevate is reviewing.',
             href: '/program-holder/compliance',
           },
         ]
@@ -635,7 +654,9 @@ export async function ProgramHolderWorkspaceView({
           To-dos
         </h1>
         <p className="mt-2 text-slate-600">
-          Choose one task. Your tools and PARIS guide open in that tab.
+          <Link href="/program-holder/students" className="inline-flex min-h-11 items-center font-bold text-blue-800 underline">
+            Enrolled Students
+          </Link>
         </p>
         {todos.length ? (
           <ul className="mt-5 divide-y divide-slate-200">
@@ -1726,16 +1747,16 @@ function Hours({
 }
 function programHolderRequirementLink(label: string): string | null {
   if (label === 'Memorandum of Understanding') return '/program-holder/sign-mou';
-  if (label === 'Program Holder handbook signature') return '/program-holder/handbook#sign-handbook';
+  if (label === 'Program Holder handbook acknowledgement') return '/program-holder/handbook#sign-handbook';
+  if (label === 'Rights and responsibilities acknowledgement') return '/program-holder/rights-responsibilities';
   if (label === 'PARIS onboarding video and understanding acknowledgement') return '/program-holder/orientation';
   if (label === 'Non-disclosure and confidentiality agreement')
     return '/program-holder/non-compete';
   if (label === 'Non-compete agreement') return '/program-holder/non-compete';
-  if (label === 'Approved required onboarding documents') return '/program-holder/documents';
+  if (label === 'Approved required onboarding documents') return '/program-holder/documents#required-documents';
   if (label === 'Profile picture' || label === 'Company logo upload')
     return '/program-holder/documents';
   if (label === 'Signed image release') return '/program-holder/documents';
-  if (label === 'Program-holder approval') return '/program-holder/onboarding';
   if (label.includes('payout') || label.includes('PayPal')) return '/program-holder/payouts';
   if (label.includes('license') || label.includes('credential')) return '/program-holder/documents';
   if (label === 'QuickBooks payment-record connection') return '/program-holder/payouts';
@@ -1752,12 +1773,7 @@ function Compliance({
   atRisk,
 }: {
   score: number;
-  items: {
-    label: string;
-    complete: boolean;
-    required: boolean;
-    owner: 'Program Holder' | 'Elevate' | 'Shared';
-  }[];
+  items: ComplianceItem[];
   atRisk: number;
 }) {
   return (
@@ -1774,6 +1790,9 @@ function Compliance({
           <p className="mt-3 text-sm text-slate-600">
             {atRisk} enrolled students currently flagged at risk.
           </p>
+          <Link href="/program-holder/students" className="mt-3 inline-flex min-h-11 items-center font-bold text-blue-800 underline">
+            Enrolled Students
+          </Link>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-black">Requirements</h2>
@@ -1785,22 +1804,25 @@ function Compliance({
               >
                 <span className="font-semibold">
                   {item.label}
+                  {item.detail && <span className="mt-1 block text-sm text-slate-700">{item.detail}</span>}
                   <span className="mt-1 block text-xs font-medium text-slate-500">
                     {item.required ? 'Required' : 'Recommended'} · Owner: {item.owner}
                   </span>
                 </span>
                 <div className="flex shrink-0 items-center gap-3">
-                  {programHolderRequirementLink(item.label) ? (
+                  {item.pendingReview ? (
+                    <span className="text-sm font-semibold text-blue-800">Pending review</span>
+                  ) : !item.complete && programHolderRequirementLink(item.label) ? (
                     <Link
                       href={programHolderRequirementLink(item.label)!}
                       className="inline-flex min-h-11 items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800"
                     >
-                      {item.complete ? 'View form' : 'Open form'}
+                      Open
                     </Link>
                   ) : null}
                   {item.complete ? (
                     <CheckCircle2 aria-label="Completed" className="h-5 w-5 text-emerald-600" />
-                  ) : (
+                  ) : item.pendingReview ? null : (
                     <AlertTriangle
                       aria-label="Action required"
                       className="h-5 w-5 text-amber-600"
@@ -1963,16 +1985,31 @@ function Documents({
         title="Documents"
         description="Upload and track protected Program Holder onboarding records for program delivery and payment readiness."
       />
-      <PartnerFormsLibrary />
+      <div id="required-documents" className="scroll-mt-24 space-y-4">
+        <Link href="/program-holder/compliance" className="inline-flex min-h-11 items-center font-bold text-blue-800 underline">
+          Review compliance checklist
+        </Link>
+        {requirementEntries.filter((entry) => entry.status !== 'approved').map((entry) => (
+          <p key={entry.type} className="font-semibold">
+            {entry.label} · {registerStatusLabel(entry.status)}
+          </p>
+        ))}
+        <ProgramHolderDocumentUpload isHvac={isHvac} insuranceRequired={insuranceRequired} onFile={onFile} />
+      </div>
       <GuidedW9Form existingStatus={uploadedW9Status(rows)} />
-      <ProgramHolderDocumentUpload isHvac={isHvac} insuranceRequired={insuranceRequired} onFile={onFile} />
+      <PartnerFormsLibrary />
       <SyllabusUploadStatus documents={rows} courseAssignments={courseAssignments} />
       <ProgramHolderDocumentUpload materialsOnly students={students} />
-      <ProgramHolderAcknowledgements
-        requiresEnchantedHeartsTerms={requiresEnchantedHeartsTerms}
-        requiresSeparateNda={requiresSeparateNda}
-        recordedTypes={(acknowledgements ?? []).map((item) => item.document_type)}
-      />
+      <div id="acknowledgements" className="scroll-mt-24">
+        <ProgramHolderAcknowledgements
+          requiresEnchantedHeartsTerms={requiresEnchantedHeartsTerms}
+          requiresSeparateNda={requiresSeparateNda}
+          recordedTypes={(acknowledgements ?? []).map((item) => item.document_type)}
+        />
+        <Link href="/program-holder/compliance" className="mt-2 inline-flex min-h-11 items-center font-bold text-blue-800 underline">
+          Return to checklist
+        </Link>
+      </div>
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-black">Document register</h2>
         <div className="mt-4 space-y-3">

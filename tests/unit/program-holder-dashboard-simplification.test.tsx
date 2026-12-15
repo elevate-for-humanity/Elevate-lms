@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { ProgramHolderWorkspaceView } from '@/components/program-holder/ProgramHolderWorkspaceView';
+import media from '@/lib/program-holder/onboarding-media.json';
 const fixture = vi.hoisted(() => ({
   mode: 'holder',
   holder: {
@@ -47,6 +48,41 @@ vi.mock('@/components/program-holder/ProgramHolderPaymentAddendum', () => ({
   ProgramHolderPaymentAddendum: () => null,
 }));
 afterEach(cleanup);
+it('keeps the roster accessible and singles out the missing document without replaying forms', async () => {
+  const workspace = {
+    ...fixture,
+    holder: {
+      ...fixture.holder, id: 'holder', approved_at: '2026-01-01', mou_holder_signed_at: '2026-01-01',
+      features: { insurance_required: false },
+    },
+    programs: [{ slug: 'bookkeeping' }],
+    courseAssignments: [{ id: 'assigned' }],
+    documents: ['government_id', 'training_plan', 'w9', 'profile_photo', 'company_logo']
+      .map(document_type => ({ document_type, status: 'approved', approved: true })),
+    acknowledgements: ['handbook', 'rights', 'nda', 'non_compete', media.version]
+      .map(document_type => ({ document_type })),
+    payoutProfile: { payout_provider: 'paypal', verification_status: 'pending', payouts_enabled: false },
+  };
+  const view = async (section: 'dashboard' | 'compliance' | 'documents') =>
+    ProgramHolderWorkspaceView({ section, workspace: workspace as any });
+  const { rerender } = render(await view('dashboard'));
+  expect(screen.getByText('Resolve 1 compliance requirement')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Enrolled Students' })).toHaveAttribute('href', '/program-holder/students');
+  rerender(await view('compliance'));
+  expect(screen.getByText(/Upload: Business registration/)).toBeVisible();
+  expect(screen.getByText('Pending review')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/program-holder/documents#required-documents');
+  expect(screen.getByRole('link', { name: 'Enrolled Students' })).toHaveAttribute('href', '/program-holder/students');
+  rerender(await view('documents'));
+  expect(document.getElementById('required-documents')).toHaveTextContent('Business registration');
+  expect(document.getElementById('acknowledgements')).toHaveTextContent('Rights and responsibilities — Recorded');
+  workspace.documents.push({ document_type: 'business_registration', status: 'pending', approved: false });
+  rerender(await view('compliance'));
+  expect(screen.queryByRole('link', { name: 'Open' })).toBeNull();
+  expect(screen.getAllByText('Pending review')).toHaveLength(2);
+  rerender(await view('dashboard'));
+  expect(screen.getByText('Compliance review pending with Elevate')).toBeVisible();
+});
 it('uses the server-provided verified workspace without repeating the loader', async () => {
   vi.mocked(getProgramHolderWorkspace).mockClear();
   render(await ProgramHolderWorkspaceView({ section: 'dashboard', workspace: fixture as any }));

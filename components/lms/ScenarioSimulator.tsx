@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import ImmersiveLab from './ImmersiveLab';
+import { scenarioEnvironment } from '@/lib/lms/immersive-lab.mjs';
 import {
   AlertTriangle,
   Ban,
@@ -56,6 +58,8 @@ export default function ScenarioSimulator({
   lessonId: string;
 }) {
   const config = interaction.data as ScenarioSimulationConfig;
+  const targetPrefix = useId();
+  const environment = scenarioEnvironment(config.simId);
 
   // Per-step learner state, keyed by step index.
   const [inspectState, setInspectState] = useState<Record<number, Array<boolean | null>>>(() => {
@@ -180,9 +184,10 @@ export default function ScenarioSimulator({
         </div>
       ) : null}
 
+      {environment && <ImmersiveLab environment={environment} stations={config.steps.map((step,index)=>({id: step.id,title:step.title,complete:stepComplete(step,index)}))} onSelect={id=>{ const target=document.getElementById(`${targetPrefix}-${id}`); target?.focus(); target?.scrollIntoView({block:'nearest'}); }} />}
       <div className="mt-5 space-y-6">
         {config.steps.map((step, index) => (
-          <fieldset key={step.id} className="rounded-xl border border-slate-200 p-4">
+          <fieldset key={step.id} id={`${targetPrefix}-${step.id}`} tabIndex={-1} className="rounded-xl border border-slate-200 p-4">
             <legend className="px-1 text-sm font-extrabold text-slate-900">
               Step {index + 1} — {step.title}
             </legend>

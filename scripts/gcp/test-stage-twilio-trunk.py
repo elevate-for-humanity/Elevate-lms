@@ -27,6 +27,49 @@ class CarrierInstallation(unittest.TestCase):
         self.assertIn('identify_by=ip', trunk.CONFIG)
         self.assertIn('verify_server=yes', trunk.CONFIG)
 
+    def test_managed_configuration_never_writes_ca_list_file(self):
+        self.assertNotIn('ca_list_file', trunk.CONFIG)
+        self.assertIn('ca_list_path=/etc/ssl/certs', trunk.CONFIG)
+
+    def test_nov24_ca_list_file_fragment_is_repaired_to_ca_list_path(self):
+        nov24 = trunk.CONFIG.replace('ca_list_path=/etc/ssl/certs',
+                                     'ca_list_file=/etc/ssl/certs/ca-certificates.crt')
+        self.assertEqual(trunk.identity_upgrade(nov24), trunk.CONFIG)
+        self.assertNotIn('ca_list_file', trunk.identity_upgrade(nov24))
+        self.assertEqual(trunk.identity_upgrade(trunk.identity_upgrade(nov24)), trunk.CONFIG)
+
+    def test_install_repairs_nov24_ca_list_file_fragment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, backup = self.fixture(directory)
+            fragment = root / 'elevate-twilio.conf'
+            fragment.write_text(trunk.CONFIG.replace('ca_list_path=/etc/ssl/certs',
+                                                     'ca_list_file=/etc/ssl/certs/ca-certificates.crt'))
+            trunk.install_endpoint(root, backup, self.command([]))
+            self.assertEqual(fragment.read_text(), trunk.CONFIG)
+            self.assertNotIn('ca_list_file', fragment.read_text())
+
+    def test_paris_fragment_with_nov24_ca_setting_is_repaired_without_resetting_transport(self):
+        original = self.paris_fragment(trunk.LEGACY_CONFIG)
+        nov24 = original.replace('ca_list_path=/etc/ssl/certs',
+                                 'ca_list_file=/etc/ssl/certs/ca-certificates.crt')
+        upgraded = trunk.identity_upgrade(nov24)
+        self.assertNotIn('ca_list_file', upgraded)
+        self.assertIn('ca_list_path=/etc/ssl/certs', upgraded)
+        self.assertIn('cert_file=/etc/asterisk/tls/phone.crt', upgraded)
+        self.assertIn('local_net=10.128.0.7/32', upgraded)
+        self.assertEqual(upgraded, original.replace('callerid=Elevate <+14632401404>',
+            '; Preserve carrier-provided caller identity for every inbound extension.\ntrust_id_inbound=yes'))
+
+    def test_unknown_ca_settings_still_require_review(self):
+        for index, candidate in enumerate((
+            trunk.CONFIG.replace('ca_list_path=/etc/ssl/certs', 'ca_list_file=/etc/ssl/certs/other.crt'),
+            trunk.CONFIG.replace('ca_list_path=/etc/ssl/certs', 'ca_list_path=/unreviewed'),
+            trunk.CONFIG.replace('ca_list_path=/etc/ssl/certs', 'ca_list_path=/etc/ssl/certs\nca_list_file=/etc/ssl/certs/other.crt'),
+        )):
+            with self.subTest(candidate=index):
+                with self.assertRaisesRegex(ValueError, 'existing_carrier_configuration_requires_review'):
+                    trunk.identity_upgrade(candidate)
+
     def test_exact_legacy_configuration_can_be_upgraded(self):
         with tempfile.TemporaryDirectory() as directory:
             root, backup = self.fixture(directory)

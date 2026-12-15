@@ -115,7 +115,10 @@ describe('paidAccessGrantFields', () => {
     expect(paidAccessGrantFields(selfPayRow({ payment_reference: null }), NOW)).toBeNull();
   });
 
-  it('refuses a state-funded row without manual approval', () => {
+  it('grants a state-funded row without manual approval (funding is back-office, never a student gate)', () => {
+    // Owner directive, Dec 14, 2026: a state-funded row passes on its
+    // funding source alone — funding verification and manual approval are
+    // staff-side matters and never gate a student's access.
     expect(
       paidAccessGrantFields(
         selfPayRow({
@@ -126,7 +129,7 @@ describe('paidAccessGrantFields', () => {
         }),
         NOW,
       ),
-    ).toBeNull();
+    ).toEqual({ access_status: 'active', access_granted_at: NOW });
   });
 
   it('refuses a revoked row', () => {

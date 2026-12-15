@@ -567,7 +567,10 @@ export default async function LessonPage({
                   <p className="mt-3 rounded-xl bg-amber-50 p-4 font-bold text-amber-950">
                     Use the timeclock only for supervised hands-on training. Online theory and
                     workbook study do not require clocking in. Your lesson progress saves
-                    separately.
+                    separately.{' '}
+                    <a href="/lms/attendance" className="underline">
+                      Open hands-on attendance
+                    </a>
                   </p>
                 ) : !preview.active && course.id !== BOOKKEEPING_COURSE_ID ? (
                   <div id="theory-timeclock-slot" className="mt-4" />

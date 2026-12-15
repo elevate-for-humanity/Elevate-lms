@@ -39,6 +39,8 @@ import WorkbookLessonInstruction from '@/components/lms/WorkbookLessonInstructio
 import { lessonKeyTerms } from '@/lib/lms/lesson-key-terms';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
 import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
+import { loadCourseReplacement } from '@/lib/lms/course-replacement';
+import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { completeTeachingSlides } from '@/lib/lms/complete-teaching-slides';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
@@ -465,6 +467,7 @@ export default async function LessonPage({
     });
   const workbookTarget = lessonWorkbook?.workbook.slug === BARBER_WORKBOOK_SLUG && requestedSection
     ? workbookInstructionAnchor(requestedSection) : 'lesson-workbook';
+  const replacement = await loadCourseReplacement(db, course.id);
   const [savedAssessment, savedCompletion] =
     !preview.active && user
       ? await Promise.all([
@@ -515,6 +518,7 @@ export default async function LessonPage({
               curriculum — for assigned teaching only. Do not copy, redistribute, or share.
             </div>
           ) : null}
+          {replacement ? <ReplacedCourseBanner replacement={replacement} /> : null}
           {course.id === BOOKKEEPING_COURSE_ID && !preview.active ? (
             <div id="theory-timeclock-slot" className="my-4" />
           ) : null}

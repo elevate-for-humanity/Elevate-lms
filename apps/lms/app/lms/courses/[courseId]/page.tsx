@@ -24,6 +24,8 @@ import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-pr
 import { TheoryWindowNotice } from '@/components/apprenticeship/TheoryWindowNotice';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
+import { loadCourseReplacement } from '@/lib/lms/course-replacement';
+import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { canonicalBeautyApprenticeshipSlug, loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
@@ -236,12 +238,18 @@ export default async function CourseLandingPage({
   const registeredContract = course.slug ? getRegisteredProgramStandard(course.slug) : null;
   const courseWidth =
     course.id === 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201' ? 'w-full min-w-0' : 'mx-auto max-w-6xl';
+  const replacement = await loadCourseReplacement(db, course.id);
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
       {preview.active ? (
         <div className="border-b border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
           Administrator course view · All saved lessons are available
+        </div>
+      ) : null}
+      {replacement ? (
+        <div className={`${courseWidth} px-4 pt-6 sm:px-6`}>
+          <ReplacedCourseBanner replacement={replacement} />
         </div>
       ) : null}
       <section className="border-b border-slate-200 bg-white">

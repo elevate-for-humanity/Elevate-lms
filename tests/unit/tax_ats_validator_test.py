@@ -11,6 +11,41 @@ VALIDATOR = Path(__file__).resolve().parents[2] / "scripts/tax-ats-validate.py"
 
 
 class ValidatorTest(unittest.TestCase):
+    def test_ifa_components_are_validated_even_when_soap_schema_is_lax(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            soap = root / 'soap.xsd'
+            header = root / 'header.xsd'
+            manifest = root / 'manifest.xsd'
+            xml = root / 'envelope.xml'
+            soap.write_text('''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+              targetNamespace="http://schemas.xmlsoap.org/soap/envelope/" elementFormDefault="qualified">
+              <xs:element name="Envelope"><xs:complexType><xs:sequence>
+              <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+              </xs:sequence></xs:complexType></xs:element></xs:schema>''')
+            for file, element in [(header, 'IFATransmissionHeader'), (manifest, 'TransmissionManifest')]:
+                file.write_text(f'''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                  targetNamespace="http://www.irs.gov/efile" elementFormDefault="qualified">
+                  <xs:element name="{element}" type="xs:integer"/></xs:schema>''')
+            def run(h, m, extra=True):
+                xml.write_text(f'''<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns="http://www.irs.gov/efile">
+                  <s:Header><IFATransmissionHeader>{h}</IFATransmissionHeader></s:Header>
+                  <s:Body><TransmissionManifest>{m}</TransmissionManifest></s:Body></s:Envelope>''')
+                args = [sys.executable, str(VALIDATOR), '--xml', str(xml), '--xsd', str(soap)]
+                if extra:
+                    args += ['--ifa-header-xsd', str(header), '--ifa-manifest-xsd', str(manifest)]
+                result = subprocess.run(args, capture_output=True, text=True, check=False)
+                return result.returncode, json.loads(result.stdout)
+            self.assertTrue(run('BADVALUE', '2', extra=False)[1]['schemaValid'])
+            code, report = run('BADVALUE', '2')
+            self.assertNotEqual(code, 0)
+            self.assertFalse(report['ifaComponentsValidated']['IFATransmissionHeader'])
+            self.assertNotIn('BADVALUE', json.dumps(report))
+            self.assertFalse(run('1', 'BADVALUE')[1]['schemaValid'])
+            code, report = run('1', '2')
+            self.assertEqual(code, 0)
+            self.assertTrue(all(report['ifaComponentsValidated'].values()))
+
     def run_validation(self, content):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

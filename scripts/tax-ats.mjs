@@ -15,7 +15,7 @@ const root = path.resolve(option('root', process.cwd()));
 const digest = (content) => createHash('sha256').update(content).digest('hex');
 const isFile = (name) =>
   Boolean(name && fs.existsSync(name) && fs.statSync(name).isFile() && fs.statSync(name).size);
-function validate(xml, xsd) {
+function validate(xml, xsd, extra = []) {
   if (!isFile(xml) || !isFile(xsd))
     throw new Error('Provide existing XML and the official matching XSD file');
   const result = execFileSync(
@@ -26,6 +26,7 @@ function validate(xml, xsd) {
       path.resolve(xml),
       '--xsd',
       path.resolve(xsd),
+      ...extra,
     ],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   );
@@ -134,16 +135,27 @@ async function packageTransmission() {
   const local = (value) => path.resolve(base, value);
   // Bind each artifact to the exact bytes validated by the XML validator.
   // Never package a subsequently modified return, header, or manifest.
-  const validatedArtifact = (xml, xsd) => {
+  const validatedArtifact = (xml, xsd, extra = []) => {
     const content = fs.readFileSync(local(xml));
-    const validation = validate(local(xml), local(xsd));
+    const validation = validate(local(xml), local(xsd), extra);
     if (validation.schemaValid !== true || validation.xmlSha256 !== digest(content))
-      throw new Error('XML changed during validation or validator did not verify the exact artifact');
+      throw new Error(
+        'XML changed during validation or validator did not verify the exact artifact',
+      );
     return { content, validation };
   };
   const returnArtifact = validatedArtifact(spec.returnXml, spec.returnXsd);
   const manifestArtifact = validatedArtifact(spec.manifestXml, spec.manifestXsd);
-  const envelopeArtifact = validatedArtifact(spec.soapEnvelopeXml, spec.soapEnvelopeXsd);
+  if (!spec.ifaHeaderXsd || !spec.ifaManifestXsd)
+    throw new Error(
+      'Provide official ifaHeaderXsd and ifaManifestXsd; SOAP schema alone permits unvalidated contents',
+    );
+  const envelopeArtifact = validatedArtifact(spec.soapEnvelopeXml, spec.soapEnvelopeXsd, [
+    '--ifa-header-xsd',
+    local(spec.ifaHeaderXsd),
+    '--ifa-manifest-xsd',
+    local(spec.ifaManifestXsd),
+  ]);
   const returnValidation = returnArtifact.validation;
   const manifestValidation = manifestArtifact.validation;
   const envelopeValidation = envelopeArtifact.validation;

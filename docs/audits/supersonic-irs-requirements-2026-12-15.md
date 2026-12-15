@@ -50,6 +50,18 @@ plus the source corrections described below. No production deployment or IRS sub
 5. Transmit through the selected test channel, retrieve acknowledgments and correct every applicable reject.
 6. Record IRS approval and separate bank-provider approval before enabling those production functions.
 
+## Submission validation continuation
+
+The local IFA path now validates the SOAP envelope with the IRS header and transmission-manifest schemas loaded into the same schema set, and separately validates each required component. Packaging requires both component schema paths; a general SOAP schema alone is insufficient. This handles both strict SOAP wildcards that cannot resolve unimported IRS elements and lax schemas that would otherwise leave them unchecked.
+
+Submission IDs are matched through namespace-aware XML elements instead of regular expressions or substring search. Manifest EFIN and archive ID must agree. Transmission IDs must match the archive list and declared count exactly, with no duplicates. Each inner archive's manifest is rechecked. Each PDF requires exactly one matching BinaryAttachment reference, with unique safe filenames no longer than 64 characters. MIME boundaries that collide with content are rejected.
+
+Latest validation: 26 tax test files / 149 tests passed; 4 validator tests, 1 field-order generator test and 3 CLI integration tests passed; 2 CI contract tests passed. The CLI tests unpack actual ZIP/MIME outputs, verify stored outer archives and exact XML bytes, reject invalid IRS components behind a lax SOAP schema, and reject a return changed between snapshot and validation. These tests are included in the existing CI workflow.
+
+A complete local synthetic package was generated using the downloaded official v5.0 return, submission-manifest, SOAP, IFA-header and transmission-manifest schemas. Every component passed. The report continues to state businessRulesValidated=false, irsTransmitted=false and atsAccepted=false. No real Software ID was substituted, no IRS upload occurred, and the expired IRS session requires sign-in before registration can continue.
+
+The package JSON now requires ifaHeaderXsd and ifaManifestXsd in addition to returnXsd, manifestXsd and soapEnvelopeXsd. Use the applicable authorized common/efileMessageIFA.xsd and common/efileMessageCommon.xsd from the matching release. Keep these packages and all generated XML private.
+
 ## Official sources
 
 - [How software is approved](https://www.irs.gov/e-file-providers/how-tax-preparation-software-is-approved-for-electronic-filing)

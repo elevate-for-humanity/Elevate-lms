@@ -368,6 +368,10 @@ test('a non-retryable Management API failure surfaces without retrying',async()=
  };
  await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
  assert.equal(calls,1);
+ let caught;
+ try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}); } catch (error) { caught = error; }
+ assert.equal(caught.message,'REVIEWED_MIGRATION_METADATA_HTTP_400');
+ assert.match(caught.reviewedStage,/^remote_history__/);
 });
 test('the stage-tagged failure line still matches the reviewed error pattern',()=>{
  assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:verify_ci'),true);

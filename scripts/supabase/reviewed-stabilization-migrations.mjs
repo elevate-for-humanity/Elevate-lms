@@ -739,7 +739,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
         return query(sql, attempt + 1);
       }
-      throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
+      throw tagQueryError(Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status), sql);
     }
     let rows;
     try {
@@ -1106,8 +1106,14 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
-    console.error(reviewedErrorPattern.test(error.message)?error.message:`REVIEWED_MIGRATION_FAILED:${reviewedStageOf(error)}`);process.exitCode=1;
-    if (!reviewedErrorPattern.test(error.message)) {
+    // Classify by prefix, not the digit-free pattern: classified messages
+    // legitimately end in an HTTP status (…_HTTP_503) or carry lowercase
+    // segments, and the pattern silently collapsed those to the generic
+    // line — hiding the owner-run failures behind REVIEWED_MIGRATION_FAILED.
+    const classified = typeof error?.message === 'string' && error.message.startsWith('REVIEWED_MIGRATION_');
+    console.error(classified?error.message:`REVIEWED_MIGRATION_FAILED:${reviewedStageOf(error)}`);process.exitCode=1;
+    if (error?.reviewedStage) console.error(`REVIEWED_MIGRATION_AT:${reviewedStageOf(error)}`);
+    if (!classified) {
       // Diagnostics only: the classified line above stays the contract. The
       // detail line carries the error class and wording with digits and
       // punctuation stripped, plus the transport cause code when present, so

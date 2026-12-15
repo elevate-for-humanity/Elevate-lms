@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {backlogReleaseIsCurrent, failedCurrentReleases, scopeReleaseIncidents, queuedWorkflowRepairTarget, queuedWorkflowRepairDisposition, queuedWorkflowRepairRebind} from '../../lib/ai/runtime/deployment-repair-events.mjs';
+import {claimRepairDispatch} from '../../lib/ai/runtime/single-repair-admission.mjs';
 
 // Reproduce the authenticated GitHub metadata for the failed schema release.
 const sha='7a5fcd5056c20ef21e440a3fd6c372f1e5f135ce';
@@ -42,7 +43,7 @@ test('a failed nonowner cannot borrow the owner failure, and a prior attempt nev
   assert.equal(queuedWorkflowRepairDisposition(queuedWorkflowRepairTarget(goalFor(legacy)),legacy,scoped,sha,{nativeRequired:true}).state,'superseded-current-source');
 });
 
-test('rebind only a pristine queued row under its existing incident fingerprint',()=>{
+test('rebind only a pristine queued row under its existing incident fingerprint',async()=>{
   const competing={...run,id:run.id+1};
   const pristine={id:'existing',status:'queued',attempt_count:0,ledger_revision:0,attempt_history:[],
     fingerprint:`deployment:${run.path}:${sha}`,goal:goalFor(competing),verification:null,
@@ -68,7 +69,17 @@ test('rebind only a pristine queued row under its existing incident fingerprint'
   assert.match(code,/upsert\([^\n]+onConflict:'fingerprint',ignoreDuplicates:true/);
   assert.match(code,/fingerprint:`deployment:\$\{release\.path\}:\$\{sha\}`/);
   assert.match(code,/update\(\{\.\.\.correction[^\n]+\n\s*\.eq\('id',candidate\.id\)\.eq\('ledger_revision',candidate\.ledger_revision\)\.eq\('status','queued'\)\.eq\('attempt_count',0\)/);
-  assert.match(code,/update\(repairDispatchValues\(pending\)\)\.eq\('id',pending\.id\)\.eq\('ledger_revision',pending\.ledger_revision\)/);
+  assert.match(code,/claimed=await claimRepairDispatch\(db,pending,\{admission,identity:workflowIdentity,sourceEvidence\}\)/);
+  const calls=[];
+  const claim=await claimRepairDispatch({rpc:async(name,args)=>{
+    calls.push({name,args});
+    return {data:null,error:null};
+  }},{...pristine,...correction,ledger_revision:1});
+  assert.equal(claim,null,'a lost revision claim must not authorize dispatch');
+  assert.deepEqual(calls,[{name:'claim_paris_repair_dispatch_v1',args:{
+    p_repair_id:pristine.id,p_expected_revision:1,p_expected_attempt:0,
+    p_admission_id:null,p_monitor_run_id:null,p_monitor_run_attempt:null,p_source_evidence:null,
+  }}],'the atomic claim must retain the exact rebound row, revision and attempt');
 });
 
 test('handoff-only jobs cannot conceal failed schema execution or become repair targets',()=>{

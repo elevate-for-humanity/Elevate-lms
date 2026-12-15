@@ -244,8 +244,8 @@ begin
       or source_row->'monitor' is distinct from p_source_evidence->'job'->'monitor'
       or build_row->'profile' is distinct from p_source_evidence->'build'->'profile'
       or (p_admission_id is not null and source_row->'monitor'->>'enabled' is distinct from 'true')
-      or not coalesce(source_row @> p_source_evidence->'job',false)
-      or not coalesce(build_row @> p_source_evidence->'build',false)
+      or not coalesce(source_row @> (p_source_evidence->'job'),false)
+      or not coalesce(build_row @> (p_source_evidence->'build'),false)
       or latest_job_id is distinct from r.source_job_id then raise exception 'PARIS_ADMISSION_SOURCE_CHANGED'; end if;
   elsif p_admission_id is not null and r.source_job_id is null and p_source_evidence->>'kind' is distinct from 'workflow' then
     raise exception 'PARIS_ADMISSION_SOURCE_EVIDENCE_REQUIRED';

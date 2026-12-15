@@ -87,7 +87,7 @@ test('a protected merge reservation remains outside generic recovery',async()=>{
 });
 
 test('an unreadable stalled repair cannot abort later rows or fall through to another action',async()=>{
- const calls=[];
+ const calls=[],authorized=[];
  const first={...repair,id:'qa-first',workflow_run_id:7};
  const second={...repair,id:'qa-second',workflow_run_id:8};
  const h=harness(async path=>{
@@ -99,9 +99,12 @@ test('an unreadable stalled repair cannot abort later rows or fall through to an
  const loopEnd=source.indexOf("  if(repair.status==='validating'&&repair.verification?.pullRequest){",loopStart);
  assert.ok(loopStart>=0&&loopEnd>loopStart);
  const loop=stripTypeScriptTypes(source.slice(loopStart,loopEnd)+'calls.push(repair.id); }');
- const sweep=new Function('active','db','requeueTimedOutRepair','calls',
+ const sweep=new Function('active','db','requeueTimedOutRepair','calls','admission','assertSingleRepairAuthority','assertParisRepairSideEffectAuthority',
    'return (async()=>{'+loop+'return deferredStallEvidence;})()');
- assert.deepEqual(await sweep({data:[first,second]},null,(_,row)=>h.run(row),calls),['qa-first']);
+ assert.deepEqual(await sweep({data:[first,second]},null,(_,row,allowReplay)=>{
+   assert.equal(allowReplay,true);assert.equal(authorized.at(-1),row.id);return h.run(row);
+ },calls,null,async()=>{assert.fail('Ordinary repair rows cannot borrow a scoped grant');},async(_,id)=>{authorized.push(id);}),['qa-first']);
+ assert.deepEqual(authorized,['qa-first','qa-second']);
  assert.deepEqual(calls,[]);
  assert.equal(first.status,'patching');
  assert.equal(second.status,'queued');

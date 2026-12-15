@@ -28,6 +28,19 @@ const grant=()=>authorizeSingleRepair(h.fixture.db,{requestId:ids.admission,repa
  expectedRevision:0,expectedAttempt:0,expectedMainSha:mainSha,expiresAt:new Date(Date.now()+30*60_000).toISOString()});
 const claim=async()=>{const a=await grant();const row=await h.fixture.read('paris_code_repairs',ids.repair);
  await claimRepairDispatch(h.fixture.db,row,{admission:a,identity:monitor,sourceEvidence});return loadSingleRepairAdmission(h.fixture.db);};
+const courseGrant=async()=>{
+ const jobId='44444444-4444-4444-8444-444444444444',buildId='55555555-5555-4555-8555-555555555555';
+ await h.fixture.admin("insert into public.ultimate_course_builds(id,status,profile) values($1,'running','{}')",[buildId]);
+ await h.fixture.admin("insert into public.ultimate_build_jobs(id,build_id,job_type,status,monitor) values($1,$2,'quality','failed','{\"enabled\":true}')",[jobId,buildId]);
+ await h.fixture.admin('update public.paris_code_repairs set source_job_id=$2 where id=$1',[ids.repair,jobId]);
+ const row=await h.fixture.read('paris_code_repairs',ids.repair);
+ const admission=await authorizeSingleRepair(h.fixture.db,{requestId:ids.admission,repairId:ids.repair,reviewerId:ids.actor,
+  expectedRevision:row.ledger_revision,expectedAttempt:row.attempt_count,expectedMainSha:mainSha,
+  expiresAt:new Date(Date.now()+30*60_000).toISOString()});
+ const source={verified:true,kind:'course-job',mainSha,
+  job:await h.fixture.read('ultimate_build_jobs',jobId),build:await h.fixture.read('ultimate_course_builds',buildId)};
+ return {row,admission,source,jobId,buildId};
+};
 const zeroCheckpoint=()=>({version:1,branch:'studio/prior-generation',baseSha:mainSha,headSha:mainSha,
  startedAt:new Date(Date.now()-40*60_000).toISOString(),nextTurn:14,writes:0,commits:[],changedFiles:[],complete:false});
 const blocked=async(overrides:any={})=>{
@@ -87,6 +100,33 @@ beforeEach(async()=>{
 });
 
 describe('paused single-repair controller with actual PostgreSQL RPCs',()=>{
+ it('claims a valid course source exactly once while preserving the global pause and source rows',async()=>{
+  const {row,admission,source,jobId,buildId}=await courseGrant();const others=await h.fixture.snapshot();
+  const claimed=await claimRepairDispatch(h.fixture.db,row,{admission,identity:monitor,sourceEvidence:source});
+  expect(claimed).toMatchObject({id:ids.repair,status:'dispatched',dispatchRequired:true,admissionId:ids.admission});
+  expect(await h.fixture.read('paris_code_repairs',ids.repair)).toMatchObject({status:'dispatched',attempt_count:1,source_job_id:jobId});
+  expect(await h.fixture.read('paris_repair_admissions',ids.admission)).toMatchObject({state:'active',source_evidence:source});
+  expect(await claimRepairDispatch(h.fixture.db,row,{admission,identity:monitor,sourceEvidence:source})).toMatchObject({dispatchRequired:false});
+  expect((await h.fixture.read('paris_code_repairs',ids.repair)).attempt_count).toBe(1);
+  expect(await h.fixture.read('ultimate_build_jobs',jobId)).toEqual(source.job);
+  expect(await h.fixture.read('ultimate_course_builds',buildId)).toEqual(source.build);
+  expect((await h.fixture.db.from('paris_autopilot_policy').select('*').single()).data.enabled).toBe(false);
+  expect(await h.fixture.snapshot()).toEqual(others);
+ });
+
+ it.each([
+  ['job type changes',"update public.ultimate_build_jobs set job_type='render' where id=$1",'jobId'],
+  ['build changes to another allowed status',"update public.ultimate_course_builds set status='blocked' where id=$1",'buildId'],
+  ['owner adds a pause',"update public.ultimate_course_builds set profile='{\"ownerPaused\":true}' where id=$1",'buildId'],
+ ])('rejects the course claim without consuming its grant when %s after source review',async(_name,sql,idKey)=>{
+  const course=await courseGrant();
+  await h.fixture.admin(sql,[course[idKey as 'jobId'|'buildId']]);
+  await expect(claimRepairDispatch(h.fixture.db,course.row,{admission:course.admission,identity:monitor,sourceEvidence:course.source}))
+   .rejects.toThrow('PARIS_ADMISSION_SOURCE_CHANGED');
+  expect(await h.fixture.read('paris_code_repairs',ids.repair)).toEqual(course.row);
+  expect(await h.fixture.read('paris_repair_admissions',ids.admission)).toEqual(course.admission);
+ });
+
  it('atomically resumes only an approved blocked row, preserving its original evidence and one ordinary attempt',async()=>{
   const initial=await blocked();const otherRows=await h.fixture.snapshot();await blockedGrant();
   const response=await tickParisCodeRepairs({workflowOwnedDispatch:true,workflowIdentity:monitor});

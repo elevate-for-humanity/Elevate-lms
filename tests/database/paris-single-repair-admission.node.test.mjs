@@ -69,6 +69,10 @@ test('single-repair admission contracts and real PostgreSQL races', { timeout: 9
   const repair = f => result(db, 'select to_jsonb(r) result from public.paris_code_repairs r where id=$1', [f.repairId]);
   const admission = f => result(db, 'select to_jsonb(a) result from public.paris_repair_admissions a where id=$1', [f.admissionId]);
   const policy = () => result(db, 'select enabled result from public.paris_autopilot_policy where id=true');
+  const courseEvidence = async f => ({ verified: true, kind: 'course-job', mainSha: sha,
+    job: await result(db, 'select to_jsonb(j) result from public.ultimate_build_jobs j where id=$1', [f.jobId]),
+    build: await result(db, 'select to_jsonb(b) result from public.ultimate_course_builds b where id=$1', [f.buildId]),
+  });
   const reset = async ({ enabled = false, course = false } = {}) => {
     await db.query('truncate public.paris_repair_admissions,public.paris_code_repairs,public.paris_autopilot_policy,public.ultimate_build_jobs,public.ultimate_course_builds,public.profiles,auth.users');
     const f = { actorId: randomUUID(), otherActorId: randomUUID(), repairId: randomUUID(), otherRepairId: randomUUID(), admissionId: randomUUID(), jobId: null };
@@ -481,14 +485,32 @@ test('single-repair admission contracts and real PostgreSQL races', { timeout: 9
       assert.equal((await repair(other)).attempt_count, 0);
     });
 
-    await t.test('adding ownerPaused after source evidence was read blocks the atomic course claim', async () => {
+    await t.test('a current course source consumes one exact grant and preserves its source rows and global pause', async () => {
       const f = await reset({ course: true }); await grant(service, f);
-      const source = { verified: true, kind: 'course-job', mainSha: sha,
-        job: { id: f.jobId, status: 'failed', monitor: { enabled: true } },
-        build: { id: f.buildId, status: 'running', profile: {} } };
-      await db.query("update public.ultimate_course_builds set profile='{\"ownerPaused\":true}' where id=$1", [f.buildId]);
+      const source = await courseEvidence(f);
+      const other = await repair({ repairId: f.otherRepairId });
+      const claimed = await claim(service, f, { source });
+      assert.equal(claimed.dispatchRequired, true); assert.equal(claimed.admissionId, f.admissionId);
+      assert.equal((await repair(f)).status, 'dispatched'); assert.equal((await repair(f)).attempt_count, 1);
+      assert.equal((await admission(f)).state, 'active'); assert.deepEqual((await admission(f)).source_evidence, source);
+      assert.equal((await claim(service, f, { source })).dispatchRequired, false);
+      assert.equal((await repair(f)).attempt_count, 1);
+      assert.deepEqual(await courseEvidence(f), source);
+      assert.deepEqual(await repair({ repairId: f.otherRepairId }), other);
+      assert.equal(await policy(), false);
+    });
+
+    for (const [name, sql, idKey] of [
+      ['job type changes', "update public.ultimate_build_jobs set job_type='render' where id=$1", 'jobId'],
+      ['build changes to another allowed status', "update public.ultimate_course_builds set status='blocked' where id=$1", 'buildId'],
+      ['owner adds a pause', "update public.ultimate_course_builds set profile='{\"ownerPaused\":true}' where id=$1", 'buildId'],
+    ]) await t.test(`a course claim rejects changed source evidence when ${name}`, async () => {
+      const f = await reset({ course: true }); const approved = await grant(service, f);
+      const source = await courseEvidence(f); const before = await repair(f);
+      await db.query(sql, [f[idKey]]);
       await assert.rejects(claim(service, f, { source }), /PARIS_ADMISSION_SOURCE_CHANGED/);
-      assert.equal((await repair(f)).attempt_count, 0); assert.equal((await admission(f)).state, 'approved');
+      assert.deepEqual(await repair(f), before); assert.deepEqual(await admission(f), approved);
+      assert.equal(await policy(), false);
     });
 
     await t.test('raw verified status with missing or invalid release evidence never closes an admission as completed', async () => {

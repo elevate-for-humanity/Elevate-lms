@@ -1,7 +1,7 @@
 // One immutable reviewed admission schema. Existing PARIS schema pins stay separate.
 export const parisAdmissionMigration = Object.freeze({
   version: '20261215190000', name: 'paris_single_repair_admission',
-  sha256: '8dc0d9511f9acf6beff3814a86e17fad3158d6b9504d61fadea2b5b73d5a23ad',
+  sha256: 'db2294ea1ea0b0b1a79d87a155b20c56a6c0fac0c9bf10bfae388ba57bdbf884',
 });
 export const parisAdmissionQaPrerequisites = Object.freeze([
   {"file":"20261014213500_paris_code_repair.sql","sha256":"a0aa4c6b80588124448496ad5fe5e2fcea5bd994834ed2ea5421dafce10ab0d8"},
@@ -13,7 +13,7 @@ const expectedFunctions = Object.freeze([
   ["public.authorize_paris_repair_admission_v1(uuid,uuid,uuid,bigint,integer,timestamp with time zone,text)","ee953b0a34d183d1a41380396f1bd30931d3b971d8151ddf88ff025ee8be1e4d","jsonb",["p_id","p_repair_id","p_authorizer_id","p_expected_revision","p_expected_attempt","p_expires_at","p_expected_main_sha"]],
   ["public.bind_paris_repair_dispatch_v1(uuid,uuid,bigint,integer,text,jsonb)","cc37a1665033fc2973f47cccf2edbbbf2236769e6db3ca276a91268a18251e39","boolean",["p_admission_id","p_nonce","p_run_id","p_run_attempt","p_sha","p_observation"]],
   ["public.check_paris_repair_admission_v1(uuid,uuid,uuid,bigint,integer,text)","58302c540f4790abad5390f416f144d0103666fc50d262663050825291321e26","jsonb",["p_repair_id","p_admission_id","p_nonce","p_run_id","p_run_attempt","p_sha"]],
-  ["public.claim_paris_repair_dispatch_v1(uuid,bigint,integer,uuid,bigint,integer,jsonb)","27898223aa6421e78f38e4fdb39fe2bf6cc504c9376b35e05005ca1e6095f240","jsonb",["p_repair_id","p_expected_revision","p_expected_attempt","p_admission_id","p_monitor_run_id","p_monitor_run_attempt","p_source_evidence"]],
+  ["public.claim_paris_repair_dispatch_v1(uuid,bigint,integer,uuid,bigint,integer,jsonb)","acf31dd5f1af5c295e7dab8aac26d133f7b3f396609edd5cacff34976ea5af40","jsonb",["p_repair_id","p_expected_revision","p_expected_attempt","p_admission_id","p_monitor_run_id","p_monitor_run_attempt","p_source_evidence"]],
   ["public.claim_paris_repair_worker_v1(uuid,uuid,uuid,bigint,integer,text)","b8b762fa765b0b12293e3cc186603166281f3d47cfedcbafafed001a195f8be5","jsonb",["p_repair_id","p_admission_id","p_nonce","p_run_id","p_run_attempt","p_sha"]],
   ["public.load_open_paris_repair_admission_v1()","c90012a37ff8bd101ca1b8404c9aae5355cf2b02cced9107f0f0e44ea42f1f84","jsonb",[]],
   ["public.revoke_paris_repair_admission_v1(uuid,uuid)","bcb856dfffc3c6fd5f3533d67438ba9c5089a1ef4b8d63675376d91ba577b8e3","jsonb",["p_id","p_authorizer_id"]],

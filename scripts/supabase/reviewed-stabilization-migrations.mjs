@@ -1107,6 +1107,14 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
     console.error(reviewedErrorPattern.test(error.message)?error.message:`REVIEWED_MIGRATION_FAILED:${reviewedStageOf(error)}`);process.exitCode=1;
+    if (!reviewedErrorPattern.test(error.message)) {
+      // Diagnostics only: the classified line above stays the contract. The
+      // detail line carries the error class and wording with digits and
+      // punctuation stripped, plus the transport cause code when present, so
+      // an unclassified failure names itself without leaking values.
+      const scrub = value => String(value ?? '').replace(/[^a-zA-Z_ ]/g, '_').replace(/\s+/g, '_').slice(0, 120);
+      console.error(`REVIEWED_MIGRATION_DETAIL:${scrub(error?.name || 'Error')}:${scrub(error?.message || error)}:cause_${scrub(error?.cause?.code || error?.cause?.name || 'none')}`);
+    }
   });
 }
 

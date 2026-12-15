@@ -147,6 +147,7 @@ function learnerFixture() {
   const query = db.from.bind(db);
   const saved = [];
   let deleted = false;
+  let profileRole = 'student';
   db.auth.admin.createUser = async ({ email, email_confirm, app_metadata }) => {
     assert.match(email, /^paris-123-2-[a-f0-9]{24}@qa\.invalid$/);
     assert.equal(email_confirm, true);
@@ -164,7 +165,7 @@ function learnerFixture() {
       eq: (key, value) => ({
         single: async () => {
           assert.deepEqual([key, value], ['email', account.email]);
-          return { data: { id: account.id, role: 'learner' } };
+          return { data: { id: account.id, role: profileRole } };
         },
         maybeSingle: async () => {
           assert.deepEqual([key, value], ['id', account.id]);
@@ -174,6 +175,7 @@ function learnerFixture() {
     }),
   };
   return { db, account, saved, rows, objects, deleted: () => deleted,
+    setProfileRole: role => { profileRole = role; },
     create: () => provisionParisLearner(db, env, value => saved.push(value)) };
 }
 
@@ -226,4 +228,15 @@ test('a missing Auth deletion receipt cannot certify cleanup', async () => {
   await f.create();
   f.db.auth.admin.deleteUser = async () => ({ error: null });
   await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1)), /DELETE_UNVERIFIED/);
+});
+
+test('accepts the two learner profile aliases but refuses any elevated profile even with QA Auth metadata', async () => {
+  const f = learnerFixture();
+  await f.create(); // Production provisioned profile is student, Auth metadata remains learner.
+  f.setProfileRole('admin');
+  await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1)), /PARIS_QA_PROFILE_MISMATCH/);
+  assert.equal(f.deleted(), false);
+  f.setProfileRole('learner');
+  await removeParisLearner(f.db, env, f.saved.at(-1));
+  assert.equal(f.deleted(), true);
 });

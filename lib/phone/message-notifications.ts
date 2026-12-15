@@ -3,6 +3,7 @@ import {sendEmail} from '@/lib/email/sendgrid';
 import {deliverPhoneNotification,phoneNotificationKind} from '@/lib/phone/notification-delivery';
 import {PushNotificationService} from '@/lib/notifications/push-service';
 import {sendSMS} from '@/lib/notifications/sms';
+import {findPhoneSystemExtension} from '@/lib/phone/system-recipient';
 type System={id:string;admin_extension?:string|null};
 const push=new PushNotificationService();
 function escapeHtml(value: string) {
@@ -23,22 +24,17 @@ function appUrl(path: string) {
 }
 
 async function defaultAdminRoute(db: any, system: System) {
-  const { data: workspace } = await db
-    .from('communication_workspaces')
-    .select('id')
-    .eq('phone_system_id', system.id)
-    .maybeSingle();
-  if (!workspace) return {};
-  const { data: extension } = await db
-    .from('communication_extensions')
-    .select('id,profile_id')
-    .eq('workspace_id', workspace.id)
-    .eq('extension', system.admin_extension || '0')
-    .eq('enabled', true)
-    .maybeSingle();
-  return extension
-    ? { extensionId: extension.id as string, profileId: extension.profile_id as string | undefined }
-    : {};
+  try {
+    const extension = await findPhoneSystemExtension(db, system.id, system.admin_extension || '0');
+    return extension
+      ? { extensionId: extension.id as string, profileId: extension.profile_id as string | undefined }
+      : {};
+  } catch {
+    // An unresolved admin copy must not suppress the already-assigned holder's
+    // notification. Never select a substitute recipient after lookup failure.
+    console.error('phone_admin_recipient_unavailable');
+    return {};
+  }
 }
 
 const SMS_SCRIPT_CHARS = 480;

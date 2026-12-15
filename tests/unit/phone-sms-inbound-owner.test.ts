@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { storeSmsEvent } from '@/lib/phone/sms-inbound';
+import { phoneRoutingDatabase } from '../fixtures/phone-routing-database';
 
 /**
  * The inbound-text thread owner of last resort is the operator: the
@@ -33,7 +34,8 @@ function fakeDb(state: {
           if (table === 'communication_extensions') {
             const wanted = filters.find(([field]) => field === 'extension')?.[1];
             const row = typeof wanted === 'string' ? state.extensions?.[wanted] : undefined;
-            return { data: row ?? null, error: null };
+            return { data: row ? { id:'assigned', workspace_id:'ws-1', extension:wanted, enabled:true,
+              communication_workspaces:{id:'ws-1',phone_system_id:'sys-1'}, ...row } : null, error: null };
           }
           if (table === 'communication_sms_messages')
             return {
@@ -68,6 +70,47 @@ const inboundEvent = {
 };
 
 describe('storeSmsEvent owner resolution', () => {
+  function sharedSystemFixture(ambiguous = false, priorOwner: string | null = null) {
+    return phoneRoutingDatabase({
+      phone_numbers:[{e164:'+14632401404',status:'active',phone_system_id:'sys-1'}],
+      phone_systems:[{id:'sys-1',admin_extension:'100'}],
+      communication_workspaces:[{id:'platform',phone_system_id:'sys-1'},{id:'team',phone_system_id:'sys-1'}],
+      communication_extensions:[{id:'operator',workspace_id:'platform',extension:'100',enabled:true,profile_id:'owner'},
+        ...(ambiguous ? [{id:'duplicate',workspace_id:'team',extension:'100',enabled:true,profile_id:'other-owner'}] : [])],
+      communication_sms_messages:priorOwner ? [{phone_system_id:'sys-1',direction:'outbound',to_number:'+13175550142',owner_profile_id:priorOwner}] : [],
+    });
+  }
+  it('assigns inbound messages to the unique operator when there are multiple workspaces', async () => {
+    const {db,writes}=sharedSystemFixture();
+    expect(await storeSmsEvent(db,inboundEvent)).toEqual({phoneSystemId:'sys-1',ownerProfileId:'owner'});
+    expect(writes.find(write=>write.table==='communication_sms_messages')?.row.owner_profile_id).toBe('owner');
+  });
+  it('stores the message unassigned when the operator is ambiguous without notifying anyone', async () => {
+    const {db,writes}=sharedSystemFixture(true);
+    const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+    try {
+      expect(await storeSmsEvent(db,inboundEvent)).toEqual({phoneSystemId:'sys-1',ownerProfileId:null});
+      expect(writes).toHaveLength(1);
+      expect(writes[0]).toMatchObject({table:'communication_sms_messages',row:{owner_profile_id:null,body:'Hello, is enrollment open?'}});
+      expect(log).toHaveBeenCalledWith('phone_sms_recipient_unavailable');
+    } finally {log.mockRestore();}
+  });
+  it('retains the unassigned inbox copy on an operator lookup error and redacts its details', async () => {
+    const {db,writes}=sharedSystemFixture();
+    const failed: any={select:()=>failed,eq:()=>failed,maybeSingle:async()=>({data:null,error:{message:'private database detail'}})};
+    const unavailable={from:(table:string)=>table==='communication_extensions'?failed:db.from(table)};
+    const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+    try {
+      expect(await storeSmsEvent(unavailable,inboundEvent)).toEqual({phoneSystemId:'sys-1',ownerProfileId:null});
+      expect(writes).toHaveLength(1);
+      expect(writes[0]).toMatchObject({table:'communication_sms_messages',row:{owner_profile_id:null}});
+      expect(JSON.stringify(log.mock.calls)).not.toContain('private database detail');
+    } finally {log.mockRestore();}
+  });
+  it('preserves a prior conversation owner even when the unused operator fallback is ambiguous', async () => {
+    const {db}=sharedSystemFixture(true,'thread-owner');
+    expect(await storeSmsEvent(db,inboundEvent)).toEqual({phoneSystemId:'sys-1',ownerProfileId:'thread-owner'});
+  });
   it('resolves the fallback owner through admin_extension 100, not literal 0', async () => {
     const { db, extensionFilters, upserts } = fakeDb({
       adminExtension: '100',

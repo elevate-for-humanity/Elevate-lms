@@ -1,5 +1,6 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {randomBytes} from 'node:crypto';
+import {phoneRoutingDatabase} from '../fixtures/phone-routing-database';
 const mock=vi.hoisted(()=>({admin:vi.fn(),notice:vi.fn(),hydrate:vi.fn()}));
 vi.mock('@/lib/secrets',()=>({hydrateProcessEnv:mock.hydrate}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:mock.admin}));
@@ -13,7 +14,7 @@ function request(authorization=true){return new Request('https://example.invalid
 function database(extension:any={id:'extension',profile_id:'recipient',department:'Training'},failedTable=''){
  const writes:any[]=[];const upload=vi.fn().mockResolvedValue({error:null});
  const db={storage:{getBucket:vi.fn().mockResolvedValue({data:{public:false},error:null}),from:()=>({upload})},
- from:(table:string)=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:table==='phone_systems'?{id,status:'active',voicemail_enabled:true,admin_extension:'0'}:table==='communication_workspaces'?{id:'workspace'}:table==='communication_extensions'?extension:null,error:null}),
+ from:(table:string)=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:table==='phone_systems'?{id,status:'active',voicemail_enabled:true,admin_extension:'0'}:table==='communication_workspaces'?{id:'workspace'}:table==='communication_extensions'&&extension?{workspace_id:'workspace',extension:body.extension,enabled:true,communication_workspaces:{id:'workspace',phone_system_id:id},...extension}:null,error:null}),
  upsert:(value:any)=>{writes.push({table,value});return q;},then:(resolve:any)=>Promise.resolve({error:table===failedTable?{code:'failed'}:null}).then(resolve)};return q;}};
  mock.admin.mockResolvedValue(db);return {writes,upload};
 }
@@ -43,6 +44,37 @@ describe('owned voicemail boundary',()=>{
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
 
 describe('non-delivering voicemail acceptance',()=>{
+ it('resolves the assigned extension when the same phone system has an empty second workspace',async()=>{
+  const {db,writes}=phoneRoutingDatabase({
+   phone_systems:[{id,status:'active',voicemail_enabled:true,admin_extension:'0'}],
+   communication_workspaces:[{id:'platform',phone_system_id:id,tenant_id:null},{id:'tenant',phone_system_id:id,tenant_id:'tenant-id'}],
+   communication_extensions:[{id:'assigned',workspace_id:'platform',extension:'0',enabled:true,profile_id:'recipient',department:'Training'}],
+  });
+  mock.admin.mockResolvedValue(db);
+  const probe=new Request('https://example.invalid/api/internal/phone/voicemail',{method:'POST',headers:{Authorization:'Bearer '+secret},body:JSON.stringify({...body,extension:'0',validateOnly:true})});
+  const response=await POST(probe);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({validated:true,transcriptAvailable:true});
+  expect(writes).toHaveLength(0);expect(mock.notice).not.toHaveBeenCalled();
+ });
+ it.each([
+  ['ambiguous',[{id:'first',workspace_id:'platform',enabled:true,profile_id:'recipient'},{id:'second',workspace_id:'team',enabled:true,profile_id:'other'}],503],
+  ['disabled',[{id:'first',workspace_id:'platform',enabled:false,profile_id:'recipient'}],404],
+  ['foreign system',[{id:'first',workspace_id:'foreign',enabled:true,profile_id:'recipient'}],404],
+  ['unassigned',[{id:'first',workspace_id:'platform',enabled:true,profile_id:null}],404],
+ ])('rejects a %s recipient before provider requests or storage',async(_label,extensions,status)=>{
+  const {db,writes}=phoneRoutingDatabase({
+   phone_systems:[{id,status:'active',voicemail_enabled:true,admin_extension:'0'}],
+   communication_workspaces:[{id:'platform',phone_system_id:id},{id:'team',phone_system_id:id},{id:'foreign',phone_system_id:'other-system'}],
+   communication_extensions:extensions.map(extension=>({...extension,extension:body.extension})),
+  });
+  mock.admin.mockResolvedValue(db);
+  const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+  try{
+   expect((await POST(request())).status).toBe(status);
+   expect(fetch).not.toHaveBeenCalled();expect(writes).toHaveLength(0);expect(mock.notice).not.toHaveBeenCalled();
+  }finally{log.mockRestore();}
+ });
  it('verifies speech without storing audio, creating calls, or sending notices',async()=>{
   const {writes,upload}=database();
   const probe=new Request('https://example.invalid/api/internal/phone/voicemail',{method:'POST',headers:{Authorization:'Bearer '+secret},body:JSON.stringify({...body,validateOnly:true})});

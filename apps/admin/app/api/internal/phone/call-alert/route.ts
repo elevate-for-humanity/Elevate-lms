@@ -6,6 +6,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { PushNotificationService } from '@/lib/notifications/push-service';
 import { sendCallWakePush } from '@/lib/phone/call-wake';
 import { usesGooglePhoneBindings } from '@/lib/phone/runtime-authority';
+import { findPhoneSystemExtension } from '@/lib/phone/system-recipient';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,23 +94,10 @@ export async function POST(request: Request) {
     if (!system || system.status !== 'active') {
       return NextResponse.json({ error: 'Phone system is not active.' }, { status: 409 });
     }
-    const { data: workspace, error: workspaceError } = await db
-      .from('communication_workspaces')
-      .select('id')
-      .eq('phone_system_id', systemId)
-      .maybeSingle();
-    if (workspaceError || !workspace) throw Error('workspace_lookup_unavailable');
     // The operator destination '0' is the configured admin extension's row,
     // the same resolution the missed-call notifier uses.
     const dialedExtension = body.extension === '0' ? system.admin_extension || '0' : body.extension;
-    const { data: extension, error: extensionError } = await db
-      .from('communication_extensions')
-      .select('id,profile_id,ring_mode')
-      .eq('workspace_id', workspace.id)
-      .eq('extension', dialedExtension)
-      .eq('enabled', true)
-      .maybeSingle();
-    if (extensionError) throw Error('extension_lookup_unavailable');
+    const extension = await findPhoneSystemExtension(db, systemId, dialedExtension);
     if (!extension?.profile_id) {
       return NextResponse.json({ alerted: false, reason: 'no_recipient' });
     }
@@ -129,7 +117,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const msg = error instanceof Error ? error.message : '';
     const reason = SAFE_CALL_WAKE_FAILURES.has(msg) ? msg : 'unexpected_failure';
-    console.error('phone_call_wake_failed', { reason, error: msg });
+    console.error('phone_call_wake_failed', { reason });
     return NextResponse.json(
       { error: 'Call wake is unavailable.', code: 'call_wake_unavailable' },
       { status: 503 },

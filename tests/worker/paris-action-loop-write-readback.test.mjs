@@ -59,7 +59,9 @@ test('GitHub write only counts when committed file, blob, branch ref and bytes a
 });
 test('live planner wires edit-specific guidance and exact committed readback without weakening security',()=>{
  const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
- assert.match(source,/nextRepairActionConstraint\(verifiedSourceRead,writes,\[\.\.\.changedFiles\],newRegressionTests,verifiedSourceExcerpts\)/);
+ assert.match(source,/nextRepairActionConstraint\(verifiedSourceRead,writes,\[\.\.\.changedFiles\],newRegressionTests,verifiedSourceExcerpts,actionState\)/);
+ assert.match(source,/const actionState = repairPlannerActionState\(\{writes,verifiedSourceExcerpts,verifiedReadPaths,forcedWriteTurns\}\)/);
+ assert.match(source,/actionState,\s*observations: repairPlannerObservations\(observations,verifiedSourceExcerpts,actionState\)/);
  assert.match(source,/assertCommittedWriteReadback\(/);
  assert.match(source,/if\(next===file\.content\)/);
  assert.match(source,/if\s*\(blockedPath\(normalized\)\)/);
@@ -91,5 +93,5 @@ test('source-first admission separates real application edits from test-only or 
  assert.match(deliverables,/files\.some\(isApplicationSourceCorrection\)/);
  assert.match(source,/hasApplicationSourceCorrection\(\[\.\.\.changedFiles\]\)/);
  assert.ok(!/!\^tests\\\/\(\?:e2e\\\/\)\?helpers/.test(source), 'no inline duplicate of the helper rule');
- assert.match(source,/nextRepairActionConstraint\(verifiedSourceRead,writes,\[\.\.\.changedFiles\],newRegressionTests,verifiedSourceExcerpts\)/);
+ assert.match(source,/nextRepairActionConstraint\(verifiedSourceRead,writes,\[\.\.\.changedFiles\],newRegressionTests,verifiedSourceExcerpts,actionState\)/);
 });

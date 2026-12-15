@@ -1,3 +1,5 @@
+import { findPhoneSystemExtension } from '@/lib/phone/system-recipient';
+
 /**
  * Stores one provider messaging event. For an inbound text it returns the
  * owning phone system and profile so callers (the Twilio webhook) can run
@@ -30,11 +32,6 @@ export async function storeSmsEvent(
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    const { data: workspace } = await db
-      .from('communication_workspaces')
-      .select('id')
-      .eq('phone_system_id', number.phone_system_id)
-      .maybeSingle();
     // The fallback thread owner is the operator: whichever extension row the
     // phone system designates as its admin extension
     // (phone_systems.admin_extension), never a literal extension '0'.
@@ -47,16 +44,16 @@ export async function storeSmsEvent(
       typeof system?.admin_extension === 'string' && system.admin_extension.trim()
         ? system.admin_extension.trim()
         : null;
-    const { data: admin } =
-      workspace && adminExtension
-        ? await db
-            .from('communication_extensions')
-            .select('profile_id')
-            .eq('workspace_id', workspace.id)
-            .eq('extension', adminExtension)
-            .eq('enabled', true)
-            .maybeSingle()
-        : { data: null };
+    let admin = null;
+    if (!prior?.owner_profile_id && adminExtension) {
+      try {
+        admin = await findPhoneSystemExtension(db, number.phone_system_id, adminExtension);
+      } catch {
+        // Preserve the inbound message even if its fallback owner cannot be
+        // resolved. No substitute owner or notification is authorized.
+        console.error('phone_sms_recipient_unavailable');
+      }
+    }
     const owner = prior?.owner_profile_id || admin?.profile_id || null;
     const { error } = await db
       .from('communication_sms_messages')

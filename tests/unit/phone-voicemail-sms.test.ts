@@ -1,4 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
+import {phoneRoutingDatabase} from '../fixtures/phone-routing-database';
 const m=vi.hoisted(()=>({sms:vi.fn(),email:vi.fn(),push:vi.fn(),delivery:vi.fn(),claims:new Set<string>()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/notifications/push-service',()=>({PushNotificationService:class{sendToUserWithDatabase=m.push;}}));
@@ -7,8 +8,32 @@ vi.mock('@/lib/email/sendgrid',()=>({sendEmail:m.email}));
 vi.mock('@/lib/notifications/sms',()=>({sendSMS:m.sms}));
 import {notifyAssignee,phoneSmsBody} from '@/lib/phone/message-notifications';
 const prefs={email_missed_calls:false,sms_missed_calls:true,sms_phone:'+13179562748',push_enabled:false};
-function db(preferences=prefs,email:string|null=null){return{from:(table:string)=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:table==='profiles'?{full_name:'Owner',email}:preferences,error:null})};return q;}};}
+function db(preferences=prefs,email:string|null=null){return{from:(table:string)=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:table==='communication_extensions'?null:table==='profiles'?{full_name:'Owner',email}:preferences,error:null})};return q;}};}
 beforeEach(()=>{vi.clearAllMocks();m.claims.clear();m.push.mockResolvedValue(1);m.sms.mockResolvedValue({success:true,messageId:'SM1'});m.email.mockResolvedValue({success:true,data:{messageId:'email1'}});});
+function sharedAdminFixture(ambiguous=false){
+ return phoneRoutingDatabase({
+  communication_workspaces:[{id:'platform',phone_system_id:'system'},{id:'team',phone_system_id:'system'}],
+  communication_extensions:[{id:'operator',workspace_id:'platform',extension:'100',enabled:true,profile_id:'admin'},
+   ...(ambiguous?[{id:'duplicate',workspace_id:'team',extension:'100',enabled:true,profile_id:'other-admin'}]:[])],
+  profiles:[{id:'holder',full_name:'Holder',email:null},{id:'admin',full_name:'Admin',email:null}],
+  notification_preferences:[{user_id:'holder',...prefs},{user_id:'admin',...prefs}],
+ });
+}
+it('sends the oversight copy to the unique operator across multiple workspaces',async()=>{
+ const {db}=sharedAdminFixture();
+ await notifyAssignee(db,{profileId:'holder',taskId:'vm',caller:'unknown',urgency:'normal',source:'voicemail'},{id:'system',admin_extension:'100'});
+ expect(new Set(m.delivery.mock.calls.map(([identity])=>identity.profileId))).toEqual(new Set(['holder','admin']));
+ expect(m.sms).toHaveBeenCalledTimes(2);
+});
+it('retains the assigned holder notice while refusing an ambiguous admin copy',async()=>{
+ const {db}=sharedAdminFixture(true);
+ const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+ try{
+  await notifyAssignee(db,{profileId:'holder',taskId:'vm',caller:'unknown',urgency:'normal',source:'voicemail'},{id:'system',admin_extension:'100'});
+  expect(m.delivery.mock.calls.map(([identity])=>identity.profileId)).toEqual(['holder']);
+  expect(log).toHaveBeenCalledWith('phone_admin_recipient_unavailable');
+ }finally{log.mockRestore();}
+});
 it('texts the caller number, extension and voicemail transcript',async()=>{
  await notifyAssignee(db(),{profileId:'owner',taskId:'vm',caller:'+13175550100',urgency:'normal',source:'voicemail',extension:'0',transcript:'Hi,  please call me about   enrollment.'},{id:'system'});
  expect(m.sms).toHaveBeenCalledTimes(1);

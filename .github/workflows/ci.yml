@@ -193,6 +193,11 @@ jobs:
       - name: PARIS tool execution, durable discovery, and immutable write readback
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/paris-action-loop-write-readback.test.mjs tests/worker/paris-repeated-search-recovery.test.mjs tests/worker/paris-durable-source-discovery.test.mjs
+      - name: PARIS diagnostic ownership and terminal checkpoint regressions
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          node --test tests/worker/paris-diagnostic-source-binding.test.mjs tests/worker/paris-closed-inspection-prompt.test.mjs tests/worker/paris-current-fixture-preflight.test.mjs tests/worker/paris-terminal-execution-diagnostics.test.mjs tests/worker/paris-phase-error.test.mjs
+          pnpm exec vitest run tests/unit/paris-protected-source-handoff.test.ts tests/unit/paris-repair-source-discovery.test.ts tests/unit/paris-repair-continuation.test.ts --environment node --maxWorkers=1
       - name: PARIS durable source discovery regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/paris-durable-source-discovery.test.mjs tests/worker/paris-bounded-planner-recovery.test.mjs tests/worker/paris-repeated-search-recovery.test.mjs tests/worker/paris-planner-history-contract.test.mjs tests/worker/paris-search-fallback-source.test.mjs lib/video/narration-coverage.test.mjs lib/ultimate-course-builder/instructional/caption-coverage-repair.test.mjs
@@ -406,7 +411,7 @@ jobs:
       - name: Install dependencies
         run: node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
       - name: Test interrupted QA shard recovery on a clean runner
-        run: node --test scripts/qa/interrupted-shard-recovery.test.mjs scripts/qa/provision-apprenticeship-cleanup.test.mjs
+        run: node --test scripts/qa/interrupted-shard-recovery.test.mjs scripts/qa/provision-apprenticeship-cleanup.test.mjs scripts/qa/admin-lifecycle-fixture.test.mjs tests/e2e/helpers/verified-navigation.test.mjs
       - name: Verify installed holder MOU receipt protections
         run: node --test scripts/supabase/holder-mou-receipt-schema.test.mjs scripts/gcp/pin-holder-mou-rollback.test.mjs
       - name: Run isolated PARIS schema admission and recovery checks

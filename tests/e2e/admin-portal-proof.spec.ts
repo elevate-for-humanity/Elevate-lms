@@ -12,12 +12,18 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { randomUUID } from 'node:crypto';
+import {
+  assertLifecycleQaProject,
+  cleanupLifecycleApplication,
+  cleanupLifecycleRun,
+  createLifecycleApplication,
+  createLifecycleJournal,
+  lifecycleRunId,
+  markLifecycleApprovalStarted,
+  recordLifecycleApproval,
+} from '../../scripts/qa/admin-lifecycle-fixture.mjs';
 
 // ── Supabase service client for persistence checks ────────────────────────────
-const ISOLATED_QA_SUPABASE_HOST = 'isdgjcdabhxxozarmxta.supabase.co';
-const LIFECYCLE_QA_EMAIL_PREFIX = 'e2e-lifecycle-';
-const LIFECYCLE_QA_EMAIL_SUFFIX = '@qa.invalid';
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,65 +31,9 @@ function db() {
   if (!url || !key)
     throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
 
-  let host: string;
-  try {
-    host = new URL(url).hostname.toLowerCase();
-  } catch {
-    throw new Error('Student lifecycle E2E requires a valid isolated QA Supabase URL');
-  }
-  if (host !== ISOLATED_QA_SUPABASE_HOST) {
-    throw new Error('Student lifecycle E2E refuses any Supabase project except isolated QA');
-  }
+  assertLifecycleQaProject(url);
 
   return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
-
-function isLifecycleQaEmail(email?: string | null): boolean {
-  const normalized = email?.trim().toLowerCase() ?? '';
-  return (
-    normalized.startsWith(LIFECYCLE_QA_EMAIL_PREFIX) &&
-    normalized.endsWith(LIFECYCLE_QA_EMAIL_SUFFIX)
-  );
-}
-
-const LIFECYCLE_QA_PAGE_SIZE = 1000;
-// Safety bound only: enumeration always runs until the inventory is
-// exhausted (a short page). At 1,000 users per page this covers one
-// million Auth rows, so preflight cleanup no longer fails just because
-// unrelated accumulated rows (soft-deleted fixtures from every suite)
-// pushed the QA project's inventory past a small page cap.
-const LIFECYCLE_QA_MAX_PAGES = 1000;
-
-async function listLifecycleQaAuthUsers(client = db()) {
-  const matches: Array<{ id: string; email?: string }> = [];
-  for (let page = 1; page <= LIFECYCLE_QA_MAX_PAGES; page += 1) {
-    const { data, error } = await client.auth.admin.listUsers({
-      page,
-      perPage: LIFECYCLE_QA_PAGE_SIZE,
-    });
-    if (error) throw new Error(`Failed to list isolated QA Auth users: ${error.message}`);
-    const users = data?.users ?? [];
-    matches.push(
-      ...users
-        .filter((user) => isLifecycleQaEmail(user.email))
-        .map((user) => ({ id: user.id, email: user.email })),
-    );
-    if (users.length < LIFECYCLE_QA_PAGE_SIZE) return matches;
-  }
-  throw new Error('Isolated QA Auth cleanup exceeded its bounded pagination limit');
-}
-
-async function cleanupOrphanedLifecycleQaAuthUsers() {
-  const client = db();
-  const staleUsers = await listLifecycleQaAuthUsers(client);
-  for (const user of staleUsers) {
-    const { error } = await client.auth.admin.deleteUser(user.id);
-    if (error) throw new Error(`Failed to remove stale lifecycle QA Auth user: ${error.message}`);
-  }
-  const remaining = await listLifecycleQaAuthUsers(client);
-  if (remaining.length !== 0) {
-    throw new Error('Lifecycle QA Auth preflight cleanup left disposable users behind');
-  }
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
@@ -162,110 +112,19 @@ async function waitForDashboardData(page: Page) {
 }
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
-interface TestApplication {
-  id: string;
-  email: string;
-  programId: string;
-  userId?: string;
-  enrollmentId?: string;
+let journal: ReturnType<typeof createLifecycleJournal> | undefined;
+function lifecycleContext() {
+  const runId = lifecycleRunId();
+  journal ??= createLifecycleJournal({ runId });
+  return { db: db(), runId, journal };
 }
 
-async function createTestApplication(): Promise<TestApplication> {
-  const client = db();
-  const { data: program, error: programError } = await client
-    .from('programs')
-    .select('id,slug')
-    .eq('slug', 'hvac-technician')
-    .single();
-  if (programError || !program) {
-    throw new Error(`Failed to resolve the QA HVAC program: ${programError?.message}`);
-  }
-
-  const email = `e2e-lifecycle-${Date.now()}-${randomUUID()}@qa.invalid`;
-  const { data, error } = await client
-    .from('applications')
-    .insert({
-      first_name: 'E2E',
-      last_name: 'Lifecycle',
-      email,
-      phone: '555-000-0000',
-      city: 'Test City',
-      state: 'TX',
-      zip: '75001',
-      date_of_birth: '1990-01-01',
-      status: 'submitted',
-      program_id: program.id,
-      program_slug: program.slug,
-      program_interest: program.slug,
-      source: 'qa-admin-portal-proof',
-    })
-    .select('id')
-    .single();
-  if (error || !data) throw new Error(`Failed to create test application: ${error?.message}`);
-  return { id: data.id, email, programId: program.id };
+async function createTestApplication() {
+  return createLifecycleApplication(lifecycleContext());
 }
 
-async function deleteTestApplication(fixture: TestApplication) {
-  const client = db();
-  let userId = fixture.userId;
-
-  if (!userId) {
-    const { data: profile, error } = await client
-      .from('profiles')
-      .select('id')
-      .eq('email', fixture.email)
-      .maybeSingle();
-    if (error) throw new Error(`Failed to resolve QA lifecycle profile: ${error.message}`);
-    userId = profile?.id;
-    if (!userId) {
-      const authUser = (await listLifecycleQaAuthUsers(client)).find(
-        (user) => user.email?.toLowerCase() === fixture.email.toLowerCase(),
-      );
-      userId = authUser?.id;
-    }
-  }
-
-  if (userId) {
-    const cleanupResults = await Promise.all([
-      client.from('course_enrollments').delete().eq('student_id', userId),
-      client
-        .from('program_enrollments')
-        .delete()
-        .eq('user_id', userId)
-        .eq('program_id', fixture.programId),
-    ]);
-    for (const result of cleanupResults) {
-      if (result.error) throw new Error(`Failed to clean QA enrollment: ${result.error.message}`);
-    }
-  }
-
-  const { error: applicationError } = await client
-    .from('applications')
-    .delete()
-    .eq('id', fixture.id);
-  if (applicationError) {
-    throw new Error(`Failed to clean QA application: ${applicationError.message}`);
-  }
-
-  if (userId) {
-    // Let profiles_id_fkey cascade only if Auth deletion succeeds.
-    const { error: authError } = await client.auth.admin.deleteUser(userId);
-    if (authError) throw new Error(`Failed to clean QA Auth user: ${authError.message}`);
-  }
-
-  const verification = await Promise.all([
-    client.from('applications').select('id', { count: 'exact', head: true }).eq('id', fixture.id),
-    client.from('program_enrollments').select('id', { count: 'exact', head: true }).eq('email', fixture.email),
-    client.from('profiles').select('id', { count: 'exact', head: true }).eq('email', fixture.email),
-  ]);
-  for (const result of verification) {
-    if (result.error) throw new Error(`QA lifecycle cleanup verification failed: ${result.error.message}`);
-    if (result.count !== 0) throw new Error('QA lifecycle cleanup left disposable rows behind');
-  }
-  const remainingAuthUser = (await listLifecycleQaAuthUsers(client)).find(
-    (user) => user.email?.toLowerCase() === fixture.email.toLowerCase(),
-  );
-  if (remainingAuthUser) throw new Error('QA lifecycle cleanup left a disposable Auth user behind');
+async function deleteTestApplication(fixture: Awaited<ReturnType<typeof createTestApplication>>) {
+  await cleanupLifecycleApplication({ ...lifecycleContext(), fixture });
 }
 
 async function getApplicationStatus(id: string): Promise<string | null> {
@@ -279,7 +138,11 @@ async function getApplicationStatus(id: string): Promise<string | null> {
 
 test.describe('Admin Portal — Production Proof', () => {
   test.beforeAll(async () => {
-    await cleanupOrphanedLifecycleQaAuthUsers();
+    await cleanupLifecycleRun(lifecycleContext());
+  });
+
+  test.afterAll(async () => {
+    await cleanupLifecycleRun(lifecycleContext());
   });
 
   test.beforeEach(async ({ page }) => {
@@ -353,6 +216,7 @@ test.describe('Admin Portal — Production Proof', () => {
           response.request().method() === 'POST' &&
           response.url().includes(`/api/admin/applications/${fixture.id}/approve`),
       );
+      await markLifecycleApprovalStarted(fixture, lifecycleContext().journal);
       await enrollBtn.click();
       const response = await approvalResponse;
       expect(response.status()).toBe(200);
@@ -362,8 +226,7 @@ test.describe('Admin Portal — Production Proof', () => {
       };
       expect(approval.user_id).toBeTruthy();
       expect(approval.enrollment_id).toBeTruthy();
-      fixture.userId = approval.user_id;
-      fixture.enrollmentId = approval.enrollment_id;
+      await recordLifecycleApproval(fixture, approval, lifecycleContext().journal);
 
       // Persistence: DB row updated
       const statusAfter = await getApplicationStatus(fixture.id);

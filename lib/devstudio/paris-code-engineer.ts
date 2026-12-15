@@ -10,7 +10,7 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,repairPlannerActionState,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -417,6 +417,11 @@ export type ParisRepairCheckpoint = {
   inferenceStrikes?: number; forcedWriteTurns?: number;
   verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
+  protectedSourceHandoff?: {
+    kind: 'qa-learner-attestation'; path: 'scripts/qa/paris-workspace-fixture.mjs';
+    runId: number; jobId: number; sourceSha: string; taskBaseSha: string;
+    failedSteps: string[];
+  };
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
 type RepairContinuation = {
@@ -463,7 +468,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   if (!Number.isFinite(startedMs) || startedMs > Date.now() + 60_000) {
     throw Error('PARIS_REPAIR_CHECKPOINT_TIME_INVALID');
   }
-  if (Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
+  if (!saved?.protectedSourceHandoff && Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
     return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED'}, {status:422});
   }
   if (saved && (saved.version !== 1 || !/^studio\/[a-z0-9-]+$/.test(saved.branch) ||
@@ -476,6 +481,28 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   if (saved) {
     const current = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
     if (current.object?.sha !== headSha) throw Error('PARIS_REPAIR_CHECKPOINT_BRANCH_CHANGED');
+    // A saved protected-source handoff is terminal for this generation. If
+    // recording the blocked ledger state failed after checkpoint persistence,
+    // a retry must return the same result without spending another model turn.
+    // Only a separately admitted generation on repaired source can proceed.
+    if (saved.protectedSourceHandoff) {
+      const handoff = saved.protectedSourceHandoff;
+      if (handoff.kind !== 'qa-learner-attestation' || handoff.path !== 'scripts/qa/paris-workspace-fixture.mjs' ||
+          handoff.sourceSha !== baseSha || handoff.taskBaseSha !== baseSha || headSha !== baseSha ||
+          saved.writes !== 0 || !Array.isArray(saved.changedFiles) || saved.changedFiles.length !== 0 ||
+          !Array.isArray(saved.commits) || saved.commits.length !== 0 || !Array.isArray(saved.observations) ||
+          !Number.isSafeInteger(handoff.runId) || handoff.runId <= 0 ||
+          !Number.isSafeInteger(handoff.jobId) || handoff.jobId <= 0 ||
+          !Array.isArray(handoff.failedSteps) || handoff.failedSteps.length === 0 || handoff.failedSteps.length > 12 ||
+          handoff.failedSteps.some(step => typeof step !== 'string' || !step || step.length > 200)) {
+        throw Error('PARIS_REPAIR_CHECKPOINT_INVALID');
+      }
+      return NextResponse.json({
+        error: 'PARIS_PROTECTED_QA_LEARNER_ATTESTATION_FAILED',
+        branch: {name: branch}, changed_files: [], protected_source_handoff: handoff,
+        observations: saved.observations.slice(-6),
+      }, {status: 422});
+    }
   }
   const observations: string[] = saved?.observations ?? [
     `Repository: ${REPOSITORY}`, `Base: ${BASE_BRANCH}@${baseSha}`, `Working branch: ${branch}`,
@@ -572,6 +599,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // larger safety reserve than the attempt that failed (2026-12-11).
   let inferenceStrikes = Number.isSafeInteger(saved?.inferenceStrikes) && saved.inferenceStrikes > 0 ? saved.inferenceStrikes : 0;
   let forcedWriteTurns = Number.isSafeInteger(saved?.forcedWriteTurns) && saved.forcedWriteTurns > 0 ? saved.forcedWriteTurns : 0;
+  let protectedSourceHandoff = saved?.protectedSourceHandoff;
   let usedProvider=provider;
   const checkpoint = async () => {
     if (!continuation) return;
@@ -580,7 +608,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
-      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
+      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns,protectedSourceHandoff});
   };
 
   try {
@@ -599,6 +627,10 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
       const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection().tier : undefined;
+      // This is authoritative execution state, not a rolling observation. It
+      // must survive prompt compaction and use the same durable read inventory
+      // as the post-inference progress gate.
+      const actionState = repairPlannerActionState({writes,verifiedSourceExcerpts,verifiedReadPaths,forcedWriteTurns});
       const inferenceOptions = {
         correlationId: taskId,
         messages: [
@@ -615,7 +647,8 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               turn: turn + 1,
               writes,
               maximumWrites: MAX_WRITES,
-              observations: repairPlannerObservations(observations,verifiedSourceExcerpts),
+              actionState,
+              observations: repairPlannerObservations(observations,verifiedSourceExcerpts,actionState),
               discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
@@ -625,8 +658,8 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
               nextActionConstraint: (needsMoreSource
                 ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
-                : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts)) +
-                ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Do not repeat a refusedEditsAlreadyAttempted edit: a safeguard refusal is final for that path and is never relaxed; rotate strategy (different file decomposition or a different tool path through allowed code) or complete as blocked. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
+                : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts,actionState)) +
+                ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a different justified proposal using authenticated source. Do not repeat a refusedEditsAlreadyAttempted edit: a safeguard refusal is final for that path and is never relaxed. Stay within actionState.allowedActions; if no justified authorized correction is possible, complete with the specific limitation. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
             }),
           },
         ],
@@ -847,10 +880,20 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         if(!response.ok)throw Error('PARIS_WORKFLOW_LOG_READ_HTTP_'+response.status);
         const body=await response.text();
         if (!historical && !writes && failedLearnerPreflight(job.steps, body)) {
-          observations.push('Protected scripts/qa/paris-workspace-fixture.mjs preflight failed learner attestation before application execution. Review the fixture and repeat acceptance on the serving revision.');
+          // Persist the exact authenticated failed job for the independent
+          // owner. A protected fixture failure is not evidence that unrelated
+          // chat components need editing, and grants no additional access.
+          protectedSourceHandoff = {
+            kind: 'qa-learner-attestation', path: 'scripts/qa/paris-workspace-fixture.mjs',
+            runId: action.runId, jobId: action.jobId, sourceSha: run.head_sha, taskBaseSha: baseSha,
+            failedSteps: job.steps.filter((step: any) => step?.conclusion === 'failure' && typeof step.name === 'string')
+              .slice(0, 12).map((step: any) => step.name.slice(0, 200)),
+          };
+          observations.push('Protected scripts/qa/paris-workspace-fixture.mjs failed disposable learner attestation or owned cleanup. Independent review of this exact failed job and fixture is required before repeating acceptance on the serving revision. Do not substitute unrelated application changes.');
           return NextResponse.json({
             error: 'PARIS_PROTECTED_QA_LEARNER_ATTESTATION_FAILED',
-            branch: {name: branch}, changed_files: [], observations: observations.slice(-6),
+            branch: {name: branch}, changed_files: [], protected_source_handoff: protectedSourceHandoff,
+            observations: observations.slice(-6),
           }, {status: 422});
         }
         const excerpt=failedWorkflowLogExcerpt(body);

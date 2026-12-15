@@ -113,7 +113,8 @@ function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforeP
   if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
   if(query.includes('as holder_program_course_read_ready'))return Response.json([{holder_program_course_read_ready:true}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
-  if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
+  for(const key of ['external_training','program_outbox','rpc_contracts','receipt_access','catalog_columns','tier_identity'])
+    if(query.endsWith('as '+key))return Response.json([{[key]:store[key]}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);

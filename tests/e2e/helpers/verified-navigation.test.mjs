@@ -17,7 +17,17 @@ function browser(outcomes) {
         request: () => ({ failure: () => outcome.failure ?? null }),
       };
     },
-    async evaluate() { return outcomes[index - 1].document ?? 'http://localhost:3002/login'; },
+    async evaluate() {
+      const outcome = outcomes[index - 1];
+      if (outcome.observationError) throw outcome.observationError;
+      return outcome.document ?? 'http://localhost:3002/login';
+    },
+    async waitForFunction(_predicate, _args, options) {
+      assert.equal(options.timeout, 5_000);
+      const outcome = outcomes[index - 1];
+      if (outcome.readinessError) throw outcome.readinessError;
+      return { async jsonValue() { return outcome.document ?? 'http://localhost:3002/login'; }, async dispose() {} };
+    },
   };
   return { page, calls };
 }
@@ -98,4 +108,26 @@ test('readiness waits for an actual successful response and disposes probe bodie
     now: () => clock, wait: async ms => { clock += ms; },
   }), false);
   assert.ok(clock <= 15_250);
+});
+
+test('a client navigation destroying the observation context is re-observed, not replayed', async () => {
+  const b = browser([{ observationError: new Error('page.evaluate: Execution context was destroyed, most likely because of a navigation'), document: 'http://localhost:3002/learner/dashboard' }]);
+  const response = await gotoWithRestartTolerance(b.page, 'http://localhost:3002/learner/dashboard', {
+    waitForReady: async () => { throw new Error('must not probe or replay'); },
+  });
+  assert.equal(response.status(), 200);
+  assert.equal(b.calls.length, 1);
+});
+test('the new document is still checked for a real transport error', async () => {
+  const b = browser([{ observationError: new Error('Execution context was destroyed'), document: 'chrome-error://chromewebdata/' }, {}]);
+  await gotoWithRestartTolerance(b.page, 'http://localhost:3002/login', {waitForReady: async () => true});
+  assert.equal(b.calls.length, 2);
+});
+test('failed bounded observation and unrelated script errors fail closed without replay', async () => {
+  const a = browser([{ observationError: new Error('Execution context was destroyed'), readinessError: new Error('observation timeout') }]);
+  await assert.rejects(gotoWithRestartTolerance(a.page, 'http://localhost:3002/login'), /observation timeout/);
+  assert.equal(a.calls.length, 1);
+  const b = browser([{ observationError: new Error('script exception') }]);
+  await assert.rejects(gotoWithRestartTolerance(b.page, 'http://localhost:3002/login'), /script exception/);
+  assert.equal(b.calls.length, 1);
 });

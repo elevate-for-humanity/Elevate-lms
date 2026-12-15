@@ -37,7 +37,26 @@ async function navigateOnce(page, url) {
   // A Next dev-server restart can send 200 headers, then abort the body.
   // Chromium commits its own error document and goto can resolve normally.
   // Inspect the document, not merely the response headers or requested URL.
-  const currentDocument = await page.evaluate(() => window.location.href);
+  let currentDocument;
+  try {
+    currentDocument = await page.evaluate(() => window.location.href);
+  } catch (error) {
+    // A client-side redirect can destroy the JavaScript context after the GET
+    // completed. Observe the newly committed document without replaying the GET
+    // or any login submission. The bounded Playwright wait follows navigation.
+    if (!(error instanceof Error) || !/Execution context was destroyed/i.test(error.message)) throw error;
+    const handle = await page.waitForFunction(
+      () => document.readyState !== 'loading' && window.location.href,
+      undefined,
+      { timeout: 5_000 },
+    );
+    try {
+      currentDocument = await handle.jsonValue();
+    } finally {
+      await handle.dispose();
+    }
+    if (typeof currentDocument !== 'string' || !currentDocument) throw Error('LOCAL_DEV_DOCUMENT_OBSERVATION_INVALID');
+  }
   if (errorDocument.test(currentDocument)) {
     throw new Error('LOCAL_DEV_ERROR_DOCUMENT');
   }

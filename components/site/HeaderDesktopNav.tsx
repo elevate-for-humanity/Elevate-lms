@@ -31,7 +31,7 @@ function DropdownContent({ subItems, onNavigate }: { subItems: NavSubItem[]; onN
   );
 }
 
-const topLevelClass = 'rounded-md px-1.5 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red-500 xl:text-sm';
+const topLevelClass = 'rounded-md px-1.5 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-brand-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red-500 min-[1680px]:text-sm';
 
 export default function HeaderDesktopNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState<string | null>(null);

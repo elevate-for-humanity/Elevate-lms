@@ -56,12 +56,21 @@ jobs:
           const requested=process.env.REQUESTED_REVISION;
           const pattern=new RegExp('^'+service+'-[a-z0-9-]+$');
           if(requested&&!pattern.test(requested))throw Error('Unexpected revision name');
-          const args=['run','revisions','list','--service='+service,'--project=elegant-racer-299721','--region=us-central1','--sort-by=~metadata.creationTimestamp','--limit=20','--format=json'];
-          const revisions=JSON.parse(execFileSync('gcloud',args,{encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']}));
-          const failed=revisions.find(r=>(r.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='False'));
-          // Prefer failure evidence; a live revision still verifies actual log
-          // access when Google no longer lists a failed revision.
-          const selected=requested?revisions.find(r=>r.metadata?.name===requested):(failed||revisions[0]);
+          const read=args=>JSON.parse(execFileSync('gcloud',args,{encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']}));
+          let selected;
+          if(requested){
+            // A retained rollback can be older than the recent-revision list.
+            // Read only the validated exact identity, without a fallback.
+            selected=read(['run','revisions','describe',requested,'--project=elegant-racer-299721','--region=us-central1','--format=json']);
+            if(selected?.metadata?.name!==requested)throw Error('Requested revision identity did not match');
+            if(selected.metadata.labels?.['serving.knative.dev/service']!==service)throw Error('Requested revision service did not match');
+          }else{
+            const revisions=read(['run','revisions','list','--service='+service,'--project=elegant-racer-299721','--region=us-central1','--sort-by=~metadata.creationTimestamp','--limit=20','--format=json']);
+            const failed=revisions.find(r=>(r.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='False'));
+            // Prefer failure evidence; a live revision still verifies actual
+            // log access when Google no longer lists a failed revision.
+            selected=failed||revisions[0];
+          }
           if(!selected) throw new Error('Requested or recent public revision is unavailable for diagnostic verification');
           const revision=selected.metadata.name;
           if(!pattern.test(revision)) throw new Error('Unexpected revision name');

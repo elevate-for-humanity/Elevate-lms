@@ -348,6 +348,32 @@ test('already-applied canonical history never replays SQL and still requires act
  const broken=setup({initial:canonical,state:{...goodState,publication_table:false}});
  await assert.rejects(broken.run(),/SCHEMA_READBACK_FAILED/);
 });
+test('a transient Management API failure is retried instead of failing the release',async()=>{
+ const s=setup({initial:canonical});
+ let failed=false;
+ const flaky=async(url,options)=>{
+  if(!failed&&url.includes('/database/query')){failed=true;return new Response('unavailable',{status:503});}
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
+ assert.equal(result.baselineVerified,true);
+});
+test('a non-retryable Management API failure surfaces without retrying',async()=>{
+ const s=setup({initial:canonical});
+ let calls=0;
+ const failing=async(url,options)=>{
+  if(url.includes('/database/query')){calls++;return new Response('bad request',{status:400});}
+  return s.request(url,options);
+ };
+ await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
+ assert.equal(calls,1);
+});
+test('the stage-tagged failure line still matches the reviewed error pattern',()=>{
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:verify_ci'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:cli_link_fetch'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification'),true);
+});
 test('production readback requires the installed learner paperwork guard and exact verifier',async()=>{
  for (const field of Object.keys(goodPaperwork)) {
   const s=setup({initial:canonical,paperwork:{...goodPaperwork,[field]:false}});

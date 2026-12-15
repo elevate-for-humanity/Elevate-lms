@@ -42,6 +42,18 @@ test('passes only after same exact SHA push workflow and successful required gat
   assert.equal(calls.filter(url => url.endsWith('/git/ref/heads/main')).length, 2);
 });
 
+test('retries a transient GitHub failure instead of failing verification', async () => {
+  const { request } = fixture();
+  let failed = false;
+  const flaky = async (url, options) => {
+    if (!failed && url.endsWith('/git/ref/heads/main')) { failed = true; return { ok: false, status: 503, json: async () => ({}) }; }
+    return request(url, options);
+  };
+  const result = await inspectExactMainCI({ sha, token, request: flaky });
+  assert.equal(result.status, 'verified');
+  assert.equal(failed, true);
+});
+
 test('rejects failing CI even if build and deployment workflow succeeded', async () => {
   const { request } = fixture({ runs: [{ ...ci, conclusion: 'failure' }] });
   await assert.rejects(inspectExactMainCI({ sha, token, request }), /REQUIRED_CI_FAILED/);

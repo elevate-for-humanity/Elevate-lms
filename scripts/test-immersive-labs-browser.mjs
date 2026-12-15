@@ -40,7 +40,7 @@ async function raycast(page, selector, mobile) {
   else await page.mouse.click(x, y);
 }
 
-async function setup(base, lab, mobile, unavailable = false) {
+async function setup(base, lab, mobile, unavailable = null) {
   const context = await browser.newContext({
     viewport: mobile ? { width:390, height:844 } : { width:1280, height:900 },
     isMobile: mobile, hasTouch: mobile, deviceScaleFactor:1,
@@ -69,13 +69,16 @@ async function setup(base, lab, mobile, unavailable = false) {
     }
     return route.continue();
   });
-  if (unavailable) await page.addInitScript(() => {
+  if (unavailable) await page.addInitScript(mode => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
-      if (/webgl/i.test(kind)) return null;
+      if (/webgl/i.test(kind)) {
+        if (mode === 'throw') throw new Error('WebGL disabled by isolated test');
+        return null;
+      }
       return original.call(this, kind, ...args);
     };
-  });
+  }, unavailable);
   await page.goto(new URL('?lab='+lab,base).href);
   await expect(page.getByRole('button',{name:'Explore in 3D'})).toBeVisible();
   assert.equal(await page.locator('canvas').count(),0,'3D initialization must be opt-in');
@@ -235,21 +238,32 @@ try {
       throw error;
     } finally { await context.close(); lastPage=undefined; }
   }
-  const fallback=await setup(base,'retail',false,true);
-  try {
-    await activate(fallback.page,fallback.page.getByRole('button',{name:'Explore in 3D'}),false);
-    await expect(fallback.page.getByText(/3D (is )?unavailable/)).toBeVisible();
-    await activate(fallback.page,fallback.page.getByRole('button',{name:/Work the calculations/}),false);
-    await fallback.page.getByLabel('Regular gross margin (%)').fill('40');
-    await activate(fallback.page,fallback.page.getByRole('button',{name:'Close 3D workspace'}),false);
-    await expect(fallback.page.getByLabel('Regular gross margin (%)')).toHaveValue('40');
-    assert.deepEqual(fallback.blocked,[]);
-    await fallback.page.screenshot({path:join(artifacts,'webgl-unavailable.png'),fullPage:true});
-    results.push('webgl-unavailable');
-  } finally { await fallback.context.close(); lastPage=undefined; }
+  for (const mode of ['null','throw']) {
+    const fallback=await setup(base,'retail',false,mode);
+    const name='webgl-unavailable-'+mode;
+    try {
+      await activate(fallback.page,fallback.page.getByRole('button',{name:'Explore in 3D'}),false);
+      // Real HTML-canvas support with unavailable WebGL must have a visible
+      // status outside the canvas, not an invisible Canvas fallback child.
+      await expect(fallback.page.getByText(/3D (is )?unavailable/)).toBeVisible();
+      await expect(fallback.page.locator('canvas')).toHaveCount(0);
+      await activate(fallback.page,fallback.page.getByRole('button',{name:/Work the calculations/}),false);
+      await fallback.page.getByLabel('Regular gross margin (%)').fill('40');
+      await activate(fallback.page,fallback.page.getByRole('button',{name:'Close 3D workspace'}),false);
+      await expect(fallback.page.getByLabel('Regular gross margin (%)')).toHaveValue('40');
+      assert.deepEqual(fallback.blocked,[]);
+      assert.deepEqual(fallback.errors,[],name+' unexpected runtime errors');
+      await fallback.page.screenshot({path:join(artifacts,name+'.png'),fullPage:true});
+      results.push(name);
+    } catch(error) {
+      await fallback.page.screenshot({path:join(artifacts,name+'-failed.png'),fullPage:true}).catch(()=>{});
+      throw error;
+    } finally { await fallback.context.close(); lastPage=undefined; }
+  }
   await writeFile(join(artifacts,'results.json'),JSON.stringify({mode:'isolated real Chromium WebGL (software)',passed:results,authenticated:false},null,2));
   console.log('Verified immersive real-render scenarios:',results.join(', '));
 } catch(error) {
+  await writeFile(join(artifacts,'results.json'),JSON.stringify({mode:'isolated real Chromium WebGL (software)',passed:results,authenticated:false,failure:String(error)},null,2)).catch(()=>{});
   if(lastPage) await lastPage.screenshot({path:join(artifacts,'unexpected-failure.png'),fullPage:true}).catch(()=>{});
   throw error;
 } finally {

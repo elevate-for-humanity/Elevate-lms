@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import type { Vector3 } from 'three';
-import { stationPosition, workspaceCameraDistance, type LabEnvironment, type StationModel } from '@/lib/lms/immersive-lab.mjs';
+import { canRenderWorkspace, stationPosition, workspaceCameraDistance, type LabEnvironment, type StationModel } from '@/lib/lms/immersive-lab.mjs';
 
 type Vec = [number, number, number];
 export type LabStation = {
@@ -126,10 +126,16 @@ function FitCamera({ width, depth, focus, x, z }: { width: number; depth: number
 }
 
 export default function ImmersiveLabScene({ environment, stations, active, onSelect, onAction }: Props) {
+  const [available, setAvailable] = useState<boolean | null>(null);
   const [lost, setLost] = useState(false);
   const [focus, setFocus] = useState(false);
+  useEffect(() => { setAvailable(canRenderWorkspace()); }, []);
   const depth = Math.max(8, Math.ceil(stations.length / 3) * 3.8 + 1.5);
   const width = Math.max(6, Math.min(stations.length, 3) * 3.8);
+  // The status is a sibling of the actual canvas, not its hidden fallback
+  // child. Browsers with disabled or exhausted WebGL keep all task controls.
+  if (available === null) return <p role="status">Checking 3D support…</p>;
+  if (!available) return <p role="status">3D is unavailable on this device. Continue using the task controls below.</p>;
   if (lost) return <p role="status">The 3D connection was lost. Continue using the task controls below.</p>;
   const activeIndex = stations.findIndex(station => station.id === active);
   const [x,,z] = activeIndex >= 0 && focus ? stationPosition(activeIndex, stations.length) : [0,0,0];

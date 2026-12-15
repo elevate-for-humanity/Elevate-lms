@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
-import { stationPosition, type LabEnvironment, type StationModel } from '@/lib/lms/immersive-lab.mjs';
+import type { Vector3 } from 'three';
+import { stationPosition, workspaceCameraDistance, type LabEnvironment, type StationModel } from '@/lib/lms/immersive-lab.mjs';
 
 type Vec = [number, number, number];
 export type LabStation = {
@@ -104,12 +105,38 @@ function ContextGuard({ onLost }: { onLost: () => void }) {
   return null;
 }
 
+// Changing viewport dimensions refits the entire room instead of cropping
+// outer stations. A station close-up exposes its real mesh interaction targets.
+function FitCamera({ width, depth, focus, x, z }: { width: number; depth: number; focus: boolean; x: number; z: number }) {
+  const { camera, size, controls, invalidate } = useThree();
+  useEffect(() => {
+    if (!controls || size.width <= 0 || size.height <= 0 || !('target' in controls)) return;
+    const orbit = controls as unknown as { target: Vector3; update: () => void; maxDistance: number };
+    const distance = workspaceCameraDistance(focus ? 3.3 : width, focus ? 3.8 : depth, size.width / size.height);
+    const direction = focus ? [0.12, 0.58, 1] : [8, 10, 12];
+    const length = Math.hypot(...direction);
+    orbit.target.set(focus ? x : 0, 1.1, focus ? z : 0);
+    orbit.maxDistance = Math.max(32, distance * 1.5);
+    camera.position.set(orbit.target.x + distance * direction[0] / length, orbit.target.y + distance * direction[1] / length, orbit.target.z + distance * direction[2] / length);
+    camera.lookAt(orbit.target);
+    orbit.update();
+    invalidate();
+  }, [camera, size.width, size.height, controls, invalidate, width, depth, focus, x, z]);
+  return null;
+}
+
 export default function ImmersiveLabScene({ environment, stations, active, onSelect, onAction }: Props) {
   const [lost, setLost] = useState(false);
+  const [focus, setFocus] = useState(false);
   const depth = Math.max(8, Math.ceil(stations.length / 3) * 3.8 + 1.5);
   const width = Math.max(6, Math.min(stations.length, 3) * 3.8);
   if (lost) return <p role="status">The 3D connection was lost. Continue using the task controls below.</p>;
-  return <div className="h-80 w-full overflow-hidden rounded-xl bg-slate-100 sm:h-96">
+  const activeIndex = stations.findIndex(station => station.id === active);
+  const [x,,z] = activeIndex >= 0 && focus ? stationPosition(activeIndex, stations.length) : [0,0,0];
+  return <div className="space-y-2">
+    <button type="button" aria-pressed={focus} disabled={activeIndex < 0} onClick={() => setFocus(value => !value)}
+      className="min-h-12 rounded-lg border border-slate-400 bg-white px-3 py-2 text-sm font-semibold">{focus?'Show entire room':'Focus selected station'}</button>
+    <div className="h-80 w-full overflow-hidden rounded-xl bg-slate-100 sm:h-96">
     <Canvas frameloop="demand" dpr={[1,1.5]} camera={{ position:[8,10,12],fov:46 }} fallback={<p role="status">3D unavailable. Use the task buttons below.</p>}>
       <ContextGuard onLost={() => setLost(true)}/>
       <color attach="background" args={['#dce7ed']}/>
@@ -122,17 +149,19 @@ export default function ImmersiveLabScene({ environment, stations, active, onSel
         <Block position={[0,0.035,0]} size={[3.1,0.07,2.65]} color={active===station.id?'#e4ac3e':station.complete?'#75aa8e':'#718a95'}/>
         <Furniture model={station.model}/>
         <mesh position={[0,1.95,0]}><sphereGeometry args={[0.18,12,8]}/><meshStandardMaterial color={active===station.id?'#f3b743':station.complete?'#238754':'#29668c'}/></mesh>
-        <Html position={[0,2.4,0]} center style={{pointerEvents:'none'}}><span aria-hidden="true" className="max-w-48 rounded bg-slate-900 px-2 py-1 text-center text-xs font-medium text-white">{index+1}. {station.title}</span></Html>
-        {active===station.id && station.actions?.map((action,i,actions)=><group key={action.id} position={[(i-(actions.length-1)/2)*0.68,1.9,0.98]} onClick={event=>{event.stopPropagation();if(event.delta<5)onAction?.(station.id,action.id);}}>
+        <Html position={[0,2.4,0]} center wrapperClass="pointer-events-none" style={{pointerEvents:'none'}}><span data-immersive-station={station.id} aria-hidden="true" className="max-w-48 rounded bg-slate-900 px-2 py-1 text-center text-xs font-medium text-white">{index+1}. {station.title}</span></Html>
+        {active===station.id && station.actions?.map((action,i,actions)=><group key={action.id} position={[(i-(actions.length-1)/2)*0.68,1.9,1.28]} onClick={event=>{event.stopPropagation();if(event.delta<5)onAction?.(station.id,action.id);}}>
           <Block position={[0,0,0]} size={[0.62,0.38,0.36]} color={action.selected?'#286879':'#f2ead7'}/>
-          <Html position={[0,0.26,0]} center style={{pointerEvents:'none'}}><span aria-hidden="true" className="whitespace-nowrap rounded bg-slate-900 px-1 text-xs text-white">{action.selected?'Selected ': 'Choice '}{i+1}</span></Html>
+          <Html position={[0,0,0]} center wrapperClass="pointer-events-none" style={{pointerEvents:'none'}}><span data-immersive-choice={action.id} aria-hidden="true" className="rounded bg-slate-900 px-1 text-xs text-white">{i+1}</span></Html>
         </group>)}
-        {active===station.id && station.evidence?.map((item,i,items)=><group key={item.id} position={[(i-(items.length-1)/2)*0.5,0.23,1.13]} onClick={event=>{event.stopPropagation();if(event.delta<5)onSelect(station.id,item.id);}}>
+        {active===station.id && station.evidence?.map((item,i,items)=><group key={item.id} position={[(i-(items.length-1)/2)*0.53,1.42,1.46]} onClick={event=>{event.stopPropagation();if(event.delta<5)onSelect(station.id,item.id);}}>
           <Block position={[0,0,0]} size={[0.38,0.28,0.38]} color={paper}/>
-          <Html position={[0,0.23,0]} center style={{pointerEvents:'none'}}><span aria-hidden="true" className="rounded bg-slate-900 px-1 text-xs text-white">{i+1}</span></Html>
+          <Html position={[0,0,0]} center wrapperClass="pointer-events-none" style={{pointerEvents:'none'}}><span data-immersive-evidence={item.id} aria-hidden="true" className="rounded bg-slate-900 px-1 text-xs text-white">{i+1}</span></Html>
         </group>)}
       </group>)}
-      <OrbitControls makeDefault enableDamping={false} minDistance={4} maxDistance={32} maxPolarAngle={Math.PI/2.3}/>
+      <OrbitControls makeDefault enableDamping={false} minDistance={3} maxDistance={64} maxPolarAngle={Math.PI/2.3}/>
+      <FitCamera width={width} depth={depth} focus={focus} x={x} z={z}/>
     </Canvas>
+    </div>
   </div>;
 }

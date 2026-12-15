@@ -490,8 +490,12 @@ where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type 
   and not has_function_privilege('anon',p.oid,'execute')
   and not has_function_privilege('authenticated',p.oid,'execute')
   and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
-export const storeSchemaQuery = `select jsonb_build_object(
-  'external_training', (
+// The store readback runs as six single-key queries: the combined
+// jsonb_build_object query is rejected by the Management API with an
+// HTTP 400 the SQL editor does not reproduce, so each key is read on
+// its own with the identical expression. requireStoreSchema semantics
+// are unchanged — every key must still read back true.
+const storeExternalTrainingCheck = `(
     select count(distinct t.tgrelid)=5 and bool_and(t.tgenabled in ('O','A') and t.tgtype=23)
     from pg_trigger t join pg_proc p on p.oid=t.tgfoid
     where t.tgname='guard_external_training_source' and not t.tgisinternal
@@ -505,8 +509,8 @@ export const storeSchemaQuery = `select jsonb_build_object(
       and not p.prosecdef and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a51851461b9479bc924b5bd5d3db3c8377b7a29ea5d571462f8fb789e5b5716c'
   ) and not exists (
     select 1 from public.program_external_courses c where c.is_active and public.restricted_training_source(to_jsonb(c))
-  ),
-  'program_outbox',exists (
+  )`;
+const storeProgramOutboxCheck = `exists (
     select 1 from pg_trigger t join pg_proc p on p.oid=t.tgfoid
     where t.tgrelid=to_regclass('public.billing_invoices') and t.tgname='queue_confirmed_program_payment'
       and t.tgenabled in ('O','A') and t.tgtype=21 and not t.tgisinternal
@@ -514,8 +518,8 @@ export const storeSchemaQuery = `select jsonb_build_object(
       and not has_function_privilege('anon',p.oid,'execute')
       and not has_function_privilege('authenticated',p.oid,'execute')
       and has_table_privilege('service_role','public.billing_fulfillment_jobs','insert')
-      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a3132bbf7db1d6a58b53a0113dae19419d501875b4c3a16865c78d7c6cbd5489'),
-  'rpc_contracts', (select count(*)=5 and bool_and(
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a3132bbf7db1d6a58b53a0113dae19419d501875b4c3a16865c78d7c6cbd5489')`;
+const storeRpcContractsCheck = `(select count(*)=5 and bool_and(
       not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
       and not has_function_privilege('anon',p.oid,'execute')
       and not has_function_privilege('authenticated',p.oid,'execute')
@@ -526,22 +530,37 @@ export const storeSchemaQuery = `select jsonb_build_object(
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
       ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac'),
       ('public.apply_platform_subscription(uuid,uuid,text,text,text,text,text,timestamptz,timestamptz,text[],text,text,text,boolean,text)','477a020d06eac0b3abc9176dbb154f2bf5d4da1b122d964612a4bc7abd5a4c14')
-    ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature)),
-  'receipt_access', exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
+    ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature))`;
+const storeReceiptAccessCheck = `exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
     and c.relkind='r' and c.relrowsecurity
     and has_table_privilege('service_role',c.oid,'select') and has_table_privilege('service_role',c.oid,'insert')
     and not has_table_privilege('anon',c.oid,'select,insert,update,delete')
-    and not has_table_privilege('authenticated',c.oid,'select,insert,update,delete')),
-  'catalog_columns',(select count(*)=5 from (values
+    and not has_table_privilege('authenticated',c.oid,'select,insert,update,delete'))`;
+const storeCatalogColumnsCheck = `(select count(*)=5 from (values
     ('public.billing_schedules','store_checkout_invoice_id','uuid'), ('public.store_prices','admin_tier_key','text'),
     ('public.store_prices','tier_name','text'), ('public.store_prices','tier_features','text[]'),
     ('public.store_products','features','text[]')
   ) expected(relation,column_name,column_type) join pg_attribute a on a.attrelid=to_regclass(expected.relation)
-    and a.attname=expected.column_name and a.atttypid=to_regtype(expected.column_type) and not a.attisdropped),
-  'tier_identity',exists (select 1 from pg_index i where i.indexrelid=to_regclass('public.store_prices_admin_product_tier')
+    and a.attname=expected.column_name and a.atttypid=to_regtype(expected.column_type) and not a.attisdropped)`;
+const storeTierIdentityCheck = `exists (select 1 from pg_index i where i.indexrelid=to_regclass('public.store_prices_admin_product_tier')
     and i.indrelid=to_regclass('public.store_prices') and i.indisunique and i.indisvalid and i.indisready
     and i.indpred is null and i.indnkeyatts=2 and pg_get_indexdef(i.indexrelid,1,true)='product_id'
-    and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')
+    and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')`;
+export const storeSchemaQueries = [
+  ['external_training', `select (${storeExternalTrainingCheck}) as external_training`],
+  ['program_outbox', `select (${storeProgramOutboxCheck}) as program_outbox`],
+  ['rpc_contracts', `select (${storeRpcContractsCheck}) as rpc_contracts`],
+  ['receipt_access', `select (${storeReceiptAccessCheck}) as receipt_access`],
+  ['catalog_columns', `select (${storeCatalogColumnsCheck}) as catalog_columns`],
+  ['tier_identity', `select (${storeTierIdentityCheck}) as tier_identity`],
+];
+export const storeSchemaQuery = `select jsonb_build_object(
+  'external_training', ${storeExternalTrainingCheck},
+  'program_outbox', ${storeProgramOutboxCheck},
+  'rpc_contracts', ${storeRpcContractsCheck},
+  'receipt_access', ${storeReceiptAccessCheck},
+  'catalog_columns', ${storeCatalogColumnsCheck},
+  'tier_identity', ${storeTierIdentityCheck}
 ) as store_release_state`;
 export const councilReservationQuery = `select exists(select 1 from pg_proc p
   where p.oid=to_regprocedure('public.reserve_paid_inference_v1(text,uuid,uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,bigint)')
@@ -598,13 +617,17 @@ export function formatCliFailure(args, result = {}, env = {}) {
 // Only these shapes may reach the log unmasked; anything else (including a
 // hypothetically poisoned tag) degrades to REVIEWED_MIGRATION_FAILED.
 export const reviewedErrorPattern = /^(?:REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?(?::[A-Z_]+)?|REVIEWED_MIGRATION_METADATA_HTTP_[1-5][0-9]{2})$/;
-
-// Only fixed stage labels and classified codes can reach the release log.
+const reviewedStages = new Set(['startup','verify_ci','source_files','remote_history','installed_schema','release_preflight','cli_link_fetch','migration_phases','final_verification']);
+function safeReviewedStage(stage) {
+  if (typeof stage !== 'string') return 'unknown';
+  const [base, suffix, ...extra] = stage.split('__');
+  if (!reviewedStages.has(base) || extra.length || (suffix !== undefined && !['metadata','github_ci'].includes(suffix))) return 'unknown';
+  return stage;
+}
 export function formatReviewedFailure(error, stage) {
   const message = error?.message;
   if (typeof message === 'string' && reviewedErrorPattern.test(message)) return message;
-  const allowed = ['startup','verify_ci','verify_ci__github_ci','source_files','remote_history','installed_schema','release_preflight','cli_link_fetch','migration_phases','final_verification','final_verification__github_ci'];
-  return `REVIEWED_MIGRATION_FAILED:${allowed.includes(stage) ? stage : 'unknown'}`;
+  return 'REVIEWED_MIGRATION_FAILED:' + safeReviewedStage(stage);
 }
 
 export function validateReviewedIdentity(env, head) {
@@ -694,8 +717,7 @@ export const isRetryableReviewedHttpStatus = (status) => status === 429 || statu
 let reviewedStage = 'startup';
 const markReviewedStage = (stage) => { reviewedStage = stage; };
 const reviewedStageOf = (error) => {
-  const stage = String(error?.reviewedStage || reviewedStage || 'unknown').toLowerCase().replace(/[^a-z_]/g, '_');
-  return stage || 'unknown';
+  return safeReviewedStage(error?.reviewedStage || reviewedStage);
 };
 
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
@@ -722,6 +744,10 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     if (digest(sql) !== item.sha256) throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
     sources.set(item.version,sql);
   }
+  const tagQueryError = (error) => {
+    error.reviewedStage = `${reviewedStage}__metadata`;
+    return error;
+  };
   async function query(sql, attempt = 0) {
     let response;
     try {
@@ -734,15 +760,15 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
         return query(sql, attempt + 1);
       }
-      throw Error(error?.name === 'TimeoutError' || error?.name === 'AbortError'
-        ? 'REVIEWED_MIGRATION_METADATA_TIMEOUT' : 'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
+      throw tagQueryError(Error(error?.name === 'TimeoutError' || error?.name === 'AbortError'
+        ? 'REVIEWED_MIGRATION_METADATA_TIMEOUT' : 'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED'));
     }
     if (!response.ok) {
       if (isRetryableReviewedHttpStatus(response.status) && attempt < reviewedRetryDelaysMs.length) {
         await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
         return query(sql, attempt + 1);
       }
-      throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
+      throw tagQueryError(Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status));
     }
     let rows;
     try {
@@ -752,9 +778,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
         return query(sql, attempt + 1);
       }
-      throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
+      throw tagQueryError(Error('REVIEWED_MIGRATION_METADATA_INVALID'));
     }
-    if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
+    if (!Array.isArray(rows)) throw tagQueryError(Error('REVIEWED_MIGRATION_METADATA_INVALID'));
     return rows;
   }
   markReviewedStage('remote_history');
@@ -1088,9 +1114,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
-      const [store] = await query(storeSchemaQuery);
+      const storeState = {};
+      for (const [key, sql] of storeSchemaQueries) {
+        const [row] = await query(sql);
+        storeState[key] = row?.[key];
+      }
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity','program_outbox','external_training'].some(
-        key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
+        key => storeState[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       await verifyStudioReview();
       await verifyPolicies();
@@ -1110,6 +1140,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
     console.error(formatReviewedFailure(error, reviewedStageOf(error)));process.exitCode=1;
+    if (error?.reviewedStage) console.error(`REVIEWED_MIGRATION_AT:${reviewedStageOf(error)}`);
   });
 }
 

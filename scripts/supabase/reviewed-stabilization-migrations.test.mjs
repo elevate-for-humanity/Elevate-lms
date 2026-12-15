@@ -113,7 +113,8 @@ function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforeP
   if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
   if(query.includes('as holder_program_course_read_ready'))return Response.json([{holder_program_course_read_ready:true}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
-  if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
+  for(const key of ['external_training','program_outbox','rpc_contracts','receipt_access','catalog_columns','tier_identity'])
+    if(query.endsWith('as '+key))return Response.json([{[key]:store[key]}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
@@ -368,6 +369,10 @@ test('a non-retryable Management API failure surfaces without retrying',async()=
  };
  await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
  assert.equal(calls,1);
+ let caught;
+ try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}); } catch (error) { caught = error; }
+ assert.equal(caught.message,'REVIEWED_MIGRATION_METADATA_HTTP_400');
+ assert.match(caught.reviewedStage,/^remote_history__/);
 });
 test('the stage-tagged failure line still matches the reviewed error pattern',()=>{
  assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:verify_ci'),true);
@@ -726,7 +731,6 @@ test('missing course equivalence blocks all production migrations before the fir
  }
 });
 
-
 test('release failure output preserves exact HTTP statuses and never prints unclassified messages or arbitrary stages',()=>{
  for(const status of [400,403,429,502,503,504]) {
   const message='REVIEWED_MIGRATION_METADATA_HTTP_'+status;
@@ -752,4 +756,17 @@ test('transient metadata transport failure retries only the read-only catalog re
  const result=await runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha});
  assert.equal(failed,true);
  assert.equal(result.schemaVerified,true);
+});
+
+test('metadata error response body never enters diagnostics',async()=>{
+ const s=setup({initial:canonical});
+ const request=async(url,options)=>url.includes('/database/query') ? new Response('syntheticPrivateToken',{status:400}) : s.request(url,options);
+ await assert.rejects(runReviewedMigrations({env,root,request,runCLI:s.runCLI,readHead:()=>sha}),error=>{
+  assert.equal(error.message,'REVIEWED_MIGRATION_METADATA_HTTP_400');
+  assert.equal(error.reviewedStage,'remote_history__metadata');
+  assert.equal(error.apiDetail,undefined);
+  assert.equal(formatReviewedFailure(error,error.reviewedStage),'REVIEWED_MIGRATION_METADATA_HTTP_400');
+  return true;
+ });
+ assert.equal(formatReviewedFailure(Error('raw data'),'remote_history__syntheticPrivateToken'),'REVIEWED_MIGRATION_FAILED:unknown');
 });

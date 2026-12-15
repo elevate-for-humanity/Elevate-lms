@@ -61,6 +61,62 @@ const fixture = {
   ],
 };
 describe('IRS mapping', () => {
+  it.each(['00000', '1234', '123456', 'abcde'])(
+    'rejects invalid spouse signature PIN %s',
+    (spousePin) => {
+      expect(() =>
+        mapFederalReturn2026({
+          ...fixture,
+          profile: {
+            ...fixture.profile,
+            spouse: {
+              firstName: 'Alex',
+              lastName: 'Wheat',
+              ssn: '400001038',
+              birthDate: '1986-01-01',
+            },
+          },
+          financial: { ...fixture.financial, filingStatus: 'married_joint' },
+          configuration: { ...fixture.configuration, spousePin },
+          refundAllocations: undefined,
+        }),
+      ).toThrow('Joint returns require spouse details and signature');
+    },
+  );
+  it('preserves both valid signatures on a joint return', () => {
+    const mapped = mapFederalReturn2026({
+      ...fixture,
+      profile: {
+        ...fixture.profile,
+        spouse: { firstName: 'Alex', lastName: 'Wheat', ssn: '400001038', birthDate: '1986-01-01' },
+      },
+      financial: { ...fixture.financial, filingStatus: 'married_joint' },
+      configuration: { ...fixture.configuration, spousePin: '54321' },
+      refundAllocations: undefined,
+    });
+    expect(mapped.irsFields.ReturnHeader.PrimarySignaturePIN).toBe('12345');
+    expect(mapped.irsFields.ReturnHeader.SpouseSignaturePIN).toBe('54321');
+    expect(mapped.atsAccepted).toBe(false);
+  });
+  it.each(['2027-02-30', '2027-13-01', '', '2027-01-15T00:00:00Z'])(
+    'rejects invalid signature date %s',
+    (signatureDate) => {
+      expect(() =>
+        mapFederalReturn2026({
+          ...fixture,
+          configuration: { ...fixture.configuration, signatureDate },
+        }),
+      ).toThrow('valid signature date');
+    },
+  );
+  it('rejects a spouse signature attached to a single return', () => {
+    expect(() =>
+      mapFederalReturn2026({
+        ...fixture,
+        configuration: { ...fixture.configuration, spousePin: '54321' },
+      }),
+    ).toThrow('only supported for a joint return');
+  });
   it('preserves negative adjusted gross income on the dependent credit schedule', () => {
     const prepared = prepareFederalReturn2026(
       { filingStatus: 'single', wages: [], selfEmployment: [{ netProfit: -1000 }] },
@@ -205,6 +261,7 @@ describe('IRS mapping', () => {
 
   it('maps calculated 1040, W-2 and refund split with exact document counts', () => {
     const r = mapFederalReturn2026(fixture);
+    expect(r.irsFields['@attributes'].returnVersion).toBe('2026v5.0');
     expect(r.calculation.refundAmount).toBe(6385);
     expect(r.irsFields.ReturnData['@attributes'].documentCnt).toBe(3);
     expect(r.atsAccepted).toBe(false);

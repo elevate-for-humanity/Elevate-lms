@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -19,8 +20,11 @@ export const metadata: Metadata = {
  * Never flatten four occupations and hundreds of images into one scrolling page.
  */
 export default async function HostShopsPage() {
-  const shops = await getHostShopNetwork();
-  const alphabetical = [...shops].sort((left, right) => left.name.localeCompare(right.name) || left.city.localeCompare(right.city));
+  const shops = await getHostShopNetwork().catch(cause => {
+    logger.error('[host-shop-directory] approved roster unavailable', cause);
+    return null;
+  });
+  const alphabetical = [...(shops ?? [])].sort((left, right) => left.name.localeCompare(right.name) || left.city.localeCompare(right.city));
   return (
     <main className="min-h-screen bg-white text-slate-950">
       <header className="border-b border-slate-200 bg-slate-950 px-4 py-16 text-white sm:py-20">
@@ -46,10 +50,12 @@ export default async function HostShopsPage() {
           <h2 id="choose-trade-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Choose your Host Shop category</h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {BEAUTY_TRADES.map(trade => {
-              const count = shops.filter(shop => matchesHostShopProgram(shop, trade.programSlug)).length;
+              const count = shops?.filter(shop => matchesHostShopProgram(shop, trade.programSlug)).length;
               return (
                 <article key={trade.key} className="flex flex-col min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <p className="text-xs font-extrabold uppercase tracking-widest text-red-700">{count} approved {count === 1 ? 'location' : 'locations'}</p>
+                  {count !== undefined && (
+                    <p className="text-xs font-extrabold uppercase tracking-widest text-red-700">{count} approved {count === 1 ? 'location' : 'locations'}</p>
+                  )}
                   <h3 className="mt-2 text-xl font-black">{trade.label}</h3>
                   <p className="mt-2 flex-1 text-sm leading-6 text-slate-700">{trade.description}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -66,6 +72,12 @@ export default async function HostShopsPage() {
         <div className="mx-auto max-w-6xl">
           <h2 id="all-approved-host-shops-heading" className="text-3xl font-black tracking-tight">All approved Host Shops</h2>
           <p className="mt-3 max-w-3xl text-slate-700">Every approved shop in the public directory is listed here once. A shop may be approved for more than one trade. Current placement availability is confirmed separately.</p>
+          {!shops && (
+            <p role="status" className="mt-4">
+              Host shop listings are temporarily unavailable.{' '}
+              <Link href="/contact" className="underline">Contact admissions about placement</Link>
+            </p>
+          )}
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {alphabetical.map(shop => {
               const trades = BEAUTY_TRADES.filter(trade => matchesHostShopProgram(shop, trade.programSlug));

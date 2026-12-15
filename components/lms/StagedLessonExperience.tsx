@@ -23,16 +23,24 @@ export default function StagedLessonExperience({
     root = useRef<HTMLDivElement>(null);
   const b = snapshot.blueprint;
   async function act(body: any, signal?: AbortSignal) {
-    const res = await fetch(`/api/learner-testing/runs/${runId}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      signal,
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error);
-      throw new Error(data.error);
+    let res, data;
+    try {
+      res = await fetch(`/api/learner-testing/runs/${runId}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal,
+      });
+      data = await res.json();
+    } catch (cause) {
+      if (!signal?.aborted) setError('Could not confirm this save. Check your connection and reload to verify your progress.');
+      throw cause;
+    }
+    if (!res.ok || !data?.progress || typeof data.progress !== 'object' || Array.isArray(data.progress)) {
+      const message = !res.ok && typeof data?.error === 'string' && data.error.trim()
+        ? data.error : 'Could not confirm this save. Reload to verify your progress.';
+      setError(message);
+      throw new Error(message);
     }
     setError('');
     setProgress(data.progress);
@@ -128,7 +136,7 @@ export default function StagedLessonExperience({
             <button
               className="rounded bg-cyan-800 p-3 text-white"
               onClick={() => {
-                void act({ action: 'activity', activityId: a.id, answer: written[a.id] }).catch(
+                void act({ action: 'activity', activityId: a.id, answer: written[a.id] ?? progress.activities?.[a.id]?.answer ?? '' }).catch(
                   () => {},
                 );
               }}

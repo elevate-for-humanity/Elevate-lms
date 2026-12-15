@@ -191,6 +191,33 @@ class OperatorPreflightTests(unittest.TestCase):
 
 
 class VoicemailDiagnosticsTests(unittest.TestCase):
+    def test_inbound_rows_are_counted_by_destination_without_exposing_callers(self):
+        def row(caller, target='4632401404', context='elevate-paris-inbound', status='ANSWERED'):
+            return ','.join(['', caller, target, context, '"PRIVATE_CALLER,NAME"', 'channel',
+                             '', 'Stasis', 'PRIVATE_ARGS', '', '', '', '', '', status])
+        history = '\n'.join([row('+12025550123'), row('anonymous', 's', status='NO ANSWER'),
+                            row('4632401404', '+14632401404'), row('14632401404', '14632401404'),
+                            row('4632401404', '0', 'internal'), row('+12025550123', '999'),
+                            row('+12025550123', context='internal'), 'truncated,row'])
+        result = diagnostics.inbound_counts(history)
+        self.assertEqual(result['cdrRowsExamined'], 8)
+        groups = result['ingress']
+        self.assertEqual(groups['otherCallerId'], {'rows': 1, 'answered': 1, 'lastApplicationStasis': 1})
+        self.assertEqual(groups['unknownCallerId']['rows'], 1)
+        self.assertEqual(groups['unknownCallerId']['answered'], 0)
+        self.assertEqual(groups['businessCallerId']['rows'], 2)
+        self.assertNotRegex(json.dumps(result), r'PRIVATE|[0-9]{7}|anonymous')
+
+    def test_unavailable_cdr_does_not_claim_zero_outside_calls(self):
+        fixture = PbxFixture()
+        original = fixture.response
+        fixture.response = lambda args, **kw: ((1, 'PRIVATE_ERROR') if args[-1].endswith('Master.csv')
+                                                 else original(args, **kw))
+        result = fixture.inspect_diagnostics()
+        self.assertIsNone(result['carrierCdrTail'])
+        self.assertNotIn('PRIVATE_ERROR', json.dumps(result))
+        self.assertEqual(result['callsPlaced'], 0)
+
     def test_mailbox_permissions_and_execution_follow_live_admin(self):
         for admin in ['100', '0']:
             with self.subTest(admin=admin):

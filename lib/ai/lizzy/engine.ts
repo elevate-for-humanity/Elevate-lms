@@ -129,7 +129,8 @@ export function createSupabaseLizzyStore(db: SupabaseClient): LizzyTaskStore {
       // Restrict the drain before pagination, leaving recovery scans intact.
       if (statuses.every(status => status === 'queued' || status === 'planning')) {
         query = query.is('studio_run_id', null).is('studio_run_step_id', null)
-          .is('tool_input->>__executionMode', null).is('tool_input->>__studioBoundBeforeDispatch', null);
+          .is('tool_input->>__executionMode', null).is('tool_input->>__studioBoundBeforeDispatch', null)
+          .is('tool_input->>__unifiedTaskId', null);
       }
       const { data, error } = await query.order('created_at', { ascending: true });
       if (error) throw new Error(`LIZZY_FETCH_FAILED: ${error.message}`);

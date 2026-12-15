@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/course-factory/media-manager', () => ({ getCourseMediaState: calls.media }));
 vi.mock('@/lib/course-factory/canonical-course-gate', () => ({ evaluatePersistedCredentialCourse: calls.contract }));
 vi.mock('@/lib/course-builder/persisted-publish-service', () => ({ publishPersistedCourseWithClient: calls.publish }));
+import { normalizeGeneratedCourseForGovernance } from '@/lib/course-factory/post-generation-governance';
 import { finalizeUnifiedCourseBuildWithClient } from '@/lib/course-builder/build-lifecycle';
 
 function database() {
@@ -22,6 +23,18 @@ describe('automatic publication at render completion', () => {
     calls.media.mockResolvedValue({ completePackage: true });
     calls.contract.mockResolvedValue({ pass: true, findings: [] });
     calls.publish.mockResolvedValue({ ok: true, state: 'published' });
+  });
+
+  it('repairs progression on the supplied database even when module numbers have gaps', async () => {
+    const modules = [1, 3].map(order_index => ({ id: 'm' + order_index, order_index, course_lessons: [] }));
+    const chain: any = {};
+    for (const method of ['select', 'eq', 'delete', 'update']) chain[method] = () => chain;
+    chain.order = () => ({ data: modules, error: null });
+    chain.upsert = vi.fn().mockResolvedValue({ error: null });
+    const db = { from: vi.fn(() => chain) } as any;
+    const result = await normalizeGeneratedCourseForGovernance('course', db);
+    expect(result.progressionRulesSynced).toBe(2);
+    expect(chain.upsert.mock.calls.map(([rule]: any[]) => rule.required_previous_module_id)).toEqual([null, 'm1']);
   });
 
   it('publishes immediately after complete media and contract verification', async () => {

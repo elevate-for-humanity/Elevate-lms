@@ -61,7 +61,7 @@ async function login(page: Page, loginBase: string, email: string, password: str
           request.frame() !== page.mainFrame()) return;
       const url = new URL(request.url());
       if (url.origin === new URL(loginBase).origin && !/^\/(login|unauthorized)(\/|$)/.test(url.pathname) &&
-          /ERR_CONNECTION_(RESET|REFUSED|CLOSED)|ERR_EMPTY_RESPONSE|ECONNRESET|ECONNREFUSED/i.test(request.failure()?.errorText ?? '')) {
+          /ERR_CONNECTION_(RESET|REFUSED|CLOSED)|ERR_EMPTY_RESPONSE|ERR_INCOMPLETE_CHUNKED_ENCODING|ECONNRESET|ECONNREFUSED/i.test(request.failure()?.errorText ?? '')) {
         interrupted = url.href;
       }
     };
@@ -78,24 +78,32 @@ async function login(page: Page, loginBase: string, email: string, password: str
           timeout: attempt < 3 ? 30_000 : 60_000,
         })
         .not.toMatch(/\/login(?:\/|$)/);
+      if (!interrupted) {
+        await waitForWorkspace(page);
+        return;
+      }
     } catch (error) {
-      if (attempt >= 3 || interrupted) throw error;
-      continue;
+      // Only a remounted login form with cleared fields permits another submit.
+      if (!interrupted) {
+        if (attempt >= 3 || !/^\/login(?:\/|$)/.test(new URL(page.url()).pathname) ||
+            !(await passwordInput.isVisible()) || (await passwordInput.inputValue()) !== '') throw error;
+        continue;
+      }
     } finally {
       page.off('requestfailed', onFailure);
     }
-    if (interrupted) {
-      const ready = await waitForAppReady(page.request, new URL(interrupted).origin);
-      expect(ready, 'Dashboard server did not recover after the connection dropped').toBe(true);
-      const recovered = await page.goto(interrupted, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-      expect(recovered?.ok(), 'Dashboard navigation did not recover').toBe(true);
-      expect(new URL(page.url()).pathname).not.toMatch(/^\/(login|unauthorized)(\/|$)/);
-    }
+    const ready = await waitForAppReady(page.request, new URL(interrupted).origin);
+    expect(ready, 'Dashboard server did not recover after the connection dropped').toBe(true);
+    const recovered = await page.goto(interrupted, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    expect(recovered?.ok(), 'Dashboard navigation did not recover').toBe(true);
     break;
   }
-  await page.waitForLoadState('domcontentloaded').catch(() => undefined);
-  // The login API starts a full-document navigation. Wait for the authorized
-  // workspace before another goto can race that navigation on mobile WebKit.
+  await waitForWorkspace(page);
+}
+
+async function waitForWorkspace(page: Page) {
+  await page.waitForLoadState('domcontentloaded', { timeout: 30_000 });
+  expect(new URL(page.url()).pathname).not.toMatch(/^\/(login|unauthorized)(\/|$)/);
   await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({ timeout: 30_000 });
 }
 
@@ -151,8 +159,7 @@ async function isLmsErrorBoundary(page: Page): Promise<boolean> {
   }
 }
 
-async function assertResponsivePage(page: Page, pathOrUrl: string) {
-  const target = /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : `${BASE}${pathOrUrl}`;
+async function navigateDashboard(page: Page, target: string) {
   let response: Awaited<ReturnType<Page['goto']>> = null;
   let lastNavigationError: unknown;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
@@ -195,6 +202,11 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
     }
   }
   if (lastNavigationError) throw lastNavigationError;
+}
+
+async function assertResponsivePage(page: Page, pathOrUrl: string) {
+  const target = /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : `${BASE}${pathOrUrl}`;
+  await navigateDashboard(page, target);
   if (new URL(target).pathname === '/employer/reports') {
     await expect(page.locator('h1')).toHaveText('Reports & Analytics', { timeout: 30_000 });
   }
@@ -625,13 +637,13 @@ test.describe('Studio single-session access and composer', () => {
     await composer.fill('Readability test draft');
     await page.screenshot({ path: testInfo.outputPath('studio-readable-chat.png') });
     await composer.clear();
-    await page.goto(`${ADMIN_BASE}/dashboard`);
+    await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     const access = page.getByRole('region', { name: 'Course and media access' });
     await expect(access.getByRole('link', { name: 'Open Course Builder' })).toHaveAttribute('href', '/studio/courses');
     await access.getByRole('link', { name: 'Open Course Builder' }).click();
     await expect(page).toHaveURL(`${ADMIN_BASE}/studio/courses`, { timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible();
-    await page.goto(`${ADMIN_BASE}/dashboard`);
+    await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     await expect(access).toBeVisible();
     // Clean up the exact disposable browser session independently of UI state.
     const createdSessions: Promise<{id:string;token:string;publicUrl:string} | null>[] = [];

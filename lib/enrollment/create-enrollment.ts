@@ -1,3 +1,4 @@
+import { deliverInternalEmail } from '@/lib/email/send-internal';
 /**
  * Shared enrollment creation logic
  * Used by Stripe, Sezzle, and Affirm webhooks to create enrollments.
@@ -287,13 +288,7 @@ async function sendEnrollmentWelcomeEmail(params: {
             <a href="${siteUrl}/login" style="display: inline-block; background: #2563eb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 18px;">Login to Student Portal</a>
           </div>`;
 
-    await fetch(`${siteUrl}/api/email/send`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-internal-secret': process.env.CRON_SECRET ?? '',
-      },
-      body: JSON.stringify({
+    await deliverInternalEmail({
         to: email,
         subject: `Payment Received - ${programDetails?.name || 'Your Program'} Pending Enrollment Review`,
         html: `
@@ -311,8 +306,7 @@ async function sendEnrollmentWelcomeEmail(params: {
             <p>If you have any questions, please contact our support team.</p>
             <p>Best regards,<br>The ${PLATFORM_DEFAULTS.orgName} Team</p>
           </div>`,
-      }),
-    });
+      });
 
     logger.info('[Enrollment] Payment/enrollment acknowledgement sent', { email, programId });
   } catch (error) {

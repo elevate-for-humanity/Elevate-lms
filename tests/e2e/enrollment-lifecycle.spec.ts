@@ -39,8 +39,11 @@ test.describe.serial('Enrollment lifecycle (Supabase)', () => {
     if (!userId) return;
     if (certificateId) await supabase.from('certificates').delete().eq('id', certificateId);
     if (enrollmentId) await supabase.from('enrollments').delete().eq('id', enrollmentId);
-    await supabase.from('profiles').delete().eq('id', userId);
-    await supabase.auth.admin.deleteUser(userId);
+
+    const removed = await supabase.auth.admin.deleteUser(userId);
+    if (removed.error) throw removed.error;
+    const profile = await supabase.from('profiles').select('id').eq('id', userId).maybeSingle();
+    if (profile.error || profile.data) throw Error('QA cleanup did not confirm profile cascade');
   });
 
   test('finds a course', async () => {

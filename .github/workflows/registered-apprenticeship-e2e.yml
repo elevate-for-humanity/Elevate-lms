@@ -7,6 +7,7 @@ on:
       - 'components/programs/HvacTrainingShowcase.tsx'
       - 'components/pwa/PwaInstallBanner.tsx'
       - 'public/videos/hvac-recruitment-20261029.mp4'
+      - 'tests/e2e/canonical-application-flow.spec.ts'
       - 'tests/e2e/hvac-hero-playback.spec.ts'
       - 'tests/e2e/hvac-live-lesson-playback.spec.ts'
       - 'tests/browser/lesson-player-pause-resume.mjs'
@@ -465,14 +466,14 @@ jobs:
           ACCEPTANCE_SHA: ${{ inputs.deployed_sha }}
           ACCEPTANCE_RUN_ID: ${{ inputs.deployment_run_id }}
         run: node scripts/gcp/production-acceptance.mjs verify
-      - run: node --test scripts/qa/paris-production-acceptance.test.mjs
+      - run: node --test scripts/qa/paris-production-acceptance.test.mjs scripts/qa/paris-workspace-fixture.test.mjs
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies=false --ignore-scripts
       - run: pnpm exec playwright install chromium --with-deps
-      - name: Attest the synthetic account and cleanup access before writes
+      - name: Provision and attest a disposable PARIS learner
+        id: paris_identity
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
           PORTAL_E2E_SECRET_SCOPE: production
         run: node scripts/qa/paris-workspace-fixture.mjs preflight
       - name: Verify QA identity, owned reply recovery and immutable document reopening
@@ -482,15 +483,15 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           PORTAL_E2E_SECRET_SCOPE: production
-          E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
-          E2E_LEARNER_PASSWORD: ${{ secrets.PRODUCTION_E2E_LEARNER_PASSWORD }}
+          E2E_LEARNER_EMAIL: ${{ steps.paris_identity.outputs.email }}
+          E2E_LEARNER_PASSWORD: ${{ steps.paris_identity.outputs.password }}
+          PARIS_LEARNER_ID: ${{ steps.paris_identity.outputs.actor }}
         run: node tests/browser/paris-production-workspace.mjs
-      - name: Remove and verify only this run's synthetic drafts and chat exchange
-        if: always() && steps.paris_browser.outcome != 'skipped'
+      - name: Remove and verify only this attempt's drafts, chat and disposable learner
+        if: always() && steps.paris_identity.outcome != 'skipped'
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          E2E_LEARNER_EMAIL: ${{ secrets.PRODUCTION_E2E_LEARNER_EMAIL }}
           PORTAL_E2E_SECRET_SCOPE: production
         run: node scripts/qa/paris-workspace-fixture.mjs cleanup
       - name: Retain the credential-free exact-commit PARIS receipt

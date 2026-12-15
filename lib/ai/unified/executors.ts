@@ -44,6 +44,7 @@
  * Supabase or a model provider; production defaults lazily import the
  * canonical modules, mirroring lib/ai/lizzy/engine.ts.
  */
+import {createSurfaceCheck,isSurfaceCheck} from './surface-check';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AIAgent } from '../types';
 import { SharedChatSurface, type AgentExecutor } from './shared-chat';
@@ -62,7 +63,7 @@ import {
 import { buildStudentEllieContext } from '@/lib/ellie/student-ellie';
 // allowJs import of the .mjs verifier, the same pattern
 // lib/ai/runtime/code-repair.ts uses for this module.
-import { verifyProducedOutput } from '../runtime/zora-verification.mjs';
+import { verifyProducedOutput, zoraTaskFinality, commandFromTask } from '../runtime/zora-verification.mjs';
 
 export const UNIFIED_AGENT_TYPE = 'UNIFIED';
 export const UNIFIED_MEMORY_TABLE = 'agent_memory';
@@ -128,6 +129,7 @@ export interface UnifiedEngineDeps {
   lizzyExecute?: LizzyExecutor;
   /** Lizzy task store. Defaults to `createSupabaseLizzyStore(db)`. */
   lizzyStore?: LizzyTaskStore;
+  surfaceCheck?: ReturnType<typeof createSurfaceCheck>;
   /** Zora's signing secret resolver. Defaults to the platform secret `ZORA_VERIFICATION_SECRET`. */
   zoraSecret?: () => Promise<string>;
   actorRoles?: readonly string[];
@@ -155,6 +157,7 @@ function requireDb(deps: UnifiedEngineDeps, agent: string): SupabaseClient {
 // ============================================================
 
 export function parisRepairExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor {
+  if (deps.surfaceCheck) return deps.surfaceCheck.repair;
   const execute = deps.executeCommand ?? defaultExecuteCommand;
   return async ({ taskId, title, scope }) => {
     const adminOrigin = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'https://admin.elevateforhumanity.org';
@@ -170,6 +173,9 @@ export function parisRepairExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor
       appOrigin: process.env.NEXT_PUBLIC_APP_URL ?? adminOrigin,
       commandContext: { unifiedTaskId: taskId, role: 'repair' },
     });
+    if (!result.ok || !result.executed || result.status !== 'completed') {
+      throw new Error('UNIFIED_PARIS_INCOMPLETE: ' + result.status);
+    }
     return {
       output: {
         engine: 'paris-canonical-runtime',
@@ -193,9 +199,11 @@ export function parisRepairExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor
 // ============================================================
 
 export function ellieCheckExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor {
+  if (deps.surfaceCheck) return deps.surfaceCheck.check;
   return async ({ taskId, scope, memory }) => {
     const db = requireDb(deps, 'ELLIE');
     const context = await buildStudentEllieContext(db, scope.userId);
+    if (!context.profile || context.profile.id !== scope.userId) throw new Error('UNIFIED_ELLIE_PROFILE_UNAVAILABLE');
     const report = {
       engine: 'ellie-student-records',
       agent: AIAgent.ELLIE,
@@ -226,7 +234,13 @@ export function ellieCheckExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor 
 // ============================================================
 
 export function lizzyProduceExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor {
-  return async ({ taskId, title, scope }) => {
+  return async ({ taskId, title, scope, prior }) => {
+    for (const prerequisite of [prior.repair,prior.check]) {
+      if (prerequisite && typeof prerequisite === 'object' && ('error' in prerequisite ||
+          ('status' in prerequisite && prerequisite.status === 'seam-pending'))) {
+        throw new Error('UNIFIED_PREREQUISITE_INCOMPLETE');
+      }
+    }
     const db = requireDb(deps, 'LIZZY');
     const store = deps.lizzyStore ?? createSupabaseLizzyStore(db);
     const now = (deps.now ?? (() => new Date()))().toISOString();
@@ -254,7 +268,7 @@ export function lizzyProduceExecutor(deps: UnifiedEngineDeps = {}): AgentExecuto
       throw new Error(`UNIFIED_LIZZY_ENQUEUE_FAILED: ${error?.message ?? 'insert returned no row'}`);
     }
     const outcome = await executeLizzyTask(store, data as LizzyTaskRow, {
-      execute: deps.lizzyExecute,
+      execute: deps.surfaceCheck?.produce ?? deps.lizzyExecute,
       actorRoles: deps.actorRoles,
       approvalGranted: deps.approvalGranted,
       now: deps.now,
@@ -262,11 +276,19 @@ export function lizzyProduceExecutor(deps: UnifiedEngineDeps = {}): AgentExecuto
     // Read back the row Lizzy's engine recorded its outcome on, so the
     // unified contribution carries the engine's own recorded evidence
     // (tool output included) rather than a summary of it.
-    const { data: recorded } = await db
+    if (outcome.outcome !== 'completed') throw new Error('UNIFIED_LIZZY_INCOMPLETE: ' + outcome.outcome);
+    const { data: recorded, error: readError } = await db
       .from('ai_tasks')
       .select('id,status,result_json,tool_output,tool_name,error_message')
       .eq('id', (data as LizzyTaskRow).id)
+      .eq('tenant_id', scope.tenantId)
+      .eq('user_id', scope.userId)
+      .eq('agent_type', 'LIZZY')
       .maybeSingle();
+    if (readError || recorded?.status !== 'completed' || recorded?.result_json?.executed !== true ||
+        recorded.result_json.ok !== true || recorded.error_message || recorded.tool_output == null) {
+      throw new Error('UNIFIED_LIZZY_RECEIPT_MISSING');
+    }
     return {
       output: {
         engine: LIZZY_ENGINE_ID,
@@ -314,9 +336,8 @@ export function zoraVerifyExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor 
     // it. Zora never reads the producer's success assertions as
     // evidence; the artifact and the goal's declared parts are what she
     // accounts against.
-    const artifact = (produce as { toolOutput?: unknown } | null)?.toolOutput
-      ?? (produce as { result?: unknown } | null)?.result
-      ?? produce;
+    const artifact = (produce as { toolOutput?: unknown } | null)?.toolOutput ?? null;
+    if (deps.surfaceCheck) await deps.surfaceCheck.verify(artifact);
     const record = verifyProduced({
       taskId,
       goal: title,
@@ -325,6 +346,9 @@ export function zoraVerifyExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor 
       secret,
     });
     await memory.write(scope, `verify:${taskId}`, record, AIAgent.ZORA);
+    const saved = await memory.read(scope,`verify:${taskId}`);
+    if(saved?.writtenBy!==AIAgent.ZORA || (saved.value as ZoraVerificationRecord)?.signature!==record.signature)
+      throw new Error('ZORA_RECEIPT_NOT_PERSISTED');
     return {
       output: {
         engine: 'zora-verification',
@@ -412,71 +436,124 @@ export async function drainUnifiedTasks(
   const summary: UnifiedDrainSummary = { claimed: 0, completed: 0, incomplete: 0, failed: 0, outcomes: [] };
   const { data, error } = await db
     .from('ai_tasks')
-    .select('id,status,title,description,tenant_id,user_id,requested_by,attempts,max_attempts,studio_run_id,studio_run_step_id,tool_input')
+    .select('id,status,title,description,command,plan_json,tenant_id,user_id,requested_by,attempts,max_attempts,studio_run_id,studio_run_step_id,tool_input,tool_name,requires_approval,approval_status,updated_at')
     .eq('agent_type', UNIFIED_AGENT_TYPE)
     .in('status', [...UNIFIED_CLAIMABLE_STATUSES])
     .is('studio_run_id', null)
     .is('studio_run_step_id', null)
+    .is('tool_input->>__executionMode',null)
+    .is('tool_input->>__studioBoundBeforeDispatch',null)
     .order('created_at', { ascending: true })
     .limit(Math.max(1, limit));
   if (error) throw new Error(`UNIFIED_FETCH_FAILED: ${error.message}`);
 
   for (const row of (data ?? []) as UnifiedTaskRow[]) {
+    if (row.requires_approval || (row.approval_status != null && row.approval_status !== 'not_required')) continue;
     const scope = rowScope(row);
-    const title = (row.title ?? row.description ?? '').trim();
+    const title = commandFromTask(row);
     if (!scope || !title) {
-      await db.from('ai_tasks').update({
+      const blocked = await db.from('ai_tasks').update({
         status: 'blocked',
         error_message: 'UNIFIED_TASK_UNSCOPED: a unified task needs tenant_id, a user_id/requested_by, and a title.',
         updated_at: new Date().toISOString(),
-      }).eq('id', row.id).eq('status', row.status);
+      }).eq('id', row.id).eq('status', row.status).eq('agent_type', UNIFIED_AGENT_TYPE)
+        .select('id').maybeSingle();
+      if (blocked.error) throw new Error('UNIFIED_BLOCK_WRITE_FAILED');
+      if (!blocked.data) continue;
       summary.failed += 1;
       summary.outcomes.push({ taskId: row.id, state: 'failed', reason: 'UNIFIED_TASK_UNSCOPED' });
       continue;
     }
     // Claim with the same optimistic status+attempts fence Lizzy's engine uses.
     const attempts = Number(row.attempts ?? 0);
-    const { data: claimedRow } = await db
+    if (!Number.isSafeInteger(attempts) || attempts < 0 || attempts >= (row.max_attempts ?? 3)) {
+      summary.failed++;
+      summary.outcomes.push({taskId: row.id, state:'failed', reason:'UNIFIED_ATTEMPTS_EXHAUSTED'});
+      continue;
+    }
+    const token=crypto.randomUUID();
+    const diagnostic=isSurfaceCheck(row);
+    const scopedSurface=diagnostic ? createUnifiedSurface({...deps,db,surfaceCheck:createSurfaceCheck(db,row.id,scope,token,title)}) : surface;
+    let claim = db
       .from('ai_tasks')
-      .update({ status: 'running', attempts: attempts + 1, started_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .update({ status: 'running', execution_token: token, completed_at:null, attempts: attempts + 1, started_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq('id', row.id)
       .eq('status', row.status)
-      .eq('attempts', attempts)
-      .select('id')
-      .maybeSingle();
+      .eq('agent_type', UNIFIED_AGENT_TYPE)
+      .eq('tenant_id', scope.tenantId)
+      .eq(row.user_id ? 'user_id' : 'requested_by', scope.userId)
+      .is('studio_run_id', null).is('studio_run_step_id', null)
+      .is('tool_input->>__executionMode',null).is('tool_input->>__studioBoundBeforeDispatch',null);
+    claim = row.attempts == null ? claim.is('attempts',null) : claim.eq('attempts',attempts);
+    if(row.updated_at) claim=claim.eq('updated_at',row.updated_at);
+    if(row.requires_approval != null) claim=claim.eq('requires_approval',false);
+    claim=row.approval_status==null?claim.is('approval_status',null):claim.eq('approval_status','not_required');
+    const {data:claimedRow,error:claimError}=await claim.select('id').maybeSingle();
+    if (claimError) throw new Error('UNIFIED_CLAIM_FAILED');
     if (!claimedRow) continue;
     summary.claimed += 1;
 
+    async function settle(patch: Record<string, unknown>) {
+      const saved = await db.from('ai_tasks').update(patch)
+        .eq('id', row.id).eq('agent_type', UNIFIED_AGENT_TYPE)
+        .eq('status', 'running').eq('attempts', attempts + 1).eq('execution_token',token)
+        .eq('tenant_id',scope.tenantId).eq(row.user_id?'user_id':'requested_by',scope.userId)
+        .is('studio_run_id', null).is('studio_run_step_id', null)
+        .select('id').maybeSingle();
+      if (saved.error || !saved.data) {
+        summary.failed++;
+        summary.outcomes.push({taskId: row.id, state: 'failed', reason: 'UNIFIED_SETTLEMENT_NOT_RECORDED'});
+        return false;
+      }
+      return true;
+    }
     let result: ConsolidatedResult;
+    let complete = false;
+    let artifact: unknown;
+    let receipt: ZoraVerificationRecord | undefined;
     try {
-      result = await surface.runUnifiedTask(row.id, scope, title);
+      result = await scopedSurface.runUnifiedTask(row.id, scope, title);
+      const roles = result.contributions;
+      artifact = (roles.produce?.output as {toolOutput?:unknown} | undefined)?.toolOutput;
+      receipt = (roles.verify?.output as {record?:ZoraVerificationRecord} | undefined)?.record;
+      if (isComplete(result) && receipt && artifact != null) {
+        const secret = await (deps.zoraSecret ?? defaultZoraSecret)();
+        complete = Boolean(secret && zoraTaskFinality({
+          ...row, status: 'completed', tool_output: artifact, result_json: { zoraVerification: receipt },
+        }, secret).final);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      await db.from('ai_tasks').update({
-        status: 'failed',
-        error_message: `UNIFIED_RUN_FAILED: ${message}`.slice(0, 2000),
-        completed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).eq('id', row.id).eq('status', 'running');
-      summary.failed += 1;
-      summary.outcomes.push({ taskId: row.id, state: 'failed', reason: message });
+      if (await settle({
+        status: 'failed', error_message: ('UNIFIED_RUN_FAILED: ' + message).slice(0, 2000),
+        completed_at: null, updated_at: new Date().toISOString(),
+      })) {
+        summary.failed++;
+        summary.outcomes.push({taskId: row.id, state: 'failed', reason: message});
+      }
       continue;
     }
-
-    const complete = isComplete(result);
-    await db.from('ai_tasks').update({
+    const missing = Object.entries(result.contributions).flatMap(([role,entry])=> {
+      if (entry?.status==='contributed' && (role!=='verify' || entry.verdict==='pass')) return [];
+      const output=entry?.output as {error?:string;record?:ZoraVerificationRecord} | undefined;
+      const reason=output?.error?.split(':')[0] || output?.record?.reasons?.join(',') || entry?.status;
+      return [role+'=' + (/^[A-Z0-9_,]+$/.test(reason ?? '') ? reason : 'unverified')];
+    });
+    const reason=missing.join(' ') || 'ZORA_FINALITY_NOT_VERIFIED';
+    if (!await settle({
       status: complete ? 'completed' : 'blocked',
       completed_at: complete ? new Date().toISOString() : null,
-      error_message: complete ? null : 'UNIFIED_RESULT_INCOMPLETE: one or more agents did not contribute, or Zora flagged the output for rework (see result_json.consolidated).',
-      result_json: { engine: 'unified-surface-v1', consolidated: result },
+      error_message: complete ? null : 'UNIFIED_RESULT_INCOMPLETE: '+reason,
+      tool_output: artifact ?? null,
+      result_json: { engine: 'unified-surface-v1', consolidated: result, zoraVerification: receipt ?? null },
       updated_at: new Date().toISOString(),
-    }).eq('id', row.id).eq('status', 'running');
+    })) continue;
     if (complete) {
       summary.completed += 1;
       summary.outcomes.push({ taskId: row.id, state: 'complete' });
     } else {
       summary.incomplete += 1;
-      summary.outcomes.push({ taskId: row.id, state: 'incomplete' });
+      summary.outcomes.push({ taskId: row.id, state: 'incomplete',reason });
     }
   }
   return summary;

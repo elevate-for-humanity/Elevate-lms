@@ -58,14 +58,18 @@ export async function GET(req: NextRequest) {
   const { data, error, pagination } = await loadUltimateBuildPage(db, courseId, page);
   if (error) return databaseFailure(error);
   let acquisitions: Array<{ id: string; goal: string | null }> = [];
-  if (courseId) {
+  // Only the first page can establish which draft currently owns acquisition.
+  // Historical requests stay in Studio but cannot launch work for a retired build.
+  const latest = data?.[0];
+  if (courseId && page === 1 && latest && !latest.owner_paused &&
+      ['blocked', 'queued'].includes(latest.status)) {
     const requests = await db
       .from('studio_runs')
       .select('id,goal')
       .eq('course_id', courseId)
       .eq('user_id', auth.id)
       .contains('context', { acquisition_mode: 'envato-workspace-batch' })
-      .neq('status', 'completed')
+      .in('status', ['planning', 'running'])
       .order('updated_at', { ascending: false });
     if (requests.error) return databaseFailure(requests.error);
     acquisitions = requests.data ?? [];

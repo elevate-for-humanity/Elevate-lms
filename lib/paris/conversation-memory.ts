@@ -139,8 +139,8 @@ async function loadConversationRows(
     // the paris_surface column so history loads keep working before the
     // surface migration lands.
     const ownerRows = includeSurface
-      ? db.from('ai_conversation_memory').select('role,content,user_id,session_id,paris_surface').eq('user_id', userId)
-      : db.from('ai_conversation_memory').select('role,content,user_id,session_id').eq('user_id', userId);
+      ? db.from('ai_conversation_memory').select('role,content,user_id,session_id,expires_at,paris_surface').eq('user_id', userId)
+      : db.from('ai_conversation_memory').select('role,content,user_id,session_id,expires_at').eq('user_id', userId);
     const sessionRows = typeof sessionId === 'string'
       ? ownerRows.eq('session_id', sessionId)
       : ownerRows.in('session_id', [...sessionId]);
@@ -150,7 +150,8 @@ async function loadConversationRows(
       .limit(Math.max(1, Math.min(limit, 100)));
     if (error) throw error;
     return (data ?? []).reverse()
-      .filter(row => row.user_id === userId &&
+      .filter(row => row.user_id === userId && Date.parse(row.expires_at) > now.getTime() &&
+        (row.role === 'user' || row.role === 'assistant') &&
         (typeof sessionId === 'string' ? sessionId === row.session_id : sessionId.includes(row.session_id)))
       .map(row => ({
         userId: row.user_id, sessionId: row.session_id,
@@ -207,7 +208,7 @@ export async function persistParisExchange(
 ): Promise<{ status: 'saved'; reply: string } | { status: 'conflict' | 'unavailable' }> {
   if (question.role !== 'user' || !question.content.trim() || !reply.trim())
     return { status: 'conflict' };
-  const saved = await appendParisConversationTurns(
+  await appendParisConversationTurns(
     db,
     userId,
     sessionId,
@@ -215,7 +216,8 @@ export async function persistParisExchange(
     new Date(),
     exchangeId,
   );
-  if (saved) return { status: 'saved', reply };
+  // An acknowledged insert alone cannot prove that both turns are readable.
+  // Read once by exchange key on both the normal and duplicate-insert paths.
 
   const existing = await loadParisExchange(db, userId, sessionId, exchangeId);
   if (existing.status !== 'saved')
@@ -241,7 +243,7 @@ export async function loadParisExchange(
   try {
     const { data, error } = await db
       .from('ai_conversation_memory')
-      .select('id,role,content')
+      .select('id,role,content,user_id,session_id,expires_at')
       .eq('user_id', userId)
       .eq('session_id', sessionId)
       .gt('expires_at', new Date().toISOString())
@@ -251,6 +253,9 @@ export async function loadParisExchange(
     if (!data?.length) return { status: 'missing' };
     if (
       data.length !== 2 ||
+      data.some((row, index) => row.id !== exchangeRowId(key, index) ||
+        row.user_id !== userId || row.session_id !== sessionId ||
+        !(Date.parse(row.expires_at) > Date.now())) ||
       data[0].role !== 'user' ||
       data[1].role !== 'assistant' ||
       typeof data[0].content !== 'string' ||

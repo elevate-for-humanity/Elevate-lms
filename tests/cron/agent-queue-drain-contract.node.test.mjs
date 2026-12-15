@@ -35,7 +35,15 @@ test('queue processors invoke the agent queue drain on the every-5-minutes caden
   assert.match(queueProcessors, /steps\.agent_queue_drain\.outcome/);
 });
 
-test('agent-queue-drain is a selectable workflow_dispatch job routed to the queue processors', () => {
+test('selected agent dispatch runs only the agents and verifies the receipt', () => {
   assert.match(workflow, /- agent-queue-drain/);
-  assert.match(queueProcessors, /github\.event\.inputs\.job == 'agent-queue-drain'/);
+  assert.doesNotMatch(queueProcessors, /github\.event\.inputs\.job == 'agent-queue-drain'/);
+  const selected = workflow.split('  selected-agent-drain:\n')[1].split('  queue-processors:\n')[0];
+  assert.match(selected,/github\.event\.inputs\.job == 'agent-queue-drain'/);
+  assert.deepEqual(selected.match(/\/api\/cron\/[a-z-]+/g),['/api/cron/agent-queue-drain']);
+  for (const block of [selected,queueProcessors]) {
+    assert.match(block,/test "\$status" = 200/);
+    assert.match(block,/\.success == true/);
+    assert.match(block,/\.unified.claimed == \.unified.completed/);
+  }
 });

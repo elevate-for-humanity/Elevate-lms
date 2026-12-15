@@ -325,8 +325,11 @@ async function signInViaRest(
 async function deleteUser(db: SupabaseClient, id: string) {
   await db.from('program_enrollments').delete().eq('user_id', id);
   await db.from('course_enrollments').delete().eq('user_id', id);
-  await db.from('profiles').delete().eq('id', id);
-  await db.auth.admin.deleteUser(id);
+
+  const removed = await db.auth.admin.deleteUser(id);
+  if (removed.error) throw removed.error;
+  const profile = await db.from('profiles').select('id').eq('id', id).maybeSingle();
+  if (profile.error || profile.data) throw Error('QA cleanup did not confirm profile cascade');
 }
 
 test('disabled account answers 403 (not 401) on the progress API', async ({ page }, info) => {

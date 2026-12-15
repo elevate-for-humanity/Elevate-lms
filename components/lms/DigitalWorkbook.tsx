@@ -197,7 +197,8 @@ export function SectionEditor({
         if (field.disabled) screenHeading.current?.focus({ preventScroll: true });
         else field.focus({ preventScroll: true });
       }
-      setAnswerFocus(null);
+      // A newer link can be selected before this frame finishes, even on the same slide.
+      setAnswerFocus(current => current === answerFocus ? null : current);
     });
     return () => cancelAnimationFrame(frame);
   }, [answerFocus, hidden, editorReady, section.id, step]);

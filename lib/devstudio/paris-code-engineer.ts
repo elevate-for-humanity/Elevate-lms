@@ -4,13 +4,13 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 const repairRequestDeadline = new AsyncLocalStorage<number>();
 import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
-import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
+import {needsSurfaceDiscovery,rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
 import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective,outstandingGoalTurn} from './paris-goal-parts.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -412,8 +412,10 @@ export type ParisRepairCheckpoint = {
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   zeroWriteCorrectionUsed?: boolean;
+  surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number;
+  verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -548,11 +550,17 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     (saved?.observations ?? []).some(value => typeof value === 'string' && value.startsWith('READ '));
   let discoveredFiles: string[] = rememberSourcePaths(saved?.discoveredFiles ?? []);
   let verifiedSourceExcerpts = Array.isArray(saved?.verifiedSourceExcerpts) ? saved.verifiedSourceExcerpts : [];
-  if ((!saved || evidenceChanged) &&
+  let verifiedReadPaths = rememberApplicationReads(saved?.verifiedReadPaths, verifiedSourceExcerpts);
+  let surfaceDiscoverySha = saved?.surfaceDiscoverySha;
+  const refreshSurfaces = saved && saved.writes === 0 && surfaceDiscoverySha !== headSha &&
+    needsSurfaceDiscovery(task, discoveredFiles, inspectionHistory);
+  if ((!saved || evidenceChanged || refreshSurfaces) &&
       (/REPAIR_PRODUCER_UNCHANGED/.test(task) || Boolean(sourceEvidence?.blockedStep) ||
        /(?:failed production release|failed check|workflow)/i.test(task))) {
     const tree = await githubJson(`/git/trees/${headSha}?recursive=1`);
-    discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(courseDiagnosticQuery(task,sourceEvidence), tree.tree, task));
+    const query = refreshSurfaces ? task : courseDiagnosticQuery(task,sourceEvidence);
+    discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(query, tree.tree, task));
+    if (query === task) surfaceDiscoverySha = headSha;
   }
   const commits: string[] = saved?.commits ?? [];
   let writes = saved?.writes ?? 0;
@@ -570,9 +578,9 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     const ref = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
-    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
+    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
-      newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
+      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };
 
   try {
@@ -702,18 +710,39 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
 
       let action: AgentAction;
       try { action = parseAction(jsonObject(result.content)); }
-      catch { observations.push('ACTION_REJECTED: return one valid JSON action from the allowed schema; no write occurred.'); continue; }
+      catch {
+        // A repeated parse failure used to consume the remaining turns and
+        // evict the original workflow evidence from the bounded checkpoint.
+        const rejected = 'ACTION_REJECTED: return one valid JSON action from the allowed schema; no write occurred.';
+        if (observations.at(-1) === rejected) {
+          return NextResponse.json({
+            error: 'PARIS_PLANNER_REPEATED_INVALID_ACTION',
+            repository: REPOSITORY, branch: { name: branch },
+            base_sha: baseSha, changed_files: [...changedFiles], observations: observations.slice(-6),
+          }, { status: 422 });
+        }
+        observations.push(rejected);
+        continue;
+      }
       // Do not conceal upstream authorization failures as malformed planner JSON.
       // Verified run/job lookup is operational evidence, not a model action.
       action = await bindVerifiedFailedWorkflowInspection(task, action, inspectionHistory,
         async runId => githubJson('/actions/runs/'+runId),
         async runId => githubJson('/actions/runs/'+runId+'/jobs?per_page=100')) as AgentAction;
+      // A path identified as a file on this branch can be read directly.
+      // Listing it as a directory or searching its literal name wastes a turn.
+      const requestedFile = action.type === 'list' ? action.path :
+        action.type === 'search' ? action.query : null;
+      if (requestedFile && discoveredFiles.includes(requestedFile) && !blockedPath(requestedFile) &&
+          checkInspectionBudget(inspectionHistory, {type:'read',path:requestedFile}).decision === 'inspect') {
+        action = {type:'read',path:requestedFile};
+      }
       // Write-progress gate (2026-12-11): after enough verified source
       // reads with zero writes, inspection actions stop executing. The
       // planner must propose a write (or complete with a limitation);
       // spending the forced turns still inspecting settles the repair
       // blocked instead of burning MAX_TURNS reading files.
-      const progressGate = plannerProgressGate({writes, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
+      const progressGate = plannerProgressGate({writes, verifiedReadPaths, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
       if (progressGate.decision === 'settle') {
         observations.push(`NO_WRITE_PROGRESS: ${progressGate.verifiedReads} verified source files read, zero writes, forced write turns exhausted. Settling blocked instead of inspecting further.`);
         await checkpoint();
@@ -817,6 +846,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         }
         if(!response.ok)throw Error('PARIS_WORKFLOW_LOG_READ_HTTP_'+response.status);
         const body=await response.text();
+        if (!historical && !writes && failedLearnerPreflight(job.steps, body)) {
+          observations.push('Protected scripts/qa/paris-workspace-fixture.mjs preflight failed learner attestation before application execution. Review the fixture and repeat acceptance on the serving revision.');
+          return NextResponse.json({
+            error: 'PARIS_PROTECTED_QA_LEARNER_ATTESTATION_FAILED',
+            branch: {name: branch}, changed_files: [], observations: observations.slice(-6),
+          }, {status: 422});
+        }
         const excerpt=failedWorkflowLogExcerpt(body);
         observations.push((historical?'HISTORICAL_WORKFLOW_LOG (verify current source before proposing a patch) ':'WORKFLOW_LOG ')+'run '+action.runId+' failed job '+action.jobId+
           ' ('+String(job.name??'job').slice(0,120)+'): '+excerpt+
@@ -862,6 +898,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             const file = await readFile(action.path, branch, task + JSON.stringify(sourceEvidence ?? {}));
             verifiedSourceRead = true;
             verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
+            verifiedReadPaths = rememberApplicationReads(verifiedReadPaths, verifiedSourceExcerpts);
             observations.push(`READ ${file.path} (sha ${file.sha}):\n${file.excerpt}`);
           }
         } catch (error) {

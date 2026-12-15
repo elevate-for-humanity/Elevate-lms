@@ -151,3 +151,8 @@ test('malformed findings cannot masquerade as a clean catalog result', async () 
       { ok: false, failures: ['E2E_DATABASE_SECURITY_RESULT_INVALID'] });
   }
 });
+
+test('rejects a missing notifications relation before portal navigation', async () => {
+  const result = await auditE2EApplicationDocumentSchema(schemaClient({ notifications: { code: 'PGRST205' } }));
+  assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: notifications (PGRST205)'] });
+});

@@ -18,7 +18,11 @@ const PUBLIC_ROUTES = [
   '/contact',
 ] as const;
 
-type DomSettleState = { __axeLastMutation: number; __axeObserver?: MutationObserver };
+type DomSettleState = {
+  __efhLastDomMutationAt: number;
+  __efhDomMutationCount: number;
+  __efhDomSettleObserver?: MutationObserver;
+};
 
 // The scan used to sleep a fixed 300ms after the heading appeared and
 // then run axe. Late-mounting DOM (cookie banners, the chat widget) can
@@ -29,27 +33,72 @@ type DomSettleState = { __axeLastMutation: number; __axeObserver?: MutationObser
 // employer-onboarding.spec.ts uses for client reads. If the page never
 // settles, the poll fails the test loudly instead of scanning a moving
 // page and flaking on whichever nodes happened to be present.
-async function waitForDomSettled(page: Page) {
-  await page.evaluate(() => {
+//
+// The mutation clock lives IN the page: the observer stamps the
+// wall-clock time of the last counted mutation plus a running count on
+// window, and each poll check is a single lightweight evaluate that
+// reads both stamps and computes the quiet age from those in-page
+// timestamps. The earlier shape recomputed the age inside the very
+// renderer being measured on every poll; under CI load that channel
+// wedged (one evaluate stayed pending ~19.6s in run 49298391760), so
+// the poll never observed the >=300ms quiet window even though the
+// mutation-age readings (42ms -> 224ms) showed the DOM had already
+// gone quiet. With in-page stamps, a slow or late evaluate can no
+// longer fake a young mutation age: whenever it returns, its
+// timestamps tell the truth about how long the DOM has been quiet.
+async function waitForDomSettled(page: Page, scope: 'page' | 'images' = 'page') {
+  await page.evaluate((scope) => {
     const state = window as unknown as DomSettleState;
-    state.__axeLastMutation = performance.now();
-    state.__axeObserver?.disconnect();
-    state.__axeObserver = new MutationObserver(() => {
-      state.__axeLastMutation = performance.now();
+    state.__efhDomSettleObserver?.disconnect();
+    state.__efhLastDomMutationAt = Date.now();
+    state.__efhDomMutationCount = 0;
+    // A playing video or other live text can change continuously. For the
+    // alt check, track every image across the document, including late
+    // subtree mounts, removals and changes to the alt attribute itself.
+    const containsImage = (node: Node) =>
+      node instanceof Element && (node.matches('img') || !!node.querySelector('img'));
+    state.__efhDomSettleObserver = new MutationObserver((records) => {
+      if (scope === 'images' && !records.some(record =>
+        record.type === 'attributes'
+          ? record.target instanceof HTMLImageElement
+          : Array.from(record.addedNodes).some(containsImage) ||
+            Array.from(record.removedNodes).some(containsImage)
+      )) return;
+      state.__efhLastDomMutationAt = Date.now();
+      state.__efhDomMutationCount += 1;
     });
-    state.__axeObserver.observe(document.documentElement, { childList: true, subtree: true });
-  });
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () => performance.now() - (window as unknown as DomSettleState).__axeLastMutation,
-        ),
-      { message: 'Page DOM did not settle before the accessibility scan', timeout: 10_000 },
-    )
-    .toBeGreaterThanOrEqual(300);
+    state.__efhDomSettleObserver.observe(document.documentElement, {
+      childList: true, subtree: true,
+      ...(scope === 'images' ? { attributeFilter: ['alt'] } : {}),
+    });
+  }, scope);
+  let lastReading = { quietForMs: 0, mutationCount: 0 };
+  try {
+    await expect
+      .poll(
+        async () => {
+          lastReading = await page.evaluate(() => {
+            const state = window as unknown as DomSettleState;
+            return {
+              quietForMs: Date.now() - state.__efhLastDomMutationAt,
+              mutationCount: state.__efhDomMutationCount,
+            };
+          });
+          return lastReading.quietForMs;
+        },
+        { message: 'Page DOM did not settle before the accessibility scan', timeout: 10_000 },
+      )
+      .toBeGreaterThanOrEqual(300);
+  } catch {
+    throw new Error(
+      'Page DOM did not settle before the accessibility scan: ' +
+      `based on the last completed reading, the last counted mutation was ` +
+      `${lastReading.quietForMs}ms old and ${lastReading.mutationCount} counted ` +
+      'mutations occurred in the 10s window',
+    );
+  }
   await page.evaluate(() => {
-    (window as unknown as DomSettleState).__axeObserver?.disconnect();
+    (window as unknown as DomSettleState).__efhDomSettleObserver?.disconnect();
   });
 }
 
@@ -84,6 +133,38 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
       expect(blocking).toEqual([]);
     });
   }
+
+  test('desktop header keeps the store menu and account links unobstructed', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chrome', 'Desktop navigation only');
+    await page.goto('/');
+    const header = page.locator('header[data-site-header]');
+    const menu = header.getByRole('button', { name: 'Store & Businesses menu', exact: true });
+    const signIn = header.getByRole('link', { name: 'Sign In', exact: true });
+    const apply = header.getByRole('link', { name: 'Apply', exact: true });
+    for (const width of [1440, 1679, 1680, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(menu).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      let previousRight = 0;
+      for (const target of [menu, signIn, apply]) {
+        await expect(target).toBeVisible();
+        const box = await target.boundingBox();
+        if (!box) throw new Error(`Missing desktop target at ${width}px`);
+        expect(box.width).toBeGreaterThanOrEqual(24);
+        expect(box.height).toBeGreaterThanOrEqual(24);
+        expect(box.x).toBeGreaterThanOrEqual(previousRight);
+        previousRight = box.x + box.width;
+        expect(previousRight).toBeLessThanOrEqual(width);
+        await expect(target.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          ));
+        })).resolves.toBe(true);
+      }
+    }
+  });
 
   test('homepage supports keyboard navigation and skip navigation', async ({ page }, testInfo) => {
     await page.goto('/');
@@ -141,7 +222,8 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
       expect(response!.status(), `navigation failed on ${route}`).toBeLessThan(400);
       await expect(page.locator('main').first()).toBeVisible();
       await expect(page.locator('h1').first()).toBeVisible();
-      await waitForDomSettled(page);
+      await page.waitForLoadState('load');
+      await waitForDomSettled(page, 'images');
       const imagesWithoutAlt = await page.locator('img:not([alt])').count();
       expect(imagesWithoutAlt, `missing alt attributes on ${route}`).toBe(0);
     });

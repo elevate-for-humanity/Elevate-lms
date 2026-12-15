@@ -136,6 +136,9 @@ jobs:
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node
+      - name: Learner and apprentice learning links and guarded navigation
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: pnpm exec vitest run tests/unit/lesson-scene-links.test.tsx tests/unit/interactive-video-pause-resume.test.tsx tests/unit/interactive-video-runtime.test.ts tests/unit/paris-guide-links.test.tsx tests/unit/learner-hero-course.test.ts tests/unit/learning-resource-links.test.tsx tests/unit/learning-workspace.test.tsx tests/unit/resolve-course-entry-links.test.ts tests/unit/workbook-connected-navigation.test.tsx
       - name: Apprentice workspace, submissions and server scoring regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-

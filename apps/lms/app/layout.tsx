@@ -52,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="lms-portal efh-contrast">
         <SupabaseConfigBootstrap />
         <DashboardReadingSupport>
-          <CommunicationTodos />
+          <CommunicationTodos useLmsInbox />
           <LmsPwaRegistration />
           <ClientProviders>{children}<Suspense fallback={null}><AutomaticPhone /></Suspense></ClientProviders>
           <PwaInstallBanner

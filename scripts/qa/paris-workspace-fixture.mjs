@@ -1,4 +1,5 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { appendFileSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -127,6 +128,79 @@ async function cleanupExchange(db, state, scope) {
     requireFact(!error && !(await read()).length, 'PARIS_QA_CLEANUP_EXCHANGE_REMOVE_FAILED');
   }
 }
+// Never repurpose the persistent portal learner. A unique, non-deliverable
+// address identifies this attempt even if the Auth create response is lost.
+function identityEmail(env, nonce) {
+  requireFact(
+    /^[1-9]\d{0,17}$/.test(env.GITHUB_RUN_ID) &&
+      /^[1-9]\d{0,5}$/.test(env.GITHUB_RUN_ATTEMPT) &&
+      /^[a-f0-9]{24}$/.test(nonce),
+    'PARIS_QA_IDENTITY_SCOPE_INVALID',
+  );
+  return 'paris-' + env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT + '-' + nonce + '@qa.invalid';
+}
+
+async function attestIdentity(db, env, identity) {
+  const email = identityEmail(env, identity.nonce);
+  const { data: profile, error } = await db.from('profiles').select('id,role').eq('email', email).single();
+  requireFact(!error && uuid.test(profile?.id) && profile.role === 'learner' &&
+    (!identity.actor || identity.actor === profile.id), 'PARIS_QA_PROFILE_MISMATCH');
+  const auth = await db.auth.admin.getUserById(profile.id);
+  requireFact(!auth.error, 'PARIS_QA_CLEANUP_AUTH_READ_FAILED');
+  const user = auth.data.user;
+  verifySyntheticLearner({
+    authUser: user, sessionUser: { id: profile.id, email }, expectedEmail: email, projectUrl: project,
+  });
+  requireFact(user.app_metadata.role === 'learner' &&
+    user.app_metadata.qa_run_id === env.GITHUB_RUN_ID &&
+    user.app_metadata.paris_attempt === env.GITHUB_RUN_ATTEMPT &&
+    user.app_metadata.paris_nonce === identity.nonce, 'PARIS_QA_IDENTITY_OWNER_MISMATCH');
+  return { email, actor: profile.id };
+}
+
+export async function provisionParisLearner(db, env, save) {
+  const identity = { nonce: randomBytes(12).toString('hex') };
+  const email = identityEmail(env, identity.nonce);
+  const password = randomBytes(32).toString('base64url') + 'aB7!';
+  save(identity);
+  const { data, error } = await db.auth.admin.createUser({
+    email, password, email_confirm: true,
+    app_metadata: { qa_e2e: true, role: 'learner', qa_run_id: env.GITHUB_RUN_ID,
+      paris_attempt: env.GITHUB_RUN_ATTEMPT, paris_nonce: identity.nonce },
+    user_metadata: { full_name: '[QA E2E] PARIS workspace' },
+  });
+  requireFact(!error && uuid.test(data?.user?.id), 'PARIS_QA_IDENTITY_CREATE_FAILED');
+  const bound = { ...identity, actor: data.user.id };
+  save(bound);
+  return { ...await attestIdentity(db, env, bound), password };
+}
+
+export async function removeParisLearner(db, env, identity, state) {
+  const { actor, email } = await attestIdentity(db, env, identity);
+  if (state) {
+    requireFact(state.actor === actor, 'PARIS_QA_MANIFEST_OWNER_MISMATCH');
+    await cleanupParisFixture(db, state, { ...env, E2E_LEARNER_EMAIL: email });
+    await attestIdentity(db, env, { ...identity, actor });
+  }
+  // Only cascade the profile created by this isolated Auth signup. Never
+  // remove a learner after a failed scope, marker or storage check.
+  const result = await db.auth.admin.deleteUser(actor);
+  requireFact(!result.error, 'PARIS_QA_IDENTITY_DELETE_FAILED');
+  const auth = await db.auth.admin.getUserById(actor);
+  const profile = await db.from('profiles').select('id').eq('id', actor).maybeSingle();
+  requireFact(auth.error?.status === 404 && !auth.data?.user && !profile.error && profile.data === null,
+    'PARIS_QA_IDENTITY_DELETE_UNVERIFIED');
+}
+
+function optionalJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 async function run(env) {
   requireFact(
     env.GITHUB_REPOSITORY === 'elevate-for-humanity/Elevate-lms' &&
@@ -134,7 +208,7 @@ async function run(env) {
       env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') === project &&
       env.PORTAL_E2E_SECRET_SCOPE === 'production' &&
       env.SUPABASE_SERVICE_ROLE_KEY &&
-      env.E2E_LEARNER_EMAIL &&
+      env.GITHUB_OUTPUT &&
       env.RUNNER_TEMP,
     'PARIS_QA_CLEANUP_ENVIRONMENT_INVALID',
   );
@@ -142,32 +216,24 @@ async function run(env) {
   const db = createClient(project, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const path = join(env.RUNNER_TEMP, 'paris-identity.json');
   if (process.argv[2] === 'preflight') {
-    const { data, error } = await db
-      .from('profiles')
-      .select('id')
-      .eq('email', env.E2E_LEARNER_EMAIL)
-      .single();
-    requireFact(!error && data?.id, 'PARIS_QA_CLEANUP_IDENTITY_UNAVAILABLE');
-    const auth = await db.auth.admin.getUserById(data.id);
-    requireFact(!auth.error, 'PARIS_QA_CLEANUP_AUTH_READ_FAILED');
-    verifySyntheticLearner({
-      authUser: auth.data.user,
-      sessionUser: { id: data.id, email: env.E2E_LEARNER_EMAIL },
-      expectedEmail: env.E2E_LEARNER_EMAIL,
-      projectUrl: project,
+    const credentials = await provisionParisLearner(db, env, (identity) => {
+      writeFileSync(path + '.tmp', JSON.stringify(identity), { mode: 0o600 });
+      renameSync(path + '.tmp', path);
     });
+    for (const [name, value] of Object.entries(credentials)) {
+      console.info('::add-mask::' + value);
+      appendFileSync(env.GITHUB_OUTPUT, name + '=' + value + '\n');
+    }
     return;
   }
   requireFact(process.argv[2] === 'cleanup', 'PARIS_QA_CLEANUP_COMMAND_INVALID');
-  let state;
-  try {
-    state = JSON.parse(readFileSync(manifestFile(), 'utf8'));
-  } catch (error) {
-    if (error.code === 'ENOENT') return;
-    throw error;
-  }
-  await cleanupParisFixture(db, state, env);
+  const identity = optionalJson(path);
+  const state = optionalJson(manifestFile());
+  requireFact(identity && (state === undefined || (state && uuid.test(state.actor))),
+    'PARIS_QA_IDENTITY_MANIFEST_INVALID');
+  await removeParisLearner(db, env, identity, state);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   run(process.env).catch((error) => {

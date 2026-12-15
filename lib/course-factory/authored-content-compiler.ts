@@ -18,6 +18,7 @@ const GENERIC_MARKERS = [
 ];
 
 type AuthoredQuestion = {
+  type: 'multiple_choice' | 'true_false';
   id?: string;
   question: string;
   options: string[];
@@ -93,6 +94,7 @@ function normalizeQuestion(
   }
   return {
     id: clean(question.id) || `authored-q${index + 1}`,
+    type: (question.type ?? question.questionType) === 'true_false' ? 'true_false' : 'multiple_choice',
     question: questionText,
     options,
     correctAnswer: correct,
@@ -428,7 +430,16 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
     endTime: (index + 1) * 60,
   }));
 
+  // A partial authored experience may contain the only copy of the practical
+  // activity. Preserve its grading keys, while rebuilding the teaching timeline.
+  const authoredActivities = Object.fromEntries(
+    ['simulation', 'manufacturingSimulation', 'hotspots', 'dragDrop', 'matching',
+      'decisionTree', 'plannedMinutes', 'actualHoursAwardedByContent']
+      .filter((key) => Object.hasOwn(existingRecord, key))
+      .map((key) => [key, existingRecord[key]]),
+  );
   const experience = CourseExperienceSchema.parse({
+    ...authoredActivities,
     readingGuide: {
       title: `${input.lessonTitle} learning guide`,
       summary,
@@ -618,6 +629,7 @@ function compileBlueprintLesson(
     }),
     quizQuestions: compiled.questions.map((question, index) => ({
       id: question.id ?? `${lesson.slug}-q${index + 1}`,
+      type: question.type,
       question: question.question,
       options: question.options,
       correctAnswer: Number(question.correctAnswer),

@@ -138,12 +138,20 @@ export class UltimateReleaseService {
     };
   }
   /** Publish only accepted, unpublished lessons. Prior publications are retained. */
-  async publishReadyLessons(buildId: string, actorId: string, fence: {jobId: string; workerId: string; generation: number} | null = null) {
+  async publishReadyLessons(
+    buildId: string,
+    actorId: string,
+    fence: {jobId: string; workerId: string; generation: number} | null = null,
+    target?: {lessonBuildId: string; competencyId: string},
+  ) {
     const build = await this.db.from('ultimate_course_builds').select('course_id,profile').eq('id',buildId).single();
     if (build.error || !build.data) throw build.error ?? new Error('ULTIMATE_BUILD_NOT_FOUND');
     if ((build.data.profile as any)?.publishCompletedLessons !== true) throw new Error('ULTIMATE_PARTIAL_PUBLICATION_NOT_ENABLED');
-    const ready = await this.db.from('ultimate_lesson_builds').select('id,competency_id').eq('build_id',buildId).eq('status','built');
+    let query = this.db.from('ultimate_lesson_builds').select('id,competency_id').eq('build_id',buildId).eq('status','built');
+    if (target) query = query.eq('id', target.lessonBuildId).eq('competency_id', target.competencyId);
+    const ready = await query;
     if (ready.error) throw ready.error;
+    if (target && ready.data?.length !== 1) throw new Error('ULTIMATE_TARGET_LESSON_NOT_READY');
     const canonical = await this.db.from('course_lessons').select('id,status,is_published').eq('course_id',build.data.course_id);
     if (canonical.error) throw canonical.error;
     const published = [];

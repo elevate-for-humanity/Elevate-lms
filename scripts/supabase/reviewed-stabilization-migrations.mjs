@@ -1,3 +1,4 @@
+import {checkTrainingReplacements, trainingColumns} from './training-replacements.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -37,6 +38,15 @@ const storeGuestRefundMigrations = Object.freeze([
   { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
   { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
+const tradeTuitionMigration = Object.freeze({
+  version: '20261213125957', name: 'align_trade_tuition_and_course_paths', sha256: '26c82b77be12dbafebe82b22079661a0ad063d1fabfc667960d0ae9572025004',
+});
+const externalTrainingMigration = Object.freeze({
+  version: '20261213115438', name: 'restrict_external_training', sha256: 'da5e6e4e8a8a7bf515f594f55587927b579a8f026124295d76630d8eeac245e5',
+});
+const programOutboxMigration = Object.freeze({
+  version: '20261213113053', name: 'atomic_paid_program_outbox', sha256: '18cc996c29966a4fcc83177a86d8b5d9af40afc1c3e61e63f467e26b45358e82',
+});
 // Registered Dec 13, 2026 for the store checkout-paths work (EPA 608 bundle
 // activation, the checkout-attempts ledger, per-product usage events). They
 // carry higher versions than the guest-refund pair, so the flat
@@ -49,8 +59,7 @@ const storeCheckout20261213Migrations = Object.freeze([
 ]);
 // Registered Dec 13, 2026 for the stabilization work: microcourse paid
 // activation moves off the retired Stripe gate onto QuickBooks fulfillment.
-// Highest version in the reviewed set; the flat list appends it last and it
-// applies in the after-merge-fence phase.
+// Applies in the after-merge-fence phase.
 const microcourseQuickBooksActivationMigration = Object.freeze({
   version: '20261213120000', name: 'microcourse_paid_activation_quickbooks',
   sha256: 'f02cf8e9759ea142ebf4ede511bf36f6c5a83c44463cbe8dcb55cecafa780326',
@@ -261,7 +270,15 @@ export const reviewedMigrations = Object.freeze([
   ...storeGuestRefundMigrations,
   qaSubmissionGuardMigration,
   ...storeCheckout20261213Migrations,
+  programOutboxMigration,
+  externalTrainingMigration,
   microcourseQuickBooksActivationMigration,
+  tradeTuitionMigration,
+  Object.freeze({version:'20261214014700',name:'employee_pay_rate_receipt',sha256:'59a9570141038cc9a7b4af53e5d33ec9156f6aa75254f5179e0a653ea456d5c6'}),
+  Object.freeze({version:'20261214051500',name:'host_shop_staff_review',sha256:'2cfe7c77dd52e9cc9124d081c98df35df1eb35adec44d7e298137a30d435e978'}),
+  Object.freeze({version:'20261214051600',name:'host_shop_approval_authority',sha256:'16bc4e15607e5c0725f273b03846e045970856ed0b8018e61fa534cad519a286'}),
+  Object.freeze({version:'20261214122000',name:'workbook_editor_release',sha256:'81ff5fa51ce909fa69e1d16915d42e44f98b7e4a39a5748a693cecbbf78205b5'}),
+  Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -474,6 +491,30 @@ where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type 
   and not has_function_privilege('authenticated',p.oid,'execute')
   and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
 export const storeSchemaQuery = `select jsonb_build_object(
+  'external_training', (
+    select count(distinct t.tgrelid)=5 and bool_and(t.tgenabled in ('O','A') and t.tgtype=23)
+    from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+    where t.tgname='guard_external_training_source' and not t.tgisinternal
+      and t.tgrelid in ('public.program_external_courses'::regclass,'public.external_modules'::regclass,
+        'public.external_course_access'::regclass,'public.external_partner_modules'::regclass,
+        'public.external_course_completions'::regclass)
+      and p.oid=to_regprocedure('public.guard_external_training_source()') and not p.prosecdef
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='53c724b4590c692fb8f26b382fe4a2fafcd7aabdc01eae80adf5985e2141a865'
+  ) and exists (
+    select 1 from pg_proc p where p.oid=to_regprocedure('public.restricted_training_source(jsonb)')
+      and not p.prosecdef and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a51851461b9479bc924b5bd5d3db3c8377b7a29ea5d571462f8fb789e5b5716c'
+  ) and not exists (
+    select 1 from public.program_external_courses c where c.is_active and public.restricted_training_source(to_jsonb(c))
+  ),
+  'program_outbox',exists (
+    select 1 from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+    where t.tgrelid=to_regclass('public.billing_invoices') and t.tgname='queue_confirmed_program_payment'
+      and t.tgenabled in ('O','A') and t.tgtype=21 and not t.tgisinternal
+      and p.oid=to_regprocedure('public.queue_confirmed_program_payment()') and not p.prosecdef
+      and not has_function_privilege('anon',p.oid,'execute')
+      and not has_function_privilege('authenticated',p.oid,'execute')
+      and has_table_privilege('service_role','public.billing_fulfillment_jobs','insert')
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a3132bbf7db1d6a58b53a0113dae19419d501875b4c3a16865c78d7c6cbd5489'),
   'rpc_contracts', (select count(*)=5 and bool_and(
       not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
       and not has_function_privilege('anon',p.oid,'execute')
@@ -680,7 +721,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
@@ -775,6 +816,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
   };
   const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+  // Stop before any migration CLI operation when retiring training would
+  // strand a program. The read-only audit and isolated SQL rehearsal remain available.
+  if (apply && pending.some(item=>item.version===externalTrainingMigration.version)) {
+    const catalog = await query(`select ${trainingColumns} from public.program_external_courses order by id`);
+    if (!checkTrainingReplacements(catalog).ok) throw Error('REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED');
+  }
   const verifyOrientationPrerequisites = async () => {
     const [orientation] = await query(orientationPrerequisitesQuery);
     if (orientation?.orientation_prerequisites_ready !== true) {
@@ -983,7 +1030,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
       const [store] = await query(storeSchemaQuery);
-      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
+      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity','program_outbox','external_training'].some(
         key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       await verifyStudioReview();

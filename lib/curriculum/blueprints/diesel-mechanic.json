@@ -1,0 +1,652 @@
+[
+  {
+    "title": "Reading a diesel engine performance complaint",
+    "slug": "diesel-engine-performance",
+    "module": 1,
+    "html": "<h2>Translate a driver report</h2><p>A delivery truck holds speed on level roads but loses speed on one long grade. The driver first noticed it after a service visit. Record the truck number, load, grade, weather and first occurrence. A useful work order describes a repeatable condition without naming a failed part.</p><h2>Follow the air path</h2><p>On a four-stroke diesel, air enters during intake. Compression heats the air, injected fuel burns near the end of compression, expanding gases do work, and the exhaust stroke clears the cylinder. A restriction ahead of the compressor can limit available air as demand rises.</p><h2>Compare equivalent operating points</h2><p>Your instructor provides two saved reports with the same engine speed and load. The second shows higher intake restriction and lower boost. Mark the intake path for inspection and ask for the engine-specific limit. Evidence of reduced airflow alone cannot establish that the turbocharger failed.</p>",
+    "objectives": [
+      "Sequence the four strokes of a diesel engine.",
+      "Trace the charge-air path on a diagram.",
+      "Choose a follow-up check from two comparable reports."
+    ],
+    "terms": [
+      {
+        "term": "Boost",
+        "definition": "Intake pressure above ambient pressure."
+      },
+      {
+        "term": "Restriction",
+        "definition": "Resistance to airflow through a passage or component."
+      },
+      {
+        "term": "Compression ignition",
+        "definition": "Ignition of injected fuel by heat from compressed air."
+      },
+      {
+        "term": "Operating point",
+        "definition": "The combination of speed and load represented by a reading."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which stroke heats the trapped air before fuel burns?",
+        "options": [
+          "Intake",
+          "Compression",
+          "Exhaust",
+          "Power"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Compressing the air raises its temperature before injection."
+      },
+      {
+        "question": "Which two reports make the fairest comparison?",
+        "options": [
+          "Idle and full load",
+          "Two different engines at idle",
+          "The same engine under matched speed and load",
+          "An empty truck and a loaded one on different roads"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Matching load and speed reduces variation unrelated to the complaint."
+      },
+      {
+        "question": "What should the service note say when restriction rises and boost falls?",
+        "options": [
+          "Verify the intake path against the engine specification",
+          "Order a turbocharger immediately",
+          "Replace the injection system",
+          "Close the ticket because the truck still moves"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The report supports checking airflow. It does not isolate the failed component."
+      }
+    ],
+    "lab": "With an instructor, label air entry, compressor, charge-air cooler, manifold and cylinder on a training diagram. Attach a marked comparison of two saved reports and a work order naming the next evidence needed. Obtain instructor feedback on the airflow explanation."
+  },
+  {
+    "title": "Planning preventive maintenance by duty cycle",
+    "slug": "diesel-maintenance-planning",
+    "module": 1,
+    "html": "<h2>Review the service history</h2><p>A refrigerated delivery truck spends hours waiting at loading docks. The last recorded service occurred at 81,500 miles and 3,250 engine hours. The current readings are 85,700 miles and 3,515 hours. Record both differences because idle time adds hours while the odometer stands still.</p><h2>Apply the correct interval</h2><p>The instructor supplies a sample fleet schedule for this exercise. Service is due at 5,000 miles or 250 engine hours, whichever occurs first. This truck has covered 4,200 miles and accumulated 265 hours. Flag it as 15 hours overdue and cite the hour limit in the work order.</p><h2>Document the plan</h2><p>Compare the engine identification and duty class with the schedule before selecting fluid and filter references. The same chassis may carry different engines. Under supervision, mark the items due on a printed checklist and leave completed-work boxes blank until a technician verifies the service.</p>",
+    "objectives": [
+      "Calculate miles and hours since service.",
+      "Apply the earliest applicable maintenance threshold.",
+      "Distinguish scheduled work from completed work."
+    ],
+    "terms": [
+      {
+        "term": "Duty cycle",
+        "definition": "The pattern of loads, idle periods and operating conditions."
+      },
+      {
+        "term": "Hour meter",
+        "definition": "A display of accumulated engine operating time."
+      },
+      {
+        "term": "Service interval",
+        "definition": "The limit in time, hours or distance between specified maintenance tasks."
+      },
+      {
+        "term": "Service history",
+        "definition": "Dated records of work and meter readings for a particular vehicle."
+      }
+    ],
+    "questions": [
+      {
+        "question": "How many engine hours elapsed from 3,250 to 3,515?",
+        "options": [
+          "165",
+          "250",
+          "265",
+          "315"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Subtract the prior reading from the current reading to obtain 265 hours."
+      },
+      {
+        "question": "Why is this truck due before it reaches 5,000 miles?",
+        "options": [
+          "Its elapsed hours exceed the example limit",
+          "Every truck uses the same interval",
+          "The odometer rounds down",
+          "Service always follows the mileage limit only"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The first limit reached controls the sample schedule."
+      },
+      {
+        "question": "What supports a completed-service entry?",
+        "options": [
+          "A parts estimate",
+          "A calendar reminder",
+          "A driver request",
+          "A verified record of work performed"
+        ],
+        "correctAnswer": 3,
+        "explanation": "A completed-service entry needs evidence that the work was performed."
+      }
+    ],
+    "lab": "With the instructor, reconcile two service tickets and a mock fleet schedule. Submit your meter calculations, the due and overdue tasks, the matching manual reference and an unsigned planned-work checklist for review."
+  },
+  {
+    "title": "Tracing fuel supply and contamination evidence",
+    "slug": "diesel-fuel-supply",
+    "module": 2,
+    "html": "<h2>Recognize a fleet pattern</h2><p>Two trucks begin losing power after fueling from the same depot tank. One dashboard shows a water-in-fuel warning. Open separate work orders, record the shared fuel location and retain both receipts. The shared source is a lead worth investigating.</p><h2>Map the supply side</h2><p>On the supplied schematic, trace the tank, separator, supply pump and filters in the order drawn for this engine. A separator collects water while a filter captures particles. Restriction across a filter can rise as debris collects and demand increases.</p><h2>Protect the evidence</h2><p>Review photographs of labeled samples with the instructor. A separate lower layer is evidence to document for a qualified fuel-quality reviewer. Record vehicle, source, time and sample identifier. Keep the training exercise on photographs and refer suspected contamination to the fleet supervisor.</p>",
+    "objectives": [
+      "Trace the supply path on a model-specific diagram.",
+      "Explain the jobs of a separator and filter.",
+      "Document a suspected common source of contamination."
+    ],
+    "terms": [
+      {
+        "term": "Separator",
+        "definition": "A component that separates water from fuel."
+      },
+      {
+        "term": "Supply pump",
+        "definition": "A pump that moves fuel toward the injection system."
+      },
+      {
+        "term": "Pressure differential",
+        "definition": "The difference between readings taken at two points."
+      },
+      {
+        "term": "Chain of custody",
+        "definition": "A record of who collected, transferred and received a sample."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What shared detail warrants fleet review?",
+        "options": [
+          "Exterior color",
+          "Fuel source and time",
+          "Driver age",
+          "Tire model"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The timing and fuel source may connect the two complaints."
+      },
+      {
+        "question": "What can a rising differential across a filter indicate at equivalent demand?",
+        "options": [
+          "Low tire pressure",
+          "Higher alternator output",
+          "Increased restriction",
+          "Incorrect axle ratio"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Greater resistance produces a larger pressure drop at comparable flow."
+      },
+      {
+        "question": "How should an unlabeled sample photograph be treated?",
+        "options": [
+          "Assign it to the first truck",
+          "Use it to authorize repairs",
+          "Discard both vehicle records",
+          "Flag its unknown origin before drawing a conclusion"
+        ],
+        "correctAnswer": 3,
+        "explanation": "Without traceability the photograph cannot establish which vehicle was affected."
+      }
+    ],
+    "lab": "Under instructor supervision, annotate a printed fuel schematic and compare two sample photographs with three receipts. Submit a separate observation sheet for each vehicle and a short escalation note that separates shared evidence from unconfirmed causes."
+  },
+  {
+    "title": "Interpreting common-rail pressure data",
+    "slug": "diesel-common-rail-data",
+    "module": 2,
+    "html": "<h2>Understand the control loop</h2><p>A truck starts normally but hesitates under load. The engine controller requests a rail pressure based on operating conditions. The sensor reports a measured value. A difference between the two can point to a supply, control or measurement problem.</p><h2>Read a saved trace</h2><p>The instructor provides a recording. At steady demand the target is 100 MPa and the measured value is 99 MPa. During the complaint the target rises to 150 MPa while the measured value reaches 120 MPa. The gap increases from 1 to 30 MPa. These are exercise data only.</p><h2>Choose a defensible next step</h2><p>Check the time alignment, units and available supply-side data before recommending additional diagnostic work. The trace cannot distinguish sensor bias from a real supply limitation. Use only the simulator during this exercise and leave pressurized components untouched.</p>",
+    "objectives": [
+      "Explain requested and measured rail pressure.",
+      "Calculate the tracking error in a saved trace.",
+      "Identify missing evidence before recommending parts."
+    ],
+    "terms": [
+      {
+        "term": "Common rail",
+        "definition": "A shared fuel reservoir that supplies injectors."
+      },
+      {
+        "term": "Setpoint",
+        "definition": "The target value requested by a controller."
+      },
+      {
+        "term": "Feedback",
+        "definition": "A measured value returned to the controller."
+      },
+      {
+        "term": "Sensor bias",
+        "definition": "A systematic offset between actual and reported values."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which value describes the controller’s request?",
+        "options": [
+          "Setpoint",
+          "Measured feedback",
+          "Supply voltage",
+          "Return volume"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The setpoint is the commanded target."
+      },
+      {
+        "question": "What is the shortfall at 150 MPa requested and 120 MPa measured?",
+        "options": [
+          "1 MPa",
+          "15 MPa",
+          "30 MPa",
+          "270 MPa"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Subtract the measured value from the request at the same instant."
+      },
+      {
+        "question": "What helps distinguish a supply issue from a measurement issue?",
+        "options": [
+          "Truck paint code",
+          "Aligned supply and sensor evidence",
+          "A replacement invoice alone",
+          "An unrelated idle reading"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Independent data from the same operating event can separate competing explanations."
+      }
+    ],
+    "lab": "Using the instructor’s recorded simulator session, mark the first sustained pressure gap, calculate three time-matched errors and list two possible causes. Submit the annotated trace and a request for one independent measurement, then explain your choice to the instructor."
+  },
+  {
+    "title": "Reading starting and charging circuit diagrams",
+    "slug": "diesel-starting-charging",
+    "module": 3,
+    "html": "<h2>Separate two complaints</h2><p>A shuttle cranks slowly on the first start of the day and later shows a charging warning. Write separate entries for the starting event and the warning. The battery supplies the starting load, while the charging system supports electrical demand when the engine runs.</p><h2>Interpret the return path</h2><p>Use the instructor’s circuit recording. During the simulated crank, the supply path drops 0.18 V and the return path drops 0.72 V. The exercise sheet permits 0.30 V on either path. Mark the return path for review and note the 0.42 V excess.</p><h2>Explain the limitation</h2><p>Voltage drop reflects current and resistance in a working circuit. A disconnected circuit can show little drop because current is absent. Compare recordings made under matching load, and request charging data separately before drawing conclusions about the warning.</p>",
+    "objectives": [
+      "Distinguish starting and charging functions.",
+      "Identify the return path in a schematic.",
+      "Compare recorded voltage drops with a supplied limit."
+    ],
+    "terms": [
+      {
+        "term": "Voltage drop",
+        "definition": "The difference in electrical potential across a path carrying current."
+      },
+      {
+        "term": "Return path",
+        "definition": "The circuit path back to the power source."
+      },
+      {
+        "term": "Load",
+        "definition": "A device that consumes electrical energy."
+      },
+      {
+        "term": "Alternator",
+        "definition": "A device that converts mechanical power into electrical power."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which path exceeds the exercise limit?",
+        "options": [
+          "Supply only",
+          "Return only",
+          "Both paths",
+          "Neither path"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Only the return reading is higher than 0.30 V."
+      },
+      {
+        "question": "By how much does the return reading exceed the limit?",
+        "options": [
+          "0.12 V",
+          "0.18 V",
+          "0.42 V",
+          "0.90 V"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The excess is 0.72 minus 0.30 V."
+      },
+      {
+        "question": "Why compare recordings under the same load?",
+        "options": [
+          "Current affects voltage drop",
+          "Load changes the truck identification",
+          "Every warning has the same cause",
+          "Battery capacity never changes"
+        ],
+        "correctAnswer": 0,
+        "explanation": "A change in circuit current changes the voltage drop even if resistance stays constant."
+      }
+    ],
+    "lab": "In the supervised simulator, color-code supply and return paths on a starter schematic. Submit both calculated margins, a screenshot of the simulated load condition and a separate follow-up request for the charging warning."
+  },
+  {
+    "title": "Evaluating sensor and network fault reports",
+    "slug": "diesel-sensor-network",
+    "module": 3,
+    "html": "<h2>Read the event order</h2><p>A truck’s instrument cluster briefly goes blank. Three modules record communication faults within two seconds of a low-voltage event. Put the recorded events in chronological order. A shared interruption can produce several messages that appear to describe separate failures.</p><h2>Compare related signals</h2><p>A saved cold-start report shows ambient air at 18 degrees Celsius and coolant at 19 degrees. The intake reading stays at exactly the same extreme value across several unrelated conditions. Review units, timestamps and validity flags before treating that value as real temperature.</p><h2>Write the handoff</h2><p>Preserve the original diagnostic report and distinguish active faults from stored history. Under instructor supervision, mark shared supply points and the network connection on the diagram. Ask for a verified power history and independent signal reference before recommending a module replacement.</p>",
+    "objectives": [
+      "Order fault events by timestamp.",
+      "Compare related sensor readings for plausibility.",
+      "Locate shared power and communications paths."
+    ],
+    "terms": [
+      {
+        "term": "Module",
+        "definition": "An electronic controller responsible for defined vehicle functions."
+      },
+      {
+        "term": "Network",
+        "definition": "A shared communications path between controllers."
+      },
+      {
+        "term": "Fault snapshot",
+        "definition": "Saved operating data associated with a diagnostic event."
+      },
+      {
+        "term": "Plausibility check",
+        "definition": "A comparison with other observations to assess whether a reading is credible."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What should be reviewed first when multiple modules report faults after one voltage event?",
+        "options": [
+          "Each module’s purchase price",
+          "The oldest tire record",
+          "The shared power history",
+          "The radio presets"
+        ],
+        "correctAnswer": 2,
+        "explanation": "An earlier supply interruption could account for several later faults."
+      },
+      {
+        "question": "What can explain an unchanged extreme reading?",
+        "options": [
+          "Only a failed engine",
+          "A substituted or invalid signal",
+          "Normal temperature variation",
+          "A new service schedule"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Some reports substitute an extreme value when a signal is unavailable. Check the validity flag."
+      },
+      {
+        "question": "What preserves diagnostic context for the next technician?",
+        "options": [
+          "Deleting old records",
+          "Replacing all controllers",
+          "Copying only one code",
+          "Saving the complete timestamped report"
+        ],
+        "correctAnswer": 3,
+        "explanation": "The full report retains the sequence and operating conditions needed to assess the fault."
+      }
+    ],
+    "lab": "With an instructor, sort a set of simulated fault snapshots, mark the shared circuit on a network diagram and explain why two observations may be related. Submit the timeline, diagram and a short handoff listing one unresolved question."
+  },
+  {
+    "title": "Following torque through the drivetrain",
+    "slug": "diesel-drivetrain-analysis",
+    "module": 4,
+    "html": "<h2>Locate the complaint</h2><p>A fleet driver reports a vibration that appears at a narrow road-speed range in two different transmission gears. The engine speed differs in each gear. Compare the two recorded trips and note which condition repeats before naming a component for inspection.</p><h2>Trace torque flow</h2><p>On the instructor’s conventional rear-drive truck diagram, trace torque from the engine through the transmission, propeller shaft, differential and axle shafts to the wheels. The differential lets the driven wheels rotate at different speeds in a turn.</p><h2>Check a simplified ratio</h2><p>The simulator shows 1,800 transmission output revolutions per minute and a final-drive ratio of 4.5 to one. In straight travel the calculated wheel speed is 400 revolutions per minute. Use the result to compare a saved speed signal and identify questions for the shop lead.</p>",
+    "objectives": [
+      "Trace torque through a conventional drivetrain.",
+      "Compare engine-speed and road-speed patterns.",
+      "Calculate ideal wheel speed from a given final-drive ratio."
+    ],
+    "terms": [
+      {
+        "term": "Drivetrain",
+        "definition": "Components that carry torque from the power source to the wheels."
+      },
+      {
+        "term": "Propeller shaft",
+        "definition": "A shaft transferring rotation between drivetrain assemblies."
+      },
+      {
+        "term": "Differential",
+        "definition": "Gearing that allows different wheel speeds while transmitting torque."
+      },
+      {
+        "term": "Final-drive ratio",
+        "definition": "Input turns required for one turn of the differential carrier."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which condition repeats in the two vibration reports?",
+        "options": [
+          "Engine speed",
+          "Road-speed range",
+          "Selected gear",
+          "Fuel level"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The shared road-speed range is the strongest repeating observation."
+      },
+      {
+        "question": "What speed follows from 1,800 rpm divided by 4.5?",
+        "options": [
+          "400 rpm",
+          "450 rpm",
+          "1,795.5 rpm",
+          "8,100 rpm"
+        ],
+        "correctAnswer": 0,
+        "explanation": "A reduction ratio of 4.5 to one gives 400 rpm at the output."
+      },
+      {
+        "question": "What allows opposite driven wheels to turn at different speeds?",
+        "options": [
+          "Alternator",
+          "Fuel rail",
+          "Differential",
+          "Starter"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The differential accommodates different wheel travel distances in a turn."
+      }
+    ],
+    "lab": "Use an instructor-supervised drivetrain animation to label each transfer point and compare two saved vibration reports. Submit an annotated diagram, your ratio calculation and a note explaining which rotating group warrants further evaluation and why."
+  },
+  {
+    "title": "Distinguishing air brakes and hydraulic equipment",
+    "slug": "diesel-brakes-hydraulics",
+    "module": 4,
+    "html": "<h2>Triage two reports</h2><p>A refuse truck arrives with a reported brake warning and an unusually slow body lift. Flag the vehicle for supervisor review and withhold any release recommendation. A warning affecting stopping ability takes priority. Create separate observations for braking and body equipment.</p><h2>Identify the energy source</h2><p>The supplied brake diagram uses compressed air stored in reservoirs. The separate body equipment diagram uses pressurized hydraulic fluid to move a cylinder. Both systems can retain stored energy after the engine stops. Review only the instructor’s diagrams and recorded indicators.</p><h2>Interpret the recorded evidence</h2><p>In the training playback, the lift cycle length increases while the recorded load stays constant. Hydraulic flow influences actuator speed and pressure relates to resistance from the load. A slow cycle alone cannot identify the failing component. Request a qualified review of each system.</p>",
+    "objectives": [
+      "Distinguish pneumatic braking from hydraulic equipment.",
+      "Prioritize a brake warning in an intake report.",
+      "Explain the difference between hydraulic flow and pressure."
+    ],
+    "terms": [
+      {
+        "term": "Pneumatic system",
+        "definition": "Equipment that uses compressed gas to transmit force."
+      },
+      {
+        "term": "Reservoir",
+        "definition": "A vessel that stores a working fluid or compressed air."
+      },
+      {
+        "term": "Hydraulic flow",
+        "definition": "The volume of liquid moving through a system per unit of time."
+      },
+      {
+        "term": "Actuator",
+        "definition": "A device that converts supplied energy into mechanical motion."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which observation has priority during intake?",
+        "options": [
+          "Cab trim damage",
+          "A slow route upload",
+          "A brake warning",
+          "A missing cup holder"
+        ],
+        "correctAnswer": 2,
+        "explanation": "A reported defect affecting safe stopping requires immediate supervisory review."
+      },
+      {
+        "question": "What powers the braking system on the supplied diagram?",
+        "options": [
+          "Compressed air",
+          "Engine coolant",
+          "Diesel fuel",
+          "Transmission oil"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The brake schematic identifies compressed air reservoirs."
+      },
+      {
+        "question": "What can a longer lift cycle establish by itself?",
+        "options": [
+          "The pump must be replaced",
+          "The lift takes more time under the recorded conditions",
+          "The brakes are operating correctly",
+          "The fluid is contaminated"
+        ],
+        "correctAnswer": 1,
+        "explanation": "A time difference is an observation. Additional evidence is needed to identify the underlying cause."
+      }
+    ],
+    "lab": "In the instructor-led simulator, label the brake and body-equipment diagrams, compare two timed lift recordings and prepare separate fault reports. Submit the diagrams, observed cycle durations and a written safety disposition for instructor approval. Do not operate a vehicle or lift."
+  },
+  {
+    "title": "Planning a safe service bay and shift handoff",
+    "slug": "diesel-service-bay-safety",
+    "module": 5,
+    "html": "<h2>Recognize hazards before work</h2><p>The incoming shift sees a fluid stain beside a parked truck, a raised body in the next bay and an incomplete work permit. Stop at the marked boundary and notify the supervisor. The photograph cannot establish the fluid identity or the condition of the raised equipment.</p><h2>Assign responsibility</h2><p>Review the shop’s sample work authorization with your instructor. Identify the designated person responsible for confirming equipment isolation, the person responsible for spill response and the person authorized to release the bay. A verbal assumption about the prior shift cannot replace their documented checks.</p><h2>Record unresolved conditions</h2><p>Write the location, time, observed condition and person notified in the transfer log. State which work is pending and who can authorize its resumption. The incoming technician should be able to tell what remains unresolved without relying on memory or entering the affected area.</p>",
+    "objectives": [
+      "Identify unresolved hazards in a bay photograph.",
+      "Locate assigned responsibilities on a work authorization.",
+      "Write a clear safety handoff for a subsequent shift."
+    ],
+    "terms": [
+      {
+        "term": "Hazard",
+        "definition": "A condition with the potential to cause harm."
+      },
+      {
+        "term": "Isolation",
+        "definition": "Separation of equipment from energy sources under an approved procedure."
+      },
+      {
+        "term": "Work authorization",
+        "definition": "A record defining permitted work and required approvals."
+      },
+      {
+        "term": "Handoff",
+        "definition": "Transfer of job status and unresolved issues to another person."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What is the first response to an unidentified spill in the exercise?",
+        "options": [
+          "Step into the area to identify it",
+          "Stay outside the boundary and notify the supervisor",
+          "Move the truck",
+          "Assume it is water"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Keeping clear and notifying the responsible person avoids unnecessary exposure."
+      },
+      {
+        "question": "Which record identifies who can release a restricted bay?",
+        "options": [
+          "Parts receipt",
+          "Fuel log",
+          "Approved shop authorization",
+          "Delivery manifest"
+        ],
+        "correctAnswer": 2,
+        "explanation": "The shop authorization assigns decision-making responsibility."
+      },
+      {
+        "question": "What makes the handoff actionable?",
+        "options": [
+          "A list of unresolved conditions and the responsible person",
+          "A guess about the cause",
+          "Only the vehicle color",
+          "A blank completion box"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The next shift needs an explicit status and a named follow-up responsibility."
+      }
+    ],
+    "lab": "With an instructor, review a staged bay photograph and a sample work permit. Submit a marked hazard map, a list of missing approvals and a shift handoff naming the next responsible role. Explain your decision to keep the simulated job pending."
+  },
+  {
+    "title": "Preparing for ASE questions and a fleet interview",
+    "slug": "diesel-ase-career-preparation",
+    "module": 5,
+    "html": "<h2>Work through an original practice case</h2><p>A fleet supervisor asks why a truck loses power only on loaded climbs. A saved comparison shows higher intake restriction at the same engine speed and load. Separate the complaint from the measured evidence. Choose the next check that distinguishes between explanations before proposing a repair.</p><h2>Build an exam study plan</h2><p>For each practice question, identify what is being asked, select the evidence that bears on it and explain why another answer is weaker. Group missed questions by topic. Consult the current ASE Medium and Heavy Truck materials for test scope and eligibility. Course completion alone does not award ASE certification.</p><h2>Present your work accurately</h2><p>For a fleet interview, describe the service concern, your role, the evidence reviewed and what you recommended. Label simulator work clearly. Bring an anonymized work order with instructor feedback and explain the decision you would refer to a qualified technician.</p>",
+    "objectives": [
+      "Use evidence to choose an answer in an original practice scenario.",
+      "Organize study priorities from a missed-question log.",
+      "Present supervised work accurately in an employment interview."
+    ],
+    "terms": [
+      {
+        "term": "Complaint",
+        "definition": "The reported condition that prompted a service request."
+      },
+      {
+        "term": "Finding",
+        "definition": "An observation supported by inspection or recorded data."
+      },
+      {
+        "term": "Diagnostic rationale",
+        "definition": "An explanation connecting evidence to a proposed next check."
+      },
+      {
+        "term": "Portfolio",
+        "definition": "A collection of selected work samples demonstrating skills and development."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What best supports an intake restriction review?",
+        "options": [
+          "A new paint job",
+          "A recent tire change",
+          "A meeting reminder",
+          "Higher restriction under matched operating conditions"
+        ],
+        "correctAnswer": 3,
+        "explanation": "Comparable observations connect the symptom to an airflow question."
+      },
+      {
+        "question": "How should a learner describe this course on a résumé?",
+        "options": [
+          "ASE certification awarded automatically",
+          "Diesel training with supervised practice and ASE exam preparation",
+          "Independent authorization for all repairs",
+          "Verified years of employment"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The description represents the training accurately without claiming an external credential."
+      },
+      {
+        "question": "What is the best use of several missed fuel-system questions?",
+        "options": [
+          "Ignore the explanations",
+          "Memorize only answer letters",
+          "Review the common topic and retry with a new case",
+          "Claim mastery based on attendance"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Studying the shared weakness and applying it to a new case tests understanding."
+      }
+    ],
+    "lab": "Complete an instructor-led mock interview using a de-identified simulated work order. Submit a one-minute case summary, an annotated practice-question error log and a two-week study plan. Record the instructor’s feedback and one improvement to your explanation."
+  }
+]

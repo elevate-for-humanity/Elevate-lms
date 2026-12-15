@@ -12,7 +12,7 @@ const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
 import { studioReviewMigrations,studioReviewPolicy } from './studio-team-review-schema.mjs';
 const goodStudio={private_policy:true,private_view:true,completed_audit_index:true,session_identity:true};
-const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true};
+const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true,program_outbox:true,external_training:true};
 const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_matches:true,learner_document_classifier_matches:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const parisBaseline=canonical.filter(({version})=>version>='20261204112000'&&version<='20261204115500');
@@ -22,7 +22,7 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+function setup({catalog=[{id:'existing',partner_name:'Cisco'}],policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -40,6 +40,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   assert.equal(options.headers.Authorization,'Bearer management-test-token');
   const query=JSON.parse(options.body).query;
   assert.match(query,/^select /);
+  if(query.includes('from public.program_external_courses order by id'))return Response.json(catalog);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
   assert.equal(JSON.parse(options.body).read_only,true);
@@ -234,8 +235,8 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,30);
  assert.deepEqual(s.applyBatches.slice(-27),[
-  ['20261206010000','20261213120000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -346,7 +347,7 @@ test('holder MOU migration requires installed receipt policies even when history
  assert.equal(drift.applyBatches.length,0);
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);
@@ -645,3 +646,11 @@ test('missing onboarding columns stop the combined push before earlier phases ca
 
 
 
+
+test('missing course equivalence blocks all production migrations before the first CLI write',async()=>{
+ for (const catalog of [[],[{id:'old',program_id:'a',is_required:true,partner_name:'Coursera'}]]) {
+   const job=setup({catalog});
+   await assert.rejects(job.run(),/REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED/);
+   assert.deepEqual(job.commands,[]);
+ }
+});

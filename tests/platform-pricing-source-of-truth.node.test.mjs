@@ -128,8 +128,12 @@ test('plans page, demos, and checkout all read the canonical table', () => {
     );
   }
   const checkout = read('apps/marketing/app/api/store/platform-checkout/route.ts');
-  assert.match(checkout, /priceCents/, 'checkout must price base plans via the canonical priceCents');
-  assert.match(checkout, /addonPriceCents/, 'checkout must price add-ons via the canonical addonPriceCents');
+  assert.match(checkout, /const \{ baseCents, lines, totalCents \} = platformQuote\(plan, addons, interval\)/);
+  const calculator = read('lib/store/platform-pricing.ts').split('export function platformQuote(')[1].split('\n}')[0];
+  assert.match(calculator, /const baseCents = priceCents\(plan, interval\)/);
+  assert.match(calculator, /unitAmountCents: addonPriceCents\(addon, interval\)/);
+  assert.match(calculator, /lines\.reduce\(\(sum, line\) => sum \+ line\.unitAmountCents, baseCents\)/);
+  assert.match(checkout, /unitAmountCents: baseCents/);
 });
 
 test('the database seed values agree with the canonical table', () => {

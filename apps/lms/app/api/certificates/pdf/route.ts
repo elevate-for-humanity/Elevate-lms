@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminClient } from '@/lib/supabase/admin';
+import { generateCertificatePDF } from '@/lib/certificates/generator';
 import { createClient } from '@/lib/supabase/server';
 
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 // Use Node.js runtime
@@ -22,62 +21,36 @@ async function _GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const serial = searchParams.get('serial');
 
-  if (!serial) return new Response('Missing serial', { status: 400 });
-
-  // Fetch certificate data
-  const { data: cert } = await supabase
-    .from('certificates')
-    .select('*')
-    .eq('serial', serial)
-    .maybeSingle();
-
-  if (!cert) return new Response('Certificate not found', { status: 404 });
-
-  // Fetch user and course details
-  const db = await requireAdminClient();
-  const { data: userAuth } = await db.auth.admin.getUserById(cert.user_id);
-  const u = userAuth?.user;
-
-  const { data: c } = await supabase
-    .from('lms_courses')
-    .select('title')
-    .eq('id', cert.course_id)
-    .maybeSingle();
-
-  // Generate verification URL
-  const origin = req.headers.get('origin') || PLATFORM_DEFAULTS.siteUrl;
-  const verifyUrl = `${origin}/verify/${cert.verification_code || cert.serial}`;
-
-  // Generate PDF via internal API route (runs on same ECS container)
-  const pdfResponse = await fetch(`${origin}/api/internal/cert-pdf`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-internal-secret': process.env.CRON_SECRET ?? '',
-    },
-    body: JSON.stringify({
-      studentName: cert.student_name || u?.email || 'Learner',
-      courseName: cert.course_name || c?.title || 'Course',
-      completionDate: new Date(cert.completion_date).toLocaleDateString(),
-      certificateNumber: cert.serial,
-      verifyUrl,
-    }),
-  });
-
-  if (!pdfResponse.ok) {
-    const detail = await pdfResponse.text();
-    logger.error('cert-pdf generation error', new Error(detail), { serial, status: pdfResponse.status });
-    return NextResponse.json({ error: 'PDF generation failed' }, { status: 500 });
+  if (!serial || !/^[a-z0-9_-]{1,128}$/i.test(serial)) return new Response('Invalid serial', {status:400});
+  const {data:cert,error}=await supabase.from('certificates')
+    .select('serial,student_name,recipient_name,course_name,course_title,program_name,title,completion_date,issued_date,expires_at,hours_completed')
+    .eq('serial',serial).eq('status','active').is('revoked_at',null)
+    .or(`user_id.eq.${user.id},and(user_id.is.null,student_id.eq.${user.id})`).maybeSingle();
+  if (error) return new Response('Certificate lookup unavailable',{status:503});
+  if (!cert || (cert.expires_at && !(Date.parse(cert.expires_at)>Date.now()))) return new Response('Active certificate not found',{status:404});
+  const studentName=cert.student_name || cert.recipient_name;
+  const courseName=cert.program_name || cert.course_title || cert.course_name || cert.title;
+  const completed=cert.completion_date ?? cert.issued_date;
+  if (!studentName || !courseName || !completed || !Number.isFinite(Date.parse(completed))) {
+    return new Response('Incomplete certificate record',{status:409});
   }
-
-  const pdfBuffer = await pdfResponse.arrayBuffer();
+  let pdfBuffer:Blob;
+  try {
+    pdfBuffer=await generateCertificatePDF({studentName,courseName,certificateNumber:cert.serial,
+      completionDate:new Date(completed).toLocaleDateString('en-US',{timeZone:'UTC'}),
+      programHours:cert.hours_completed || undefined});
+  } catch (error) {
+    logger.error('Certificate rendering failed',error);
+    return NextResponse.json({error:'PDF generation failed'},{status:500});
+  }
 
   return new Response(pdfBuffer, {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
+      'Cache-Control':'private, no-store',
       'Content-Disposition': `attachment; filename="certificate-${serial}.pdf"`,
     },
   });
 }
-export const GET = withApiAudit('/api/cert/pdf', _GET);
+export const GET = withApiAudit('/api/certificates/pdf', _GET);

@@ -4,6 +4,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyApplicationSubmission } from '@/lib/applications/submission-notifications';
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 import { VALID_SLUGS } from '@/lib/program-registry';
 import { programHolderInterest } from '@/lib/program-holder/program-interest';
 
@@ -111,6 +112,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (shouldSuppressIsolatedQaApprovalNotifications(email)) {
+      return NextResponse.json(
+        { ok: true, applicationId: data.id, referenceNumber: data.id,
+          applicationType: 'program_holder', notificationStatus: 'suppressed' },
+        { status: 201 },
+      );
+    }
     const safeOrganization = escapeHtml(organizationName);
     const safeName = escapeHtml(contactName);
     const safeEmail = escapeHtml(email);

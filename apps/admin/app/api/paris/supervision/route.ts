@@ -30,19 +30,23 @@ export async function GET(req: NextRequest) {
     courseQuery,
     db.from('paris_autopilot_policy').select('*').eq('id',true).maybeSingle(),
   ]);
-  let repairQuery=db.from('paris_code_repairs').select('id,status,source_job_id,workflow_run_id,release_sha,error_code,verification,created_at,updated_at').order('created_at',{ascending:false}).limit(20);
-  if(buildId)repairQuery=repairQuery.in('source_job_id',(jobs.data??[]).map(job=>job.id));
-  const repairs=await repairQuery;
-  if (events.error || jobs.error) return NextResponse.json({identity:PARIS_IDENTITY,status:'unavailable',
+  if (events.error || jobs.error || repairPolicy.error) return NextResponse.json({identity:PARIS_IDENTITY,status:'unavailable',
+    error:'PARIS could not read its durable supervision records.'}, {status:503});
+  const selectedJobs = (jobs.data ?? []).map(job => job.id);
+  const countRepairs = (status: string) => {
+    const query = db.from('paris_code_repairs').select('id', { head: true, count: 'exact' }).eq('status', status);
+    return buildId ? query.in('source_job_id', selectedJobs) : query;
+  };
+  const repairQuery=db.from('paris_code_repairs').select('id,status,source_job_id,workflow_run_id,release_sha,error_code,verification,created_at,updated_at').order('created_at',{ascending:false}).limit(20);
+  const repairs=await (buildId ? repairQuery.in('source_job_id', selectedJobs) : repairQuery);
+  if (repairs.error) return NextResponse.json({identity:PARIS_IDENTITY,status:'unavailable',
     error:'PARIS could not read its durable supervision records.'}, {status:503});
   // Aggregate repair counts so a silent stall is visible without reading rows:
   // queued work with zero verified is the signature of the deadlock that went
   // unnoticed for days.
   const REPAIR_STATUSES = ['queued','dispatched','patching','validating','deploying','verifying','verified','blocked'];
   const repairCounts = await Promise.all(
-    REPAIR_STATUSES.map((status) =>
-      db.from('paris_code_repairs').select('id', { head: true, count: 'exact' }).eq('status', status),
-    ),
+    REPAIR_STATUSES.map(countRepairs),
   );
   // A failed or truncated count is not zero. Fail closed rather than display
   // a healthy repair summary without durable ledger evidence.
@@ -65,10 +69,11 @@ export async function GET(req: NextRequest) {
   if (recordedVerified > scanLimit) return unavailable();
   for (let offset = 0; offset < recordedVerified; offset += pageSize) {
     const expected = Math.min(pageSize, recordedVerified - offset);
-    const page = await db.from('paris_code_repairs')
+    const pageQuery = db.from('paris_code_repairs')
       .select('id,status,source_job_id,release_sha,verification')
       .eq('status','verified').order('id',{ascending:true})
       .range(offset,offset+expected-1);
+    const page = await (buildId ? pageQuery.in('source_job_id', selectedJobs) : pageQuery);
     if (page.error || !Array.isArray(page.data) || page.data.length !== expected) return unavailable();
     for (const row of page.data) {
       if (!row.id || seen.has(row.id) || row.status !== 'verified') return unavailable();
@@ -77,7 +82,7 @@ export async function GET(req: NextRequest) {
     }
   }
   // Detect count drift during the scan rather than silently report a partial total.
-  const confirmation = await db.from('paris_code_repairs').select('id',{head:true,count:'exact'}).eq('status','verified');
+  const confirmation = await countRepairs('verified');
   if (confirmation.error || confirmation.count !== recordedVerified) return unavailable();
   const certified = certifiedIds.size;
   summary.verified = certified;

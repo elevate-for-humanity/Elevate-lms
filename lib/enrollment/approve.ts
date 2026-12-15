@@ -4,7 +4,7 @@
  *
  * Steps:
  * 1. Find or create auth user + profile
- * 2. Create canonical program_enrollments (enrollment_state: 'active')
+ * 2. Create canonical program_enrollments, routing state funding to verification
  * 3. Verify the database enrollment trigger provisioned all active LMS courses
  * 4. Update application status to 'approved'
  * 5. Update profile enrollment_status to 'active'
@@ -16,8 +16,9 @@ import type { SupabaseClient } from '@/lib/supabase';
 import { attachPartnerRouting } from '@/lib/enrollment/partner-routing';
 import { cachePortalTypeForEnrollment } from '@/lib/portal/router';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
-import { resolveServerSupabaseRawEnv } from '@/lib/supabase/public-config';
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
+import { isStateFunded } from '@/lib/learner/approved-paid-admission.mjs';
 import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
 
 export interface ApproveApplicationInput {
@@ -136,29 +137,16 @@ export async function approveApplication(
     canonicalProgramSlug = programRow.slug;
     profileTenantId = programRow.tenant_id;
   } else if (assignedRole !== 'student') {
-    const serverUrl = resolveServerSupabaseRawEnv().url;
-    let primaryTenantSlug = 'elevate-for-humanity';
     try {
-      if (new URL(serverUrl ?? '').hostname === 'isdgjcdabhxxozarmxta.supabase.co') {
-        primaryTenantSlug = 'elevate-lms-qa';
-      }
-    } catch {
-      // A missing or malformed URL cannot authorize an alternate tenant.
-    }
-    const { data: primaryTenant, error: primaryTenantError } = await db
-      .from('tenants')
-      .select('id')
-      .eq('slug', primaryTenantSlug)
-      .maybeSingle();
-    if (primaryTenantError || !primaryTenant?.id) {
+      profileTenantId = await primaryProfileTenant(db);
+    } catch (error) {
       logger.error(
         '[approve] primary tenant resolution failed for nonstudent approval',
-        primaryTenantError ? new Error(primaryTenantError.message) : undefined,
-        { applicationId, assignedRole, primaryTenantSlug },
+        error instanceof Error ? error : undefined,
+        { applicationId, assignedRole },
       );
       return { success: false, error: 'Failed to resolve authorized tenant assignment' };
     }
-    profileTenantId = primaryTenant.id;
   }
 
   let userId: string | null = null;
@@ -255,7 +243,7 @@ export async function approveApplication(
     }
   }
 
-  if (!fundingType) fundingType = app.requested_funding_source || 'pending';
+  if (!fundingType) fundingType = app.funding_type || app.funding_source || app.requested_funding_source || 'pending';
 
   let enrollmentId: string | null = null;
   let resolvedProgramSlug = app.program_slug ?? app.pathway_slug ?? null;
@@ -278,7 +266,11 @@ export async function approveApplication(
       }
     }
 
-    const { data: pe, error: peErr } = await db
+    // WorkOne referral confirmation and admission do not prove funding.
+    // Route new state-funded enrollments to the separate staff decision.
+    // A replay must never reset a verified or suspended enrollment.
+    const needsVerification = isStateFunded(fundingType);
+    const inserted = await db
       .from('program_enrollments')
       .upsert(
         {
@@ -290,16 +282,22 @@ export async function approveApplication(
           amount_paid_cents: 0,
           funding_source: fundingType || 'pending',
           status: 'active',
-          enrollment_state: 'active',
+          enrollment_state: needsVerification ? 'pending_funding_verification' : 'active',
           funding_verified: false,
           payout_status: 'pending',
           at_risk: false,
         },
-        { onConflict: 'user_id,program_slug', ignoreDuplicates: false },
+        { onConflict: 'user_id,program_slug', ignoreDuplicates: needsVerification },
       )
       .select('id')
       .maybeSingle();
 
+    const { data: pe, error: peErr } = needsVerification && !inserted.error && !inserted.data
+      ? await db.from('program_enrollments').select('id')
+          .eq('user_id', userId).eq('program_id', studentProgramId)
+          .eq('program_slug', programSlug).eq('funding_source', fundingType)
+          .eq('status', 'active').maybeSingle()
+      : inserted;
     if (peErr || !pe?.id) {
       logger.error(
         '[approve] canonical program enrollment failed',
@@ -343,7 +341,8 @@ export async function approveApplication(
     }
 
     const courseIds = availableCourses.map((course: { id: string }) => course.id);
-    if (courseIds.length > 0) {
+    // The activation trigger runs only after staff verify state funding.
+    if (courseIds.length > 0 && !needsVerification) {
       const { data: provisionedCourses, error: provisionError } = await db
         .from('course_enrollments')
         .select('course_id')

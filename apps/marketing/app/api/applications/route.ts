@@ -18,6 +18,7 @@ import { logger } from '@/lib/logger';
 import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application-submission';
 import { isAllowedIntakeEmail } from '@/lib/admissions/fixture-email';
 import { sendEmail } from '@/lib/email/sendgrid';
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 import { logCommunication } from '@/lib/admissions/status-emails';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
 import {
@@ -978,7 +979,10 @@ async function _POST(req: Request) {
       student: 'not-attempted',
       staff: 'not-attempted',
     };
-    try {
+    const isolatedQa = shouldSuppressIsolatedQaApprovalNotifications(body.email);
+    if (isolatedQa) {
+      emailStatus = { student: 'suppressed-qa', staff: 'suppressed-qa' };
+    } else try {
       logger.info('[Applications] Sending confirmation email', {
         to: body.email,
         ref: referenceNumber,
@@ -1180,7 +1184,7 @@ async function _POST(req: Request) {
     }
 
     // Queue automation jobs for post-submission processing (non-blocking)
-    try {
+    if (!isolatedQa) try {
       const adminDb = await getAdminClient();
       if (adminDb) {
         const outcome = await enqueueApplicationSubmission(adminDb, {

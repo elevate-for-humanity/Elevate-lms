@@ -1,3 +1,4 @@
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -300,7 +301,7 @@ export async function POST(request: NextRequest) {
         applicationId: data.id,
         email,
       });
-      await db.from('staff_notifications').insert({
+      if (!shouldSuppressIsolatedQaApprovalNotifications(email)) await db.from('staff_notifications').insert({
         type: 'host_shop_provisioning_failed',
         title: `Host Shop portal provisioning failed: ${businessName}`,
         message: `Application ${data.id} was saved, but conditional portal access could not be provisioned. ${provisioningError}`,
@@ -357,7 +358,9 @@ export async function POST(request: NextRequest) {
       <p><strong>Conditional portal provisioning:</strong> ${provisioned ? `completed (Partner ${escapeHtml(provisioned.partnerId)})` : `FAILED — ${escapeHtml(provisioningError || 'unknown error')}`}</p>
       <p>All required application uploads were saved. Review the Host Shop compliance queue before changing the application to approved.</p>`;
 
-    const notifications = await notifyApplicationSubmission({
+    const notifications = shouldSuppressIsolatedQaApprovalNotifications(email)
+      ? 'suppressed'
+      : await notifyApplicationSubmission({
       db,
       applicationId: data.id,
       applicationType: 'host_shop',

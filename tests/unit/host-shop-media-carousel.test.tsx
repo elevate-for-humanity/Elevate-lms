@@ -91,6 +91,19 @@ describe('Host Shop mobile media loading', () => {
     expect(screen.getByRole('button', { name: 'Play slideshow' })).toBeTruthy();
     matchMedia.mockRestore();
   });
+  it('keeps the tour accessible without starting a media request during document load', () => {
+    const state = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+    try {
+      const { container } = render(<HostShopMediaCarousel shopName="Shop" items={items} videoUrl="/tour.mp4" />);
+      expect(container.querySelector('video')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Open Shop tour video' })).toBeEnabled();
+      fireEvent(window, new Event('load'));
+      expect(container.querySelector('video')).toHaveAttribute('src', '/tour.mp4');
+    } finally {
+      state.mockRestore();
+    }
+  });
+
   it('shows a video-only shop without requiring a still photo or preloading the video', () => {
     render(<HostShopMediaCarousel shopName="Tour shop" compact items={[]} videoUrl="/tour.mp4" />);
     const video = screen.getByLabelText('Tour shop shop video');

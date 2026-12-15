@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import { selectProgramCardEnrollments } from '@/lib/learner/onboarding-enrollment';
 import { resolveAssignedLearnerHome } from '@/lib/portal/assigned-learner-home';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
@@ -95,15 +96,6 @@ type LessonRow = {
 function paidStatus(status: string | null | undefined) {
   const value = String(status ?? '').toLowerCase();
   return value === 'completed' || value === 'succeeded' || value === 'paid';
-}
-
-function isBlockedExternalTraining(course: {
-  partner_name?: string | null;
-  external_url?: string | null;
-}) {
-  const provider = String(course.partner_name || '').toLowerCase();
-  const url = String(course.external_url || '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
 }
 
 export default async function StudentDashboard() {
@@ -316,7 +308,7 @@ export default async function StudentDashboard() {
       verification_status: row.verification_status,
     })),
   ];
-  const personalCourseAccess = personalCourseAccessRes.data ?? [];
+  const personalCourseAccess = (personalCourseAccessRes.data ?? []).filter(course => !isBlockedExternalTraining(course));
   const recentQuizAttempts = quizAttemptsRes.data ?? [];
   const recentPayments = paymentLogsRes.data ?? [];
   const workoneApp = workoneAppRes.data;

@@ -248,8 +248,7 @@ async function deleteTestApplication(fixture: TestApplication) {
   }
 
   if (userId) {
-    const { error: profileError } = await client.from('profiles').delete().eq('id', userId);
-    if (profileError) throw new Error(`Failed to clean QA profile: ${profileError.message}`);
+    // Let profiles_id_fkey cascade only if Auth deletion succeeds.
     const { error: authError } = await client.auth.admin.deleteUser(userId);
     if (authError) throw new Error(`Failed to clean QA Auth user: ${authError.message}`);
   }

@@ -46,6 +46,15 @@ export const PUBLIC_ROUTE_REGISTRY: readonly PublicRouteDefinition[] = [
     index: true,
   },
   {
+    path: '/tax-software/prepare-online',
+    label: 'Prepare Your Own Taxes Online',
+    category: 'Main',
+    changeFrequency: 'weekly',
+    priority: 0.85,
+    lastModified: '2026-12-15T00:00:00-05:00',
+    index: true,
+  },
+  {
     path: '/tax-software/professional',
     label: 'Start Your Own Tax Business Classes',
     category: 'Main',

@@ -597,7 +597,7 @@ export function formatCliFailure(args, result = {}, env = {}) {
 }
 // Only these shapes may reach the log unmasked; anything else (including a
 // hypothetically poisoned tag) degrades to REVIEWED_MIGRATION_FAILED.
-export const reviewedErrorPattern = /^REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?(?::[A-Z_]+)?$/;
+export const reviewedErrorPattern = /^(?:REVIEWED_MIGRATION_[A-Z_]+(?::[a-z_]+)?(?::[A-Z_]+)?|REVIEWED_MIGRATION_METADATA_HTTP_[1-5][0-9]{2})$/;
 
 export function validateReviewedIdentity(env, head) {
   // A dry run must never change historical migration bookkeeping.
@@ -695,14 +695,33 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     sources.set(item.version,sql);
   }
   async function query(sql) {
-    const response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
-      method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
-      body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
-    });
-    if (!response.ok) throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
-    const rows = await response.json();
-    if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
-    return rows;
+    // These are strictly read-only catalog requests. Retry one transient
+    // transport failure or upstream gateway outage, never a migration write,
+    // permission denial, SQL error, or invalid response.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let response;
+      try {
+        response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
+          method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
+          body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
+        });
+      } catch (error) {
+        const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+        if (attempt === 0) continue;
+        throw Error(timeout ? 'REVIEWED_MIGRATION_METADATA_TIMEOUT' : 'REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
+      }
+      if (!response.ok) {
+        if (attempt === 0 && [502,503,504].includes(response.status)) continue;
+        // Do not log provider response bodies: they may contain private SQL.
+        throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
+      }
+      let rows;
+      try { rows = await response.json(); }
+      catch { throw Error('REVIEWED_MIGRATION_METADATA_INVALID'); }
+      if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
+      return rows;
+    }
+    throw Error('REVIEWED_MIGRATION_METADATA_TRANSPORT_FAILED');
   }
   let history = await query(historyQuery);
   const lateVersion = holderMouReceiptMigration.version;

@@ -143,7 +143,7 @@ function identityEmail(env, nonce) {
 async function attestIdentity(db, env, identity) {
   const email = identityEmail(env, identity.nonce);
   const { data: profile, error } = await db.from('profiles').select('id,role').eq('email', email).single();
-  requireFact(!error && uuid.test(profile?.id) && profile.role === 'learner' &&
+  requireFact(!error && uuid.test(profile?.id) && ['student', 'learner'].includes(profile.role) &&
     (!identity.actor || identity.actor === profile.id), 'PARIS_QA_PROFILE_MISMATCH');
   const auth = await db.auth.admin.getUserById(profile.id);
   requireFact(!auth.error, 'PARIS_QA_CLEANUP_AUTH_READ_FAILED');

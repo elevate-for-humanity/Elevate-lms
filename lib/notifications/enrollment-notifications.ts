@@ -154,22 +154,16 @@ Best,
 The {{orgName}} Team`,
   },
   pending_funding_verification: {
-    subject: 'Funding Under Review - What to Expect',
+    subject: 'Your Enrollment Is Moving Forward',
     message: `Hi {{firstName}},
 
-Your funding application for {{programName}} is being reviewed.
+Your enrollment in {{programName}} is moving forward.
 
-Timeline: Typically 1-3 business days for WIOA/Workforce Ready Grant verification.
+Funding for your training is arranged directly between {{orgName}} and the funding agency.
+Nothing is required from you: you do not need to submit funding paperwork, and your course
+access is not held up while funding is finalized.
 
-What we're checking:
-• Eligibility requirements
-• Required documentation
-• Voucher availability
-
-In the meantime:
-• Keep your documents ready
-• Respond quickly to any requests
-• Contact your WorkOne office if needed
+If our team ever needs anything from you, we will contact you directly.
 
 Questions? Contact {{supportPhone}}.
 

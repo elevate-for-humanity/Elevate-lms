@@ -14,6 +14,7 @@ import type { CheckpointGateError } from '@/lib/lms/engine';
 import { assertLessonAccess, accessErrorResponse } from '@/lib/lms/access-control';
 import { checkCompetencyGate } from '@/lib/lms/competency-gate';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
+import { enrollmentAllowsProgress } from '@/lib/enrollment/enrollment-flow';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { hasRequiredLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { hasRequiredManufacturingSimulation } from '@/lib/lms/manufacturing-simulation-progress';
@@ -23,14 +24,6 @@ import { checkBookkeepingFinalPrerequisites } from '@/lib/lms/bookkeeping-final-
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
-
-const ACTIVE_ENROLLMENT_STATUSES = new Set([
-  'active',
-  'enrolled',
-  'in_progress',
-  'completed',
-  'confirmed',
-]);
 
 const MINIMUM_SEAT_TIME: Record<string, number> = {
   lesson: 90,
@@ -81,19 +74,16 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
     }
 
     const enrollmentStatus = String(enrollment.status || '').toLowerCase();
-    if (enrollmentStatus === 'pending_funding_verification') {
-      return NextResponse.json(
-        {
-          error:
-            'Enrollment pending funding verification. Complete payment or funding approval to continue.',
-        },
-        { status: 403 },
-      );
-    }
     if (enrollmentStatus === 'pending_approval') {
       return NextResponse.json({ error: 'Enrollment pending approval' }, { status: 403 });
     }
-    if (!ACTIVE_ENROLLMENT_STATUSES.has(enrollmentStatus)) {
+    // Funding verification is a staff/agency back-office process (owner
+    // directive, Dec 14, 2026): it never gates a student's progress. An
+    // enrollment awaiting funding verification counts as active here —
+    // enrollmentAllowsProgress carries that rule; funding flags
+    // (funding_confirmed / funding_verified / funding source) are never
+    // consulted for student access.
+    if (!enrollmentAllowsProgress(enrollment)) {
       return NextResponse.json({ error: 'Enrollment is not active' }, { status: 403 });
     }
 

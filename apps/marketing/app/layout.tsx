@@ -6,6 +6,7 @@ import { DashboardReadingSupport } from '@/components/accessibility/DashboardRea
 import './client-polyfills';
 
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Suspense } from 'react';
 import '@marketing-css/core.css';
 import '@marketing-css/part-1.css';
@@ -52,6 +53,7 @@ export const metadata: Metadata = {
   applicationName: 'Elevate for Humanity',
   metadataBase: new URL(siteUrl),
   manifest: '/manifest-marketing.json',
+  other: { 'google-adsense-account': 'ca-pub-8137826114691710' },
   keywords: [
     'career training Indianapolis',
     'registered apprenticeship Indiana',
@@ -101,12 +103,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <script id="marketing-chunk-recovery" dangerouslySetInnerHTML={{ __html: chunkRecoveryBootstrap() }} />
-        <script
-          id="google-adsense"
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8137826114691710"
-          crossOrigin="anonymous"
-        />
         <SupabasePublicConfigScript />
         <script
           type="application/ld+json"
@@ -114,6 +110,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="efh-contrast">
+        <Script
+          id="google-adsense"
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8137826114691710"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
         <SkipToContent />
         <SupabaseConfigBootstrap />
         <MarketingPwaClient />

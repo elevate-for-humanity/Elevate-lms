@@ -25,7 +25,21 @@ import { chromium, type FullConfig, type Page } from '@playwright/test';
 import { E2E_APPS, type E2EApp } from './helpers/app-origins';
 import { provisionedIdentity } from './helpers/qa-identity';
 
-const ADMIN_ROUTES = ['/dashboard', '/applications', '/programs', '/analytics', '/users', '/settings'];
+// '/studio/courses' is the heaviest Admin graph (UnifiedCourseBuilder +
+// Ellie chat + preview panels) and Admin has the lowest dev heap ceiling
+// (playwright.config.ts: 4096 MB, restart at ~3.3 GiB). Leaving it cold
+// meant its compile — and any memory-threshold restart it triggers —
+// landed inside the shard-4 portal/course-builder tests instead of here,
+// where a dropped warm-up request is only a warning.
+const ADMIN_ROUTES = [
+  '/dashboard',
+  '/applications',
+  '/programs',
+  '/analytics',
+  '/users',
+  '/settings',
+  '/studio/courses',
+];
 
 // Public Marketing routes the public-site shard compiles first and most
 // often; fetched (no session needed) so their compiles land in setup.

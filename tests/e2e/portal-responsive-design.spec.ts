@@ -672,9 +672,20 @@ test.describe('Studio single-session access and composer', () => {
     await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     const access = page.getByRole('region', { name: 'Course and media access' });
     await expect(access.getByRole('link', { name: 'Open Course Builder' })).toHaveAttribute('href', '/studio/courses');
+    // Same guard as the Envato click below: /studio/courses is the
+    // heaviest Admin route, and clicking into an Admin dev server that
+    // is mid memory-threshold restart lands on a chrome error page (or
+    // a streamed duplicate of the page) instead of the Studio. Prove
+    // the destination answers before clicking.
+    const courseBuilderReady = await waitForAppReady(page.request, ADMIN_BASE);
+    expect(courseBuilderReady, 'Admin origin did not answer before opening Course Builder').toBe(true);
     await access.getByRole('link', { name: 'Open Course Builder' }).click();
     await expect(page).toHaveURL(`${ADMIN_BASE}/studio/courses`, { timeout: 30_000 });
-    await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible();
+    // 30s, not the 5s default: cold Studio compile + inventory fetch on
+    // a shared dev server cannot meet 5s, and a strict-mode duplicate
+    // heading must fail here rather than be masked with .first().
+    await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#ultimate-course-selector')).toHaveCount(1, { timeout: 30_000 });
     await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     await expect(access).toBeVisible();
     // Clean up the exact disposable browser session independently of UI state.

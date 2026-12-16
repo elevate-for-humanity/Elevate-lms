@@ -704,15 +704,15 @@ export default function ProgramDetailPage({
       {/* CREDIBILITY STRIP */}
       <section className="py-8 border-y border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 min-[390px]:grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-1 min-[390px]:grid-cols-2 sm:grid-cols-4 gap-6 text-center [&>*]:min-w-0">
             <div>
-              <div className="text-2xl font-extrabold text-slate-900">
+              <div className="text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
                 {p.laborMarket?.salaryRange ?? '—'}
               </div>
               <div className="text-xs text-slate-500 mt-0.5">Typical wage range</div>
             </div>
             <div>
-              <div className="text-2xl font-extrabold text-slate-900">
+              <div className="text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
                 {/* Dec 7, 2026: the RAPIDS term renders in its own section
                     above; repeating it here printed the same fact twice. */}
                 {instructionHours > 0 ? `${instructionHours.toLocaleString()} hrs` : hoursRange}
@@ -725,7 +725,7 @@ export default function ProgramDetailPage({
             </div>
             {p.credentials.length > 0 ? (
               <div>
-                <div className="text-2xl font-extrabold text-slate-900">
+                <div className="text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
                   {`${p.credentials.length} credential${p.credentials.length !== 1 ? 's' : ''}`}
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
@@ -736,7 +736,7 @@ export default function ProgramDetailPage({
             {p.laborMarket?.growthRate &&
             p.laborMarket.growthRate !== 'See O*NET data below' ? (
               <div>
-                <div className="text-2xl font-extrabold text-slate-900">
+                <div className="text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
                   {p.laborMarket.growthRate}
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">

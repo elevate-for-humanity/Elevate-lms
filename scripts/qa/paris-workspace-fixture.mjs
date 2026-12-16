@@ -140,9 +140,16 @@ function identityEmail(env, nonce) {
   return 'paris-' + env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT + '-' + nonce + '@qa.invalid';
 }
 
-async function attestIdentity(db, env, identity) {
+async function attestIdentity(db, env, identity, wait = delay) {
   const email = identityEmail(env, identity.nonce);
-  const { data: profile, error } = await db.from('profiles').select('id,role').eq('email', email).single();
+  // Retry only a missing/unreadable just-created profile (PostgREST visibility
+  // race); a present profile with wrong role/owner fails immediately.
+  let profile, error;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    ({ data: profile, error } = await db.from('profiles').select('id,role').eq('email', email).single());
+    if (!error && profile) break;
+    if (attempt < 4) await wait(500 * (attempt + 1));
+  }
   requireFact(!error && uuid.test(profile?.id) && profile.role === 'learner' &&
     (!identity.actor || identity.actor === profile.id), 'PARIS_QA_PROFILE_MISMATCH');
   const auth = await db.auth.admin.getUserById(profile.id);
@@ -169,10 +176,31 @@ export async function provisionParisLearner(db, env, save) {
       paris_attempt: env.GITHUB_RUN_ATTEMPT, paris_nonce: identity.nonce },
     user_metadata: { full_name: '[QA E2E] PARIS workspace' },
   });
-  requireFact(!error && uuid.test(data?.user?.id), 'PARIS_QA_IDENTITY_CREATE_FAILED');
+  requireFact(!error && uuid.test(data?.user?.id),
+    'PARIS_QA_IDENTITY_CREATE_FAILED' + (Number.isInteger(error?.status) ? '_' + error.status : ''));
   const bound = { ...identity, actor: data.user.id };
   save(bound);
-  return { ...await attestIdentity(db, env, bound), password };
+  try {
+    return { ...await attestIdentity(db, env, bound), password };
+  } catch (attestation) {
+    // Just-created by this attempt under a unique nonce address: repairing its
+    // own metadata/profile cannot touch a real learner. Trigger variants have
+    // provisioned 'student' (role from user metadata, 'learner' not allowlisted)
+    // and Auth may normalize app_metadata. Re-assert both, then full re-attest.
+    // Cleanup never repairs: removeParisLearner deletes only as-is attested.
+    if (!/^PARIS_QA_(PROFILE_MISMATCH|LEARNER_ATTESTATION_FAILED|IDENTITY_OWNER_MISMATCH)$/.test(attestation?.message ?? '')) throw attestation;
+    const current = await db.auth.admin.getUserById(bound.actor);
+    requireFact(!current.error && current.data?.user?.email?.trim().toLowerCase() === email,
+      'PARIS_QA_IDENTITY_REPAIR_UNVERIFIED');
+    const updated = await db.auth.admin.updateUserById(bound.actor, {
+      app_metadata: { ...current.data.user.app_metadata, qa_e2e: true, role: 'learner',
+        qa_run_id: env.GITHUB_RUN_ID, paris_attempt: env.GITHUB_RUN_ATTEMPT, paris_nonce: identity.nonce },
+    });
+    requireFact(!updated.error, 'PARIS_QA_IDENTITY_REPAIR_FAILED');
+    const profileUpdate = await db.from('profiles').update({ role: 'learner' }).eq('id', bound.actor);
+    requireFact(!profileUpdate.error, 'PARIS_QA_PROFILE_REPAIR_FAILED');
+    return { ...await attestIdentity(db, env, bound), password };
+  }
 }
 
 export async function removeParisLearner(db, env, identity, state) {

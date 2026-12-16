@@ -227,3 +227,36 @@ test('a missing Auth deletion receipt cannot certify cleanup', async () => {
   f.db.auth.admin.deleteUser = async () => ({ error: null });
   await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1)), /DELETE_UNVERIFIED/);
 });
+
+test('repairs only its just-created learner when the profile trigger provisions student', async () => {
+  const f = learnerFixture();
+  const create = f.db.auth.admin.createUser;
+  let profileRole = 'student';
+  f.db.auth.admin.createUser = async request => {
+    const result = await create(request);
+    f.account.app_metadata = { provider: 'email' };
+    return result;
+  };
+  f.db.auth.admin.updateUserById = async (id, { app_metadata }) => {
+    assert.equal(id, state.actor);
+    f.account.app_metadata = app_metadata;
+    return { data: { user: f.account }, error: null };
+  };
+  const from = f.db.from.bind(f.db);
+  f.db.from = table => table !== 'profiles' ? from(table) : {
+    select: () => ({ eq: () => ({
+      single: async () => ({ data: { id: f.account.id, role: profileRole }, error: null }),
+      maybeSingle: async () => ({ data: { id: f.account.id }, error: null }),
+    }) }),
+    update: ({ role }) => ({ eq: async (key, value) => {
+      assert.deepEqual([key, value], ['id', state.actor]);
+      profileRole = role;
+      return { error: null };
+    } }),
+  };
+  const credentials = await f.create();
+  assert.equal(credentials.actor, state.actor);
+  assert.equal(profileRole, 'learner');
+  assert.equal(f.account.app_metadata.qa_e2e, true);
+  assert.equal(f.account.app_metadata.paris_nonce, f.saved[0].nonce);
+});

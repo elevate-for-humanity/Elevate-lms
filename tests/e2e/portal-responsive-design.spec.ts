@@ -227,6 +227,28 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
     ).toBeVisible({ timeout: 30_000 });
   }
 
+  // Learner surfaces stream PARIS guide / dashboard cards after the shell
+  // paints; measuring geometry mid-stream catches transient overflow.
+  // Wait for fonts, network quiet, and two stable layout frames first.
+  if (new URL(target).pathname.startsWith('/lms/')) {
+    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await page.evaluate(async () => {
+      let stable = 0;
+      let last = '';
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline && stable < 3) {
+        const current = `${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight}`;
+        stable = current === last ? stable + 1 : 0;
+        last = current;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    });
+  }
+
   const geometry = await page.evaluate(() => {
     const doc = document.documentElement;
     const body = document.body;

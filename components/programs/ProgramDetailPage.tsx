@@ -174,7 +174,7 @@ export default function ProgramDetailPage({
     : `Welcome to ${p.title}. This program is designed to help you move from interest to real, usable career skills. The ${durationLabel} experience is ${p.deliveryMode === 'hybrid' ? 'a blend of flexible online learning and scheduled hands-on practice' : p.deliveryMode === 'online' ? 'available online, so you can build skills with a flexible learning routine' : 'taught in person, with direct guidance and practical learning'}. Along the way, you will build confidence in areas such as ${narrationCurriculum || 'the program skills'} and prepare for ${narrationCredentials || 'the program credentials'}. Start by applying and completing intake. That gives admissions what they need to confirm your schedule, requirements, and best enrollment path. ${isWorkforceFunded ? 'Your training may be free if you qualify and receive written approval from the workforce agency before enrollment.' : 'You will also find clear payment choices on this page.'} Take your time, review the details, and use the application link when you are ready.`;
 
   return (
-    <main className="min-h-screen bg-white [&_a]:no-underline [&_a:hover]:no-underline">
+    <main className="min-h-screen overflow-x-clip bg-white [&_a]:no-underline [&_a:hover]:no-underline">
       {/* A. HERO */}
       <section
         data-scroll-narration
@@ -282,7 +282,7 @@ export default function ProgramDetailPage({
             </nav>
 
             <div className="flex flex-col lg:flex-row lg:items-start gap-8">
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 {/* Badges row — program badge + delivery model */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
                   {p.badge && (
@@ -1289,7 +1289,7 @@ export default function ProgramDetailPage({
                     href={primaryCTA.external ? primaryCTA.href : `/enroll/${encodeURIComponent(p.slug)}`}
                     target={primaryCTA.external ? '_blank' : '_self'}
                     rel={primaryCTA.external ? 'noopener noreferrer' : undefined}
-                    className="bg-brand-red-600 hover:bg-brand-red-700 text-white px-10 py-4 rounded-xl font-extrabold text-base transition-colors whitespace-nowrap"
+                    className="bg-brand-red-600 hover:bg-brand-red-700 text-white px-10 py-4 rounded-xl font-extrabold text-base transition-colors whitespace-normal text-center"
                   >
                     {primaryCTA.external ? primaryCTA.label : 'Apply to This Program'}
                   </Link>
@@ -1311,7 +1311,7 @@ export default function ProgramDetailPage({
                   </span>
                   <Link
                     href={p.cta.enrollHref}
-                    className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white px-10 py-4 rounded-xl font-extrabold text-base transition-colors whitespace-nowrap"
+                    className="bg-brand-blue-600 hover:bg-brand-blue-700 text-white px-10 py-4 rounded-xl font-extrabold text-base transition-colors whitespace-normal text-center"
                   >
                     Go to My Courses
                   </Link>

@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {receiveCallerAudio,speak,greet,turn,handleDtmf} from './ari-media.mjs';
 
+// Same contract as ari-media.test.mjs: the operator extension is required
+// configuration (PARIS_OPERATOR_EXTENSION must fail loudly instead of
+// defaulting), and the keypad-transfer path resolves it from the environment.
+process.env.PARIS_OPERATOR_EXTENSION='0';
+
 const voice=()=>Buffer.alloc(160,0x00);
 const silence=()=>Buffer.alloc(160,0xff);
 const session=()=>({callId:'interruption-call',id:'a'.repeat(24),turn:0,frames:[],quiet:0,heard:false,bridgeReady:true,remote:{address:'127.0.0.1',port:12345}});

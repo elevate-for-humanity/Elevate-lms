@@ -17,6 +17,7 @@ function fixture(overrides={}){
  };
  const request=async(address,options={})=>{
   calls.push({address,options});
+  if(address.includes('browser.elevateforhumanity.org'))return overrides.publicStatus?new Response('{}',{status:overrides.publicStatus}):Response.json({ready:true});
   if(address.includes('admin.elevate'))return Response.json({healthy:true,ready:true,revision:'elevate-admin-migration-00001-aaa',dependencies:{supabase:{ok:true}}});
   if(address.endsWith('/health'))return Response.json({ready:true,commit:overrides.commit??sha,providerAuthStorage:{persistent:true},workspaceRecovery:{ready:true,storage:{persistent:overrides.persistent??true}},browserWorkspaceRecovery:{persistent:true},terminalRecovery:{persistent:true}});
   if(address.endsWith('/workspace/files'))return new Response('{}',{status:options.headers?200:overrides.anonymous??401});
@@ -63,3 +64,10 @@ test('protected Studio origin is exact run, current attempt, SHA, main and exist
   {head_repository:{full_name:'another/repo'}},{path:'.github/workflows/irrelevant.yml'},{status:'completed'}])
   await assert.rejects(verify(wrong),/PROTECTED_SOURCE_IDENTITY_MISMATCH/);
 });
+
+for(const status of [403,503]){
+ test('public browser subdomain HTTP '+status+' fails by name even when Cloud Run is healthy',async()=>{
+  await assert.rejects(verifyStudioConnectedRuntime(fixture({publicStatus:status})),
+   new RegExp('STUDIO_PUBLIC_BROWSER_UNHEALTHY_'+status));
+ });
+}

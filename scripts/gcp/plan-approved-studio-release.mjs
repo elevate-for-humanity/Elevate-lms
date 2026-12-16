@@ -22,7 +22,17 @@ if(sha?.length!==1||!(/^[a-f0-9]{40}$/.test(sha[0].value||''))||
  !rev.status?.conditions?.some(c=>c.type==='Ready'&&c.status==='True'))throw Error('STUDIO_ACTIVE_SOURCE_UNVERIFIED');
 const last=sha[0].value, approved=process.env.REQUESTED_SHA;
 call('git',['merge-base','--is-ancestor',last,approved]);
-const required=Boolean(call('git',['diff','--name-only','--no-renames',last,approved,'--',...paths]));
+const sourceRequired=Boolean(call('git',['diff','--name-only','--no-renames',last,approved,'--',...paths]));
+// Dead public subdomain must not skip because sources are unchanged: Cloud Run
+// can be Ready while browser.elevateforhumanity.org returns 403/503 at its edge.
+let publicBrowserStatus=0,publicBrowserReady=false;
+try{
+ const response=await fetch('https://browser.elevateforhumanity.org/health',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ publicBrowserStatus=response.status;
+ const body=await response.json().catch(()=>null);
+ publicBrowserReady=response.ok&&body?.ready===true;
+}catch{publicBrowserReady=false;}
+const required=sourceRequired||!publicBrowserReady;
 await requireApprovedStudioRelease(process.env);
 appendFileSync(process.env.GITHUB_OUTPUT,`required=${required}\napproved_sha=${approved}\n`);
-console.log(JSON.stringify({required,approvedSha:approved,servingSha:last}));
+console.log(JSON.stringify({required,sourceRequired,publicBrowserReady,publicBrowserStatus,approvedSha:approved,servingSha:last}));

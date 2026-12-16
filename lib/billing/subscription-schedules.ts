@@ -58,7 +58,7 @@ export async function ensureStoreOrderSubscriptionSchedules(
     .select('id,slug,name,billing_type,type,recurring_interval')
     .in('id', productIds);
   if (productsResult.error) throw new Error('Store products could not be loaded for scheduling.');
-  const products = new Map((productsResult.data || []).map((row: any) => [row.id, row]));
+  const products = new Map<string, any>((productsResult.data || []).map((row: any) => [row.id, row]));
 
   const buyerKey = order.user_id ? `user:${order.user_id}` : `guest:${String(invoice.customer_email).toLowerCase()}`;
   const paidDate = String(invoice.paid_at).slice(0, 10);

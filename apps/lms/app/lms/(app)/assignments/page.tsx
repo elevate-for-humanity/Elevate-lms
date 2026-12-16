@@ -34,7 +34,7 @@ export default async function AssignmentsPage({
   searchParams,
 }: {
   searchParams?: Promise<{ status?: string }>;
-}) {
+} = {}) {
   const statusFilter = (await searchParams)?.status ?? 'all';
   const supabase = await createClient();
 

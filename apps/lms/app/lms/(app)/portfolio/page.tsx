@@ -20,6 +20,8 @@ import {
 import { StreakTracker } from '@/components/gamification/StreakTracker';
 import { PointsDisplay } from '@/components/gamification/PointsDisplay';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { PortfolioHeaderActions, AddPortfolioProject } from '@/components/lms/PortfolioActions';
+import CertificateDownload from '@/components/CertificateDownload';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,6 +81,16 @@ export default async function PortfolioPage() {
     course: completedCourseMap[e.course_id] ?? null,
   }));
 
+  const [{ data: projects }, { data: earnedBadges }] = await Promise.all([
+    supabase.from('portfolio_projects').select('id,title,description,project_url,created_at').eq('user_id', user.id).order('created_at', { ascending: false }),
+    supabase.from('user_badges').select('badge_id,awarded_at').eq('user_id', user.id).order('awarded_at', { ascending: false }).limit(3),
+  ]);
+  const badgeIds = [...new Set((earnedBadges ?? []).map((b: any) => b.badge_id).filter(Boolean))];
+  const { data: badgeDefs } = badgeIds.length
+    ? await supabase.from('badge_definitions').select('id,name').in('id', badgeIds)
+    : { data: [] };
+  const badgeName = Object.fromEntries((badgeDefs ?? []).map((b: any) => [b.id, b.name]));
+
   return (
     <div className="min-h-screen bg-white">
       {/* Breadcrumbs */}
@@ -102,16 +114,7 @@ export default async function PortfolioPage() {
               Showcase your achievements and share with employers
             </p>
           </div>
-          <div className="flex gap-3">
-            <button className="flex items-center gap-2 px-4 py-2 bg-white border rounded-lg hover:bg-white text-slate-900">
-              <Share2 className="w-4 h-4" />
-              Share Portfolio
-            </button>
-            <button className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700">
-              <Download className="w-4 h-4" />
-              Export PDF
-            </button>
-          </div>
+          <PortfolioHeaderActions />
         </div>
 
         {/* Stats */}
@@ -146,7 +149,7 @@ export default async function PortfolioPage() {
                 <FileText className="w-6 h-6 text-brand-blue-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">0</div>
+                <div className="text-2xl font-bold text-slate-900">{(projects ?? []).length}</div>
                 <div className="text-slate-700 text-sm">Projects Added</div>
               </div>
             </div>
@@ -169,26 +172,21 @@ export default async function PortfolioPage() {
                     <div key={cert.id} className="p-6 hover:bg-white">
                       <div className="flex items-start justify-between">
                         <div>
-                          <h3 className="font-medium text-slate-900">{cert.title}</h3>
+                          <h3 className="font-medium text-slate-900">{cert.title || cert.course_title || cert.program_name || 'Certificate'}</h3>
                           <p className="text-sm text-slate-700 mt-1">{cert.issuer}</p>
                           <div className="flex items-center gap-4 mt-2 text-sm text-slate-700">
                             <span className="flex items-center gap-1">
                               <Calendar className="w-4 h-4" />
-                              Issued {new Date(cert.issued_at).toLocaleDateString()}
+                              {(cert.issued_at || cert.issued_date) ? `Issued ${new Date(cert.issued_at || cert.issued_date).toLocaleDateString()}` : 'Issued'}
                             </span>
-                            {cert.credential_id && <span>ID: {cert.credential_id}</span>}
+                            {(cert.credential_id || cert.certificate_number) && <span>ID: {cert.credential_id || cert.certificate_number}</span>}
                           </div>
                         </div>
-                        <div className="flex gap-2">
-                          <button className="p-2 hover:bg-white rounded-lg" title="View">
+                        <div className="flex items-center gap-2">
+                          <Link href="/lms/certificates" className="p-2 hover:bg-slate-50 rounded-lg" title="View certificate" aria-label="View certificate">
                             <Eye className="w-4 h-4 text-slate-700" />
-                          </button>
-                          <button className="p-2 hover:bg-white rounded-lg" title="Download">
-                            <Download className="w-4 h-4 text-slate-700" />
-                          </button>
-                          <button className="p-2 hover:bg-white rounded-lg" title="Share">
-                            <ExternalLink className="w-4 h-4 text-slate-700" />
-                          </button>
+                          </Link>
+                          <CertificateDownload certificateId={cert.id} />
                         </div>
                       </div>
                     </div>
@@ -260,10 +258,20 @@ export default async function PortfolioPage() {
               <p className="text-slate-700 text-sm mb-4">
                 Showcase your work by adding projects, case studies, or work samples.
               </p>
-              <button className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-700 hover:border-brand-blue-400 hover:text-brand-blue-600 transition-colors">
-                <Plus className="w-5 h-5" />
-                Add Project
-              </button>
+              <AddPortfolioProject />
+              {(projects ?? []).length > 0 && (
+                <ul className="mt-4 space-y-3">
+                  {(projects ?? []).map((project: any) => (
+                    <li key={project.id} className="rounded-lg border border-slate-200 p-3">
+                      <p className="font-medium text-slate-900">{project.title}</p>
+                      {project.description && <p className="text-sm text-slate-700">{project.description}</p>}
+                      {project.project_url && (
+                        <a href={project.project_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-blue-700 underline">View project</a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Gamification Stats */}
@@ -313,26 +321,20 @@ export default async function PortfolioPage() {
                   View All
                 </Link>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="text-center p-3 bg-white rounded-lg">
-                  <div className="w-10 h-10 bg-brand-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <Star className="w-5 h-5 text-brand-blue-600" />
-                  </div>
-                  <p className="text-xs text-slate-700">First Steps</p>
+              {(earnedBadges ?? []).length > 0 ? (
+                <div className="grid grid-cols-3 gap-3">
+                  {(earnedBadges ?? []).map((badge: any) => (
+                    <div key={badge.badge_id} className="rounded-lg bg-slate-50 p-3 text-center">
+                      <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-brand-blue-100">
+                        <Star className="h-5 w-5 text-brand-blue-600" />
+                      </div>
+                      <p className="text-xs text-slate-700">{badgeName[badge.badge_id] || 'Badge'}</p>
+                    </div>
+                  ))}
                 </div>
-                <div className="text-center p-3 bg-white rounded-lg opacity-40">
-                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <Flame className="w-5 h-5 text-slate-700" />
-                  </div>
-                  <p className="text-xs text-slate-700">Locked</p>
-                </div>
-                <div className="text-center p-3 bg-white rounded-lg opacity-40">
-                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <Trophy className="w-5 h-5 text-slate-700" />
-                  </div>
-                  <p className="text-xs text-slate-700">Locked</p>
-                </div>
-              </div>
+              ) : (
+                <p className="text-sm text-slate-700">No badges earned yet. Complete lessons and quizzes to earn your first badge.</p>
+              )}
             </div>
           </div>
         </div>

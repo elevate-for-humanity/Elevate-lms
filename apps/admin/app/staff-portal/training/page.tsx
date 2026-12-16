@@ -231,13 +231,13 @@ export default async function StaffTrainingPage() {
                       </a>
                     )}
                     {!module.isCompleted && (
-                      <button className="flex-1 px-4 py-2 bg-white text-black rounded-lg hover:bg-slate-200 transition-colors">
-                        Take Quiz
+                      <button disabled title="No quiz questions are configured for this module yet." className="flex-1 cursor-not-allowed px-4 py-2 bg-slate-100 text-slate-500 rounded-lg">
+                        Quiz not configured
                       </button>
                     )}
                     {module.isCompleted && !module.isCertified && (
-                      <button className="flex-1 px-4 py-2 bg-yellow-100 text-yellow-700 rounded-lg hover:bg-yellow-200 transition-colors">
-                        Retake Quiz
+                      <button disabled title="No quiz questions are configured for this module yet; certification is recorded by your supervisor." className="flex-1 cursor-not-allowed px-4 py-2 bg-slate-100 text-slate-500 rounded-lg">
+                        Quiz not configured
                       </button>
                     )}
                   </div>

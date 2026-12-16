@@ -3,7 +3,8 @@
 /**
  * Spaced Repetition Review
  *
- * Reads missed questions from localStorage (written by TimedPracticeExam and QuizPractice).
+ * Reads missed questions from the learner's server-side review queue
+ * (written by TimedPracticeExam and UniversalPracticeExam).
  * Shows a review prompt when questions are due (24h after they were missed).
  * After a correct answer the question is rescheduled 48h out; after two correct answers it is removed.
  *
@@ -14,17 +15,13 @@
 import React, { useState, useEffect } from 'react';
 import { Brain, CheckCircle, XCircle, Clock, ChevronRight, X } from 'lucide-react';
 
-const STORAGE_KEY = 'hvac-missed-questions';
-
 interface StoredQuestion {
+  id: string;
   question: string;
   options: string[];
   answer: number;
-  explanation: string;
-  source?: string;
-  missedAt: number;
-  reviewAfter: number;
-  correctStreak?: number;
+  explanation: string | null;
+  source?: string | null;
 }
 
 type ReviewState = 'idle' | 'reviewing' | 'answered' | 'done';
@@ -38,14 +35,14 @@ export default function SpacedRepetitionReview() {
   const [results, setResults] = useState<boolean[]>([]);
 
   useEffect(() => {
-    try {
-      const stored: StoredQuestion[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      const now = Date.now();
-      const dueNow = stored.filter((q) => q.reviewAfter <= now);
-      setDue(dueNow);
-    } catch {
-      /* localStorage unavailable */
-    }
+    let cancelled = false;
+    fetch('/api/learner/practice-missed')
+      .then((r) => (r.ok ? r.json() : { questions: [] }))
+      .then((data) => {
+        if (!cancelled) setDue(Array.isArray(data.questions) ? data.questions : []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
   }, []);
 
   const handleAnswer = (oi: number) => {
@@ -55,26 +52,12 @@ export default function SpacedRepetitionReview() {
     const isCorrect = oi === due[current].answer;
     setResults((r) => [...r, isCorrect]);
 
-    // Update storage
-    try {
-      const stored: StoredQuestion[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      const now = Date.now();
-      const updated = stored
-        .map((q) => {
-          if (q.question !== due[current].question) return q;
-          const streak = (q.correctStreak || 0) + (isCorrect ? 1 : 0);
-          if (streak >= 2) return null; // mastered — remove
-          return {
-            ...q,
-            correctStreak: streak,
-            reviewAfter: isCorrect ? now + 48 * 60 * 60 * 1000 : now + 12 * 60 * 60 * 1000,
-          };
-        })
-        .filter(Boolean) as StoredQuestion[];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      /* ignore */
-    }
+    // Persist the review outcome server-side (reschedule or master).
+    fetch('/api/learner/practice-missed', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: due[current].id, correct: isCorrect }),
+    }).catch(() => {});
   };
 
   const next = () => {

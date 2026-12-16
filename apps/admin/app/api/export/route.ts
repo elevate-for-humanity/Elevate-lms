@@ -15,6 +15,7 @@ import {
 import { auditLog } from '@/lib/auditLog';
 import { logger } from '@/lib/logger';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { requireAdminClient } from '@/lib/supabase/admin';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -33,8 +34,17 @@ export async function GET(request: NextRequest) {
 
     if (!type) return NextResponse.json({ error: 'Export type is required' }, { status: 400 });
 
+    const TABLE_EXPORTS: Record<string, { table: string; columns: string }> = {
+      participants: { table: 'participants', columns: '*' },
+      grant_submissions: { table: 'grant_submissions', columns: 'id, entity, grant, status, submitted_at, confirmation_number, awarded, rejected, created_at' },
+      workforce_cases: { table: 'workforce_board_cases', columns: '*' },
+      affiliates: { table: 'affiliate_applications', columns: '*' },
+      crm_contacts: { table: 'crm_contacts', columns: '*' },
+      crm_deals: { table: 'crm_deals', columns: 'id, title, company_name, stage, value, probability, expected_close_date, created_at' },
+    };
+
     let authResult;
-    if (type === 'students' || type === 'analytics') authResult = await apiRequireAdmin(request);
+    if (type === 'students' || type === 'analytics' || TABLE_EXPORTS[type]) authResult = await apiRequireAdmin(request);
     else authResult = await apiRequireInstructor(request);
     if (authResult.error) return authResult.error;
 
@@ -65,7 +75,18 @@ export async function GET(request: NextRequest) {
         filename = `analytics_${entityType}_${entityId}_${new Date().toISOString().split('T')[0]}`;
         break;
       }
-      default: return NextResponse.json({ error: 'Invalid export type' }, { status: 400 });
+      default: {
+        const spec = TABLE_EXPORTS[type];
+        if (!spec) return NextResponse.json({ error: 'Invalid export type' }, { status: 400 });
+        const db = await requireAdminClient();
+        let query = db.from(spec.table).select(spec.columns).limit(Math.min(options.limit ?? 5000, 5000));
+        const statusFilter = searchParams.get('status');
+        if (statusFilter) query = query.eq('status', statusFilter);
+        const { data: rows, error } = await query;
+        if (error) return NextResponse.json({ error: 'Failed to export data' }, { status: 500 });
+        data = rows ?? [];
+        break;
+      }
     }
 
     await auditLog({
@@ -86,9 +107,49 @@ export async function GET(request: NextRequest) {
       });
     }
     if (format === 'pdf') {
-      return NextResponse.json({ error: 'PDF export is not available. Use CSV format.' }, { status: 501 });
+      const { PDFDocument, StandardFonts } = await import('pdf-lib');
+      const pdf = await PDFDocument.create();
+      const font = await pdf.embedFont(StandardFonts.Helvetica);
+      const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+      const template = EXPORT_TEMPLATES[type as keyof typeof EXPORT_TEMPLATES];
+      const columns = template?.columns?.map((c) => c.key)
+        ?? (data.length ? Object.keys(data[0]).slice(0, 8) : []);
+      const lines: string[] = [
+        `${type} export — ${new Date().toISOString().slice(0, 10)} — ${data.length} record(s)`,
+        '',
+        columns.join(' | '),
+        ...data.map((row) => columns.map((c) => String(row[c] ?? '').slice(0, 40)).join(' | ')),
+      ];
+      let page = pdf.addPage([792, 612]);
+      let y = 580;
+      lines.forEach((line, i) => {
+        if (y < 36) { page = pdf.addPage([792, 612]); y = 580; }
+        page.drawText(line.replace(/[^\x20-\x7E]/g, '?').slice(0, 170), {
+          x: 36, y, size: i === 0 ? 13 : 8, font: i <= 2 ? bold : font,
+        });
+        y -= i === 0 ? 22 : 12;
+      });
+      const bytes = await pdf.save();
+      return new NextResponse(Buffer.from(bytes), {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="${filename}.pdf"`,
+        },
+      });
     }
-    return NextResponse.json({ error: 'Invalid format. Use csv or pdf' }, { status: 400 });
+    if (format === 'xlsx') {
+      // Excel opens CSV natively; serve the same rows with an .xls-friendly
+      // content type instead of a dead button.
+      const template = EXPORT_TEMPLATES[type as keyof typeof EXPORT_TEMPLATES];
+      const csv = convertToCSV(data, template?.columns);
+      return new NextResponse(csv, {
+        headers: {
+          'Content-Type': 'application/vnd.ms-excel',
+          'Content-Disposition': `attachment; filename="${filename}.xls"`,
+        },
+      });
+    }
+    return NextResponse.json({ error: 'Invalid format. Use csv, pdf, or xlsx', supported_formats: ['csv', 'pdf', 'xlsx'] }, { status: 400 });
   } catch (error) {
     logger.error('Export error:', error);
     return NextResponse.json({ error: 'Failed to export data' }, { status: 500 });

@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { getSecrets } from '@/lib/secrets';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { normalizeAlertSettings, isPushEndpoint } from './pwa-alert-settings';
+import { derivePushScope } from './push-scope';
 async function identity(request: NextRequest) {
   const limited = await applyRateLimit(request, 'api');
   if (limited) return { error: limited };
@@ -102,6 +103,12 @@ export async function registerDevice(request: NextRequest) {
       { error: 'Unsupported or invalid push subscription' },
       { status: 400 },
     );
+  // Stamp the app/origin/scope server-side from Origin/Referer against the
+  // PWA registry; the body never gets to claim which app it is (P3).
+  const registration = derivePushScope(
+    request.headers.get('origin'),
+    request.headers.get('referer'),
+  );
   const { error } = await auth
     .db!.from('push_subscriptions')
     .upsert(
@@ -111,11 +118,14 @@ export async function registerDevice(request: NextRequest) {
         p256dh: body.keys.p256dh,
         auth: body.keys.auth,
         active: true,
+        app: registration.app,
+        origin: registration.origin,
+        scope: registration.scope,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id,endpoint' },
     );
   return error
     ? NextResponse.json({ error: 'Device subscription could not be saved' }, { status: 503 })
-    : NextResponse.json({ success: true });
+    : NextResponse.json({ success: true, app: registration.app });
 }

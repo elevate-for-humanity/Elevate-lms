@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/authGuards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 import { DollarSign, Plus, Building2, Calendar, ArrowRight } from 'lucide-react';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const metadata: Metadata = {
   title: 'Deals | CRM | Admin | Elevate For Humanity',
@@ -185,10 +186,10 @@ export default async function DealsPage() {
                           View Deal
                         </Link>
                         {deal.stage !== 'Closed Won' && (
-                          <button className="px-4 py-2 border border-slate-300 text-slate-900 font-medium rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-2 text-sm">
+                          <ShellActionButton action="crm-deal-advance" payload={{ id: deal.id }} confirmText={`Move this deal from ${deal.stage} to the next stage?`} className="px-4 py-2 border border-slate-300 text-slate-900 font-medium rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-2 text-sm">
                             <ArrowRight className="w-4 h-4" />
                             Move Stage
-                          </button>
+                          </ShellActionButton>
                         )}
                       </div>
                     </div>

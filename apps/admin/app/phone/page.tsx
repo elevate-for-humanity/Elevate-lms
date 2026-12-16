@@ -524,6 +524,12 @@ export default async function PhonePage() {
       <CapabilityGuide />
       <PhoneSetupForms
         settings={settings}
+        applyState={{
+          status: system?.apply_status ?? 'never_applied',
+          appliedAt: system?.applied_at ?? null,
+          appliedRevision: system?.applied_revision ?? null,
+          error: system?.apply_error ?? null,
+        }}
         extensionGreetings={extensionGreetings}
         destinations={destinations.map((item: any) => ({
           id: item.id,

@@ -7,6 +7,7 @@ import {
   dispatchGoogleDeployment,
   isGoogleDeploymentConfigured,
 } from '@/lib/gcp/dispatch-production-workflow';
+import { currentMainSha, reconcileDeployments } from '@/lib/devstudio/deployment-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest) {
     .order('started_at', { ascending: false })
     .limit(20);
   if (error) return safeError('Failed to fetch Dev Studio builds', 500);
+  // Drive open rows to a terminal, evidence-backed state (S3).
+  await reconcileDeployments(db, data ?? []);
   return NextResponse.json({
     builds: data,
     deploymentProvider: 'google-cloud-run',
@@ -50,6 +53,7 @@ export async function POST(req: NextRequest) {
       { status: 409 },
     );
   const db = await requireAdminClient();
+  const targetSha = await currentMainSha();
   const { data, error } = await db
     .from('ai_deployments')
     .insert({
@@ -57,6 +61,7 @@ export async function POST(req: NextRequest) {
       environment: 'production',
       status: 'building',
       commit_sha: null,
+      target_sha: targetSha,
       triggered_by: auth.id,
     })
     .select()
@@ -76,7 +81,9 @@ export async function POST(req: NextRequest) {
       { status: 202 },
     );
   } catch (err) {
-    await db.from('ai_deployments').update({ status: 'failed' }).eq('id', data.id);
+    await db.from('ai_deployments')
+      .update({ status: 'failed', completed_at: new Date().toISOString() })
+      .eq('id', data.id);
     return NextResponse.json(
       {
         error: err instanceof Error ? err.message : 'Google dispatch failed',

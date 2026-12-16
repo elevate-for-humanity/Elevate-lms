@@ -23,7 +23,7 @@ const TOOL_SECTIONS = [
     iconBg: 'bg-slate-700',
     description: 'Database migrations, imports, and exports.',
     tools: [
-      { label: 'Migrations', href: '/migrations', desc: 'Run and track database migrations' },
+      { label: 'Migrations', href: '/migrations', desc: 'Track database migrations and open data import' },
       { label: 'Data Import', href: '/data-import', desc: 'Bulk import students, programs, or records' },
       { label: 'Course Import', href: '/course-import', desc: 'Import course content from external sources' },
       { label: 'Hours Export', href: '/hours-export', desc: 'Export participant hours for reporting' },

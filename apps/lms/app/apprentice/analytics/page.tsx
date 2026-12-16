@@ -27,12 +27,27 @@ export default async function ApprenticeTrafficPage() {
       ) : hosts.length ? (
         <TrafficReports hostnames={hosts} />
       ) : (
-        <section>
+        <section className="max-w-3xl space-y-4">
           <h1 className="text-2xl font-bold">My Website Traffic</h1>
           <p>
-            Your account has no active verified website domain connected yet. Traffic reports will
-            appear when your website is connected.
+            Your account has no active verified website domain connected yet. Connect a domain in
+            the Website Builder, publish your site, and traffic reports will appear here for that
+            verified domain.
           </p>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="https://www.elevateforhumanity.org/apps/website-builder"
+              className="inline-flex min-h-11 items-center rounded-xl bg-slate-950 px-5 py-3 font-bold text-white"
+            >
+              Open Website Builder
+            </a>
+            <Link
+              href="/lms/support"
+              className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-900"
+            >
+              Get connection help
+            </Link>
+          </div>
         </section>
       )}
     </main>

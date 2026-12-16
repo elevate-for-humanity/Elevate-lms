@@ -1,3 +1,4 @@
+// pre-auth-registry: exempt — insert requires authenticated return owner (requireOwnedTaxReturn) and stamps user_id
 import { NextRequest } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { taxJson } from '@/lib/tax-software/server/response';

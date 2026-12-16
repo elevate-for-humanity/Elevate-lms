@@ -19,7 +19,7 @@ export default async function LearnerSecuritySettingsPage() {
         <section className="rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="text-lg font-semibold text-slate-900">Password</h2>
           <p className="mt-1 text-sm text-slate-700">Change your password to keep your account secure.</p>
-          <Link href="/auth/reset-password" className="mt-4 inline-block rounded-lg bg-brand-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue-700">
+          <Link href="/reset-password" className="mt-4 inline-block rounded-lg bg-brand-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue-700">
             Change Password
           </Link>
         </section>

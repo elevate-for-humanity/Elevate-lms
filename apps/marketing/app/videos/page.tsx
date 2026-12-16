@@ -63,7 +63,7 @@ export default async function VideosPage({
                 <article key={video.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                   {video.thumbnail_url && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={video.thumbnail_url} alt="" className="h-44 w-full object-cover" />
+                    <img src={video.thumbnail_url} alt={video.title ? `${video.title} thumbnail` : 'Video thumbnail'} className="h-44 w-full object-cover" />
                   )}
                   <div className="p-5">
                     {video.category && (

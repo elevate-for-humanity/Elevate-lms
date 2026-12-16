@@ -208,7 +208,8 @@ export interface GatewayHealthStatus {
 }
 
 export interface AgentHealthStatus {
-  status: 'active' | 'busy' | 'offline';
+  // 'unverified' = no live heartbeat evidence yet; never fabricate health.
+  status: AgentStatus;
   load: number;
   tasks: number;
   lastHeartbeat?: number;

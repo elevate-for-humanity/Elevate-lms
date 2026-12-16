@@ -1,3 +1,4 @@
+// pre-auth-registry: exempt — insert requires signed-in user (requireUser) and stamps user_id
 // Certiport exam request (shell audit M1, 2026-12-12).
 // Creates a real certiport_exam_requests row for the signed-in student.
 // Funded students: request goes to staff for voucher assignment.

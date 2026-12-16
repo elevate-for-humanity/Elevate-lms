@@ -92,7 +92,7 @@ test('real fallback keeps a refined diagnostic query ahead of broad task words a
  const action={type:'search',query};
  const run=new Function('rankSourcePaths','rememberSourcePaths','action','task','githubJson','searchCode','previous',
   'return (async()=>{'+pathGuard+selector+
-  ';const sourceEvidence={};const headSha="verified-head";const observations=[];let discoveredFiles=previous;for(let once=0;once<1;once++){'+
+  ';const sourceEvidence={};const headSha="verified-head";const observations=[];let discoveredFiles=previous;let verifiedReadPaths=[];let verifiedSourceRead=false;let verifiedSourceExcerpts=[];const branch="studio/task";const readFile=async()=>{throw new Error("readFile not stubbed")};const rememberVerifiedRepairSource=(prev)=>prev;const recordVerifiedReadPath=(prev)=>prev;for(let once=0;once<1;once++){'+
   source.slice(start,end)+'}return {discoveredFiles,observations};})()');
  const result=await run(rankSourcePaths,rememberSourcePaths,action,
   'Repair Course Builder lesson quality and approved content. REPAIR_PRODUCER_UNCHANGED:synchronization. Add tests.',

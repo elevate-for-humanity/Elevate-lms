@@ -201,9 +201,9 @@ const requested = appsRequestedByCli();
 //     only the failed links) is what makes a restart survivable; this limit
 //     only makes one less likely.
 const DEV_SERVER_HEAP_MB: Record<E2EApp, number> = {
-  marketing: 7168,
-  admin: 6144,
-  lms: 6144,
+  marketing: 12288,
+  admin: 8192,
+  lms: 8192,
 };
 
 const webServer: PlaywrightTestConfig['webServer'] = apps

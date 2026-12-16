@@ -110,6 +110,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="efh-contrast">
+        {process.env.NODE_ENV === 'production' ? (
         <Script
           id="google-adsense"
           async
@@ -117,6 +118,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           crossOrigin="anonymous"
           strategy="afterInteractive"
         />
+        ) : null}
         <SkipToContent />
         <SupabaseConfigBootstrap />
         <MarketingPwaClient />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAuthorizedLanding } from '@/lib/auth/admin-landing';
+import { getAuthorizedLanding, getSafeRedirect } from '@/lib/auth/admin-landing';
 
 // Regression coverage for the release-49066026950 admin responsive failure:
 // staff signed in to /dashboard, which admitted the role and then redirected
@@ -45,6 +45,14 @@ describe('getAuthorizedLanding', () => {
 
   it('honors a requested redirect before role routing', () => {
     expect(getAuthorizedLanding({ role: 'staff' }, '/staff-portal/tasks')).toBe('/staff-portal/tasks');
+  });
+
+  it('never lands an admin in the student portal via a requested redirect', () => {
+    expect(getAuthorizedLanding({ role: 'admin' }, '/lms/dashboard')).toBe('/dashboard');
+    expect(getAuthorizedLanding({ role: 'admin' }, '/learner/dashboard')).toBe('/dashboard');
+    expect(getAuthorizedLanding({ role: 'super_admin' }, 'https://lms.elevateforhumanity.org/dashboard')).toBe('/dashboard');
+    expect(getSafeRedirect('/student/dashboard')).toBe('/dashboard');
+    expect(getSafeRedirect('/apprentice')).toBe('/dashboard');
   });
 
   it('normalizes role casing and whitespace from the login response', () => {

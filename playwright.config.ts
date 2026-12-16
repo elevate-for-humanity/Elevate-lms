@@ -101,7 +101,13 @@ const LIVE_ONLY_SPECS = ['public-runtime-acceptance.spec.ts'];
 const targetsDeployedEnvironment = /^https:\/\//.test(process.env.PLAYWRIGHT_BASE_URL?.trim() ?? '');
 if (targetsDeployedEnvironment) SPECS.marketing.push(...LIVE_ONLY_SPECS);
 
-const launchOptions = { args: ['--no-sandbox', '--disable-setuid-sandbox'] };
+// --disable-dev-shm-usage: the workflow container caps /dev/shm at 1g
+// (--shm-size=1g); when three dev servers squeeze RAM, Chrome renderers
+// that exhaust shm crash as chrome-error / "Target closed" instead of
+// failing an assertion. Back shared memory with /tmp in CI instead.
+const launchOptions = {
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+};
 
 const DEVICES: Project[] = [
   {
@@ -189,21 +195,35 @@ const requested = appsRequestedByCli();
 // request (ECONNRESET). Run 45254389225: that restart landed on the link test
 // late in shard 3/4, failing 19 links on Retry #2 (23 on the attempt before),
 // mostly different routes each time, no 404/500 anywhere.
-//   - Lowering the limit would make restarts EARLIER (80% of a smaller
-//     limit), so the limits below are never set below the job value.
+//   - Lowering a limit makes its restart EARLIER (80% of a smaller
+//     limit); that is a deliberate trade for Admin below (dev cache
+//     disabled, fewest routes compiled per shard) because a clean
+//     restart is survivable and an OOM kill is not.
 //   - Marketing compiles the most routes in the public-site shard and is the
-//     server observed restarting, so its limit is raised to 7168 MiB, moving
-//     its restart threshold to ~5.7 GiB. Deliberately NOT higher: three dev
-//     servers share one 7 GiB CI runner, and a larger ceiling risks the
-//     kernel OOM-killing the server instead of a clean restart.
+//     server observed restarting, so it gets the largest limit. But the
+//     ceiling must stay low enough that Next's clean exit-77 restart fires
+//     BEFORE the kernel OOM-killer does: an OOM-killed dev server does not
+//     relaunch, Playwright's webServer is dead for the rest of the shard,
+//     and every later test fails on a refused connection until the
+//     12-failure cap stops the shard. This repo is public, so
+//     ubuntu-24.04 is 4 vCPU / 16 GiB; three dev servers, Chrome and the
+//     Playwright runner share it. PR #3376's 12288/8192/8192 ceilings put
+//     the restart thresholds at ~9.8/6.6/6.6 GiB (sum ~22.9 GiB > RAM):
+//     marketing alone could grow past what the runner can hold alongside
+//     the other two servers' retained heaps and Chrome, so the clean
+//     restart might never get to fire. The values below keep thresholds
+//     at ~6.6/3.3/4.9 GiB (sum ~14.8 GiB, and workers=1 means only one
+//     server compiles at a time), leaving room for Chrome + runner + OS.
 //   - The limit is a ceiling, not an allocation: the test-side fix (the link
 //     check in tests/e2e/public-site.spec.ts waits out a restart and retries
 //     only the failed links) is what makes a restart survivable; this limit
-//     only makes one less likely.
+//     only makes one less likely. Bounding retained compilations
+//     (apps/marketing/next.config.mjs dev cache, onDemandEntries) is what
+//     slows the growth itself.
 const DEV_SERVER_HEAP_MB: Record<E2EApp, number> = {
-  marketing: 12288,
-  admin: 8192,
-  lms: 8192,
+  marketing: 8192,
+  admin: 4096,
+  lms: 6144,
 };
 
 const webServer: PlaywrightTestConfig['webServer'] = apps

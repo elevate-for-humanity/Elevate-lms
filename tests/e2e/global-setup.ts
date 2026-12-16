@@ -102,50 +102,51 @@ async function loginAndWarm(
 }
 
 async function warmLms(origin: string) {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
-    // The three role warm-ups use separate contexts and identities, so
-    // they run concurrently; each role's own route order stays sequential
-    // because it depends on that role's session state.
-    await Promise.all(
-      LMS_ROLE_WARMUPS.map(async (warmup) => {
-        const identity = firstProvisionedIdentity(warmup.envPairs);
-        if (!identity) {
-          console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
-          return;
-        }
-        try {
-          const page = await (await browser.newContext()).newPage();
-          await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
-        } catch (error) {
-          // Warm-up is an optimisation; specs report real authentication failures.
-          console.warn(
-            `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
-          );
-        }
-      }),
-    );
+    // Serialize the role warm-ups: running three authenticated contexts
+    // concurrently compiles three LMS route families at once in one dev
+    // process, spiking its heap toward the restart threshold before any
+    // test runs (and competing with the marketing/admin servers for the
+    // runner's 16 GiB). Peak memory, not setup wall-clock, is the scarce
+    // resource in the shard.
+    for (const warmup of LMS_ROLE_WARMUPS) {
+      const identity = firstProvisionedIdentity(warmup.envPairs);
+      if (!identity) {
+        console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
+        continue;
+      }
+      try {
+        const page = await (await browser.newContext()).newPage();
+        await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
+      } catch (error) {
+        // Warm-up is an optimisation; specs report real authentication failures.
+        console.warn(
+          `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+    }
   } finally {
     await browser.close();
   }
 }
 
 async function warmMarketing(origin: string) {
-  // The five public routes are independent fetches; warming them serially
-  // summed each route's dev-compile latency under runner starvation.
-  await Promise.all(
-    MARKETING_WARM_ROUTES.map(async (route) => {
-      try {
-        await fetch(`${origin}${route}`, {
-          redirect: 'manual',
-          signal: AbortSignal.timeout(180_000),
-        });
-        process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
-      } catch {
-        console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
-      }
-    }),
-  );
+  // Warm serially: five parallel fetches compile five marketing route
+  // families concurrently in one dev process, spiking heap/CPU at the
+  // exact moment the other two servers are also starting. Serial
+  // compiles retain the same routes with a far lower peak.
+  for (const route of MARKETING_WARM_ROUTES) {
+    try {
+      await fetch(`${origin}${route}`, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(180_000),
+      });
+      process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
+    } catch {
+      console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
+    }
+  }
 }
 
 function originsInRun(config: FullConfig): Map<E2EApp, string> {
@@ -182,7 +183,7 @@ async function warmAdmin(origin: string) {
     return;
   }
 
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
     const page = await (await browser.newContext()).newPage();
     await loginAndWarm(page, origin, 'admin', identity.email, identity.password, ADMIN_ROUTES);

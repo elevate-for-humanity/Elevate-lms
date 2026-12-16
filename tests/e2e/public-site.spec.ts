@@ -164,12 +164,21 @@ async function checkLinks(
   return { failures, unattempted: hrefs.slice(next) };
 }
 
-async function waitForServerReady(request: APIRequestContext): Promise<boolean> {
-  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
+async function waitForServerReady(
+  request: APIRequestContext,
+  timeoutMs: number = SERVER_READY_TIMEOUT_MS,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const response = await request.get('/', { maxRedirects: 5, timeout: 5_000 });
-      const ready = response.status() < 400;
+      // Poll the cheap build-identity route, not '/': compiling/rendering
+      // the homepage every 2s adds heap growth and CPU load to a server
+      // that is already restarting under memory pressure, and each such
+      // request is another chance to cross the restart threshold. Any
+      // non-5xx answer (including 404 on an older deployment) proves the
+      // listener and Next are accepting requests again.
+      const response = await request.get('/api/version', { maxRedirects: 5, timeout: 5_000 });
+      const ready = response.status() < 500;
       await response.dispose();
       if (ready) return true;
     } catch {
@@ -230,20 +239,28 @@ const NARRATION_FIXTURE = path.resolve(
 );
 
 async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: string) {
-  try {
-    await checkPageOnce(page, route, expectedPath);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
-    // The failure looks like the dev server restarting under the check
-    // (Next exits 77 past its heap threshold and drops in-flight requests:
-    // 503 resources, an empty body, an aborted load). Wait until the server
-    // answers again, then re-check once; a failure on the second pass is a
-    // real failure, not a restart. This mirrors the restart handling the
-    // link check in this file already has (run 45254389225).
-    const ready = await waitForServerReady(page.request);
-    if (!ready) throw error;
-    await checkPageOnce(page, route, expectedPath);
+  // The failure looks like the dev server restarting under the check
+  // (Next exits 77 past its heap threshold and drops in-flight requests:
+  // 503 resources, an empty body, an aborted load). Wait until the server
+  // answers again, then re-check. One retry was not enough when the
+  // relaunched server re-compiled the route set and crossed the threshold
+  // a second time inside the same check: that second transient failed the
+  // test, and twelve consecutive route tests failing that way burned the
+  // shard's 12-failure cap (51 tests did not run). Allow three attempts,
+  // each gated on the server demonstrably answering; a non-transient
+  // failure, or a server that never answers, still fails immediately /
+  // with the original error. Waits are capped at 60s so three attempts
+  // stay inside the 300s test timeout.
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      await checkPageOnce(page, route, expectedPath);
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3 || !RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+    }
   }
 }
 
@@ -275,8 +292,12 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 // saved the run — the "flaky" classification in the audit. The handling
 // stays fail-closed: after the ready-wait the route is re-checked once,
 // and a route that genuinely hangs fails that second pass.
+// NOTE: the apiRequestContext alternative previously carried a doubled
+// backslash (apiRequestContext\\.get in a regex literal), so it could
+// never match Playwright's actual "apiRequestContext.get: aborted"
+// message and those failures rethrew without the wait-and-retry.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|apiRequestContext\\.get: aborted|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
+  /503|empty body|did not return a response|ERR_ABORTED|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_CONNECTION_(?:RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_TIMED_OUT|apiRequestContext\.get: aborted|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|Loading chunk .* failed|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];
@@ -399,15 +420,17 @@ async function gotoWithRestartTolerance(
   request: APIRequestContext,
   route: string,
 ) {
-  try {
-    return await page.goto(route, { waitUntil: 'domcontentloaded' });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
-    const ready = await waitForServerReady(request);
-    if (!ready) throw error;
-    return await page.goto(route, { waitUntil: 'domcontentloaded' });
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return await page.goto(route, { waitUntil: 'domcontentloaded' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3 || !RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForServerReady(request, 60_000);
+      if (!ready) throw error;
+    }
   }
+  throw new Error(`unreachable: goto ${route}`);
 }
 
 // The WorkKeys integrity check below opens with a raw API request for the
@@ -419,15 +442,17 @@ async function getWithRestartTolerance(
   route: string,
   options: { maxRedirects?: number } = {},
 ) {
-  try {
-    return await request.get(route, options);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
-    const ready = await waitForServerReady(request);
-    if (!ready) throw error;
-    return await request.get(route, options);
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return await request.get(route, options);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3 || !RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForServerReady(request, 60_000);
+      if (!ready) throw error;
+    }
   }
+  throw new Error(`unreachable: get ${route}`);
 }
 
 test.describe('page-by-page public production audit', () => {

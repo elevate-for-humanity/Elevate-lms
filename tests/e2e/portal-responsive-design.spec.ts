@@ -231,19 +231,24 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
   // paints; measuring geometry mid-stream catches transient overflow.
   // Wait for fonts, network quiet, and two stable layout frames first.
   if (new URL(target).pathname.startsWith('/lms/')) {
-    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+    // networkidle rarely fires in dev (HMR socket, PARIS polling), so a
+    // 15s wait mostly burned budget on every learner path; 5s is enough
+    // for the streamed cards that matter. Then wait out transient
+    // overflow itself: the previous stable-size check exited after
+    // ~750ms even while overflowing, and could also pass stable just
+    // before a late card streamed in. Poll until no page-level overflow
+    // or the deadline; persistent overflow still fails the geometry
+    // assertion below with its element list.
+    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
     await page.evaluate(async () => {
       await document.fonts.ready;
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    });
-    await page.evaluate(async () => {
-      let stable = 0;
-      let last = '';
       const deadline = Date.now() + 10_000;
-      while (Date.now() < deadline && stable < 3) {
-        const current = `${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight}`;
-        stable = current === last ? stable + 1 : 0;
-        last = current;
+      while (Date.now() < deadline) {
+        const overflow =
+          Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0) -
+          window.innerWidth;
+        if (overflow <= 2) break;
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
     });

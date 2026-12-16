@@ -1,4 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+// Geometry measured at domcontentloaded catches transient overflow while
+// fonts/streamed cards settle, and a marketing dev-server restart landing
+// on the goto fails the test before any assertion. Poll the overflow
+// condition (persistent overflow still fails) instead of sampling once.
+async function expectNoHorizontalOverflow(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await expect
+    .poll(
+      () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      { message: 'page-level horizontal overflow', timeout: 10_000 },
+    )
+    .toBeLessThanOrEqual(1);
+}
 
 // Read-only public tests. Point PLAYWRIGHT_BASE_URL at the candidate deployment.
 const SHOPS = ['Cal’s Kutz Studio', 'Kountry Kutz Barbershop', 'Salon Saloon', 'Top Shelf Barber Lounge'];
@@ -70,7 +87,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(details).toHaveAttribute('open', '');
       await expect(nav).toBeVisible();
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await expectNoHorizontalOverflow(page);
     await home.scrollIntoViewIfNeeded();
     await testInfo.attach(`homepage-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
   });
@@ -83,7 +100,7 @@ for (const route of ['/programs/hvac-technician', '/programs/cdl-training', '/pr
     expect(response?.ok()).toBe(true);
     await expect(page.locator('#main-content.site-main')).toBeVisible();
     await expect(page.locator('footer[data-public-footer]')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await expectNoHorizontalOverflow(page);
     const details = page
       .locator('details[data-responsive-details]')
       .filter({ hasText: 'Your 10 enrollment and completion steps' })

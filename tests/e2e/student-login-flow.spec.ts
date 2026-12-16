@@ -1,4 +1,5 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
+import { waitForHydratedForm } from './helpers/form-hydration';
 /**
  * Student login → dashboard → LMS smoke test.
  *
@@ -35,10 +36,14 @@ const NAVIGATION_TRANSIENT_MESSAGE =
 // condition a navigation retry actually needs after a dev-server
 // restart — the server accepting requests again.
 async function waitForAppReady(request: APIRequestContext, origin: string): Promise<boolean> {
-  const deadline = Date.now() + 120_000;
+  // Bounded by the per-test budget below (120s), not 120s on its own:
+  // a poll that outlives the test timeout can never reach the retry.
+  const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     try {
-      const response = await request.get(`${origin}/`, { maxRedirects: 5, timeout: 5_000 });
+      // /api/version, not /: polling the root recompiles/renders the
+      // homepage on the memory-pressured server we are waiting to recover.
+      const response = await request.get(`${origin}/api/version`, { timeout: 5_000 });
       if (response.status() < 400) return true;
     } catch {
       // Server is down or still restarting; keep polling until the deadline.
@@ -57,14 +62,36 @@ async function waitForAppReady(request: APIRequestContext, origin: string): Prom
 // (ERR_CONNECTION_REFUSED at 19:45:08.127Z), while the listener was down.
 async function gotoWithRestartTolerance(page: Page, url: string) {
   try {
-    return await page.goto(url, { waitUntil: 'domcontentloaded' });
+    // 30s navigation budget (not the 60s test budget) so a transient
+    // failure still leaves room for the wait-and-retry below.
+    return await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
     const ready = await waitForAppReady(page.request, new URL(url).origin);
     if (!ready) throw error;
-    return page.goto(url, { waitUntil: 'domcontentloaded' });
+    return page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   }
+}
+
+
+// Shared student sign-in. Synchronization defects in the previous inline
+// copies: (1) no hydration wait — a pre-hydration fill is wiped / the click
+// submits natively; (2) waitForURL defaulted to the load event with a 15s
+// budget — the dashboard streams cards and PARIS polling, so load can miss
+// 15s on a loaded dev server after the URL contract is already met. Wait
+// for commit (the URL contract) with the sibling 30s budget instead.
+async function loginAsStudent(page: Page) {
+  await gotoWithRestartTolerance(page, `${BASE}/login`);
+  const submit = page.locator('button[type="submit"]').first();
+  await waitForHydratedForm(submit);
+  await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
+  await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
+  await submit.click();
+  await page.waitForURL(url => !url.pathname.includes('/login'), {
+    timeout: 30_000,
+    waitUntil: 'commit',
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -72,25 +99,30 @@ async function gotoWithRestartTolerance(page: Page, url: string) {
 // ---------------------------------------------------------------------------
 
 test.describe('Public routes', () => {
+  // Restart tolerance (30s goto + ready poll + 30s retry) cannot fit the
+  // 60s default test budget; same reason portal certify uses 240s.
+  test.beforeEach(async ({}, testInfo) => {
+    testInfo.setTimeout(120_000);
+  });
   test('login page loads and shows email/password fields', async ({ page }) => {
-    const res = await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+    const res = await gotoWithRestartTolerance(page, `${BASE}/login`);
     expect(res?.status()).toBeLessThan(400);
     await expect(page.locator('input[type="email"], input[name="email"]').first()).toBeVisible();
     await expect(page.locator('input[type="password"]').first()).toBeVisible();
   });
 
   test('/learner/dashboard redirects unauthenticated users to /login', async ({ page }) => {
-    await page.goto(`${BASE}/learner/dashboard`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/learner/dashboard`);
     await expect(page).toHaveURL(/\/login/);
   });
 
   test('/lms/courses redirects unauthenticated users to /login', async ({ page }) => {
-    await page.goto(`${BASE}/lms/courses`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/lms/courses`);
     await expect(page).toHaveURL(/\/login/);
   });
 
   test('/unauthorized page renders without 5xx', async ({ page }) => {
-    const res = await page.goto(`${BASE}/unauthorized`, { waitUntil: 'domcontentloaded' });
+    const res = await gotoWithRestartTolerance(page, `${BASE}/unauthorized`);
     expect(res?.status()).toBeLessThan(500);
   });
 
@@ -99,7 +131,7 @@ test.describe('Public routes', () => {
     // (apps/lms/app/lms/(app)/onboarding). /onboarding/learner is a
     // Marketing route (apps/marketing/app/onboarding/learner) and 404s on
     // this origin, so it can never redirect to /login here.
-    await page.goto(`${BASE}/lms/onboarding`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/lms/onboarding`);
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -107,7 +139,7 @@ test.describe('Public routes', () => {
     // Marketing owns the checklist; its protected-route middleware uses the
     // canonical LMS login and preserves the absolute Marketing return URL.
     const marketing = peerOrigin('marketing');
-    const response = await page.goto(`${marketing}/onboarding/learner`, { waitUntil: 'domcontentloaded' });
+    const response = await gotoWithRestartTolerance(page, `${marketing}/onboarding/learner`);
     expect(response, 'Marketing learner onboarding must respond').not.toBeNull();
     await expect(page).toHaveURL(url =>
       url.origin === new URL(peerOrigin('lms')).origin &&
@@ -124,14 +156,9 @@ test.describe('Public routes', () => {
 test.describe('Authenticated student flow', () => {
   test.skip(!HAS_CREDENTIALS, 'Set TEST_STUDENT_EMAIL and TEST_STUDENT_PASSWORD to run');
 
-  test.beforeEach(async ({ page }) => {
-    // Log in before each test in this suite
-    await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
-    await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
-    await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
-    await page.locator('button[type="submit"]').first().click();
-    // Wait for navigation away from /login
-    await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 15000 });
+  test.beforeEach(async ({ page }, testInfo) => {
+    testInfo.setTimeout(120_000);
+    await loginAsStudent(page);
   });
 
   test('student lands on /learner/dashboard or /onboarding after login', async ({ page }) => {
@@ -151,18 +178,23 @@ test.describe('Authenticated student flow', () => {
   });
 
   test('/learner/dashboard is accessible after login (no redirect to /unauthorized)', async ({ page }) => {
-    await page.goto(`${BASE}/learner/dashboard`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/learner/dashboard`);
     expect(page.url()).not.toContain('/unauthorized');
     expect(page.url()).not.toContain('/login');
   });
 
   test('/learner/dashboard renders student content', async ({ page }) => {
-    await page.goto(`${BASE}/learner/dashboard`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRestartTolerance(page, `${BASE}/learner/dashboard`);
     // Should show some student-facing content — not an error page
-    const body = await page.locator('body').textContent();
-    const hasStudentContent =
-      /dashboard|course|program|welcome|progress|enrollment/i.test(body ?? '');
-    expect(hasStudentContent, 'Dashboard body has no student content').toBe(true);
+    await expect
+      .poll(
+        async () =>
+          /dashboard|course|program|welcome|progress|enrollment/i.test(
+            (await page.locator('body').textContent()) ?? '',
+          ),
+        { message: 'Dashboard body has no student content', timeout: 30_000 },
+      )
+      .toBe(true);
   });
 
   test('profile_missing redirect reaches the Marketing learner checklist, not /unauthorized', async ({ page }) => {
@@ -195,16 +227,13 @@ test.describe('Authenticated student flow', () => {
 test.describe('Enrollment gate redirects', () => {
   test.skip(!HAS_CREDENTIALS, 'Set TEST_STUDENT_EMAIL and TEST_STUDENT_PASSWORD to run');
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
-    await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
-    await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
-    await page.locator('button[type="submit"]').first().click();
-    await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 15000 });
+  test.beforeEach(async ({ page }, testInfo) => {
+    testInfo.setTimeout(120_000);
+    await loginAsStudent(page);
   });
 
   test('/lms/courses does not return 5xx for authenticated student', async ({ page }) => {
-    const res = await page.goto(`${BASE}/lms/courses`, { waitUntil: 'domcontentloaded' });
+    const res = await gotoWithRestartTolerance(page, `${BASE}/lms/courses`);
     // May redirect to /learner/dashboard?access=pending or render courses —
     // either is correct. What must NOT happen is a 5xx or /unauthorized.
     expect(res?.status() ?? 200).toBeLessThan(500);
@@ -217,7 +246,11 @@ test.describe('Enrollment gate redirects', () => {
     page.on('response', res => {
       if (res.status() === 307 || res.status() === 302) redirectCount++;
     });
-    await page.goto(`${BASE}/lms/courses`, { waitUntil: 'networkidle' });
+    // Not networkidle: it rarely fires in dev (HMR socket, PARIS polling),
+    // so the goto itself timed out. Server redirects precede
+    // domcontentloaded, so the redirect count is already final here; a
+    // loop would fail the navigation with ERR_TOO_MANY_REDIRECTS.
+    await gotoWithRestartTolerance(page, `${BASE}/lms/courses`);
     expect(redirectCount, 'Too many redirects — possible redirect loop').toBeLessThan(5);
   });
 });

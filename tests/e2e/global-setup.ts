@@ -35,6 +35,7 @@ const MARKETING_WARM_ROUTES = [
   '/programs/bookkeeping',
   '/programs/barber-apprenticeship/apply',
   '/apply',
+  '/apply/student/interview?intent=inquiry',
 ];
 
 // Authenticated LMS surfaces per role, warmed with the run's provisioned

@@ -105,6 +105,10 @@ test.describe('Canonical application flow', () => {
   });
 
   test('application chooser separates unpaid intake, paid enrollment and Host Shop access', async ({ page }) => {
+    // Cold dev compile of the interview route + session start exceed the
+    // 60s default test budget and the 5s default expect timeout; size
+    // both to the waits this test already declares below.
+    test.setTimeout(120_000);
     await page.goto('/apply');
     await expect(page.getByRole('heading', { name: 'Choose your application' })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Host Shop/ })).toHaveAttribute('href', '/partners/host-shop/apply');
@@ -116,8 +120,8 @@ test.describe('Canonical application flow', () => {
     await expect(page.getByRole('link', { name: /^Full Enrollment Application/ }))
       .toHaveAttribute('href', '/programs');
     await intake.click();
-    await expect(page).toHaveURL(/\/apply\/student\/interview/);
-    await expect(page.getByRole('heading', { name: /Talk with PARIS/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/apply\/student\/interview\?intent=inquiry/, { timeout: 45_000 });
+    await expect(page.getByRole('heading', { name: /Talk with PARIS/i })).toBeVisible({ timeout: 45_000 });
     // Inquiry remains non-activating until the separate paid enrollment flow.
     await expect(page.getByText(/No payment, enrollment, dashboard activation/i)).toBeVisible();
     await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 20_000 });
@@ -217,6 +221,7 @@ test.describe('Canonical application flow', () => {
     ['nail-technician-apprenticeship', /nail/i],
   ] as const) {
     test(`${slug} intake becomes interactive`, async ({ page }) => {
+      test.setTimeout(120_000);
       await page.goto(`/apply/student?program=${slug}&intent=inquiry`);
       await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 50_000 });
       await expect(page.getByText('Preparing PARIS…', { exact: true })).toHaveCount(0);

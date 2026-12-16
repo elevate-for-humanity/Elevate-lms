@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { waitForHydratedForm } from './helpers/form-hydration';
 
 /**
  * Browser acceptance for the canonical Course Production Studio.
@@ -17,14 +18,39 @@ async function loginAsAdmin(page: Page) {
   const password = process.env.TEST_ADMIN_PASSWORD;
   if (!email || !password) throw new Error('TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set');
 
-  await page.goto('/login');
+  // domcontentloaded + commit, not the load event: the post-login dashboard
+  // streams cards/PARIS polling and its load event can miss the window on a
+  // loaded dev server even though the URL contract is already met. The
+  // hydration wait is the sibling login standard (portal-responsive): a
+  // pre-hydration fill/click is wiped or submits natively.
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  const submit = page.locator('button[type="submit"]');
+  await waitForHydratedForm(submit);
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.locator('button[type="submit"]').click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+  await submit.click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), {
+    timeout: 30_000,
+    waitUntil: 'commit',
+  });
 }
 
 async function mockCourseInventory(page: Page, onRead?: () => void) {
+  // The mocked inventory rows do not exist in the QA database, so the
+  // learner-preview iframe and the integrity-check fetch would otherwise
+  // cold-compile real Admin routes and query for fake UUIDs while the
+  // selector assertion is polling. Neither surface is under test here;
+  // isolate them like the inventory itself.
+  await page.route('**/api/admin/course-builder/preview*', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Preview</title>' }),
+  );
+  await page.route('**/api/admin/courses/health', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ checks: [] }),
+    }),
+  );
   await page.route('**/api/admin/courses', (route) => {
     onRead?.();
     return route.fulfill({
@@ -70,41 +96,46 @@ async function mockCourseInventory(page: Page, onRead?: () => void) {
 }
 
 test.describe('Course Production Studio — canonical route and selection', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    // Login + cold Studio compile + 30s selector budget cannot fit the
+    // 60s default test timeout on a shared dev server.
+    testInfo.setTimeout(120_000);
     await loginAsAdmin(page);
   });
 
   test('loads the requested saved course by UUID', async ({ page }) => {
     await mockCourseInventory(page);
-    await page.goto(`${COURSE_BUILDER_PATH}?courseId=${VALID_UUID}&tab=courses`);
+    await page.goto(`${COURSE_BUILDER_PATH}?courseId=${VALID_UUID}&tab=courses`, { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByRole('heading', { name: 'Course Production Studio' })).toBeVisible();
-    await expect(page.locator('#ultimate-course-selector')).toHaveValue(VALID_UUID);
+    await expect(page.getByRole('heading', { name: 'Course Production Studio' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#ultimate-course-selector')).toHaveValue(VALID_UUID, { timeout: 30_000 });
     await expect(page.locator('#ultimate-course-selector option:checked')).toContainText(
       'HVAC Technician',
+      { timeout: 30_000 },
     );
   });
 
   test('resolves a saved course slug to its canonical UUID', async ({ page }) => {
     await mockCourseInventory(page);
-    await page.goto(`${COURSE_BUILDER_PATH}?courseId=barber-apprenticeship&tab=courses`);
+    await page.goto(`${COURSE_BUILDER_PATH}?courseId=barber-apprenticeship&tab=courses`, { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('#ultimate-course-selector')).toHaveValue(SECOND_UUID);
+    await expect(page.locator('#ultimate-course-selector')).toHaveValue(SECOND_UUID, { timeout: 30_000 });
     await expect(page.locator('#ultimate-course-selector option:checked')).toContainText(
       'Barber Apprenticeship',
+      { timeout: 30_000 },
     );
   });
 
   test('falls back to the first saved course for an unknown selection', async ({ page }) => {
     await mockCourseInventory(page);
-    await page.goto(`${COURSE_BUILDER_PATH}?courseId=missing-course&tab=courses`);
+    await page.goto(`${COURSE_BUILDER_PATH}?courseId=missing-course&tab=courses`, { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('#ultimate-course-selector')).toHaveValue(VALID_UUID);
+    await expect(page.locator('#ultimate-course-selector')).toHaveValue(VALID_UUID, { timeout: 30_000 });
   });
 
   test('keeps canonical tab navigation in the Studio URL', async ({ page }) => {
     await mockCourseInventory(page);
-    await page.goto(`${COURSE_BUILDER_PATH}?courseId=${VALID_UUID}&tab=courses`);
+    await page.goto(`${COURSE_BUILDER_PATH}?courseId=${VALID_UUID}&tab=courses`, { waitUntil: 'domcontentloaded' });
 
     await page.getByRole('button', { name: 'Credential Registry', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`^.+/studio/courses\\?.*courseId=${VALID_UUID}.*tab=registry`));
@@ -115,12 +146,12 @@ test.describe('Course Production Studio — canonical route and selection', () =
     await mockCourseInventory(page, () => {
       inventoryReads += 1;
     });
-    await page.goto(`${COURSE_BUILDER_PATH}?courseId=${SECOND_UUID}&tab=courses`);
-    await expect(page.locator('#ultimate-course-selector')).toHaveValue(SECOND_UUID);
+    await page.goto(`${COURSE_BUILDER_PATH}?courseId=${SECOND_UUID}&tab=courses`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#ultimate-course-selector')).toHaveValue(SECOND_UUID, { timeout: 30_000 });
 
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
 
     await expect.poll(() => inventoryReads).toBeGreaterThanOrEqual(2);
-    await expect(page.locator('#ultimate-course-selector')).toHaveValue(SECOND_UUID);
+    await expect(page.locator('#ultimate-course-selector')).toHaveValue(SECOND_UUID, { timeout: 30_000 });
   });
 });

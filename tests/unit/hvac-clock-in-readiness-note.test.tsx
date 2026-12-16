@@ -50,7 +50,9 @@ describe('HVAC clock pointers land on the hands-on clock', () => {
     'utf8',
   );
   const startHere = readFileSync('components/learner/HvacStartHere.tsx', 'utf8');
-  const lmsNavigation = readFileSync('components/lms/LMSNavigation.tsx', 'utf8');
+  // components/lms/LMSNavigation.tsx was a dead shell deleted in the
+  // Dec-16 fold; the live learner shell is the LMS (app) layout.
+  const lmsLayout = readFileSync('apps/lms/app/lms/(app)/layout.tsx', 'utf8');
 
   it('renders the readiness note inside the hands-on clock, before the clock-in button', () => {
     expect(handsOnClock).toContain('<HvacClockInReadinessNote');
@@ -65,7 +67,7 @@ describe('HVAC clock pointers land on the hands-on clock', () => {
   });
 
   it('never points HVAC lesson, start-here, or learner-nav surfaces at the geofence clock', () => {
-    for (const source of [lessonPage, startHere, lmsNavigation, handsOnClock]) {
+    for (const source of [lessonPage, startHere, lmsLayout, handsOnClock]) {
       expect(source).not.toContain('/apprentice/timeclock');
     }
   });
@@ -75,7 +77,7 @@ describe('HVAC clock pointers land on the hands-on clock', () => {
     expect(startHere).toContain('Record attendance accurately');
   });
 
-  it('points the learner Attendance nav item at /lms/attendance', () => {
-    expect(lmsNavigation).toContain("{ href: '/lms/attendance', label: 'Attendance'");
+  it('does not resurrect the deleted LMSNavigation shell', () => {
+    expect(lmsLayout).not.toContain('LMSNavigation');
   });
 });

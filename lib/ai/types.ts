@@ -51,6 +51,8 @@ export enum MessageType {
 }
 
 export enum AgentStatus {
+  /** No live execution evidence yet — never fabricate ACTIVE/health. */
+  UNVERIFIED = 'unverified',
   ACTIVE = 'active',
   BUSY = 'busy',
   OFFLINE = 'offline',
@@ -90,7 +92,7 @@ export interface AgentConfig {
   name: string;
   type: AIAgent;
   capabilities: AgentCapabilities;
-  endpoint: string;
+  endpoint: string | null;
   priority: number;
   maxConcurrentTasks: number;
   status: AgentStatus;
@@ -206,7 +208,8 @@ export interface GatewayHealthStatus {
 }
 
 export interface AgentHealthStatus {
-  status: 'active' | 'busy' | 'offline';
+  // 'unverified' = no live heartbeat evidence yet; never fabricate health.
+  status: AgentStatus;
   load: number;
   tasks: number;
   lastHeartbeat?: number;

@@ -238,6 +238,159 @@ export const qaSubmissionGuardQuery = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), 'qa-submission-guard-readback.sql'),
   'utf8',
 ).trim();
+const marketingShellMigration = {
+  version: '20261216010000', name: 'marketing_shell_intake_and_content',
+  sha256: 'd719fae1dbc11f1abfe1bf8a60464c440051080c6c1aa8d388bfaf045164a39c',
+};
+export const marketingShellQuery = `select (
+  select count(*)=5 from (values
+    ('compliance_reports'),('advising_requests'),('licensing_requests'),
+    ('event_registrations'),('discussion_likes')
+  ) as required(table_name)
+  join pg_class c on c.oid=to_regclass('public.'||required.table_name)
+  where c.relrowsecurity
+    and not has_table_privilege('anon',c.oid,'INSERT')
+    and not has_table_privilege('authenticated',c.oid,'INSERT')
+    and has_table_privilege('service_role',c.oid,'INSERT')
+) and exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.increment_discussion_like(uuid,uuid)')
+    and p.prosecdef
+    and has_function_privilege('service_role',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+    and not has_function_privilege('authenticated',p.oid,'execute')
+) and exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='ojt_hours_log' and column_name='review_status'
+) and exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='program_discussion_replies' and column_name='thread_id'
+) as marketing_shell_ready`;
+const shellLmsRealDataMigration = {
+  version: '20261216010100', name: 'shell_lms_real_data',
+  sha256: 'f1ee3d09116537b135e0ac2662bbff6a38ae7ba0eb2e5a04a8596e7f9ce8fc8f',
+};
+export const shellLmsRealDataQuery = `select (
+  select count(*)=5 from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relrowsecurity
+    and c.relname in ('portfolio_projects','portfolio_shares','support_ticket_replies','practice_missed_questions','user_preferences')
+) and (
+  select count(*)=13 from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relrowsecurity
+    and c.relname in ('student_competency_progress','competencies','peer_review_assignments','peer_reviews','study_sessions','resource_bookmarks','support_tickets','content_library','portfolio_projects','portfolio_shares','support_ticket_replies','practice_missed_questions','user_preferences')
+) and (
+  select count(*)=21 from pg_policy pol
+  where pol.polname in (
+    'shell_competency_progress_select_own','shell_competencies_select_authenticated',
+    'shell_peer_assignments_select_own','shell_peer_reviews_select_party',
+    'shell_peer_reviews_insert_reviewer','shell_peer_reviews_update_reviewer',
+    'shell_study_sessions_select_host','shell_study_sessions_insert_host',
+    'shell_study_sessions_update_host','shell_study_sessions_delete_host',
+    'shell_resource_bookmarks_own','shell_support_tickets_select_own',
+    'shell_support_tickets_insert_own','shell_content_library_select_public',
+    'shell_external_completion_update_own','shell_portfolio_projects_own',
+    'shell_portfolio_shares_own','shell_support_replies_select_ticket_owner',
+    'shell_support_replies_insert_ticket_owner','shell_practice_missed_own',
+    'shell_user_preferences_own'
+  )
+) and exists (
+  select 1 from pg_indexes
+  where schemaname='public' and indexname='resource_bookmarks_user_resource_uidx'
+) as shell_lms_real_data_ready`;
+const phoneMailStudioShellMigration = {
+  version: '20261216010300', name: 'phone_mail_studio_shell_engines',
+  sha256: '85deeee64e0e0d5de026b58097e34474c1228766c46090584cc92e28b5eaac14',
+};
+export const phoneMailStudioShellQuery = `select (
+  select count(*)=3 from information_schema.columns
+  where table_schema='public' and table_name='push_subscriptions'
+    and column_name in ('app','origin','scope')
+) and (
+  select count(*)=4 from information_schema.columns
+  where table_schema='public' and table_name='phone_systems'
+    and column_name in ('applied_revision','applied_at','apply_status','apply_error')
+) and exists (
+  select 1 from pg_class c
+  where c.oid=to_regclass('public.phone_config_apply_jobs') and c.relrowsecurity
+    and not has_table_privilege('anon',c.oid,'INSERT')
+    and not has_table_privilege('authenticated',c.oid,'INSERT')
+    and has_table_privilege('service_role',c.oid,'INSERT')
+) and (
+  select count(*)=4 from information_schema.columns
+  where table_schema='public' and table_name='ai_deployments'
+    and column_name in ('workflow_run_id','target_sha','verified_at','verification')
+) as phone_mail_studio_shell_ready`;
+const aiLanesDrainMigration = {
+  version: '20261216010400', name: 'ai_lanes_drain_indexes',
+  sha256: '71a8068a5e554cfe39d872d801eb5a5e6f05993ae77f798bfd54fd54e57f0fb1',
+};
+export const aiLanesDrainQuery = `select (
+  select count(*)=2 from pg_index i
+  where i.indexrelid in (to_regclass('public.ai_tasks_lane_drain_idx'), to_regclass('public.job_queue_consumer_idx'))
+    and i.indisvalid
+) as ai_lanes_drain_ready`;
+
+// Shell/subscriptions/tax fold (Elizabeth, 2026-12-16): seven Dec-12 lanes
+// folded onto current main in one combined PR. Migration versions renumbered
+// after main's 20261215030000; admin entry + readback created here (the lane
+// never had one). Tax bucket companion 20261216010700 stays manual (Supabase
+// SQL editor), deliberately not in this reviewed runner.
+const adminStoreShellMigration = {
+  version: '20261216010200', name: 'admin_store_shell_fixes',
+  sha256: '9ae394c14f4c6278b938d3b7f2d93d82809a1987b6a8db224dad78f665802f07',
+};
+export const adminStoreShellQuery = `select (
+  select count(*)=2 from information_schema.columns
+  where table_schema='public' and table_name='website_pages'
+    and column_name in ('meta_title','meta_desc')
+) and (
+  select count(*)=3 from information_schema.columns
+  where table_schema='public' and table_name='workforce_board_cases'
+    and column_name in ('participant_name','subject','priority')
+) and exists (
+  select 1 from pg_class c
+  where c.oid=to_regclass('public.employer_partnerships') and c.relrowsecurity
+) and exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='marketplace_products'
+    and column_name='price_cents'
+) as admin_store_shell_ready`;
+const subscriptionsCleaningMigration = {
+  version: '20261216010500', name: 'subscriptions_cleaning_recurring_dunning',
+  sha256: 'da98031c84a8739a4d45608877f938e470f0c7cfb817fc77947a9f10c8c6d7e6',
+};
+export const subscriptionsCleaningQuery = `select (
+  to_regclass('public.billing_dunning_events') is not null
+  and exists (select 1 from information_schema.columns where table_schema='public'
+    and table_name='cleaning_memberships' and column_name='paused_at')
+  and exists (select 1 from information_schema.columns where table_schema='public'
+    and table_name='billing_schedules' and column_name='dunning_status')
+  and to_regprocedure('public.cleaning_pause_membership(uuid,uuid)') is not null
+  and to_regprocedure('public.cleaning_resume_membership(uuid,uuid)') is not null
+  and not has_table_privilege('anon','public.billing_dunning_events','SELECT')
+  and not has_table_privilege('authenticated','public.billing_dunning_events','SELECT')
+  and has_table_privilege('service_role','public.billing_dunning_events','INSERT')
+) as subscriptions_cleaning_ready`;
+const taxWorkspaceMigration = {
+  version: '20261216010600', name: 'tax_workspace_documents_tracker',
+  sha256: '711317705520ca4f6f6a1923bc701b700fdf5ad2db4fda306e2339da78b534f6',
+};
+export const taxWorkspaceQuery = `select (
+  select count(*)=2 from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relrowsecurity
+    and c.relname in ('tax_return_documents','tax_return_events')
+) and not has_table_privilege('anon','public.tax_return_documents','SELECT')
+  and not has_table_privilege('anon','public.tax_return_events','SELECT')
+as tax_workspace_ready`;
+export const foldMigrations = Object.freeze([
+  marketingShellMigration, shellLmsRealDataMigration, adminStoreShellMigration,
+  phoneMailStudioShellMigration, aiLanesDrainMigration,
+  subscriptionsCleaningMigration, taxWorkspaceMigration,
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -288,6 +441,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261214122000',name:'workbook_editor_release',sha256:'81ff5fa51ce909fa69e1d16915d42e44f98b7e4a39a5748a693cecbbf78205b5'}),
   Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
   restrictedSourceAdminGrantMigration,
+  ...foldMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -839,7 +993,19 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
+  const foldPending = pending.filter(item=>foldMigrations.some(m=>m.version===item.version));
+  const verifyFoldMigration = async (queryText, key, code) => {
+    const [row] = await query(queryText);
+    if (row?.[key] !== true) throw Error(code);
+  };
+  const verifyMarketingShell = () => verifyFoldMigration(marketingShellQuery,'marketing_shell_ready','REVIEWED_MIGRATION_MARKETING_SHELL_READBACK_FAILED');
+  const verifyShellLmsRealData = () => verifyFoldMigration(shellLmsRealDataQuery,'shell_lms_real_data_ready','REVIEWED_MIGRATION_SHELL_LMS_REAL_DATA_READBACK_FAILED');
+  const verifyAdminStoreShell = () => verifyFoldMigration(adminStoreShellQuery,'admin_store_shell_ready','REVIEWED_MIGRATION_ADMIN_STORE_SHELL_READBACK_FAILED');
+  const verifyPhoneMailStudioShell = () => verifyFoldMigration(phoneMailStudioShellQuery,'phone_mail_studio_shell_ready','REVIEWED_MIGRATION_PHONE_MAIL_STUDIO_SHELL_READBACK_FAILED');
+  const verifyAiLanesDrain = () => verifyFoldMigration(aiLanesDrainQuery,'ai_lanes_drain_ready','REVIEWED_MIGRATION_AI_LANES_DRAIN_READBACK_FAILED');
+  const verifySubscriptionsCleaning = () => verifyFoldMigration(subscriptionsCleaningQuery,'subscriptions_cleaning_ready','REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
+  const verifyTaxWorkspace = () => verifyFoldMigration(taxWorkspaceQuery,'tax_workspace_ready','REVIEWED_MIGRATION_TAX_WORKSPACE_READBACK_FAILED');
+  const afterMergeFence = pending.filter(item=>!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -1063,6 +1229,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
       [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
+      [foldPending.filter(item=>item.version===marketingShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyMarketingShell}],
+      [foldPending.filter(item=>item.version===shellLmsRealDataMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyShellLmsRealData}],
+      [foldPending.filter(item=>item.version===adminStoreShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAdminStoreShell}],
+      [foldPending.filter(item=>item.version===phoneMailStudioShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyPhoneMailStudioShell}],
+      [foldPending.filter(item=>item.version===aiLanesDrainMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAiLanesDrain}],
+      [foldPending.filter(item=>item.version===subscriptionsCleaningMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifySubscriptionsCleaning}],
+      [foldPending.filter(item=>item.version===taxWorkspaceMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyTaxWorkspace}],
     ];
     markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {
@@ -1090,6 +1263,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyTerminalClaim();
       await verifyCnaCdlWiring();
       await verifyQaSubmissionGuard();
+      await verifyMarketingShell();
+      await verifyShellLmsRealData();
+      await verifyAdminStoreShell();
+      await verifyPhoneMailStudioShell();
+      await verifyAiLanesDrain();
+      await verifySubscriptionsCleaning();
+      await verifyTaxWorkspace();
       const [documentPolicy] = await query(documentPolicyQuery);
       if (documentPolicy?.paris_document_policy_ready !== true) {
         throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');

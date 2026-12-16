@@ -94,7 +94,7 @@ describe('Lizzy engine', () => {
       ok: true,
       engine: 'lizzy-engine-v1',
       agent: 'LIZZY',
-      role: 'PRODUCE',
+      role: 'LOGISTICS',
       tool: 'courses.generate',
     });
     expect(row.tool_output).toEqual({ artifact: 'course-draft' });

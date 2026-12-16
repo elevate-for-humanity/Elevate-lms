@@ -49,6 +49,7 @@ import {
 } from '@/lib/lms/manufacturing-simulation';
 import { loadManufacturingSimulationSpec } from '@/lib/lms/manufacturing-simulation-store';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadBarberTheoryGateForCourse } from '@/lib/apprenticeship/barber-theory-gate';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -246,6 +247,13 @@ export default async function LessonPage({
     const adminDb = await requireAdminClient();
     const paymentGate = await loadBeautyPaymentGate(adminDb, user.id, user.email, beautySlug);
     if (paymentGate?.locked) redirect('/lms/enrollment-pending');
+    if (beautySlug === 'barber-apprenticeship') {
+      const theoryGate = await loadBarberTheoryGateForCourse(adminDb, {
+        userId: user.id,
+        courseSlug: course.slug,
+      });
+      if (theoryGate?.locked) redirect('/apprentice/theory');
+    }
   }
   const { data: program } = course.program_id
     ? await db.from('programs').select('slug').eq('id', course.program_id).maybeSingle()

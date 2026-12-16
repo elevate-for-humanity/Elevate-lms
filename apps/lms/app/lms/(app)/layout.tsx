@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { hasApprovedPaidLearnerEnrollment } from '@/lib/learner/approved-paid-admission.mjs';
 import { isAdmissionRoute as isAdmissionRoutePath } from '@/lib/learner/admission-routes.mjs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { PreferenceApplier } from '@/components/lms/PreferenceSettings';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +72,12 @@ export default async function LearnerWorkspaceLayout({ children }: { children: R
     }
   }
 
-  return <CanonicalLearnerWorkspaceLayout>{children}</CanonicalLearnerWorkspaceLayout>;
+  return (
+    <CanonicalLearnerWorkspaceLayout>
+      <PreferenceApplier />
+      {children}
+    </CanonicalLearnerWorkspaceLayout>
+  );
 }
 
 const MODULE_TITLE_OVERRIDES: Record<string, string> = {

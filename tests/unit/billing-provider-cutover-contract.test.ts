@@ -9,8 +9,7 @@ describe('Canonical billing provider cutover', () => {
   it('scopes learner billing to owned plans without exposing administrative payment systems', () => {
     const layout = read('components/lms/LearnerWorkspaceLayout.tsx');
     const dashboard = read('apps/lms/app/lms/(app)/dashboard/page.tsx');
-    const navigation =
-      read('components/lms/LMSNavigation.tsx') + read('components/lms/LMSSidebar.tsx');
+    const navigation = layout;
     expect(layout).not.toContain('/apprentice/billing');
     expect(layout).not.toContain('PayPal');
     expect(dashboard).toContain('const showBilling = await learnerCanSeeBilling(db, subjectId, subjectProfile?.role)');

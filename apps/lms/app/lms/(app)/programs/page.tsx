@@ -203,7 +203,7 @@ export default async function LmsProgramsPage() {
                         </div>
                       ) : isEnrolled ? (
                         <Link
-                          href={`/lms/program/${p.id}`}
+                          href="/lms/courses"
                           className="block w-full bg-brand-blue-600 hover:bg-brand-blue-700 text-white text-center py-2.5 rounded-lg text-sm font-semibold transition"
                         >
                           {progress > 0 ? 'Continue Program' : 'Start Program'}

@@ -150,7 +150,14 @@ async function attestIdentity(db, env, identity, wait = delay) {
     if (!error && profile) break;
     if (attempt < 4) await wait(500 * (attempt + 1));
   }
-  requireFact(!error && uuid.test(profile?.id) && profile.role === 'learner' &&
+  // Production handle_new_user provisions 'student' (role read from user
+  // metadata, 'learner' not allowlisted); 'learner' is the Auth-metadata
+  // alias verifySyntheticLearner already accepts. Accept both profile
+  // aliases in provision AND cleanup: requiring 'learner' here made every
+  // student-provisioned disposable account fail preflight with
+  // PARIS_QA_PROFILE_MISMATCH and then be undeletable by cleanup, which
+  // attests through this same function. Elevated roles still mismatch.
+  requireFact(!error && uuid.test(profile?.id) && ['student', 'learner'].includes(profile.role) &&
     (!identity.actor || identity.actor === profile.id), 'PARIS_QA_PROFILE_MISMATCH');
   const auth = await db.auth.admin.getUserById(profile.id);
   requireFact(!auth.error, 'PARIS_QA_CLEANUP_AUTH_READ_FAILED');
@@ -197,8 +204,19 @@ export async function provisionParisLearner(db, env, save) {
         qa_run_id: env.GITHUB_RUN_ID, paris_attempt: env.GITHUB_RUN_ATTEMPT, paris_nonce: identity.nonce },
     });
     requireFact(!updated.error, 'PARIS_QA_IDENTITY_REPAIR_FAILED');
-    const profileUpdate = await db.from('profiles').update({ role: 'learner' }).eq('id', bound.actor);
-    requireFact(!profileUpdate.error, 'PARIS_QA_PROFILE_REPAIR_FAILED');
+    // Verify the repair actually landed on this account's row. An
+    // unverified update silently matches zero rows when the profile is
+    // missing, and leaves a null/wrong email untouched when the row
+    // exists by id but not by the email attestIdentity selects on; both
+    // used to fall through to a second, undiagnosable PROFILE_MISMATCH.
+    const profileUpdate = await db.from('profiles')
+      .update({ role: 'learner', email }).eq('id', bound.actor)
+      .select('id,role,email');
+    requireFact(!profileUpdate.error && profileUpdate.data?.length === 1 &&
+      profileUpdate.data[0].id === bound.actor &&
+      profileUpdate.data[0].role === 'learner' &&
+      profileUpdate.data[0].email?.trim().toLowerCase() === email,
+      'PARIS_QA_PROFILE_REPAIR_FAILED');
     return { ...await attestIdentity(db, env, bound), password };
   }
 }

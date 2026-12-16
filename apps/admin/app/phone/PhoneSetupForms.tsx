@@ -414,14 +414,23 @@ function ExtensionVoicemailGreetingForm({
   );
 }
 
+export type PhoneApplyState = {
+  status: string;
+  appliedAt: string | null;
+  appliedRevision: string | null;
+  error: string | null;
+};
+
 export function PhoneSetupForms({
   settings,
   destinations,
   extensionGreetings = [],
+  applyState,
 }: {
   settings: PhoneSettings;
   destinations: DestinationOption[];
   extensionGreetings?: ExtensionGreetingOption[];
+  applyState?: PhoneApplyState;
 }) {
   const [saved, saveAction, savePending] = useActionState(savePhoneSettings, initial);
   const [number, numberAction, numberPending] = useActionState(addExternalNumber, initial);
@@ -433,8 +442,38 @@ export function PhoneSetupForms({
   const [voicemailGreeting, voicemailGreetingAction, voicemailGreetingPending] =
     useActionState(saveVoicemailGreetingSettings, initial);
 
+  const applyBanner = applyState ? (
+    <section
+      aria-label="Phone system apply status"
+      className={`rounded-2xl border p-5 text-sm shadow-sm ${
+        applyState.status === 'applied'
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+          : applyState.status === 'failed'
+            ? 'border-rose-200 bg-rose-50 text-rose-950'
+            : 'border-amber-200 bg-amber-50 text-amber-950'
+      }`}
+    >
+      <h2 className="font-black">
+        {applyState.status === 'applied'
+          ? 'Applied on the live phone system'
+          : applyState.status === 'failed'
+            ? 'Saved, but NOT applied on the live phone system'
+            : applyState.status === 'dispatched' || applyState.status === 'pending'
+              ? 'Saved — applying to the live phone system…'
+              : 'Saved settings have not been applied to the live phone system yet'}
+      </h2>
+      <p className="mt-1">
+        {applyState.status === 'applied'
+          ? `The PBX confirmed revision ${applyState.appliedRevision ?? ''}${applyState.appliedAt ? ` at ${new Date(applyState.appliedAt).toLocaleString()}` : ''}. Callers hear these settings.`
+          : applyState.status === 'failed'
+            ? `${applyState.error ?? 'The PBX apply failed.'} The previous live configuration is still answering calls. Save again to retry.`
+            : 'Saving sends the change to the PBX to apply; this banner turns green only when the PBX itself confirms. Until then the previous live configuration answers calls.'}
+      </p>
+    </section>
+  ) : null;
   return (
     <div className="space-y-6">
+      {applyBanner}
       <form action={saveAction} className="space-y-6">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2">

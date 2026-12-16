@@ -15,9 +15,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 const AGENT_MAP: Record<string, { agent: AIAgentId; label: string; task: AITask; role: string }> = {
-  paris: {agent:'PARIS',label:'PARIS',task:'general_chat',role:'central platform and course production coordinator'},
-  ellie: {agent:'ELLIE',label:'ELLIE',task:'general_chat',role:'instruction, student support, and learning sequence'},
-  lizzy: {agent:'LIZZY',label:'LIZZY',task:'general_chat',role:'Studio operations and production'},
+  paris: {agent:'PARIS',label:'PARIS',task:'general_chat',role:'unblock and repair'},
+  ellie: {agent:'ELLIE',label:'ELLIE',task:'general_chat',role:'curriculum, instruction, and student support'},
+  lizzy: {agent:'LIZZY',label:'LIZZY',task:'general_chat',role:'logistics and operations'},
   zora: {agent:'ZORA',label:'ZORA',task:'diagnostics',role:'independent quality and compliance review'},
   zura: {agent:'ZORA',label:'ZORA',task:'diagnostics',role:'independent quality and compliance review'},
   'course-orchestrator': { agent: 'LIZZY', label: 'Course Orchestrator', task: 'general_chat', role: 'course operations and curriculum execution' },
@@ -71,7 +71,10 @@ export async function POST(req: NextRequest) {
     task: 'general_chat' as const,
     role: 'authorized platform assistance',
   };
-  const agentConfig = {...capabilityConfig, agent:'PARIS' as const, label:'PARIS'};
+  // Identity: the requested lane executes as itself (PARIS=unblock/
+  // repair, ELLIE=curriculum, LIZZY=logistics, ZORA=compliance).
+  // Previously every agentType was rewritten to PARIS here.
+  const agentConfig = capabilityConfig;
   const correlationId = req.headers.get('x-correlation-id') ?? crypto.randomUUID();
   const respond = (payload: Record<string, unknown>, status = 200) => NextResponse.json(
     { ...payload, correlationId },
@@ -87,7 +90,7 @@ export async function POST(req: NextRequest) {
     .insert({
       task_id: correlationId,
       title: titleFromCommand(command),
-      description: `PARIS Admin OS command routed through ${agentConfig.label}`,
+      description: `Admin OS command routed through ${agentConfig.label}`,
       command,
       status: 'running',
       priority: 'medium',

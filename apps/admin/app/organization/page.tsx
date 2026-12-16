@@ -2,27 +2,24 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { Building2, Users, Target, Award, MapPin, Phone, Mail, Globe } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { getOrganizationStats, formatStat } from '@/lib/admin/organization-stats';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Organization | Elevate for Humanity',
   description: 'Learn about Elevate for Humanity - Workforce development organization providing career training and apprenticeship programs.',
 };
 
-export default function OrganizationPage() {
+export default async function OrganizationPage() {
+  const live = await getOrganizationStats();
   const stats = [
-    { label: 'Students Trained', value: '5,000+' },
-    { label: 'Partner Employers', value: '200+' },
-    { label: 'Programs Offered', value: '50+' },
-    { label: 'Completion Rate', value: '92%' },
+    { label: 'Enrollments', value: formatStat(live.studentsTrained) },
+    { label: 'Partner Employers', value: formatStat(live.partnerEmployers) },
+    { label: 'Programs Offered', value: formatStat(live.programsOffered) },
+    { label: 'Completion Rate', value: formatStat(live.completionRate, '%') },
   ];
 
-  const leadership = [
-    {
-      name: 'Organization Leadership',
-      role: 'Executive Team',
-      description: 'Our leadership team brings decades of experience in workforce development, education, and career services.',
-    },
-  ];
 
   const certifications = [
     { name: 'DOL Registered Apprenticeship', desc: 'National apprenticeship program certification' },

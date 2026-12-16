@@ -30,7 +30,12 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function AssignmentsPage() {
+export default async function AssignmentsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ status?: string }>;
+}) {
+  const statusFilter = (await searchParams)?.status ?? 'all';
   const supabase = await createClient();
 
   const verifiedSession = await getVerifiedUser(supabase);
@@ -140,6 +145,11 @@ export default async function AssignmentsPage() {
     };
   };
 
+  const visibleAssignments =
+    statusFilter === 'all'
+      ? assignments
+      : assignments.filter((assignment) => getSubmissionStatus(assignment).status === statusFilter);
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -178,12 +188,25 @@ export default async function AssignmentsPage() {
               Track your assignments, deadlines, and submissions
             </p>
           </div>
-          <div className="mt-4 md:mt-0 flex gap-3">
-            <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-white transition">
-              <Filter className="w-4 h-4" />
+          <form method="get" action="/lms/assignments" className="mt-4 md:mt-0 flex items-center gap-2">
+            <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
+            <label className="sr-only" htmlFor="assignment-status">Filter by status</label>
+            <select
+              id="assignment-status"
+              name="status"
+              defaultValue={statusFilter}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+            >
+              <option value="all">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="submitted">Submitted</option>
+              <option value="graded">Graded</option>
+              <option value="overdue">Overdue</option>
+            </select>
+            <button type="submit" className="rounded-lg bg-brand-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-700">
               Filter
             </button>
-          </div>
+          </form>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -238,9 +261,9 @@ export default async function AssignmentsPage() {
             <h2 className="text-xl font-bold text-slate-900">All Assignments</h2>
           </div>
 
-          {assignments.length > 0 ? (
+          {visibleAssignments.length > 0 ? (
             <div className="divide-y divide-slate-200">
-              {assignments.map((assignment) => {
+              {visibleAssignments.map((assignment) => {
                 const statusInfo = getSubmissionStatus(assignment);
                 const submission = submissions.find((s) => s.assignment_id === assignment.id);
 

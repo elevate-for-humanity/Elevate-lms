@@ -16,7 +16,6 @@ export type StudioWorkspaceId =
   | 'intelligence'
   | 'repository'
   | 'browser'
-  | 'canvas'
   | 'tasks'
   | 'agents'
   | 'builds'
@@ -26,7 +25,6 @@ export type StudioWorkspaceId =
   | 'evaluations'
   | 'claims'
   | 'collaboration'
-  | 'cfd'
   | 'memory'
   | 'health'
   | 'plugins'
@@ -101,16 +99,6 @@ export const STUDIO_WORKSPACES: StudioWorkspaceDefinition[] = [
     healthEndpoint: '/api/admin/dev-studio/browser/session',
   },
   {
-    id: 'canvas',
-    label: 'Live Canvas',
-    description:
-      'Experimental project canvas; available only when a real project executor is configured.',
-    permission: 'studio.content.manage',
-    route: '/studio/canvas',
-    healthEndpoint: '/api/admin/dev-studio/health',
-    featureFlag: 'LIVE_CANVAS_ENABLED',
-  },
-  {
     id: 'tasks',
     label: 'AI Task Queue',
     description: 'Plan, approve, execute and verify AI work.',
@@ -182,15 +170,6 @@ export const STUDIO_WORKSPACES: StudioWorkspaceDefinition[] = [
     permission: 'studio.collaboration.use',
     route: '/studio/collaboration',
     healthEndpoint: '/api/admin/dev-studio/collaboration/health',
-  },
-  {
-    id: 'cfd',
-    label: 'CFD Studio',
-    description: 'OpenFOAM project configuration and execution.',
-    permission: 'studio.cfd.manage',
-    route: '/studio/cfd',
-    healthEndpoint: '/api/admin/dev-studio/cfd/health',
-    featureFlag: 'CFD_ENABLED',
   },
   {
     id: 'memory',

@@ -104,7 +104,11 @@ export async function POST(request: NextRequest) {
     return safeError('Integration must be connected and verified before synchronization', 409);
   }
   return NextResponse.json(
-    { success: false, error: `No production sync adapter is registered for ${provider}` },
-    { status: 501 },
+    {
+      success: false,
+      error: `Sync is not supported for ${provider}. Supported sync providers: google-classroom.`,
+      supported_providers: ['google-classroom'],
+    },
+    { status: 400 },
   );
 }

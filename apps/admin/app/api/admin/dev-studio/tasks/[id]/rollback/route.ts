@@ -17,7 +17,7 @@ export async function POST(request: NextRequest, _context: RouteContext) {
   // The former implementation only relabeled the task; it never restored files.
   // Do not acknowledge a rollback until a verified restore capability exists.
   return NextResponse.json({
-    error: 'Automatic task rollback is unavailable. Restore a reviewed Git revision and redeploy. Task state has not been changed.',
+    error: 'Automatic task rollback is not supported for tasks. Use snapshot rollback (/api/admin/dev-studio/snapshot/[id]/rollback) or restore a reviewed Git revision and redeploy. Task state has not been changed.',
     code: 'TASK_ROLLBACK_UNAVAILABLE',
-  }, { status: 501 });
+  }, { status: 409 });
 }

@@ -87,46 +87,48 @@ export default function ContentLibrary({
       } = await supabase.auth.getUser();
       setUserId(user?.id || null);
 
-      // Build query
+      // content_library columns: content_type/tags/file_url/is_public.
       let query = supabase
         .from('content_library')
-        .select('*')
-        .eq('is_published', true)
+        .select('id,title,description,content_type,file_url,thumbnail_url,duration_seconds,tags,is_public,view_count,created_at')
+        .eq('is_public', true)
         .order('created_at', { ascending: false });
-
-      if (programId) {
-        query = query.eq('program_id', programId);
-      }
-      if (courseId) {
-        query = query.eq('course_id', courseId);
-      }
-      if (initialCategory && initialCategory !== 'all') {
-        query = query.eq('category', initialCategory);
-      }
-      if (limit) {
-        query = query.limit(limit);
-      }
-
+      if (limit) query = query.limit(limit);
       const { data, error } = await query;
-
       if (error) {
-        // Table might not exist, use fallback data
         logger.error('Error fetching content:', error);
-        setContent(getFallbackContent());
+        setContent([]);
       } else if (data && data.length > 0) {
-        setContent(data);
+        const mapped: ContentItem[] = data.map((row: any) => ({
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          type: (['video', 'document', 'course', 'quiz', 'module', 'resource'].includes(row.content_type)
+            ? row.content_type
+            : 'resource') as ContentItem['type'],
+          category: (row.tags || 'General').split(',')[0].trim() || 'General',
+          duration: row.duration_seconds ? `${Math.round(row.duration_seconds / 60)} min` : undefined,
+          thumbnail_url: row.thumbnail_url,
+          url: row.file_url,
+          file_url: row.file_url,
+          is_premium: false,
+          view_count: row.view_count || 0,
+          created_at: row.created_at,
+        })).filter((item) => !initialCategory || initialCategory === 'all' || item.category === initialCategory);
+        setContent(mapped);
+        const data2 = mapped;
         // Extract unique categories
         const uniqueCategories = [
           'all',
-          ...new Set(data.map((item) => item.category).filter(Boolean)),
+          ...new Set(data2.map((item) => item.category).filter(Boolean)),
         ];
         setCategories(uniqueCategories);
       } else {
-        setContent(getFallbackContent());
+        setContent([]);
       }
     } catch (err) {
       logger.error('Error:', err);
-      setContent(getFallbackContent());
+      setContent([]);
     } finally {
       setLoading(false);
     }
@@ -136,23 +138,12 @@ export default function ContentLibrary({
     fetchContent();
   }, [fetchContent]);
 
-  const getFallbackContent = (): ContentItem[] => [];
-
   // Track content view
   const trackView = async (item: ContentItem) => {
     if (!userId) return;
 
     const supabase = createClient();
-    await supabase
-      .from('content_views')
-      .insert({
-        content_id: item.id,
-        user_id: userId,
-        content_type: item.type,
-      })
-      .then(()=>{}, ()=>{});
-
-    // Update view count
+    // View counting is best-effort; RLS may reject the update for learners.
     await supabase
       .from('content_library')
       .update({ view_count: (item.view_count || 0) + 1 })
@@ -171,13 +162,7 @@ export default function ContentLibrary({
     return matchesSearch && matchesCategory && matchesType;
   });
 
-  const getContentLink = (item: ContentItem) => {
-    if (item.url) return item.url;
-    if (item.type === 'course') return `/courses/${item.id}`;
-    if (item.type === 'video') return `/content/video/${item.id}`;
-    if (item.type === 'quiz') return `/content/quiz/${item.id}`;
-    return `/content/${item.id}`;
-  };
+  const getContentLink = (item: ContentItem) => item.file_url || item.url || '/lms/library';
 
   if (loading) {
     return (

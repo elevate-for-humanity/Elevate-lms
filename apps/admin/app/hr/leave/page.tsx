@@ -4,6 +4,7 @@ import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client
 import { readHoursPages } from '@/lib/apprenticeship/admin-hours';
 import { summarizeRecordedLeave, type LeaveRecord } from '@/lib/hr/recorded-metrics';
 import Link from 'next/link';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,12 +86,12 @@ export default async function LeavePage() {
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button disabled title="Leave approval is not connected to a verified mutation workflow." className="px-3 py-1 bg-slate-100 text-slate-500 rounded text-sm">
+                    <ShellActionButton action="leave-decide" payload={{ id: req.id, decision: 'approved' }} confirmText="Approve this leave request?" className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">
                       Approve
-                    </button>
-                    <button disabled title="Leave denial is not connected to a verified mutation workflow." className="px-3 py-1 bg-slate-100 text-slate-500 rounded text-sm">
+                    </ShellActionButton>
+                    <ShellActionButton action="leave-decide" payload={{ id: req.id, decision: 'denied' }} confirmText="Deny this leave request?" className="px-3 py-1 bg-slate-100 text-slate-700 rounded text-sm hover:bg-slate-200">
                       Deny
-                    </button>
+                    </ShellActionButton>
                   </div>
                 </div>
               ))

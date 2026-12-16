@@ -282,9 +282,15 @@ export default async function StudentBinderPage({ params }: PageProps) {
                     <p className="text-sm text-gray-500">
                       Issued: {cert.issued_at ? new Date(cert.issued_at).toLocaleDateString() : 'N/A'}
                     </p>
-                    <button className="mt-2 text-blue-600 hover:underline text-sm flex items-center gap-1">
-                      <Download className="w-3 h-3" /> Download
-                    </button>
+                    {(cert.file_url || cert.pdf_url || cert.certificate_url) ? (
+                      <a href={cert.file_url || cert.pdf_url || cert.certificate_url} target="_blank" rel="noopener noreferrer" className="mt-2 text-blue-600 hover:underline text-sm flex items-center gap-1">
+                        <Download className="w-3 h-3" /> Download
+                      </a>
+                    ) : (
+                      <button disabled title="No certificate file is stored for this record." className="mt-2 cursor-not-allowed text-slate-400 text-sm flex items-center gap-1">
+                        <Download className="w-3 h-3" /> No file stored
+                      </button>
+                    )}
                   </div>
                 ))
               ) : (

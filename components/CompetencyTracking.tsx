@@ -1,238 +1,119 @@
 'use client';
 
-import React from 'react';
-
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { createClient } from '@/lib/supabase/client';
 
-interface Competency {
+type Competency = { name: string | null; minimum_touchpoints: number | null; domain_key: string | null };
+interface Row {
   id: string;
-  name: string;
-  category: string;
-  level: 'beginner' | 'intermediate' | 'advanced' | 'expert';
-  progress: number;
-  assessments: number;
-  lastAssessed: string;
-  status: 'not-started' | 'in-progress' | 'mastered';
+  touchpoints: number | null;
+  is_mastered: boolean | null;
+  mastered_at: string | null;
+  updated_at: string | null;
+  competencies: Competency | Competency[] | null;
 }
 
 export default function CompetencyTracking() {
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const competencies: Competency[] = [
-    {
-      id: '1',
-      name: 'JavaScript Programming',
-      category: 'Technical',
-      level: 'advanced',
-      progress: 85,
-      assessments: 12,
-      lastAssessed: '2024-01-15',
-      status: 'in-progress',
-    },
-    {
-      id: '2',
-      name: 'React Framework',
-      category: 'Technical',
-      level: 'intermediate',
-      progress: 70,
-      assessments: 8,
-      lastAssessed: '2024-01-10',
-      status: 'in-progress',
-    },
-    {
-      id: '3',
-      name: 'Problem Solving',
-      category: 'Soft Skills',
-      level: 'advanced',
-      progress: 90,
-      assessments: 15,
-      lastAssessed: '2024-01-20',
-      status: 'mastered',
-    },
-    {
-      id: '4',
-      name: 'Team Collaboration',
-      category: 'Soft Skills',
-      level: 'intermediate',
-      progress: 75,
-      assessments: 10,
-      lastAssessed: '2024-01-12',
-      status: 'in-progress',
-    },
-    {
-      id: '5',
-      name: 'Database Design',
-      category: 'Technical',
-      level: 'intermediate',
-      progress: 60,
-      assessments: 6,
-      lastAssessed: '2024-01-08',
-      status: 'in-progress',
-    },
-    {
-      id: '6',
-      name: 'Project Management',
-      category: 'Professional',
-      level: 'beginner',
-      progress: 40,
-      assessments: 4,
-      lastAssessed: '2024-01-05',
-      status: 'in-progress',
-    },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { if (!cancelled) setRows([]); return; }
+      const { data, error: queryError } = await supabase
+        .from('student_competency_progress')
+        .select('id,touchpoints,is_mastered,mastered_at,updated_at,competencies(name,minimum_touchpoints,domain_key)')
+        .eq('user_id', user.id)
+        .order('updated_at', { ascending: false });
+      if (cancelled) return;
+      if (queryError) {
+        setError('Your competency progress could not be loaded. Please try again.');
+        setRows([]);
+        return;
+      }
+      setRows((data ?? []) as Row[]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
-  const categories = ['all', ...Array.from(new Set(competencies.map((c) => c.category)))];
-  const filteredCompetencies =
-    activeCategory === 'all'
-      ? competencies
-      : competencies.filter((c) => c.category === activeCategory);
+  if (rows === null) return <Card className="p-6"><p className="text-sm text-slate-700">Loading your competency progress…</p></Card>;
 
-  const levelColors: Record<string, string> = {
-    beginner: 'bg-brand-blue-100 text-brand-blue-700',
-    intermediate: 'bg-purple-100 text-purple-700',
-    advanced: 'bg-brand-orange-100 text-brand-orange-700',
-    expert: 'bg-brand-red-100 text-brand-red-700',
-  };
-
-  const statusColors: Record<string, string> = {
-    'not-started': 'bg-slate-100 text-black',
-    'in-progress': 'bg-yellow-100 text-yellow-700',
-    mastered: 'bg-brand-green-100 text-brand-green-700',
-  };
+  const items = rows.map((row) => {
+    const c = Array.isArray(row.competencies) ? row.competencies[0] : row.competencies;
+    const required = Math.max(1, c?.minimum_touchpoints ?? 1);
+    const touchpoints = row.touchpoints ?? 0;
+    return {
+      id: row.id,
+      name: c?.name || 'Competency',
+      domain: c?.domain_key?.replace(/_/g, ' ') || null,
+      touchpoints,
+      required,
+      progress: row.is_mastered ? 100 : Math.min(99, Math.round((touchpoints / required) * 100)),
+      mastered: Boolean(row.is_mastered),
+      updatedAt: row.mastered_at || row.updated_at,
+    };
+  });
+  const mastered = items.filter((i) => i.mastered).length;
+  const average = items.length ? Math.round(items.reduce((s, i) => s + i.progress, 0) / items.length) : 0;
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="   text-white py-12">
-        <div className="max-w-7xl mx-auto px-4">
-          <h1 className="text-4xl font-bold mb-2 text-2xl md:text-3xl lg:text-4xl">
-            Competency Tracking
-          </h1>
-          <p className="text-white">Monitor your skill development and mastery</p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-slate-900">Competency Tracking</h2>
+        <p className="text-slate-700">Progress recorded from your completed lessons and verified practical work.</p>
       </div>
-
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card className="p-6">
-            <h3 className="text-sm text-black mb-2">Total Competencies</h3>
-            <p className="text-3xl font-bold text-brand-orange-600">{competencies.length}</p>
-          </Card>
-          <Card className="p-6">
-            <h3 className="text-sm text-black mb-2">Mastered</h3>
-            <p className="text-3xl font-bold text-brand-green-600">
-              {competencies.filter((c) => c.status === 'mastered').length}
-            </p>
-          </Card>
-          <Card className="p-6">
-            <h3 className="text-sm text-black mb-2">In Progress</h3>
-            <p className="text-3xl font-bold text-yellow-600">
-              {competencies.filter((c) => c.status === 'in-progress').length}
-            </p>
-          </Card>
-          <Card className="p-6">
-            <h3 className="text-sm text-black mb-2">Avg Progress</h3>
-            <p className="text-3xl font-bold text-brand-orange-600">
-              {Math.round(
-                competencies.reduce((sum, c) => sum + c.progress, 0) / competencies.length,
-              )}
-              %
-            </p>
-          </Card>
-        </div>
-
-        <div className="flex gap-2 mb-6 flex-wrap">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                activeCategory === category
-                  ? 'bg-brand-orange-600 text-white'
-                  : 'bg-white text-black border hover:bg-slate-50'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-4">
-          {filteredCompetencies.map((competency) => (
-            <Card key={competency.id} className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-xl font-bold">{competency.name}</h3>
-                    <span
-                      className={`px-3 py-2 rounded text-xs font-medium ${levelColors[competency.level]}`}
-                    >
-                      {competency.level}
-                    </span>
-                    <span
-                      className={`px-3 py-2 rounded text-xs font-medium ${statusColors[competency.status]}`}
-                    >
-                      {competency.status.replace('-', ' ')}
-                    </span>
-                  </div>
-                  <p className="text-sm text-black">{competency.category}</p>
-                  <p className="text-sm text-slate-700">
-                    {competency.assessments} assessments • Last assessed: {competency.lastAssessed}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-3xl font-bold text-brand-orange-600">
-                    {competency.progress}%
-                  </div>
-                  <p className="text-sm text-black">Progress</p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <div className="w-full bg-slate-200 rounded-full h-3">
-                  <div
-                    className="   h-3 rounded-full transition-all"
-                    style={{ width: `${competency.progress}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button size="sm">Take Assessment</Button>
-                <Button size="sm" variant="secondary">
-                  View Details
-                </Button>
-                <Button size="sm" variant="secondary">
-                  Learning Resources
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-
-        <Card className="p-6 mt-8   ">
-          <h3 className="text-xl font-bold mb-4">Competency Framework</h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <h4 className="font-semibold text-brand-blue-700 mb-2">Beginner</h4>
-              <p className="text-sm text-black">Basic understanding and awareness</p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-purple-700 mb-2">Intermediate</h4>
-              <p className="text-sm text-black">Can apply with guidance</p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-brand-orange-700 mb-2">Advanced</h4>
-              <p className="text-sm text-black">Independent application</p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-brand-red-700 mb-2">Expert</h4>
-              <p className="text-sm text-black">Can teach and mentor others</p>
-            </div>
-          </div>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {items.length === 0 ? (
+        <Card className="p-8 text-center">
+          <h3 className="font-semibold text-slate-900">No competencies recorded yet</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-700">
+            Competencies appear here as you complete lessons and practical work in your program.
+          </p>
+          <Link href="/lms/courses" className="mt-4 inline-block rounded-lg bg-brand-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-700">
+            Go to My Programs
+          </Link>
         </Card>
-      </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
+            <Card className="p-6"><h3 className="mb-2 text-sm text-slate-700">Total Competencies</h3><p className="text-3xl font-bold text-brand-orange-600">{items.length}</p></Card>
+            <Card className="p-6"><h3 className="mb-2 text-sm text-slate-700">Mastered</h3><p className="text-3xl font-bold text-brand-green-600">{mastered}</p></Card>
+            <Card className="p-6"><h3 className="mb-2 text-sm text-slate-700">In Progress</h3><p className="text-3xl font-bold text-yellow-600">{items.length - mastered}</p></Card>
+            <Card className="p-6"><h3 className="mb-2 text-sm text-slate-700">Avg Progress</h3><p className="text-3xl font-bold text-brand-orange-600">{average}%</p></Card>
+          </div>
+          <div className="space-y-4">
+            {items.map((item) => (
+              <Card key={item.id} className="p-6">
+                <div className="mb-4 flex items-start justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-900">{item.name}</h3>
+                    {item.domain && <p className="text-sm capitalize text-slate-700">{item.domain}</p>}
+                    <p className="text-sm text-slate-700">
+                      {item.touchpoints} of {item.required} required touchpoints
+                      {item.updatedAt ? ` · Updated ${new Date(item.updatedAt).toLocaleDateString('en-US')}` : ''}
+                    </p>
+                    <span className={`mt-2 inline-block rounded px-3 py-1 text-xs font-medium ${item.mastered ? 'bg-brand-green-100 text-brand-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                      {item.mastered ? 'Mastered' : 'In progress'}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-3xl font-bold text-brand-orange-600">{item.progress}%</div>
+                    <p className="text-sm text-slate-700">Progress</p>
+                  </div>
+                </div>
+                <div className="h-3 w-full rounded-full bg-slate-200">
+                  <div className="h-3 rounded-full bg-brand-orange-500 transition-all" style={{ width: `${item.progress}%` }} />
+                </div>
+              </Card>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

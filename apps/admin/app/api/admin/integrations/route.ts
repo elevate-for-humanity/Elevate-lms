@@ -106,9 +106,9 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
       success: false,
-      error: `Sync is not supported for ${provider}. Supported sync providers: google-classroom.`,
+      error: `No production sync adapter is registered for ${provider}. Supported sync providers: google-classroom.`,
       supported_providers: ['google-classroom'],
     },
-    { status: 400 },
+    { status: 501 },
   );
 }

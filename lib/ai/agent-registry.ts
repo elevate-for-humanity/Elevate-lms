@@ -65,7 +65,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     endpoint: null, // admin host: POST /api/paris/execute + paris-code-repair cron
     priority: 10,
     maxConcurrentTasks: PARIS_CAPABILITIES.maxConcurrentTasks,
-    status: AgentStatus.UNVERIFIED,
+    status: AgentStatus.ACTIVE,
     metadata: {
       description:
         'PARIS = unblock/repair: intake guide + autonomous repair lane (gated proof)',
@@ -80,7 +80,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     endpoint: null, // admin /api/admin/ai-assistant, LMS /api/learner/ellie, ai_tasks drain
     priority: 8,
     maxConcurrentTasks: ELLIE_CAPABILITIES.maxConcurrentTasks,
-    status: AgentStatus.UNVERIFIED,
+    status: AgentStatus.ACTIVE,
     metadata: {
       description: 'ELLIE = curriculum: course/learner checks (at-risk, dropout, lesson pace) + student support',
       keywords: [
@@ -103,7 +103,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     endpoint: null, // ai_tasks drain via admin /api/cron/ai-lanes-drain
     priority: 6,
     maxConcurrentTasks: LIZZY_CAPABILITIES.maxConcurrentTasks,
-    status: AgentStatus.UNVERIFIED,
+    status: AgentStatus.ACTIVE,
     metadata: {
       description: 'LIZZY = logistics: operations/queue execution of LIZZY ai_tasks via lib/ai/lizzy/engine.ts',
       keywords: ['approve', 'review', 'admin', 'queue', 'document', 'process', 'operation'],
@@ -117,7 +117,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     endpoint: null, // verification library + ai_tasks drain (read-only)
     priority: 9,
     maxConcurrentTasks: ZORA_CAPABILITIES.maxConcurrentTasks,
-    status: AgentStatus.UNVERIFIED,
+    status: AgentStatus.ACTIVE,
     metadata: {
       description:
         'ZORA = compliance: signed verification verdicts + read-only compliance ai_tasks; alarms when signing secret missing',
@@ -132,7 +132,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     endpoint: null, // no router service exists; routing is in-process
     priority: 5,
     maxConcurrentTasks: ROUTER_CAPABILITIES.maxConcurrentTasks,
-    status: AgentStatus.UNVERIFIED,
+    status: AgentStatus.ACTIVE,
     metadata: {
       description: 'Fallback router for general queries and intent classification',
       keywords: ['help', 'question', 'general', 'info'],

@@ -10,6 +10,7 @@ interface LiveJobPostingsProps {
   showBoardLink?: boolean;
   detailBasePath?: string;
   boardHref?: string;
+  employersBasePath?: string;
 }
 
 /** Live employer postings from `job_postings` — not the legacy empty `jobs` table. */
@@ -21,6 +22,7 @@ export default async function LiveJobPostings({
   showBoardLink = true,
   detailBasePath = '/careers/jobs',
   boardHref = '/jobs',
+  employersBasePath = '',
 }: LiveJobPostingsProps) {
   let jobs: Awaited<ReturnType<typeof getActiveJobs>> = [];
   let unavailable = false;
@@ -59,13 +61,13 @@ export default async function LiveJobPostings({
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
-                href="https://www.elevateforhumanity.org/employers/post-job"
+                href={`${employersBasePath}/employers/post-job`}
                 className="inline-flex min-h-11 items-center rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white"
               >
                 Post an opening
               </Link>
               <Link
-                href="https://www.elevateforhumanity.org/employers/directory"
+                href={`${employersBasePath}/employers/directory`}
                 className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-900"
               >
                 Explore participating employers

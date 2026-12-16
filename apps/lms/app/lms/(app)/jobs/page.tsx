@@ -48,7 +48,7 @@ export default async function LearnerJobsPage() {
           </div>
         </div>
       </section>
-      <LiveJobPostings limit={18} heading="Current Employer Opportunities" className="pt-8" detailBasePath="/lms/jobs" boardHref="/lms/jobs" />
+      <LiveJobPostings limit={18} heading="Current Employer Opportunities" className="pt-8" detailBasePath="/lms/jobs" boardHref="/lms/jobs" employersBasePath="https://www.elevateforhumanity.org" />
       <section className="px-4 pb-12 md:px-8">
         <div className="mx-auto max-w-5xl rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
           <p className="text-xs font-black uppercase tracking-[0.16em] text-brand-blue-700">CDL employment network</p>

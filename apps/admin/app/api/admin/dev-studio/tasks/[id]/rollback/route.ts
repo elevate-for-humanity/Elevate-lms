@@ -19,5 +19,5 @@ export async function POST(request: NextRequest, _context: RouteContext) {
   return NextResponse.json({
     error: 'Automatic task rollback is not supported for tasks. Use snapshot rollback (/api/admin/dev-studio/snapshot/[id]/rollback) or restore a reviewed Git revision and redeploy. Task state has not been changed.',
     code: 'TASK_ROLLBACK_UNAVAILABLE',
-  }, { status: 409 });
+  }, { status: 501 });
 }

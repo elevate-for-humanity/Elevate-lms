@@ -150,9 +150,12 @@ it('license details read the selected real record after authorization and exclud
   const projection=String(state.queries[0].steps.find(s=>s[0]==='select')?.[1]);
   expect(projection).not.toContain('license_key');expect(projection).not.toContain('provider_subscription_id');
 });
-it.each(['delegates','barriers'] as const)('%s does not present an unsupported record mutation as working',async(name)=>{
+it.each(['delegates','barriers'] as const)('%s presents its connected record mutation as working',async(name)=>{
   const {renderToStaticMarkup}=await import('react-dom/server');
   const Page=(name === 'delegates' ? await import('@/apps/admin/app/delegates/page') : await import('@/apps/admin/app/barriers/page')).default;
   const html=renderToStaticMarkup(await Page());
-  expect(html).toContain('disabled=""');expect(html).toContain('workflow is connected');
+  // Shell-actions route implements delegate-add/remove and barrier-create
+  // (admin-gated, audit-logged), so the buttons are enabled, not disabled shells.
+  expect(html).not.toContain('disabled=""');
+  expect(html).toContain(name === 'delegates' ? 'Add Delegate' : 'Add Barrier');
 });

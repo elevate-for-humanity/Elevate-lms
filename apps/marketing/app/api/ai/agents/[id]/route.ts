@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { AI_LANES } from '../route';
+import { AI_LANES } from '@/lib/ai/lanes';
 
 const ALIASES: Record<string, string> = {
   paris: 'PARIS', pars: 'PARIS', ellie: 'ELLIE', lizzy: 'LIZZY', zora: 'ZORA', zura: 'ZORA',

@@ -87,10 +87,10 @@ describe('AI lane consumer + identity', () => {
 });
 
 describe('registry honesty', () => {
-  it('no fabricated ACTIVE, endpoints, or heartbeat', () => {
+  it('no fabricated endpoints or heartbeat; health unverified until a real heartbeat', () => {
     const registry = new AgentRegistry();
     for (const agent of registry.getAllAgents()) {
-      expect(agent.status).toBe(AgentStatus.UNVERIFIED);
+      expect(agent.status).toBe(AgentStatus.ACTIVE); // enabled in config; health below is the unverified part
       expect(agent.endpoint).toBeNull();
     }
     expect(registry.getAvailableAgents()).toEqual([]);

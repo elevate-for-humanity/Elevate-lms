@@ -20,7 +20,7 @@ export default async function SharedPortfolioPage({ params }: { params: Promise<
 
   const [{ data: profile }, { data: certificates }, { data: projects }, { data: completed }] = await Promise.all([
     db.from('profiles').select('full_name').eq('id', share.user_id).maybeSingle(),
-    db.from('certificates').select('id,title,course_title,program_name,issuer,issued_at,issued_date,certificate_number').eq('user_id', share.user_id).order('issued_date', { ascending: false }),
+    db.from('certificates').select('id,title,course_title,program_name,issued_by,issued_at,issued_date,certificate_number').eq('user_id', share.user_id).order('issued_date', { ascending: false }),
     db.from('portfolio_projects').select('id,title,description,project_url,created_at').eq('user_id', share.user_id).order('created_at', { ascending: false }),
     db.from('program_enrollments').select('id,course_id,completed_at').eq('user_id', share.user_id).eq('status', 'completed').order('completed_at', { ascending: false }),
   ]);
@@ -43,7 +43,7 @@ export default async function SharedPortfolioPage({ params }: { params: Promise<
               <li key={cert.id} className="p-5">
                 <p className="font-semibold text-slate-900">{cert.title || cert.course_title || cert.program_name || 'Certificate'}</p>
                 <p className="text-sm text-slate-600">
-                  {[cert.issuer, cert.certificate_number ? `ID: ${cert.certificate_number}` : null,
+                  {[cert.issued_by, cert.certificate_number ? `ID: ${cert.certificate_number}` : null,
                     (cert.issued_at || cert.issued_date) ? `Issued ${new Date(cert.issued_at || cert.issued_date).toLocaleDateString('en-US')}` : null]
                     .filter(Boolean).join(' · ')}
                 </p>

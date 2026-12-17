@@ -287,13 +287,20 @@ describe('student view resolution', () => {
         },
       ],
       instructor_weekly_schedules: [scheduleA, scheduleB],
+      program_holders: [
+        { id: 'holder-a', contact_name: 'Dr. Carlina A. Wilkes', name: 'Center of Destiny' },
+        { id: 'holder-b', contact_name: 'Another Holder', name: 'Other Org' },
+      ],
       profiles: [
-        { program_holder_id: 'holder-a', full_name: 'Carlina Wilkes' },
-        { program_holder_id: 'holder-b', full_name: 'Another Holder' },
+        // Student profiles carry their assigned holder id too and must
+        // never be named as the instructor, even when they sort first.
+        { program_holder_id: 'holder-a', full_name: 'Fellow Student', role: 'student' },
+        { program_holder_id: 'holder-a', full_name: 'Carlina Wilkes', role: 'program_holder' },
+        { program_holder_id: 'holder-b', full_name: 'Another Holder', role: 'program_holder' },
       ],
     });
     const view = await resolveStudentInstructor(db, 'student-1');
-    expect(view?.instructorName).toBe('Carlina Wilkes');
+    expect(view?.instructorName).toBe('Dr. Carlina A. Wilkes');
     expect(view?.schedule?.program_holder_id).toBe('holder-a');
     expect(await resolveStudentInstructor(db, 'student-unknown')).toBeNull();
   });

@@ -161,7 +161,10 @@ export async function loadLearnerDocumentScope(
   // turned the whole upload into HTTP 500. Retry only transient transport
   // failures, rebuilding the identical user/enrollment-scoped query each
   // attempt; database errors and exhausted retries still throw below.
-  const { data, error } = await retryTransientSupabaseRead(() => {
+  const { data, error } = await retryTransientSupabaseRead<{
+    data: EnrollmentRow[] | null;
+    error: { message: string } | null;
+  }>(() => {
     const query = db
       .from('program_enrollments')
       .select(
@@ -176,7 +179,7 @@ export async function loadLearnerDocumentScope(
   if (error) {
     throw new Error(`Could not load learner document scope: ${error.message}`);
   }
-  return resolveLearnerDocumentScope((data || []) as EnrollmentRow[]);
+  return resolveLearnerDocumentScope(data || []);
 }
 
 function normalized(value: unknown): string {

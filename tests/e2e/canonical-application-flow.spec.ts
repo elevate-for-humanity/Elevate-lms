@@ -139,7 +139,11 @@ test.describe('Canonical application flow', () => {
     await expect(page.getByRole('heading', { name: /Talk with PARIS/i })).toBeVisible({ timeout: 45_000 });
     // Inquiry remains non-activating until the separate paid enrollment flow.
     await expect(page.getByText(/No payment, enrollment, dashboard activation/i)).toBeVisible();
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 20_000 });
+    // The composer renders only after the interview session starts; on the
+    // deployed site that start can exceed 20s (tablet-chrome, job
+    // 154471086479) while the static heading already passed. Match the
+    // 45s budget this test already gives the redirect and heading.
+    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole('button', { name: /Speak answer|Escuchar/i })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Use standard form instead' })).toBeVisible();
   });

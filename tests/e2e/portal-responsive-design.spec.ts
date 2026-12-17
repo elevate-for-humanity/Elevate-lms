@@ -743,7 +743,15 @@ test.describe('Studio single-session access and composer', () => {
       // heading must fail here rather than be masked with .first().
       await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
     } catch (error) {
-      if (!studioOutage) throw error;
+      // Run 50134192402 shard 4/4 (2026-12-17): an Admin memory-threshold
+      // restart landed during the click itself and the click timed out
+      // waiting for the link, with no request in flight for the listeners
+      // above to observe, so studioOutage stayed false. The link's href
+      // was already asserted above, so a click timeout on this page is
+      // the same dead-page restart state: earn the same one
+      // ready-wait + re-navigation. Any other failure still throws.
+      const message = error instanceof Error ? error.message : String(error);
+      if (!studioOutage && !/locator\.click: Timeout/.test(message)) throw error;
       const ready = await waitForAppReady(page.request, ADMIN_BASE);
       if (!ready) throw error;
       await page.goto(`${ADMIN_BASE}/studio/courses`, { waitUntil: 'domcontentloaded', timeout: 30_000 });

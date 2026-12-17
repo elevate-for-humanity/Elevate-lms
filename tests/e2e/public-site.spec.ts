@@ -641,7 +641,11 @@ test.describe('application entry audit', () => {
   test('Barber enrollment retains the selected program and paid enrollment intent', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    // 180s: a Marketing memory-threshold restart landed right as this test
+    // started in run 50134192402 shard 3/4 (2026-12-17); the URL committed
+    // but the enrollment heading did not render within the old 20s budget
+    // while the server restarted and recompiled the route.
+    test.setTimeout(180_000);
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
@@ -651,7 +655,7 @@ test.describe('application entry audit', () => {
     await enrollment.click();
     await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });
     await expect(page.getByRole('heading', { level: 1, name: /Full Enrollment Application.*Barber/i }))
-      .toBeVisible({ timeout: 20_000 });
+      .toBeVisible({ timeout: 60_000 });
   });
 
   test('student application has a submission control', async ({ page }) => {

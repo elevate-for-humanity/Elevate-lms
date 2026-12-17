@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Request, type Response } from '@playwright/test';
 import { gotoWithRetry, loginAsStudent, hasTestCredentials } from '../helpers';
+import { peerOrigin } from './helpers/app-origins';
 
 /**
  * E2E Tests for Student Portal
@@ -108,30 +109,22 @@ test.describe('Student Portal', () => {
       const loggedIn = await loginAsStudent(page);
       expect(loggedIn).toBeTruthy();
 
-      await gotoWithRetry(page, '/programs/healthcare');
+      // Program pages live on Marketing, not the LMS origin this spec runs
+      // against, and their enrollment CTA is "Apply Now" — the old test
+      // looked for Enroll/Register on the LMS origin, found nothing, and
+      // bare-skipped every run. Assert the real CTA and follow it.
+      await gotoWithRetry(page, `${peerOrigin('marketing')}/programs/healthcare`);
 
-      const enrollButton = page
-        .locator('button:has-text("Enroll"), a:has-text("Enroll"), button:has-text("Register")')
+      const applyButton = page
+        .getByRole('link', { name: /apply now|enroll|register/i })
         .first();
+      await expect(applyButton).toBeVisible({ timeout: 15_000 });
+      await applyButton.click();
 
-      if ((await enrollButton.count()) > 0) {
-        await enrollButton.click();
-
-        await Promise.race([
-          page.waitForSelector('text=/success|enrolled|confirmed|thank you/i', { timeout: 10000 }),
-          page.waitForURL(/checkout|payment|cart|success/, { timeout: 10000 }),
-        ]).catch(() => {});
-
-        const url = page.url();
-        const pageContent = await page.textContent('body');
-        const hasSuccessIndicator =
-          /success|enrolled|confirmed|thank you|checkout|payment/i.test(pageContent || '') ||
-          /checkout|payment|cart|success/.test(url);
-
-        expect(hasSuccessIndicator || url !== '/programs/healthcare').toBeTruthy();
-      } else {
-        test.skip();
-      }
+      await page.waitForURL(/apply|application|enroll|checkout|payment|login/, {
+        timeout: 15_000,
+      });
+      expect(page.url()).not.toContain('/programs/healthcare');
     });
   });
 

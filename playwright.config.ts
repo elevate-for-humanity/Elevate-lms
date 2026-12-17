@@ -151,6 +151,7 @@ const PEER_APPS: Record<string, E2EApp[]> = {
   'program-holder.spec.ts': ['marketing'],
   'registered-apprenticeship-authenticated.spec.ts': ['admin'],
   'student-login-flow.spec.ts': ['marketing'],
+  'student-portal.spec.ts': ['marketing'],
   'jordan-magic-link.spec.ts': ['marketing'],
   'application-snags-synthetic.spec.ts': ['admin', 'lms'],
 };

@@ -853,7 +853,12 @@ test.describe('Admin PWA mobile keyboard clearance', () => {
   test.skip(!creds.admin[0] || !creds.admin[1], 'Disposable admin identity is required');
 
   test('bottom dock clears focused form controls and returns after editing', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 1280) >= 768, 'Phone viewport required');
+    // No mobile project runs this spec in PR CI, so a phone-viewport skip
+    // meant it never ran anywhere. Emulate the phone viewport in whichever
+    // project picks it up instead of skipping.
+    if ((page.viewportSize()?.width ?? 1280) >= 768) {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     await login(page, ADMIN_BASE, creds.admin[0], creds.admin[1]);
     await page.goto(`${ADMIN_BASE}/dashboard`, { waitUntil: 'domcontentloaded' });
     const dock = page.getByRole('navigation', { name: 'Mobile admin navigation' });

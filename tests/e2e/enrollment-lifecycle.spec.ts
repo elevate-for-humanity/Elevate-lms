@@ -4,10 +4,11 @@
  *
  * Formerly tests/e2e/enrollment-flow.test.ts, a standalone tsx script that no
  * runner picked up. It writes (and then removes) a disposable user, enrollment
- * and certificate, so it runs only when explicitly enabled:
- *
- *   E2E_DB_LIFECYCLE=1 NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… \
- *     pnpm exec playwright test tests/e2e/enrollment-lifecycle.spec.ts --project=desktop-chrome
+ * and certificate. The desktop-chrome workflow already provisions the
+ * isolated QA Supabase project (E2E_SUPABASE_* secrets) for every shard, so
+ * this runs whenever that disposable QA env is present; it refuses the
+ * production project outright. E2E_DB_LIFECYCLE=0 is the explicit opt-out
+ * for a local run against a database that must not be written.
  */
 import { expect, test } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -17,9 +18,12 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const TENANT_ID = '6ba71334-58f4-4104-9b2a-5114f2a7614c'; // Elevate default tenant
 
 test.describe.serial('Enrollment lifecycle (Supabase)', () => {
+  if (SUPABASE_URL.includes('cuxzzpsyufcewtmicszk')) {
+    throw new Error('Enrollment lifecycle must never write disposable records to production Supabase');
+  }
   test.skip(
-    process.env.E2E_DB_LIFECYCLE !== '1' || !SUPABASE_URL || !SERVICE_KEY,
-    'Set E2E_DB_LIFECYCLE=1, NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to run (writes disposable records)',
+    process.env.E2E_DB_LIFECYCLE === '0' || !SUPABASE_URL || !SERVICE_KEY,
+    'Disposable QA Supabase env (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY) not provisioned',
   );
   test.skip(({ browserName }) => browserName !== 'chromium', 'Database lifecycle is device-independent');
 

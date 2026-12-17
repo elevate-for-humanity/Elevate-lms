@@ -1,29 +1,52 @@
+import { test, expect } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 import { appOrigin } from './helpers/app-origins';
+
 /**
- * Jordan White — authenticated student flow via magic link.
+ * Disposable-learner magic-link student portal access.
  *
- * Uses a pre-generated magic link token to authenticate as Jordan
- * and verify the full student portal access path.
- *
- * Run:
- *   PLAYWRIGHT_BASE_URL=https://www.elevateforhumanity.org \
- *   MAGIC_LINK_URL="<generated_url>" \
- *   pnpm exec playwright test tests/e2e/jordan-magic-link.spec.ts
+ * Replaces the stale personal test that required a hand-generated
+ * MAGIC_LINK_URL for a named student and therefore skipped every CI run.
+ * The desktop-chrome workflow provisions a disposable QA learner and the
+ * isolated QA Supabase project, so each test mints its own single-use
+ * magic link for that learner and follows it through /auth/callback
+ * (token_hash verification) exactly as an emailed link would.
+ * Filename kept: playwright.config.ts lists this spec by name.
  */
 
-import { test, expect } from '@playwright/test';
-
 const BASE = appOrigin('lms');
-const MAGIC_LINK = process.env.MAGIC_LINK_URL || '';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const LEARNER_EMAIL = process.env.TEST_STUDENT_EMAIL || process.env.E2E_LEARNER_EMAIL || '';
 
-test.describe('Jordan White — student portal access', () => {
-  test.skip(!MAGIC_LINK, 'Set MAGIC_LINK_URL to run');
-
+test.describe('Disposable learner — magic-link student portal access', () => {
   test.beforeEach(async ({ page }) => {
-    // Follow the magic link — Supabase verifies the token and redirects to /auth/callback
-    // then the callback route redirects to the final destination.
-    // Use networkidle to wait for the full redirect chain to settle.
-    await page.goto(MAGIC_LINK, { waitUntil: 'networkidle', timeout: 30000 });
+    if (SUPABASE_URL.includes('cuxzzpsyufcewtmicszk')) {
+      throw new Error('Magic-link fixture must never mint links against production Supabase');
+    }
+    if (!SUPABASE_URL || !SERVICE_KEY || !LEARNER_EMAIL) {
+      if (process.env.CI) {
+        throw new Error(
+          'Disposable QA learner / Supabase env not provisioned for magic-link spec',
+        );
+      }
+      test.skip(true, 'Disposable QA Supabase env not provisioned locally');
+    }
+    const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data, error } = await supabase.auth.admin.generateLink({
+      type: 'magiclink',
+      email: LEARNER_EMAIL,
+    });
+    if (error) throw error;
+    const tokenHash = data.properties?.hashed_token;
+    expect(tokenHash, 'generateLink returned no hashed_token').toBeTruthy();
+    await page.goto(
+      `${BASE}/auth/callback?token_hash=${encodeURIComponent(tokenHash!)}&type=magiclink&redirect=${encodeURIComponent('/learner/dashboard')}`,
+      { waitUntil: 'domcontentloaded', timeout: 30_000 },
+    );
+    await page.waitForURL(/\/(learner\/dashboard|lms|onboarding)/, { timeout: 30_000 });
   });
 
   test('1. login does not land on /unauthorized', async ({ page }) => {

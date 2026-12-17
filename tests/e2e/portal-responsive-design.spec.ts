@@ -713,9 +713,23 @@ test.describe('Studio single-session access and composer', () => {
     await expect(page.getByRole('heading', { name: /sign in to elevate/i })).toHaveCount(0);
     // Diagnose browser-session admission before reporting a responsive-design failure.
     // Keep the real stream assertion: runtime failures must never be accepted as passes.
-    const runtimeResponse = await page.request.get(`${ADMIN_BASE}/api/admin/dev-studio/browser/session`, {
-      failOnStatusCode: false,
-    });
+    // A memory-threshold restart of the Admin dev server drops this GET
+    // mid-flight (socket hang up, shard 4/4 2026-12-17). It is a read-only
+    // status check, so wait for the origin to answer and retry it once;
+    // the status assertion below is unchanged.
+    let runtimeResponse;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        runtimeResponse = await page.request.get(`${ADMIN_BASE}/api/admin/dev-studio/browser/session`, {
+          failOnStatusCode: false,
+        });
+        break;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (attempt > 0 || !/socket hang up|ECONNRESET|ECONNREFUSED/i.test(message)) throw error;
+        if (!(await waitForAppReady(page.request, ADMIN_BASE))) throw error;
+      }
+    }
     const runtime = await runtimeResponse.json().catch(() => ({}));
     expect(runtimeResponse.status(), 'Studio browser runtime check must succeed').toBe(200);
     if (!runtime.configured) {

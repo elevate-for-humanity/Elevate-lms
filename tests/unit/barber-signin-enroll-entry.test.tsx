@@ -5,9 +5,11 @@
  * 2. The barber page "Open Payment Calculator" button linked to the
  *    auth-guarded payment-setup route, bouncing new visitors to sign-in
  *    instead of the calculator embedded on the same page.
- * 3. The calculator's enroll buttons stayed disabled until the pricing
- *    confirmation fetch succeeded, so a slow/failed fetch left a dead
- *    enroll button even though checkout re-prices server-side.
+ * 3. The calculator's enroll buttons stay disabled until pricing is
+ *    confirmed (payment integrity: never enroll from unconfirmed pricing,
+ *    pinned by public-installment-selection and program-e2e-flows), so a
+ *    failed confirmation must leave a visible Retry pricing path instead
+ *    of a dead end.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +40,7 @@ describe('barber sign-in and enroll entry points', () => {
     expect(src).not.toContain('href="/programs/barber-apprenticeship/payment-setup"');
   });
 
-  it('keeps enroll buttons enabled when pricing confirmation fails but server pricing is known', async () => {
+  it('keeps enroll gated with a visible retry when pricing confirmation fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockRejectedValue(new Error('pricing unavailable')),
@@ -51,7 +53,8 @@ describe('barber sign-in and enroll entry points', () => {
     );
     const payInFull = await screen.findByRole('button', { name: /Pay in full/i });
     const depositPlan = screen.getByRole('button', { name: /Deposit \+ payment plan/i });
-    expect(payInFull).toBeEnabled();
-    expect(depositPlan).toBeEnabled();
+    expect(payInFull).toBeDisabled();
+    expect(depositPlan).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /Retry pricing/i })).toBeEnabled();
   });
 });

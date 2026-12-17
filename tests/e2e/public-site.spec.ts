@@ -648,6 +648,10 @@ test.describe('application entry audit', () => {
   });
 
   test('student application has a submission control', async ({ page }) => {
+    // A Marketing dev-server memory-threshold restart mid-form (shard 3/4,
+    // 2026-12-17) kills the hydrated page; recovering needs a reload plus
+    // recompile, which cannot fit the default 60s test budget.
+    test.setTimeout(180_000);
     await gotoWithRestartTolerance(page, page.request, '/apply/student');
     // The canonical entry opens PARIS; its accessible standard-form path is a
     // six-step intake. Verify the final control through the actual workflow,
@@ -674,8 +678,16 @@ test.describe('application entry audit', () => {
       await page.getByRole('textbox', { name: 'State', exact: true }).fill('IN');
       await page.getByRole('textbox', { name: 'ZIP Code', exact: true }).fill('46201');
       await next.click();
-      await expect(program).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+      try {
+        await expect(program).toBeVisible({ timeout: 2_000 });
+      } catch (error) {
+        // If the dev server restarted under the form, the click landed on
+        // a dead page and no amount of re-filling revives it. Reload the
+        // form (restart-tolerant) and let toPass re-enter step 1.
+        await gotoWithRestartTolerance(page, page.request, '/apply/student/form?intent=inquiry');
+        throw error;
+      }
+    }).toPass({ timeout: 90_000 });
     await program.selectOption('hvac-technician');
     await next.click();
     await page.getByLabel(/How do you plan to pay/).selectOption('not_sure');

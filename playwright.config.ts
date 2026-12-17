@@ -196,9 +196,10 @@ const requested = appsRequestedByCli();
 // late in shard 3/4, failing 19 links on Retry #2 (23 on the attempt before),
 // mostly different routes each time, no 404/500 anywhere.
 //   - Lowering a limit makes its restart EARLIER (80% of a smaller
-//     limit); that is a deliberate trade for Admin below (dev cache
-//     disabled, fewest routes compiled per shard) because a clean
-//     restart is survivable and an OOM kill is not.
+//     limit). Admin at 4096 restarted twice in shard 4/4 on 2026-12-17
+//     (once fatally, socket hang up on the Studio status GET), so Admin
+//     is back at main's 6144; the restart-survival retries in the specs
+//     are the second line, not a reason to restart sooner.
 //   - Marketing compiles the most routes in the public-site shard and is the
 //     server observed restarting, so it gets the largest limit. But the
 //     ceiling must stay low enough that Next's clean exit-77 restart fires
@@ -212,8 +213,9 @@ const requested = appsRequestedByCli();
 //     marketing alone could grow past what the runner can hold alongside
 //     the other two servers' retained heaps and Chrome, so the clean
 //     restart might never get to fire. The values below keep thresholds
-//     at ~6.6/3.3/4.9 GiB (sum ~14.8 GiB, and workers=1 means only one
-//     server compiles at a time), leaving room for Chrome + runner + OS.
+//     at ~6.6/4.9/4.9 GiB (workers=1 means only one server compiles at a
+//     time, and retained heap is not RSS), leaving room for Chrome +
+//     runner + OS while not restarting Admin mid-shard by design.
 //   - The limit is a ceiling, not an allocation: the test-side fix (the link
 //     check in tests/e2e/public-site.spec.ts waits out a restart and retries
 //     only the failed links) is what makes a restart survivable; this limit
@@ -222,7 +224,7 @@ const requested = appsRequestedByCli();
 //     slows the growth itself.
 const DEV_SERVER_HEAP_MB: Record<E2EApp, number> = {
   marketing: 8192,
-  admin: 4096,
+  admin: 6144,
   lms: 6144,
 };
 

@@ -80,14 +80,32 @@ function transferHours(value: string | undefined) {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
-async function requestInterview(body: Record<string, unknown>): Promise<InterviewResponse> {
-  const response = await fetch('/api/paris/application-interview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(30000),
-    body: JSON.stringify(body),
-  });
+async function requestInterview(
+  body: Record<string, unknown>,
+  options?: { retryTransportOnce?: boolean },
+): Promise<InterviewResponse> {
+  // Only a thrown fetch (network drop / abort before any response) may be
+  // retried, and only where the caller opts in: an HTTP error response is a
+  // server decision and throws below without a second attempt.
+  let response: Response;
+  try {
+    response = await fetch('/api/paris/application-interview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    if (!options?.retryTransportOnce) throw error;
+    response = await fetch('/api/paris/application-interview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify(body),
+    });
+  }
   const data = await response.json().catch(() => null);
   const session = interviewSession.safeParse(data);
   if (!response.ok || !session.success) {
@@ -228,7 +246,13 @@ export default function ParisApplicationWorkspace({
         }
         // Only the successful no-session response permits a new interview.
         if (!alive) return;
-        const data = await requestInterview({ action: 'start', locale: 'en' });
+        // Starting a session is the composer's only mount path. A transport
+        // abort on that POST (the agentic-events circuit breaker tripping
+        // under load, a dev-server restart) used to strand the interview on
+        // the error panel with no composer at all; retry the start once on
+        // a transport failure, mirroring the resume GET retry above. An
+        // HTTP error from the route still fails on the first response.
+        const data = await requestInterview({ action: 'start', locale: 'en' }, { retryTransportOnce: true });
         if (alive) setSession(data);
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Unable to start the application interview.');

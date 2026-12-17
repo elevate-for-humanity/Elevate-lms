@@ -61,16 +61,35 @@ async function waitForAppReady(request: APIRequestContext, origin: string): Prom
 // profile_missing test's bare goto was refused 0.85s later
 // (ERR_CONNECTION_REFUSED at 19:45:08.127Z), while the listener was down.
 async function gotoWithRestartTolerance(page: Page, url: string) {
-  try {
-    // 30s navigation budget (not the 60s test budget) so a transient
-    // failure still leaves room for the wait-and-retry below.
-    return await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+  for (let attempt = 1; ; attempt += 1) {
+    let response: Awaited<ReturnType<Page['goto']>>;
+    try {
+      // 30s navigation budget (not the 60s test budget) so a transient
+      // failure still leaves room for the wait-and-retry below.
+      response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 2 || !NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForAppReady(page.request, new URL(url).origin);
+      if (!ready) throw error;
+      continue;
+    }
+    // Chromium can also COMMIT its own error page (chrome-error://) when a
+    // dev-server restart drops the connection mid-navigation: goto resolves
+    // instead of throwing, and the login form assertion then fails against
+    // the browser's error document (shard 4/4, 2026-12-17, immediately after
+    // a [next-lms] memory-threshold restart). That commit is the same
+    // restart transient seen from the other side, so it earns the same
+    // wait-for-ready + one re-navigation; a second error page is a real
+    // failure and throws with the target named.
+    if (!page.url().startsWith('chrome-error://')) return response;
+    if (attempt >= 2) {
+      throw new Error(`Navigation to ${url} landed on a browser error page after a retry`);
+    }
     const ready = await waitForAppReady(page.request, new URL(url).origin);
-    if (!ready) throw error;
-    return page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    if (!ready) {
+      throw new Error(`Navigation to ${url} landed on a browser error page and the server did not recover`);
+    }
   }
 }
 

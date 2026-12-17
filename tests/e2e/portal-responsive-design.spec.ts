@@ -106,10 +106,32 @@ async function login(page: Page, loginBase: string, email: string, password: str
   await waitForWorkspace(page);
 }
 
-async function waitForWorkspace(page: Page) {
+async function assertWorkspace(page: Page) {
   await page.waitForLoadState('domcontentloaded', { timeout: 30_000 });
   expect(new URL(page.url()).pathname).not.toMatch(/^\/(login|unauthorized)(\/|$)/);
   await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({ timeout: 30_000 });
+}
+
+async function waitForWorkspace(page: Page) {
+  try {
+    await assertWorkspace(page);
+  } catch (error) {
+    // The post-login landing can be the LMS root error boundary instead of
+    // the dashboard shell when a dev-server memory-threshold restart aborts
+    // a Supabase query under post-restart load — the exact failure
+    // isLmsErrorBoundary/navigateDashboard below already retries for direct
+    // navigations (run 49354858769), and the Employer certification hit it
+    // on the login path on 2026-12-17, where waitForWorkspace had no retry.
+    // The sign-in POST already established the session, so the recovery is
+    // a plain reload (GET) after the server answers again — never a replay
+    // of the POST — and every assertion in assertWorkspace runs unchanged
+    // on the reloaded page. Any other failure rethrows as before.
+    if (!(await isLmsErrorBoundary(page))) throw error;
+    const ready = await waitForAppReady(page.request, new URL(page.url()).origin);
+    if (!ready) throw error;
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await assertWorkspace(page);
+  }
 }
 
 // A navigation failure that a dev-server restart or a cold-route compile

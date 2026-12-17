@@ -654,7 +654,9 @@ test.describe('Authenticated portal responsive design certification', () => {
 test.describe('Studio single-session access and composer', () => {
   test.skip(!creds.admin[0] || !creds.admin[1], 'Disposable admin identity is required');
   test('Admin session opens Studio and optional external browser tools remain usable on the active device', async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
+    // 300s: the Course Builder outage re-navigation below (ready-wait +
+    // goto + heading) cannot fit the old 180s alongside the rest.
+    test.setTimeout(300_000);
     await login(page, ADMIN_BASE, creds.admin[0], creds.admin[1]);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -689,12 +691,45 @@ test.describe('Studio single-session access and composer', () => {
     // the destination answers before clicking.
     const courseBuilderReady = await waitForAppReady(page.request, ADMIN_BASE);
     expect(courseBuilderReady, 'Admin origin did not answer before opening Course Builder').toBe(true);
-    await access.getByRole('link', { name: 'Open Course Builder' }).click();
-    await expect(page).toHaveURL(`${ADMIN_BASE}/studio/courses`, { timeout: 30_000 });
-    // 30s, not the 5s default: cold Studio compile + inventory fetch on
-    // a shared dev server cannot meet 5s, and a strict-mode duplicate
-    // heading must fail here rather than be masked with .first().
-    await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
+    // Track an Admin dev-server outage (memory-threshold restart) during
+    // the click + heading wait, as openLms does in student-portal.spec.ts:
+    // the heading is server-rendered, so its absence for the full 30s
+    // with the URL already committed means the document never finished
+    // rendering — a restart mid-navigation leaves exactly that state,
+    // and waitForAppReady before the click cannot see a restart that
+    // starts after it. Only an observed outage earns one re-navigation;
+    // a heading missing with no outage is a real failure and throws.
+    let studioOutage = false;
+    const onStudioRequestFailed = (request: Request) => {
+      try {
+        if (new URL(request.url()).origin === new URL(ADMIN_BASE).origin) studioOutage = true;
+      } catch { /* non-URL request */ }
+    };
+    const onStudioResponse = (response: import('@playwright/test').Response) => {
+      try {
+        if (response.status() >= 500 && new URL(response.url()).origin === new URL(ADMIN_BASE).origin)
+          studioOutage = true;
+      } catch { /* non-URL response */ }
+    };
+    page.on('requestfailed', onStudioRequestFailed);
+    page.on('response', onStudioResponse);
+    try {
+      await access.getByRole('link', { name: 'Open Course Builder' }).click();
+      await expect(page).toHaveURL(`${ADMIN_BASE}/studio/courses`, { timeout: 30_000 });
+      // 30s, not the 5s default: cold Studio compile + inventory fetch on
+      // a shared dev server cannot meet 5s, and a strict-mode duplicate
+      // heading must fail here rather than be masked with .first().
+      await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
+    } catch (error) {
+      if (!studioOutage) throw error;
+      const ready = await waitForAppReady(page.request, ADMIN_BASE);
+      if (!ready) throw error;
+      await page.goto(`${ADMIN_BASE}/studio/courses`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
+    } finally {
+      page.off('requestfailed', onStudioRequestFailed);
+      page.off('response', onStudioResponse);
+    }
     await expect(page.locator('#ultimate-course-selector')).toHaveCount(1, { timeout: 30_000 });
     await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     await expect(access).toBeVisible();

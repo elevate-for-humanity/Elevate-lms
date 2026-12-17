@@ -110,15 +110,18 @@ test.describe('Student Portal', () => {
       expect(loggedIn).toBeTruthy();
 
       // Program pages live on Marketing, not the LMS origin this spec runs
-      // against, and their enrollment CTA is "Apply Now" — the old test
-      // looked for Enroll/Register on the LMS origin, found nothing, and
-      // bare-skipped every run. Assert the real CTA and follow it.
+      // against. The healthcare page's enrollment CTA is the link
+      // "Apply for Healthcare Training" (apps/marketing/app/programs/
+      // healthcare/page.tsx) — /apply now|enroll|register/ never matches
+      // it. Assert the real CTA, with its destination, and follow it.
       await gotoWithRetry(page, `${peerOrigin('marketing')}/programs/healthcare`);
 
-      const applyButton = page
-        .getByRole('link', { name: /apply now|enroll|register/i })
-        .first();
+      const applyButton = page.getByRole('link', {
+        name: 'Apply for Healthcare Training',
+        exact: true,
+      });
       await expect(applyButton).toBeVisible({ timeout: 15_000 });
+      await expect(applyButton).toHaveAttribute('href', '/apply/student?sector=healthcare');
       await applyButton.click();
 
       await page.waitForURL(/apply|application|enroll|checkout|payment|login/, {

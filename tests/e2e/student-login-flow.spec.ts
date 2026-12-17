@@ -84,7 +84,34 @@ async function gotoWithRestartTolerance(page: Page, url: string) {
 async function loginAsStudent(page: Page) {
   await gotoWithRestartTolerance(page, `${BASE}/login`);
   const submit = page.locator('button[type="submit"]').first();
-  await waitForHydratedForm(submit);
+  // The hydration poll alone cannot distinguish "form rendered, JS never
+  // hydrated" from "no form at all" (redirect/error page): evaluate on a
+  // missing element just polls false for 60s. Assert the form exists
+  // first so each failure names itself.
+  await expect(submit, `Login submit not rendered at ${page.url()}`).toBeVisible({ timeout: 30_000 });
+  // A dev-server restart during hydration kills the JS bundle load and
+  // the server-rendered form never hydrates. Track same-origin failures
+  // during the wait; only an observed outage (or an origin that no
+  // longer answers) earns one reload + re-wait. Hydration failing with
+  // no outage is a real JS failure and throws unchanged.
+  let outage = false;
+  const onRequestFailed = (request: import('@playwright/test').Request) => {
+    try {
+      if (new URL(request.url()).origin === new URL(BASE).origin) outage = true;
+    } catch { /* non-URL request */ }
+  };
+  page.on('requestfailed', onRequestFailed);
+  try {
+    await waitForHydratedForm(submit);
+  } catch (error) {
+    if (!outage && (await waitForAppReady(page.request, BASE))) throw error;
+    if (!(await waitForAppReady(page.request, BASE))) throw error;
+    await gotoWithRestartTolerance(page, `${BASE}/login`);
+    await expect(submit, `Login submit not rendered at ${page.url()}`).toBeVisible({ timeout: 30_000 });
+    await waitForHydratedForm(submit);
+  } finally {
+    page.off('requestfailed', onRequestFailed);
+  }
   await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
   await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
   await submit.click();
@@ -157,7 +184,7 @@ test.describe('Authenticated student flow', () => {
   test.skip(!HAS_CREDENTIALS, 'Set TEST_STUDENT_EMAIL and TEST_STUDENT_PASSWORD to run');
 
   test.beforeEach(async ({ page }, testInfo) => {
-    testInfo.setTimeout(120_000);
+    testInfo.setTimeout(240_000);
     await loginAsStudent(page);
   });
 
@@ -242,7 +269,7 @@ test.describe('Enrollment gate redirects', () => {
   test.skip(!HAS_CREDENTIALS, 'Set TEST_STUDENT_EMAIL and TEST_STUDENT_PASSWORD to run');
 
   test.beforeEach(async ({ page }, testInfo) => {
-    testInfo.setTimeout(120_000);
+    testInfo.setTimeout(240_000);
     await loginAsStudent(page);
   });
 

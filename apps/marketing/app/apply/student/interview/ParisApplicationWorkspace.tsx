@@ -201,7 +201,17 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
-        const resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        // The resume GET is idempotent. A transient abort/network failure
+        // (slow first compile of the interview route, a dev-server
+        // restart) is not evidence the service is unavailable, so retry
+        // it once before giving up. An HTTP error response still throws
+        // below without starting a replacement session.
+        let resume: Response;
+        try {
+          resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        } catch {
+          resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        }
         if (!resume.ok) {
           // A failed resume is not evidence that a saved interview is absent.
           // Do not start a replacement session when the service is unavailable.

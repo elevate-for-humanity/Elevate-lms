@@ -547,8 +547,15 @@ test.describe('application entry audit', () => {
     // The redirect target compiles on first request in the dev server; the
     // navigation is already committed, so allow it time to finish.
     await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    // The placeholder renders only after the workspace's two sequential
+    // interview calls finish: resume GET (15s abort, retried once on a
+    // transient failure) then start POST (30s abort). A 30s budget is
+    // shorter than the sum of the app's own timeouts, so a slow first
+    // compile of the interview route failed here even though the
+    // interview then started normally. 90s covers both calls; the
+    // assertion itself is unchanged.
     await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({
-      timeout: 30_000,
+      timeout: 90_000,
     });
   });
 

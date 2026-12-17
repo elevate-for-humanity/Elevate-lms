@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Request, type Response } from '@playwright/test';
-import { loginAsStudent, hasTestCredentials } from '../helpers';
+import { gotoWithRetry, loginAsStudent, hasTestCredentials } from '../helpers';
 
 /**
  * E2E Tests for Student Portal
@@ -71,7 +71,8 @@ async function openLms(page: Page, check: () => Promise<void>): Promise<void> {
       return;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const navigationDied = /page\.goto|net::ERR|ECONNRESET|ECONNREFUSED/.test(message);
+      const navigationDied =
+        /page\.goto|net::ERR|ECONNRESET|ECONNREFUSED|Execution context was destroyed/.test(message);
       // No in-attempt signal: probe once. If the server is not answering
       // right now, the failure happened inside an outage whether or not a
       // tracked request happened to trip the listeners.
@@ -91,7 +92,11 @@ async function openLms(page: Page, check: () => Promise<void>): Promise<void> {
 }
 
 test.describe('Student Portal', () => {
-  test.beforeEach(async () => {
+  test.beforeEach(async ({}, testInfo) => {
+    // loginAsStudent + openLms's restart wait (up to 120s) cannot fit
+    // the 60s default test timeout: the harness killed the test before
+    // its own restart retry could run.
+    testInfo.setTimeout(240_000);
     test.skip(
       !hasTestCredentials(),
       'Test credentials not configured (TEST_STUDENT_EMAIL, TEST_STUDENT_PASSWORD)',
@@ -103,7 +108,7 @@ test.describe('Student Portal', () => {
       const loggedIn = await loginAsStudent(page);
       expect(loggedIn).toBeTruthy();
 
-      await page.goto('/programs/healthcare');
+      await gotoWithRetry(page, '/programs/healthcare');
 
       const enrollButton = page
         .locator('button:has-text("Enroll"), a:has-text("Enroll"), button:has-text("Register")')

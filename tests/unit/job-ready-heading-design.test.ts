@@ -6,15 +6,12 @@ import { describe, expect, it } from 'vitest';
 // The Job Ready Indy page and the apprenticeship template both carried
 // check-mark icons/glyphs, and the JRI page nested a smaller h2 inside its
 // aside, breaking heading hierarchy and h2 consistency.
-const jri = readFileSync(
-  new URL('../../apps/marketing/app/jri/page.tsx', import.meta.url),
-  'utf8',
-);
+// Repo-root-relative paths like the other source-reading unit tests:
+// import.meta.url is not a file: URL under the Vitest environment, so
+// new URL(..., import.meta.url) throws ERR_INVALID_URL_SCHEME here.
+const jri = readFileSync('apps/marketing/app/jri/page.tsx', 'utf8');
 const template = readFileSync(
-  new URL(
-    '../../apps/marketing/app/programs/APPRENTICESHIP_TEMPLATE.tsx',
-    import.meta.url,
-  ),
+  'apps/marketing/app/programs/APPRENTICESHIP_TEMPLATE.tsx',
   'utf8',
 );
 

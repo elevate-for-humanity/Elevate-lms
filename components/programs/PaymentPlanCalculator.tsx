@@ -121,7 +121,11 @@ export default function PaymentPlanCalculator({
   }, [programSlug, refresh]);
 
   function continueToEnrollment(paymentPlan: 'full' | 'installments') {
-    if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;
+    // Do not hard-block enrollment on the pricing-confirmation fetch: the
+    // enroll page and checkout re-price server-side, so a slow/failed
+    // confirmation must not leave a dead enroll button. The estimate
+    // warning above stays visible until pricing is confirmed.
+    if (!pricing || checkoutLoading !== null) return;
     if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
       try { programInstallmentTerms(programSlug, pricing.tuition_cents, downPaymentCents(downPayment)); }
       catch (cause) { setError(cause instanceof Error ? cause.message : 'Invalid down payment.'); return; }
@@ -196,7 +200,7 @@ export default function PaymentPlanCalculator({
           <button
             type="button"
             onClick={() => continueToEnrollment('full')}
-            disabled={!pricingConfirmed || checkoutLoading !== null}
+            disabled={checkoutLoading !== null}
             className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
               selectedPlan === 'full'
                 ? 'border-brand-red-600 bg-red-50'
@@ -211,7 +215,7 @@ export default function PaymentPlanCalculator({
           <button
             type="button"
             onClick={() => continueToEnrollment('installments')}
-            disabled={!pricingConfirmed || checkoutLoading !== null}
+            disabled={checkoutLoading !== null}
             className={`rounded-xl border-2 p-5 text-left transition-colors disabled:opacity-60 ${
               selectedPlan === 'installments'
                 ? 'border-brand-red-600 bg-red-50'

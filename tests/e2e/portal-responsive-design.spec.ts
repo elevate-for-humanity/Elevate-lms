@@ -117,7 +117,7 @@ async function waitForWorkspace(page: Page) {
 // commit/respond before the navigation timeout. Mirrors the transient
 // classification in tests/e2e/public-site.spec.ts.
 const NAVIGATION_TRANSIENT_MESSAGE =
-  /ERR_ABORTED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
+  /ERR_ABORTED|ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_EMPTY_RESPONSE|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
 
 // Poll an app origin until it answers again (bounded). This is the
 // condition the navigation retry below actually needs — the server
@@ -127,10 +127,17 @@ const NAVIGATION_TRANSIENT_MESSAGE =
 // 30s on either attempt while the LMS dev server was saturated, and the
 // Program Holder / Staff / Case Manager certifications all flaked).
 async function waitForAppReady(request: APIRequestContext, origin: string): Promise<boolean> {
-  const deadline = Date.now() + 120_000;
+  // Bounded well inside the calling test's budget: a 120s poll after a
+  // 45s navigation timeout and sign-in outlived the Studio test's 180s
+  // budget, so the test timeout closed the page (page.goto: Target page,
+  // context or browser has been closed) before the retry could run.
+  // Mirrors the 45s bound in student-login-flow.spec.ts.
+  const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     try {
-      const response = await request.get(`${origin}/`, { maxRedirects: 5, timeout: 5_000 });
+      // /api/version, not /: polling the root recompiles/renders the
+      // homepage on the memory-pressured server we are waiting to recover.
+      const response = await request.get(`${origin}/api/version`, { timeout: 5_000 });
       if (response.status() < 400) return true;
     } catch {
       // Server is down or still restarting; keep polling until the deadline.
@@ -651,7 +658,10 @@ test.describe('Studio single-session access and composer', () => {
     await login(page, ADMIN_BASE, creds.admin[0], creds.admin[1]);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        await page.goto(`${ADMIN_BASE}/studio`, { waitUntil: 'domcontentloaded' });
+        // Explicit 30s bound (not the 45s navigation default) so a hung
+        // Studio compile fails as a classified transient and reaches the
+        // wait-and-retry below instead of eating the 180s test budget.
+        await page.goto(`${ADMIN_BASE}/studio`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
         break;
       } catch (error) {
         if (attempt === 1) throw error;
@@ -664,7 +674,7 @@ test.describe('Studio single-session access and composer', () => {
       }
     }
     const composer = page.getByRole('textbox', { name: 'Tell Paris what you need done...', exact: true });
-    await expect(composer).toBeVisible();
+    await expect(composer).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => composer.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
     await composer.fill('Readability test draft');
     await page.screenshot({ path: testInfo.outputPath('studio-readable-chat.png') });

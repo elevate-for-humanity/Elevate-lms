@@ -1,6 +1,6 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { appOrigin } from './helpers/app-origins';
-import { waitForHydratedForm } from './helpers/form-hydration';
+import { waitForHydratedControl, waitForHydratedForm } from './helpers/form-hydration';
 
 /**
  * Browser acceptance for the canonical Course Production Studio.
@@ -180,8 +180,25 @@ test.describe('Course Production Studio — canonical route and selection', () =
     await mockCourseInventory(page);
     await gotoWithRestartTolerance(page, `${ADMIN_BASE}${COURSE_BUILDER_PATH}?courseId=${VALID_UUID}&tab=courses`);
 
-    await page.getByRole('button', { name: 'Credential Registry', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`^.+/studio/courses\\?.*courseId=${VALID_UUID}.*tab=registry`));
+    // This was the only test in the spec that clicked without first proving
+    // the Studio had hydrated and loaded inventory (its siblings all wait
+    // for the selector value). The SSR tab button is actionable before
+    // React attaches selectTab, so the click was a no-op and the URL
+    // assertion — 5s by default — expired on tab=courses.
+    await expect(page.locator('#ultimate-course-selector')).toHaveValue(VALID_UUID, {
+      timeout: 30_000,
+    });
+    const registryTab = page.getByRole('button', { name: 'Credential Registry', exact: true });
+    await waitForHydratedControl(registryTab);
+    await registryTab.click();
+    await expect(page).toHaveURL(
+      new RegExp(`^.+/studio/courses\\?.*courseId=${VALID_UUID}.*tab=registry`),
+      { timeout: 30_000 },
+    );
+    // The panel itself, not just the URL sync, proves the tab switched.
+    await expect(
+      page.getByRole('heading', { name: 'Credential Registry record', exact: true }),
+    ).toBeVisible({ timeout: 30_000 });
   });
 
   test('refreshes inventory without losing the selected course', async ({ page }) => {

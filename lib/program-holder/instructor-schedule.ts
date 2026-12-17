@@ -439,7 +439,7 @@ export async function resolveStudentInstructor(
     (row: any) => learnerProfileId(row) === studentUserId && row.program_holder_id,
   );
   if (!mine.length) return null;
-  const holderIds = [...new Set(mine.map((row: any) => String(row.program_holder_id)))];
+  const holderIds = [...new Set<string>(mine.map((row: any) => String(row.program_holder_id)))];
   const [schedulesResult, holdersResult, profilesResult] = await Promise.all([
     db.from('instructor_weekly_schedules').select('*').in('program_holder_id', holderIds),
     db.from('program_holders').select('id,contact_name,name').in('id', holderIds),

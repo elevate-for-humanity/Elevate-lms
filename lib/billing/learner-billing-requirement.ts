@@ -4,6 +4,7 @@ import {
   listApprenticeInvoices,
   type ApprenticeDashboardInvoice,
 } from './apprentice-invoice-batch';
+import { retryTransientSupabaseRead } from '../supabase/timed-fetch';
 
 type Database = any;
 
@@ -153,16 +154,25 @@ export async function loadLearnerDocumentScope(
   userId: string,
   selected?: { enrollmentId?: string; programSlug?: string },
 ): Promise<LearnerDocumentScope> {
-  const query = db
-    .from('program_enrollments')
-    .select(
-      'id,status,enrollment_state,funding_source,funding_pathway,program_slug,total_program_fee,balance_remaining,amount_paid,amount_paid_cents',
-    )
-    .or(`user_id.eq.${userId},student_id.eq.${userId}`)
-    .order('created_at', { ascending: false });
-  const { data, error } = await (selected?.enrollmentId
-    ? query.eq('id', selected.enrollmentId)
-    : selected?.programSlug ? query.eq('program_slug', selected.programSlug) : query);
+  // This read gates which documents a learner may see/upload, so it must
+  // fail closed — never default fundingDocumentsApply when the scope is
+  // unknown. It is also a required safe read on the upload path: a single
+  // aborted attempt from the fail-fast Supabase fetch timeout previously
+  // turned the whole upload into HTTP 500. Retry only transient transport
+  // failures, rebuilding the identical user/enrollment-scoped query each
+  // attempt; database errors and exhausted retries still throw below.
+  const { data, error } = await retryTransientSupabaseRead(() => {
+    const query = db
+      .from('program_enrollments')
+      .select(
+        'id,status,enrollment_state,funding_source,funding_pathway,program_slug,total_program_fee,balance_remaining,amount_paid,amount_paid_cents',
+      )
+      .or(`user_id.eq.${userId},student_id.eq.${userId}`)
+      .order('created_at', { ascending: false });
+    return selected?.enrollmentId
+      ? query.eq('id', selected.enrollmentId)
+      : selected?.programSlug ? query.eq('program_slug', selected.programSlug) : query;
+  });
   if (error) {
     throw new Error(`Could not load learner document scope: ${error.message}`);
   }

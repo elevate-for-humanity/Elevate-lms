@@ -4,10 +4,10 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Briefcase,
-  CheckCircle,
+  ClipboardList,
   GraduationCap,
   Phone,
-  ShieldCheck,
+  Shield,
 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { organization } from '@/lib/config/organization';
@@ -33,7 +33,7 @@ const nextSteps = [
     title: 'Complete Job Ready Indy skills',
     description:
       'Practice the workplace and employability skills in the approved Job Ready Indy pathway.',
-    icon: CheckCircle,
+    icon: ClipboardList,
   },
   {
     title: 'Review career pathways',
@@ -44,7 +44,7 @@ const nextSteps = [
     title: 'Review funding separately',
     description:
       'Review eligibility and authorization with the responsible agency before funded enrollment.',
-    icon: ShieldCheck,
+    icon: Shield,
   },
   {
     title: 'Prepare for employment',
@@ -97,7 +97,6 @@ export default function JRIPage() {
                   key={skill}
                   className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
                 >
-                  <CheckCircle className="h-5 w-5 flex-none text-emerald-700" />
                   <span className="font-semibold text-slate-900">{skill}</span>
                 </div>
               ))}
@@ -114,7 +113,7 @@ export default function JRIPage() {
               <summary className="cursor-pointer font-bold text-brand-red-700">
                 Read funding details
               </summary>
-              <h2 className="mt-4 text-lg font-black text-slate-950">Funding clarification</h2>
+              <h3 className="mt-4 text-lg font-black text-slate-950">Funding clarification</h3>
               <p className="mt-3 leading-7 text-slate-700">
                 Job Ready Indy approval does not mean every occupational program is automatically
                 funded. Tuition and supportive-service funding may come from WIOA, Workforce Ready
@@ -165,7 +164,7 @@ export default function JRIPage() {
 
       <section className="bg-slate-950 text-white">
         <div className="mx-auto max-w-5xl px-6 py-14 text-center">
-          <h2 className="text-3xl font-black">Need help choosing the right next step?</h2>
+          <h2 className="text-3xl font-black text-white">Need help choosing the right next step?</h2>
           <p className="mx-auto mt-4 max-w-2xl text-slate-300">
             Elevate can review your career goal, current eligibility information, and available
             workforce pathways. Final eligibility and funding authorization remain with the

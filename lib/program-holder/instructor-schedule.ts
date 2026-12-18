@@ -439,17 +439,36 @@ export async function resolveStudentInstructor(
     (row: any) => learnerProfileId(row) === studentUserId && row.program_holder_id,
   );
   if (!mine.length) return null;
-  const holderIds = [...new Set(mine.map((row: any) => String(row.program_holder_id)))];
-  const [schedulesResult, profilesResult] = await Promise.all([
+  const holderIds = [...new Set<string>(mine.map((row: any) => String(row.program_holder_id)))];
+  const [schedulesResult, holdersResult, profilesResult] = await Promise.all([
     db.from('instructor_weekly_schedules').select('*').in('program_holder_id', holderIds),
-    db.from('profiles').select('program_holder_id,full_name').in('program_holder_id', holderIds),
+    db.from('program_holders').select('id,contact_name,name').in('id', holderIds),
+    db
+      .from('profiles')
+      .select('program_holder_id,full_name,role')
+      .in('program_holder_id', holderIds)
+      .eq('role', 'program_holder'),
   ]);
-  if (schedulesResult.error) throw new Error('INSTRUCTOR_SCHEDULE_UNAVAILABLE');
-  const holderNames = (profilesResult.data ?? []).map((profile: any) => ({
-    id: String(profile.program_holder_id),
-    full_name: profile.full_name ?? null,
-  }));
-  return pickStudentInstructorView(mine, (schedulesResult.data ?? []) as InstructorSchedule[], holderNames);
+  // Fail safe for the student: a schedule-store failure (for example the
+  // weekly-schedule migration not yet applied in an environment) must not
+  // hide an instructor who is assigned on the enrollment. The view renders
+  // the instructor with no posted class times instead of "no instructor".
+  const schedules = schedulesResult.error ? [] : ((schedulesResult.data ?? []) as InstructorSchedule[]);
+  // Instructor name comes from the holder record's contact, then the
+  // program-holder profile. Student profiles also carry program_holder_id
+  // (their assigned holder), so an unfiltered profiles lookup can name a
+  // fellow student as the instructor.
+  const holderNames = holderIds.map((holderId) => {
+    const holder = (holdersResult.data ?? []).find((row: any) => String(row.id) === holderId);
+    const profile = (profilesResult.data ?? []).find(
+      (row: any) => String(row.program_holder_id) === holderId,
+    );
+    return {
+      id: holderId,
+      full_name: holder?.contact_name || profile?.full_name || holder?.name || null,
+    };
+  });
+  return pickStudentInstructorView(mine, schedules, holderNames);
 }
 
 /** Admin oversight: completion state for every holder who has a schedule. */

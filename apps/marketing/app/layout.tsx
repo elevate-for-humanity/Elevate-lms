@@ -101,12 +101,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <script id="marketing-chunk-recovery" dangerouslySetInnerHTML={{ __html: chunkRecoveryBootstrap() }} />
-        <script
-          id="google-adsense"
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8137826114691710"
-          crossOrigin="anonymous"
-        />
         <SupabasePublicConfigScript />
         <script
           type="application/ld+json"

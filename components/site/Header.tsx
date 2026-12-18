@@ -65,8 +65,19 @@ export default function Header() {
             </Link>
           </div>
 
-          {/* Phones, tablets, and compact laptops use the dedicated drawer. */}
+          {/* Phones, tablets, and compact laptops use the dedicated drawer
+              for navigation, but Sign In stays visible at every width: it
+              was previously only inside the drawer below 1440px, so most
+              laptop and phone visitors saw no sign-in link at all (and the
+              drawer trigger is disabled until hydration). This is a plain
+              server-rendered link, so it works before/without JS. */}
           <div className="flex flex-nowrap items-center gap-1 min-[1440px]:hidden">
+            <Link
+              href={ROUTES.login}
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-1.5 py-2 text-[13px] font-semibold text-slate-800 hover:text-slate-950 sm:px-2 sm:text-sm"
+            >
+              Sign In
+            </Link>
             <span
               className="hidden whitespace-nowrap text-sm font-bold text-slate-700 sm:inline"
               aria-hidden="true"

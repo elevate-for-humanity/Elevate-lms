@@ -173,7 +173,7 @@ export async function liveServiceSha(
 export async function reconcileDeployments(
   db: any,
   rows: DeploymentRow[],
-  dependencies: { request?: typeof fetch; tokens?: () => Promise<string> } = {},
+  dependencies: { request?: typeof fetch; tokens?: () => Promise<string[]> } = {},
 ): Promise<DeploymentRow[]> {
   // A mis-shaped response (an object instead of an array) must never throw:
   // rows.filter on a non-array crashes the whole dev-studio services GET.

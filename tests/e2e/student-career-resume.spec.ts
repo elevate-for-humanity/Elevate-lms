@@ -123,7 +123,12 @@ test('student can access Career Services, save, reopen, preview and download res
 
 
 test('learner can launch Job Ready and reopen saved SCORM state', async ({ page }) => {
-  test.setTimeout(120000);
+  // 180s, not 120s: the launch recovery below is bounded to two cycles,
+  // and the second cycle's worst case (45s ready-gate + list navigation
+  // and route warm + the identical 5s assertion) does not fit in 120s
+  // alongside the login, dashboard and SCORM flows. No assertion or
+  // assertion timeout changes; only the overall test budget grows.
+  test.setTimeout(180_000);
   expect(EMAIL, 'Disposable learner account must be provisioned').toBeTruthy();
   expect(PASSWORD, 'Disposable learner password must be provisioned').toBeTruthy();
   await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
@@ -171,26 +176,74 @@ test('learner can launch Job Ready and reopen saved SCORM state', async ({ page 
     // load (cold route compile plus timed-fetch aborts) the browser
     // sits on the module URL with neither the list heading nor the
     // error boundary present, and the old recovery rethrew without
-    // trying. All three states are recoverable exactly once, after the
-    // server demonstrably answers again: reload off the boundary, or
-    // re-perform the launch — back to the module list, click Start
-    // module again — then run the identical assertion. Any other state
-    // (or a second failure) rethrows the original error.
-    const onListPage = await page
-      .getByRole('heading', { name: 'Job Ready Indy', exact: true })
-      .isVisible()
-      .catch(() => false);
-    const onBoundary = await isLmsErrorBoundary(page);
-    const onModulePage = new URL(page.url()).pathname.startsWith('/lms/career/job-ready/');
-    if (!onListPage && !onBoundary && !onModulePage) throw error;
-    if (!(await waitForLmsReady(page))) throw error;
-    if (onBoundary) {
-      await page.reload({ waitUntil: 'domcontentloaded' });
-    } else {
-      await page.goto(BASE + '/lms/career/job-ready', { waitUntil: 'domcontentloaded' });
-      await page.getByRole('link', { name: 'Start module', exact: true }).first().click();
+    // trying.
+    //
+    // Run 50372075496 shard 4/4 proved a fourth state, and the failure
+    // line is the proof of the mechanism: the error was reported at the
+    // FIRST assertion above, not at the recovery's re-assertion — so
+    // the recovery never re-asserted at all; it exited through its
+    // unrecognized-state rethrow. The restart warning sits immediately
+    // at this test in the log: the restart killed the launch click's
+    // navigation outright and the browser landed on its own error page
+    // (chrome-error://chromewebdata/) — the exact dead-page state
+    // round 4 proved for the /apply click in public-site.spec.ts (run
+    // 50359877152). On a dead page none of the three states above
+    // match: no list heading, no LMS boundary, and the pathname of a
+    // chrome-error URL is '/', not the module route.
+    //
+    // The recovery is therefore bounded to two cycles over four
+    // recognized states. Each cycle classifies from scratch, waits for
+    // the server to demonstrably answer again, then reloads off the
+    // boundary or re-performs the launch — back to the module list,
+    // warm the module route with a plain document fetch of the Start
+    // module href through this test's own request context (a state
+    // check, not an assertion: it forces the route's cold compile and
+    // server render to happen before the click, not inside the strict
+    // 5s assertion), click Start module again — and re-runs the
+    // identical assertion. A second restart landing inside the first
+    // cycle's re-launch puts the browser right back in one of the four
+    // states, which the second cycle then handles the same way. An
+    // unrecognized state, a server that never answers, or a failed
+    // assertion on the final cycle stands as the failure.
+    let recovered = false;
+    let assertionError: unknown = error;
+    for (let cycle = 0; cycle < 2 && !recovered; cycle += 1) {
+      const onListPage = await page
+        .getByRole('heading', { name: 'Job Ready Indy', exact: true })
+        .isVisible()
+        .catch(() => false);
+      const onBoundary = await isLmsErrorBoundary(page);
+      const onDeadPage = page.url().startsWith('chrome-error://');
+      const onModulePage =
+        !onDeadPage && new URL(page.url()).pathname.startsWith('/lms/career/job-ready/');
+      if (!onListPage && !onBoundary && !onDeadPage && !onModulePage) throw error;
+      if (!(await waitForLmsReady(page))) throw error;
+      if (onBoundary) {
+        await page.reload({ waitUntil: 'domcontentloaded' });
+      } else {
+        await page.goto(BASE + '/lms/career/job-ready', { waitUntil: 'domcontentloaded' });
+        const startModule = page
+          .getByRole('link', { name: 'Start module', exact: true })
+          .first();
+        const moduleHref = await startModule.getAttribute('href').catch(() => null);
+        if (moduleHref) {
+          await page.request
+            .get(new URL(moduleHref, BASE).toString(), { timeout: 30_000 })
+            .then(async (response) => {
+              await response.dispose();
+            })
+            .catch(() => undefined);
+        }
+        await startModule.click();
+      }
+      try {
+        await expect(moduleHeading).toBeVisible();
+        recovered = true;
+      } catch (cycleError) {
+        assertionError = cycleError;
+      }
     }
-    await expect(moduleHeading).toBeVisible();
+    if (!recovered) throw assertionError;
   }
   await expect(page.locator('iframe[title="Introduction to Job Ready Indy"]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).API_1484_11?.GetValue('cmi.learner_id') || ''), { timeout: 45000 }).not.toBe('');

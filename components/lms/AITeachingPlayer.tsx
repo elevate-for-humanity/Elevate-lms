@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
+import { narrationChunks } from '@/lib/lms/workbook-slides';
 
 export type TeachingSlide = { title: string; narration: string };
 
@@ -14,6 +15,9 @@ interface Props {
   instructorImage: string;
   visualImage?: string;
   slides: TeachingSlide[];
+  /** Where the end of the deck leads: the lesson's workbook & assessment. */
+  continueHref?: string;
+  continueLabel?: string;
 }
 
 export default function AITeachingPlayer({
@@ -23,11 +27,14 @@ export default function AITeachingPlayer({
   instructorImage,
   visualImage,
   slides,
+  continueHref,
+  continueLabel = 'Continue to workbook & assessment',
 }: Props) {
   const [index, setIndex] = useState(0);
   const naturalVoice = useNaturalVoice();
   const current = slides[index] ?? { title: lessonTitle, narration: lessonTitle };
   const progress = Math.round(((index + 1) / Math.max(slides.length, 1)) * 100);
+  const isLastSlide = index >= slides.length - 1;
 
   function stop() {
     naturalVoice.stop();
@@ -35,18 +42,28 @@ export default function AITeachingPlayer({
 
   async function speak(slideIndex = index) {
     const slide = slides[slideIndex] ?? current;
-    await naturalVoice.play(`${slide.title}. ${slide.narration}`, {
-      voice: 'coral',
-      style: 'instructor',
-      rate: 0.92,
-      onEnded: () => {
-        if (slideIndex < slides.length - 1) {
-          const nextIndex = slideIndex + 1;
-          setIndex(nextIndex);
-          window.setTimeout(() => void speak(nextIndex), 250);
-        }
-      },
-    });
+    // A merged slide can exceed the voice API's per-request limit; speak it
+    // in chunks so every word is narrated before advancing to the next slide.
+    const chunks = narrationChunks(`${slide.title}. ${slide.narration}`, 1700);
+    const playChunk = async (chunkIndex: number): Promise<void> => {
+      await naturalVoice.play(chunks[chunkIndex] ?? '', {
+        voice: 'coral',
+        style: 'instructor',
+        rate: 0.92,
+        onEnded: () => {
+          if (chunkIndex < chunks.length - 1) {
+            void playChunk(chunkIndex + 1);
+            return;
+          }
+          if (slideIndex < slides.length - 1) {
+            const nextIndex = slideIndex + 1;
+            setIndex(nextIndex);
+            window.setTimeout(() => void speak(nextIndex), 250);
+          }
+        },
+      });
+    };
+    await playChunk(0);
   }
 
   function move(nextIndex: number) {
@@ -161,6 +178,20 @@ export default function AITeachingPlayer({
               <Volume2 className="h-4 w-4" /> Narration and captions
             </span>
           </div>
+          {continueHref && isLastSlide ? (
+            <div className="mt-6">
+              <a
+                href={continueHref}
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-teal-800 px-6 py-3 font-black text-white shadow-md hover:bg-teal-900"
+              >
+                {continueLabel} <ArrowRight className="h-5 w-5" />
+              </a>
+              <p className="mt-2 text-sm font-semibold text-slate-600">
+                You’ve finished the instructor lesson. Continue to the reading, workbook, and
+                assessment to complete this lesson.
+              </p>
+            </div>
+          ) : null}
           {naturalVoice.error ? (
             <p className="mt-3 text-sm font-semibold text-red-800" role="alert">
               Natural instructor voice is temporarily unavailable. The complete lesson remains

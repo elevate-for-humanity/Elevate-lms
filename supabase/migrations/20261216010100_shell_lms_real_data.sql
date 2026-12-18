@@ -89,6 +89,18 @@ create table if not exists public.portfolio_projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- portfolio_projects can already exist without the columns the policy
+-- below references (in production it predates this migration with a
+-- name/status column set and no user_id / title / project_url).
+-- CREATE TABLE IF NOT EXISTS above is then a no-op and CREATE POLICY
+-- fails on the missing user_id column, so add the columns first. No
+-- NOT NULL: the adds must also succeed on a populated table; on a
+-- fresh rebuild the CREATE TABLE above already defined them and
+-- these are no-ops.
+alter table public.portfolio_projects
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists title text,
+  add column if not exists project_url text;
 alter table public.portfolio_projects enable row level security;
 drop policy if exists shell_portfolio_projects_own on public.portfolio_projects;
 create policy shell_portfolio_projects_own on public.portfolio_projects

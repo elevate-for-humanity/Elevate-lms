@@ -65,5 +65,24 @@ CREATE TABLE IF NOT EXISTS public.certificates (
 -- any test ran, 2026-12-17). CREATE TABLE above leaves RLS off, so
 -- enable it explicitly; ALTER is idempotent and also corrects a table
 -- an earlier run of this migration already created without RLS.
-ALTER TABLE public.enrollments ENABLE ROW LEVEL SECURITY;
+--
+-- enrollments is guarded by relkind: in production public.enrollments
+-- is a VIEW (relkind 'v'), CREATE TABLE IF NOT EXISTS above no-ops, and
+-- a bare ALTER TABLE ... ENABLE ROW LEVEL SECURITY is refused by
+-- Postgres ("enrollments is not a table"). Only enable RLS when the
+-- relation is a real table (relkind 'r'), e.g. the QA project where
+-- this migration actually creates it.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'enrollments'
+      AND c.relkind = 'r'
+  ) THEN
+    ALTER TABLE public.enrollments ENABLE ROW LEVEL SECURITY;
+  END IF;
+END $$;
 ALTER TABLE public.certificates ENABLE ROW LEVEL SECURITY;

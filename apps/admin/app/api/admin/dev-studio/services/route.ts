@@ -48,8 +48,11 @@ export async function GET(request: NextRequest) {
       .select('*')
       .order('started_at', { ascending: false })
       .limit(40);
-    await reconcileDeployments(db, data ?? []);
-    for (const row of data ?? []) {
+    // data ?? [] only catches null/undefined — a non-array payload must be
+    // coerced too, or the reconcile call and the loop below throw.
+    const deploymentRows = Array.isArray(data) ? data : [];
+    await reconcileDeployments(db, deploymentRows);
+    for (const row of deploymentRows) {
       if (!lastDeployments.has(row.service)) lastDeployments.set(row.service, row);
     }
   }

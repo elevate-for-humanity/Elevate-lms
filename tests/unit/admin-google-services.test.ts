@@ -28,6 +28,15 @@ vi.mock('@/lib/routing/portal-map', () => ({
   ADMIN_HOST: 'https://admin.elevateforhumanity.org',
   LMS_HOST: 'https://app.elevateforhumanity.org',
 }));
+vi.mock('@/lib/supabase/admin', () => ({
+  // Never reach a real Supabase client from a unit test. On a main push CI has
+  // the admin env vars, so requireAdminClient() would return a live client and
+  // the fetch stub below would answer the deployments query with a health JSON
+  // object instead of rows.
+  requireAdminClient: async () => {
+    throw new Error('no admin client in unit test');
+  },
+}));
 import { GET, POST } from '@/apps/admin/app/api/admin/dev-studio/services/route';
 const request = (body = {}) => ({ json: async () => body }) as any;
 describe('Google Admin service operations', () => {

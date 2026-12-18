@@ -106,7 +106,7 @@ async function githubJson(path: string, tokens: string[], request: typeof fetch)
 
 /** Main tip SHA — the target a dispatch from main is deploying. */
 export async function currentMainSha(
-  dependencies: { request?: typeof fetch; tokens?: () => Promise<string[]> } = {},
+  dependencies: { request?: typeof fetch; tokens?: () => Promise<string> } = {},
 ): Promise<string | null> {
   try {
     const tokens = await (dependencies.tokens ?? getGitHubTokenCandidates)();
@@ -122,7 +122,7 @@ export async function currentMainSha(
 export async function latestDeployRun(
   service: string,
   sinceIso: string,
-  dependencies: { request?: typeof fetch; tokens?: () => Promise<string[]> } = {},
+  dependencies: { request?: typeof fetch; tokens?: () => Promise<string> } = {},
 ): Promise<{ id: number; status: string; conclusion: string | null } | null> {
   const workflow = GOOGLE_DEPLOY_WORKFLOWS[service as GoogleDeployTarget];
   if (!workflow) return null;
@@ -173,10 +173,15 @@ export async function liveServiceSha(
 export async function reconcileDeployments(
   db: any,
   rows: DeploymentRow[],
-  dependencies: { request?: typeof fetch; tokens?: () => Promise<string[]> } = {},
+  dependencies: { request?: typeof fetch; tokens?: () => Promise<string> } = {},
 ): Promise<DeploymentRow[]> {
+  // A mis-shaped response (an object instead of an array) must never throw:
+  // rows.filter on a non-array crashes the whole dev-studio services GET.
+  if (!Array.isArray(rows)) return [];
   const request = dependencies.request ?? fetch;
-  const open = rows.filter((row) => !TERMINAL_DEPLOYMENT_STATUSES.includes(row.status));
+  const open = rows.filter(
+    (row) => !!row && typeof row === 'object' && !TERMINAL_DEPLOYMENT_STATUSES.includes(row.status),
+  );
   for (const row of open) {
     const since = row.started_at || row.created_at || new Date().toISOString();
     const [run, liveSha] = await Promise.all([

@@ -48,8 +48,12 @@ export async function GET(request: NextRequest) {
       .select('*')
       .order('started_at', { ascending: false })
       .limit(40);
-    await reconcileDeployments(db, data ?? []);
-    for (const row of data ?? []) {
+    // Same runtime caveat as reconcileDeployments: `data` is only typed as
+    // an array; a non-array body from the fetch layer must degrade to an
+    // empty list here too, not throw out of the loop below.
+    const deploymentRows: any[] = Array.isArray(data) ? data : [];
+    await reconcileDeployments(db, deploymentRows);
+    for (const row of deploymentRows) {
       if (!lastDeployments.has(row.service)) lastDeployments.set(row.service, row);
     }
   }

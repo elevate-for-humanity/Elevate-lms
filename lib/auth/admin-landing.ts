@@ -1,4 +1,5 @@
 import { validateRedirect } from '@/lib/auth/validate-redirect';
+import { siteUrls } from '@/lib/utils/site-urls';
 
 const STUDENT_PORTAL_PATH = /^\/(?:lms|learner|student|apprentice)(?:\/|$)/;
 
@@ -12,7 +13,7 @@ const STUDENT_PORTAL_PATH = /^\/(?:lms|learner|student|apprentice)(?:\/|$)/;
 export function getSafeRedirect(raw: string | null | undefined): string {
   const target = validateRedirect(raw, '/dashboard');
   try {
-    const parsed = new URL(target, 'https://admin.elevateforhumanity.org');
+    const parsed = new URL(target, siteUrls.admin);
     if (parsed.hostname === 'lms.elevateforhumanity.org') return '/dashboard';
     if (STUDENT_PORTAL_PATH.test(parsed.pathname)) return '/dashboard';
   } catch {

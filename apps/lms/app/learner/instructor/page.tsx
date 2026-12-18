@@ -33,7 +33,7 @@ export default async function MyInstructorPage() {
       {!view ? (
         <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-slate-700">
           No instructor is assigned to your enrollment yet. If you believe this is wrong, contact
-          Elevate at (463) 240-1404.
+          Elevate at (317) 314-3757.
         </p>
       ) : (
         <>

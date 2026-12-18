@@ -25,7 +25,21 @@ import { chromium, type FullConfig, type Page } from '@playwright/test';
 import { E2E_APPS, type E2EApp } from './helpers/app-origins';
 import { provisionedIdentity } from './helpers/qa-identity';
 
-const ADMIN_ROUTES = ['/dashboard', '/applications', '/programs', '/analytics', '/users', '/settings'];
+// '/studio/courses' is the heaviest Admin graph (UnifiedCourseBuilder +
+// Ellie chat + preview panels) and Admin has the lowest dev heap ceiling
+// (playwright.config.ts: 4096 MB, restart at ~3.3 GiB). Leaving it cold
+// meant its compile — and any memory-threshold restart it triggers —
+// landed inside the shard-4 portal/course-builder tests instead of here,
+// where a dropped warm-up request is only a warning.
+const ADMIN_ROUTES = [
+  '/dashboard',
+  '/applications',
+  '/programs',
+  '/analytics',
+  '/users',
+  '/settings',
+  '/studio/courses',
+];
 
 // Public Marketing routes the public-site shard compiles first and most
 // often; fetched (no session needed) so their compiles land in setup.
@@ -35,6 +49,7 @@ const MARKETING_WARM_ROUTES = [
   '/programs/bookkeeping',
   '/programs/barber-apprenticeship/apply',
   '/apply',
+  '/apply/student/interview?intent=inquiry',
 ];
 
 // Authenticated LMS surfaces per role, warmed with the run's provisioned
@@ -102,50 +117,51 @@ async function loginAndWarm(
 }
 
 async function warmLms(origin: string) {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
-    // The three role warm-ups use separate contexts and identities, so
-    // they run concurrently; each role's own route order stays sequential
-    // because it depends on that role's session state.
-    await Promise.all(
-      LMS_ROLE_WARMUPS.map(async (warmup) => {
-        const identity = firstProvisionedIdentity(warmup.envPairs);
-        if (!identity) {
-          console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
-          return;
-        }
-        try {
-          const page = await (await browser.newContext()).newPage();
-          await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
-        } catch (error) {
-          // Warm-up is an optimisation; specs report real authentication failures.
-          console.warn(
-            `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
-          );
-        }
-      }),
-    );
+    // Serialize the role warm-ups: running three authenticated contexts
+    // concurrently compiles three LMS route families at once in one dev
+    // process, spiking its heap toward the restart threshold before any
+    // test runs (and competing with the marketing/admin servers for the
+    // runner's 16 GiB). Peak memory, not setup wall-clock, is the scarce
+    // resource in the shard.
+    for (const warmup of LMS_ROLE_WARMUPS) {
+      const identity = firstProvisionedIdentity(warmup.envPairs);
+      if (!identity) {
+        console.warn(`[global-setup] no provisioned ${warmup.label} identity — skipping its LMS warm-up`);
+        continue;
+      }
+      try {
+        const page = await (await browser.newContext()).newPage();
+        await loginAndWarm(page, origin, warmup.label, identity.email, identity.password, warmup.routes);
+      } catch (error) {
+        // Warm-up is an optimisation; specs report real authentication failures.
+        console.warn(
+          `[global-setup] ${warmup.label} warm-up failed: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+    }
   } finally {
     await browser.close();
   }
 }
 
 async function warmMarketing(origin: string) {
-  // The five public routes are independent fetches; warming them serially
-  // summed each route's dev-compile latency under runner starvation.
-  await Promise.all(
-    MARKETING_WARM_ROUTES.map(async (route) => {
-      try {
-        await fetch(`${origin}${route}`, {
-          redirect: 'manual',
-          signal: AbortSignal.timeout(180_000),
-        });
-        process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
-      } catch {
-        console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
-      }
-    }),
-  );
+  // Warm serially: five parallel fetches compile five marketing route
+  // families concurrently in one dev process, spiking heap/CPU at the
+  // exact moment the other two servers are also starting. Serial
+  // compiles retain the same routes with a far lower peak.
+  for (const route of MARKETING_WARM_ROUTES) {
+    try {
+      await fetch(`${origin}${route}`, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(180_000),
+      });
+      process.stdout.write(`[global-setup] warmed marketing ${route}\n`);
+    } catch {
+      console.warn(`[global-setup] marketing warm-up request failed for ${route} — continuing`);
+    }
+  }
 }
 
 function originsInRun(config: FullConfig): Map<E2EApp, string> {
@@ -182,7 +198,7 @@ async function warmAdmin(origin: string) {
     return;
   }
 
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
     const page = await (await browser.newContext()).newPage();
     await loginAndWarm(page, origin, 'admin', identity.email, identity.password, ADMIN_ROUTES);

@@ -13,6 +13,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { gotoWithRetry, isRestartTransient, waitForServerReady } from '../helpers';
+import { waitForHydratedControl, waitForHydratedForm } from './helpers/form-hydration';
 
 // ── Supabase service client for persistence checks ────────────────────────────
 const ISOLATED_QA_SUPABASE_HOST = 'isdgjcdabhxxozarmxta.supabase.co';
@@ -91,12 +93,20 @@ async function loginAsAdmin(page: Page) {
   const email = process.env.TEST_ADMIN_EMAIL;
   const password = process.env.TEST_ADMIN_PASSWORD;
   if (!email || !password) throw new Error('TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set');
-  await page.goto('/login');
-  await page.waitForSelector('input[type="email"]', { timeout: 15000 });
+  // Sibling login standard (admin-portal / course-builder): restart-tolerant
+  // navigation plus a hydration wait. A bare goto refused mid memory-restart
+  // and a pre-hydration fill/click (wiped, or a native form submit) both
+  // failed this spec before any assertion ran.
+  await gotoWithRetry(page, '/login');
+  const submit = page.locator('button[type="submit"]');
+  await waitForHydratedForm(submit);
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', password);
-  await page.click('button[type="submit"]');
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 });
+  await submit.click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), {
+    timeout: 30000,
+    waitUntil: 'commit',
+  });
 }
 
 // ── Wait for real content (not networkidle — dev server keeps connections open)
@@ -282,7 +292,11 @@ test.describe('Admin Portal — Production Proof', () => {
     await cleanupOrphanedLifecycleQaAuthUsers();
   });
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    // Login + a possible Admin memory-restart wait/retry (4096 MB heap
+    // ceiling, lowest of the three apps) cannot fit the 60s default;
+    // admin-portal.spec.ts carries the same budget for the same reason.
+    testInfo.setTimeout(240_000);
     await loginAsAdmin(page);
   });
 
@@ -343,15 +357,23 @@ test.describe('Admin Portal — Production Proof', () => {
   test('application approve changes status in DB and survives reload', async ({ page }) => {
     const fixture = await createTestApplication();
     try {
-      await page.goto(`/applications/review/${fixture.id}`);
+      await gotoWithRetry(page, `/applications/review/${fixture.id}`);
       await waitForContent(page, 'h1, h2, [class*="rounded"]');
 
       const enrollBtn = page.getByRole('button', { name: 'Enroll', exact: true });
-      await expect(enrollBtn).toBeVisible({ timeout: 10000 });
+      await expect(enrollBtn).toBeVisible({ timeout: 30000 });
+      // waitForContent matches the applications loading skeleton (rounded
+      // pulse divs), so the SSR button can be visible before React attaches
+      // its handler; a click then is a no-op and the response wait burns
+      // its whole timeout. Prove hydration before clicking.
+      await waitForHydratedControl(enrollBtn);
       const approvalResponse = page.waitForResponse(
         (response) =>
           response.request().method() === 'POST' &&
-          response.url().includes(`/api/admin/applications/${fixture.id}/approve`),
+          new URL(response.url()).pathname ===
+            `/api/admin/applications/${fixture.id}/approve`,
+        // Cold compile of the approve route on a shared dev server.
+        { timeout: 60000 },
       );
       await enrollBtn.click();
       const response = await approvalResponse;
@@ -378,10 +400,14 @@ test.describe('Admin Portal — Production Proof', () => {
       expect(enrollmentError).toBeNull();
       expect(enrollmentCount).toBe(1);
 
-      // Reload preserves
-      await page.reload();
-      await waitForContent(page, 'h1, h2, [class*="rounded"]');
-      await expect(page.getByText(/application has been approved/i)).toBeVisible();
+      // Reload preserves (fresh navigation, restart-tolerant; the text
+      // budget covers the force-dynamic server render — auth + DB +
+      // program resolution — not the 5s default, which the loading
+      // skeleton satisfies waitForContent long before).
+      await gotoWithRetry(page, `/applications/review/${fixture.id}`);
+      await expect(page.getByText(/application has been approved/i)).toBeVisible({
+        timeout: 30000,
+      });
     } finally {
       await deleteTestApplication(fixture);
     }
@@ -390,15 +416,23 @@ test.describe('Admin Portal — Production Proof', () => {
   test('application reject changes status in DB and survives reload', async ({ page }) => {
     const fixture = await createTestApplication();
     try {
-      await page.goto(`/applications/review/${fixture.id}`);
+      await gotoWithRetry(page, `/applications/review/${fixture.id}`);
       await waitForContent(page, 'h1, h2, [class*="rounded"]');
 
       const rejectBtn = page.getByRole('button', { name: 'Reject', exact: true });
-      await expect(rejectBtn).toBeVisible({ timeout: 10000 });
+      await expect(rejectBtn).toBeVisible({ timeout: 30000 });
+      // Same pre-hydration click loss as Enroll above: the skeleton
+      // satisfies waitForContent, the SSR Reject button is actionable
+      // before its handler exists, and the PATCH never fires.
+      await waitForHydratedControl(rejectBtn);
       const rejectionResponse = page.waitForResponse(
         (response) =>
           response.request().method() === 'PATCH' &&
-          response.url().includes(`/api/admin/applications/${fixture.id}`),
+          // Exact pathname: a substring match also accepts PATCHes to
+          // sub-routes, which would mask a missing status update.
+          new URL(response.url()).pathname === `/api/admin/applications/${fixture.id}`,
+        // Cold compile of the PATCH route on a shared dev server.
+        { timeout: 60000 },
       );
       await rejectBtn.click();
       const response = await rejectionResponse;
@@ -408,10 +442,12 @@ test.describe('Admin Portal — Production Proof', () => {
       const statusAfter = await getApplicationStatus(fixture.id);
       expect(statusAfter).toBe('rejected');
 
-      // Reload preserves
-      await page.reload();
-      await waitForContent(page, 'h1, h2, [class*="rounded"]');
-      await expect(page.getByText(/application has been rejected/i)).toBeVisible();
+      // Reload preserves (see the approve test: restart-tolerant fresh
+      // navigation, 30s for the force-dynamic render past the skeleton).
+      await gotoWithRetry(page, `/applications/review/${fixture.id}`);
+      await expect(page.getByText(/application has been rejected/i)).toBeVisible({
+        timeout: 30000,
+      });
     } finally {
       await deleteTestApplication(fixture);
     }
@@ -497,24 +533,52 @@ test.describe('Admin Portal — Production Proof', () => {
 
   // ── 7. Programs View/Manage links resolve without 404 ─────────────────────
   test('programs View links resolve to correct records without 404', async ({ page }) => {
-    await page.goto('/programs');
-    await waitForContent(page, 'h1');
+    await gotoWithRetry(page, '/programs');
+    // The exact heading, not any h1: the Admin chrome and the programs
+    // loading skeleton must not satisfy this before the table renders.
+    await expect(
+      page.getByRole('heading', { name: 'Programs Management', exact: true }),
+    ).toBeVisible({ timeout: 30000 });
 
     const viewLinks = page.locator('a', { hasText: /^(view|manage|edit)$/i });
-    const count = await viewLinks.count();
+    const hrefs = [
+      ...new Set(
+        (await viewLinks.evaluateAll((anchors) =>
+          anchors.map((anchor) => anchor.getAttribute('href')),
+        )).filter((href): href is string => Boolean(href)),
+      ),
+    ];
 
-    if (count === 0) {
+    if (hrefs.length === 0) {
       const bodyText = await page.locator('body').innerText();
       expect(bodyText).not.toContain('Something went wrong');
       return;
     }
 
-    const limit = Math.min(count, 3);
-    for (let i = 0; i < limit; i++) {
-      const href = await viewLinks.nth(i).getAttribute('href');
-      if (!href) continue;
-      const res = await page.request.get(href);
-      expect(res.status()).not.toBe(404);
+    for (const href of hrefs.slice(0, 3)) {
+      // View links cross to the Marketing origin (/programs/<slug>), whose
+      // dynamic program route is cold in this shard (global-setup warms
+      // only the dedicated bookkeeping page) and whose dev server carries
+      // the same heap-threshold restart. A restart-transient throw or a
+      // 5xx earns one retry after that origin demonstrably answers; the
+      // final status is judged exactly as before, with the href named so
+      // a real 404 identifies the broken record instead of a bare number.
+      let status: number | null = null;
+      for (let attempt = 0; attempt < 2 && status === null; attempt++) {
+        try {
+          const res = await page.request.get(href, { timeout: 45000 });
+          if (res.status() >= 500 && attempt === 0) {
+            const origin = new URL(href, page.url()).origin;
+            if (await waitForServerReady(page, origin)) continue;
+          }
+          status = res.status();
+        } catch (error) {
+          if (attempt === 1 || !isRestartTransient(error)) throw error;
+          const origin = new URL(href, page.url()).origin;
+          if (!(await waitForServerReady(page, origin))) throw error;
+        }
+      }
+      expect(status, `View link ${href} returned ${status}`).not.toBe(404);
     }
   });
 });

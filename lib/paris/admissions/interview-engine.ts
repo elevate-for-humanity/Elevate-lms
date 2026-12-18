@@ -58,6 +58,8 @@ export type ApplicationInterviewField =
   | 'idType'
   | 'idState'
   | 'idExpiration'
+  | 'referral'
+  | 'referralName'
   | 'applicationCertification';
 
 export type ApplicationInterviewAnswers = Partial<Record<ApplicationInterviewField, string>>;
@@ -125,6 +127,9 @@ const TEXT = {
     idType: 'What type of government-issued photo ID will you use for identity verification?',
     idState: 'Which state issued your ID? If you are using a passport, say passport.',
     idExpiration: 'What is the expiration date on your ID? You can use a format like 2030-01-31.',
+    referral:
+      'Who referred you to Elevate for Humanity? If a salon, barber shop, employer, or someone else sent you to us, choose them below or tell me their name. You can also say none.',
+    referralName: 'What is the name of the salon, shop, employer, or person who referred you?',
     applicationCertification:
       'Before submission, do you certify that the information you provided is true and complete to the best of your knowledge and understand that supporting information may be verified?',
     fundingHelp:
@@ -134,7 +139,9 @@ const TEXT = {
     certificationHelp:
       'Your confirmation is recorded with this application. It is not reused as a signature for any separate agreement that requires its own review and signature.',
     identityHelp:
-      'Your identity is collected once, on this application, and verified automatically when your application is approved — you will not be asked for it again. You will also enter your Social Security number in the secure field and upload photos of your ID and a selfie in the documents section; the Social Security number is never kept in this chat.',
+      'Your identity is collected once, on this application, and verified automatically when your application is approved — you will not be asked for it again. You will also enter your Social Security number or ITIN in the secure field and upload photos of your ID and a selfie in the documents section; the number is never kept in this chat.',
+    referralHelp:
+      'This question is optional. If nobody referred you, choose “No one referred me” and we will continue.',
   },
   es: {
     firstName: '¿Cuál es su nombre legal?',
@@ -179,6 +186,9 @@ const TEXT = {
     idType: '¿Qué tipo de identificación oficial con foto usará para verificar su identidad?',
     idState: '¿Qué estado emitió su identificación? Si usa un pasaporte, diga pasaporte.',
     idExpiration: '¿Cuál es la fecha de vencimiento de su identificación? Puede usar un formato como 2030-01-31.',
+    referral:
+      '¿Quién le recomendó Elevate for Humanity? Si un salón, una barbería, un empleador u otra persona le envió con nosotros, elíjalo abajo o dígame su nombre. También puede decir ninguno.',
+    referralName: '¿Cuál es el nombre del salón, barbería, empleador o persona que le recomendó?',
     applicationCertification:
       'Antes de enviar, ¿certifica que la información proporcionada es verdadera y completa según su leal saber y entender y comprende que la información de respaldo puede verificarse?',
     fundingHelp:
@@ -188,7 +198,9 @@ const TEXT = {
     certificationHelp:
       'Su confirmación queda registrada con esta solicitud. No se reutiliza como firma para acuerdos separados que requieran su propia revisión y firma.',
     identityHelp:
-      'Su identidad se recopila una sola vez, en esta solicitud, y se verifica automáticamente cuando su solicitud sea aprobada; no se le volverá a pedir. También ingresará su número de Seguro Social en el campo seguro y cargará fotos de su identificación y una selfie en la sección de documentos; el número de Seguro Social nunca se guarda en este chat.',
+      'Su identidad se recopila una sola vez, en esta solicitud, y se verifica automáticamente cuando su solicitud sea aprobada; no se le volverá a pedir. También ingresará su número de Seguro Social o ITIN en el campo seguro y cargará fotos de su identificación y una selfie en la sección de documentos; el número nunca se guarda en este chat.',
+    referralHelp:
+      'Esta pregunta es opcional. Si nadie le recomendó, elija “Nadie me recomendó” y continuaremos.',
   },
 } as const;
 
@@ -234,6 +246,25 @@ const BASE_REQUIRED: ApplicationInterviewField[] = [
 
 function normalized(value: string | undefined): string {
   return (value || '').trim().toLowerCase();
+}
+
+/**
+ * Referral step sentinels (Dec 18, 2026). The referral question is optional
+ * and never part of the required-field list: "none" is the applicant's skip,
+ * and "not_listed" opens the free-text follow-up (referralName) so a shop
+ * that is missing from the picker can still be named. Any other stored value
+ * is the referral itself — a picked host shop's "Name — City, ST" label or a
+ * name the applicant typed.
+ */
+export const REFERRAL_NONE = 'none';
+export const REFERRAL_NOT_LISTED = 'not_listed';
+
+/** The referral that lands on the application, or '' when there is none. */
+export function referralFromAnswers(answers: ApplicationInterviewAnswers): string {
+  const referral = (answers.referral || '').trim();
+  if (!referral || referral === REFERRAL_NONE) return '';
+  if (referral === REFERRAL_NOT_LISTED) return (answers.referralName || '').trim();
+  return referral;
 }
 
 export function isApprenticeshipProgram(program: string | undefined): boolean {
@@ -329,6 +360,13 @@ function questionOptions(field: ApplicationInterviewField, locale: ApplicationIn
         { value: 'yes', label: es ? 'Sí, certifico' : 'Yes, I certify' },
         { value: 'no', label: es ? 'No, necesito revisar' : 'No, I need to review' },
       ];
+    case 'referral':
+      // The workspace prepends the live host-shop picker options (name +
+      // area from the shop records) ahead of these two fallbacks.
+      return [
+        { value: REFERRAL_NOT_LISTED, label: es ? 'Mi salón no está en la lista' : "My shop isn't listed" },
+        { value: REFERRAL_NONE, label: es ? 'Nadie me recomendó' : 'No one referred me' },
+      ];
     case 'idType':
       return [
         { value: 'drivers_license', label: es ? 'Licencia de conducir' : "Driver's license" },
@@ -396,12 +434,29 @@ export function getNextApplicationInterviewQuestion(
   }
 
   const required = getRequiredInterviewFields(state.answers);
-  const next = required.find(
-    (field) =>
-      !state.answers[field]?.trim() ||
-      (field === 'fundingSource' && Boolean(apprenticeshipPaymentError(state.answers.program, state.answers.fundingSource))) ||
-      (CRITICAL_FIELDS.has(field) && !state.confirmed.includes(field)),
-  );
+  const isMissing = (field: ApplicationInterviewField) =>
+    !state.answers[field]?.trim() ||
+    (field === 'fundingSource' && Boolean(apprenticeshipPaymentError(state.answers.program, state.answers.fundingSource))) ||
+    (CRITICAL_FIELDS.has(field) && !state.confirmed.includes(field));
+  // Required questions first — except certification, which stays last so the
+  // optional referral step is offered before the applicant certifies.
+  let next = required.find((field) => field !== 'applicationCertification' && isMissing(field));
+  if (!next) {
+    // Optional referral phase (Dec 18, 2026): asked once, never required,
+    // never blocks submission. Any stored value — a picked shop, a typed
+    // name, or the "none" skip — ends the phase; "not_listed" first opens
+    // the free-text follow-up so an unlisted shop can still be named.
+    if (!state.answers.referral?.trim()) {
+      next = 'referral';
+    } else if (
+      state.answers.referral === REFERRAL_NOT_LISTED &&
+      !state.answers.referralName?.trim()
+    ) {
+      next = 'referralName';
+    } else if (required.includes('applicationCertification') && isMissing('applicationCertification')) {
+      next = 'applicationCertification';
+    }
+  }
   if (!next) return null;
 
   const help =
@@ -411,15 +466,17 @@ export function getNextApplicationInterviewQuestion(
         ? TEXT[state.locale].transferHelp
         : next === 'idType'
           ? TEXT[state.locale].identityHelp
-          : next === 'applicationCertification'
-            ? TEXT[state.locale].certificationHelp
-            : undefined;
+          : next === 'referral' || next === 'referralName'
+            ? TEXT[state.locale].referralHelp
+            : next === 'applicationCertification'
+              ? TEXT[state.locale].certificationHelp
+              : undefined;
 
   return {
     field: next,
     prompt: TEXT[state.locale][next],
     help,
-    required: true,
+    required: next !== 'referral' && next !== 'referralName',
     critical: CRITICAL_FIELDS.has(next),
     options: questionOptions(next, state.locale, state.answers),
   };
@@ -505,6 +562,7 @@ export function applicationInterviewReadyForSubmission(state: ApplicationIntervi
 
 export function interviewStateToApplicationPayload(state: ApplicationInterviewState) {
   const a = state.answers;
+  const referral = referralFromAnswers(a);
   const transferHours = claimedTransferHours(a.transferHours);
   const apprenticeship = isApprenticeshipProgram(a.program);
   const workOne = requiresWorkOne(a.fundingSource);
@@ -560,6 +618,15 @@ export function interviewStateToApplicationPayload(state: ApplicationInterviewSt
     ]
       .filter(Boolean)
       .join('\n'),
+    // Referral (Dec 18, 2026): the picked host shop's "Name — City, ST"
+    // label or the free-text name from the not-listed follow-up. It rides
+    // both as `referral` (stored in the application metadata by the
+    // applications route) and as `howDidYouHear` (the route's existing
+    // notes field, so it lands in support_notes). The workspace merges
+    // referralShopId at submission when a listed shop was picked. Absent
+    // entirely when the applicant had no referral — it never blocks.
+    referral: referral || undefined,
+    howDidYouHear: referral || undefined,
     preferredLanguage: state.locale,
     source: 'paris-application-interview',
     applicationCertification: true,

@@ -32,11 +32,16 @@
 -- succeeds on a populated pre-existing table. partners holds live rows;
 -- the other three tables are empty in production.
 --
--- Follow-up after this lands (ops step, not part of this migration): the
--- remainder of the audit's failures are a stale PostgREST schema cache —
--- those columns already exist in information_schema. Reload the cache with
---   NOTIFY pgrst, 'reload schema';
--- once this migration is applied.
+-- Part C — write-path traps folded in from PR #3384's
+-- 20261218130000_reconcile_write_payload_columns.sql when the duplicate
+-- CI-fix PRs were reconciled (Dec 18, 2026; #3384 closed as superseded,
+-- its unique content preserved here): the event_registrations user_id
+-- NOT NULL trap, the missing UNIQUE(event_id, email) arbiter for the
+-- marketing upsert, the partners NOT NULL traps, and the PostgREST
+-- schema-cache reload — the remainder of the audit's failures are a stale
+-- cache hiding columns that already exist in information_schema, so the
+-- reload runs at the end of this migration instead of as a separate
+-- ops step.
 
 -- ── Part A: audit-flagged columns ────────────────────────────────────────
 
@@ -88,3 +93,41 @@ alter table public.certiport_exam_requests
   add column if not exists student_name text;
 alter table public.certiport_exam_requests
   add column if not exists student_email text;
+
+-- ── Part C: write-path traps folded in from PR #3384's 20261218130000 ───
+-- The marketing events upsert writes (event_id, name, email, phone,
+-- status, source) and never supplies user_id; the LMS event page writes
+-- user_id. Both lanes must be able to insert, so the baseline table's
+-- user_id must not be mandatory.
+alter table public.event_registrations alter column user_id drop not null;
+
+-- The same upsert uses onConflict 'event_id,email'; without a unique
+-- arbiter on those columns the upsert errors at runtime. (20261216010000
+-- declares this constraint, but its CREATE TABLE IF NOT EXISTS never
+-- took effect — see header.)
+create unique index if not exists event_registrations_event_email_unique
+  on public.event_registrations (event_id, email);
+
+alter table public.event_registrations
+  add column if not exists created_at timestamptz not null default now();
+alter table public.event_registrations
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.certiport_exam_requests
+  add column if not exists course_id uuid;
+
+create index if not exists idx_certiport_requests_user
+  on public.certiport_exam_requests (user_id);
+create index if not exists idx_certiport_requests_status
+  on public.certiport_exam_requests (status);
+
+-- The partner-application approve route inserts (email, name,
+-- contact_name, status, partner_application_id) and never supplies
+-- owner_name / contact_email; both must be nullable for that insert.
+alter table public.partners alter column owner_name drop not null;
+alter table public.partners alter column contact_email drop not null;
+
+-- Reload the PostgREST schema cache so the CI write-payload audit (which
+-- reads the live OpenAPI schema) sees every column above, including the
+-- pre-existing columns the stale cache was hiding.
+notify pgrst, 'reload schema';

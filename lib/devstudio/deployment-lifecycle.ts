@@ -181,8 +181,11 @@ export async function reconcileDeployments(
   // non-array body (an intercepting proxy/health payload, a malformed
   // PostgREST response) arrives here verbatim. Degrade to "no deployments"
   // instead of crashing every caller with `rows.filter is not a function`.
+  // Null / non-object entries inside an array are dropped the same way.
   const list: DeploymentRow[] = Array.isArray(rows) ? rows : [];
-  const open = list.filter((row) => !TERMINAL_DEPLOYMENT_STATUSES.includes(row.status));
+  const open = list.filter(
+    (row) => !!row && typeof row === 'object' && !TERMINAL_DEPLOYMENT_STATUSES.includes(row.status),
+  );
   for (const row of open) {
     const since = row.started_at || row.created_at || new Date().toISOString();
     const [run, liveSha] = await Promise.all([

@@ -106,7 +106,7 @@ async function githubJson(path: string, tokens: string[], request: typeof fetch)
 
 /** Main tip SHA — the target a dispatch from main is deploying. */
 export async function currentMainSha(
-  dependencies: { request?: typeof fetch; tokens?: () => Promise<string> } = {},
+  dependencies: { request?: typeof fetch; tokens?: () => Promise<string[]> } = {},
 ): Promise<string | null> {
   try {
     const tokens = await (dependencies.tokens ?? getGitHubTokenCandidates)();
@@ -122,7 +122,7 @@ export async function currentMainSha(
 export async function latestDeployRun(
   service: string,
   sinceIso: string,
-  dependencies: { request?: typeof fetch; tokens?: () => Promise<string> } = {},
+  dependencies: { request?: typeof fetch; tokens?: () => Promise<string[]> } = {},
 ): Promise<{ id: number; status: string; conclusion: string | null } | null> {
   const workflow = GOOGLE_DEPLOY_WORKFLOWS[service as GoogleDeployTarget];
   if (!workflow) return null;

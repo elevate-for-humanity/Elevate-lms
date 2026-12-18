@@ -252,8 +252,26 @@ async function navigateDashboard(page: Page, target: string) {
       const transportTransient =
         NAVIGATION_TRANSIENT_MESSAGE.test(message) ||
         /ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError);
+      // A third content-level shape (run 50359877152 shard 4/4,
+      // Instructor): the navigation committed with a sub-500 response,
+      // the document request itself never failed, and the page is
+      // neither error boundary — but the app server's memory-threshold
+      // restart and an ECONNRESET abort on it dropped the streamed
+      // response after commit, so the dashboard shell never settled and
+      // only the shell-count assertion timed out. That assertion's
+      // timeout message matches no transport pattern (the matcher
+      // requires a page.goto/page.waitForLoadState prefix) and the
+      // boundary checks see a blank in-flight page, so the retry never
+      // engaged. The shell assertion failing in this state earns the
+      // same wait-and-retry; every earlier assertion in the attempt
+      // (status, login/unauthorized redirects) keeps its own message and
+      // still fails immediately, and a second shell failure stands.
+      const shellSettleTransient = message.includes(
+        'must settle to one canonical dashboard shell',
+      );
       if (
         !transportTransient &&
+        !shellSettleTransient &&
         !(await isLmsErrorBoundary(page)) &&
         !(await isAdminErrorBoundary(page))
       )

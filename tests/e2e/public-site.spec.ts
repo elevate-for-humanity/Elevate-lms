@@ -530,7 +530,12 @@ test.describe('responsive navigation acceptance', () => {
 
 test.describe('application entry audit', () => {
   test('/apply offers intake and full enrollment as separate choices', async ({ page }) => {
-    test.setTimeout(300_000);
+    // 480s, not the usual 300s: the chrome-error recovery below adds a
+    // burned 60s URL assertion + a 60s ready-gate + a re-run 60s URL
+    // assertion on top of the composer recovery's own 60s + 90s, and the
+    // stacked worst case does not fit in 300s. No assertion or assertion
+    // timeout changes; only the overall test budget grows.
+    test.setTimeout(480_000);
     // /apply is intentionally a choice page with links, not a form — it has
     // no form/input/select/textarea/submit control by design. The actionable
     // experience is the choice links, asserted with their hrefs and the
@@ -546,7 +551,30 @@ test.describe('application entry audit', () => {
     await intake.click();
     // The redirect target compiles on first request in the dev server; the
     // navigation is already committed, so allow it time to finish.
-    await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    try {
+      await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    } catch (error) {
+      // Run 50359877152 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this failure, and the
+      // restart killed the intake click's navigation outright — the
+      // browser landed on its own error page (chrome-error://chromewebdata/)
+      // instead of committing to the interview route. The URL assertion
+      // then retried for its full 60s against a dead page that can never
+      // navigate anywhere, and the composer recovery below never ran
+      // because this assertion sits before it. A user whose browser shows
+      // the error page waits for the site to come back and loads the
+      // entry page again; do the same, once, after the server
+      // demonstrably answers, then re-perform the identical click and
+      // the identical URL assertion. A failure in any other state (the
+      // page loaded but went somewhere else), or a server that never
+      // answers, or the same failure after the re-navigation, stands.
+      if (!page.url().startsWith('chrome-error://')) throw error;
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await assertNoRuntimeFailure(page, '/apply');
+      await intake.click();
+      await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    }
     // The placeholder renders only after the workspace's two sequential
     // interview calls finish: resume GET (15s abort, retried once on a
     // transient failure) then start POST (30s abort). A 30s budget is

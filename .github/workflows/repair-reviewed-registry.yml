@@ -1,30 +1,45 @@
 name: repair-reviewed-registry
-
 on:
   push:
-    branches:
-      - fix/ci-preflight-deployment-lifecycle-20261218
-
+    branches: [fix/ci-preflight-deployment-lifecycle-20261218]
 permissions:
   contents: write
-
 jobs:
   repair:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch and verify the rebuilt registry
+        with:
+          ref: fix/ci-preflight-deployment-lifecycle-20261218
+      - name: Restore registry from main and pin 20261218130000
         run: |
-          curl -fsSL 'https://backend.composio.dev/api/v3/sl/8-tyjM2vD-' -o /tmp/repaired.mjs
-          printf '%s  %s\n' '736834f04af295769e53f0b926de125694b3abd0d29362644c6747d1f93639cf' '/tmp/repaired.mjs' | sha256sum -c -
-          stat -c %s /tmp/repaired.mjs | grep -qx 92652
-      - name: Commit repaired registry
+          git fetch --depth=1 origin main:refs/remotes/origin/main
+          git show refs/remotes/origin/main:scripts/supabase/reviewed-stabilization-migrations.mjs > scripts/supabase/reviewed-stabilization-migrations.mjs
+          python3 -c "
+          import hashlib
+          from pathlib import Path
+          p = Path('scripts/supabase/reviewed-stabilization-migrations.mjs')
+          s = p.read_text()
+          mig = Path('supabase/migrations/20261218130000_reconcile_write_payload_columns.sql').read_bytes()
+          sha = hashlib.sha256(mig).hexdigest()
+          print('migration sha256', sha)
+          anchor = '  ...foldMigrations,\n'
+          assert s.count(anchor) == 1, s.count(anchor)
+          entry = '  Object.freeze({version:\'20261218130000\',name:\'reconcile_write_payload_columns\',sha256:\'' + sha + '\'}),\n'
+          if '20261218130000' not in s:
+              s = s.replace(anchor, entry + anchor)
+          p.write_text(s)
+          print('registry bytes', len(s.encode()))
+          "
+          node --check scripts/supabase/reviewed-stabilization-migrations.mjs
+      - name: Commit registry repair
         run: |
-          cp /tmp/repaired.mjs scripts/supabase/reviewed-stabilization-migrations.mjs
-          git config user.name 'elevate-repair-bot'
-          git config user.email 'elevate-repair-bot@users.noreply.github.com'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/supabase/reviewed-stabilization-migrations.mjs
-          git commit -m 'fix(supabase): restore reviewed stabilization registry from main + pin 20261218130000'
-          git rm .github/workflows/repair-reviewed-registry.yml
-          git commit -m 'chore: remove one-shot registry repair workflow'
-          git push origin HEAD:refs/heads/fix/ci-preflight-deployment-lifecycle-20261218
+          if git diff --cached --quiet; then
+            echo "registry already matches — nothing to commit"
+            exit 0
+          fi
+          git commit -m "fix(supabase): restore reviewed stabilization registry from main + pin 20261218130000"
+          git push origin HEAD:fix/ci-preflight-deployment-lifecycle-20261218

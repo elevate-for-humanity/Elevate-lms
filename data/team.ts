@@ -140,6 +140,44 @@ Her teaching emphasizes hands-on learning, digital literacy, problem-solving, co
     bio: 'Matthew Barnes is a Gary-area site coordinator for Elevate for Humanity, supporting local partner communications, site planning coordination, and community outreach across Northwest Indiana.',
     // No portrait on file yet — do not substitute a generated or stock image.
   },
+  {
+    id: '17',
+    name: 'Nicole Newton',
+    title: 'Program Holder — Achieve Training Institute',
+    orgRole: 'Certified Nursing Assistant (CNA) Programs',
+    // Bio pending owner input — no bio text exists in repo or profile data.
+    // Do not fabricate. Portrait also pending owner input.
+    bio: '',
+  },
+  {
+    id: '18',
+    name: 'Doreen Hawkins',
+    title: 'Program Holder — Life Coach & Peer Support',
+    orgRole: 'Life Coach & Peer Support Programs',
+    // Bio pending owner input — no bio text exists in repo or profile data.
+    // Do not fabricate. Portrait also pending owner input.
+    bio: '',
+  },
+  {
+    id: '19',
+    name: 'Shawndra Quinn, RN',
+    title: 'Program Holder — Enchanted Hearts Training Institute',
+    orgRole: 'Healthcare Programs (CNA, QMA, Home Health Aide)',
+    // Bio pending owner input — no bio text exists in repo or profile data.
+    // Do not fabricate. Portrait is her uploaded profile avatar (Supabase storage).
+    bio: '',
+    headshotSrc:
+      'https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/avatars/44f2d0cb-c966-401c-83e7-6e231fd6cb63/profile-baa61316-559e-441f-aa82-71774fe5ba87.jpg',
+  },
+  {
+    id: '20',
+    name: 'Tanesha Anderson',
+    title: 'Program Holder — Healthcare Programs',
+    orgRole: 'Healthcare Programs (CNA, Dental Assistant, EKG Technician)',
+    // Bio pending owner input — no bio text exists in repo or profile data.
+    // Do not fabricate. Portrait also pending owner input.
+    bio: '',
+  },
 ];
 
 export const FOUNDER = TEAM[0];

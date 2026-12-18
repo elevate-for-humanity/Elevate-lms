@@ -660,8 +660,11 @@ test.describe('application entry audit', () => {
     // 180s: a Marketing memory-threshold restart landed right as this test
     // started in run 50134192402 shard 3/4 (2026-12-17); the URL committed
     // but the enrollment heading did not render within the old 20s budget
-    // while the server restarted and recompiled the route.
-    test.setTimeout(180_000);
+    // while the server restarted and recompiled the route. 300s since run
+    // 50347021920: the recovery below (ready-gate + reload + the identical
+    // 60s heading assertion) needs the same budget the /apply interview
+    // recovery above uses; no assertion timeout changes.
+    test.setTimeout(300_000);
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
@@ -670,8 +673,28 @@ test.describe('application entry audit', () => {
     );
     await enrollment.click();
     await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });
-    await expect(page.getByRole('heading', { level: 1, name: /Full Enrollment Application.*Barber/i }))
-      .toBeVisible({ timeout: 60_000 });
+    const enrollmentHeading = page.getByRole('heading', {
+      level: 1,
+      name: /Full Enrollment Application.*Barber/i,
+    });
+    try {
+      await expect(enrollmentHeading).toBeVisible({ timeout: 60_000 });
+    } catch (error) {
+      // Run 50347021920 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this failure — the
+      // URL assertion passed (/enroll/barber-apprenticeship committed)
+      // but the restart hit mid-render, so the H1 never appeared inside
+      // the 60s budget while the server was down and the route was cold
+      // again. A user reloads once the server is back; do the same,
+      // once, after the server demonstrably answers again, and run the
+      // identical assertion on the fresh page. If the server never
+      // answers, or the heading still does not render after the reload,
+      // the original failure stands.
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(enrollmentHeading).toBeVisible({ timeout: 60_000 });
+    }
   });
 
   test('student application has a submission control', async ({ page }) => {

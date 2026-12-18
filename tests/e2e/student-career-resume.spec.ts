@@ -161,21 +161,33 @@ test('learner can launch Job Ready and reopen saved SCORM state', async ({ page 
     // Supabase-abort churn that failed the program-holder and Admin
     // surfaces in this run — so either the navigation never left the
     // module list or the module page landed on the LMS error boundary,
-    // and the heading never rendered. Both states are recoverable
-    // exactly once, after the server demonstrably answers again: click
-    // again from the list, or reload off the boundary, then run the
-    // identical assertion. Any other state (or a second failure)
-    // rethrows the original error.
+    // and the heading never rendered.
+    //
+    // Run 50347021920 shard 4/4 proved a third state the two checks
+    // below both miss: the navigation committed to the module route,
+    // but the module page was still loading when the 5s assertion
+    // expired — the module page is a server component whose H1 renders
+    // only after requireRole and its Supabase reads return, so under
+    // load (cold route compile plus timed-fetch aborts) the browser
+    // sits on the module URL with neither the list heading nor the
+    // error boundary present, and the old recovery rethrew without
+    // trying. All three states are recoverable exactly once, after the
+    // server demonstrably answers again: reload off the boundary, or
+    // re-perform the launch — back to the module list, click Start
+    // module again — then run the identical assertion. Any other state
+    // (or a second failure) rethrows the original error.
     const onListPage = await page
       .getByRole('heading', { name: 'Job Ready Indy', exact: true })
       .isVisible()
       .catch(() => false);
     const onBoundary = await isLmsErrorBoundary(page);
-    if (!onListPage && !onBoundary) throw error;
+    const onModulePage = new URL(page.url()).pathname.startsWith('/lms/career/job-ready/');
+    if (!onListPage && !onBoundary && !onModulePage) throw error;
     if (!(await waitForLmsReady(page))) throw error;
     if (onBoundary) {
       await page.reload({ waitUntil: 'domcontentloaded' });
     } else {
+      await page.goto(BASE + '/lms/career/job-ready', { waitUntil: 'domcontentloaded' });
       await page.getByRole('link', { name: 'Start module', exact: true }).first().click();
     }
     await expect(moduleHeading).toBeVisible();

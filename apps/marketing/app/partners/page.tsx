@@ -39,7 +39,6 @@ export default function PartnersPage() {
       <p className="mt-3 max-w-3xl leading-7 text-slate-700">Elevate for Humanity delivers training with workforce agencies, credential providers, training partners, and host shops. The organizations below hold active agreements, program assignments, or testing and curriculum relationships with us.</p>
       <div className="mt-8 flex flex-wrap items-start gap-x-10 gap-y-6">
         {[
-          { name: 'Milady', src: '/images/milady-logo.jpg', width: 350, height: 350 },
           { name: 'CareerOneStop', src: '/images/careeronestop-logo.png', width: 129, height: 91 },
           { name: 'DBO Hair Studios', src: '/images/host-shops/dbo-hair-studios/logo.png', width: 500, height: 500 },
           { name: 'Executive Cuts', src: '/images/host-shops/executivecutz/logo.jpg', width: 1320, height: 1011 },
@@ -70,7 +69,6 @@ export default function PartnersPage() {
           <ul className="mt-4 space-y-3 leading-7 text-slate-700">
             <li><strong className="text-slate-950">Certiport</strong> — Authorized Testing Center for Microsoft Office Specialist, IC3 Digital Literacy, and Adobe certifications.</li>
             <li><strong className="text-slate-950">ESCO Institute</strong> — EPA Section 608 certification testing, proctored in-house.</li>
-            <li><strong className="text-slate-950">Milady</strong> — Industry-standard curriculum for cosmetology and beauty professionals.</li>
             <li><strong className="text-slate-950">National Retail Federation (NRF Rise Up)</strong> — Customer service and retail industry certifications.</li>
             <li><strong className="text-slate-950">CareerSafe</strong> — OSHA safety training and certification programs.</li>
             <li><strong className="text-slate-950">American Red Cross</strong> — CPR and First Aid training.</li>

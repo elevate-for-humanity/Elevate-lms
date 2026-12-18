@@ -193,6 +193,28 @@ async function isLmsErrorBoundary(page: Page): Promise<boolean> {
   }
 }
 
+// The Admin root error boundary (components/admin/AdminErrorBoundary.tsx)
+// is the same content-level transient on the Admin app: the navigation
+// commits, but a page-level throw renders the boundary instead of the
+// dashboard shell, so the shell assertion fails with no transport error
+// in the message and the retry above never engaged. Run 50302612861
+// shard 4/4: under post-restart load the Admin server logged supabase
+// circuit-breaker failures and requireRole threw ROLE_LOOKUP_UNAVAILABLE
+// in PhonePage (apps/admin/app/phone/page.tsx), leaving /phone on this
+// boundary with a shell count of 0 for the full assertion window.
+// Landing on it earns the same wait-and-retry as the LMS boundary;
+// landing on it twice fails exactly as before.
+async function isAdminErrorBoundary(page: Page): Promise<boolean> {
+  try {
+    const heading = page
+      .locator('div[role="alert"] h2')
+      .filter({ hasText: 'Dashboard records could not load' });
+    return (await heading.count()) > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function navigateDashboard(page: Page, target: string) {
   let response: Awaited<ReturnType<Page['goto']>> = null;
   let lastNavigationError: unknown;
@@ -230,7 +252,12 @@ async function navigateDashboard(page: Page, target: string) {
       const transportTransient =
         NAVIGATION_TRANSIENT_MESSAGE.test(message) ||
         /ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError);
-      if (!transportTransient && !(await isLmsErrorBoundary(page))) throw error;
+      if (
+        !transportTransient &&
+        !(await isLmsErrorBoundary(page)) &&
+        !(await isAdminErrorBoundary(page))
+      )
+        throw error;
       const ready = await waitForAppReady(page.request, new URL(target).origin);
       if (!ready) throw error;
     }

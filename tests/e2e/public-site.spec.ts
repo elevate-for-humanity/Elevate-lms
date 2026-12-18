@@ -554,9 +554,25 @@ test.describe('application entry audit', () => {
     // compile of the interview route failed here even though the
     // interview then started normally. 90s covers both calls; the
     // assertion itself is unchanged.
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({
-      timeout: 90_000,
-    });
+    const composer = page.getByPlaceholder(/Type your answer|Escriba su respuesta/i);
+    try {
+      await expect(composer).toBeVisible({ timeout: 90_000 });
+    } catch (error) {
+      // Run 50302612861 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this test, and a
+      // restart that spans the workspace's bounded retries (the resume
+      // GET and the start POST each retry a transport failure only once)
+      // leaves the interview on its error panel with no composer — the
+      // workspace does not retry a second time on its own. A user
+      // reloads; do the same, once, after the server demonstrably
+      // answers again, and run the identical assertion on the fresh
+      // page. If the server never answers, or the composer still does
+      // not render after the reload, the original failure stands.
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(composer).toBeVisible({ timeout: 90_000 });
+    }
   });
 
   // /programs/barber-apprenticeship/apply is intentionally a choice page

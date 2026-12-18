@@ -4,6 +4,40 @@ import { provisionedIdentity } from './helpers/qa-identity';
 import { test, expect } from '@playwright/test';
 
 const BASE = appOrigin('lms');
+
+// The LMS root error boundary (apps/lms/app/error.tsx): a content-level
+// transient the transport layer cannot show — the navigation commits,
+// but a server-side throw renders the boundary instead of the page.
+async function isLmsErrorBoundary(page: import('@playwright/test').Page): Promise<boolean> {
+  try {
+    const heading = page
+      .locator('section[role="alert"] h1')
+      .filter({ hasText: 'We could not load this portal screen.' });
+    return (await heading.count()) > 0;
+  } catch {
+    return false;
+  }
+}
+
+// Poll the cheap /api/version route until the LMS dev server answers
+// again after a memory-threshold restart (bounded, mirroring the portal
+// specs); polling the root would add compile/render load to the server
+// being waited on.
+async function waitForLmsReady(page: import('@playwright/test').Page): Promise<boolean> {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await page.request.get(`${BASE}/api/version`, { timeout: 5_000 });
+      const ready = response.status() < 500;
+      await response.dispose();
+      if (ready) return true;
+    } catch {
+      // Server is down or still restarting; keep polling.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return false;
+}
 const learnerIdentity = provisionedIdentity(process.env.E2E_LEARNER_EMAIL, process.env.E2E_LEARNER_PASSWORD);
 const EMAIL = learnerIdentity?.email || '';
 const PASSWORD = learnerIdentity?.password || '';
@@ -114,8 +148,38 @@ test('learner can launch Job Ready and reopen saved SCORM state', async ({ page 
   page.on('response', response => {
     if (response.request().resourceType() === 'document' && new URL(response.url()).hostname.endsWith('contentcontroller.com') && response.status() >= 400) providerFailures.push(response.status());
   });
+  const moduleHeading = page.getByRole('heading', {
+    name: 'Introduction to Job Ready Indy',
+    exact: true,
+  });
   await page.getByRole('link', { name: 'Start module', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Introduction to Job Ready Indy', exact: true })).toBeVisible();
+  try {
+    await expect(moduleHeading).toBeVisible();
+  } catch (error) {
+    // Run 50302612861 shard 4/4: the launch click crossed the LMS dev
+    // server's memory-threshold restart window — the same restart and
+    // Supabase-abort churn that failed the program-holder and Admin
+    // surfaces in this run — so either the navigation never left the
+    // module list or the module page landed on the LMS error boundary,
+    // and the heading never rendered. Both states are recoverable
+    // exactly once, after the server demonstrably answers again: click
+    // again from the list, or reload off the boundary, then run the
+    // identical assertion. Any other state (or a second failure)
+    // rethrows the original error.
+    const onListPage = await page
+      .getByRole('heading', { name: 'Job Ready Indy', exact: true })
+      .isVisible()
+      .catch(() => false);
+    const onBoundary = await isLmsErrorBoundary(page);
+    if (!onListPage && !onBoundary) throw error;
+    if (!(await waitForLmsReady(page))) throw error;
+    if (onBoundary) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+    } else {
+      await page.getByRole('link', { name: 'Start module', exact: true }).first().click();
+    }
+    await expect(moduleHeading).toBeVisible();
+  }
   await expect(page.locator('iframe[title="Introduction to Job Ready Indy"]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).API_1484_11?.GetValue('cmi.learner_id') || ''), { timeout: 45000 }).not.toBe('');
   // The hosted course must actually open, not only the local dispatch shell.

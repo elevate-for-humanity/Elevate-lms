@@ -57,3 +57,13 @@ CREATE TABLE IF NOT EXISTS public.certificates (
   template_id UUID,
   credential_stack JSONB
 );
+
+-- The E2E preflight (Verify isolated QA database and three-service E2E
+-- configuration) rejects any public table with row-level security
+-- disabled: QA_PUBLIC_TABLE_RLS_DISABLED (run 50174146035, all four
+-- desktop-chrome shards + apprenticeship authenticated aborted before
+-- any test ran, 2026-12-17). CREATE TABLE above leaves RLS off, so
+-- enable it explicitly; ALTER is idempotent and also corrects a table
+-- an earlier run of this migration already created without RLS.
+ALTER TABLE public.enrollments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.certificates ENABLE ROW LEVEL SECURITY;

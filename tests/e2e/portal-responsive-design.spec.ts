@@ -847,10 +847,28 @@ test.describe('Studio single-session access and composer', () => {
       // STUDIO_BROWSER_* values to a deployed browser service.
       expect(runtime.configured, 'Studio browser must report unconfigured').toBe(false);
       expect(runtime.ready, 'Studio browser must report not ready when unconfigured').toBe(false);
-      const createResponse = await page.request.post(
-        `${ADMIN_BASE}/api/admin/dev-studio/browser/session`,
-        { data: {}, failOnStatusCode: false },
-      );
+      // Same restart exposure as the runtime GET above (run 50325477444
+      // shard 4/4: the Admin dev server logged its memory-threshold
+      // restart immediately before this POST and the raw request died
+      // with socket hang up, outside any recovery wrapper). Replaying
+      // this POST is safe in the unconfigured branch — the runtime
+      // creates nothing and deterministically refuses with 503 — so
+      // wait for the origin to answer and retry it once; the 503 and
+      // error-body assertions below are unchanged.
+      let createResponse;
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          createResponse = await page.request.post(
+            `${ADMIN_BASE}/api/admin/dev-studio/browser/session`,
+            { data: {}, failOnStatusCode: false },
+          );
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (attempt > 0 || !/socket hang up|ECONNRESET|ECONNREFUSED|connection reset/i.test(message)) throw error;
+          if (!(await waitForAppReady(page.request, ADMIN_BASE))) throw error;
+        }
+      }
       expect(createResponse.status(), 'Unconfigured Studio browser must refuse sessions').toBe(503);
       const createBody = await createResponse.json().catch(() => ({}));
       expect(createBody.error, 'Unconfigured Studio browser must explain the refusal').toContain(

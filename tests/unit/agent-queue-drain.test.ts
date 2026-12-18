@@ -257,6 +257,45 @@ describe('runAgentQueueDrain (the /api/cron/agent-queue-drain path)', () => {
     expect(lizzyRow?.status).toBe('completed');
   });
 
+  it('claims a pending UNIFIED row with attempts=0 — the Dec 18 builder-queue root fix', async () => {
+    // `pending` is the ai_tasks DEFAULT status; before this fix neither
+    // the lane engines nor the unified drain claimed it, so pending
+    // rows at attempts=0 were never touched.
+    const { db, table } = makeFakeDb({
+      ...ellieSeed,
+      ai_tasks: [{ ...unifiedProofRow, status: 'pending' }],
+      agent_memory: [],
+    });
+    const result = await runAgentQueueDrain(db, wiredDeps(db));
+
+    expect(result.errors).toEqual([]);
+    expect(result.unified?.claimed).toBe(1);
+    expect(result.unified?.completed).toBe(1);
+    const row = table('ai_tasks').find((r) => r.id === 'unified-1')!;
+    expect(row.status).toBe('completed');
+    expect(row.attempts).toBe(1);
+  });
+
+  it('pending fix leaves blocked and awaiting-approval UNIFIED rows untouched', async () => {
+    const { db, table } = makeFakeDb({
+      ...ellieSeed,
+      ai_tasks: [
+        { ...unifiedProofRow, id: 'unified-blocked', status: 'blocked' },
+        { ...unifiedProofRow, id: 'unified-awaiting', status: 'awaiting_approval' },
+        { ...unifiedProofRow, id: 'unified-pending-gated', status: 'pending', approval_status: 'pending' },
+      ],
+      agent_memory: [],
+    });
+    const result = await runAgentQueueDrain(db, wiredDeps(db));
+
+    expect(result.unified?.claimed).toBe(0);
+    expect(table('ai_tasks').find((r) => r.id === 'unified-blocked')?.status).toBe('blocked');
+    expect(table('ai_tasks').find((r) => r.id === 'unified-awaiting')?.status).toBe('awaiting_approval');
+    const gated = table('ai_tasks').find((r) => r.id === 'unified-pending-gated')!;
+    expect(gated.status).toBe('pending');
+    expect(gated.attempts).toBe(0);
+  });
+
   it('isolates a stage failure: a broken unified fetch is recorded and the other stages still run', async () => {
     const fault: FetchFault = {
       table: 'ai_tasks',

@@ -268,7 +268,7 @@ export const marketingShellQuery = `select (
 ) as marketing_shell_ready`;
 const shellLmsRealDataMigration = {
   version: '20261216010100', name: 'shell_lms_real_data',
-  sha256: 'f1ee3d09116537b135e0ac2662bbff6a38ae7ba0eb2e5a04a8596e7f9ce8fc8f',
+  sha256: 'e055f94c5c2b892350d701113aad0cf8ce1f9a5ff4949706cb35d16543a7cd3d',
 };
 export const shellLmsRealDataQuery = `select (
   select count(*)=5 from pg_class c
@@ -375,7 +375,7 @@ export const subscriptionsCleaningQuery = `select (
 ) as subscriptions_cleaning_ready`;
 const taxWorkspaceMigration = {
   version: '20261216010600', name: 'tax_workspace_documents_tracker',
-  sha256: '711317705520ca4f6f6a1923bc701b700fdf5ad2db4fda306e2339da78b534f6',
+  sha256: '4ea0230fef87b221dc8413edb84307fad1669308aef2c6349174e6973e10b0e3',
 };
 export const taxWorkspaceQuery = `select (
   select count(*)=2 from pg_class c

@@ -336,6 +336,30 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+    // Reject invalid or unavailable paid financing before creating a pending enrollment.
+    // Funding-only and free paths do not call the financing provider.
+    if (!agencyFundingRequested && amountCents > 0) {
+      if (paymentMethod === 'affirm' && payment_plan !== 'full')
+        return NextResponse.json(
+          { error: 'Choose full tuition for Affirm checkout.' },
+          { status: 400 },
+        );
+      if (paymentMethod === 'affirm') {
+        if (!isAffirmInvoiceAmount(amountCents))
+          return NextResponse.json(
+            { error: 'This amount is not eligible for Affirm financing.' },
+            { status: 400 },
+          );
+        await hydrateProcessEnv();
+        affirm.tryLateConfig();
+        if (!affirm.isConfigured())
+          return NextResponse.json(
+            { error: 'Affirm is temporarily unavailable. Please choose QuickBooks payment.' },
+            { status: 503 },
+          );
+      }
+    }
+
     const fullApplicationRequired = !partnerProgram || requiresFullApplication;
     const pending =
       existingEnrollment?.status === 'checkout_pending'
@@ -397,25 +421,6 @@ export async function POST(request: NextRequest) {
 
     if (!payerIdentity) {
       return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
-    }
-    if (paymentMethod === 'affirm' && payment_plan !== 'full')
-      return NextResponse.json(
-        { error: 'Choose full tuition for Affirm checkout.' },
-        { status: 400 },
-      );
-    if (paymentMethod === 'affirm') {
-      if (!isAffirmInvoiceAmount(amountCents))
-        return NextResponse.json(
-          { error: 'This amount is not eligible for Affirm financing.' },
-          { status: 400 },
-        );
-      await hydrateProcessEnv();
-      affirm.tryLateConfig();
-      if (!affirm.isConfigured())
-        return NextResponse.json(
-          { error: 'Affirm is temporarily unavailable. Please choose QuickBooks payment.' },
-          { status: 503 },
-        );
     }
     const invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
       idempotencyKey: `program:${pending.data.id}`,

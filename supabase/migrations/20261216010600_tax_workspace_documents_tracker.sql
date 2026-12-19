@@ -74,6 +74,17 @@ CREATE TABLE IF NOT EXISTS public.tax_return_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- tax_return_events can already exist without tax_return_id (in
+-- production it predates this migration with a different column set:
+-- return_id / actor_user_id / event_data / ...). CREATE TABLE IF NOT
+-- EXISTS above is then a no-op and the index below fails on the
+-- missing column, so add the column first. No NOT NULL: the add must
+-- also succeed on a populated table; on a fresh rebuild the CREATE
+-- TABLE above already defined the column and this is a no-op.
+ALTER TABLE public.tax_return_events
+  ADD COLUMN IF NOT EXISTS tax_return_id uuid
+  REFERENCES public.tax_returns(id) ON DELETE CASCADE;
+
 CREATE INDEX IF NOT EXISTS tax_return_events_return_idx
   ON public.tax_return_events (tax_return_id, created_at DESC);
 

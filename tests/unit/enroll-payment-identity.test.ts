@@ -9,6 +9,9 @@ const PROGRAMS = {
     price: 1100,
     status: 'active',
   },
+  barber: { id: 'barber', title: 'Barber', slug: 'barber-apprenticeship', price: 4980, status: 'active' },
+  cosmetology: { id: 'cosmetology', title: 'Cosmetology', slug: 'cosmetology-apprenticeship', price: 6000, status: 'active' },
+  esthetician: { id: 'esthetician', title: 'Esthetician', slug: 'esthetician-apprenticeship', price: 6000, status: 'active' },
   nail: {
     id: 'nails',
     title: 'Nails',
@@ -30,6 +33,7 @@ const state = vi.hoisted(() => ({
   existingEnrollment: null as null | { id: string; status: string },
   enrollmentInsert: vi.fn(),
   schedule: vi.fn(),
+  affirmConfigured: true,
 }));
 
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: vi.fn(async () => null) }));
@@ -94,7 +98,7 @@ vi.mock('@/lib/billing/providers/quickbooks', () => ({
   createQuickBooksBillingProvider: () => ({ createManualInvoice: state.createInvoice }),
 }));
 vi.mock('@/lib/affirm/client', () => ({
-  affirm: { tryLateConfig: () => {}, isConfigured: () => true },
+  affirm: { tryLateConfig: () => {}, isConfigured: () => state.affirmConfigured },
 }));
 vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: vi.fn(async () => {}) }));
 
@@ -120,6 +124,7 @@ describe('enroll checkout payer identity', () => {
     state.user = { id: 'student', email: 'student@example.test' };
     state.profile = { email: 'student@example.test', full_name: 'Session Student' };
     state.program = 'cna';
+    state.affirmConfigured = true;
     state.application = null;
     state.enrollmentLookupError = null;
     state.existingEnrollment = null;
@@ -185,6 +190,67 @@ describe('enroll checkout payer identity', () => {
     expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({
       customer_email: 'student@example.test',
       customer_name: 'Session Student',
+    }));
+  });
+
+  const beautyPrograms = ['barber', 'cosmetology', 'esthetician', 'nail'] as const;
+
+  it.each(beautyPrograms)('%s rejects installment financing before any enrollment or invoice write', async key => {
+    state.program = key;
+    const response = await POST(request({ program_id: PROGRAMS[key].id, payment_method: 'affirm', payment_plan: 'installments' }));
+    expect(response.status).toBe(400);
+    expect(state.enrollmentInsert).not.toHaveBeenCalled();
+    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
+  });
+
+  it.each(beautyPrograms)('%s rejects unavailable financing before any enrollment or invoice write', async key => {
+    state.program = key;
+    state.affirmConfigured = false;
+    const response = await POST(request({ program_id: PROGRAMS[key].id, payment_method: 'affirm', payment_plan: 'full' }));
+    expect(response.status).toBe(503);
+    expect(state.enrollmentInsert).not.toHaveBeenCalled();
+    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
+  });
+
+  it.each(beautyPrograms)('%s full tuition uses canonical QuickBooks invoice and remains payment pending', async key => {
+    state.program = key;
+    const program = PROGRAMS[key];
+    const response = await POST(request({ program_id: program.id, payment_plan: 'full' }));
+    expect(response.status).toBe(200);
+    expect(state.enrollmentInsert).toHaveBeenCalledWith(expect.objectContaining({
+      program_id: program.id, student_id: 'student', status: 'checkout_pending', payment_status: 'pending',
+    }));
+    expect(state.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
+      idempotencyKey: 'program:enrollment',
+      lines: [expect.objectContaining({ unitAmountCents: program.price * 100 })],
+      fulfillment: expect.objectContaining({ payload: expect.objectContaining({
+        program_id: program.id, full_application_required: true, student_id: 'student',
+        required_amount_cents: program.price * 100,
+      }) }),
+    }));
+    expect(state.schedule).not.toHaveBeenCalled();
+  });
+
+  it.each(beautyPrograms)('%s deposit keeps the matching installment schedule paused until fulfillment', async key => {
+    state.program = key;
+    const program = PROGRAMS[key];
+    const response = await POST(request({ program_id: program.id, payment_plan: 'installments' }));
+    expect(response.status).toBe(200);
+    expect(state.enrollmentInsert).toHaveBeenCalledWith(expect.objectContaining({
+      program_id: program.id, student_id: 'student', status: 'checkout_pending', payment_status: 'pending',
+    }));
+    expect(state.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
+      idempotencyKey: 'program:enrollment',
+      lines: [expect.objectContaining({ unitAmountCents: 60000 })],
+      fulfillment: expect.objectContaining({ payload: expect.objectContaining({
+        full_application_required: true, required_amount_cents: 60000, total_tuition_cents: program.price * 100,
+      }) }),
+    }));
+    expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'paused',
+      fulfillment_payload: expect.objectContaining({ remaining_tuition_cents: program.price * 100 - 60000 }),
     }));
   });
 

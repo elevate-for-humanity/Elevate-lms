@@ -21,4 +21,6 @@ test('Supersonic advertises free simple returns and routes clients to the inquir
   await expect(page.getByLabel('What help do you need?')).toHaveValue('free-preparation');
   await page.goto(`${marketing}/tax-software/pricing`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('region', { name: 'Free tax preparation offers' })).toBeVisible();
+  await expect(page.getByText(/owner to publish/i)).toHaveCount(0);
+  await expect(page.getByText(/fee are confirmed in the bank agreement/i)).toBeVisible();
 });

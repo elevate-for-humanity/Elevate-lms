@@ -8,8 +8,11 @@ vi.mock('@/lib/applications/submission-notifications', () => ({ notifyApplicatio
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
  storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) },
  from: (table: string) => {
-  const chain = { select: () => chain, eq: () => chain, ilike: () => chain, limit: () => chain,
-   maybeSingle: async () => ({ data: mocks.existing ? { id: 'existing-application' } : null, error: null }),
+  const chain = { select: () => chain, eq: () => chain, ilike: () => chain, not: () => chain, limit: () => chain,
+   maybeSingle: async () => ({
+    data: table === 'host_shop_applications' && mocks.existing ? { id: 'existing-application', status: 'submitted' } : null,
+    error: null,
+   }),
    single: async () => ({ data: { id: 'saved-application' }, error: null }),
    insert: (row: unknown) => { mocks.insert(table, row); return chain; },
   }; return chain;

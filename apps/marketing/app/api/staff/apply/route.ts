@@ -4,6 +4,8 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyApplicationSubmission } from '@/lib/applications/submission-notifications';
+import { findPendingApplication } from '@/lib/applications/pending-application.mjs';
+import { staffPositionLabel } from '@/lib/applications/staff-positions.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,6 +49,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: `Staff applications are temporarily unavailable. Please call ${PLATFORM_DEFAULTS.mainPhone}.` }, { status: 503 });
     }
 
+    // One live application per staff applicant email (see employer route).
+    const pending = await findPendingApplication(db, {
+      applicationType: 'staff',
+      destinationTable: 'staff_applications',
+      email,
+    });
+    if (pending) {
+      return NextResponse.json({
+        ok: true,
+        existing: true,
+        applicationId: pending.referenceNumber,
+        referenceNumber: pending.referenceNumber,
+        applicationType: 'staff',
+        notificationStatus: 'existing',
+      }, { status: 200 });
+    }
+
     const fullName = `${firstName} ${lastName}`.trim();
     const { data, error } = await db
       .from('application_intake')
@@ -75,7 +94,7 @@ export async function POST(request: Request) {
 
     const safeName = escapeHtml(fullName);
     const safeEmail = escapeHtml(email);
-    const safePosition = escapeHtml(position);
+    const safePosition = escapeHtml(staffPositionLabel(position));
     const safeRef = escapeHtml(data.id);
     const notifications = await notifyApplicationSubmission({
       db,
@@ -85,7 +104,7 @@ export async function POST(request: Request) {
       applicantEmail: email,
       applicantSubject: 'Employment Application Received | Elevate for Humanity',
       applicantHtml: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>Employment Application Received</h2><p>Hello ${safeName},</p><p>We received your application for <strong>${safePosition}</strong>.</p><p><strong>Reference:</strong> ${safeRef}</p><h3>What happens next</h3><ol><li>Our team reviews your experience and the current staffing need.</li><li>If selected for the next stage, we will contact you about an interview and any required credentials/background documentation.</li><li>Staff portal access is only issued after a hiring/authorization decision; no login is required while your application is under review.</li></ol><p>You do not need to submit another application. Questions? Call ${PLATFORM_DEFAULTS.mainPhone}.</p></div>`,
-      staffSubject: `[STAFF APPLICATION] ${fullName} — ${position}`,
+      staffSubject: `[STAFF APPLICATION] ${fullName} — ${staffPositionLabel(position)}`,
       staffHtml: `<h2>New Staff Application</h2><p><strong>${safeName}</strong><br>${safeEmail}<br>${escapeHtml(phone || 'No phone')}</p><p><strong>Position:</strong> ${safePosition}</p><p><strong>Reference:</strong> ${safeRef}</p><p><strong>Experience:</strong> ${escapeHtml(experience || 'Not provided')}</p><p>Review and move the applicant to the hiring/onboarding process if selected.</p>`,
       metadata: { position, city },
     });

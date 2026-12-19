@@ -334,7 +334,7 @@ describe('duplicate handling — closed records never block (defect 5)', () => {
 
   it('the uniqueness migration excludes withdrawn/rejected/duplicate in the index itself', () => {
     const sql = readFileSync(
-      'supabase/migrations/20261218070000_fix_applicant_uniqueness_exclude_closed.sql',
+      'supabase/migrations/20261218090000_fix_applicant_uniqueness_exclude_closed.sql',
       'utf8',
     );
     expect(sql).toContain('DROP INDEX IF EXISTS public.unique_applicant_per_program');

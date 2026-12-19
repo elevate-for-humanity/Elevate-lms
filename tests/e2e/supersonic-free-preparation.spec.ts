@@ -5,7 +5,7 @@ const marketing = appOrigin('marketing');
 
 test('Supersonic advertises free simple returns and routes clients to the inquiry', async ({ page }) => {
   await page.goto(`${marketing}/tax`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your first W-2');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/qualifying simple returns/i);
   await page.getByRole('link', { name: 'See free tax offers' }).click();
   const offers = page.getByRole('region', { name: 'Free tax preparation offers' });
   await expect(offers).toBeVisible();

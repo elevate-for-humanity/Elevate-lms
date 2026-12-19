@@ -21,6 +21,28 @@ export type ApplicationProgramOption = { slug: string; title: string };
  * "Hair Stylist Apprenticeship" on every application surface).
  */
 
+/** The cosmetology program's canonical slug (catalog title: "Hair Stylist Apprenticeship"). */
+export const COSMETOLOGY_PROGRAM_SLUG = 'cosmetology-apprenticeship';
+
+/**
+ * Applicant-facing label for one program choice in the application pickers
+ * (Dec 18, 2026, Elizabeth's order). Cosmetology applicants could not find
+ * their program because the choice carried only the catalog title "Hair
+ * Stylist Apprenticeship" — the combined "Cosmetology / Hairstylist" label
+ * names both, while the option value stays the cosmetology slug so the
+ * selection records the cosmetology program. Every other program keeps its
+ * catalog title. Spanish mirrors the same combined label.
+ */
+export function applicationProgramOptionLabel(
+  option: ApplicationProgramOption,
+  locale: 'en' | 'es',
+): string {
+  if (option.slug === COSMETOLOGY_PROGRAM_SLUG) {
+    return locale === 'es' ? 'Cosmetología / Estilista' : 'Cosmetology / Hairstylist';
+  }
+  return option.title;
+}
+
 /** Slugs backfilled as kind='short_course' by the program-kind migration. */
 export const SHORT_COURSE_PROGRAM_SLUGS: ReadonlySet<string> = new Set([
   'enchanted-hearts-cpr-certification',

@@ -10,6 +10,8 @@ import {
   loadApplicationProgramOptions,
 } from '@/lib/programs/application-program-options';
 import { getAdminClient } from '@/lib/supabase/admin';
+import { getApprovedShops } from '@/lib/programs/host-shops';
+import type { HostShopOption } from '@/lib/applications/host-shop-options';
 import ParisApplicationWorkspace from './ParisApplicationWorkspace';
 
 export const dynamic = 'force-dynamic';
@@ -50,6 +52,30 @@ async function loadApplicationPrograms() {
   return fallbackApplicationProgramOptions().filter((program) => !isEmtInquiryOnly(program.slug));
 }
 
+async function loadApplicationHostShops(): Promise<HostShopOption[]> {
+  try {
+    // Referral picker source (Dec 18, 2026): the same canonical approved
+    // host-shop records the host-shop directory uses — every cosmetology
+    // salon, barber shop, and other approved host shop, with the area from
+    // each shop's own record. Bounded like the programs load; on any
+    // failure the picker simply offers the free-text / none fallbacks.
+    const shops = await Promise.race([
+      getApprovedShops(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+    ]);
+    if (!shops) return [];
+    return shops
+      .filter((shop) => shop.name?.trim())
+      .map((shop) => ({ id: shop.id, name: shop.name, city: shop.city, state: shop.state }));
+  } catch (error) {
+    console.error(
+      'paris.application.host-shops.load.failed',
+      error instanceof Error ? error.message : String(error),
+    );
+    return [];
+  }
+}
+
 export default async function ParisStudentApplicationPage({
   searchParams,
 }: {
@@ -83,6 +109,7 @@ export default async function ParisStudentApplicationPage({
     redirect(`/apply/student/form?${query}`);
   }
   const programs = await loadApplicationPrograms();
+  const hostShops = await loadApplicationHostShops();
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
@@ -114,6 +141,11 @@ export default async function ParisStudentApplicationPage({
                 type directly into the message box. Switch between English and Spanish without losing
                 your place.
               </p>
+              <p className="mt-2 text-sm leading-6 text-slate-700 sm:text-base" lang="es">
+                Elija English o Español para comenzar — puede cambiar de idioma en cualquier momento
+                sin perder su lugar. / Choose English or Español to begin — you can switch languages
+                at any time without losing your place.
+              </p>
             </div>
             <Link
               href={`/apply/student/form?${new URLSearchParams({
@@ -140,6 +172,7 @@ export default async function ParisStudentApplicationPage({
           </p>
           <ParisApplicationWorkspace
             programs={programs}
+            hostShops={hostShops}
             initialProgram={initialProgram}
             applicationIntent={applicationIntent}
             paymentSessionId={paymentSessionId}

@@ -1,6 +1,14 @@
 // Vitest setup file
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
 import React from 'react';
+
+// Testing Library's findBy*/waitFor default asyncUtilTimeout is 1000ms,
+// while vitest.config.ts allows each test 60000ms. Under full-suite
+// parallel load, legitimate async renders exceed 1s and random tests fail
+// with findBy timeouts. Align the async utility budget with the suite's
+// own testTimeout scale so only genuinely stuck renders fail.
+configure({ asyncUtilTimeout: 10000 });
 
 // jsdom does not implement window.matchMedia — provide a default stub so
 // any test that imports a component/hook using matchMedia doesn't crash.

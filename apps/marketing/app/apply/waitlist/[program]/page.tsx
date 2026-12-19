@@ -3,51 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { WAITLIST_PROGRAMS } from '@/lib/waitlist/programs.mjs';
 
 const OPEN_ENROLLMENT_REDIRECTS: Record<string, string> = {
   'cdl-training': '/apply?program=cdl-training',
   cdl: '/apply?program=cdl-training',
-};
-
-const WAITLIST_PROGRAMS: Record<
-  string,
-  { name: string; description: string; estimatedWait: string }
-> = {
-  'barber-apprenticeship': {
-    name: 'Barber Apprenticeship',
-    description: 'Complete your Indiana DOL-registered barber apprenticeship and earn your license.',
-    estimatedWait: '2–6 weeks',
-  },
-  'cna': {
-    name: 'Certified Nursing Assistant (CNA)',
-    description: 'Indiana state-approved CNA training with clinical rotations and on-site state exam.',
-    estimatedWait: '2–4 weeks',
-  },
-  'hvac-technician': {
-    name: 'HVAC Technician',
-    description: 'EPA 608 certification and hands-on HVAC systems training.',
-    estimatedWait: '2–4 weeks',
-  },
-  'medical-assistant': {
-    name: 'Medical Assistant',
-    description: 'Clinical and administrative medical assistant training with NHA certification prep.',
-    estimatedWait: '2–6 weeks',
-  },
-  'phlebotomy': {
-    name: 'Phlebotomy Technician',
-    description: 'Venipuncture, specimen collection, and NHA CPT certification prep.',
-    estimatedWait: '1–3 weeks',
-  },
-  'welding': {
-    name: 'Welding Technology',
-    description: 'MIG, TIG, and stick welding with AWS certification prep.',
-    estimatedWait: '2–4 weeks',
-  },
-  'electrical': {
-    name: 'Electrical Technician',
-    description: 'Residential and commercial electrical with OSHA 10 certification.',
-    estimatedWait: '2–6 weeks',
-  },
 };
 
 export default function WaitlistPage() {
@@ -108,6 +68,10 @@ export default function WaitlistPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setResult({ success: true, position: data.position, message: data.message });
+      } else if (data.existing && data.position) {
+        // Already on the list is an answer, not a failure: show the
+        // applicant their standing position.
+        setResult({ success: true, position: data.position, message: data.error });
       } else {
         setResult({
           success: false,
@@ -146,7 +110,8 @@ export default function WaitlistPage() {
             waitlist for <strong>{program.name}</strong>.
           </p>
           <p className="text-black text-sm mb-6">
-            We'll email you as soon as a seat opens. Check your inbox for a confirmation.
+            Save your position number for your records. We will contact you at the email or
+            phone number you provided as soon as a seat opens.
           </p>
 
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-left mb-6">

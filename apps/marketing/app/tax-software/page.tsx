@@ -205,7 +205,7 @@ export default function TaxSoftwarePage() {
               ],
               [
                 'How much does preparation cost?',
-                'Starting a return and base federal preparation in the workspace are free. Each additional form or schedule has a listed charge on the pricing page, shown in your workspace estimate before you commit. Professional preparation is quoted in writing after reviewing your situation, before work begins.',
+                'Qualifying simple first W-2 returns and simple returns for seniors, students and people with disabilities have free preparation. Starting a return and base federal preparation in the workspace are also free. Each additional form or schedule has a listed charge on the pricing page, shown in your workspace estimate before you commit. Professional preparation is quoted in writing after reviewing your situation, before work begins.',
               ],
               [
                 'How do I actually file after preparing my return?',

@@ -264,6 +264,10 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
     // The explicit student entry redirects to the PARIS interview after streaming.
     // Inspect the actual intake once its controls have mounted.
     await expect(page).toHaveURL(/\/apply\/student\/interview/);
+    // A new interview opens on the bilingual language gate and starts the
+    // session only in the chosen language, so choose English before
+    // asserting the composer below.
+    await page.getByRole('button', { name: 'Continue in English' }).click();
     // The composer renders only after the interview session starts; on the
     // deployed site that start can exceed 20s while the static redirect
     // already passed. Match the 45s budget canonical-application-flow.spec.ts

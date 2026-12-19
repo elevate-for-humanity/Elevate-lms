@@ -137,7 +137,6 @@ export default function TaxSoftwarePage() {
             >
               Check my options →
             </Link>
-          </div>
         </section>
         <section className="bg-[#082b66] px-6 py-14 !text-white sm:px-10 lg:px-14">
           <p className="text-xs font-extrabold uppercase tracking-widest !text-white">

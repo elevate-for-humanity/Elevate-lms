@@ -37,15 +37,17 @@
 
 import { logger } from '@/lib/logger';
 import type { SupabaseClient } from '@/lib/supabase';
-import { isValidSSN, prepareSSNForStorage } from '@/lib/security/ssn';
+import { isValidTaxId, prepareTaxIdForStorage } from '@/lib/security/ssn';
 
 export const APPLICATION_AUTO_VERIFICATION_PROVIDER = 'application_auto';
 
 export type IdentityDocumentPart = 'front' | 'back' | 'selfie';
 
 export interface ApplicationIdentityPacketInput {
-  /** Plaintext SSN from the submission request body. Hashed immediately; never stored. */
+  /** Plaintext SSN or ITIN from the submission request body. Hashed immediately; never stored. */
   ssn?: string | null;
+  /** 'ssn' | 'itin' as selected by the applicant; server re-classifies from the number itself. */
+  taxIdType?: string | null;
   idType?: string | null;
   idState?: string | null;
   idExpiration?: string | null;
@@ -253,13 +255,14 @@ export async function captureApplicationIdentity(
 
   if (packet.ssn) {
     try {
-      if (isValidSSN(packet.ssn)) {
-        const { ssn_hash, ssn_last4 } = prepareSSNForStorage(packet.ssn);
+      if (isValidTaxId(packet.ssn)) {
+        const { ssn_hash, ssn_last4, tax_id_type } = prepareTaxIdForStorage(packet.ssn);
         const { error } = await db.from('secure_identity').upsert(
           {
             user_id: input.userId,
             ssn_last4,
             ssn_hash,
+            tax_id_type,
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'user_id' },
@@ -270,7 +273,7 @@ export async function captureApplicationIdentity(
           ssnStored = true;
         }
       } else {
-        logger.warn('[application-identity] submitted SSN failed validation; not stored');
+        logger.warn('[application-identity] submitted SSN/ITIN failed validation; not stored');
       }
     } catch (error) {
       logger.warn('[application-identity] SSN capture failed (non-fatal)', {

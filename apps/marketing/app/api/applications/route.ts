@@ -446,7 +446,7 @@ async function _POST(req: Request) {
         .order('created_at', { ascending: false }),
       normalizedPhone.length >= 10
         ? supabase.from('applications')
-            .select('program_id, program_slug, program_interest')
+            .select('id, reference_number, program_id, program_slug, program_interest')
             .eq('normalized_phone', normalizedPhone)
             .or(`program_id.eq.${programId},program_id.is.null`)
             .not('status', 'in', closedStatuses)
@@ -465,7 +465,8 @@ async function _POST(req: Request) {
     }
 
     const activeApp = emailMatches.data?.find(application => applicationMatchesProgram(application, programId, program));
-    const recentByPhone = phoneMatches?.data?.some(application => applicationMatchesProgram(application, programId, program));
+    const recentPhoneApp = phoneMatches?.data?.find(application => applicationMatchesProgram(application, programId, program));
+    const recentByPhone = Boolean(recentPhoneApp);
 
     if (activeApp && paidEvidence) {
       const saved = await supabase.from('applications').update({
@@ -576,9 +577,16 @@ async function _POST(req: Request) {
     }
 
     if (recentByPhone) {
+      const phoneReference = recentPhoneApp?.reference_number ?? recentPhoneApp?.id ?? null;
       return NextResponse.json(
         {
-          error: `An application for this program was already submitted with this phone number in the last 24 hours. Please call ${PLATFORM_DEFAULTS.mainPhone} if you need to make changes.`,
+          error: `An application for this program was already submitted with this phone number in the last 24 hours.${phoneReference ? ` Its reference is ${phoneReference} — you can check its status on the application tracker.` : ''} Please call ${PLATFORM_DEFAULTS.mainPhone} if you need to make changes.`,
+          ...(phoneReference
+            ? {
+                referenceNumber: phoneReference,
+                nextStepUrl: `/apply/track?id=${encodeURIComponent(phoneReference)}`,
+              }
+            : {}),
         },
         { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
       );
@@ -595,7 +603,7 @@ async function _POST(req: Request) {
           {
             error: claim.samePayload
               ? 'Duplicate submission detected. Your application is already being processed.'
-              : 'Idempotency key has already been used with a different payload.',
+              : `This form was already submitted from this browser with different details, so the new submission was not saved. If you need to change something on the earlier submission, please call ${PLATFORM_DEFAULTS.mainPhone}.`,
           },
           { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
         );

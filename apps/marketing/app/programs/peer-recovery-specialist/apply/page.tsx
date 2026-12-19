@@ -1,17 +1,29 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { fundingOptionsForProgram } from '@/lib/programs/funding-options';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle, CreditCard, Loader2 } from 'lucide-react';
 import { BNPL_PROVIDER_SUMMARY } from '@/lib/bnpl-config';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
-import { createBrowserClient } from '@/lib/supabase/client';
+import { getStaticProgram } from '@/data/programs/index';
+import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 
 type FundingType = 'self_pay' | 'employer' | 'unsure';
 const PROGRAM_SLUG = 'peer-recovery-specialist';
+
+// Price and deposit come from the same sources the canonical application
+// route enforces — the static program catalog and the deposit policy —
+// never from numbers typed into this page. (The page previously promised
+// a 35% / $1,750 deposit while the canonical policy charges 25% / $1,250.)
+const TUITION_CENTS = Math.round(
+  Number(String(getStaticProgram(PROGRAM_SLUG)?.selfPayCost ?? '').replace(/[^0-9.]/g, '')) * 100,
+);
+const DEPOSIT_CENTS = getInitialProgramInvoiceCents(PROGRAM_SLUG, TUITION_CENTS);
+const usd = (cents: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100);
 
 const FUNDING_OPTIONS: { value: FundingType; label: string; desc: string; badge?: string }[] = [
   {
@@ -22,7 +34,7 @@ const FUNDING_OPTIONS: { value: FundingType; label: string; desc: string; badge?
   {
     value: 'self_pay',
     label: 'Self-Pay',
-    desc: 'Pay out of pocket. Full payment ($5,000) or 35% deposit ($1,750) + payment plan.',
+    desc: `Pay out of pocket. Full payment (${usd(TUITION_CENTS)}) or a ${usd(DEPOSIT_CENTS)} deposit + payment plan.`,
   },
   {
     value: 'unsure',
@@ -47,19 +59,10 @@ export default function PeerRecoveryApplyPage() {
     contactPreference: 'phone',
   });
 
-  // Auth guard
-  useEffect(() => {
-    const checkAuth = async () => {
-      const supabase = createBrowserClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        window.location.href = '/login?redirect=/programs/peer-recovery-specialist/apply';
-      }
-    };
-    checkAuth();
-  }, []);
+  // No auth guard: this is a public application page and the canonical
+  // /api/applications route is public. The previous guard bounced every
+  // logged-out prospective student to /login before they could apply,
+  // with no explanation that an account was needed first.
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -267,9 +270,11 @@ export default function PeerRecoveryApplyPage() {
                   className="mt-0.5 accent-slate-900"
                 />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">35% Deposit + Payment Plan</p>
+                  <p className="text-sm font-semibold text-slate-900">Deposit + Payment Plan</p>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    $1,750 today, then 6 monthly payments of $542. Total: $5,000.
+                    {usd(DEPOSIT_CENTS)} today, then a payment plan for the remaining{' '}
+                    {usd(TUITION_CENTS - DEPOSIT_CENTS)} set up at enrollment. Total:{' '}
+                    {usd(TUITION_CENTS)}.
                   </p>
                   <p className="text-xs text-brand-green-700 font-medium mt-1">
                     BNPL eligible — {BNPL_PROVIDER_SUMMARY} available on deposit
@@ -290,7 +295,7 @@ export default function PeerRecoveryApplyPage() {
                 <div>
                   <p className="text-sm font-semibold text-slate-900">Pay in Full</p>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    $5,000 one-time payment. Card, bank transfer, or BNPL accepted at checkout.
+                    {usd(TUITION_CENTS)} one-time payment. Card, bank transfer, or BNPL accepted at checkout.
                   </p>
                 </div>
               </label>

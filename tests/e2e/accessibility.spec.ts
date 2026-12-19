@@ -264,7 +264,11 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
     // The explicit student entry redirects to the PARIS interview after streaming.
     // Inspect the actual intake once its controls have mounted.
     await expect(page).toHaveURL(/\/apply\/student\/interview/);
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 20_000 });
+    // The composer renders only after the interview session starts; on the
+    // deployed site that start can exceed 20s while the static redirect
+    // already passed. Match the 45s budget canonical-application-flow.spec.ts
+    // gives the same composer (job 154471086479).
+    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 45_000 });
 
     const unlabeledControls = await page
       .locator('main input:not([type="hidden"]), main select, main textarea')

@@ -60,24 +60,28 @@ const FAQ_ITEMS = [
 
 const SUPPORT_CATEGORIES = [
   {
+    value: 'technical',
     title: 'Technical Support',
     description: 'Issues with login, video playback, or platform features',
     icon: HelpCircle,
     color: 'bg-brand-blue-100 text-brand-blue-600',
   },
   {
+    value: 'course',
     title: 'Course Questions',
     description: 'Questions about course content, assignments, or grades',
     icon: BookOpen,
     color: 'bg-brand-green-100 text-brand-green-600',
   },
   {
+    value: 'billing',
     title: 'Account & Billing',
     description: 'Account settings, enrollment, or payment questions',
     icon: FileText,
     color: 'bg-brand-blue-100 text-brand-blue-600',
   },
   {
+    value: 'general',
     title: 'Career Services',
     description: 'Job placement, resume help, or career guidance',
     icon: CheckCircle,
@@ -85,7 +89,22 @@ const SUPPORT_CATEGORIES = [
   },
 ];
 
-export default async function SupportPage() {
+export default async function SupportPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string; category?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
+  const query = (params.q ?? '').trim().toLowerCase();
+  const faqItems = query
+    ? FAQ_ITEMS.filter(
+        (item) =>
+          item.question.toLowerCase().includes(query) || item.answer.toLowerCase().includes(query),
+      )
+    : FAQ_ITEMS;
+  const selectedCategory = SUPPORT_CATEGORIES.some((c) => c.value === params.category)
+    ? params.category
+    : 'general';
   const supabase = await createClient();
 
   const verifiedSession = await getVerifiedUser(supabase);
@@ -128,25 +147,39 @@ export default async function SupportPage() {
         </div>
 
         {/* Search */}
-        <div className="max-w-2xl mx-auto mb-12">
+        <form method="get" action="/lms/support" className="max-w-2xl mx-auto mb-12">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
-              type="text"
-              placeholder="Search for help articles..."
-              className="w-full pl-12 pr-4 py-4 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue-500 text-lg"
+              type="search"
+              name="q"
+              defaultValue={params.q ?? ''}
+              placeholder="Search frequently asked questions..."
+              aria-label="Search frequently asked questions"
+              className="w-full pl-12 pr-28 py-4 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue-500 text-lg"
             />
+            <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-brand-blue-600 px-4 py-2 font-semibold text-white hover:bg-brand-blue-700">
+              Search
+            </button>
           </div>
-        </div>
+          {query && (
+            <p className="mt-3 text-center text-sm text-slate-600">
+              {faqItems.length} result{faqItems.length === 1 ? '' : 's'} for “{params.q}”.{' '}
+              <Link href="/lms/support" className="font-medium text-brand-blue-700 underline">Clear search</Link>
+            </p>
+          )}
+        </form>
 
         {/* Support Categories */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
           {SUPPORT_CATEGORIES.map((category) => {
             const IconComponent = category.icon;
             return (
-              <button
+              <Link
                 key={category.title}
-                className="bg-white rounded-xl p-6 border border-slate-200 hover:border-brand-blue-300 hover:shadow-md transition text-left"
+                href={`/lms/support?category=${category.value}#submit-request`}
+                aria-current={selectedCategory === category.value ? 'true' : undefined}
+                className={`bg-white rounded-xl p-6 border hover:border-brand-blue-300 hover:shadow-md transition text-left ${selectedCategory === category.value ? 'border-brand-blue-500 ring-2 ring-brand-blue-100' : 'border-slate-200'}`}
               >
                 <div
                   className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${category.color}`}
@@ -155,7 +188,7 @@ export default async function SupportPage() {
                 </div>
                 <h3 className="font-bold text-slate-900 mb-1">{category.title}</h3>
                 <p className="text-sm text-slate-600">{category.description}</p>
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -168,7 +201,7 @@ export default async function SupportPage() {
                 <h2 className="text-xl font-bold text-slate-900">Frequently Asked Questions</h2>
               </div>
               <div className="divide-y divide-slate-200">
-                {FAQ_ITEMS.map((item, index) => (
+                {faqItems.map((item, index) => (
                   <details key={index} className="group">
                     <summary className="flex items-center justify-between p-6 cursor-pointer hover:bg-white">
                       <span className="font-medium text-slate-900">{item.question}</span>
@@ -178,9 +211,14 @@ export default async function SupportPage() {
                   </details>
                 ))}
               </div>
+              {faqItems.length === 0 && (
+                <p className="p-6 text-slate-600">
+                  No answers match your search. Submit a request below and our team will help.
+                </p>
+              )}
               <div className="p-6 bg-white border-t border-slate-200">
                 <Link
-                  href="/support/help"
+                  href="/lms/help"
                   className="text-brand-blue-600 font-medium hover:text-brand-blue-700"
                 >
                   View All Help Articles →
@@ -194,14 +232,14 @@ export default async function SupportPage() {
             {/* Live Chat */}
             <div className="bg-brand-blue-600 rounded-2xl p-6 text-white">
               <MessageSquare className="w-10 h-10 mb-4 opacity-90" />
-              <h3 className="text-xl font-bold mb-2">Live Chat</h3>
-              <p className="text-brand-blue-100 mb-4">Chat with our support team in real-time.</p>
-              <button className="w-full bg-white text-brand-blue-600 px-4 py-3 rounded-xl font-bold hover:bg-brand-blue-50 transition">
-                Start Chat
-              </button>
+              <h3 className="text-xl font-bold mb-2">Message Support</h3>
+              <p className="text-brand-blue-100 mb-4">Send a message through your inbox and track replies there.</p>
+              <Link href="/lms/messages" className="block w-full bg-white text-brand-blue-600 px-4 py-3 rounded-xl font-bold text-center hover:bg-brand-blue-50 transition">
+                Open Messages
+              </Link>
               <div className="flex items-center gap-2 mt-4 text-sm text-brand-blue-200">
                 <Clock className="w-4 h-4" />
-                <span>Available Mon-Fri, 9am-6pm EST</span>
+                <span>Replies during business hours, Mon-Fri</span>
               </div>
             </div>
 
@@ -210,7 +248,7 @@ export default async function SupportPage() {
               <h3 className="font-bold text-slate-900 mb-4">Other Ways to Reach Us</h3>
               <div className="space-y-4">
                 <a
-                  href="/lms/support"
+                  href={`tel:${PLATFORM_DEFAULTS.supportPhone.replace(/[^+0-9]/g, '')}`}
                   className="flex items-center gap-3 text-slate-600 hover:text-brand-blue-600"
                 >
                   <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
@@ -218,11 +256,11 @@ export default async function SupportPage() {
                   </div>
                   <div>
                     <div className="font-medium text-slate-900">Phone Support</div>
-                    <div className="text-sm">{`${PLATFORM_DEFAULTS.supportPhone}}`}</div>
+                    <div className="text-sm">{PLATFORM_DEFAULTS.supportPhone}</div>
                   </div>
                 </a>
                 <a
-                  href="/contact"
+                  href="https://www.elevateforhumanity.org/contact"
                   className="flex items-center gap-3 text-slate-600 hover:text-brand-blue-600"
                 >
                   <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
@@ -237,14 +275,14 @@ export default async function SupportPage() {
             </div>
 
             {/* Submit Support Request */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <div id="submit-request" className="bg-white rounded-2xl border border-slate-200 p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-brand-blue-100 rounded-lg flex items-center justify-center">
                   <PenSquare className="w-5 h-5 text-brand-blue-600" />
                 </div>
                 <h3 className="font-bold text-slate-900">Submit a Request</h3>
               </div>
-              <SupportForm />
+              <SupportForm key={selectedCategory} defaultCategory={selectedCategory} />
             </div>
 
             {/* AI Tutor */}
@@ -254,7 +292,7 @@ export default async function SupportPage() {
                 Our AI Tutor can help with course questions 24/7.
               </p>
               <Link
-                href="/lms/resources"
+                href="/ai-chat"
                 className="block w-full text-center bg-brand-blue-600 text-white px-4 py-3 rounded-xl font-bold hover:bg-brand-blue-700 transition"
               >
                 Ask AI Tutor

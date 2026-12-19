@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Clock, XCircle, FileText, ArrowRight } from 'lucide-react';
 import { EnrollmentStatusTracker } from '@/components/enrollment/EnrollmentStatusTracker';
-import { FundingPathwayBadge } from '@/components/enrollment/FundingPathwayBadge';
 
 
 interface Application {
@@ -204,9 +203,9 @@ export default function ApplicationStatusPage() {
                 : 'applied'
             }
           />
-          <div className="mt-4">
-            <FundingPathwayBadge pathway="workforce_funded" />
-          </div>
+          {/* No funding pathway badge on student surfaces (owner
+              directive, Dec 14, 2026): how training is funded is a
+              staff-side record, never displayed to the learner. */}
         </div>
       )}
 

@@ -74,9 +74,20 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch,ori
  if(!authorized.ok)throw Error('STUDIO_CONNECTED_WORKSPACE_UNAVAILABLE');
  // The service's existing foundation test uses an isolated temporary browser
 // owner and removes its fixtures; it never uses a learner or provider login.
+ // Public subdomain is its own Google edge route (VM backend), separate from
+ // Cloud Run: Ready revision does not prove browser.elevateforhumanity.org.
+ // Name exact status (403 vs 503 are different faults).
+ let publicStatus=0,publicReady=false;
+ try{
+  const publicResponse=await request('https://browser.elevateforhumanity.org/health',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)});
+  publicStatus=publicResponse.status;
+  const publicBody=await publicResponse.json().catch(()=>null);
+  publicReady=publicResponse.ok&&publicBody?.ready===true;
+ }catch{publicReady=false;}
+ if(!publicReady)throw Error('STUDIO_PUBLIC_BROWSER_UNHEALTHY_'+(publicStatus||'UNREACHABLE'));
  const foundation=await json(url,'/foundation-test',{method:'POST',headers:{'x-studio-browser-secret':key}});
  if(foundation.passed!==true||foundation.commit!==health.commit||!Array.isArray(foundation.checks)||!foundation.checks.length||foundation.checks.some(c=>c.passed!==true))throw Error('STUDIO_CONNECTED_BROWSER_FOUNDATION_FAILED');
- return {passed:true,origin:origin?{runId:origin.runId,runAttempt:origin.runAttempt,commit:origin.sha,imageDigest:origin.imageDigest,verified:true}:null,browserRevision:browser.revision.metadata.name,browserCommit:health.commit,adminRevision:admin.revision.metadata.name,adminBinding:true,sharedKeyMatches:true,persistentWorkspace:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,checks:foundation.checks.map(c=>({name:c.name,passed:c.passed}))};
+ return {passed:true,origin:origin?{runId:origin.runId,runAttempt:origin.runAttempt,commit:origin.sha,imageDigest:origin.imageDigest,verified:true}:null,browserRevision:browser.revision.metadata.name,browserCommit:health.commit,adminRevision:admin.revision.metadata.name,adminBinding:true,sharedKeyMatches:true,persistentWorkspace:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,publicBrowserReady:true,checks:foundation.checks.map(c=>({name:c.name,passed:c.passed}))};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
  const exact=process.argv.includes('--require-exact-source');

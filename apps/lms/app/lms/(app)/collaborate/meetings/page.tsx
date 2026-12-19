@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { ScheduleStudySession, JoinWithCode, CopyMeetingCode } from '@/components/lms/StudySessionActions';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,13 @@ export default async function MeetingsPage() {
   } catch {
     // Table may not exist yet
   }
+  const { data: pastMeetings } = await supabase
+    .from('study_sessions')
+    .select('id, title, description, scheduled_at, duration_minutes, meeting_url, host_id')
+    .eq('host_id', user.id)
+    .lt('scheduled_at', new Date().toISOString())
+    .order('scheduled_at', { ascending: false })
+    .limit(10);
 
   return (
     <div className="min-h-screen bg-white">
@@ -84,15 +92,8 @@ export default async function MeetingsPage() {
               <p className="text-brand-green-100 mt-1">Schedule and join virtual study sessions</p>
             </div>
           </div>
-          <div className="flex gap-4 mt-6">
-            <button className="flex items-center gap-2 px-6 py-3 bg-white text-brand-green-700 rounded-lg hover:bg-brand-green-50 font-medium">
-              <Plus className="w-5 h-5" />
-              Schedule Meeting
-            </button>
-            <button className="flex items-center gap-2 px-6 py-3 bg-white/20 text-slate-900 rounded-lg hover:bg-white/30 font-medium">
-              <Video className="w-5 h-5" />
-              Start Instant Meeting
-            </button>
+          <div className="mt-6">
+            <ScheduleStudySession />
           </div>
         </div>
       </div>
@@ -106,7 +107,7 @@ export default async function MeetingsPage() {
               <div className="p-6 border-b flex items-center justify-between">
                 <h2 className="font-semibold text-slate-900">Upcoming Meetings</h2>
                 <Link
-                  href="/lms/collaborate/meetings"
+                  href="/lms/calendar"
                   className="text-brand-green-600 hover:text-brand-green-700 text-sm font-medium"
                 >
                   View Calendar
@@ -140,9 +141,14 @@ export default async function MeetingsPage() {
                             </div>
                           </div>
                         </div>
-                        <button className="px-4 py-2 bg-brand-green-600 text-white rounded-lg hover:bg-brand-green-700 text-sm font-medium">
-                          Join
-                        </button>
+                        <div className="flex flex-col gap-2">
+                          {meeting.meeting_url ? (
+                            <Link href={meeting.meeting_url} className="px-4 py-2 bg-brand-green-600 text-white rounded-lg hover:bg-brand-green-700 text-sm font-medium text-center">
+                              Join
+                            </Link>
+                          ) : null}
+                          <CopyMeetingCode sessionId={meeting.id} />
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -156,10 +162,9 @@ export default async function MeetingsPage() {
                   <p className="text-slate-700 mb-6">
                     Schedule a study session with your classmates or join an existing one.
                   </p>
-                  <button className="inline-flex items-center gap-2 px-6 py-3 bg-brand-green-600 text-white rounded-lg hover:bg-brand-green-700 font-medium">
-                    <Plus className="w-5 h-5" />
-                    Schedule Your First Meeting
-                  </button>
+                  <div className="flex justify-center [&_button]:!bg-brand-green-600 [&_button]:!text-white">
+                    <ScheduleStudySession variant="empty" />
+                  </div>
                 </div>
               )}
             </div>
@@ -169,9 +174,23 @@ export default async function MeetingsPage() {
               <div className="p-6 border-b">
                 <h2 className="font-semibold text-slate-900">Recent Meetings</h2>
               </div>
-              <div className="p-6 text-center text-slate-700">
-                <p>Your past meetings will appear here.</p>
-              </div>
+              {(pastMeetings ?? []).length > 0 ? (
+                <div className="divide-y">
+                  {(pastMeetings ?? []).map((meeting: any) => (
+                    <div key={meeting.id} className="p-6">
+                      <h3 className="font-semibold text-slate-900">{meeting.title}</h3>
+                      <p className="text-sm text-slate-700">
+                        {meeting.scheduled_at ? new Date(meeting.scheduled_at).toLocaleString('en-US') : ''}
+                        {meeting.duration_minutes ? ` · ${meeting.duration_minutes} minutes` : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6 text-center text-slate-700">
+                  <p>No past meetings yet. Sessions you host will be listed here after they end.</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -181,33 +200,8 @@ export default async function MeetingsPage() {
             <div className="bg-white rounded-xl shadow-sm border p-6">
               <h3 className="font-semibold text-slate-900 mb-4">Quick Actions</h3>
               <div className="space-y-3">
-                <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white text-left">
-                  <div className="w-10 h-10 bg-brand-green-100 rounded-lg flex items-center justify-center">
-                    <Plus className="w-5 h-5 text-brand-green-600" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-slate-900">New Meeting</div>
-                    <div className="text-sm text-slate-700">Schedule a study session</div>
-                  </div>
-                </button>
-                <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white text-left">
-                  <div className="w-10 h-10 bg-brand-blue-100 rounded-lg flex items-center justify-center">
-                    <ExternalLink className="w-5 h-5 text-brand-blue-600" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-slate-900">Join with Code</div>
-                    <div className="text-sm text-slate-700">Enter meeting ID</div>
-                  </div>
-                </button>
-                <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-white text-left">
-                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <Copy className="w-5 h-5 text-purple-600" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-slate-900">Copy Personal Link</div>
-                    <div className="text-sm text-slate-700">Share your meeting room</div>
-                  </div>
-                </button>
+                <ScheduleStudySession variant="sidebar" />
+                <JoinWithCode />
               </div>
             </div>
 

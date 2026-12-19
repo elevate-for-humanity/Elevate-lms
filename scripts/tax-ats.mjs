@@ -15,7 +15,7 @@ const root = path.resolve(option('root', process.cwd()));
 const digest = (content) => createHash('sha256').update(content).digest('hex');
 const isFile = (name) =>
   Boolean(name && fs.existsSync(name) && fs.statSync(name).isFile() && fs.statSync(name).size);
-function validate(xml, xsd) {
+function validate(xml, xsd, extra = []) {
   if (!isFile(xml) || !isFile(xsd))
     throw new Error('Provide existing XML and the official matching XSD file');
   const result = execFileSync(
@@ -26,6 +26,7 @@ function validate(xml, xsd) {
       path.resolve(xml),
       '--xsd',
       path.resolve(xsd),
+      ...extra,
     ],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   );
@@ -132,21 +133,44 @@ async function packageTransmission() {
   const spec = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
   const base = path.dirname(path.resolve(inputPath));
   const local = (value) => path.resolve(base, value);
-  const returnValidation = validate(local(spec.returnXml), local(spec.returnXsd));
-  const manifestValidation = validate(local(spec.manifestXml), local(spec.manifestXsd));
-  const envelopeValidation = validate(local(spec.soapEnvelopeXml), local(spec.soapEnvelopeXsd));
+  // Bind each artifact to the exact bytes validated by the XML validator.
+  // Never package a subsequently modified return, header, or manifest.
+  const validatedArtifact = (xml, xsd, extra = []) => {
+    const content = fs.readFileSync(local(xml));
+    const validation = validate(local(xml), local(xsd), extra);
+    if (validation.schemaValid !== true || validation.xmlSha256 !== digest(content))
+      throw new Error(
+        'XML changed during validation or validator did not verify the exact artifact',
+      );
+    return { content, validation };
+  };
+  const returnArtifact = validatedArtifact(spec.returnXml, spec.returnXsd);
+  const manifestArtifact = validatedArtifact(spec.manifestXml, spec.manifestXsd);
+  if (!spec.ifaHeaderXsd || !spec.ifaManifestXsd)
+    throw new Error(
+      'Provide official ifaHeaderXsd and ifaManifestXsd; SOAP schema alone permits unvalidated contents',
+    );
+  const envelopeArtifact = validatedArtifact(spec.soapEnvelopeXml, spec.soapEnvelopeXsd, [
+    '--ifa-header-xsd',
+    local(spec.ifaHeaderXsd),
+    '--ifa-manifest-xsd',
+    local(spec.ifaManifestXsd),
+  ]);
+  const returnValidation = returnArtifact.validation;
+  const manifestValidation = manifestArtifact.validation;
+  const envelopeValidation = envelopeArtifact.validation;
   const submission = await buildSubmissionArchive({
     submissionId: spec.submissionId,
     processingYear: spec.processingYear,
-    manifestXml: fs.readFileSync(local(spec.manifestXml)),
-    returnXml: fs.readFileSync(local(spec.returnXml)),
+    manifestXml: manifestArtifact.content,
+    returnXml: returnArtifact.content,
     attachments: (spec.attachments || []).map((attachment) => ({
       name: attachment.name,
       content: fs.readFileSync(local(attachment.path)),
     })),
   });
   const transmission = await buildIfaTransmission({
-    soapEnvelopeXml: fs.readFileSync(local(spec.soapEnvelopeXml)),
+    soapEnvelopeXml: envelopeArtifact.content,
     submissions: [submission],
   });
   const output = path.resolve(option('out', 'output/tax-ats'));

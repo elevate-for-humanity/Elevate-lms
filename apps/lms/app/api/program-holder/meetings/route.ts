@@ -56,7 +56,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403 });
   await hydrateProcessEnv();
   try {
-    const [meetings, applicants, contactHolderIds] = await Promise.all([
+    const [meetings, applicants, contactHolderIds, colleaguesResult] = await Promise.all([
       ctx.db
         .from('program_holder_meetings')
         .select('*')
@@ -64,6 +64,7 @@ export async function GET() {
         .order('starts_at'),
       loadHolderOfficeStudents(ctx),
       studentContactHolderIds(ctx.db, ctx.user.id),
+      ctx.db.from('profiles').select('id,full_name,role').in('role',['admin','super_admin','staff']).eq('is_active',true).order('full_name'),
     ]);
     if (meetings.error) throw new Error('Meetings unavailable.');
     return NextResponse.json({
@@ -76,6 +77,7 @@ export async function GET() {
           ? student
           : { id: student.id, applicant_name: student.applicant_name, user_id: student.user_id },
       ),
+      officeRecipients: (colleaguesResult.data ?? []).filter((person) => person.id !== ctx.user.id),
       videoReady: liveKitReadiness().ready,
     });
   } catch {
@@ -92,12 +94,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Program Holder session required.' }, { status: 403 });
   }
   const body = await request.json().catch(() => ({}));
+  const audience = body.audience === 'office' ? 'office' : 'applicant';
   const studentId = String(body.programHolderStudentId || '');
+  const officeRecipientId = String(body.officeRecipientId || '');
   const startsAt = String(body.startsAt || '');
   const method = String(body.meetingMethod || 'phone');
   const duration = Number(body.durationMinutes || 30);
   if (
-    !studentId ||
+    (audience === 'applicant' ? !studentId : !officeRecipientId || method !== 'video') ||
     !startsAt ||
     Number.isNaN(new Date(startsAt).getTime()) ||
     !['phone', 'video', 'in_person'].includes(method) ||
@@ -110,17 +114,42 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  let student: any;
-  try {
-    student = (await loadHolderOfficeStudents(ctx)).find((item) => item.id === studentId);
-  } catch {
-    return NextResponse.json({ error: 'Assigned student could not be verified.' }, { status: 503 });
+  let student: any = null;
+  let officeRecipient: { id: string; full_name: string | null; email: string | null } | null =
+    null;
+  if (audience === 'office') {
+    const { data: colleague, error: colleagueError } = await ctx.db
+      .from('profiles')
+      .select('id,full_name,email')
+      .eq('id', officeRecipientId)
+      .in('role', ['admin', 'super_admin', 'staff'])
+      .eq('is_active', true)
+      .maybeSingle();
+    if (colleagueError) {
+      return NextResponse.json(
+        { error: 'Office recipient could not be verified.' },
+        { status: 503 },
+      );
+    }
+    if (!colleague) {
+      return NextResponse.json({ error: 'Office recipient not found.' }, { status: 404 });
+    }
+    officeRecipient = colleague;
+  } else {
+    try {
+      student = (await loadHolderOfficeStudents(ctx)).find((item) => item.id === studentId);
+    } catch {
+      return NextResponse.json(
+        { error: 'Assigned student could not be verified.' },
+        { status: 503 },
+      );
+    }
+    if (!student)
+      return NextResponse.json(
+        { error: 'Student is not assigned to this Program Holder.' },
+        { status: 404 },
+      );
   }
-  if (!student)
-    return NextResponse.json(
-      { error: 'Student is not assigned to this Program Holder.' },
-      { status: 404 },
-    );
 
   const endsAt = new Date(Date.parse(startsAt) + duration * 60000).toISOString();
   try {
@@ -155,7 +184,7 @@ export async function POST(request: Request) {
   }
 
   const title = String(
-    body.title || `Enrollment meeting with ${student.applicant_name || 'applicant'}`,
+    body.title || (audience === 'office' ? `Office meeting with ${officeRecipient?.full_name || 'colleague'}` : `Enrollment meeting with ${student?.applicant_name || 'applicant'}`),
   )
     .trim()
     .slice(0, 180);
@@ -167,7 +196,7 @@ export async function POST(request: Request) {
   let meetingUrl: string | null = null;
 
   if (method === 'video') {
-    if (!student.user_id) {
+    if (audience === 'applicant' && !student?.user_id) {
       return NextResponse.json(
         {
           error:
@@ -218,11 +247,12 @@ export async function POST(request: Request) {
     }
     communicationRoomId = room.id;
     meetingUrl = `/program-holder/meetings/${room.id}`;
-    const { data: studentProfile } = await ctx.db
+    const { data: studentProfile } = audience === 'applicant' ? await ctx.db
       .from('profiles')
       .select('full_name,email')
       .eq('id', student.user_id)
-      .maybeSingle();
+      .maybeSingle() : { data: null };
+    const invitee = audience === 'office' ? officeRecipient! : { id: student!.user_id!, email: studentProfile?.email ?? null, full_name: studentProfile?.full_name ?? student?.applicant_name };
     const { error: participantError } = await ctx.db
       .from('communication_room_participants')
       .insert([
@@ -235,9 +265,9 @@ export async function POST(request: Request) {
         },
         {
           room_id: room.id,
-          profile_id: student.user_id,
-          email: studentProfile?.email || null,
-          display_name: studentProfile?.full_name || student.applicant_name || 'Student',
+          profile_id: invitee.id,
+          email: invitee.email || null,
+          display_name: invitee.full_name || 'Participant',
           role: 'participant',
           invite_status: 'pending',
         },
@@ -255,8 +285,8 @@ export async function POST(request: Request) {
     .from('program_holder_meetings')
     .insert({
       program_holder_id: ctx.holderId,
-      program_holder_student_id: student.enrollment_id ? null : student.id,
-      enrollment_id: student.enrollment_id || null,
+      program_holder_student_id: student ? (student.enrollment_id ? null : student.id) : null,
+      enrollment_id: student?.enrollment_id || null,
       title,
       starts_at: new Date(startsAt).toISOString(),
       duration_minutes: duration,
@@ -281,8 +311,9 @@ export async function POST(request: Request) {
   // A saved meeting is not a delivered invitation. Use the student's portal
   // route, never the host-only Program Holder URL.
   let invitationDelivery: 'accepted' | 'failed' | 'missing_email' = 'missing_email';
-  const { data: recipient } = student.user_id
-    ? await ctx.db.from('profiles').select('email').eq('id', student.user_id).maybeSingle()
+  const recipientProfileId = audience === 'office' ? officeRecipient!.id : student.user_id;
+  const { data: recipient } = recipientProfileId
+    ? await ctx.db.from('profiles').select('email').eq('id', recipientProfileId).maybeSingle()
     : { data: null };
   if (recipient?.email) {
     const joinUrl = communicationRoomId
@@ -296,7 +327,9 @@ export async function POST(request: Request) {
       `Method: ${method.replaceAll('_', ' ')}`,
       agenda || '',
       method === 'in_person' ? String(body.location || '') : '',
-      `Sign in with your student account: ${loginUrl}`,
+      audience === 'office'
+        ? `Sign in to join: ${loginUrl}`
+        : `Sign in with your student account: ${loginUrl}`,
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -316,7 +349,7 @@ export async function POST(request: Request) {
           .from('communication_room_participants')
           .update({ invite_status: 'sent' })
           .eq('room_id', communicationRoomId)
-          .eq('profile_id', student.user_id);
+          .eq('profile_id', recipientProfileId);
         if (inviteUpdateError)
           logger.error('[holder-meetings] invitation status update failed', inviteUpdateError);
       }

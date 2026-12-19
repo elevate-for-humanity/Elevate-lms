@@ -12,7 +12,7 @@ interface JobCardProps {
 }
 
 export default function JobCard({ job, href, showApply = false, sourceLabel = 'Elevate Employer Partner' }: JobCardProps) {
-  const dest = href ?? `/careers/jobs/${job.id}`;
+  const dest = href ?? `/lms/jobs/${job.id}`;
   const isExpired = job.application_deadline
     ? new Date(job.application_deadline) < new Date()
     : false;

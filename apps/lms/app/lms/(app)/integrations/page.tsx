@@ -9,7 +9,6 @@ import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import { BookOpen, Award, Briefcase } from 'lucide-react';
 
-import { VideoConferencingIntegration } from '@/components/VideoConferencingIntegration';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const dynamic = 'force-dynamic';
@@ -91,6 +90,14 @@ export default async function IntegrationsPage() {
     ...p,
     courses: progCourseMap[p.course_id] ?? null,
   }));
+
+  const { data: studySessions } = await supabase
+    .from('study_sessions')
+    .select('id,title,description,scheduled_at,duration_minutes,meeting_url,status')
+    .eq('host_id', user.id)
+    .gte('scheduled_at', new Date().toISOString())
+    .order('scheduled_at', { ascending: true })
+    .limit(10);
 
   return (
     <div className="min-h-screen bg-white">
@@ -199,9 +206,36 @@ export default async function IntegrationsPage() {
         </div>
       </section>
 
-      {/* Video Conferencing */}
+      {/* Video meetings: only real scheduled study sessions */}
       <section className="max-w-7xl mx-auto px-4 py-8">
-        <VideoConferencingIntegration />
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Your Video Meetings</h2>
+        <p className="text-slate-700 mb-6">Study sessions you have scheduled. Join from the meeting room link on each session.</p>
+        {(studySessions ?? []).length > 0 ? (
+          <div className="divide-y rounded-xl border border-slate-200 bg-white">
+            {(studySessions ?? []).map((session: any) => (
+              <div key={session.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                  <h3 className="font-semibold text-slate-900">{session.title || 'Study session'}</h3>
+                  {session.description && <p className="text-sm text-slate-700">{session.description}</p>}
+                  <p className="text-sm text-slate-500">
+                    {session.scheduled_at ? new Date(session.scheduled_at).toLocaleString('en-US') : 'Time not set'}
+                    {session.duration_minutes ? ` · ${session.duration_minutes} minutes` : ''}
+                  </p>
+                </div>
+                {session.meeting_url ? (
+                  <Link href={session.meeting_url} className="rounded-lg bg-brand-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-700">Join</Link>
+                ) : (
+                  <Link href="/lms/collaborate/meetings" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Open Meetings</Link>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+            <p className="text-slate-700 mb-4">No upcoming video meetings are scheduled for your account.</p>
+            <Link href="/lms/collaborate/meetings" className="inline-block rounded-lg bg-brand-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-700">Schedule a Study Session</Link>
+          </div>
+        )}
       </section>
     </div>
   );

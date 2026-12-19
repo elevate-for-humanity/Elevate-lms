@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { isWithdrawnProgram } from '@/lib/programs/withdrawn-programs.mjs';
 
 interface Program {
   id: string;
@@ -12,6 +13,7 @@ interface Program {
   description?: string;
   is_active: boolean;
   published: boolean;
+  status?: string | null;
   featured: boolean;
   hours?: number;
   duration_weeks?: number;
@@ -124,7 +126,17 @@ export function ProgramsTable({
                     <Link href={`/programs/${program.id}/manage`} className="text-brand-blue-600 hover:text-brand-blue-900">Manage Training</Link>
                     {curriculum?.publishedCourseId ? (
                       <Link href={`${lmsUrl}/lms/courses/${curriculum.publishedCourseId}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 hover:text-emerald-800 font-medium" title="View LMS course">Course</Link>
-                    ) : program.published ? (
+                    ) : program.published &&
+                      program.is_active &&
+                      program.status !== 'archived' &&
+                      program.slug &&
+                      // The public page (lib/programs/load-program-page.ts)
+                      // resolves only published + active + non-archived
+                      // rows, and Marketing middleware answers 410 for
+                      // withdrawn slugs (the bookkeeping video page is the
+                      // one exception). Gating View on `published` alone
+                      // linked admins to public 404/410 pages.
+                      (!isWithdrawnProgram(program.slug) || program.slug === 'bookkeeping') ? (
                       <Link href={`${publicSiteUrl}/programs/${encodeURIComponent(program.slug)}`} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-slate-700" title="View public program page">View</Link>
                     ) : null}
                   </div></td>

@@ -8,6 +8,9 @@ interface LiveJobPostingsProps {
   className?: string;
   programSlug?: string;
   showBoardLink?: boolean;
+  detailBasePath?: string;
+  boardHref?: string;
+  employersBasePath?: string;
 }
 
 /** Live employer postings from `job_postings` — not the legacy empty `jobs` table. */
@@ -17,6 +20,9 @@ export default async function LiveJobPostings({
   className = '',
   programSlug,
   showBoardLink = true,
+  detailBasePath = '/careers/jobs',
+  boardHref = '/jobs',
+  employersBasePath = '',
 }: LiveJobPostingsProps) {
   let jobs: Awaited<ReturnType<typeof getActiveJobs>> = [];
   let unavailable = false;
@@ -36,7 +42,7 @@ export default async function LiveJobPostings({
           <h2 className="text-2xl font-bold text-slate-800">{heading}</h2>
           {showBoardLink ? (
             <Link
-              href="/jobs"
+              href={boardHref}
               className="text-sm font-medium text-brand-blue-600 hover:text-brand-blue-700 shrink-0"
             >
               View full job board →
@@ -55,13 +61,13 @@ export default async function LiveJobPostings({
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
-                href="/employers/post-job"
+                href={`${employersBasePath}/employers/post-job`}
                 className="inline-flex min-h-11 items-center rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white"
               >
                 Post an opening
               </Link>
               <Link
-                href="/employers/directory"
+                href={`${employersBasePath}/employers/directory`}
                 className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-900"
               >
                 Explore participating employers
@@ -73,7 +79,7 @@ export default async function LiveJobPostings({
             {jobs.map((job) => (
               <Link
                 key={job.id}
-                href={`/careers/jobs/${job.id}`}
+                href={`${detailBasePath}/${job.id}`}
                 className="flex items-center justify-between p-5 bg-white border border-slate-200 rounded-xl hover:border-brand-blue-400 hover:shadow-md transition-all"
               >
                 <div className="min-w-0 pr-4">

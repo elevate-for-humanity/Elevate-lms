@@ -16,9 +16,9 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 it('does not claim an unsaved edit is already saved, then confirms the refreshed persisted values', async () => {
-  let finish!: () => void;
-  save.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
-  const { rerender } = render(<HiringNeedsForm initial={initial} saved />);
+  let finish!: (value: HiringNeedsFields) => void;
+  save.mockImplementation(() => new Promise<HiringNeedsFields>(resolve => { finish = resolve; }));
+  render(<HiringNeedsForm initial={initial} saved />);
   expect(screen.getByRole('status')).toHaveTextContent(confirmation);
 
   const roles = screen.getByLabelText('Positions or staff training needed');
@@ -31,23 +31,20 @@ it('does not claim an unsaved edit is already saved, then confirms the refreshed
   expect(screen.queryByText(confirmation)).not.toBeInTheDocument();
   expect(save.mock.calls[0][0].get('roles')).toBe('Updated training needs');
 
-  await act(async () => { finish(); });
+  await act(async () => { finish({ ...initial, roles: 'Updated training needs' }); });
   expect(screen.getByRole('button')).toBeEnabled();
-  // A finished request alone is not evidence that the old server props were saved.
-  expect(screen.queryByText(confirmation)).not.toBeInTheDocument();
-  rerender(<HiringNeedsForm initial={{ ...initial, roles: 'Updated training needs' }} saved />);
   expect(screen.getByRole('status')).toHaveTextContent(confirmation);
   expect(roles).toHaveValue('Updated training needs');
 });
 
 it('hides an earlier confirmation while submitting even when the values did not change', async () => {
-  let finish!: () => void;
-  save.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+  let finish!: (value: HiringNeedsFields) => void;
+  save.mockImplementation(() => new Promise<HiringNeedsFields>(resolve => { finish = resolve; }));
   render(<HiringNeedsForm initial={initial} saved />);
   fireEvent.submit(screen.getByRole('button').closest('form')!);
   await waitFor(() => expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true'));
   expect(screen.queryByText(confirmation)).not.toBeInTheDocument();
-  await act(async () => { finish(); });
+  await act(async () => { finish(initial); });
   expect(screen.getByRole('status')).toHaveTextContent(confirmation);
 });
 
@@ -76,4 +73,24 @@ it('replaces persisted values repeatedly without appending previous state', () =
     fireEvent.change(field,{target:{value}});
     expect(field).toHaveValue(value);
   }
+});
+
+it('confirms a second save with unchanged server props and never reuses a failed receipt', async () => {
+  save.mockResolvedValueOnce({ ...initial, roles: 'First edit' })
+    .mockResolvedValueOnce({ ...initial, roles: 'Second edit' })
+    .mockRejectedValueOnce(new Error('write failed'));
+  render(<HiringNeedsForm initial={initial} saved />);
+  const roles = screen.getByLabelText('Positions or staff training needed');
+  for (const value of ['First edit', 'Second edit']) {
+    fireEvent.change(roles, { target: { value } });
+    expect(screen.queryByText(confirmation)).not.toBeInTheDocument();
+    fireEvent.submit(roles.closest('form')!);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(confirmation));
+    expect(roles).toHaveValue(value);
+  }
+  fireEvent.change(roles, { target: { value: 'Third edit' } });
+  fireEvent.submit(roles.closest('form')!);
+  await waitFor(() => expect(screen.getByRole('alert')).toBeVisible());
+  expect(screen.queryByText(confirmation)).not.toBeInTheDocument();
+  expect(roles).toHaveValue('Third edit');
 });

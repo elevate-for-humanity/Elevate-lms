@@ -177,6 +177,22 @@ const adminConfig = {
       { source: '/about', destination: 'https://www.elevateforhumanity.org/about', permanent: false },
       { source: '/contact', destination: 'https://www.elevateforhumanity.org/contact', permanent: false },
       { source: '/testing', destination: 'https://www.elevateforhumanity.org/testing', permanent: false },
+      // Shell audit 2026-12-12: marketing-site paths linked relatively from
+      // Admin pages/components resolve on the Admin domain and 404 there.
+      { source: '/accessibility', destination: 'https://www.elevateforhumanity.org/accessibility', permanent: false },
+      { source: '/booth-rental/apply', destination: 'https://www.elevateforhumanity.org/booth-rental/apply', permanent: false },
+      { source: '/cookies', destination: 'https://www.elevateforhumanity.org/cookies', permanent: false },
+      { source: '/legal', destination: 'https://www.elevateforhumanity.org/legal', permanent: false },
+      { source: '/legal/:path*', destination: 'https://www.elevateforhumanity.org/legal/:path*', permanent: false },
+      { source: '/outcomes', destination: 'https://www.elevateforhumanity.org/outcomes', permanent: false },
+      { source: '/privacy-policy', destination: 'https://www.elevateforhumanity.org/legal/privacy', permanent: false },
+      { source: '/resources', destination: 'https://www.elevateforhumanity.org/resources', permanent: false },
+      { source: '/start', destination: 'https://www.elevateforhumanity.org/apply', permanent: false },
+      { source: '/support', destination: 'https://www.elevateforhumanity.org/support', permanent: false },
+      { source: '/terms-of-service', destination: 'https://www.elevateforhumanity.org/legal/terms', permanent: false },
+      { source: '/announcements/new', destination: '/instructor/announcements/new', permanent: false },
+      { source: '/lms/attendance', destination: '/instructor/attendance', permanent: false },
+      { source: '/organization/edit', destination: '/organization/profile', permanent: false },
     ];
   },
 

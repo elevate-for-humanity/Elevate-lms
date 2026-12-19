@@ -141,23 +141,52 @@ export async function POST(req: NextRequest) {
     const body = input.data;
     const now = new Date().toISOString();
     if (body.action === 'apply') {
-      if (row.data)
+      // A live application blocks a second one. A closed one (withdrawn,
+      // rejected, denied) must not block forever: re-applying reopens the
+      // same row with the new application instead of stranding the
+      // candidate on a permanent 409.
+      const DEAD_STATUSES = ['withdrawn', 'rejected', 'denied', 'closed'];
+      if (row.data && !DEAD_STATUSES.includes(String(row.data.status ?? '').toLowerCase()))
         return NextResponse.json({ error: 'APPLICATION_ALREADY_EXISTS' }, { status: 409, headers });
-      const inserted = await c.db.from('job_applications').insert({
-        user_id: c.user.id,
-        student_id: c.user.id,
-        job_id: TAX_CAREER_JOB,
-        status: 'submitted',
-        notes: JSON.stringify({ application: body.application }),
-        applied_at: now,
-      });
-      if (inserted.error) {
-        if (inserted.error.code === '23505')
+      const applicationWrite = row.data
+        ? await c.db
+            .from('job_applications')
+            .update({
+              status: 'submitted',
+              notes: JSON.stringify({ application: body.application }),
+              applied_at: now,
+              updated_at: now,
+            })
+            .eq('id', row.data.id)
+        : await c.db.from('job_applications').insert({
+            user_id: c.user.id,
+            student_id: c.user.id,
+            job_id: TAX_CAREER_JOB,
+            status: 'submitted',
+            notes: JSON.stringify({ application: body.application }),
+            applied_at: now,
+          });
+      if (applicationWrite.error) {
+        if (applicationWrite.error.code === '23505')
           return NextResponse.json(
             { error: 'APPLICATION_ALREADY_EXISTS' },
             { status: 409, headers },
           );
-        throw inserted.error;
+        throw applicationWrite.error;
+      }
+      // Staff visibility: hiring previously had to poll the office queue to
+      // notice a new candidate. Record a dashboard notification
+      // (best-effort; it never fails the application).
+      try {
+        await c.db.from('staff_notifications').insert({
+          type: 'tax_career_application',
+          title: 'New tax career application',
+          message: `A candidate submitted the tax careers application (${body.application.credential ?? 'credential not stated'}). Review in the tax office agents queue.`,
+          severity: 'info',
+          metadata: { job_id: TAX_CAREER_JOB, user_id: c.user.id },
+        });
+      } catch {
+        // Notification delivery is audited elsewhere; the application stands.
       }
       return NextResponse.json({ saved: true }, { status: 201, headers });
     }

@@ -6,5 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function LegacyBarberHostShopApplyPage() {
-  redirect('/partners/host-shop/apply');
+  redirect('/partners/host-shop/apply?program=barber');
 }

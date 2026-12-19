@@ -40,11 +40,11 @@ it('saves each step without interrupting the active application or submitting on
   expect(screen.getByRole('heading', { name: 'Identity verification' })).toBeInTheDocument();
   const continueButton = screen.getByRole('button', { name: 'Continue' });
   fireEvent.click(continueButton);
-  expect(screen.getByText('Enter your complete 9-digit Social Security number.')).toBeInTheDocument();
+  expect(screen.getByText('Enter your complete 9-digit Social Security number or ITIN. / Ingrese su número completo de 9 dígitos de Seguro Social o ITIN.')).toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
   // Deliberately invalid synthetic SSN and in-memory files: this test only
   // exercises client navigation, never submits or verifies a real identity.
-  fireEvent.change(screen.getByLabelText('Social Security Number'), { target: { value: '000-00-0000' } });
+  fireEvent.change(screen.getByLabelText('Social Security Number or ITIN'), { target: { value: '000-00-0000' } });
   fireEvent.change(screen.getByLabelText('Government-Issued ID Type *'), { target: { value: 'drivers_license' } });
   fireEvent.change(screen.getByLabelText('Issuing State'), { target: { value: 'IN' } });
   fireEvent.change(screen.getByLabelText('ID Expiration Date'), { target: { value: '2099-01-01' } });

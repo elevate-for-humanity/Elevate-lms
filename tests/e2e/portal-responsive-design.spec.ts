@@ -193,6 +193,28 @@ async function isLmsErrorBoundary(page: Page): Promise<boolean> {
   }
 }
 
+// The Admin root error boundary (components/admin/AdminErrorBoundary.tsx)
+// is the same content-level transient on the Admin app: the navigation
+// commits, but a page-level throw renders the boundary instead of the
+// dashboard shell, so the shell assertion fails with no transport error
+// in the message and the retry above never engaged. Run 50302612861
+// shard 4/4: under post-restart load the Admin server logged supabase
+// circuit-breaker failures and requireRole threw ROLE_LOOKUP_UNAVAILABLE
+// in PhonePage (apps/admin/app/phone/page.tsx), leaving /phone on this
+// boundary with a shell count of 0 for the full assertion window.
+// Landing on it earns the same wait-and-retry as the LMS boundary;
+// landing on it twice fails exactly as before.
+async function isAdminErrorBoundary(page: Page): Promise<boolean> {
+  try {
+    const heading = page
+      .locator('div[role="alert"] h2')
+      .filter({ hasText: 'Dashboard records could not load' });
+    return (await heading.count()) > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function navigateDashboard(page: Page, target: string) {
   let response: Awaited<ReturnType<Page['goto']>> = null;
   let lastNavigationError: unknown;
@@ -230,7 +252,30 @@ async function navigateDashboard(page: Page, target: string) {
       const transportTransient =
         NAVIGATION_TRANSIENT_MESSAGE.test(message) ||
         /ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError);
-      if (!transportTransient && !(await isLmsErrorBoundary(page))) throw error;
+      // A third content-level shape (run 50359877152 shard 4/4,
+      // Instructor): the navigation committed with a sub-500 response,
+      // the document request itself never failed, and the page is
+      // neither error boundary — but the app server's memory-threshold
+      // restart and an ECONNRESET abort on it dropped the streamed
+      // response after commit, so the dashboard shell never settled and
+      // only the shell-count assertion timed out. That assertion's
+      // timeout message matches no transport pattern (the matcher
+      // requires a page.goto/page.waitForLoadState prefix) and the
+      // boundary checks see a blank in-flight page, so the retry never
+      // engaged. The shell assertion failing in this state earns the
+      // same wait-and-retry; every earlier assertion in the attempt
+      // (status, login/unauthorized redirects) keeps its own message and
+      // still fails immediately, and a second shell failure stands.
+      const shellSettleTransient = message.includes(
+        'must settle to one canonical dashboard shell',
+      );
+      if (
+        !transportTransient &&
+        !shellSettleTransient &&
+        !(await isLmsErrorBoundary(page)) &&
+        !(await isAdminErrorBoundary(page))
+      )
+        throw error;
       const ready = await waitForAppReady(page.request, new URL(target).origin);
       if (!ready) throw error;
     }
@@ -820,10 +865,28 @@ test.describe('Studio single-session access and composer', () => {
       // STUDIO_BROWSER_* values to a deployed browser service.
       expect(runtime.configured, 'Studio browser must report unconfigured').toBe(false);
       expect(runtime.ready, 'Studio browser must report not ready when unconfigured').toBe(false);
-      const createResponse = await page.request.post(
-        `${ADMIN_BASE}/api/admin/dev-studio/browser/session`,
-        { data: {}, failOnStatusCode: false },
-      );
+      // Same restart exposure as the runtime GET above (run 50325477444
+      // shard 4/4: the Admin dev server logged its memory-threshold
+      // restart immediately before this POST and the raw request died
+      // with socket hang up, outside any recovery wrapper). Replaying
+      // this POST is safe in the unconfigured branch — the runtime
+      // creates nothing and deterministically refuses with 503 — so
+      // wait for the origin to answer and retry it once; the 503 and
+      // error-body assertions below are unchanged.
+      let createResponse;
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          createResponse = await page.request.post(
+            `${ADMIN_BASE}/api/admin/dev-studio/browser/session`,
+            { data: {}, failOnStatusCode: false },
+          );
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (attempt > 0 || !/socket hang up|ECONNRESET|ECONNREFUSED|connection reset/i.test(message)) throw error;
+          if (!(await waitForAppReady(page.request, ADMIN_BASE))) throw error;
+        }
+      }
       expect(createResponse.status(), 'Unconfigured Studio browser must refuse sessions').toBe(503);
       const createBody = await createResponse.json().catch(() => ({}));
       expect(createBody.error, 'Unconfigured Studio browser must explain the refusal').toContain(

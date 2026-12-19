@@ -194,7 +194,7 @@ export default function ProgramHolderForm({
           </select>
           <p className="mt-2 text-sm text-slate-600">The selected program is assigned to your dashboard only after application review and approval. Janitorial requests include a review of the training program, instructor qualifications, supervision, and written payment terms before any assignment.</p>
         </div>
-        <p className="mb-4 text-sm text-slate-700">Select every training/service category you intend to operate or manage.</p>
+        <p className="mb-4 text-sm text-slate-700">Select every training/service category you intend to operate or manage. <span className="font-bold">At least one category is required *</span></p>
         <div className="grid gap-3 sm:grid-cols-2">
           {PROGRAM_TYPE_OPTIONS.map(([value, label]) => (
             <label key={value} className="flex items-center gap-3 rounded-lg border border-slate-300 p-4 font-semibold text-slate-950">

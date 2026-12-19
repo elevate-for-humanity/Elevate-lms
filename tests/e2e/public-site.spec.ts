@@ -530,7 +530,12 @@ test.describe('responsive navigation acceptance', () => {
 
 test.describe('application entry audit', () => {
   test('/apply offers intake and full enrollment as separate choices', async ({ page }) => {
-    test.setTimeout(300_000);
+    // 480s, not the usual 300s: the chrome-error recovery below adds a
+    // burned 60s URL assertion + a 60s ready-gate + a re-run 60s URL
+    // assertion on top of the composer recovery's own 60s + 90s, and the
+    // stacked worst case does not fit in 300s. No assertion or assertion
+    // timeout changes; only the overall test budget grows.
+    test.setTimeout(480_000);
     // /apply is intentionally a choice page with links, not a form — it has
     // no form/input/select/textarea/submit control by design. The actionable
     // experience is the choice links, asserted with their hrefs and the
@@ -546,7 +551,30 @@ test.describe('application entry audit', () => {
     await intake.click();
     // The redirect target compiles on first request in the dev server; the
     // navigation is already committed, so allow it time to finish.
-    await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    try {
+      await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    } catch (error) {
+      // Run 50359877152 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this failure, and the
+      // restart killed the intake click's navigation outright — the
+      // browser landed on its own error page (chrome-error://chromewebdata/)
+      // instead of committing to the interview route. The URL assertion
+      // then retried for its full 60s against a dead page that can never
+      // navigate anywhere, and the composer recovery below never ran
+      // because this assertion sits before it. A user whose browser shows
+      // the error page waits for the site to come back and loads the
+      // entry page again; do the same, once, after the server
+      // demonstrably answers, then re-perform the identical click and
+      // the identical URL assertion. A failure in any other state (the
+      // page loaded but went somewhere else), or a server that never
+      // answers, or the same failure after the re-navigation, stands.
+      if (!page.url().startsWith('chrome-error://')) throw error;
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await assertNoRuntimeFailure(page, '/apply');
+      await intake.click();
+      await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    }
     // The placeholder renders only after the workspace's two sequential
     // interview calls finish: resume GET (15s abort, retried once on a
     // transient failure) then start POST (30s abort). A 30s budget is
@@ -554,9 +582,25 @@ test.describe('application entry audit', () => {
     // compile of the interview route failed here even though the
     // interview then started normally. 90s covers both calls; the
     // assertion itself is unchanged.
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({
-      timeout: 90_000,
-    });
+    const composer = page.getByPlaceholder(/Type your answer|Escriba su respuesta/i);
+    try {
+      await expect(composer).toBeVisible({ timeout: 90_000 });
+    } catch (error) {
+      // Run 50302612861 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this test, and a
+      // restart that spans the workspace's bounded retries (the resume
+      // GET and the start POST each retry a transport failure only once)
+      // leaves the interview on its error panel with no composer — the
+      // workspace does not retry a second time on its own. A user
+      // reloads; do the same, once, after the server demonstrably
+      // answers again, and run the identical assertion on the fresh
+      // page. If the server never answers, or the composer still does
+      // not render after the reload, the original failure stands.
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(composer).toBeVisible({ timeout: 90_000 });
+    }
   });
 
   // /programs/barber-apprenticeship/apply is intentionally a choice page
@@ -644,8 +688,11 @@ test.describe('application entry audit', () => {
     // 180s: a Marketing memory-threshold restart landed right as this test
     // started in run 50134192402 shard 3/4 (2026-12-17); the URL committed
     // but the enrollment heading did not render within the old 20s budget
-    // while the server restarted and recompiled the route.
-    test.setTimeout(180_000);
+    // while the server restarted and recompiled the route. 300s since run
+    // 50347021920: the recovery below (ready-gate + reload + the identical
+    // 60s heading assertion) needs the same budget the /apply interview
+    // recovery above uses; no assertion timeout changes.
+    test.setTimeout(300_000);
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
@@ -654,8 +701,28 @@ test.describe('application entry audit', () => {
     );
     await enrollment.click();
     await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });
-    await expect(page.getByRole('heading', { level: 1, name: /Full Enrollment Application.*Barber/i }))
-      .toBeVisible({ timeout: 60_000 });
+    const enrollmentHeading = page.getByRole('heading', {
+      level: 1,
+      name: /Full Enrollment Application.*Barber/i,
+    });
+    try {
+      await expect(enrollmentHeading).toBeVisible({ timeout: 60_000 });
+    } catch (error) {
+      // Run 50347021920 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this failure — the
+      // URL assertion passed (/enroll/barber-apprenticeship committed)
+      // but the restart hit mid-render, so the H1 never appeared inside
+      // the 60s budget while the server was down and the route was cold
+      // again. A user reloads once the server is back; do the same,
+      // once, after the server demonstrably answers again, and run the
+      // identical assertion on the fresh page. If the server never
+      // answers, or the heading still does not render after the reload,
+      // the original failure stands.
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(enrollmentHeading).toBeVisible({ timeout: 60_000 });
+    }
   });
 
   test('student application has a submission control', async ({ page }) => {

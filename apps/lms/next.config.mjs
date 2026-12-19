@@ -143,6 +143,7 @@ const nextConfig = {
       { source: '/partner/dashboard', destination: '/host-shop/dashboard', permanent: false },
       // Resolve aliases before a streamed parent layout can mount and then
       // replace the document. Canonical destinations retain their auth gates.
+      { source: '/program-holder/login', destination: '/program-holder/dashboard', permanent: false },
       { source: '/program-holder/portal/students', destination: '/program-holder/students', permanent: false },
       { source: '/program-holder/portal/reports', destination: '/program-holder/reports', permanent: false },
       { source: '/program-holder/portal/page', destination: '/program-holder/dashboard', permanent: false },

@@ -26,7 +26,7 @@ export default function WorkforcePartnersPage() {
         intro: {
           heading: 'Built for Workforce System Partners',
           paragraphs: [
-            'Elevate for Humanity is an Indiana ETPL-listed training provider and DOL Registered Apprenticeship Sponsor. We work directly with WorkOne centers, FSSA, reentry programs, and community organizations to enroll eligible participants in funded training.',
+            'Elevate for Humanity is an Indiana ETPL-listed training provider and DOL Registered Apprenticeship Sponsor. We work directly with WorkOne centers, reentry programs, and community organizations to enroll eligible participants in funded training.',
             'Our programs are designed for WIOA co-enrollment, Workforce Ready Grant referrals, and JRI funding. We handle enrollment, training delivery, credential testing, and job placement — your team focuses on case management.',
           ],
           image: '/images/pages/about-employer-partners.webp',
@@ -37,7 +37,7 @@ export default function WorkforcePartnersPage() {
             'ETPL-listed programs eligible for WIOA Individual Training Accounts',
             'DOL Registered Apprenticeship programs for OJT funding',
             'Workforce Ready Grant approved programs',
-            'JRI and FSSA IMPACT program co-enrollment support',
+            'JRI program co-enrollment support',
             'Real-time enrollment and progress reporting for case managers',
             'Dedicated partner liaison for referral coordination',
             'Flexible start dates and cohort scheduling',

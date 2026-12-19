@@ -409,7 +409,15 @@ export type UnifiedDrainSummary = {
   outcomes: Array<{ taskId: string; state: 'complete' | 'incomplete' | 'failed'; reason?: string }>;
 };
 
-const UNIFIED_CLAIMABLE_STATUSES = ['queued', 'planning'] as const;
+/**
+ * Statuses the unified drain may claim. `pending` is included for the
+ * same root cause as the lane engines (lib/ai/lizzy/engine.ts): it is
+ * the ai_tasks DEFAULT status and an explicit insert status, and no
+ * claimer included it before Dec 18, 2026, so pending rows at
+ * attempts=0 were never touched. `blocked` and approval rows remain
+ * excluded (approval is also fenced per-row below).
+ */
+export const UNIFIED_CLAIMABLE_STATUSES = ['pending', 'queued', 'planning'] as const;
 
 function rowScope(row: UnifiedTaskRow): { tenantId: string; userId: string } | null {
   const tenantId = typeof row.tenant_id === 'string' && row.tenant_id.trim() ? row.tenant_id.trim() : null;

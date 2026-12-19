@@ -151,7 +151,7 @@ jobs:
           --environment node
       - name: Learner and apprentice learning links and guarded navigation
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: pnpm exec vitest run tests/unit/lesson-scene-links.test.tsx tests/unit/interactive-video-pause-resume.test.tsx tests/unit/interactive-video-runtime.test.ts tests/unit/paris-guide-links.test.tsx tests/unit/learner-hero-course.test.ts tests/unit/learning-resource-links.test.tsx tests/unit/learning-workspace.test.tsx tests/unit/resolve-course-entry-links.test.ts tests/unit/workbook-connected-navigation.test.tsx
+        run: pnpm exec vitest run tests/unit/lesson-scene-links.test.tsx tests/unit/interactive-video-pause-resume.test.tsx tests/unit/interactive-video-runtime.test.ts tests/unit/paris-guide-links.test.tsx tests/unit/learner-hero-course.test.ts tests/unit/learning-resource-links.test.tsx tests/unit/learning-workspace.test.tsx tests/unit/resolve-course-entry-links.test.ts tests/unit/workbook-connected-navigation.test.tsx tests/unit/immersive-business-labs.test.tsx tests/unit/bookkeeping-payroll-practice.test.tsx
       - name: Apprentice workspace, submissions and server scoring regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-
@@ -434,6 +434,15 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Verify shared hero composition in Chromium
         run: node scripts/test-website-builder-composition-browser.mjs
+      - name: Verify immersive business and bookkeeping labs in real Chromium WebGL
+        run: node scripts/test-immersive-labs-browser.mjs
+      - name: Preserve immersive lab browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immersive-labs-browser
+          path: test-results/immersive-labs
+          if-no-files-found: ignore
       - name: Preserve composition browser captures
         if: always()
         uses: actions/upload-artifact@v4

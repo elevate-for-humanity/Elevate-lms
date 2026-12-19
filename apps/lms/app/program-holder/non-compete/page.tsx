@@ -61,10 +61,10 @@ export default async function NonCompetePage() {
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
-          href="/program-holder/documents"
+          href="/program-holder/documents#acknowledgements"
           className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white"
         >
-          Sign acknowledgements
+          Review acknowledgements
         </Link>
         <Link
           href="/program-holder/agreements"

@@ -402,9 +402,17 @@ export default async function LessonPage({
     experience?.film?.sceneData?.captionUrl,
     experience?.media?.caption_url,
   ].find((value): value is string => typeof value === 'string' && /^https:\/\//.test(value));
-  const slides = course.id === BOOKKEEPING_COURSE_ID
-    ? completeTeachingSlides(lesson.title, lessonHtml)
-    : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
+  // Prefer the authored reading-guide deck whenever the lesson carries an
+  // experience; the raw-HTML deck is only the fallback for lessons with no
+  // compiled experience yet.
+  const hasReadingGuide =
+    Array.isArray(experience?.readingGuide?.sections) &&
+    experience.readingGuide.sections.length > 0;
+  const slides = hasReadingGuide
+    ? teachingSlidesFromExperience(lesson.title, lessonHtml, experience)
+    : course.id === BOOKKEEPING_COURSE_ID
+      ? completeTeachingSlides(lesson.title, lessonHtml)
+      : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
   const videoConfig =
     lesson.video_config && typeof lesson.video_config === 'object'
       ? (lesson.video_config as Record<string, unknown>)
@@ -830,6 +838,7 @@ export default async function LessonPage({
                     instructorImage={instructorImage}
                     visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
                     slides={slides}
+                    continueHref="#lesson-completion"
                   />
                 ) : null}
 
@@ -839,7 +848,7 @@ export default async function LessonPage({
                     <AITeachingPlayer courseTitle={course.title} lessonTitle={lesson.title}
                       instructorName={instructorName} instructorImage={instructorImage}
                       visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
-                      slides={slides} />
+                      slides={slides} continueHref="#lesson-completion" />
                   </details>
                 ) : null}
                 {lesson.video_url ? (

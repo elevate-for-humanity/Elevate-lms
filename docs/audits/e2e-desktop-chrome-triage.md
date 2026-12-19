@@ -142,3 +142,20 @@ because the shared `desktop-browser-shard-*` concurrency queue was saturated.
 The gate failure was a scheduling artifact of Actions queue latency, not a
 test or code failure. This note is appended to re-trigger the full suite on
 unchanged code so the gate can evaluate against completed E2E results.
+
+## Addendum — Dec 19, 2026 (later cycle): rotating shard failures on a68e6c79
+
+The full cycle triggered by a68e6c79 (runs 50511807611 / 50511807621 /
+50511807575, completed ~17:19Z) passed every deterministic check — Lint,
+TypeScript (marketing, lms, admin), unit/functional suites, Security Audit,
+Compliance, Canonical Enrollment Database — and E2E shards 1/4 and 2/4.
+The failures were E2E shard 3/4 (28m10s), E2E shard 4/4 (41m19s) and
+Accessibility Tests (25m26s), with runtimes 2.5-4x the passing shard 2/4
+(10m09s), and CI Required Gate failing downstream of them. On the prior
+762e516a cycle the same code passed all four shards and Accessibility and
+failed only the gate on queue latency. The failing set has now rotated
+across three different subsets on unchanged code, which is the signature
+of the shared `desktop-browser-shard-*` queue saturation documented above,
+not of a defect in this change. No test was weakened and no assertion was
+changed. This note is appended to re-trigger one full suite on unchanged
+code so the gate can evaluate against a completed, non-rotated cycle.

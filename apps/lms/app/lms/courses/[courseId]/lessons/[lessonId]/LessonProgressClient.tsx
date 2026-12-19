@@ -1,6 +1,7 @@
 'use client';
 
 import { stripStoredOptionPrefixes } from '@/lib/lms/quiz-option-text';
+import { rotateKnowledgeChecksWithMapping } from '@/lib/course-factory/knowledge-check-rotation';
 
 import WorkbookNarration from '@/components/lms/WorkbookNarration';
 import { HVAC_PRACTICE_LESSONS } from '@/lib/lms/hvac-workbook-contract';
@@ -74,6 +75,63 @@ export default function LessonProgressClient({
     [questions],
   );
 
+  // Every retake of the quick check presents a rotated question and option
+  // order (seeded by the retake count), never the identical sequence. The
+  // checkpoint endpoint scores canonical indices, so answers collected
+  // against the rotated presentation are translated back through the
+  // rotation mapping before they are submitted.
+  const [quickCheckAttempt, setQuickCheckAttempt] = useState(0);
+  const quickCheckRotation = useMemo(
+    () =>
+      rotateKnowledgeChecksWithMapping(
+        normalized.map((q) => ({
+          question: q.text,
+          options: q.options,
+          id: q.id,
+          explanation: q.explanation,
+        })),
+        quickCheckAttempt,
+        `${lessonId}-quick-check`,
+      ),
+    [normalized, quickCheckAttempt, lessonId],
+  );
+  const displayQuestions = quickCheckRotation.questions.map((q) => ({
+    id: String(q.id ?? ''),
+    text: q.question,
+    options: q.options,
+    explanation: typeof q.explanation === 'string' ? q.explanation : '',
+  }));
+
+  // Seat-time refusals carry the server's required/actual seconds. Surface
+  // them as a live remaining-time message instead of the raw error string —
+  // the completion gate itself is unchanged.
+  const [seatTime, setSeatTime] = useState<{
+    required: number;
+    actual: number;
+    receivedAt: number;
+  } | null>(null);
+  const [, setSeatTimeTick] = useState(0);
+  const seatTimeRemaining = seatTime
+    ? Math.max(
+        0,
+        seatTime.required -
+          seatTime.actual -
+          Math.floor((Date.now() - seatTime.receivedAt) / 1000),
+      )
+    : 0;
+  useEffect(() => {
+    if (!seatTime || seatTimeRemaining <= 0) return;
+    const timer = window.setInterval(() => setSeatTimeTick((tick) => tick + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [seatTime, seatTimeRemaining]);
+
+  function captureSeatTime(error: unknown): boolean {
+    const info = (error as { seatTime?: { required: number; actual: number } } | null)?.seatTime;
+    if (!info) return false;
+    setSeatTime({ required: info.required, actual: info.actual, receivedAt: Date.now() });
+    return true;
+  }
+
   async function markComplete() {
     await clock.finalize();
     const elapsed = Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000));
@@ -84,7 +142,17 @@ export default function LessonProgressClient({
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || (continueAfterSave && (data.completed !== true || data.lessonId !== lessonId))) {
-      throw new Error(data.message || data.error || 'Unable to verify that this lesson was saved.');
+      const error = new Error(
+        data.message || data.error || 'Unable to verify that this lesson was saved.',
+      ) as Error & { seatTime?: { required: number; actual: number } };
+      if (
+        data.error === 'Minimum time requirement not met' &&
+        Number.isFinite(Number(data.required)) &&
+        Number.isFinite(Number(data.actual))
+      ) {
+        error.seatTime = { required: Number(data.required), actual: Number(data.actual) };
+      }
+      throw error;
     }
     setCompleted(true);
     if (continueAfterSave) {
@@ -97,14 +165,24 @@ export default function LessonProgressClient({
   }
 
   async function submitCheckpoint() {
-    if (normalized.length === 0) {
+    if (displayQuestions.length === 0) {
       setResult('This assessment has no questions configured. Contact your instructor.');
       return;
     }
-    if (Object.keys(answers).length !== normalized.length) {
+    if (Object.keys(answers).length !== displayQuestions.length) {
       setResult('Answer every question before submitting.');
       return;
     }
+
+    // Translate the answers given against the rotated presentation back to
+    // the canonical option indices the checkpoint endpoint scores against.
+    const canonicalAnswers: Record<string, number> = {};
+    displayQuestions.forEach((displayed, index) => {
+      const chosen = answers[displayed.id];
+      if (chosen === undefined) return;
+      canonicalAnswers[displayed.id] =
+        quickCheckRotation.optionOrders[index]?.[chosen] ?? chosen;
+    });
 
     setSaving(true);
     setResult('');
@@ -115,7 +193,7 @@ export default function LessonProgressClient({
         body: JSON.stringify({
           courseId,
           moduleOrder,
-          answers,
+          answers: canonicalAnswers,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -124,18 +202,26 @@ export default function LessonProgressClient({
       setFeedback(Array.isArray(data.feedback) ? data.feedback : []);
       const score = Number(data.score);
       if (!data.passed) {
+        // The retake presents a fresh rotated sequence, so the previous
+        // attempt's answers and per-question feedback no longer apply.
+        setQuickCheckAttempt((attempt) => attempt + 1);
+        setAnswers({});
+        setFeedback([]);
         setResult(
-          `Score: ${score}%. You need ${passingScore}% to pass. Review the lesson and try again.`,
+          `Score: ${score}%. You need ${passingScore}% to pass. Review the lesson and try again — the questions will come in a new order.`,
         );
         return;
       }
 
       if (isGated) await markComplete();
+      setSeatTime(null);
       setResult(
         `Passed with ${score}%. ${isGated ? 'This assessment is complete.' : 'Quick-check result saved. Finish the lesson before marking it complete.'}`,
       );
     } catch (error) {
-      setResult(error instanceof Error ? error.message : 'Unable to save assessment.');
+      if (!captureSeatTime(error)) {
+        setResult(error instanceof Error ? error.message : 'Unable to save assessment.');
+      }
     } finally {
       setSaving(false);
     }
@@ -145,10 +231,17 @@ export default function LessonProgressClient({
     setSaving(true);
     setResult('');
     try {
-      await markComplete();
-      setResult('Lesson completed and progress saved.');
+      const data = await markComplete();
+      setSeatTime(null);
+      setResult(
+        data?.seatTimeException
+          ? 'Lesson completed and progress saved. Your study time was below this lesson’s minimum, so a note was recorded for review — you do not need to redo the lesson.'
+          : 'Lesson completed and progress saved.',
+      );
     } catch (error) {
-      setResult(error instanceof Error ? error.message : 'Unable to save progress.');
+      if (!captureSeatTime(error)) {
+        setResult(error instanceof Error ? error.message : 'Unable to save progress.');
+      }
     } finally {
       setSaving(false);
     }
@@ -180,7 +273,13 @@ export default function LessonProgressClient({
             {!completed && !retaking && (
               <button
                 type="button"
-                onClick={() => setRetaking(true)}
+                onClick={() => {
+                  setRetaking(true);
+                  setQuickCheckAttempt((attempt) => attempt + 1);
+                  setAnswers({});
+                  setFeedback([]);
+                  setResult('');
+                }}
                 className="mt-3 min-h-11 rounded-lg border border-emerald-700 px-4 py-2 font-bold"
               >
                 Optional assessment retake
@@ -198,7 +297,7 @@ export default function LessonProgressClient({
             )}
           </div>
         )}
-        {(isGated || normalized.length > 0) && (savedPassingScore === null || retaking) && (
+        {(isGated || displayQuestions.length > 0) && (savedPassingScore === null || retaking) && (
           <>
             <h2 className="text-xl font-extrabold text-slate-950">
               {lessonType === 'exam'
@@ -214,7 +313,7 @@ export default function LessonProgressClient({
                 : ' This quick check supports your lesson review.'}
             </p>
             <div className="mt-6 space-y-6">
-              {normalized.map((q, questionIndex) => (
+              {displayQuestions.map((q, questionIndex) => (
                 <fieldset key={q.id} className="rounded-xl border border-slate-200 p-5">
                   <legend className="px-1 font-bold text-slate-950">
                     {questionIndex + 1}. {q.text}
@@ -326,7 +425,25 @@ export default function LessonProgressClient({
             {result}
           </p>
         ) : null}
+        {seatTime ? (
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950"
+          >
+            {seatTimeRemaining > 0
+              ? `About ${formatStudyTime(seatTimeRemaining)} of study time remaining — keep this lesson open, then select ${continueAfterSave ? '“Save & continue”' : '“Mark lesson complete”'} again.`
+              : `Your study time is met — select ${continueAfterSave ? '“Save & continue”' : '“Mark lesson complete”'} again to save your completion.`}
+          </p>
+        ) : null}
       </section>
     </>
   );
+}
+
+function formatStudyTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes <= 0) return `${seconds} second${seconds === 1 ? '' : 's'}`;
+  const minuteText = `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  return seconds > 0 ? `${minuteText} ${seconds} second${seconds === 1 ? '' : 's'}` : minuteText;
 }

@@ -394,7 +394,14 @@ export default function ParisApplicationWorkspace({
     if (!value || sending) return;
 
     if (session?.state.pendingConfirmation) {
+      const pendingAnswer = session.state.pendingConfirmation;
       const normalized = value.toLowerCase();
+      if (normalized === pendingAnswer.value.trim().toLowerCase()) {
+        setInput('');
+        setDraftInputMode('text');
+        await chooseAction('confirm');
+        return;
+      }
       if (['yes', 'y', 'confirm', 'correct', 'sí', 'si', 'confirmar', 'correcto'].includes(normalized)) {
         setInput('');
         setDraftInputMode('text');
@@ -407,11 +414,13 @@ export default function ParisApplicationWorkspace({
         await chooseAction('change');
         return;
       }
-      setError(
-        locale === 'es'
-          ? 'Escriba Sí para confirmar o Cambiar para corregir la respuesta.'
-          : 'Type Yes to confirm or Change to correct the answer.',
-      );
+      // A typed value while a confirmation is pending replaces that pending
+      // answer instead of dead-ending on a red error. The corrected value is
+      // sent as a fresh answer, so the interview engine re-gates it with its
+      // own pending confirmation before anything is saved.
+      setInput('');
+      setDraftInputMode('text');
+      await sendAnswer(value, draftInputMode);
       return;
     }
 

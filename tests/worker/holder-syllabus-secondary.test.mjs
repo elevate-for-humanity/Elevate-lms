@@ -13,8 +13,9 @@ const plan = load(helper, 'holderSyllabusPlan');
 test('preserves the entire syllabus with bounded sections and rejects empty/oversized source', () => {
   const text = Array.from({length: 300}, (_, i) => 'Section ' + i + ': learning requirements and complete source content.').join('\n');
   const result = plan(text);
-  assert.equal(result.modules.map(m => m.lessons[0].content).join(''), text);
-  assert.ok(result.modules.every(m => m.lessons[0].content.length <= 4000));
+  assert.equal(result.modules.flatMap(m => m.lessons.map(l => l.content)).join(''), text);
+  assert.ok(result.modules.every((m, i) => m.title === 'Week ' + (i + 1)));
+  assert.ok(result.modules.every(m => m.lessons.every(l => l.content.length <= 4000)));
   assert.throws(() => plan('short'));
   assert.throws(() => plan('x'.repeat(250001)));
 });
@@ -68,4 +69,20 @@ test('retry rejects a course belonging to a different holder', async () => {
     documentId:'document-a',holderId:'holder-a',programId:'program-a',actorId:'actor',
     title:'Syllabus', text:'Complete authorized syllabus instruction. '.repeat(8), storagePath:'protected/file.pdf',
   }), /identity/);
+});
+
+test('one weekly syllabus becomes week-for-week course modules, never module by module', () => {
+  const text = [
+    'Program syllabus overview and expectations for every learner in this program.',
+    'Week 1 — Foundations: safety, tools, terminology, and first supervised practice.',
+    'Week 2 — Core skills: guided practice, workbook assignment, and instructor check.',
+    'Week 3 — Applied work: project, assessment, and readiness review for the credential.',
+  ].join('\n');
+  const result = plan(text);
+  assert.equal(result.modules.flatMap(m => m.lessons.map(l => l.content)).join(''), text);
+  assert.deepEqual(result.modules.slice(1).map(m => m.title), [
+    'Week 1 — Foundations: safety, tools, terminology, and first supervised practice.',
+    'Week 2 — Core skills: guided practice, workbook assignment, and instructor check.',
+    'Week 3 — Applied work: project, assessment, and readiness review for the credential.',
+  ]);
 });

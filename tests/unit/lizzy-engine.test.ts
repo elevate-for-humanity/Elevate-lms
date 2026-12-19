@@ -132,6 +132,40 @@ describe('Lizzy engine', () => {
     expect(fresh).not.toHaveBeenCalled();
   });
 
+  it('(1f) claims a pending LIZZY task with attempts=0 — the Dec 18 builder-queue root fix', async () => {
+    // `pending` is the ai_tasks DEFAULT status and an explicit insert
+    // status, but no claimer included it before this fix: 71 production
+    // rows (58 at attempts=0) were never touched by any drain.
+    const store = new MemoryStore([baseRow({ id: 'p-1', status: 'pending', attempts: 0 })]);
+    const fresh = makeOkExecutor();
+    const summary = await drainLizzyQueue(store, { execute: fresh, now: () => NOW });
+
+    expect(summary.claimed).toBe(1);
+    expect(summary.completed).toBe(1);
+    const row = store.get('p-1');
+    expect(row.status).toBe('completed');
+    expect(row.attempts).toBe(1);
+    expect(row.started_at).toBe(NOW.toISOString());
+    expect(fresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('(1g) pending fix does not unblock blocked rows or bypass approval gates', async () => {
+    const store = new MemoryStore([
+      baseRow({ id: 'p-blocked', status: 'blocked', attempts: 0 }),
+      baseRow({ id: 'p-awaiting', status: 'awaiting_approval', attempts: 0 }),
+      baseRow({ id: 'p-approval-flag', status: 'pending', attempts: 0, requires_approval: true }),
+      baseRow({ id: 'p-approval-status', status: 'pending', attempts: 0, approval_status: 'pending' }),
+      baseRow({ id: 'p-exhausted', status: 'pending', attempts: 3, max_attempts: 3 }),
+    ]);
+    const before = JSON.stringify(store.rows);
+    const fresh = makeOkExecutor();
+    const summary = await drainLizzyQueue(store, { execute: fresh, now: () => NOW });
+    expect(summary.claimed).toBe(0);
+    expect(fresh).not.toHaveBeenCalled();
+    expect(store.writes).toBe(0);
+    expect(JSON.stringify(store.rows)).toBe(before);
+  });
+
   it('(1d) records an honest failure when the executor fails', async () => {
     const failing: LizzyExecutor = async () => ({
       ok: false,

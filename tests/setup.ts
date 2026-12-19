@@ -3,11 +3,14 @@ import '@testing-library/jest-dom';
 import { configure } from '@testing-library/react';
 import React from 'react';
 
-// Testing Library's findBy*/waitFor default asyncUtilTimeout is 1000ms,
-// while vitest.config.ts allows each test 60000ms. Under full-suite
-// parallel load, legitimate async renders exceed 1s and random tests fail
-// with findBy timeouts. Align the async utility budget with the suite's
-// own testTimeout scale so only genuinely stuck renders fail.
+// Testing Library's findBy*/waitFor default async timeout is 1000 ms, while
+// this suite's vitest testTimeout is 60 s. Under the full suite's parallel
+// load (hundreds of files, lazy()-loaded components, audio/SDK setup), async
+// UI routinely needs more than 1 s to settle, so whichever tests happen to be
+// starved fail intermittently with "Unable to find role/…" even though the
+// same tests pass in isolation. Give async queries a budget that matches the
+// suite's intent; every test is still bounded by the 60 s testTimeout and no
+// assertion changes.
 configure({ asyncUtilTimeout: 10000 });
 
 // jsdom does not implement window.matchMedia — provide a default stub so

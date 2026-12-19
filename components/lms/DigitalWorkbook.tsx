@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { BARBER_WORKBOOK_SLUG, workbookLessonHref } from '@/lib/lms/workbook-lesson-links';
 import WorkbookNarration from './WorkbookNarration';
 import WorkbookLessonSimulation from './WorkbookLessonSimulation';
-import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG, isBookkeepingLabSection } from '@/lib/lms/bookkeeping-workbook-contract';
+import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG, isBookkeepingLabSection, isBookkeepingPayrollSection } from '@/lib/lms/bookkeeping-workbook-contract';
 import LearningWorkspace from './LearningWorkspace';
 import LinkedLearningText from './LinkedLearningText';
 import WorkbookLessonPicture from './WorkbookLessonPicture';
@@ -20,7 +20,8 @@ import WorkbookTeaching from './WorkbookTeaching';
 import BarberWorkbookSimulator from './BarberWorkbookSimulator';
 import BeautyWorkbookSimulator from './BeautyWorkbookSimulator';
 import BusinessRetailWorkbookLab from './BusinessRetailWorkbookLab';
-import { BUSINESS_RETAIL_WORKBOOK_SLUG } from '@/lib/lms/business-retail-workbook.mjs';
+import BookkeepingPayrollWorkbookLab from './BookkeepingPayrollWorkbookLab';
+import { appendBusinessRetailAttempt, BUSINESS_RETAIL_WORKBOOK_SLUG } from '@/lib/lms/business-retail-workbook.mjs';
 import HvacCompletionReview from './HvacCompletionReview';
 import {
   HVAC_COURSE_ID,
@@ -464,6 +465,18 @@ export function SectionEditor({
                 {!hidden && workbookSlug === BOOKKEEPING_WORKBOOK_SLUG && isBookkeepingLabSection(section.section_number) && section.course_id && section.lesson_id ? (
                   <WorkbookLessonSimulation courseId={section.course_id} lessonId={section.lesson_id} readOnly={readOnly} />
                 ) : null}
+                {!hidden && bookkeeping && isBookkeepingPayrollSection(section.section_number) ? (
+                  <BookkeepingPayrollWorkbookLab key={section.id} visible={slide.field === 'practice1'} readOnly={readOnly} onRecord={async (record) => {
+                    if (readOnly || moving) return false;
+                    const previous = draft.answers.practice1;
+                    if (previous.split('\n\n').includes(record)) return save();
+                    const next = [previous, record].filter(Boolean).join('\n\n');
+                    if (next.length > 6000) return false;
+                    edit({ answers: { ...draft.answers, practice1: next }, reviewed: false });
+                    onReviewSaved?.(section.id, false);
+                    return save();
+                  }}/>
+                ) : null}
                 {!hidden && workbookSlug === HVAC_WORKBOOK_SLUG ? (
                   <HvacWorkbookTeaching number={section.section_number} hideNarration={embedded} />
                 ) : null}
@@ -565,8 +578,13 @@ export function SectionEditor({
                     sectionNumber={section.section_number}
                     readOnly={readOnly}
                     onRecord={async (record) => {
-                      const next = [draft.answers.practice3, record].filter(Boolean).join('\n\n');
-                      if (next.length > 6000) return false;
+                      if (readOnly || moving) return false;
+                      const previous = draft.answers.practice3;
+                      const next = appendBusinessRetailAttempt(previous, record);
+                      if (next === null) return false;
+                      // A rejected save preserves the local draft. Retry that
+                      // exact record through the same version-checked writer.
+                      if (next === previous) return save();
                       edit({ answers: { ...draft.answers, practice3: next }, reviewed: false });
                       onReviewSaved?.(section.id, false);
                       return save();

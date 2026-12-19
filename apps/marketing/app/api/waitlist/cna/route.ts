@@ -34,17 +34,55 @@ export async function POST(req: NextRequest) {
     .join(' | ');
 
   const db = await requireAdminClient();
-  const { error } = await db.from('waitlist').insert({
-    name: full_name,
-    email,
-    phone,
-    program: 'cna-certification',
-    program_slug: 'cna-certification',
-    status: 'waiting',
-    notes,
-  });
+
+  // The canonical CNA slug is 'cna' — this route previously wrote
+  // 'cna-certification', which made its entries invisible to the general
+  // waitlist's position/count queries. It also inserted unconditionally,
+  // stacking duplicate rows for the same email.
+  const normalizedEmail = email.toLowerCase();
+  const { data: existing } = await db
+    .from('waitlist')
+    .select('id, position')
+    .eq('email', normalizedEmail)
+    .eq('program_slug', 'cna')
+    .eq('status', 'waiting')
+    .maybeSingle();
+
+  if (existing) {
+    return NextResponse.json(
+      {
+        success: true,
+        existing: true,
+        position: existing.position,
+        message: `You are already on the CNA waitlist at position #${existing.position}.`,
+      },
+      { status: 200 },
+    );
+  }
+
+  const { count } = await db
+    .from('waitlist')
+    .select('id', { count: 'exact', head: true })
+    .eq('program_slug', 'cna')
+    .eq('status', 'waiting');
+  const position = (count || 0) + 1;
+
+  const { data, error } = await db
+    .from('waitlist')
+    .insert({
+      name: full_name,
+      email: normalizedEmail,
+      phone,
+      program: 'cna',
+      program_slug: 'cna',
+      status: 'waiting',
+      position,
+      notes,
+    })
+    .select('id, position')
+    .maybeSingle();
 
   if (error) return safeInternalError(error, 'Failed to save waitlist entry');
 
-  return NextResponse.json({ success: true }, { status: 201 });
+  return NextResponse.json({ success: true, position: data?.position ?? position }, { status: 201 });
 }

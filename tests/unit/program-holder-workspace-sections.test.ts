@@ -18,8 +18,13 @@ describe('holder workspace section scoping (Dec 7, 2026, F9)', () => {
 
   it('documents does not pull the roster or training loads', () => {
     expect(WORKSPACE_SECTION_GROUPS.documents).toContain('documents');
+    expect(WORKSPACE_SECTION_GROUPS.documents).toContain('courses');
     expect(WORKSPACE_SECTION_GROUPS.documents).not.toContain('roster');
     expect(WORKSPACE_SECTION_GROUPS.documents).not.toContain('training');
+  });
+
+  it('loads the course assignment and payout evidence used by the compliance checklist', () => {
+    expect(WORKSPACE_SECTION_GROUPS.compliance).toEqual(expect.arrayContaining(['courses', 'payout']));
   });
 
   it('roster-coupled sections keep the enrichment groups they render', () => {

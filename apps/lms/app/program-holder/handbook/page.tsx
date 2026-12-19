@@ -13,10 +13,13 @@ export const metadata = {
 export default async function ProgramHolderHandbookPage() {
   const context = await requireProgramHolder({ allowPendingApproval: true });
   const signingState = context.mode === 'holder'
-    ? await context.db.from('program_holder_acknowledgements').select('acknowledged_at')
-        .eq('user_id', context.user.id).eq('document_type', 'handbook_signature_v1')
-        .order('acknowledged_at', { ascending: false }).limit(1).maybeSingle()
+    ? await context.db.from('program_holder_acknowledgements')
+        .select('document_type,acknowledged_at')
+        .eq('user_id', context.profile.id)
+        .in('document_type', ['handbook_signature_v1', 'handbook'])
     : null;
+  const signature = signingState?.data?.find((row) => row.document_type === 'handbook_signature_v1');
+  const acknowledged = signingState?.data?.some((row) => row.document_type === 'handbook');
   const isAchieve = context.mode !== 'admin' && context.holderId === ACHIEVE_HOLDER_ID;
   const sections = [
     [
@@ -76,7 +79,7 @@ export default async function ProgramHolderHandbookPage() {
         </Link>
         <div className="mt-5 rounded-3xl bg-slate-950 p-6 text-white sm:p-9">
           <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-300">
-            Required reading and signature
+            Required reading and acknowledgement
           </p>
           <h1 className="mt-2 text-3xl font-black">Program Holder Handbook</h1>
           <p className="mt-3 max-w-2xl text-slate-300">
@@ -85,7 +88,7 @@ export default async function ProgramHolderHandbookPage() {
           </p>
           {context.mode === 'holder' && !signingState?.error && (
             <a href="#sign-handbook" className="mt-3 inline-flex min-h-11 items-center font-bold text-blue-200 underline">
-              {signingState?.data?.acknowledged_at ? 'View signature status' : 'Jump to electronic signature'}
+              {signature || acknowledged ? 'View handbook status' : 'Jump to electronic signature'}
             </a>
           )}
         </div>
@@ -123,7 +126,11 @@ export default async function ProgramHolderHandbookPage() {
         </section>}
         {context.mode === 'holder' ? signingState?.error ? (
           <p role="alert" className="mt-6 rounded-xl bg-amber-50 p-4">Signature status could not load. Reload this page to retry.</p>
-        ) : <ProgramHolderHandbookSignature existingSignedAt={signingState?.data?.acknowledged_at ?? null} /> : (
+        ) : acknowledged && !signature ? (
+          <p id="sign-handbook" role="status" className="mt-6 scroll-mt-24 rounded-xl bg-emerald-50 p-4 font-semibold text-emerald-900">
+            Your handbook acknowledgement is on file. No further action is needed here.
+          </p>
+        ) : <ProgramHolderHandbookSignature existingSignedAt={signature?.acknowledged_at ?? null} /> : (
           <p className="mt-6 rounded-xl bg-blue-50 p-4">This view is read only. Sign from your own Program Holder account.</p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">

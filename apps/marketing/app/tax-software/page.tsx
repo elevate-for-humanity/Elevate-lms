@@ -31,11 +31,11 @@ export default function TaxSoftwarePage() {
           eyebrow="Supersonic Fast Cash · Indianapolis"
           title={
             <>
-              Your first W-2
-              <br className="hidden sm:block" /> is free.
+              Free preparation for
+              <br className="hidden sm:block" /> qualifying simple returns.
             </>
           }
-          description="Get free preparation for a qualifying simple first W-2 return. Seniors, students and people with disabilities also qualify for free simple-return preparation. Ask our team about your return."
+          description="Filing with your first W-2? Seniors, students and people with disabilities can also ask about free preparation. Our team confirms whether your simple return qualifies before work begins."
           image="/images/tax/supersonic-tax-hero-2026.webp"
           imageAlt="A preparer and client reviewing financial documents together"
         >
@@ -204,7 +204,7 @@ export default function TaxSoftwarePage() {
               ],
               [
                 'How much does preparation cost?',
-                'Qualifying simple first W-2 returns and simple returns for seniors, students and people with disabilities have free preparation. Starting a return and base federal preparation in the workspace are also free. Each additional form or schedule has a listed charge on the pricing page, shown in your workspace estimate before you commit. Professional preparation is quoted in writing after reviewing your situation, before work begins.',
+                'Free preparation is available for qualifying simple returns. Ask about eligibility for the first W-2, senior, student or disability offers. Starting a return and base federal preparation in the workspace are also free. Each additional form or schedule has a listed charge on the pricing page, shown in your workspace estimate before you commit. Professional preparation is quoted in writing after reviewing your situation, before work begins.',
               ],
               [
                 'How do I actually file after preparing my return?',

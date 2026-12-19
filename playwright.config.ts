@@ -242,6 +242,23 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
       ...crossAppEnv,
       PORT: String(E2E_APPS[app].port),
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
+      // timedFetch (lib/supabase/timed-fetch.ts) defaults are production
+      // request-time budgets: a 2.5s hard abort per Data API read and a
+      // single attempt, so one slow read fails fast instead of holding a
+      // production page open. In E2E the dev servers share a 4-vCPU runner
+      // with two other dev servers and Chrome and read from a remote QA
+      // Supabase project, so reads under compile load routinely exceed
+      // 2.5s; every abort also feeds the shared supabase read circuit
+      // breaker (5 failures opens it for 15s), and the cascade surfaces
+      // as fatal page errors — requireRole's ROLE_LOOKUP_UNAVAILABLE and
+      // the program-holder workspace's "could not load: AbortError"
+      // throws, both of which land the browser on an error boundary
+      // (run 50302612861, shards 3/4 and 4/4). Use the module's own
+      // documented env overrides for the servers under test only, inside
+      // its caps (60s / 5 attempts); production keeps the fail-fast
+      // defaults because these variables are set nowhere else.
+      SUPABASE_FETCH_TIMEOUT_MS: '15000',
+      SUPABASE_READ_MAX_ATTEMPTS: '3',
     },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,

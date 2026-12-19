@@ -131,13 +131,12 @@ export default function TaxSoftwarePage() {
               </p>
             </article>
           </div>
-            <Link
-              href="/tax-software/contact#free-preparation"
-              className="font-bold text-[#073ca2] underline underline-offset-4"
-            >
-              Check my options →
-            </Link>
-          </div>
+          <Link
+            href="/tax-software/contact#free-preparation"
+            className="font-bold text-[#073ca2] underline underline-offset-4"
+          >
+            Check my options →
+          </Link>
         </section>
         <section className="bg-[#082b66] px-6 py-14 !text-white sm:px-10 lg:px-14">
           <p className="text-xs font-extrabold uppercase tracking-widest !text-white">

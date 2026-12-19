@@ -195,23 +195,17 @@ export default function EnterpriseCapitalReadinessPage() {
               </thead>
               <tbody className="divide-y divide-white/10">
                 {[
-                  { framework: "SOC 2 Type II", status: "Compliant", applicability: "All enterprise deployments" },
-                  { framework: "FERPA", status: "Compliant", applicability: "Educational institutions" },
-                  { framework: "Section 508 / WCAG 2.1 AA", status: "Compliant", applicability: "Federal & state agencies" },
-                  { framework: "StateRAMP", status: "In Progress", applicability: "State government agencies" },
-                  { framework: "FedRAMP", status: "Planned 2025", applicability: "Federal agencies" },
-                  { framework: "GDPR", status: "Compliant", applicability: "International deployments" }
+                  { framework: "SOC 2 Type II", status: "Not held", applicability: "All enterprise deployments" },
+                  { framework: "FERPA", status: "Controls implemented", applicability: "Educational institutions" },
+                  { framework: "Accessibility — WCAG 2.2 AA target", status: "Statement published", applicability: "Federal & state agencies" },
+                  { framework: "StateRAMP", status: "Not held", applicability: "State government agencies" },
+                  { framework: "FedRAMP", status: "Not held", applicability: "Federal agencies" },
+                  { framework: "GDPR", status: "Not certified", applicability: "International deployments" }
                 ].map((item, i) => (
                   <tr key={i}>
                     <td className="px-6 py-4 text-slate-900 font-medium">{item.framework}</td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        item.status === "Compliant" 
-                          ? "bg-brand-green-500/20 text-brand-green-300" 
-                          : item.status === "In Progress"
-                          ? "bg-yellow-500/20 text-yellow-300"
-                          : "bg-brand-blue-500/20 text-brand-blue-300"
-                      }`}>
+                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-brand-blue-500/20 text-brand-blue-300">
                         {item.status}
                       </span>
                     </td>
@@ -221,6 +215,11 @@ export default function EnterpriseCapitalReadinessPage() {
               </tbody>
             </table>
           </div>
+          <p className="mt-4 text-sm leading-6 text-slate-700">
+            Statuses reflect certifications and attestations actually on file. Frameworks marked
+            &quot;Not held&quot; or &quot;Not certified&quot; are not claimed; Elevate&apos;s published security
+            control descriptions and accessibility statement describe the controls in place today.
+          </p>
         </section>
 
         {/* Implementation Timeline */}

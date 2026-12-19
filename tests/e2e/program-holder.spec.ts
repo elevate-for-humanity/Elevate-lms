@@ -106,6 +106,66 @@ async function gotoApplicationWithRestartTolerance(page: Page) {
   }
 }
 
+// The dashboard home is server-rendered by buildProgramHolderWorkspace
+// (lib/program-holder/workspace.ts), which throws when any of its
+// Supabase loads errors, so a transient abort under shard load — the
+// fail-fast timedFetch budget, or the LMS dev server's memory-threshold
+// restart dropping the render — lands the browser on the LMS root error
+// boundary instead of the dashboard. Run 50302612861 shard 3/4:
+// "[circuit-breaker:supabase] failure 1/5, 2/5" followed by "Program
+// Holder phoneLine could not load: AbortError" and "Program Holder
+// hours could not load: AbortError", and the To-dos heading never
+// rendered. The login in beforeEach has already established the
+// session, so recovery mirrors the portal specs: on a transport-shaped
+// goto failure, or on a boundary landing, wait for the LMS origin to
+// answer again and navigate/reload once, then run the assertions
+// unchanged. A second failure of the same shape fails exactly as
+// before.
+async function isLmsErrorBoundary(page: Page): Promise<boolean> {
+  try {
+    const heading = page
+      .locator('section[role="alert"] h1')
+      .filter({ hasText: 'We could not load this portal screen.' });
+    return (await heading.count()) > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForLmsReady(page: Page): Promise<boolean> {
+  const origin = new URL(page.url()).origin;
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await page.request.get(`${origin}/api/version`, {
+        maxRedirects: 5,
+        timeout: 5_000,
+      });
+      const ready = response.status() < 500;
+      await response.dispose();
+      if (ready) return true;
+    } catch {
+      // LMS server is down or still restarting; keep polling.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return false;
+}
+
+async function gotoProgramHolderDashboard(page: Page) {
+  try {
+    await page.goto('/program-holder/dashboard');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!MARKETING_RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+    if (!(await waitForLmsReady(page))) throw error;
+    await page.goto('/program-holder/dashboard');
+  }
+  if (!(await isLmsErrorBoundary(page))) return;
+  if (!(await waitForLmsReady(page))) return;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+}
+
 async function submitApplicationAndWaitForConfirmation(page: Page) {
   const receipt = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/program-holder/apply' &&
@@ -252,7 +312,7 @@ test.describe('Program Holder Portal', () => {
     });
 
     test('should display the to-do queue and alerts', async ({ page }) => {
-      await page.goto('/program-holder/dashboard');
+      await gotoProgramHolderDashboard(page);
 
       // The dashboard home is an action queue (To-dos) plus an Alerts
       // section — there are no "Active Students" / "Pending Verifications"

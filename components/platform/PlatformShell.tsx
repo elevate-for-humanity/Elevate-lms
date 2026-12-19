@@ -429,16 +429,6 @@ export function PlatformShell({
               ))}
             </nav>
 
-            <div className="hidden shrink-0 border-t border-slate-800 p-4 sm:block">
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-100">
-                <div className="flex items-center gap-2 font-black">
-                  <ShieldCheck className="h-4 w-4" /> Secure workspace
-                </div>
-                <p className="mt-1 leading-5 text-emerald-100/90">
-                  Your session is authenticated and portal access is role-restricted.
-                </p>
-              </div>
-            </div>
           </div>
         </aside>
 
@@ -500,6 +490,12 @@ export function PlatformShell({
             )}
             {children}
           </div>
+          <footer className="border-t border-slate-200 px-4 py-4 pb-28 text-xs font-semibold text-slate-600 lg:px-6 lg:pb-32">
+            <span className="inline-flex items-center gap-2 font-black text-slate-800">
+              <ShieldCheck className="h-4 w-4" /> Secure workspace
+            </span>
+            <span className="ml-2">Your session is authenticated and portal access is role-restricted.</span>
+          </footer>
         </main>
       </div>
       {!pathname.endsWith('/phone') && !['program_holder', 'site_coordinator', 'student', 'apprentice'].includes(role) ? <DashboardVideoCalls /> : null}

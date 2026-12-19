@@ -3,29 +3,68 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { startCanonicalCourse } from '@/lib/ultimate-course-builder/core/start-course';
 import type { SyllabusPlan } from '@/lib/ultimate-course-builder/authoring/syllabus-plan';
 
-/** Preserve the entire source; split into bounded teaching sections without inventing curriculum. */
+/** Preserve the entire source as ONE weekly syllabus (Elizabeth, 2026-12-16):
+ * program holders upload a single syllabus organized by week, never module
+ * by module. Week headings in the source become the course weeks in order,
+ * so the built course matches the uploaded syllabus week for week. A
+ * syllabus without week headings is sequenced Week 1, Week 2, ... in source
+ * order. Inherited by every program holder through this shared plan. */
 export function holderSyllabusPlan(text: string): SyllabusPlan {
   text = text.trim();
   if (text.length < 100 || text.length > 250000) throw new Error('Syllabus must contain 100–250,000 readable characters.');
-  const sections: string[] = [];
-  let remaining = text;
-  while (remaining.length) {
-    let end = Math.min(4000, remaining.length);
-    if (end < remaining.length) {
-      const boundary = remaining.lastIndexOf('\n', end);
-      if (boundary > 2000) end = boundary;
-    }
-    sections.push(remaining.slice(0, end));
-    remaining = remaining.slice(end);
+  const weekStarts: number[] = [];
+  const weekHeading = /^[^\S\n]*(?:week|wk\.?)[^\S\n]+\d+\b[^\n]*$/gim;
+  for (let match; (match = weekHeading.exec(text)) !== null;) weekStarts.push(match.index);
+  const weekSections: string[] = [];
+  if (weekStarts.length) {
+    if (weekStarts[0] > 0) weekSections.push(text.slice(0, weekStarts[0]));
+    weekStarts.forEach((start, index) => {
+      weekSections.push(text.slice(start, weekStarts[index + 1] ?? text.length));
+    });
+  } else {
+    weekSections.push(text);
   }
+  const bounded = (section: string): string[] => {
+    const chunks: string[] = [];
+    let remaining = section;
+    while (remaining.length) {
+      let end = Math.min(4000, remaining.length);
+      if (end < remaining.length) {
+        const boundary = remaining.lastIndexOf('\n', end);
+        if (boundary > 2000) end = boundary;
+      }
+      chunks.push(remaining.slice(0, end));
+      remaining = remaining.slice(end);
+    }
+    return chunks;
+  };
   return {
     text,
-    modules: sections.map((section, index) => {
-      const title = section.trim().split('\n')[0].slice(0, 180) || 'Syllabus section ' + (index + 1);
-      return { title, lessons: [{
-        title, objectives: ['Explain and demonstrate the learning requirements in this syllabus section.'],
-        content: section,
-      }] };
+    modules: weekSections.flatMap((section, weekIndex) => {
+      const firstLine = section.trim().split('\n')[0].slice(0, 180);
+      const isWeekHeading = /^(?:week|wk\.?)\s+\d+\b/i.test(firstLine);
+      const chunks = bounded(section);
+      // Without week headings each bounded section is the next week in
+      // sequence; with headings the whole week stays one module.
+      if (!weekStarts.length) {
+        return chunks.map((chunk, index) => ({
+          title: 'Week ' + (index + 1),
+          lessons: [{
+            title: 'Week ' + (index + 1),
+            objectives: ['Explain and demonstrate the learning requirements for Week ' + (index + 1) + ' of this syllabus.'],
+            content: chunk,
+          }],
+        }));
+      }
+      const title = isWeekHeading ? firstLine : 'Week ' + (weekIndex + 1) + ' — syllabus introduction';
+      return [{
+        title,
+        lessons: chunks.map((chunk, index) => ({
+          title: chunks.length > 1 ? title + ' (part ' + (index + 1) + ')' : title,
+          objectives: ['Explain and demonstrate the learning requirements in ' + title + ' of this syllabus.'],
+          content: chunk,
+        })),
+      }];
     }),
   };
 }

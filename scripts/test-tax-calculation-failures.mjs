@@ -16,6 +16,13 @@ const jsonResponse = (body, options) => ({ body, status: options?.status || 200,
 const taxJson = loadTaxRoute(compileTaxRoute('lib/tax-software/server/response.ts'), {
   'next/server': { NextResponse: { json: jsonResponse } },
 }, 'taxJson');
+// Load the real tracker merge so the route's return_json update is exercised,
+// not a stub that could drift from the workspace contract.
+const withTrackerState = loadTaxRoute(
+  compileTaxRoute('lib/tax-software/workspace.ts'),
+  {},
+  'withTrackerState',
+);
 async function invoke(fault, malformed = false) {
   const writes = [];
   const filters = [];
@@ -123,6 +130,7 @@ async function invoke(fault, malformed = false) {
         },
       }),
     },
+    '@/lib/tax-software/workspace': { withTrackerState },
     '@/lib/tax-software/calculation/federal-1040-2026': {},
     '@/lib/tax-software/calculation/ty2026-base-1040': {
       STANDARD_DEDUCTION_2026: { single: 16100 },

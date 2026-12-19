@@ -29,6 +29,7 @@ import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { canonicalBeautyApprenticeshipSlug, loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadBarberTheoryGateForCourse } from '@/lib/apprenticeship/barber-theory-gate';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -92,6 +93,13 @@ export default async function CourseLandingPage({
     const adminDb = await requireAdminClient();
     const paymentGate = await loadBeautyPaymentGate(adminDb, user.id, user.email, beautySlug);
     if (paymentGate?.locked) redirect('/lms/enrollment-pending');
+    if (beautySlug === 'barber-apprenticeship') {
+      const theoryGate = await loadBarberTheoryGateForCourse(adminDb, {
+        userId: user.id,
+        courseSlug: course.slug,
+      });
+      if (theoryGate?.locked) redirect('/apprentice/theory');
+    }
   }
 
   const [moduleResult, lessonResult, heroResult, readinessResult] = await Promise.all([

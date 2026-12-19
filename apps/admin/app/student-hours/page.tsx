@@ -8,6 +8,7 @@ import {
   summarizeHoursLedger,
 } from '@/lib/apprenticeship/admin-hours-model';
 import ApprenticeshipHoursClient from '../apprenticeships/ApprenticeshipHoursClient';
+import AddHoursForm from './AddHoursForm';
 import { Clock, CheckCircle2, AlertCircle, TrendingUp, User } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -88,6 +89,8 @@ export default async function StudentHoursPage() {
           <p className="text-xs text-slate-400 mt-0.5">per apprentice/program</p>
         </div>
       </div>
+
+      <AddHoursForm />
 
       <ApprenticeshipHoursClient />
 

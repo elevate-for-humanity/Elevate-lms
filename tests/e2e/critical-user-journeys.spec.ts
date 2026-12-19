@@ -178,14 +178,49 @@ test.describe('Critical User Journeys', () => {
       expect(Date.now() - startTime).toBeLessThan(5000);
     });
 
-    test('no console errors on current marketing pages', async ({ page }) => {
+    test('no console errors on current marketing pages', async ({ page, request }) => {
+      test.setTimeout(240_000);
       const errors: string[] = [];
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());
       });
 
+      // This test had no restart tolerance and no settle: a marketing
+      // dev-server heap-threshold restart (or the next goto aborting the
+      // previous page's subresources) surfaced as console/navigation
+      // errors, and domcontentloaded alone can also miss late async
+      // errors. Per page: navigate, wait for network quiet so console
+      // errors actually surface, and on a restart-transient failure wait
+      // for the server to answer /api/version, drop that attempt's
+      // errors, and retry once. A second failure counts in full.
+      const transient =
+        /ERR_ABORTED|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_CONNECTION_(?:RESET|CLOSED|REFUSED)|ECONNRESET|ECONNREFUSED|socket hang up|ChunkLoadError|Loading chunk .* failed|page\.goto: Timeout \d+ms exceeded/i;
       for (const url of ['/', '/programs', '/about', '/contact']) {
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+          const mark = errors.length;
+          try {
+            await page.goto(url, { waitUntil: 'domcontentloaded' });
+            await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+            break;
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            if (attempt >= 2 || !transient.test(message)) throw error;
+            errors.length = mark;
+            const deadline = Date.now() + 60_000;
+            let ready = false;
+            while (Date.now() < deadline && !ready) {
+              try {
+                const response = await request.get('/api/version', { timeout: 5_000 });
+                ready = response.status() < 500;
+                await response.dispose();
+              } catch {
+                // Still restarting; keep polling.
+              }
+              if (!ready) await new Promise((resolve) => setTimeout(resolve, 2_000));
+            }
+            if (!ready) throw error;
+          }
+        }
       }
 
       const criticalErrors = errors.filter(

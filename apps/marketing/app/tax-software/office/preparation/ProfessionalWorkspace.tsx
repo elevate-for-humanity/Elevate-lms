@@ -5,6 +5,11 @@ import { TaxSecurityVerification } from '../../_components/TaxSecurityVerificati
 import { FederalFormsEditor } from '../../_components/FederalFormsEditor';
 import type { SavedFederalInputs } from '@/lib/tax-software/calculation/input-schema';
 import type { calculateFederal1040_2026 } from '@/lib/tax-software/calculation/federal-1040-2026';
+import {
+  EXPERT_STAGE_LABELS,
+  type ExpertOverview,
+  type ExpertReturnStage,
+} from '@/lib/tax-software/expert-overview';
 type W2 = {
   employerName: string;
   owner: 'primary' | 'spouse';
@@ -33,7 +38,11 @@ type Worklist = {
     tax_year: number;
     status: string;
     filing_status: string;
+    updated_at: string;
+    w2Count: number;
+    stage: ExpertReturnStage;
   }[];
+  overview: ExpertOverview;
 };
 type ReturnDetail = {
   id: string;
@@ -427,6 +436,68 @@ export function ProfessionalWorkspace() {
         </section>
       ) : (
         <>
+          <section className="rounded-xl border bg-white p-6">
+            <h2 className="text-2xl font-bold">Expert dashboard</h2>
+            <p className="mt-3 text-sm">
+              Your assigned clients by preparation stage. Preparation stages only — a return is
+              filed or accepted only through the separate verified transmission events.
+            </p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {(
+                [
+                  'intake',
+                  'collecting_documents',
+                  'in_preparation',
+                  'in_review',
+                  'completed',
+                ] as ExpertReturnStage[]
+              ).map((stage) => (
+                <div key={stage} className="rounded-lg bg-slate-50 p-4">
+                  <p className="text-sm font-semibold">{EXPERT_STAGE_LABELS[stage]}</p>
+                  <p className="mt-2 text-3xl font-bold">{data.overview.stageCounts[stage]}</p>
+                </div>
+              ))}
+            </div>
+            {data.overview.stageCounts.other > 0 && (
+              <p className="mt-4 text-sm">
+                {data.overview.stageCounts.other} return(s) carry another status and are listed in
+                the worklist below.
+              </p>
+            )}
+            <h3 className="mt-7 text-xl font-bold">
+              Needs your attention ({data.overview.totals.needsAttention})
+            </h3>
+            <div className="mt-4 space-y-3">
+              {data.overview.attention.map((item, index) => {
+                const c = data.clients.find((c) => c.id === item.clientId);
+                return (
+                  <article
+                    key={item.reason + '-' + item.clientId + '-' + index}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4"
+                  >
+                    <div>
+                      <h4 className="font-bold">
+                        {c ? c.first_name + ' ' + c.last_name : 'Assigned client'}
+                      </h4>
+                      <p className="mt-1 text-sm">{item.detail}</p>
+                    </div>
+                    {item.returnId && (
+                      <button
+                        className={button}
+                        disabled={busy}
+                        onClick={() => void open(item.returnId as string)}
+                      >
+                        Open return
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+              {!data.overview.attention.length && (
+                <p>Nothing needs your attention right now.</p>
+              )}
+            </div>
+          </section>
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-xl border bg-white p-6">
               <h2 className="text-2xl font-bold">Add a client</h2>
@@ -528,7 +599,8 @@ export function ProfessionalWorkspace() {
                         {c ? c.first_name + ' ' + c.last_name : 'Assigned client'}
                       </h3>
                       <p className="mt-2">
-                        {r.tax_year} · {r.status.replaceAll('_', ' ')}
+                        {r.tax_year} · {EXPERT_STAGE_LABELS[r.stage]} · {r.w2Count} W-2
+                        {r.w2Count === 1 ? '' : 's'} entered
                       </p>
                     </div>
                     <button className={button} disabled={busy} onClick={() => void open(r.id)}>

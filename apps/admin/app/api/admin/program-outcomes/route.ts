@@ -1,5 +1,5 @@
 // GET /api/admin/program-outcomes
-// Returns per-program outcome metrics used by ProgramOutcomesTracker.
+// Returns per-program outcome metrics. Uncollected metrics are null.
 // Requires admin role.
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -57,10 +57,11 @@ export async function GET(request: NextRequest) {
         id: prog.id,
         program: prog.title,
         completionRate,
-        // Employment rate and salary require outcome survey data not yet collected
-        employmentRate: 0,
-        avgSalary: 0,
-        studentSatisfaction: 0,
+        // Employment rate and salary require outcome survey data not yet
+        // collected; null renders as "not collected", never as a real zero.
+        employmentRate: null,
+        avgSalary: null,
+        studentSatisfaction: null,
       };
     }),
   );

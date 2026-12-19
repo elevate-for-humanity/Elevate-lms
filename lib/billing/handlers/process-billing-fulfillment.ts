@@ -2,6 +2,10 @@ import { processCleaningOutbox } from '@/lib/cleaning/outbox';
 import { NextRequest, NextResponse } from 'next/server';
 import { fulfillPaidBillingInvoice } from '@/lib/billing/fulfillment';
 import { recordStoreSubscriptionPayment } from '@/lib/store/subscription-ledger';
+import { ensureStoreOrderSubscriptionSchedules } from '@/lib/billing/subscription-schedules';
+import { clearDunningForSchedule } from '@/lib/billing/dunning';
+import { runRecurringBillingSweep } from '@/lib/billing/recurring-sweep';
+import { applyCleaningCommerceConfig } from '@/lib/cleaning/apply-site-config';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
 
@@ -66,7 +70,7 @@ export async function processBillingFulfillmentJobs(
     try {
       const invoice = await db
         .from('billing_invoices')
-        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email,total_cents,customer_external_key')
+        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email,total_cents,customer_external_key,billing_schedule_id')
         .eq('id', job.billing_invoice_id)
         .maybeSingle();
       if (
@@ -96,10 +100,20 @@ export async function processBillingFulfillmentJobs(
         customer_email: invoice.data.customer_email,
       });
       if (['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
+        // One combined schedule per buyer+plan; add-ons ride the same
+        // renewal invoice (separate add-on schedules would double-bill).
         const schedule = await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id });
         if (schedule.error || !schedule.data) {
           throw new Error(schedule.error?.message || 'Paid subscription renewal scheduling could not be verified.');
         }
+      }
+      if (job.fulfillment_type === 'store_order') {
+        // Subscription cart items (Monthly/Community products) get their
+        // recurring schedule only now, on verified payment.
+        await ensureStoreOrderSubscriptionSchedules(db, job.billing_invoice_id);
+      }
+      if (invoice.data.billing_schedule_id) {
+        await clearDunningForSchedule(db, invoice.data.billing_schedule_id);
       }
       delivered = true;
       const saved = await db
@@ -158,9 +172,23 @@ export async function POST(request: NextRequest) {
   let cleaningNotifications: { sent: number; held: number } | null = null;
   let cleaningNotificationError: string | null = null;
   try { cleaningNotifications = await processCleaningOutbox(db); } catch { cleaningNotificationError = 'Cleaning notification processing needs review.'; }
-  // Notification failure is reported separately; unrelated paid deliveries retain their own result.
+  // Guarded idempotent cleaning commerce config apply (membership/booking
+  // pages + enableCommerce). No-ops once applied; a divergent draft is
+  // reported, never clobbered.
+  let cleaningConfig: { applied: boolean; alreadyApplied: boolean; reason?: string } | null = null;
+  let cleaningConfigError: string | null = null;
+  try { cleaningConfig = await applyCleaningCommerceConfig(db); } catch { cleaningConfigError = 'Cleaning commerce config apply needs review.'; }
+  // Recurring billing: due renewal invoices, failed-renewal dunning, and
+  // honest PayPal not_configured reporting, on this already-scheduled cron.
+  let recurring: Record<string, unknown> | null = null;
+  let recurringError: string | null = null;
+  try { recurring = await runRecurringBillingSweep(db); } catch { recurringError = 'Recurring billing sweep needs review.'; }
+  const recurringFailed = Boolean(recurringError || (recurring && recurring.ok === false));
+  // Notification/config/recurring failures are reported separately; unrelated
+  // paid deliveries retain their own result.
+  const ok = failed === 0 && !cleaningNotificationError && !cleaningConfigError && !recurringFailed;
   return NextResponse.json(
-    { cleaningNotifications, cleaningNotificationError, ok: failed === 0 && !cleaningNotificationError, processed, completed, failed, skipped },
-    { status: failed || cleaningNotificationError ? 207 : 200 },
+    { cleaningNotifications, cleaningNotificationError, cleaningConfig, cleaningConfigError, recurring, recurringError, ok, processed, completed, failed, skipped },
+    { status: ok ? 200 : 207 },
   );
 }

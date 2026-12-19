@@ -56,7 +56,7 @@ export default async function OrientationPage() {
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold text-black">What You'll Learn</h2>
               <ul className="space-y-3 text-black">
-                <li>• How enrollment and verified funding pathways work</li>
+                <li>• How enrollment works and how to get started</li>
                 <li>• Available healthcare, skilled-trades, business, and apprenticeship programs</li>
                 <li>• Support services and learner responsibilities</li>
                 <li>• Career services and next steps after training</li>
@@ -66,7 +66,7 @@ export default async function OrientationPage() {
           <aside className="space-y-6">
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-black">Next Steps</h2>
-              {training ? <div className="space-y-4"><p className="text-sm text-slate-700">Your course is already assigned. After orientation, open your lesson and workbook. Funding and payment arrangements are handled through your application.</p>{isCompleted ? <Link href={startHref} className="inline-flex min-h-12 items-center rounded-lg bg-brand-blue-700 px-5 py-3 font-bold text-white">Start Lesson</Link> : <p className="text-sm text-slate-700">Complete the orientation acknowledgement to continue.</p>}</div> : <p className="text-sm text-slate-700">Contact learner support to connect your approved course assignment.</p>}
+              {training ? <div className="space-y-4"><p className="text-sm text-slate-700">Your course is already assigned. After orientation, open your lesson and workbook.</p>{isCompleted ? <Link href={startHref} className="inline-flex min-h-12 items-center rounded-lg bg-brand-blue-700 px-5 py-3 font-bold text-white">Start Lesson</Link> : <p className="text-sm text-slate-700">Complete the orientation acknowledgement to continue.</p>}</div> : <p className="text-sm text-slate-700">Contact learner support to connect your approved course assignment.</p>}
             </section>
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-black">Quick Links</h2>

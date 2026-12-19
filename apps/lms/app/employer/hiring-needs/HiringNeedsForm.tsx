@@ -1,6 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useActionState, useEffect, useState } from 'react';
 import { saveHiringNeeds } from './actions';
 
 export type HiringNeedsFields = {
@@ -24,16 +23,28 @@ export function HiringNeedsForm({ initial, saved = false }: { initial: HiringNee
   const [values, setValues] = useState(initial);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const dirty = fields.some(({ name }) => values[name] !== initial[name]);
+  // A same-URL redirect can retain stale server props after the second save.
+  // Use the values returned by the authorized, verified database write instead.
+  type SaveResult = { receipt: HiringNeedsFields } | { error: true } | null;
+  const [result, submit, pending] = useActionState<SaveResult, FormData>(async (_previous, form) => {
+    try {
+      return { receipt: await saveHiringNeeds(form) };
+    } catch {
+      return { error: true };
+    }
+  }, null);
+  const baseline = result && 'receipt' in result ? result.receipt : initial;
+  const dirty = fields.some(({ name }) => values[name].trim() !== baseline[name]);
+  const confirmed = result ? 'receipt' in result : saved;
   return (
-    <form action={saveHiringNeeds} className="space-y-5 rounded-xl border bg-white p-5">
+    <form action={submit} className="space-y-5 rounded-xl border bg-white p-5">
       {fields.map(({ name, label, required }) => (
         <label key={name} className="block font-semibold">
           {label}
           <textarea
             name={name}
             required={required}
-            disabled={!ready}
+            disabled={!ready || pending}
             maxLength={4000}
             value={values[name]}
             onChange={event => {
@@ -47,13 +58,12 @@ export function HiringNeedsForm({ initial, saved = false }: { initial: HiringNee
           />
         </label>
       ))}
-      <SaveStatus saved={saved && !dirty} ready={ready} />
+      <SaveStatus saved={confirmed && !dirty} ready={ready} pending={pending} failed={Boolean(result && 'error' in result)} />
     </form>
   );
 }
 
-function SaveStatus({ saved, ready }: { saved: boolean; ready: boolean }) {
-  const { pending } = useFormStatus();
+function SaveStatus({ saved, ready, pending, failed }: { saved: boolean; ready: boolean; pending: boolean; failed: boolean }) {
   return (
     <>
       {saved && !pending && (
@@ -61,6 +71,7 @@ function SaveStatus({ saved, ready }: { saved: boolean; ready: boolean }) {
           Your hiring and training needs are saved.
         </p>
       )}
+      {failed && !pending && <p role="alert">Hiring needs could not be saved or verified. Please retry.</p>}
       <button type="submit" disabled={!ready || pending} aria-busy={pending}
         className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white disabled:opacity-60">
         {pending ? 'Saving hiring and training needs…' : 'Save hiring and training needs'}

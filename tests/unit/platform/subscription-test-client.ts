@@ -47,11 +47,11 @@ export function subscriptionTestClient(database: () => PGlite) {
         let sql: string;
         const params: unknown[] = [];
         const parameter = (value: unknown) => '$' + params.push(value);
-        if (table === 'billing_fulfillment_jobs' && update) {
+        if (['billing_fulfillment_jobs', 'billing_schedules'].includes(table) && update) {
           const set = Object.entries(update).map(
             ([key, value]) => identifier(key) + '=' + parameter(value),
           );
-          sql = 'UPDATE billing_fulfillment_jobs AS s SET ' + set.join(',');
+          sql = `UPDATE ${table} AS s SET ` + set.join(',');
         } else if (table === 'organization_subscriptions')
           sql = `SELECT s.status,s.current_period_end,s.billing_interval,s.plan_id,
       json_build_object('slug',p.slug,'name',p.name,'limits',p.limits) AS subscription_plans
@@ -102,6 +102,10 @@ export function subscriptionTestClient(database: () => PGlite) {
         },
         eq: (key: string, value: unknown) => {
           filters.push([key, '=', value]);
+          return query;
+        },
+        neq: (key: string, value: unknown) => {
+          filters.push([key, '<>', value]);
           return query;
         },
         in: (key: string, values: unknown[]) => {

@@ -45,6 +45,10 @@ export default function EvaluationStudioPage() {
         const res = await fetch('/api/evaluation/queue');
         const data = await res.json();
         setQueue(data.data || []);
+      } else {
+        const [tasksRes, queueRes] = await Promise.all([fetch('/api/evaluation/tasks'), fetch('/api/evaluation/queue')]);
+        setTasks((await tasksRes.json()).data || []);
+        setQueue((await queueRes.json()).data || []);
       }
     } catch (error) {
       console.error('Failed to load data:', error);
@@ -120,22 +124,36 @@ export default function EvaluationStudioPage() {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
           </div>
         ) : activeTab === 'tasks' ? (
-          <TasksList tasks={tasks} />
+          <TasksList tasks={tasks} onChanged={loadData} />
         ) : activeTab === 'queue' ? (
-          <QueueList items={queue} />
+          <QueueList items={queue} onChanged={loadData} />
         ) : (
-          <ReportsView />
+          <ReportsView tasks={tasks} queue={queue} />
         )}
       </div>
 
       {showCreateModal && (
-        <CreateTaskModal onClose={() => setShowCreateModal(false)} domains={domains} />
+        <CreateTaskModal onClose={() => setShowCreateModal(false)} domains={domains} onCreated={loadData} />
       )}
     </div>
   );
 }
 
-function TasksList({ tasks }: { tasks: TaskDefinition[] }) {
+function TasksList({ tasks, onChanged }: { tasks: TaskDefinition[]; onChanged: () => void }) {
+  async function editTask(task: TaskDefinition) {
+    const name = window.prompt('Task name', task.name);
+    if (name === null || !name.trim()) return;
+    const objective = window.prompt('Objective', task.objective ?? '');
+    if (objective === null) return;
+    const status = window.prompt('Status (draft, active, archived)', task.status);
+    if (status === null) return;
+    const res = await fetch('/api/evaluation/tasks', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: task.id, name: name.trim(), objective, status: status.trim() || task.status }),
+    });
+    if (!res.ok) { window.alert('Failed to update task'); return; }
+    onChanged();
+  }
   if (tasks.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-12 text-center">
@@ -177,7 +195,7 @@ function TasksList({ tasks }: { tasks: TaskDefinition[] }) {
                 {new Date(task.createdAt).toLocaleDateString()}
               </td>
               <td className="px-6 py-4 text-right">
-                <button className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</button>
+                <button onClick={() => void editTask(task)} className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</button>
               </td>
             </tr>
           ))}
@@ -187,7 +205,15 @@ function TasksList({ tasks }: { tasks: TaskDefinition[] }) {
   );
 }
 
-function QueueList({ items }: { items: QueueItem[] }) {
+function QueueList({ items, onChanged }: { items: QueueItem[]; onChanged: () => void }) {
+  async function decide(item: QueueItem, decision: 'approved' | 'rejected') {
+    const res = await fetch('/api/evaluation/queue', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: item.id, decision }),
+    });
+    if (!res.ok) { window.alert('Failed to record decision'); return; }
+    onChanged();
+  }
   if (items.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-12 text-center">
@@ -220,8 +246,8 @@ function QueueList({ items }: { items: QueueItem[] }) {
               </div>
             </div>
             <div className="flex space-x-2">
-              <button className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">Reject</button>
-              <button className="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700">Approve</button>
+              <button onClick={() => void decide(item, 'rejected')} className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50">Reject</button>
+              <button onClick={() => void decide(item, 'approved')} className="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700">Approve</button>
             </div>
           </div>
         </div>
@@ -230,16 +256,32 @@ function QueueList({ items }: { items: QueueItem[] }) {
   );
 }
 
-function ReportsView() {
+function ReportsView({ tasks, queue }: { tasks: TaskDefinition[]; queue: QueueItem[] }) {
+  const byStatus = tasks.reduce<Record<string, number>>((acc, task) => {
+    acc[task.status || 'unknown'] = (acc[task.status || 'unknown'] ?? 0) + 1;
+    return acc;
+  }, {});
+  const byDomain = tasks.reduce<Record<string, number>>((acc, task) => {
+    acc[task.domain || 'unspecified'] = (acc[task.domain || 'unspecified'] ?? 0) + 1;
+    return acc;
+  }, {});
   return (
-    <div className="bg-white rounded-lg shadow p-12 text-center">
+    <div className="bg-white rounded-lg shadow p-8">
       <h3 className="text-lg font-medium text-gray-900">Evaluation Reports</h3>
-      <p className="mt-2 text-sm text-gray-500">Reports and analytics will be available here.</p>
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="rounded-lg border p-4"><div className="text-3xl font-bold">{tasks.length}</div><div className="text-sm text-gray-500">Task definitions</div></div>
+        <div className="rounded-lg border p-4"><div className="text-3xl font-bold">{queue.length}</div><div className="text-sm text-gray-500">Failed results awaiting review</div></div>
+        <div className="rounded-lg border p-4"><div className="text-3xl font-bold">{Object.keys(byDomain).length}</div><div className="text-sm text-gray-500">Domains covered</div></div>
+      </div>
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div><h4 className="font-medium mb-2">Tasks by status</h4>{Object.entries(byStatus).length ? Object.entries(byStatus).map(([k, v]) => <p key={k} className="text-sm text-gray-600">{k}: {v}</p>) : <p className="text-sm text-gray-500">No tasks yet.</p>}</div>
+        <div><h4 className="font-medium mb-2">Tasks by domain</h4>{Object.entries(byDomain).length ? Object.entries(byDomain).map(([k, v]) => <p key={k} className="text-sm text-gray-600">{k}: {v}</p>) : <p className="text-sm text-gray-500">No tasks yet.</p>}</div>
+      </div>
     </div>
   );
 }
 
-function CreateTaskModal({ onClose, domains }: { onClose: () => void; domains: { value: string; label: string }[] }) {
+function CreateTaskModal({ onClose, domains, onCreated }: { onClose: () => void; domains: { value: string; label: string }[]; onCreated: () => void }) {
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
@@ -251,6 +293,12 @@ function CreateTaskModal({ onClose, domains }: { onClose: () => void; domains: {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const res = await fetch('/api/evaluation/tasks', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData),
+    });
+    if (!res.ok) { window.alert('Failed to create task'); return; }
+    onCreated();
     onClose();
   };
 

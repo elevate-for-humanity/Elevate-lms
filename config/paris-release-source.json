@@ -70,8 +70,8 @@
     {
       "source": "app/tax-software/page.tsx",
       "target": "apps/marketing/app/tax-software/page.tsx",
-      "sha256": "cbc3611aa7c703edc08f42f21e8476ae62f9f97786fb23fd8820c10d63fce816",
-      "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and corrected CTA markup; immutable upstream source unchanged.",
+      "sha256": "93e0aa574f84ce3768b9a0c09f5562e47878e7833c22e2dd07c9e990af375c1f",
+      "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and corrected CTA markup and clarify conditional eligibility; immutable upstream source unchanged.",
       "sourceSha256": "f3bd148ab41437d72f1d10003e04d6c3f93d6375dfd12fee449186bf85138a7f",
       "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
       "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
@@ -79,8 +79,8 @@
     {
       "source": "app/tax-software/pricing/page.tsx",
       "target": "apps/marketing/app/tax-software/pricing/page.tsx",
-      "sha256": "901a16ef7ff6a66a5c45b5f8dbe04ed2693455eff88e7ba057fc6f890d1efb2d",
-      "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368; immutable upstream source unchanged.",
+      "sha256": "2a8b583932f7da69a650bb65e55f4a10ab59818669839f420ef68f3bf5891a39",
+      "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and remove public internal pricing placeholders; immutable upstream source unchanged.",
       "sourceSha256": "1f9631ccd4b5e39ded65942f769608a1a2922c10341b484d20749127464e52a0",
       "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
       "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."

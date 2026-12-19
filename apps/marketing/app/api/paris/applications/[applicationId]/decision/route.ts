@@ -93,7 +93,23 @@ export async function POST(
         fundingType: application.funding_type,
       });
       if (!result.success) {
-        return NextResponse.json({ success: false, error: result.error || 'Approval failed' }, { status: 409 });
+        return NextResponse.json(
+          {
+            success: false,
+            error: result.error || 'Approval failed',
+            // A self-pay applicant who still owes the initial payment gets a
+            // working QuickBooks payment link, not a dead end.
+            ...(result.paymentRequired
+              ? {
+                  paymentRequired: true,
+                  paymentLink: result.paymentLink ?? null,
+                  paymentProvider: result.paymentProvider ?? null,
+                  paymentInvoiceId: result.paymentInvoiceId ?? null,
+                }
+              : {}),
+          },
+          { status: 409 },
+        );
       }
       await db.from('applications').update({
         reviewer_id: user.id,
